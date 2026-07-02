@@ -8,6 +8,16 @@ report_dir="${repo_root}/cli-rs/target/format-impact"
 observed_jsonl="${report_dir}/observed.jsonl"
 answer_requests_jsonl="${report_dir}/answer-requests.jsonl"
 summary_json="${report_dir}/summary.json"
+agent_output_shape="${KAST_FORMAT_IMPACT_AGENT_OUTPUT_SHAPE:-${KAST_SKILL_EVAL_AGENT_OUTPUT_SHAPE:-text}}"
+
+case "$agent_output_shape" in
+  text|json|toon) ;;
+  *)
+    printf 'Unsupported agent output shape: %s\n' "$agent_output_shape" >&2
+    printf 'Use text, json, or toon via KAST_FORMAT_IMPACT_AGENT_OUTPUT_SHAPE or KAST_SKILL_EVAL_AGENT_OUTPUT_SHAPE.\n' >&2
+    exit 64
+    ;;
+esac
 
 mkdir -p "$report_dir"
 
@@ -30,6 +40,8 @@ cargo run \
   -- \
   --kast-bin "$kast_bin" \
   --target "$target" \
+  --suite format-impact \
+  --agent-output-shape "$agent_output_shape" \
   --output "$observed_jsonl" \
   --answer-requests "$answer_requests_jsonl" \
   "${answer_args[@]}" \
@@ -41,3 +53,4 @@ KAST_FORMAT_IMPACT_OBSERVED_JSONL="$observed_jsonl" \
 printf 'Kast format impact report written: %s\n' "$observed_jsonl"
 printf 'Kast format impact answer requests written: %s\n' "$answer_requests_jsonl"
 printf 'Kast format impact summary written: %s\n' "$summary_json"
+printf 'Kast format impact agent answer shape: %s\n' "$agent_output_shape"
