@@ -99,7 +99,8 @@ function toolResult(argv, result, presentation = result.stdout, evidence = resul
 
 export function runSkillKast(argv, input, run) {
   const flag = argv.findIndex(value => value === '--jq' || value.startsWith('--jq='));
-  const recordsEvidence = argv[0] === 'query' || (argv[0] === 'source' && argv[1] === 'read');
+  const recordsEvidence = argv[0] === 'query' || (argv[0] === 'source' && argv[1] === 'read') ||
+    (argv[0] === 'diagnostic' && argv[1] === 'check');
   if (!recordsEvidence || flag < 0) return toolResult(argv, run(argv, input));
   const separate = argv[flag] === '--jq';
   const program = separate ? argv[flag + 1] : argv[flag].slice('--jq='.length);

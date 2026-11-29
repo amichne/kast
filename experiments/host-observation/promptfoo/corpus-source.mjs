@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 const sourceBuffer = 16 * 1024 * 1024;
 const pathArgumentBytes = 64 * 1024;
@@ -53,7 +55,7 @@ function pathBatches(paths) {
   return batches;
 }
 
-export function createCorpusSource({ workspace, revision, git }) {
+export function createCorpusSource({ workspace, revision, git, workingTree = false }) {
   function gitOutput(args, emptyMatch = false, maxBuffer = sourceBuffer, timeout = 15_000) {
     const result = spawnSync(git, ['--no-pager', '--literal-pathspecs', ...args], {
       cwd: workspace, encoding: 'utf8', timeout, maxBuffer, killSignal: 'SIGKILL',
@@ -86,7 +88,12 @@ export function createCorpusSource({ workspace, revision, git }) {
       integer(startColumn, 1, sourceBuffer);
       const file = tree(path).find(entry => entry.path === path);
       if (!file) throw new Error('TRACKED_FILE_UNAVAILABLE');
-      const content = gitOutput(['cat-file', 'blob', file.blob]);
+      let content;
+      if (workingTree) {
+        const filename = join(workspace, path);
+        if (realpathSync(filename) !== filename || statSync(filename).size > sourceBuffer) throw Error('PATH_REJECTED');
+        content = readFileSync(filename, 'utf8');
+      } else content = gitOutput(['cat-file', 'blob', file.blob]);
       if (content.includes('\0')) throw new Error('BINARY_FILE');
       const lines = content === '' ? [] : content.replace(/\n$/, '').split('\n');
       const { rows, nextOffset } = page(lines, startLine - 1, lineCount);
@@ -112,12 +119,12 @@ export function createCorpusSource({ workspace, revision, git }) {
         if (remainingMillis <= 0) throw new Error('SOURCE_TIME_LIMIT_USE_NARROWER_SCOPE');
         if (remainingBytes <= 0) throw new Error('SOURCE_OUTPUT_LIMIT_USE_NARROWER_SCOPE');
         const output = gitOutput(['grep', '-z', '-n', '-E', '-I', '--no-column', '--color=never', '--no-textconv',
-          '--no-recurse-submodules', '-e', pattern, revision, '--', ...batch], true, remainingBytes, remainingMillis);
+          '--no-recurse-submodules', '-e', pattern, ...(workingTree ? [] : [revision]), '--', ...batch], true, remainingBytes, remainingMillis);
         remainingBytes -= Buffer.byteLength(output);
         for (const [record] of output.matchAll(/[^\0]+\0[0-9]+\0[^\n]*\n/g)) {
           const [file, line, entry] = record.split('\0');
           const text = entry.slice(0, -1);
-          rows.push({ path: file.slice(revision.length + 1), line: Number(line), text: text.slice(0, lineCharacters),
+          rows.push({ path: workingTree ? file : file.slice(revision.length + 1), line: Number(line), text: text.slice(0, lineCharacters),
             lineTruncated: text.length > lineCharacters, nextColumn: text.length > lineCharacters ? lineCharacters + 1 : null });
         }
       }

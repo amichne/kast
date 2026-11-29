@@ -34,6 +34,30 @@ def _expected() -> list[dict[str, Any]]:
 
 
 METHODS = parse_javap((SAMPLE / "javap.txt").read_text(encoding="utf-8"), "src", _line_count)
+
+
+def test_spaced_junit_method_names_preserve_the_full_enclosing_caller() -> None:
+    text = '''Compiled from "EditorConfigResolverTest.kt"
+public final class p.EditorConfigResolverTest {
+  public final void overrides blockIndent based on editorconfig indent_size();
+    descriptor: ()V
+  public final void doesn't override blockIndent based on editorconfig indent_size();
+    descriptor: ()V
+  public final void Parsing errors are reported (stdin)();
+    descriptor: ()V
+  public final void Parsing errors are reported (file)();
+    descriptor: ()V
+}
+'''
+    methods = parse_javap(text, "src", lambda _: 1)
+    assert [method.identity.name for method in methods] == [
+        "overrides blockIndent based on editorconfig indent_size",
+        "doesn't override blockIndent based on editorconfig indent_size",
+        "Parsing errors are reported (stdin)",
+        "Parsing errors are reported (file)",
+    ]
+
+
 SCORED = [row for row in _expected() if not row["inline"]]
 
 

@@ -32,6 +32,7 @@ _LINE = re.compile(r"^\s*line (\d+): (\d+)")
 _DESCRIPTOR = re.compile(r"^\s*descriptor: (\S+)")
 _METHOD = re.compile(r"^  \S.*\(.*\).*;$|^  \S.*\);$")
 _METHOD_NAME = re.compile(r"([\w$<>-]+)\(")
+_VOID_METHOD_NAME = re.compile(r"\bvoid (.+)\([^()]*\)(?: throws [^;]+)?;$")
 _CLASS = re.compile(
     r"^(?:public |private |protected |final |abstract |static |synchronized |"
     r"native |strictfp |synthetic |bridge |varargs )*(?:class|interface|enum) (\S+)"
@@ -108,7 +109,8 @@ def _read(output: str) -> tuple[list[_Draft], dict[str, list[str]]]:
             current = None
             continue
         if owner is not None and _METHOD.match(raw):
-            name = _METHOD_NAME.search(raw)
+            # Kotlin backtick-named JUnit methods may contain spaces and punctuation.
+            name = _VOID_METHOD_NAME.search(raw) or _METHOD_NAME.search(raw)
             current = _Draft(owner, name.group(1) if name else "?", source)
             drafts.append(current)
             continue

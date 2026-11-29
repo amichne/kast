@@ -5,6 +5,8 @@ export const workspaces = ['ktfmt', 'coroutines', 'spring'];
 // questions whose expected sets come from javap invokes of a separate compile, not from Kast.
 const heldOut = Object.freeze({
   'spring-holdout': 'spring', 'ktfmt-shared': 'ktfmt', 'ktfmt-implicit': 'ktfmt', 'spring-shared': 'spring',
+  'spring-localized': 'spring', 'coroutines-fanout': 'coroutines', 'coroutines-jvm-resolution': 'coroutines',
+  'ktfmt-library-overloads': 'ktfmt',
 });
 export const suites = [...workspaces, ...Object.keys(heldOut)];
 const delegateProviders = Object.freeze({
