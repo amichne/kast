@@ -59,6 +59,7 @@ class GatePlanTests(unittest.TestCase):
                 str(root / "efficiency-tests"),
                 str(root / "log-tests"),
                 str(root / "campaign-tests"),
+                str(root / "oracle-tests"),
             ),
             (
                 "/tools/node",
