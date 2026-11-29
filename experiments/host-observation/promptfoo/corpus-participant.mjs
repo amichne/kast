@@ -86,7 +86,7 @@ export async function participate(request, effects = {}) {
     });
     stage = 'PARTICIPANT_RUNTIME_FAILED';
     const trial = await timing.measure('participant', () => runPi({
-      directory, prompt, system, model, effort: 'low', toolNames, extension, timeout: 240_000, captureLimits: true, visiblePaths: [root],
+      directory, prompt, system, model, effort: 'low', toolNames, extension: process.env.KAST_EVAL_CORPUS_TOOL || extension, timeout: 240_000, captureLimits: true, visiblePaths: [root],
       toolUsagePolicy: 'no-model-helpers',
       ...(kast && { inlineSkill: skillBody }),
       extensionEnvironment: {

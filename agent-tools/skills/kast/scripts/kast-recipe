@@ -26,7 +26,10 @@ Usage:
   kast-recipe verdict QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print one verdict with all rows.
   kast-recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
-      List every source use of REF as file and line, without documentation links.
+      List source uses of REF as file and line, excluding documentation links and imports.
+  kast-recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
+      Select a declaration by name and file. Both call-sites and verdict also accept --file PATH --offset N.
+      Example: kast-recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
   kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2]
       Follow the value produced by the Nth Kotlin call to REF.
 
@@ -151,6 +154,99 @@ cmd_verdict() {
     printf '{"verdict":%s,"result":%s,"items":[%s]}\n' "$verdict" "$handle" "$items"
 }
 
+# Discover through the regular paged verdict. Only opaque exact refs cross
+# the shell list boundary. Kast's JSON encoder owns file names and signatures.
+select_declaration() {
+    selector_file=$1 selector_name=$2 selector_line=$3 selector_offset=$4
+    [ -f "$selector_file" ] || refuse SELECTOR_FILE_UNAVAILABLE
+    if [ -n "$selector_name" ] && [ -z "$selector_offset" ]; then
+        set -- --name "$selector_name" --in "$selector_file"
+    elif [ -n "$selector_offset" ] && [ -z "$selector_name$selector_line" ]; then
+        case "$selector_offset" in *[!0-9]*) usage ;; esac
+        set -- --file "$selector_file" --offset "$selector_offset"
+    else
+        usage
+    fi
+    case "$selector_line" in 0*|*[!0-9]*) usage ;; esac
+    discovery=$(SYMBOL='.ref' cmd_verdict "$@" --fields name,signature,location) ||
+        pass_through "$discovery" $?
+    case "$discovery" in
+        '{"verdict":{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'*'"evidence_complete":true}'*) ;;
+        *) refuse SELECTION_INCOMPLETE ;;
+    esac
+    refs=$(printf '%s' "$discovery" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//')
+    [ -n "$refs" ] || refuse NO_DECLARATION
+    matches=0 selected="" choices="" matched_choices=""
+    while [ -n "$refs" ]; do
+        entry=${refs%%,*}
+        case "$refs" in *,*) refs=${refs#*,} ;; *) refs="" ;; esac
+        ref=$(printf '%s' "$entry" | sed -n 's/^"\(exact:v[0-9][0-9]*:[A-Za-z0-9_-][A-Za-z0-9_-]*\)"$/\1/p')
+        [ -n "$ref" ] || refuse EXACT_REF_UNAVAILABLE
+        if [ -z "$selector_line$choices$refs" ]; then printf '%s' "$ref"; return; fi
+        bounds=$(kast_json source read --ref "$ref" --jq '[.document.text.lines.startInclusive,.document.text.lines.endInclusive]') ||
+            pass_through "$bounds" $?
+        line=$(printf '%s' "$bounds" | sed -n 's/^\[\([1-9][0-9]*\),[1-9][0-9]*\]$/\1/p')
+        last=$(printf '%s' "$bounds" | sed -n 's/^\[[1-9][0-9]*,\([1-9][0-9]*\)\]$/\1/p')
+        [ -n "$line" ] && [ -n "$last" ] || refuse LINE_UNAVAILABLE
+        choices="${choices:+$choices }$ref@$line"
+        if [ -z "$selector_line" ] || { [ "$selector_line" -ge "$line" ] && [ "$selector_line" -le "$last" ]; }; then
+            selected=$ref matches=$((matches + 1))
+            matched_choices="${matched_choices:+$matched_choices }$ref@$line"
+        fi
+    done
+    if [ "$matches" -eq 1 ]; then printf '%s' "$selected"; return; fi
+    reason=AMBIGUOUS_DECLARATION
+    if [ "$matches" -eq 0 ]; then reason=NO_DECLARATION_AT_LINE; else choices=$matched_choices; fi
+    rows=""
+    for choice in $choices; do
+        ref=${choice%@*} line=${choice##*@}
+        projection=".document.items[0] | {location: (.location.file + \":$line\"), signature, ref}"
+        row=$(kast_json query --ref "$ref" --fields name,signature,location --jq "$projection") ||
+            pass_through "$row" $?
+        rows=${rows:+$rows,}$row
+    done
+    printf '{"type":"recipe_rejected","reason":"%s","candidates":[%s]}\n' "$reason" "$rows"
+    exit 64
+}
+
+# Rotate the original arguments once, keeping relation flags and values in order.
+run_selector() {
+    action=$1
+    shift
+    file="" name="" line="" offset="" remaining=$#
+    while [ "$remaining" -gt 0 ]; do
+        flag=$1
+        shift
+        remaining=$((remaining - 1))
+        case "$flag" in
+            --name|--file|--line|--offset)
+                [ "$remaining" -gt 0 ] && [ -n "$1" ] || usage
+                case "$flag" in
+                    --name) [ -z "$name" ] || usage; name=$1 ;;
+                    --file) [ -z "$file" ] || usage; file=$1 ;;
+                    --line) [ -z "$line" ] || usage; line=$1 ;;
+                    --offset) [ -z "$offset" ] || usage; offset=$1 ;;
+                esac
+                shift
+                remaining=$((remaining - 1))
+                ;;
+            *) set -- "$@" "$flag" ;;
+        esac
+    done
+    [ -n "$file" ] || usage
+    resolved=$(select_declaration "$file" "$name" "$line" "$offset") || {
+        status=$?
+        [ -z "$resolved" ] || printf '%s\n' "$resolved"
+        exit "$status"
+    }
+    if [ "$action" = call-sites ]; then
+        cmd_call_sites --ref "$resolved" "$@"
+    else
+        if [ "$#" -eq 0 ]; then set -- --fields name,signature,location; fi
+        cmd_verdict --ref "$resolved" "$@"
+    fi
+}
+
 # Rows "file|candidate|context" of every page after the first, ';'-joined. $1 result, $2 cursor.
 remaining_rows() {
     ref=$1 cursor=$2 joined=""
@@ -192,7 +288,7 @@ cmd_call_sites() {
         if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
     fi
     verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
-    sites="" documentation=0
+    sites="" documentation=0 imports=0
     remaining=$rows
     while [ -n "$remaining" ]; do
         row=${remaining%%;*}
@@ -201,6 +297,10 @@ cmd_call_sites() {
         tail=${row#*|}
         candidate=${tail%%|*}
         context=${tail#*|}
+        if [ "$context" = IMPORT ]; then
+            imports=$((imports + 1))
+            continue
+        fi
         case "$file" in *'"'*|*'\'*|'') refuse PATH_NOT_REPRESENTABLE ;; esac
         case "$candidate" in candidate:*) ;; *) refuse CANDIDATE_MISSING ;; esac
         case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
@@ -214,7 +314,7 @@ cmd_call_sites() {
             *) sites=${sites:+$sites,}$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context") ;;
         esac
     done
-    printf '{"verdict":%s,"sites":[%s],"documentation_links":%s}\n' "$verdict" "$sites" "$documentation"
+    printf '{"verdict":%s,"sites":[%s],"documentation_links":%s,"import_lines":%s}\n' "$verdict" "$sites" "$documentation" "$imports"
 }
 
 cmd_impact() {
@@ -268,6 +368,20 @@ cmd_impact() {
 [ "$#" -gt 0 ] || usage
 command=$1
 shift
+case "$command" in
+    verdict|call-sites)
+        has_file=false has_name=false has_line=false has_offset=false
+        for flag in "$@"; do
+            case "$flag" in --file) has_file=true ;; --name) has_name=true ;; --line) has_line=true ;; --offset) has_offset=true ;; esac
+        done
+        # A positional verdict with additional query flags keeps its native
+        # query semantics. A plain position selects exactly one declaration.
+        if "$has_file" && { [ "$command" = call-sites ] || "$has_name" || "$has_line" || { "$has_offset" && [ "$#" = 4 ]; }; }; then
+            run_selector "$command" "$@"
+            exit
+        fi
+        ;;
+esac
 case "$command" in
     verdict) cmd_verdict "$@" ;;
     call-sites) cmd_call_sites "$@" ;;

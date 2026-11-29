@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { decide, expectedSets, funnelReport, funnelStage, grounded, lenientAnswer, projectExports, signTestOneSided }
@@ -6,6 +7,21 @@ import { decide, expectedSets, funnelReport, funnelStage, grounded, lenientAnswe
 
 const ledgers = new URL('./history/campaign-ledgers/', import.meta.url);
 const read = name => JSON.parse(readFileSync(new URL(name, ledgers), 'utf8'));
+
+test('uses matching receipt and description for redacted IDs before assigning repeat ordinals', () => {
+  const expected = new Map([['one', new Set()], ['two', new Set()]]);
+  const row = id => ({
+    vars: { caseId: '[REDACTED]', suite: 'suite', model: 'model', arm: 'source', task: 'task ' + id },
+    testCase: { description: `suite / ${id} / model / source` },
+    response: { output: '[]', metadata: { caseId: id, taskSha256: createHash('sha256').update('task ' + id).digest('hex') } },
+  });
+  const first = row('one');
+  const project = rows => projectExports([{ results: { results: rows } }], expected);
+  assert.deepEqual(project([first, row('two'), first]).map(t => [t.caseId, t.ordinal]), [['one', 0], ['one', 1], ['two', 0]]);
+  assert.throws(() => project([{ ...first, testCase: row('two').testCase }]), /lacks matching/);
+  assert.throws(() => project([{ ...first, vars: { ...first.vars, task: 'changed' } }]), /lacks matching/);
+  assert.throws(() => project([row('unregistered')]), /Unknown case identity/);
+});
 
 const trial = fields => ({ caseId: 'case', model: 'model', arm: 'kast', ordinal: 0, strict: false, lenient: false,
   termination: 'COMPLETED', error: false, kastCalls: 0, recipeCalls: 0, completeKastCalls: 0, hostRejectedCalls: 0,
