@@ -90,6 +90,22 @@ class JsonContractsTaskTest {
         assertTrue(report().violations.single() is JsonContractViolation.Unapproved)
     }
 
+    @Test
+    fun `a nested git checkout is another repository and is not scanned`() {
+        val runner = fixture()
+        val manual =
+            "import kotlinx.serialization.json.buildJsonObject\nfun encode() = buildJsonObject { put(\"status\", \"ready\") }"
+        write(".claude/worktrees/agent/.git", "gitdir: /elsewhere/.git/worktrees/agent\n")
+        write(".claude/worktrees/agent/src/main/kotlin/Copy.kt", "fun broken( {")
+        write("vendor/checkout/.git/HEAD", "ref: refs/heads/main\n")
+        write("vendor/checkout/src/main/kotlin/Vendor.kt", manual)
+        write("gitless/src/main/kotlin/Contract.kt", manual)
+        baseline(emptyList())
+        val rejected = runner.withArguments("check", "--configuration-cache", "--console=plain").buildAndFail()
+        assertEquals(TaskOutcome.FAILED, rejected.task(":verifyJsonContracts")?.outcome)
+        assertEquals(listOf("gitless/src/main/kotlin/Contract.kt"), report().findings.map { it.fingerprint.path })
+    }
+
     private fun write(path: String, text: String) {
         val file = root.resolve(path)
         file.parent.createDirectories()

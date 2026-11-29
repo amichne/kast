@@ -96,7 +96,9 @@ def _candidate_files(root):
     for directory, children, files in os.walk(root):
         project = any(marker in files for marker in _GRADLE_PROJECT_MARKERS)
         # A source module may be named `build`; only a Gradle project's own `build` child is output.
-        children[:] = [child for child in children if child not in _SKIPPED_DIRECTORIES and not (project and child == 'build')]
+        # A child with its own `.git` is another checkout, such as an agent worktree, not this source.
+        children[:] = [child for child in children if child not in _SKIPPED_DIRECTORIES
+                       and not (project and child == 'build') and not os.path.lexists(os.path.join(directory, child, '.git'))]
         yield from (Path(directory) / name for name in files)
 
 

@@ -22,7 +22,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/conventions/JsonContractVerification.kt",
-            "sha256": "ddde493aee4cf413160eb5aa76a3c88318a51a523c2477c827e6b35cb1a47e01"
+            "sha256": "0acb42417b32d4baceb668afb9c187fc60567ede72252e904cb3dc9ff1817d15"
         },
         {
             "path": "build-logic/src/main/kotlin/conventions/KotlinFileLengthBaseline.kt",
