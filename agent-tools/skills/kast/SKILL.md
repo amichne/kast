@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Use Kast to prove claims about Kotlin or Java code in a Gradle workspace from the compiler model. Use it to prove that something is absent ("nothing in module A uses B", "no test calls this"), to combine exact sets of declarations (callers of both X and Y, public API without callers), to measure the blast radius before an edit and compile-check the affected files after it without a build, and to trace where a produced value flows. For callers, call sites, or which declaration an expression resolves to, query Kast first, even when the request names the declaration file. Read known source directly for questions about its contents.
+description: Use Kast to prove claims about Kotlin or Java code in a Gradle workspace from the compiler model. Use it to prove that something is absent ("nothing in module A uses B", "no test calls this"), to combine exact sets of declarations (callers of both X and Y, public API without callers), to measure the blast radius before an edit and compile-check the affected files after it without a build, and to trace where a produced value flows. For callers, call sites, or which declaration an expression resolves to, query Kast first, even when the request names the declaration file or the files to search. Read known source directly for questions about its contents.
 ---
 
 # Kast
