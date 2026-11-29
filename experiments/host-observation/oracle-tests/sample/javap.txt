@@ -1,0 +1,517 @@
+Compiled from "Formatter.kt"
+public class sample.Base {
+  public sample.Base();
+    descriptor: ()V
+    Code:
+         0: aload_0
+         1: invokespecial #8                  // Method java/lang/Object."<init>":()V
+         4: return
+      LineNumberTable:
+        line 3: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lsample/Base;
+
+  public final java.lang.String inherited(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/String;
+    Code:
+         0: aload_1
+         1: ldc           #15                 // String text
+         3: invokestatic  #21                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_1
+         7: checkcast     #23                 // class java/lang/CharSequence
+        10: invokestatic  #29                 // Method kotlin/text/StringsKt.trim:(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+        13: invokevirtual #33                 // Method java/lang/Object.toString:()Ljava/lang/String;
+        16: areturn
+      LineNumberTable:
+        line 4: 6
+        line 4: 16
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      17     0  this   Lsample/Base;
+            0      17     1  text   Ljava/lang/String;
+}
+Compiled from "Formatter.kt"
+public final class sample.Formatter extends sample.Base {
+  public static final sample.Formatter$Companion Companion;
+    descriptor: Lsample/Formatter$Companion;
+
+  public sample.Formatter();
+    descriptor: ()V
+    Code:
+         0: aload_0
+         1: invokespecial #8                  // Method sample/Base."<init>":()V
+         4: return
+      LineNumberTable:
+        line 7: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lsample/Formatter;
+
+  public final java.lang.String format(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/String;
+    Code:
+         0: aload_1
+         1: ldc           #15                 // String text
+         3: invokestatic  #21                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_1
+         7: getstatic     #27                 // Field java/util/Locale.ROOT:Ljava/util/Locale;
+        10: invokevirtual #33                 // Method java/lang/String.toUpperCase:(Ljava/util/Locale;)Ljava/lang/String;
+        13: dup
+        14: ldc           #35                 // String toUpperCase(...)
+        16: invokestatic  #38                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullExpressionValue:(Ljava/lang/Object;Ljava/lang/String;)V
+        19: areturn
+      LineNumberTable:
+        line 8: 6
+        line 8: 19
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      20     0  this   Lsample/Formatter;
+            0      20     1  text   Ljava/lang/String;
+
+  public final java.lang.String format(int);
+    descriptor: (I)Ljava/lang/String;
+    Code:
+         0: new           #42                 // class java/lang/StringBuilder
+         3: dup
+         4: invokespecial #43                 // Method java/lang/StringBuilder."<init>":()V
+         7: bipush        35
+         9: invokevirtual #47                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+        12: iload_1
+        13: invokevirtual #50                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+        16: invokevirtual #54                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+        19: areturn
+      LineNumberTable:
+        line 10: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      20     0  this   Lsample/Formatter;
+            0      20     1 count   I
+
+  public final java.lang.String pad(java.lang.String, int);
+    descriptor: (Ljava/lang/String;I)Ljava/lang/String;
+    Code:
+         0: aload_1
+         1: ldc           #15                 // String text
+         3: invokestatic  #21                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_1
+         7: iload_2
+         8: iconst_0
+         9: iconst_2
+        10: aconst_null
+        11: invokestatic  #64                 // Method kotlin/text/StringsKt.padEnd$default:(Ljava/lang/String;ICILjava/lang/Object;)Ljava/lang/String;
+        14: areturn
+      LineNumberTable:
+        line 12: 6
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      15     0  this   Lsample/Formatter;
+            0      15     1  text   Ljava/lang/String;
+            0      15     2 width   I
+
+  public static java.lang.String pad$default(sample.Formatter, java.lang.String, int, int, java.lang.Object);
+    descriptor: (Lsample/Formatter;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
+    Code:
+         0: iload_3
+         1: iconst_2
+         2: iand
+         3: ifeq          9
+         6: bipush        8
+         8: istore_2
+         9: aload_0
+        10: aload_1
+        11: iload_2
+        12: invokevirtual #69                 // Method pad:(Ljava/lang/String;I)Ljava/lang/String;
+        15: areturn
+      LineNumberTable:
+        line 12: 0
+
+  public final java.lang.String audit$main(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/String;
+    Code:
+         0: aload_1
+         1: ldc           #15                 // String text
+         3: invokestatic  #21                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: new           #42                 // class java/lang/StringBuilder
+         9: dup
+        10: invokespecial #43                 // Method java/lang/StringBuilder."<init>":()V
+        13: ldc           #72                 // String audit:
+        15: invokevirtual #75                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+        18: aload_1
+        19: invokevirtual #75                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+        22: invokevirtual #54                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+        25: areturn
+      LineNumberTable:
+        line 14: 6
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      26     0  this   Lsample/Formatter;
+            0      26     1  text   Ljava/lang/String;
+
+  public final java.lang.String twice(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/String;
+    Code:
+         0: aload_1
+         1: ldc           #15                 // String text
+         3: invokestatic  #21                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_0
+         7: aload_1
+         8: invokevirtual #78                 // Method format:(Ljava/lang/String;)Ljava/lang/String;
+        11: astore_2
+        12: new           #42                 // class java/lang/StringBuilder
+        15: dup
+        16: invokespecial #43                 // Method java/lang/StringBuilder."<init>":()V
+        19: aload_2
+        20: astore_3
+        21: iconst_0
+        22: istore        4
+        24: new           #42                 // class java/lang/StringBuilder
+        27: dup
+        28: invokespecial #43                 // Method java/lang/StringBuilder."<init>":()V
+        31: bipush        91
+        33: invokevirtual #47                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+        36: aload_3
+        37: invokevirtual #75                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+        40: bipush        93
+        42: invokevirtual #47                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+        45: invokevirtual #54                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+        48: invokevirtual #75                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+        51: aload_0
+        52: aload_2
+        53: invokevirtual #78                 // Method format:(Ljava/lang/String;)Ljava/lang/String;
+        56: invokevirtual #75                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+        59: invokevirtual #54                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+        62: areturn
+      LineNumberTable:
+        line 17: 6
+        line 18: 12
+        line 34: 24
+        line 18: 48
+        line 19: 52
+        line 18: 53
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+           24      24     4 $i$f$wrap   I
+           21      27     3 text$iv   Ljava/lang/String;
+           12      51     2 first   Ljava/lang/String;
+            0      63     0  this   Lsample/Formatter;
+            0      63     1  text   Ljava/lang/String;
+
+  private final int secret();
+    descriptor: ()I
+    Code:
+         0: bipush        42
+         2: ireturn
+      LineNumberTable:
+        line 23: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       3     0  this   Lsample/Formatter;
+
+  public static final int access$secret(sample.Formatter);
+    descriptor: (Lsample/Formatter;)I
+    Code:
+         0: aload_0
+         1: invokespecial #87                 // Method secret:()I
+         4: ireturn
+      LineNumberTable:
+        line 7: 1
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0 $this   Lsample/Formatter;
+
+  static {};
+    descriptor: ()V
+    Code:
+         0: new           #91                 // class sample/Formatter$Companion
+         3: dup
+         4: aconst_null
+         5: invokespecial #94                 // Method sample/Formatter$Companion."<init>":(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+         8: putstatic     #98                 // Field Companion:Lsample/Formatter$Companion;
+        11: return
+}
+Compiled from "Formatter.kt"
+public final class sample.Formatter$Companion {
+  private sample.Formatter$Companion();
+    descriptor: ()V
+    Code:
+         0: aload_0
+         1: invokespecial #8                  // Method java/lang/Object."<init>":()V
+         4: return
+      LineNumberTable:
+        line 25: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lsample/Formatter$Companion;
+
+  public final int peek(sample.Formatter);
+    descriptor: (Lsample/Formatter;)I
+    Code:
+         0: aload_1
+         1: ldc           #15                 // String formatter
+         3: invokestatic  #21                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_1
+         7: invokestatic  #26                 // Method sample/Formatter.access$secret:(Lsample/Formatter;)I
+        10: ireturn
+      LineNumberTable:
+        line 26: 6
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      11     0  this   Lsample/Formatter$Companion;
+            0      11     1 formatter   Lsample/Formatter;
+
+  public sample.Formatter$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+    descriptor: (Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+    Code:
+         0: aload_0
+         1: invokespecial #29                 // Method "<init>":()V
+         4: return
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lsample/Formatter$Companion;
+            0       5     1 $constructor_marker   Lkotlin/jvm/internal/DefaultConstructorMarker;
+}
+Compiled from "Main.kt"
+public final class sample.MainKt {
+  public static final java.util.List<java.lang.String> run(sample.Formatter, sample.Report);
+    descriptor: (Lsample/Formatter;Lsample/Report;)Ljava/util/List;
+    Code:
+         0: aload_0
+         1: ldc           #10                 // String formatter
+         3: invokestatic  #16                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_1
+         7: ldc           #18                 // String report
+         9: invokestatic  #16                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+        12: new           #20                 // class java/util/ArrayList
+        15: dup
+        16: invokespecial #24                 // Method java/util/ArrayList."<init>":()V
+        19: checkcast     #26                 // class java/util/List
+        22: astore_2
+        23: aload_2
+        24: aload_0
+        25: ldc           #28                 // String a
+        27: invokevirtual #34                 // Method sample/Formatter.format:(Ljava/lang/String;)Ljava/lang/String;
+        30: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+        35: pop
+        36: aload_2
+        37: aload_0
+        38: iconst_1
+        39: invokevirtual #41                 // Method sample/Formatter.format:(I)Ljava/lang/String;
+        42: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+        47: pop
+        48: aload_2
+        49: aload_1
+        50: ldc           #43                 // String B
+        52: invokevirtual #46                 // Method sample/Report.format:(Ljava/lang/String;)Ljava/lang/String;
+        55: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+        60: pop
+        61: aload_2
+        62: aload_0
+        63: ldc           #48                 // String c
+        65: iconst_0
+        66: iconst_2
+        67: aconst_null
+        68: invokestatic  #52                 // Method sample/Formatter.pad$default:(Lsample/Formatter;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
+        71: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+        76: pop
+        77: aload_2
+        78: aload_0
+        79: ldc           #54                 // String d
+        81: iconst_4
+        82: invokevirtual #58                 // Method sample/Formatter.pad:(Ljava/lang/String;I)Ljava/lang/String;
+        85: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+        90: pop
+        91: aload_2
+        92: aload_0
+        93: ldc           #60                 // String  e
+        95: invokevirtual #63                 // Method sample/Formatter.inherited:(Ljava/lang/String;)Ljava/lang/String;
+        98: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+       103: pop
+       104: aload_2
+       105: ldc           #65                 // String f
+       107: astore_3
+       108: iconst_0
+       109: istore        4
+       111: new           #67                 // class java/lang/StringBuilder
+       114: dup
+       115: invokespecial #68                 // Method java/lang/StringBuilder."<init>":()V
+       118: bipush        91
+       120: invokevirtual #72                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+       123: aload_3
+       124: invokevirtual #75                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+       127: bipush        93
+       129: invokevirtual #72                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+       132: invokevirtual #79                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+       135: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+       140: pop
+       141: aload_2
+       142: aload_0
+       143: ldc           #81                 // String g
+       145: invokevirtual #84                 // Method sample/Formatter.audit$main:(Ljava/lang/String;)Ljava/lang/String;
+       148: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+       153: pop
+       154: aload_2
+       155: aload_0
+       156: ldc           #86                 // String h
+       158: invokevirtual #89                 // Method sample/Formatter.twice:(Ljava/lang/String;)Ljava/lang/String;
+       161: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+       166: pop
+       167: aload_2
+       168: getstatic     #93                 // Field sample/Formatter.Companion:Lsample/Formatter$Companion;
+       171: aload_0
+       172: invokevirtual #99                 // Method sample/Formatter$Companion.peek:(Lsample/Formatter;)I
+       175: invokestatic  #104                // Method java/lang/String.valueOf:(I)Ljava/lang/String;
+       178: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+       183: pop
+       184: ldc           #106                // String i
+       186: invokestatic  #112                // Method kotlin/collections/CollectionsKt.listOf:(Ljava/lang/Object;)Ljava/util/List;
+       189: aload_2
+       190: aload_0
+       191: invokedynamic #132,  0            // InvokeDynamic #0:invoke:(Ljava/util/List;Lsample/Formatter;)Lkotlin/jvm/functions/Function1;
+       196: invokestatic  #138                // Method sample/UtilKt.each:(Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
+       199: aload_2
+       200: areturn
+      LineNumberTable:
+        line 4: 12
+        line 4: 22
+        line 5: 23
+        line 6: 36
+        line 7: 48
+        line 8: 61
+        line 9: 77
+        line 10: 91
+        line 11: 104
+        line 19: 111
+        line 11: 135
+        line 12: 141
+        line 13: 154
+        line 14: 167
+        line 15: 184
+        line 16: 199
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+          111      24     4 $i$f$wrap   I
+          108      27     3 text$iv   Ljava/lang/String;
+           23     178     2   out   Ljava/util/List;
+            0     201     0 formatter   Lsample/Formatter;
+            0     201     1 report   Lsample/Report;
+
+  private static final kotlin.Unit run$lambda$0(java.util.List, sample.Formatter, java.lang.String);
+    descriptor: (Ljava/util/List;Lsample/Formatter;Ljava/lang/String;)Lkotlin/Unit;
+    Code:
+         0: aload_2
+         1: ldc           #148                // String it
+         3: invokestatic  #16                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_0
+         7: aload_1
+         8: aload_2
+         9: invokevirtual #34                 // Method sample/Formatter.format:(Ljava/lang/String;)Ljava/lang/String;
+        12: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+        17: pop
+        18: getstatic     #154                // Field kotlin/Unit.INSTANCE:Lkotlin/Unit;
+        21: areturn
+      LineNumberTable:
+        line 15: 6
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      22     0  $out   Ljava/util/List;
+            0      22     1 $formatter   Lsample/Formatter;
+            0      22     2    it   Ljava/lang/String;
+}
+Compiled from "Formatter.kt"
+public final class sample.Report {
+  public sample.Report();
+    descriptor: ()V
+    Code:
+         0: aload_0
+         1: invokespecial #8                  // Method java/lang/Object."<init>":()V
+         4: return
+      LineNumberTable:
+        line 30: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lsample/Report;
+
+  public final java.lang.String format(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/String;
+    Code:
+         0: aload_1
+         1: ldc           #15                 // String text
+         3: invokestatic  #21                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_1
+         7: getstatic     #27                 // Field java/util/Locale.ROOT:Ljava/util/Locale;
+        10: invokevirtual #33                 // Method java/lang/String.toLowerCase:(Ljava/util/Locale;)Ljava/lang/String;
+        13: dup
+        14: ldc           #35                 // String toLowerCase(...)
+        16: invokestatic  #38                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullExpressionValue:(Ljava/lang/Object;Ljava/lang/String;)V
+        19: areturn
+      LineNumberTable:
+        line 31: 6
+        line 31: 19
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      20     0  this   Lsample/Report;
+            0      20     1  text   Ljava/lang/String;
+}
+Compiled from "Util.kt"
+public final class sample.UtilKt {
+  public static final java.lang.String wrap(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/String;
+    Code:
+         0: aload_0
+         1: ldc           #9                  // String text
+         3: invokestatic  #15                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: iconst_0
+         7: istore_1
+         8: new           #17                 // class java/lang/StringBuilder
+        11: dup
+        12: invokespecial #21                 // Method java/lang/StringBuilder."<init>":()V
+        15: bipush        91
+        17: invokevirtual #25                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+        20: aload_0
+        21: invokevirtual #28                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+        24: bipush        93
+        26: invokevirtual #25                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
+        29: invokevirtual #32                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+        32: areturn
+      LineNumberTable:
+        line 3: 8
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            8      25     1 $i$f$wrap   I
+            0      33     0  text   Ljava/lang/String;
+
+  public static final void each(java.util.List<java.lang.String>, kotlin.jvm.functions.Function1<? super java.lang.String, kotlin.Unit>);
+    descriptor: (Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
+    Code:
+         0: aload_0
+         1: ldc           #40                 // String items
+         3: invokestatic  #15                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_1
+         7: ldc           #42                 // String block
+         9: invokestatic  #15                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+        12: aload_0
+        13: invokeinterface #48,  1           // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+        18: astore_2
+        19: aload_2
+        20: invokeinterface #54,  1           // InterfaceMethod java/util/Iterator.hasNext:()Z
+        25: ifeq          49
+        28: aload_2
+        29: invokeinterface #58,  1           // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+        34: checkcast     #60                 // class java/lang/String
+        37: astore_3
+        38: aload_1
+        39: aload_3
+        40: invokeinterface #66,  2           // InterfaceMethod kotlin/jvm/functions/Function1.invoke:(Ljava/lang/Object;)Ljava/lang/Object;
+        45: pop
+        46: goto          19
+        49: return
+      LineNumberTable:
+        line 6: 12
+        line 7: 49
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+           38       8     3  item   Ljava/lang/String;
+            0      50     0 items   Ljava/util/List;
+            0      50     1 block   Lkotlin/jvm/functions/Function1;
+}
