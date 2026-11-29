@@ -1,3 +1,12 @@
 #!/bin/sh
-# Keep dispatchers installed by older Kast checkouts inert.
+# Pushes to main go through `mise run ship`, which runs the pull-request checks on a clean
+# checkout first and names the checked commit in KAST_SHIP_COMMIT. Other pushes run no local
+# qualification; CI checks them.
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref _; do
+  if [ "$remote_ref" = refs/heads/main ] && [ "$local_sha" != "$zero" ] && [ "$local_sha" != "${KAST_SHIP_COMMIT:-}" ]; then
+    echo "pre-push: push to main with \`mise run ship\`; it checks ${local_ref:-the commit} on a clean checkout first." >&2
+    exit 1
+  fi
+done
 exit 0

@@ -1,5 +1,26 @@
 # CI validation and cache policy
 
+## Ship committed work to main
+
+Run `mise run ship` to land the commits on `HEAD` without a pull request.
+It replays them on the latest `origin/main` in a dedicated detached worktree under `~/.cache/kast/ship/`.
+Uncommitted, untracked, and ignored files in your checkout therefore cannot change the result.
+`ci:scope` then selects the checks from the replayed diff, as it does for a pull request.
+The script runs the jobs that `Source feedback` requires: `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `ci:portable`, and `ci:source --affected`, each only when selected.
+After every selected check passes, the script pushes that exact commit to `main`.
+If `main` moved meanwhile, it replays the commits again and reruns the checks, up to three attempts.
+
+Product qualification is not part of the local run. The push starts the complete CI run on `main`, which qualifies the product.
+`mise run ship` reads the newest completed CI run on `main` with `gh`.
+If that run did not succeed, the script refuses to ship. Until `main` is green again, only a fix can land, with `mise run ship --repair`.
+If `gh` cannot read a completed run, the script refuses every ship, including a repair.
+`mise run ship --check-only` runs the same checks on the replayed commit and pushes nothing.
+A selected `ci:portable` needs a running container runtime, such as `colima start`. The script checks for one before it runs anything.
+
+The `.githooks/pre-push` hook rejects any other push to `main`. Pushes to other branches run no local checks.
+Repository administrators bypass the GitHub branch rules for `main`, so those rules accept the direct push.
+Use the merge queue below for a change that must qualify the product before it lands, or that needs review from someone else.
+
 ## Land a pull request through the merge queue
 
 Add the `queue` label, or comment `@mergifyio queue`, to queue a pull request for `main`.
