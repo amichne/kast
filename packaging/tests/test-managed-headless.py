@@ -8,7 +8,9 @@ import unittest
 import zipfile
 from dataclasses import asdict, replace
 from pathlib import Path
+from unittest.mock import patch
 
+import managed_headless
 from managed_headless import (
     AssemblyRecord,
     Component,
@@ -52,7 +54,12 @@ class ManagedHeadlessTest(unittest.TestCase):
             home = candidate.root / "runtime/host"
             home.mkdir(parents=True)
             try:
-                result = prepare_runtime(admitted, home)
+                # The host must be a recorded target, or preparation stops at UNSUPPORTED_PLATFORM first.
+                with (
+                    patch.object(managed_headless.platform, "system", return_value="Linux"),
+                    patch.object(managed_headless.platform, "machine", return_value="x86_64"),
+                ):
+                    result = prepare_runtime(admitted, home)
                 assert isinstance(result, Rejected)
                 assert asdict(result) == {
                     "reason": "INVALID_COMPONENT",
