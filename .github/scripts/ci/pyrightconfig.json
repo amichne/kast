@@ -6,6 +6,8 @@
     "directory_toolchains.py",
     "fast_checks.py",
     "test_push_policy.py",
+    "ship.py",
+    "test_ship.py",
     "gradle_graph.py",
     "gradle_diagnostics.py",
     "macos_reset_checks.py",

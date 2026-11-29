@@ -74,6 +74,7 @@ Go is only in `manager/`. A new top-level directory needs a declaration.
 - Local CI: `mise run ci:pr` runs the pull-request checks with the exact commands CI uses.
 - Scoped prose: `mise run prose docs/development.md`.
 - Affected source gate: `mise run affected`. It compares with `origin/main`; unknown ownership keeps full source validation.
+- Land on `main`: `mise run ship` is the merge path for committed work. It replays the commits on `origin/main`, runs the `Source feedback` checks in a clean worktree, and pushes. It refuses while `main` is red, except with `--repair` for the fix. The [ship guide](.github/scripts/ci/README.md#ship-committed-work-to-main) explains what it leaves to `main` CI. Use a pull request with the `queue` label when a change must qualify the product before landing.
 - Complete source gate: `mise run ci:source`. It needs a clean committed tree and uses stable version `0.0.0`.
 - Build and tests: `mise run build`.
 - Declare each workflow once in the task files included by `mise.toml`. Use its mise task name in guides, hooks, and CI.
