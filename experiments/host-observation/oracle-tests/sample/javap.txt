@@ -168,11 +168,11 @@ public final class sample.Formatter extends sample.Base {
         24: new           #42                 // class java/lang/StringBuilder
         27: dup
         28: invokespecial #43                 // Method java/lang/StringBuilder."<init>":()V
-        31: bipush        91
+        31: bipush        60
         33: invokevirtual #47                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
         36: aload_3
         37: invokevirtual #75                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
-        40: bipush        93
+        40: bipush        62
         42: invokevirtual #47                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
         45: invokevirtual #54                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
         48: invokevirtual #75                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -335,11 +335,11 @@ public final class sample.MainKt {
        111: new           #67                 // class java/lang/StringBuilder
        114: dup
        115: invokespecial #68                 // Method java/lang/StringBuilder."<init>":()V
-       118: bipush        91
+       118: bipush        60
        120: invokevirtual #72                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
        123: aload_3
        124: invokevirtual #75                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
-       127: bipush        93
+       127: bipush        62
        129: invokevirtual #72                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
        132: invokevirtual #79                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
        135: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
@@ -466,11 +466,11 @@ public final class sample.UtilKt {
          8: new           #17                 // class java/lang/StringBuilder
         11: dup
         12: invokespecial #21                 // Method java/lang/StringBuilder."<init>":()V
-        15: bipush        91
+        15: bipush        60
         17: invokevirtual #25                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
         20: aload_0
         21: invokevirtual #28                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
-        24: bipush        93
+        24: bipush        62
         26: invokevirtual #25                 // Method java/lang/StringBuilder.append:(C)Ljava/lang/StringBuilder;
         29: invokevirtual #32                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
         32: areturn
