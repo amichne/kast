@@ -102,6 +102,25 @@ class ConfigurationIngressTest(unittest.TestCase):
             self.assertEqual(['build.gradle.kts', 'topology/build/src/main/kotlin/kast/topology/build/Read.kt'],
                              [name for name, _ in source_files(root)])
 
+    def test_nested_git_checkout_is_another_repository_and_is_not_scanned(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            files = {
+                '.git': 'gitdir: /elsewhere/.git/worktrees/root\n',
+                'build.gradle.kts': '',
+                'cli/src/main/kotlin/Read.kt': '',
+                '.claude/worktrees/agent/.git': 'gitdir: /elsewhere/.git/worktrees/agent\n',
+                '.claude/worktrees/agent/cli/src/main/kotlin/Read.kt': 'System.getenv("KAST_COPY")',
+                'vendor/checkout/.git/HEAD': 'ref: refs/heads/main\n',
+                'vendor/checkout/src/main/kotlin/Vendor.kt': 'System.getenv("KAST_VENDOR")',
+                'gitless/src/main/kotlin/Kept.kt': '',
+            }
+            for name, text in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+            self.assertEqual(['build.gradle.kts', 'cli/src/main/kotlin/Read.kt', 'gitless/src/main/kotlin/Kept.kt'],
+                             [name for name, _ in source_files(root)])
+
     def test_declared_input_cannot_add_an_ambient_reader_outside_named_ingress(self):
         result = violations('core/Pure.kt', 'System.getenv("KAST_INDEXER_MAX_HEAP")', {'KAST_INDEXER_MAX_HEAP'}, {'cli/Ingress.kt'})
         self.assertEqual([(Failure.UNOWNED_INGRESS, 'core/Pure.kt')], result)
