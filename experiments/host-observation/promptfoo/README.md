@@ -25,7 +25,7 @@ Use the repository Node version from `mise.toml`. Run these commands from the re
 ```sh
 cd experiments/host-observation/promptfoo
 npm ci --ignore-scripts --no-audit --no-fund
-node --test participant-surface.test.mjs review-packet.test.mjs compare.test.mjs pi-accounting.test.mjs pi-credential.test.mjs corpus-provider.test.mjs corpus-report.test.mjs portfolio.test.mjs
+node --test participant-surface.test.mjs review-packet.test.mjs compare.test.mjs pi-accounting.test.mjs pi-credential.test.mjs corpus-provider.test.mjs corpus-report.test.mjs corpus-funnel.test.mjs portfolio.test.mjs
 uv run --locked --project .. pytest -q --noconftest -p no:cacheprovider test_corpus_trial.py
 ```
 
@@ -166,6 +166,12 @@ Recorded completeness covers delivered Pi events; it is not a billing-invoice re
 Corpus reports keep failed, missing, and cached rows visible, preserve full delivered answers within the participant output boundary, and keep bounded tool evidence.
 The report counts participant/helper costs once and separates coordinator overhead. Grader and coordinator phases have separate timing roles.
 A response-cache replay is not assessed as a fresh comparison. Historical exports remain unchanged and acquire no invented dollar values.
+
+## Find where Kast-arm trials stop
+
+`corpus-funnel.mjs` projects corpus exports into ledgers without answers or paths. It places each Kast-arm trial at one stage: error, no call, no complete receipt, or complete receipt.
+It compares the arms for each model on grounded answers: the expected set together with a complete Kast receipt.
+[The campaign ledgers](history/campaign-ledgers/README.md) pin three rounds and the recorded results that they reproduce.
 
 The historical comparisons in the next three sections predate the current skill pointer. Their scores describe the original prompts.
 
