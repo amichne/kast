@@ -260,7 +260,7 @@ export default function (pi: ExtensionAPI) {
   if (!recipe) return;
   pi.registerTool({
     name: 'kast_recipe', label: 'Kast recipe command',
-    description: 'Run the Kast skill\'s scripts/kast-recipe command with argv after kast-recipe: verdict QUERY_FLAGS..., call-sites --ref REF [scope flags], or impact --ref REF [--seed N] [--flow FLOW].',
+    description: 'Run scripts/kast-recipe with argv after the command name. For call-sites or verdict, select a declaration with --name NAME --file PATH [--line LINE], --file PATH --offset N, or --ref REF. call-sites takes optional relation scope flags. verdict also takes ordinary query flags. impact takes --ref REF [--seed N] [--flow FLOW].',
     parameters: Type.Object({ argv: Type.Array(Type.String({ maxLength: 4096 }), { minItems: 1, maxItems: 32 }) },
       { additionalProperties: false }),
     async execute(_id, { argv }) {
@@ -299,13 +299,29 @@ export default function (pi: ExtensionAPI) {
     const [command, ...rest] = argv;
     if (command === 'verdict') {
       if (rest[0] === '--request') return refused('REQUEST_DOCUMENT_NOT_ADMITTED');
+      if (rest.includes('--line')) {
+        const flags = parseFlags(rest.filter(arg => !queryBooleanFlags.has(arg)), new Set([...queryFlags, '--line']));
+        if (!flags || flags.get('--line')?.length !== 1 || !/^[1-9][0-9]*$/.test(flags.get('--line')![0]) ||
+            !flags.has('--file') || !flags.has('--name')) return refused('INVALID_DECLARATION_SELECTOR');
+        const index = rest.indexOf('--line');
+        return admitsKast(['query', ...rest.slice(0, index), ...rest.slice(index + 2)]);
+      }
       return admitsKast(['query', ...rest]);
     }
     if (command === 'call-sites') {
-      const scope = new Set(['--ref', '--relation-in', '--relation-source-set']);
+      const scope = new Set(['--ref', '--file', '--name', '--offset', '--line', '--relation-in', '--relation-source-set']);
       const flags = parseFlags(rest.filter(arg => !queryBooleanFlags.has(arg)), scope);
       if (!flags) return refused('FLAG_NOT_ADMITTED', unknownFlag(rest, new Set([...scope, ...queryBooleanFlags])));
-      if ((flags.get('--ref') ?? []).length !== 1) return refused('SOURCE_MISSING');
+      if (flags.has('--file')) {
+        const paths = flags.get('--file')!;
+        if (paths.length !== 1 || !withinWorkspace(paths[0]) || !trackedFile(paths[0])) return refused('PATH_NOT_TRACKED', '--file');
+        const lines = flags.get('--line'), offsets = flags.get('--offset'), names = flags.get('--name');
+        const byName = names?.length === 1 && !offsets && (!lines || (lines.length === 1 && /^[1-9][0-9]*$/.test(lines[0])));
+        const byOffset = offsets?.length === 1 && /^[0-9]+$/.test(offsets[0]) && !names && !lines;
+        if (flags.has('--ref') || (!byName && !byOffset)) return refused('INVALID_DECLARATION_SELECTOR');
+      } else if (flags.has('--name') || flags.has('--offset') || flags.has('--line') || (flags.get('--ref') ?? []).length !== 1) {
+        return refused('SOURCE_MISSING');
+      }
       return (flags.get('--relation-in') ?? []).every(path => path === '.' || withinWorkspace(path))
         ? admitted : refused('PATH_OUTSIDE_WORKSPACE');
     }

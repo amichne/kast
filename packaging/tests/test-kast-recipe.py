@@ -174,14 +174,88 @@ class CallSitesTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             {"verdict": json.loads(VERDICT), "sites": [{"file": "a.kt", "line": 2, "context": "CODE"}],
-             "documentation_links": 1},
+             "documentation_links": 1, "import_lines": 0},
             json.loads(result.stdout),
         )
+
+    def test_counts_imports_across_pages_and_preserves_other_contexts(self) -> None:
+        (self.directory / "a.kt").write_text("val c: C\ncall()\n")
+        first = "a.kt|candidate:v5:import1|IMPORT"
+        rest = "a.kt|candidate:v5:t|TYPE;a.kt|candidate:v5:import2|IMPORT;a.kt|candidate:v5:c|CODE"
+        plan = [
+            {"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["1 {RESULT}",{VERDICT},"{first}"]'},
+            {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1"],
+             "stdout": f'["null {RESULT}","{rest}"]'},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:t"], "stdout": "1"},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:c"], "stdout": "2"},
+        ]
+        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
+        self.assertEqual(0, result.returncode)
+        self.assertEqual({"verdict": json.loads(VERDICT), "documentation_links": 0, "import_lines": 2,
+                          "sites": [{"file": "a.kt", "line": 1, "context": "TYPE"},
+                                    {"file": "a.kt", "line": 2, "context": "CODE"}]}, json.loads(result.stdout))
 
     def test_flags_outside_the_relation_scope_are_refused(self) -> None:
         result, _ = self.run_recipe([], "call-sites", "--ref", "exact:v5:A", "--in", "src")
         self.assertEqual(64, result.returncode)
         self.assertEqual("FLAG_NOT_A_RELATION_SCOPE", json.loads(result.stdout)["reason"])
+
+
+class DeclarationSelectorTest(KastRecipeCase):
+    def setUp(self) -> None:
+        super().setUp()
+        (self.directory / "A File.kt").touch()
+        self.discovery = {
+            "prefix": ["query", "--name", "submit", "--in", "A File.kt"],
+            "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A","exact:v5:B"]]',
+        }
+        self.lines = [
+            {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[10,15]"},
+            {"prefix": ["source", "read", "--ref", "exact:v5:B"], "stdout": "[42,50]"},
+        ]
+
+    def test_line_selects_second_ref_and_preserves_relation_scope(self) -> None:
+        sites = {"prefix": ["query", "--ref", "exact:v5:B", "--relation", "references", "--output", "occurrences",
+                            "--relation-in", "src"], "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        result, _ = self.run_recipe([self.discovery, *self.lines, sites], "call-sites", "--relation-in", "src",
+                                    "--file", "A File.kt", "--line", "44", "--name", "submit")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([], json.loads(result.stdout)["sites"])
+
+    def test_multiple_matches_or_missing_line_returns_every_choice(self) -> None:
+        candidates = [
+            {"location": "A File.kt:10", "signature": {"valueParameters": []}, "ref": "exact:v5:A"},
+            {"location": "A File.kt:42", "signature": {"valueParameters": ["kotlin/Int"]}, "ref": "exact:v5:B"},
+        ]
+        details = [{"prefix": ["query", "--ref", c["ref"]], "stdout": json.dumps(c)} for c in candidates]
+        for flags, reason in [([], "AMBIGUOUS_DECLARATION"), (["--line", "41"], "NO_DECLARATION_AT_LINE")]:
+            result, _ = self.run_recipe([self.discovery, *self.lines, *details],
+                                        "verdict", "--name", "submit", "--file", "A File.kt", *flags)
+            self.assertEqual(64, result.returncode)
+            self.assertEqual({"type": "recipe_rejected", "reason": reason, "candidates": candidates},
+                             json.loads(result.stdout))
+
+    def test_offset_copies_the_single_ref_and_empty_selection_stops(self) -> None:
+        discovery = {"prefix": ["query", "--file", "A File.kt", "--offset", "0"],
+                     "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A"]]'}
+        sites = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
+                 "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        result, _ = self.run_recipe([discovery, sites], "call-sites", "--file", "A File.kt", "--offset", "0")
+        self.assertEqual(0, result.returncode)
+        selected = {"prefix": ["query", "--ref", "exact:v5:A", "--fields", "name,signature,location"],
+                    "stdout": f'["null {RESULT}",{VERDICT},[{{"name":"submit"}}]]'}
+        result, _ = self.run_recipe([discovery, selected], "verdict", "--file", "A File.kt", "--offset", "0")
+        self.assertEqual("submit", json.loads(result.stdout)["items"][0]["name"])
+        discovery["stdout"] = f'["null {RESULT}",{VERDICT},[]]'
+        result, _ = self.run_recipe([discovery], "call-sites", "--file", "A File.kt", "--offset", "0")
+        self.assertEqual(64, result.returncode)
+        self.assertEqual("NO_DECLARATION", json.loads(result.stdout)["reason"])
+
+    def test_incomplete_selection_cannot_authorize_a_relation(self) -> None:
+        self.discovery["stdout"] = self.discovery["stdout"].replace('"exhaustive":true', '"exhaustive":false')
+        result, _ = self.run_recipe([self.discovery], "call-sites", "--name", "submit", "--file", "A File.kt")
+        self.assertEqual(64, result.returncode)
+        self.assertEqual("SELECTION_INCOMPLETE", json.loads(result.stdout)["reason"])
 
 
 class ImpactTest(KastRecipeCase):

@@ -6,7 +6,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const catalogFiles = ['ktfmt.cases.json', 'coroutines.cases.json', 'spring.cases.json', 'spring-holdout.json', 'ktfmt-shared.json'];
+const catalogFiles = ['ktfmt.cases.json', 'coroutines.cases.json', 'spring.cases.json', 'spring-holdout.json',
+  'ktfmt-shared.json', 'ktfmt-implicit.json', 'spring-shared.json'];
 
 export const stages = Object.freeze(['ERROR', 'UNOBSERVED', 'NOT_CALLED', 'INCOMPLETE', 'COMPLETE']);
 export const metrics = Object.freeze(['grounded', 'strict', 'lenient']);
@@ -33,8 +34,8 @@ export function lenientAnswer(output, expected) {
     new Set(items).size === items.length && items.length === expected.size && items.every(item => expected.has(item));
 }
 
-function projectRow(row, expected, ordinal) {
-  const { caseId, model, arm } = row.vars ?? {};
+function projectRow(row, caseId, expected, ordinal) {
+  const { model, arm } = row.vars ?? {};
   if (!expected.has(caseId)) throw Error('Unknown case identity: ' + caseId);
   if (!['source', 'kast'].includes(arm)) throw Error('Unknown arm: ' + arm);
   const response = row.response ?? {};
@@ -76,10 +77,21 @@ const order = (left, right) => ['caseId', 'model', 'arm'].map(key => left[key].l
 export function projectExports(exports, expected = expectedSets()) {
   const seen = new Map();
   const trials = exports.flatMap(exported => (exported.results?.results ?? []).map(row => {
-    const identity = JSON.stringify([row.vars?.caseId, row.vars?.model, row.vars?.arm]);
+    let caseId = row.vars?.caseId;
+    if (caseId === '[REDACTED]') {
+      const { suite, model, arm, task } = row.vars;
+      const receipt = row.response?.metadata;
+      const description = [suite, receipt?.caseId, model, arm].join(' / ');
+      if (typeof task !== 'string' || row.testCase?.description !== description ||
+          receipt?.taskSha256 !== createHash('sha256').update(task).digest('hex')) {
+        throw Error('Redacted case identity lacks matching receipt and test description');
+      }
+      caseId = receipt.caseId;
+    }
+    const identity = JSON.stringify([caseId, row.vars?.model, row.vars?.arm]);
     const ordinal = seen.get(identity) ?? 0;
     seen.set(identity, ordinal + 1);
-    return projectRow(row, expected, ordinal);
+    return projectRow(row, caseId, expected, ordinal);
   }));
   return trials.sort(order);
 }
