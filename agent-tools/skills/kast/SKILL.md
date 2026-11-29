@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Use Kast to prove claims about Kotlin or Java code in a Gradle workspace from the compiler model. Use it to prove that something is absent ("nothing in module A uses B", "no test calls this"), to combine exact sets of declarations (callers of both X and Y, public API without callers), to measure the blast radius before an edit and compile-check the affected files after it without a build, and to trace where a produced value flows. Use it when the answer depends on overload or call resolution. Skip it when reading or searching known source answers the question.
+description: Use Kast to prove claims about Kotlin or Java code in a Gradle workspace from the compiler model. Use it to prove that something is absent ("nothing in module A uses B", "no test calls this"), to combine exact sets of declarations (callers of both X and Y, public API without callers), to measure the blast radius before an edit and compile-check the affected files after it without a build, and to trace where a produced value flows. For callers, call sites, or which declaration an expression resolves to, query Kast first, even when the request names the declaration file. Read known source directly for questions about its contents.
 ---
 
 # Kast
@@ -80,6 +80,7 @@ scripts/kast-recipe verdict --name OrderService --in services/orders --source-se
 ```
 
 Select one row by its file and signature, then copy its `ref` unchanged.
+When you know the declaration file, pass `--name NAME --file PATH` to `call-sites` or `verdict`. Add `--line LINE` to select the declaration containing that 1-based line, or use `--file PATH --offset N` with a known UTF-16 offset. If several declarations match, the recipe lists each location, signature and ref so you can select the intended row.
 A name can match overloads and declarations in other packages. Never take the first row when several rows match.
 For a position in a file, use `--file PATH --offset N`. The offset counts UTF-16 code units.
 Copy `N` from the `range` of a Kast result. Do not compute it from the file's bytes.
@@ -105,7 +106,7 @@ To list call sites, use `call-sites`:
 scripts/kast-recipe call-sites --ref "$ref" --relation-in core/src/main/kotlin
 ```
 
-Each site has its `file`, `line`, and `context`. Kast supplies the line. The command drops documentation links and counts them in `documentation_links`.
+Each site has its `file`, `line`, and `context`. Kast supplies the line. The command omits documentation links and import occurrences, and reports their counts in `documentation_links` and `import_lines`.
 The scope flags are `--relation-in`, `--relation-source-set`, `--relation-production-only`, and `--relation-exclude-generated`.
 
 ## Build a working set
