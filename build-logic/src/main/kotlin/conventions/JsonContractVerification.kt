@@ -18,6 +18,7 @@ fun Project.registerJsonContractVerification(parserClasspath: FileCollection): T
                 fileTree(layout.projectDirectory) {
                     include("**/*.kt", "**/*.kts")
                     exclude(GradleBuildOutput())
+                    exclude(NestedCheckout(layout.projectDirectory.asFile))
                     exclude(
                         "**/.gradle/**",
                         "**/.kotlin/**",
@@ -45,6 +46,15 @@ internal class GradleBuildOutput : Spec<FileTreeElement> {
         element.isDirectory &&
             element.name == "build" &&
             GRADLE_PROJECT_MARKERS.any { element.file.parentFile.resolve(it).isFile }
+}
+
+/**
+ * A directory below the repository root with its own `.git` entry is another checkout, such as an agent worktree.
+ * Mirrors the configuration-ingress scanner rule in packaging/internal/configuration/configuration_ingress.py.
+ */
+internal class NestedCheckout(private val repository: java.io.File) : Spec<FileTreeElement> {
+    override fun isSatisfiedBy(element: FileTreeElement): Boolean =
+        element.isDirectory && element.file != repository && element.file.resolve(".git").exists()
 }
 
 private val GRADLE_PROJECT_MARKERS = listOf("build.gradle.kts", "settings.gradle.kts", "build.gradle", "settings.gradle")
