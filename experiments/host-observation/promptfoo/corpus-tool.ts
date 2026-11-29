@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
-import { parseFlags, permittedKast, runtimeEnvironment } from './skill-sandbox.mjs';
+import { parseFlags, permittedKast, runSkillKast, runtimeEnvironment } from './skill-sandbox.mjs';
 import { createCorpusSource, withinWorkspace } from './corpus-source.mjs';
 
 const path = Type.String({ minLength: 1, maxLength: 512 });
@@ -115,11 +115,16 @@ function semanticReceipt(stdout: string, status: number | null, elapsedMillis: n
 }
 
 export default function (pi: ExtensionAPI) {
+  registerCorpusTools(pi, false);
+}
+
+type ObserveQuery = (argv: string[], stdout: string, status: number, recipe: boolean, stdin?: string) => Record<string, unknown>;
+export function registerCorpusTools(pi: ExtensionAPI, workingTree: boolean, observe?: ObserveQuery) {
   const workspace = process.env.KAST_CORPUS_WORKSPACE!;
   const revision = process.env.KAST_CORPUS_REVISION!;
   const git = process.env.KAST_CORPUS_GIT!;
   if (!/^[0-9a-f]{40}$/.test(revision)) throw new Error('REVISION_REJECTED');
-  const source = createCorpusSource({ workspace, revision, git });
+  const source = createCorpusSource({ workspace, revision, git, workingTree });
 
   function sourceRequest(operation: () => unknown) {
     const started = performance.now();
@@ -140,7 +145,8 @@ export default function (pi: ExtensionAPI) {
   });
   pi.registerTool({
     name: 'read_file', label: 'Read tracked file',
-    description: 'Read numbered lines from one pinned tracked text file (100 by default, at most 200). Use nextLine as startLine. For a long line use its line as startLine, lineCount 1 and nextColumn as startColumn; columns count UTF-16 code units.',
+    // The corpus surface keeps its measured wording; a change task reads the edited working tree.
+    description: 'Read numbered lines from one ' + (workingTree ? '' : 'pinned ') + 'tracked text file (100 by default, at most 200). Use nextLine as startLine. For a long line use its line as startLine, lineCount 1 and nextColumn as startColumn; columns count UTF-16 code units.',
     parameters: Type.Object({ path, startLine: Type.Optional(Type.Integer({ minimum: 1, maximum: 1_000_000 })),
       lineCount: Type.Optional(Type.Integer({ minimum: 1, maximum: 200 })),
       startColumn: Type.Optional(Type.Integer({ minimum: 1, maximum: 16 * 1024 * 1024 })) }, { additionalProperties: false }),
@@ -150,7 +156,7 @@ export default function (pi: ExtensionAPI) {
   });
   pi.registerTool({
     name: 'search_source', label: 'Search tracked text',
-    description: 'Use Git extended regex to search pinned tracked text. Literal scope and suffix select files before capture limits apply. Use nextOffset for another page; recover shortened lines with read_file at the returned line and nextColumn.',
+    description: 'Use Git extended regex to search ' + (workingTree ? '' : 'pinned ') + 'tracked text. Literal scope and suffix select files before capture limits apply. Use nextOffset for another page; recover shortened lines with read_file at the returned line and nextColumn.',
     parameters: Type.Object({ pattern: Type.String({ minLength: 1, maxLength: 240 }), scope, suffix, offset }, { additionalProperties: false }),
     async execute(_id, { pattern, scope, suffix, offset = 0 }) {
       return sourceRequest(() => source.search({ pattern, scope, suffix, offset }));
@@ -241,8 +247,12 @@ export default function (pi: ExtensionAPI) {
         ...runtimeEnvironment(),
         ...(process.env.KAST_GRADLE_JAVA_HOME && { KAST_GRADLE_JAVA_HOME: process.env.KAST_GRADLE_JAVA_HOME }),
       };
-      const result = spawnSync(kast, argv, { cwd: workspace, env, encoding: 'utf8',
-        timeout: 75_000, maxBuffer: 2 * 1024 * 1024, killSignal: 'SIGKILL', input: stdin });
+      const run = (args: string[], input?: string) => spawnSync(kast, args, { cwd: workspace, env, encoding: 'utf8',
+        timeout: 75_000, maxBuffer: 2 * 1024 * 1024, killSignal: 'SIGKILL', input });
+      const args = workingTree && !argv.includes('--json') && !argv.includes('--help') ? [...argv, '--json'] : argv;
+      const projected = observe && argv[0] === 'query' && argv.some(x => x === '--jq' || x.startsWith('--jq='))
+        ? runSkillKast(args, stdin, run) : null;
+      const result = projected ? {status: projected.details.status, stdout: projected.details.stdout, stderr: '', error: null} : run(args,stdin);
       const elapsedMillis = Math.round(performance.now() - started);
       if (result.error?.code === 'ETIMEDOUT') return reject('KAST_TIME_LIMIT', { elapsedMillis });
       if (result.error?.code === 'ENOBUFS') return reject('KAST_OUTPUT_LIMIT', { elapsedMillis });
@@ -251,8 +261,8 @@ export default function (pi: ExtensionAPI) {
       if (query) rememberIssued(result.stdout);
       const receipt = query ? semanticReceipt(result.stdout, result.status, elapsedMillis, workspace) : null;
       const reason = result.status !== 0 && !receipt?.failureKind ? 'KAST_COMMAND_FAILED' : undefined;
-      const text = (result.stdout || result.stderr || 'Kast returned no output.').replaceAll(`${workspace}/`, '');
-      return reply(text, { status: result.status, elapsedMillis, receipt, ...(reason && { reason }) }, result.status !== 0);
+      const text = (projected?.content[0].text || result.stdout || result.stderr || 'Kast returned no output.').replaceAll(`${workspace}/`, '');
+      return reply(text, { status: result.status, elapsedMillis, receipt, ...observe?.(argv,result.stdout,result.status,false,stdin), ...(reason && { reason }) }, result.status !== 0);
     },
   });
 
@@ -289,7 +299,7 @@ export default function (pi: ExtensionAPI) {
       rememberIssuedRecipe(result.stdout);
       const receipt = recipeReceipt(argv[0], result.stdout, result.status, elapsedMillis);
       const text = (result.stdout || result.stderr || 'Kast returned no output.').replaceAll(`${workspace}/`, '');
-      return reply(text, { status: result.status, elapsedMillis, receipt }, result.status !== 0);
+      return reply(text, { status: result.status, elapsedMillis, receipt, ...observe?.(argv,result.stdout,result.status,true) }, result.status !== 0);
     },
   });
 
