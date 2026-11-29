@@ -106,6 +106,9 @@ printf '%s' '{"verdict":{"type":"complete","status":"complete","exhaustive":true
     ['verdict', '--ref', 'exact:v5:A', '--relation', 'callers'],
     ['verdict', '--ref', 'exact:v5:B', '--relation', 'callers', '--intersect', issued],
     ['call-sites', '--ref', 'exact:v5:A', '--relation-in', 'core', '--relation-production-only'],
+    ['call-sites', '--name', 'a', '--file', 'core/A.kt', '--line', '1', '--relation-in', 'core'],
+    ['call-sites', '--file', 'core/A.kt', '--offset', '4'],
+    ['verdict', '--name', 'a', '--file', 'core/A.kt', '--line', '1'],
     ['impact', '--ref', 'exact:v5:A', '--seed', '2'],
   ];
   for (const argv of admittedForms) {
@@ -121,6 +124,10 @@ printf '%s' '{"verdict":{"type":"complete","status":"complete","exhaustive":true
     [['call-sites', '--ref', 'exact:v5:A', '--in', 'core'], 'FLAG_NOT_ADMITTED'],
     [['call-sites', '--ref', 'exact:v5:A', '--relation-in', '../outside'], 'PATH_OUTSIDE_WORKSPACE'],
     [['impact', '--name', 'a'], 'FLAG_NOT_ADMITTED'],
+    [['call-sites', '--file', '../A.kt', '--offset', '0'], 'PATH_NOT_TRACKED'],
+    [['call-sites', '--file', 'core/A.kt', '--name', 'a', '--ref', 'exact:v5:A'], 'INVALID_DECLARATION_SELECTOR'],
+    [['call-sites', '--file', 'core/A.kt', '--line', '1'], 'INVALID_DECLARATION_SELECTOR'],
+    [['verdict', '--name', 'a', '--file', '../A.kt', '--line', '1'], 'PATH_NOT_TRACKED'],
     [['shell'], 'COMMAND_NOT_ADMITTED'],
   ]) {
     const reply = await run(argv, 'kast_recipe');

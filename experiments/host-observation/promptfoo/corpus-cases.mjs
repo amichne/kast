@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 
 export const workspaces = ['ktfmt', 'coroutines', 'spring'];
-// Held-out suites reuse a workspace pin. ktfmt-shared holds call-site questions with a javap oracle.
-const heldOut = Object.freeze({ 'spring-holdout': 'spring', 'ktfmt-shared': 'ktfmt' });
+// Held-out suites reuse a workspace pin. ktfmt-shared, ktfmt-implicit and spring-shared hold call-site
+// questions whose expected sets come from javap invokes of a separate compile, not from Kast.
+const heldOut = Object.freeze({
+  'spring-holdout': 'spring', 'ktfmt-shared': 'ktfmt', 'ktfmt-implicit': 'ktfmt', 'spring-shared': 'spring',
+});
 export const suites = [...workspaces, ...Object.keys(heldOut)];
 const delegateProviders = Object.freeze({
   'gpt-6-luna': 'openai-codex', 'gpt-6.1-terra': 'openai-codex', 'gpt-6.2-sol': 'openai-codex',
@@ -23,6 +26,6 @@ export function casesForSuite(suite) {
   const corpus = read('./' + workspace + '.cases.json');
   if (workspace !== corpus.workspace) throw Error('Corpus workspace mismatch');
   const tasks = suite === 'spring-holdout' ? [read('./spring-holdout.json')]
-    : suite === 'ktfmt-shared' ? read('./ktfmt-shared.json').cases : corpus.cases;
+    : Object.hasOwn(heldOut, suite) ? read('./' + suite + '.json').cases : corpus.cases;
   return tasks.map(task => ({ ...task, workspace, suite, repository: corpus.repository, revision: corpus.revision }));
 }
