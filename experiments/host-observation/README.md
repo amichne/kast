@@ -8,8 +8,21 @@ For the installed semantic campaign through native MCP, use [CAMPAIGN_RESULTS.md
 
 Root `check` depends on `hostObservationTest`. Run it alone with `./gradlew hostObservationTest`.
 The task runs the Python suites for semantic replay timing, MCP replay, and source scope failure documents.
-It also runs the locked agent efficiency, log visibility, and campaign query suites with their Node session tests.
+It also runs the locked agent efficiency, log visibility, campaign query, and call-site oracle suites with their Node session tests.
 It does not run the Promptfoo Node suites. The [Promptfoo guide](promptfoo/README.md) lists their commands.
+
+## Bytecode call-site oracle
+
+`callsite_oracle.py` computes the call sites of Kotlin declarations from `javap -c -l -p -s` output and source line counts alone.
+It never asks Kast, so its answer is independent evidence for Kast `references` and for agent answers to call-site questions.
+The E6 and E8 rounds of the agent campaign graded against this oracle on `ktfmt`.
+
+```sh
+uv run --locked python callsite_oracle.py sites CHECKOUT CLASSES SOURCE_ROOT MODULE DECLARATIONS.json
+```
+
+`MODULE` is the Kotlin module name that suffixes `internal` members. The oracle does not credit a call that the compiler routes through a synthetic `access$` method, and it excludes `inline` declarations.
+[The compiled sample](oracle-tests/sample/README.md) pins each rule with its real `javap` output and call sites derived from the source.
 
 ## Semantic replay timing
 
