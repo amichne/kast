@@ -309,7 +309,12 @@ class ProductRecordTest(unittest.TestCase):
         assert isinstance(selected, release.ProductSelection)
         self.assertEqual("0.0.123", selected.version)
         self.assertEqual("1.2.3", selected.publicVersion)
-        with tempfile.TemporaryDirectory() as temporary:
+        # The host must be a recorded target, or staging stops at PLATFORM_UNAVAILABLE first.
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(staging.platform, "system", return_value="Linux"),
+            patch.object(staging.platform, "machine", return_value="x86_64"),
+        ):
             root = Path(temporary)
             result = release.download_composition(selected, "262", root, source)
             assert isinstance(result, release.Rejected)
