@@ -28,7 +28,7 @@ type activation struct {
 	products                           map[string]*testBuild
 	builds                             []map[string]any
 	// retire and train replace the outgoing build's retirement and the class-data training.
-	retire      func(command, environment []string) (int, error)
+	retire      func(command, environment []string) (childEnd, error)
 	train       func(archive string) (int, error)
 	children    []string
 	engine      func(command []string, out io.Writer) (int, error)
@@ -51,9 +51,9 @@ func newActivation(t *testing.T) *activation {
 		products: map[string]*testBuild{}}
 	// A sealed runtime's directories are read-only; the temporary directory's removal needs them writable.
 	t.Cleanup(func() { removeTree(f.home) })
-	a.retire = func(_, _ []string) (int, error) {
+	a.retire = func(_, _ []string) (childEnd, error) {
 		a.write(filepath.Join(a.root, fenceName), `{"installationRoot":"`+a.installation+`","schemaVersion":1}`, 0o600)
-		return 0, nil
+		return childEnd{}, nil
 	}
 	a.train = func(archive string) (int, error) {
 		a.write(archive, "archive", 0o600)
@@ -116,7 +116,7 @@ func (a *activation) upgrader() *Upgrade {
 		Engine: func(_ context.Context, command, _ []string, out, _ io.Writer) (int, error) {
 			return a.engine(command, out)
 		},
-		Child: func(_ context.Context, command, environment []string, _ time.Duration) (int, error) {
+		Child: func(_ context.Context, command, environment []string, _ time.Duration) (childEnd, error) {
 			switch {
 			case len(command) == 3 && command[1] == "--internal-install" && command[2] == "managed-retire":
 				a.children = append(a.children, "retire "+command[0])
@@ -128,10 +128,11 @@ func (a *activation) upgrader() *Upgrade {
 				return a.retire(command, environment)
 			case len(command) > 1 && strings.HasPrefix(command[1], "-XX:ArchiveClassesAtExit="):
 				a.children = append(a.children, "train "+command[0])
-				return a.train(strings.TrimPrefix(command[1], "-XX:ArchiveClassesAtExit="))
+				status, err := a.train(strings.TrimPrefix(command[1], "-XX:ArchiveClassesAtExit="))
+				return childEnd{status: status}, err
 			default:
 				a.t.Errorf("unexpected child %v", command)
-				return 1, nil
+				return childEnd{status: 1}, nil
 			}
 		},
 		Refresh: func(_ context.Context, command string, _ []string, _ io.Writer) error {
@@ -317,14 +318,14 @@ func TestAnUpgradeRetiresTheInstalledBuildBeforeItSwitches(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.publishBuild(nextTag, nextVersion, nextRevision, newProduct(nextVersion, "next"))
-	a.retire = func(command, _ []string) (int, error) {
+	a.retire = func(command, _ []string) (childEnd, error) {
 		// The outgoing build stops while it is still the installation.
 		if a.read(filepath.Join(a.installation, managementPath)) != "management first" ||
 			!present(a.runtimeRoot(nextTag)) {
 			t.Error("retirement did not precede the switch, or the runtime was not published")
 		}
 		a.write(filepath.Join(a.root, fenceName), `{"installationRoot":"`+a.installation+`","schemaVersion":1}`, 0o600)
-		return 0, nil
+		return childEnd{}, nil
 	}
 	if err := a.upgrade("--channel", "preview"); err != nil {
 		t.Fatal(err)
@@ -347,10 +348,10 @@ func TestAnUpgradeRetiresTheInstalledBuildBeforeItSwitches(t *testing.T) {
 }
 
 func TestAFailedRetirementLeavesTheInstalledBuildInPlace(t *testing.T) {
-	for name, retire := range map[string]func([]string, []string) (int, error){
-		"status":   func([]string, []string) (int, error) { return 1, nil },
-		"no fence": func([]string, []string) (int, error) { return 0, nil },
-		"failure":  func([]string, []string) (int, error) { return 0, errors.New("exec format error") },
+	for name, retire := range map[string]func([]string, []string) (childEnd, error){
+		"status":   func([]string, []string) (childEnd, error) { return childEnd{status: 1}, nil },
+		"no fence": func([]string, []string) (childEnd, error) { return childEnd{}, nil },
+		"failure":  func([]string, []string) (childEnd, error) { return childEnd{}, errors.New("exec format error") },
 	} {
 		t.Run(name, func(t *testing.T) {
 			a := newActivation(t)
@@ -368,6 +369,84 @@ func TestAFailedRetirementLeavesTheInstalledBuildInPlace(t *testing.T) {
 				t.Error(err)
 			}
 		})
+	}
+}
+
+func TestARejectedRetirementNamesWhatDidNotStopAndTheCommandThatFinishesIt(t *testing.T) {
+	a := newActivation(t)
+	a.installed()
+	a.publishBuild(nextTag, nextVersion, nextRevision, newProduct(nextVersion, "next"))
+	fenced := func(output string) func([]string, []string) (childEnd, error) {
+		return func([]string, []string) (childEnd, error) {
+			// The outgoing build holds new requests before it asks any Host to stop.
+			a.write(filepath.Join(a.root, fenceName), `{"installationRoot":"`+a.installation+`","schemaVersion":1}`, 0o600)
+			return childEnd{status: 1, output: []byte(output)}, nil
+		}
+	}
+	rerun := "Run `kast stop --all`, then run `kast upgrade --channel preview` again. If it repeats, run `kast reset` " +
+		"to see what it would remove."
+	for output, want := range map[string]string{
+		"kast: progress\n" + `{"type":"HOST_REJECTED","workspace":"/work/a\u001b[2J","failure":"SHUTDOWN_FAILED",` +
+			`"reported":"HOST_NOT_SETTLED"}` + "\n": "the installed build did not stop its workspace Hosts: the Host of " +
+			"/work/a\uFFFD[2J did not stop: host not settled (shutdown failed); Kast refuses new requests until the upgrade " +
+			"finishes",
+		`{"type":"COORDINATOR_REJECTED","failure":"CHILD_REJECTED","reported":"EXIT_UNOBSERVED"}`: "the installed build " +
+			"did not stop its workspace Hosts: the semantic coordinator did not stop: exit unobserved (child rejected)",
+		`{"type":"WORKSPACES_REJECTED","failure":"INVALID_RECORD"}`: "the installed build did not stop its workspace " +
+			"Hosts: the workspace records were rejected: invalid record",
+		// An earlier build writes no document; an unknown one names nothing either.
+		"": "the installed build did not stop its workspace Hosts: status 1",
+		`{"type":"HOST_REJECTED","failure":"SHUTDOWN_FAILED","reported":null}`:                            "workspace Hosts: status 1",
+		`{"type":"HOST_REJECTED","workspace":"/w","failure":"shutdown failed","reported":null}`:           "Hosts: status 1",
+		`{"type":"HOST_REJECTED","workspace":"/w","failure":"SHUTDOWN_FAILED","reported":null,"extra":1}`: "status 1",
+	} {
+		a.retire = fenced(output)
+		rejection := a.requireFailure(StopRejected, a.upgrade("--channel", "preview"))
+		if !strings.Contains(rejection.Detail, want) || rejection.Next != rerun {
+			t.Errorf("%s:\ndetail %q\nwant   %q\nnext %q", output, rejection.Detail, want, rejection.Next)
+		}
+		if a.read(filepath.Join(a.installation, managementPath)) != "management first" {
+			t.Fatal("a rejected retirement switched the build")
+		}
+	}
+	// The same command again retires the held installation and switches.
+	a.retire = func([]string, []string) (childEnd, error) { return childEnd{}, nil }
+	if err := a.upgrade("--channel", "preview"); err != nil {
+		t.Fatal(err)
+	}
+	if a.read(filepath.Join(a.installation, managementPath)) != "management next" || present(filepath.Join(a.root, fenceName)) {
+		t.Error("the second run did not finish the upgrade")
+	}
+}
+
+func TestARetirementThatOutlivesItsDeadlineIsATypedFailure(t *testing.T) {
+	a := newActivation(t)
+	a.installed()
+	a.publishBuild(nextTag, nextVersion, nextRevision, newProduct(nextVersion, "next"))
+	a.retire = func([]string, []string) (childEnd, error) {
+		return childEnd{status: -1, expired: true, output: []byte(`{"type":"WORKSPACES_REJECTED","failure":"BUSY"}`)}, nil
+	}
+	rejection := a.requireFailure(StopExpired, a.upgrade("--commit="+nextRevision, "--json"))
+	if rejection.Detail != "the installed build did not stop its workspace Hosts within 5m0s" ||
+		!strings.Contains(rejection.Next, "run `kast upgrade --commit="+nextRevision+" --json` again") ||
+		a.read(filepath.Join(a.installation, managementPath)) != "management first" {
+		t.Errorf("detail %q, next %q", rejection.Detail, rejection.Next)
+	}
+}
+
+func TestAnInvocationIsRenderedAsAShellRunsIt(t *testing.T) {
+	for _, c := range []struct {
+		arguments []string
+		want      string
+	}{
+		{[]string{"--channel", "stable"}, "kast install --channel stable"},
+		{[]string{"--local-artifact", "/a b/it's"}, `kast install --local-artifact '/a b/it'\''s'`},
+		{[]string{"--local-artifact=/x/$HOME", ""}, `kast install '--local-artifact=/x/$HOME' ''`},
+		{[]string{"--commit=0123abcd", "--replace-existing"}, "kast install --commit=0123abcd --replace-existing"},
+	} {
+		if got := invocation("install", c.arguments); got != c.want {
+			t.Errorf("%q: got %s want %s", c.arguments, got, c.want)
+		}
 	}
 }
 
@@ -649,14 +728,37 @@ func TestAnUnfinishedPythonUpgradeIsFinishedByItsOwnEngine(t *testing.T) {
 	if rejection := a.requireFailure(RecoveryRequired, a.upgrade()); !strings.Contains(rejection.Detail, "holding new requests") {
 		t.Errorf("detail %q", rejection.Detail)
 	}
+	// An earlier build's retirement that rejected names the exact command that finishes the journal.
+	a.engine = func(_ []string, out io.Writer) (int, error) {
+		io.WriteString(out, `{"type":"RECOVERY_REQUIRED","failure":{"stage":"REQUEST_RETIREMENT","reason":"CHILD_REJECTED"},`+
+			`"recovery":{"stage":"RECOVERY","reason":"RECOVERY_UNPROVEN"}}`)
+		return 1, nil
+	}
+	rejection := a.requireFailure(RecoveryRequired, a.upgrade("--channel=stable"))
+	if rejection.Detail != "stopping workspace hosts: child rejected" ||
+		rejection.Next != "Run `kast stop --all`, then run `kast upgrade --channel=stable` again. If it repeats, run "+
+			"`kast reset` to see what it would remove." {
+		t.Errorf("detail %q, next %q", rejection.Detail, rejection.Next)
+	}
 }
 
 func TestAChildThatOutlivesItsTimeoutIsStopped(t *testing.T) {
 	started := time.Now()
 	// The descendant outlives a shell that only waits for it, as a retiring JVM's children can.
-	status, err := runChild(context.Background(), []string{"/bin/sh", "-c", "sleep 5 & wait"}, nil, 100*time.Millisecond)
-	if err != nil || status == 0 || time.Since(started) > 3*time.Second {
-		t.Errorf("status %d, %v after %v", status, err, time.Since(started))
+	end, err := runChild(context.Background(), []string{"/bin/sh", "-c", "sleep 5 & wait"}, nil, 100*time.Millisecond)
+	if err != nil || end.status == 0 || !end.expired || time.Since(started) > 3*time.Second {
+		t.Errorf("end %+v, %v after %v", end, err, time.Since(started))
+	}
+}
+
+func TestAChildsOutputIsKeptEvenWhileADescendantHoldsIt(t *testing.T) {
+	// The descendant keeps standard output open after the child exits; a pipe would make the wait read until it ends.
+	started := time.Now()
+	end, err := runChild(context.Background(), []string{"/bin/sh", "-c", `echo '{"type":"X"}'; (sleep 5 &); exit 3`},
+		nil, time.Minute)
+	if err != nil || end.status != 3 || end.expired || string(end.output) != "{\"type\":\"X\"}\n" ||
+		time.Since(started) > 3*time.Second {
+		t.Errorf("end %+v, %v after %v", end, err, time.Since(started))
 	}
 }
 

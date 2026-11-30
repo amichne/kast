@@ -13,7 +13,7 @@ internal fun InstallationStatus.asText(): String = buildList {
     add("Installed build: ${installedBuild.text(::buildText)}")
     addAll(productStatusLines(product))
     add("Update policy: ${updatePolicy.text(::policyText)}")
-    add("Unresolved transaction: ${unresolvedTransaction.text(::transactionText)}")
+    add("Unresolved transaction: ${unresolvedTransaction.text { transactionText(it, updatePolicy.value) }}")
     addAll(hostedServices.value.orEmpty().flatMap(::hostStatusLines))
     if (hostedServices.reason == HOST_EVIDENCE_REJECTED) add("Host loaded: ${couldNotTell(hostedServices.reason)}")
     // Only a Codex broker observes these two; the coordinator line already says whether one could be asked.
@@ -55,8 +55,19 @@ private fun policyText(policy: UpdatePolicy): String =
         is UpdatePolicy.PinnedBuild -> "pinned to ${policy.identity.releaseTag}"
     }
 
-private fun transactionText(pending: PendingInstallationRecords): String =
-    pending.records.joinToString { words(it.name) }.ifEmpty { "none" }
+private fun transactionText(pending: PendingInstallationRecords, policy: UpdatePolicy?): String =
+    if (pending.records.isEmpty()) "none"
+    else "${pending.records.joinToString { words(it.name) }}; run `${recoveryCommand(pending, policy)}` to finish it"
+
+/**
+ * The command that finishes an unresolved transaction. `kast upgrade` finishes a replacement journal whatever it
+ * selects, and retires and switches again after a held shutdown. A pin rejects an unqualified upgrade, so a held
+ * shutdown under a pin reinstalls the installed build instead.
+ */
+internal fun recoveryCommand(pending: PendingInstallationRecords, policy: UpdatePolicy?): String =
+    if (pending.records == listOf(PendingInstallationRecord.SHUTDOWN_FENCE) && policy is UpdatePolicy.PinnedBuild)
+        "kast upgrade --repair"
+    else "kast upgrade"
 
 private fun productStatusLines(product: Observation<InstalledProductReference>): List<String> =
     product.value

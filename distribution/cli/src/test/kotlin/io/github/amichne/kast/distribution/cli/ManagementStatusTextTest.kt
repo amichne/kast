@@ -80,6 +80,41 @@ class ManagementStatusTextTest {
     }
 
     @Test
+    fun `an unresolved transaction names the command that finishes it`() {
+        val fence = PendingInstallationRecord.SHUTDOWN_FENCE
+        val receipt = PendingInstallationRecord.REPLACEMENT_RECEIPT
+        val pinned = UpdatePolicy.PinnedBuild(InstalledBuildIdentity("v1.2.3", "1.2.3", REVISION, REVISION))
+        val expected =
+            listOf(
+                Triple(
+                    listOf(fence, receipt),
+                    UpdatePolicy.TrackStable,
+                    "shutdown fence, replacement receipt; run `kast upgrade` to finish it",
+                ),
+                Triple(listOf(fence), UpdatePolicy.TrackMain, "shutdown fence; run `kast upgrade` to finish it"),
+                // A pin rejects an unqualified upgrade, so a held shutdown reinstalls the installed build.
+                Triple(listOf(fence), pinned, "shutdown fence; run `kast upgrade --repair` to finish it"),
+                // A journal finishes whatever an upgrade selects.
+                Triple(
+                    listOf(fence, receipt),
+                    pinned,
+                    "shutdown fence, replacement receipt; run `kast upgrade` to finish it",
+                ),
+            )
+        for ((records, policy, text) in expected) {
+            val lines =
+                status(Observation.verified("1.2.3"), RuntimeObservationFailure.BROKER_NOT_OBSERVED)
+                    .copy(
+                        updatePolicy = Observation.verified(policy),
+                        unresolvedTransaction = Observation.verified(PendingInstallationRecords(records)),
+                    )
+                    .asText()
+                    .lines()
+            assertTrue("Unresolved transaction: $text" in lines, lines.toString())
+        }
+    }
+
+    @Test
     fun `broker observation keeps its workspaces and connections`() {
         val lines =
             status(Observation.verified("1.2.3"), RuntimeObservationFailure.BROKER_NOT_OBSERVED)

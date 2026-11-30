@@ -1,6 +1,7 @@
 package install
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -15,8 +16,10 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
+	"unicode"
 )
 
 // An activation replaces the installation in place. Every step before retirement only writes beside the management
@@ -27,28 +30,54 @@ const (
 	fenceName     = "shutdown.json"
 )
 
-// runner runs one child to its end, or stops it after the timeout. Its status is the child's exit status.
-type runner func(ctx context.Context, command, environment []string, timeout time.Duration) (int, error)
+// maximumChildOutput bounds what this process reads of a child's standard output.
+const maximumChildOutput = 64 << 10
+
+// childEnd is how one child ended: its exit status, whether its timeout stopped it, and the start of its standard
+// output.
+type childEnd struct {
+	status  int
+	expired bool
+	output  []byte
+}
+
+// runner runs one child to its end, or stops it after the timeout.
+type runner func(ctx context.Context, command, environment []string, timeout time.Duration) (childEnd, error)
 
 // runChild ends a child and everything it started when it outlives its timeout. A cancelled context does not end it:
-// the caller decides when an effect may stop. Its output goes to the null device, so no descendant can hold a pipe
-// that the wait reads.
-func runChild(_ context.Context, command, environment []string, timeout time.Duration) (int, error) {
+// the caller decides when an effect may stop. Its standard output goes to an unlinked file rather than a pipe, so no
+// descendant can hold a pipe that the wait reads.
+func runChild(_ context.Context, command, environment []string, timeout time.Duration) (childEnd, error) {
+	out, err := os.CreateTemp("", "kast-child-")
+	if err != nil {
+		return childEnd{}, err
+	}
+	os.Remove(out.Name())
+	defer out.Close()
 	child := exec.Command(command[0], command[1:]...)
-	child.Env = environment
+	child.Env, child.Stdout = environment, out
 	child.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := child.Start(); err != nil {
-		return 0, err
+		return childEnd{}, err
 	}
 	group := -child.Process.Pid
-	timer := time.AfterFunc(timeout, func() { _ = syscall.Kill(group, syscall.SIGTERM) })
+	var expired atomic.Bool
+	timer := time.AfterFunc(timeout, func() {
+		expired.Store(true)
+		_ = syscall.Kill(group, syscall.SIGTERM)
+	})
 	defer timer.Stop()
-	err := child.Wait()
+	err = child.Wait()
+	end := childEnd{expired: expired.Load()}
 	var exited *exec.ExitError
-	if errors.As(err, &exited) {
-		return exited.ExitCode(), nil
+	if err != nil && !errors.As(err, &exited) {
+		return end, err
 	}
-	return 0, err
+	if exited != nil {
+		end.status = exited.ExitCode()
+	}
+	end.output, _ = io.ReadAll(io.NewSectionReader(out, 0, maximumChildOutput))
+	return end, nil
 }
 
 // shutdownRequest is InstallationShutdownRequest in InstallationShutdownFence.kt: while it exists, the JVM admits no
@@ -211,20 +240,32 @@ func admitPrior(p paths) (*prior, error) {
 
 // retire stops every workspace Host and the semantic coordinator through the installed build, which leaves its
 // shutdown request in place. The request then holds off new work until the switch removes it.
-func (u *Upgrade) retire(ctx context.Context, p paths, old *prior) error {
+//
+// A rejection names what did not stop, and the command that finishes the upgrade once it stops.
+func (u *Upgrade) retire(ctx context.Context, p paths, old *prior, invocation string) error {
 	if old == nil {
 		return nil
 	}
 	command := []string{filepath.Join(old.installation, managementPath), "--internal-install", "managed-retire"}
 	environment := append(withHome(u.Environment, p.home), "KAST_INSTALL_ROOT="+p.root)
-	status, err := u.Child(ctx, command, environment, retireTimeout)
-	if err != nil || status != 0 {
-		detail := fmt.Sprintf("status %d", status)
-		if err != nil {
-			detail = err.Error()
+	end, err := u.Child(ctx, command, environment, retireTimeout)
+	if err != nil || end.status != 0 {
+		failure, detail := StopRejected, "the installed build did not stop its workspace Hosts: "
+		switch named, admitted := admitRetirement(end.output); {
+		case err != nil:
+			detail += err.Error()
+		case end.expired:
+			failure, detail = StopExpired, fmt.Sprintf("the installed build did not stop its workspace Hosts within %v",
+				retireTimeout)
+		case admitted:
+			detail += named
+		default:
+			detail += fmt.Sprintf("status %d", end.status)
 		}
-		return &Rejection{Failure: StopRejected, Detail: "the installed build did not stop its workspace Hosts: " + detail,
-			Next: next[StopRejected]}
+		if present(p.fence) {
+			detail += "; Kast refuses new requests until the upgrade finishes"
+		}
+		return &Rejection{Failure: failure, Detail: detail, Next: rerun(invocation)}
 	}
 	raw, err := readRegular(p.fence, maximumRecord)
 	var request shutdownRequest
@@ -232,6 +273,59 @@ func (u *Upgrade) retire(ctx context.Context, p paths, old *prior) error {
 		return reject(StopRejected, "the installed build stopped without holding off new requests")
 	}
 	return nil
+}
+
+// retirementDocument is ManagedRetirementRejection in ManagedRetirementReport.kt: the one document that the outgoing
+// build's retirement writes on standard output when it rejects. Reported is the stopped process's own failure code.
+type retirementDocument struct {
+	Type      string  `json:"type"`
+	Workspace string  `json:"workspace"`
+	Failure   string  `json:"failure"`
+	Reported  *string `json:"reported"`
+}
+
+var failureCode = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
+
+// admitRetirement names what did not stop, from the last line of the retirement's output. A build that writes no such
+// document, or a line that is not one, names nothing.
+func admitRetirement(output []byte) (string, bool) {
+	lines := bytes.Split(bytes.TrimSpace(output), []byte("\n"))
+	var document retirementDocument
+	if json.Unmarshal(lines[len(lines)-1], &document, json.RejectUnknownMembers(true)) != nil ||
+		!failureCode.MatchString(document.Failure) ||
+		(document.Reported != nil && !failureCode.MatchString(*document.Reported)) {
+		return "", false
+	}
+	cause := spoken(document.Failure)
+	if document.Reported != nil {
+		cause = spoken(*document.Reported) + " (" + cause + ")"
+	}
+	switch {
+	case document.Type == "HOST_REJECTED" && document.Workspace != "":
+		return "the Host of " + printable(document.Workspace) + " did not stop: " + cause, true
+	case document.Type == "COORDINATOR_REJECTED" && document.Workspace == "":
+		return "the semantic coordinator did not stop: " + cause, true
+	case document.Type == "WORKSPACES_REJECTED" && document.Workspace == "" && document.Reported == nil:
+		return "the workspace records were rejected: " + cause, true
+	}
+	return "", false
+}
+
+// printable replaces control characters, so a recorded path cannot drive the terminal.
+func printable(text string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsPrint(r) {
+			return r
+		}
+		return '�'
+	}, text)
+}
+
+// rerun is the action after a retirement that did not finish: stop what still runs, then run the same command again,
+// which retires and switches as if nothing had happened.
+func rerun(invocation string) string {
+	return "Run `kast stop --all`, then run `" + invocation + "` again. If it repeats, run `kast reset` to see what it " +
+		"would remove."
 }
 
 // swap makes the staged payload the installation, then writes the command and the receipt that name it. Only the

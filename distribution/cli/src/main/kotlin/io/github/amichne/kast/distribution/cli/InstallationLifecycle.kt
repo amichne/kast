@@ -44,10 +44,14 @@ private constructor(
 
     /** Managed Host retirement excludes semantic effects through generation leases. */
     fun retireManagedCoordinator(): Refinement<Unit, ContainerFailure> =
-        when (step(LifecycleOperation.STOP_FORCE, LifecycleStage.COORDINATOR, ::retireSemanticService)) {
+        when (retireCoordinator()) {
             LifecycleEffect.Completed -> Refinement.Refined(Unit)
             is LifecycleEffect.Rejected -> Refinement.Rejected(ContainerFailure.SHUTDOWN_FAILED)
         }
+
+    /** The coordinator's retirement, with the failure that names why it did not stop. */
+    fun retireCoordinator(): LifecycleEffect =
+        step(LifecycleOperation.STOP_FORCE, LifecycleStage.COORDINATOR, ::retireSemanticService)
 
     private fun retireSemanticService(): LifecycleEffect {
         val state = InstallationLayout.of(installation).state
@@ -187,7 +191,7 @@ private constructor(
         ) {
             is LifecycleChildObservation.Exited ->
                 if (result.code == 0) LifecycleEffect.Completed
-                else LifecycleEffect.Rejected(LifecycleFailure.CHILD_REJECTED)
+                else LifecycleEffect.Rejected(LifecycleFailure.CHILD_REJECTED, result.reported?.failure)
             LifecycleChildObservation.DeadlineExceeded ->
                 LifecycleEffect.Rejected(LifecycleFailure.CHILD_DEADLINE_EXCEEDED)
             LifecycleChildObservation.Unavailable -> LifecycleEffect.Rejected(LifecycleFailure.CHILD_REJECTED)

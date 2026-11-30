@@ -203,7 +203,10 @@ internal class OwnedChildSession {
                 .inheritIO()
                 .apply {
                     if (output != OwnedChildOutput.Inherited) redirectOutput(ProcessBuilder.Redirect.PIPE)
-                    if (output == OwnedChildOutput.Diagnostics) redirectInput(ProcessBuilder.Redirect.PIPE)
+                    if (output is OwnedChildOutput.Diagnostics) {
+                        redirectInput(ProcessBuilder.Redirect.PIPE)
+                        redirectErrorStream(true)
+                    }
                     if (output is OwnedChildOutput.Capture) {
                         redirectInput(ProcessBuilder.Redirect.PIPE)
                         redirectError(ProcessBuilder.Redirect.DISCARD)

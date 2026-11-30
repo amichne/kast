@@ -64,6 +64,8 @@ Read the [tracer evidence](../docs/reviews/go-frontend-tracer.md) for the measur
 - Verify each composed runtime file and each extracted Control file against the admitted record before any effect on the installation.
 - Unpack and train beside the management root. Retire the installed build only after the new one is complete, then switch by two renames.
 - After retirement begins, finish the switch. Before it, a signal stops the activation and leaves the installation untouched.
+- Read a rejected retirement's last stdout line as `ManagedRetirementRejection`. Name the Host or coordinator and its code, never a bare status.
+  An expired retirement is `STOP_EXPIRED`. Either rejection names the exact command the person ran as the next action.
 - Hold `management.lock` and `activation.lock` only to recover leftovers and to replace, never during a download.
 - Recover an interrupted activation by its leftover names, which `kast reset` also removes. Undo a switch that lost its installation.
 - Let the Python engine finish only its own journal. After a signal, ask it to stop once and wait for it; never kill it.

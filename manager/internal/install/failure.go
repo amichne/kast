@@ -30,6 +30,7 @@ const (
 	ActivationBusy        Failure = "ACTIVATION_BUSY"
 	CommandForeign        Failure = "COMMAND_FOREIGN"
 	StopRejected          Failure = "STOP_REJECTED"
+	StopExpired           Failure = "STOP_EXPIRED"
 	RecoveryRequired      Failure = "RECOVERY_REQUIRED"
 )
 
@@ -56,6 +57,8 @@ var next = map[Failure]string{
 	CommandForeign:        "Move that file away, or run `kast reset` to see what it would remove, then install again.",
 	StopRejected: "Wait for running Kast requests to end, then run the same command again. `kast reset` ends them " +
 		"without waiting.",
+	StopExpired: "Run `kast stop --all`, then run the same command again. If it repeats, run `kast reset` to see what it " +
+		"would remove.",
 	RecoveryRequired: "Run `kast upgrade` again to finish or undo it. If it repeats, run `kast reset` to see what it would " +
 		"remove.",
 }

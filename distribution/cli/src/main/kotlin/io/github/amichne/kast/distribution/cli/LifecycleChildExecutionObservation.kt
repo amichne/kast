@@ -79,9 +79,11 @@ internal sealed interface LifecycleChildExecutionObservation {
 
 @Serializable internal sealed interface LifecycleChildExecutionTerminal : LifecycleChildExecutionObservation
 
-internal fun LifecycleChildExecutionTerminal.asChildObservation(): LifecycleChildObservation =
+internal fun LifecycleChildExecutionTerminal.asChildObservation(
+    reported: ServiceRejection? = null
+): LifecycleChildObservation =
     when (this) {
-        is LifecycleChildExecutionObservation.Exited -> LifecycleChildObservation.Exited(exitCode)
+        is LifecycleChildExecutionObservation.Exited -> LifecycleChildObservation.Exited(exitCode, reported)
         is LifecycleChildExecutionObservation.DeadlineExceeded -> LifecycleChildObservation.DeadlineExceeded
         is LifecycleChildExecutionObservation.Unavailable -> LifecycleChildObservation.Unavailable
     }
