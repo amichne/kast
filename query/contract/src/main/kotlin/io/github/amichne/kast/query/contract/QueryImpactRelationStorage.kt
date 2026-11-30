@@ -140,7 +140,8 @@ internal fun RelationSearchBoundary.storageBytes(g: QueryImpactRetainedGraph): L
     g.node(this) {
         when (this) {
             RelationSearchBoundary.RETAINED_SUBJECT,
-            RelationSearchBoundary.WORKSPACE_EXPANSION -> 0L
+            RelationSearchBoundary.WORKSPACE_EXPANSION,
+            RelationSearchBoundary.WORKSPACE_SOURCES -> 0L
             is RelationSearchBoundary.Explicit ->
                 scope
                     .storageBytes(g)

@@ -34,6 +34,31 @@ class QueryExpansionScopeAdmissionTest {
     }
 
     @Test
+    fun `a public stage's workspace domain is the whole-source domain, and impact keeps the internal one`() {
+        assertEquals(
+            Refinement.Refined(RelationSearchBoundary.WORKSPACE_SOURCES),
+            QueryExpansionScopeDocument.Workspace.stageBoundary(),
+        )
+        assertEquals(
+            Refinement.Refined(RelationSearchBoundary.RETAINED_SUBJECT),
+            QueryExpansionScopeDocument.RetainedSeed.stageBoundary(),
+        )
+        assertEquals(
+            Refinement.Refined(RelationSearchBoundary.WORKSPACE_EXPANSION),
+            QueryExpansionScopeDocument.Workspace.boundary(),
+        )
+        val walk =
+            QueryStepDocument.Walk(
+                RelationKindDocument.OVERRIDES,
+                expansionScope = QueryExpansionScopeDocument.Workspace,
+            )
+        assertEquals(
+            RelationSearchBoundary.WORKSPACE_SOURCES,
+            (walk.syntax() as io.github.amichne.kast.query.contract.QueryStepSyntax.Walk).expansion,
+        )
+    }
+
+    @Test
     fun `expansion scope encoded shape requires its discriminator and closed source fields`() {
         val encoded = Json.encodeToString(QueryExpansionScopeDocument.serializer(), scope("main"))
         assertEquals(
