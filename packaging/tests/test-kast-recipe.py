@@ -251,6 +251,16 @@ class DeclarationSelectorTest(KastRecipeCase):
         self.assertEqual(64, result.returncode)
         self.assertEqual("NO_DECLARATION", json.loads(result.stdout)["reason"])
 
+    def test_empty_name_selection_stops_with_a_source_set_recovery(self) -> None:
+        self.discovery["stdout"] = f'["null {RESULT}",{VERDICT},[]]'
+        result, calls = self.run_recipe([self.discovery], "call-sites", "--name", "submit", "--file", "A File.kt")
+        self.assertEqual(64, result.returncode)
+        rejection = json.loads(result.stdout)
+        self.assertEqual(("recipe_rejected", "NO_DECLARATION"), (rejection["type"], rejection["reason"]))
+        self.assertIn("--source-set SET", rejection["recovery"])
+        self.assertIn("--relation-source-set SET", rejection["recovery"])
+        self.assertEqual(1, len(calls))
+
     def test_incomplete_selection_cannot_authorize_a_relation(self) -> None:
         self.discovery["stdout"] = self.discovery["stdout"].replace('"exhaustive":true', '"exhaustive":false')
         result, _ = self.run_recipe([self.discovery], "call-sites", "--name", "submit", "--file", "A File.kt")
