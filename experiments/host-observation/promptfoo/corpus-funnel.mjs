@@ -10,7 +10,9 @@ const catalogFiles = ['ktfmt.cases.json', 'coroutines.cases.json', 'spring.cases
   'ktfmt-shared.json', 'ktfmt-implicit.json', 'spring-shared.json', 'spring-localized.json',
   'coroutines-fanout.json', 'coroutines-jvm-resolution.json', 'ktfmt-library-overloads.json',
   'spring-whole.json', 'spring-repository.json', 'spring-operators.json',
-  'spring-transfer.json', 'spring-callerscope.json', 'spring-dual.json', 'spring-receiver.json'];
+  'spring-transfer.json', 'spring-callerscope.json', 'spring-dual.json', 'spring-receiver.json',
+  'ktfmt-receiver-overloads.json', 'ktfmt-distinct-lines.json', 'ktfmt-distinct-strings.json',
+  'ktfmt-psi-ref-recovery.json', 'coroutines-atomic-overloads.json', 'coroutines-atomic-source-sets.json'];
 
 export const stages = Object.freeze(['ERROR', 'UNOBSERVED', 'NOT_CALLED', 'INCOMPLETE', 'COMPLETE']);
 export const metrics = Object.freeze(['grounded', 'strict', 'lenient']);
