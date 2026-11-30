@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "id": "ktfmt-psi-ref-recovery-receiverexpression-f514485e",
+      "task": "Before I upgrade the Kotlin compiler dependency, which lines in core/src/main/kotlin read KtQualifiedExpression.receiverExpression from org.jetbrains.kotlin.psi? Return only a JSON array of strings. Include each distinct repository-relative path:line once.",
+      "expected": [
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/MultilineStringFormatter.kt:116",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/CallFormatter.kt:436",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/GroupInfo.kt:117",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:120",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:136",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:202",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:203",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:273",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/kotlinlang/KotlinLangCallFormatter.kt:46"
+      ],
+      "nearMiss": [
+        "gradle/libs.versions.toml:3",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/CallFormatter.kt:436",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/GroupInfo.kt:117",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:120",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:136",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:202",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:203",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:273",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/kotlinlang/KotlinLangCallFormatter.kt:46"
+      ],
+      "sources": [
+        "gradle/libs.versions.toml:3",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/MultilineStringFormatter.kt:116",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/CallFormatter.kt:436",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/GroupInfo.kt:117",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:120",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:136",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:202",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:203",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/PsiUtils.kt:273",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/kotlinlang/KotlinLangCallFormatter.kt:46"
+      ],
+      "dimension": "Receiver-directed PSI property read"
+    },
+    {
+      "id": "ktfmt-psi-ref-recovery-receiverexpression-751e9eba",
+      "task": "Before I upgrade the Kotlin compiler dependency, which lines in core/src/main/kotlin read KtDoubleColonExpression.receiverExpression from org.jetbrains.kotlin.psi? Return only a JSON array of strings. Include each distinct repository-relative path:line once.",
+      "expected": [
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/ExpressionFormatter.kt:292"
+      ],
+      "nearMiss": [
+        "gradle/libs.versions.toml:3"
+      ],
+      "sources": [
+        "gradle/libs.versions.toml:3",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/visitor/ExpressionFormatter.kt:292"
+      ],
+      "dimension": "Receiver-directed PSI property read"
+    }
+  ]
+}
