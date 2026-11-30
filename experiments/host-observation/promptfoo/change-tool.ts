@@ -141,6 +141,14 @@ export default function (pi: ExtensionAPI) {
         return execute(id,args,...rest);
       };
     }
+    if (tool.name === 'kast' || tool.name === 'kast_recipe') {
+      const execute = tool.execute;
+      tool.execute = async (...args:any[]) => {
+        const editsBefore = edits;
+        const result = await execute(...args);
+        return {...result,details:{...result.details,editsBefore}};
+      };
+    }
     pi.registerTool(tool);
   }};
   registerCorpusTools(extension as ExtensionAPI,true,observe);
