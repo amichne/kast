@@ -249,7 +249,8 @@ internal class QueryReadStages(
                             io.github.amichne.kast.symbol.contract.CompilerSymbolKind.PROPERTY -> "property"
                             io.github.amichne.kast.symbol.contract.CompilerSymbolKind.TYPE_ALIAS -> "type_alias"
                         }
-                    io.github.amichne.kast.query.contract.QueryPrimitiveField.FILE -> description.file.stableValue
+                    io.github.amichne.kast.query.contract.QueryPrimitiveField.FILE ->
+                        fileFieldValue(description, predicate.value.text)
                 }
             when (predicate.operator) {
                 io.github.amichne.kast.query.contract.QueryPrimitiveOperator.EQUALS -> primitive == predicate.value.text
@@ -305,3 +306,21 @@ internal sealed interface DiscoveryExecution {
 
     data class Rejected(val result: QueryExecutionResult.Rejected) : DiscoveryExecution
 }
+
+/**
+ * The FILE value that a literal compares with. Results present workspace files relative to the root, and discovery and
+ * expansion scopes take relative directories, so a relative literal compares with the workspace-relative path. An
+ * absolute literal compares with the canonical path. An external file has no relative form and keeps its URL.
+ */
+private fun fileFieldValue(description: SymbolDescription, literal: String): String =
+    when (val file = description.file) {
+        is io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity.External -> file.stableValue
+        is io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity.Workspace ->
+            if (java.nio.file.Path.of(literal).isAbsolute) {
+                file.stableValue
+            } else {
+                java.nio.file.Path.of(description.selector.lease.workspaceRoot.value)
+                    .relativize(java.nio.file.Path.of(file.stableValue))
+                    .joinToString("/")
+            }
+    }

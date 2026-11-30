@@ -110,6 +110,56 @@ class RelationContractTest {
     }
 
     @Test
+    fun `workspace expansion from a narrowed endpoint searches production and test sources`() {
+        val selector = selector(exactFile = true)
+        val productionOnly =
+            SymbolSearchScope.Workspace(
+                SymbolSourceKindPolicy.PRODUCTION_ONLY,
+                SymbolGeneratedSourcePolicy.INCLUDE,
+                SymbolLibraryPolicy.EXCLUDE,
+            )
+        val implementationFile = nativeFile(selector.lease, "impl", Path.of("/workspace/main/Impl.kt"))
+        val evidence =
+            CompilerGroundedSymbolEvidence.fromBoundary(
+                    implementationFile,
+                    0,
+                    10,
+                    "save",
+                    "demo.DiskStore.save",
+                    CompilerSymbolKind.FUNCTION,
+                    CanonicalCompilerSignature.function("demo.DiskStore.save", null, emptyList(), emptyList(), 0)
+                        .refined(),
+                )
+                .refined()
+        val narrowed =
+            RelationEndpoint.resolve(
+                    selector.lease,
+                    productionOnly,
+                    evidence,
+                    io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints.None,
+                )
+                .refined()
+
+        val callers =
+            RelationRequest.start(
+                narrowed,
+                RelationMeaning.Callers,
+                request(RelationMeaning.Callers).budget,
+                RelationSearchBoundary.WORKSPACE_EXPANSION,
+            )
+
+        assertEquals(
+            SymbolSearchScope.Workspace(
+                SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+                SymbolGeneratedSourcePolicy.EXCLUDE,
+                SymbolLibraryPolicy.EXCLUDE,
+            ),
+            callers.searchScope,
+        )
+        assertSame(productionOnly, callers.subject.scope)
+    }
+
+    @Test
     fun `a continuation cannot change its search boundary even with the same subject`() {
         val selector = selector(exactFile = true)
         val retained =

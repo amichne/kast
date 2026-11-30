@@ -4,9 +4,11 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSelector
+import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.symbol.contract.fingerprintFields
 import io.github.amichne.kast.workspace.contract.SemanticReadIdentity
 import java.nio.charset.StandardCharsets
@@ -282,11 +284,13 @@ sealed interface RelationSearchBoundary {
     fun effectiveScope(subject: RelationEndpoint): SymbolSearchScope =
         when (this) {
             RETAINED_SUBJECT -> subject.scope
+            // The workspace domain is fixed: production and test sources, authored only, as discovery searches. A
+            // subject found by a narrowed hop keeps its own scope, but that scope never narrows this hop's destinations.
             // A binary subject keeps its own scope; every expansion destination is an imported source declaration.
             WORKSPACE_EXPANSION ->
                 SymbolSearchScope.Workspace(
-                    subject.scope.sourceKinds,
-                    subject.scope.generatedSources,
+                    SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+                    SymbolGeneratedSourcePolicy.EXCLUDE,
                     SymbolLibraryPolicy.EXCLUDE,
                 )
             is Explicit -> scope
