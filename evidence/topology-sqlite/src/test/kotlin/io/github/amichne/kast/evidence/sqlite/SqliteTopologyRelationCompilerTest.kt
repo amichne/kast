@@ -44,19 +44,9 @@ class SqliteTopologyRelationCompilerTest {
         var pages = 0
         while (pages < 8) {
             val result = fixture.compiler.read(request)
-            val batch =
-                when (result) {
-                    is RelationCompilation.Complete -> result.batch
-                    is RelationCompilation.Qualified -> result.batch
-                    is RelationCompilation.Rejected -> error("Unexpected rejection: ${result.reason}")
-                }
+            val batch = batchOf(result)
             assertTrue(batch.facts.size <= limit)
-            batch.facts.forEach {
-                assertSame(request.subject, it.subject)
-                assertEquals(meaning, it.meaning)
-                assertEquals(initial.subject.lease.identity, it.authority)
-                assertEquals(RelationProvenance.K2_AUTHORED_SOURCE, it.provenance)
-            }
+            batch.facts.forEach { assertFactIdentity(it, request, initial, meaning) }
             observed += batch.facts
             pages++
             if (result is RelationCompilation.Complete) break
@@ -75,6 +65,25 @@ class SqliteTopologyRelationCompilerTest {
         assertEquals(List(expectedCount) { expectedTarget }, observed.map { it.target.name.value })
         assertEquals(expectedCount, observed.map { it.canonicalProjection() }.distinct().size)
         assertEquals(1, fixture.reads)
+    }
+
+    private fun batchOf(result: RelationCompilation) =
+        when (result) {
+            is RelationCompilation.Complete -> result.batch
+            is RelationCompilation.Qualified -> result.batch
+            is RelationCompilation.Rejected -> error("Unexpected rejection: ${result.reason}")
+        }
+
+    private fun assertFactIdentity(
+        fact: RelationFact,
+        request: RelationRequest,
+        initial: RelationRequest,
+        meaning: RelationMeaning,
+    ) {
+        assertSame(request.subject, fact.subject)
+        assertEquals(meaning, fact.meaning)
+        assertEquals(initial.subject.lease.identity, fact.authority)
+        assertEquals(RelationProvenance.K2_AUTHORED_SOURCE, fact.provenance)
     }
 
     private fun assertProgress(

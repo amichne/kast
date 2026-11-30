@@ -287,8 +287,8 @@ sealed interface RelationSearchBoundary {
     fun effectiveScope(subject: RelationEndpoint): SymbolSearchScope =
         when (this) {
             RETAINED_SUBJECT -> subject.scope
-            // The workspace domain is fixed: production and test sources, authored only, as discovery searches. A
-            // subject found by a narrowed hop keeps its own scope, but that scope never narrows this hop's destinations.
+            // The workspace domain is fixed: production and test sources, authored only, as discovery searches.
+            // A subject found by a narrowed hop keeps its own scope; that scope never narrows these destinations.
             // A binary subject keeps its own scope; every expansion destination is an imported source declaration.
             WORKSPACE_EXPANSION ->
                 SymbolSearchScope.Workspace(

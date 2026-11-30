@@ -245,10 +245,21 @@ class SqliteTopologyRelationCompiler private constructor(content: TopologySnapsh
         }
     }
 
+    /** Callees and supers follow an edge forward, so the related declaration is the edge target. */
+    private fun TopologyEdge.related(meaning: RelationMeaning) =
+        when (meaning) {
+            RelationMeaning.Callees,
+            RelationMeaning.Supers -> target
+            RelationMeaning.References,
+            RelationMeaning.Callers,
+            RelationMeaning.Implementations,
+            RelationMeaning.Inheritors,
+            RelationMeaning.Overrides,
+            RelationMeaning.TypeUses -> source
+        }
+
     private fun TopologyEdge.toRelationFact(request: RelationRequest): RelationFactProjection {
-        val relatedIsTarget =
-            request.meaning == RelationMeaning.Callees || request.meaning == RelationMeaning.Supers
-        val related = if (relatedIsTarget) target else source
+        val related = related(request.meaning)
         val resolved =
             when (
                 val endpoint =
@@ -279,28 +290,14 @@ class SqliteTopologyRelationCompiler private constructor(content: TopologySnapsh
                 SourceRootProvenance.Generated -> RelationProvenance.K2_GENERATED_SOURCE
                 is SourceRootProvenance.Unknown -> return RelationFactProjection.Rejected
             }
-        val sourceEndpoint =
-            if (relatedIsTarget) {
-                if (request.meaning == RelationMeaning.Supers) resolved else request.subject
+        // Only callees face away from the subject; every other fact, supers included, ends at the subject.
+        val fact =
+            if (request.meaning == RelationMeaning.Callees) {
+                RelationFact.create(request, request.subject, resolved, occurrence, provenance)
             } else {
-                resolved
+                RelationFact.create(request, resolved, request.subject, occurrence, provenance)
             }
-        val targetEndpoint =
-            if (relatedIsTarget) {
-                if (request.meaning == RelationMeaning.Supers) request.subject else resolved
-            } else {
-                request.subject
-            }
-        return when (
-            val fact =
-                RelationFact.create(
-                    request,
-                    sourceEndpoint,
-                    targetEndpoint,
-                    occurrence,
-                    provenance,
-                )
-        ) {
+        return when (fact) {
             is Refinement.Refined -> RelationFactProjection.Projected(fact.value)
             is Refinement.Rejected -> RelationFactProjection.Rejected
         }
