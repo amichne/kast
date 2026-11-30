@@ -51,6 +51,7 @@ class ManagedHeadlessShutdownTest {
                     assertEquals(process, it)
                     true
                 },
+                terminate = { error("A settled Host is never signalled") },
                 pauseSettlement = { effects += "await-settlement" },
             )
         assertEquals(ManagedHeadlessShutdownOutcome.Completed, result)
@@ -69,6 +70,7 @@ class ManagedHeadlessShutdownTest {
                     ManagedHostResponse.Inspected(emptyList())
                 },
                 { error("No process was admitted") },
+                { error("No process was admitted") },
             )
         assertEquals(ManagedHeadlessShutdownOutcome.Completed, result)
         assertEquals(listOf(ManagedHostRequest.Inspect("/idea", "/private/profile")), requests)
@@ -86,6 +88,7 @@ class ManagedHeadlessShutdownTest {
                     ManagedHostResponse.Rejected(ManagedHostFailure.HOST_IDENTITY_MISMATCH)
                 },
                 { error("Unowned processes must not be waited on") },
+                { error("Unowned processes must not be signalled") },
             )
         assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_REJECTED), result)
         assertEquals(1, requests.size)
@@ -113,6 +116,7 @@ class ManagedHeadlessShutdownTest {
                     }
                 },
                 { error("No stop was admitted") },
+                { error("A Host that refuses settlement is never signalled") },
             )
         assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_NOT_SETTLED), result)
         assertEquals(listOf("inspect", "settle"), effects)

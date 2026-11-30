@@ -31,6 +31,9 @@ internal enum class ManagedHeadlessShutdownFailure {
 internal sealed interface ManagedHeadlessShutdownOutcome {
     data object Completed : ManagedHeadlessShutdownOutcome
 
+    /** The Host still worked at the settlement deadline, so its owned process was asked to terminate and exited. */
+    data object Terminated : ManagedHeadlessShutdownOutcome
+
     data class Rejected(val failure: ManagedHeadlessShutdownFailure) : ManagedHeadlessShutdownOutcome
 }
 
@@ -111,6 +114,7 @@ internal fun shutdownManagedHeadless(
         runtime.config.toString(),
         execute,
         awaitExit = ::awaitManagedProcessExit,
+        terminate = ::terminateManagedProcess,
     )
 }
 
@@ -140,12 +144,19 @@ private fun observeOwnedHeadlessProcess(
     return ManagedProcessInventory.Captured(listOf(process))
 }
 
-/** The adapter proves profile/process identity on every exchange; no signal targets an unadmitted process. */
+/**
+ * The adapter proves profile/process identity on every exchange; no signal targets an unadmitted process.
+ *
+ * Settlement fences the Host's admission, so a Host that still works at the settlement deadline can serve no new
+ * request. [terminate] then asks that exact admitted process to exit rather than leaving it fenced and running. A Host
+ * that refuses settlement, for example over an unresolved change, is never signalled.
+ */
 internal fun stopManagedHeadlessHost(
     idea: String,
     profile: String,
     execute: (ManagedHostRequest) -> ManagedHostResponse,
     awaitExit: (ManagedIdeProcess) -> Boolean,
+    terminate: (ManagedIdeProcess) -> Boolean,
     pauseSettlement: () -> Unit = { Thread.sleep(SETTLEMENT_POLL_MILLIS) },
     nanoTime: () -> Long = System::nanoTime,
 ): ManagedHeadlessShutdownOutcome {
@@ -166,17 +177,33 @@ internal fun stopManagedHeadlessHost(
         val transaction = managedShutdownTransaction(identity)
         val settled =
             settleManagedHeadlessHost(idea, profile, host.host, transaction, execute, pauseSettlement, nanoTime)
-        if (settled !is ManagedHostResponse.Inspected || settled.result !is IdeLifecycleResult.HostSettled)
-            return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_NOT_SETTLED)
-        val stopped = execute(ManagedHostRequest.Stop(idea, profile, host.host, transaction))
-        if (stopped !is ManagedHostResponse.Inspected || stopped.result !is IdeLifecycleResult.HostStopRequested)
-            return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_REJECTED)
-        return if (awaitExit(process)) ManagedHeadlessShutdownOutcome.Completed
-        else ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_DID_NOT_EXIT)
+        return stopSettledHost(settled, process, awaitExit, terminate) {
+            execute(ManagedHostRequest.Stop(idea, profile, host.host, transaction))
+        }
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
         return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.INTERRUPTED)
     }
+}
+
+private fun stopSettledHost(
+    settled: ManagedHostResponse,
+    process: ManagedIdeProcess,
+    awaitExit: (ManagedIdeProcess) -> Boolean,
+    terminate: (ManagedIdeProcess) -> Boolean,
+    stop: () -> ManagedHostResponse,
+): ManagedHeadlessShutdownOutcome {
+    if (settled is ManagedHostResponse.Inspected && settled.result is IdeLifecycleResult.HostSettling) {
+        return if (terminate(process) && awaitExit(process)) ManagedHeadlessShutdownOutcome.Terminated
+        else ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_DID_NOT_EXIT)
+    }
+    if (settled !is ManagedHostResponse.Inspected || settled.result !is IdeLifecycleResult.HostSettled)
+        return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_NOT_SETTLED)
+    val stopped = stop()
+    if (stopped !is ManagedHostResponse.Inspected || stopped.result !is IdeLifecycleResult.HostStopRequested)
+        return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_REJECTED)
+    return if (awaitExit(process)) ManagedHeadlessShutdownOutcome.Completed
+    else ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_DID_NOT_EXIT)
 }
 
 private fun awaitManagedProcessExit(process: ManagedIdeProcess): Boolean {
@@ -194,9 +221,26 @@ private fun awaitManagedProcessExit(process: ManagedIdeProcess): Boolean {
     }
 }
 
+/**
+ * Asks only the admitted process incarnation to terminate. The IDE handles the request as an ordinary exit, which saves
+ * its project. An incarnation that already exited needs no signal.
+ */
+private fun terminateManagedProcess(process: ManagedIdeProcess): Boolean {
+    val handle = ProcessHandle.of(process.pid).orElse(null) ?: return true
+    val info = handle.info()
+    val start = info.startInstant().orElse(null) ?: return false
+    if (start.toEpochMilli() != process.processStartEpochMillis) return true
+    if (
+        info.user().orElse(null) != System.getProperty("user.name") || info.command().orElse(null) != process.executable
+    )
+        return false
+    return handle.destroy() || !handle.isAlive
+}
+
 // A settled Host still saves its project and closes its indexes. A slow machine needed 12.2 seconds.
 private const val HOST_EXIT_SECONDS = 60L
 private const val SETTLEMENT_POLL_MILLIS = 50L
+private const val SETTLEMENT_DEADLINE_SECONDS = 20L
 
 private fun settleManagedHeadlessHost(
     idea: String,
@@ -208,7 +252,7 @@ private fun settleManagedHeadlessHost(
     nanoTime: () -> Long,
 ): ManagedHostResponse {
     var settled = execute(ManagedHostRequest.Settle(idea, profile, host, transaction))
-    val settlementDeadline = nanoTime() + TimeUnit.SECONDS.toNanos(20)
+    val settlementDeadline = nanoTime() + TimeUnit.SECONDS.toNanos(SETTLEMENT_DEADLINE_SECONDS)
     while (
         settled is ManagedHostResponse.Inspected &&
             settled.result is IdeLifecycleResult.HostSettling &&

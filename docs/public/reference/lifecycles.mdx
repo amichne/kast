@@ -109,8 +109,8 @@ Readiness records and a socket exchange identify the service generation. An old 
 
 Lifecycle fences block startup during installation recovery or payload replacement. If the fence state is unknown, startup rejects.
 
-`kast stop` uses exclusive request leases to retire only the selected workspace Hosts.
-It writes no persistent disablement. The next explicit semantic request can start a Host again; a session hook cannot.
+`kast stop` uses an exclusive request lease on each selected workspace Host to retire it, and tries every selected Host even after one fails.
+It does not stop the coordinator. It writes no persistent disablement. The next explicit semantic request can start a Host again; a session hook cannot.
 Recovery replaces payloads only after its shutdown rules succeed.
 
 A daemon restart does not replay writes. A Host restart ends its live authority. Retained output then needs a new investigation.

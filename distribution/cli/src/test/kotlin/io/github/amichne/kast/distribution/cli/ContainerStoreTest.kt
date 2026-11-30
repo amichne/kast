@@ -77,14 +77,16 @@ class ContainerPublicationTest {
         val selected = containers.first()
         (ContainerQueryLease.acquire(selected) as Refinement.Refined).value.use {
             assertEquals(
-                Refinement.Rejected(ContainerFailure.BUSY),
+                Refinement.Refined(
+                    listOf(WorkspaceHostStop.Rejected(selected.workspace.toString(), ContainerFailure.BUSY))
+                ),
                 stopManagedWorkspaces(store, WorkspaceScope.Current, selected.workspace) {
                     error("retired active request")
                 },
             )
         }
         assertEquals(
-            Refinement.Refined(listOf(selected.workspace.toString())),
+            Refinement.Refined(listOf(WorkspaceHostStop.Stopped(selected.workspace.toString()))),
             stopManagedWorkspaces(store, WorkspaceScope.Current, selected.workspace) {
                 assertEquals(selected.id, it.id)
                 assertEquals(Refinement.Rejected(ContainerFailure.BUSY), ContainerQueryLease.acquire(it))

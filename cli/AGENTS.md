@@ -106,6 +106,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - The native `distribution/cli` module owns `versions`, `upgrade`, and `install` command admission.
 - Product installation and upgrade run in the Python installer; the prior Control retires itself through `kast-management --internal-install managed-retire`.
 - `ManagedHeadlessShutdown` inspects, settles, and stops the managed headless Host through `ManagedHostBridge`, then awaits the same process's exit.
+  A Host still settling at the deadline is fenced and serves nothing, so its admitted process is asked to exit and awaited. A refused settlement is never signalled.
 - `ManagedHostBridge` binds the selected launcher, profile, process start, and Host lifetime before an effect.
 - Missing executable metadata needs a bounded native state probe. Only proven exit excludes a process whose executable remains unknown.
 - The shared process-state parser keeps zombie rules identical to native reset. Active or unavailable state remains unresolved.
