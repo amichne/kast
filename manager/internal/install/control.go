@@ -339,9 +339,9 @@ func trainArchive(ctx context.Context, run runner, stage, runtime, target, tempo
 		return false, storageFailure(err)
 	}
 	defer os.RemoveAll(empty)
-	status, err := run(ctx, command, []string{"HOME=" + empty, "PATH=/usr/bin:/bin", "LC_ALL=C"}, archiveTimeout)
+	end, err := run(ctx, command, []string{"HOME=" + empty, "PATH=/usr/bin:/bin", "LC_ALL=C"}, archiveTimeout)
 	info, failure := os.Lstat(archive)
-	if err != nil || status != 0 || failure != nil || !info.Mode().IsRegular() {
+	if err != nil || end.status != 0 || failure != nil || !info.Mode().IsRegular() {
 		os.Remove(archive)
 		return false, nil
 	}

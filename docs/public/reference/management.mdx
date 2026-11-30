@@ -30,7 +30,7 @@ If the coordinator runs, status asks it for its version. Status starts no coordi
 | `installedBuild` | Recorded build identity on disk. |
 | `product` | Exact installed product composition. |
 | `updatePolicy` | Channel or pinned-build policy. |
-| `unresolvedTransaction` | Unfinished installation work. |
+| `unresolvedTransaction` | Unfinished installation work. Without `--json`, status names the command that finishes it. |
 | `workspaces` | Scoped workspace records, runtime digests, and Host observations. |
 | `applicationHost` | For a managed product, unavailable with `WORKSPACE_SCOPED`; inspect `workspaces` instead. |
 
@@ -113,6 +113,9 @@ Repair selects the exact installed product. It does not resolve a newer channel 
 Kast verifies and unpacks the whole build beside the installation before it changes anything.
 Then the installed build stops its workspace Hosts, and Kast switches to the new build.
 If an upgrade stops partway, run the same command again: it removes what was left and finishes or undoes the switch.
+If a Host or the coordinator does not stop, the result names it and its failure code, such as `HOST_NOT_SETTLED`.
+A stop that outlasts five minutes fails with `STOP_EXPIRED`. Until the upgrade finishes, Kast refuses new requests.
+The result ends with the command to run after `kast stop --all`, and `kast status` shows a command that finishes the upgrade.
 Running owned work can end during replacement. A subsequent explicit request prepares the selected workspace generation.
 
 <span id="lifecycle-result-contract" />

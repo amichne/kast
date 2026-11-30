@@ -178,8 +178,9 @@ func (r *resultDocument) text(dryRun bool) string {
 	return "Kast " + version + " is installed. Start a fresh agent session to use it."
 }
 
-// admitResult needs a success document and a success status. Either one alone is not success.
-func admitResult(raw []byte, status int) (*resultDocument, error) {
+// admitResult needs a success document and a success status. Either one alone is not success. An unfinished journal
+// names recovery as its next action, unless its reason has a better one.
+func admitResult(raw []byte, status int, recovery string) (*resultDocument, error) {
 	var result resultDocument
 	if json.Unmarshal(bytes.TrimSpace(raw), &result) != nil {
 		return nil, reject(ActivationRejected, "the engine ended with status %d and no result", status)
@@ -197,7 +198,11 @@ func admitResult(raw []byte, status int) (*resultDocument, error) {
 		if cause == nil {
 			cause = &result
 		}
-		return nil, cause.rejection(RecoveryRequired)
+		rejection := cause.rejection(RecoveryRequired).(*Rejection)
+		if _, better := nextByReason[cause.Reason]; !better {
+			rejection.Next = recovery
+		}
+		return nil, rejection
 	default:
 		return nil, reject(ActivationRejected, "the engine reported an unknown result %q", result.Type)
 	}

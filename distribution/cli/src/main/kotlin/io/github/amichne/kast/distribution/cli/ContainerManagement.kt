@@ -47,6 +47,7 @@ internal fun shutdownContainerHost(
     container: AdmittedContainer,
     environment: Map<String, String>,
     session: OwnedChildSession,
+    diagnostics: OwnedChildOutput.Diagnostics = OwnedChildOutput.Diagnostics(),
 ): Refinement<Unit, ContainerFailure> {
     val installation =
         when (val root = resolveManagementRoot(environment)) {
@@ -65,7 +66,7 @@ internal fun shutdownContainerHost(
             listOf(InstallationLayout.of(installation).payload.serviceExecutable.toString(), "disable"),
             container.home,
             containerEnvironment(container, environment),
-            OwnedChildOutput.Diagnostics,
+            diagnostics,
         )
     containerProgress(
         ContainerStage.SHUTDOWN,

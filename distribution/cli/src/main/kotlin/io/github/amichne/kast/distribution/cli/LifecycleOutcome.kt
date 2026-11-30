@@ -135,11 +135,13 @@ internal sealed interface LifecycleObservation {
 internal sealed interface LifecycleEffect {
     data object Completed : LifecycleEffect
 
-    data class Rejected(val failure: LifecycleFailure) : LifecycleEffect
+    /** [reported] is the child's own failure code, when a service child reported one. */
+    data class Rejected(val failure: LifecycleFailure, val reported: ServiceFailureCode? = null) : LifecycleEffect
 }
 
 internal sealed interface LifecycleChildObservation {
-    data class Exited(val code: Int) : LifecycleChildObservation
+    /** [reported] is the failure document a service child wrote before a non-zero exit, when it wrote one. */
+    data class Exited(val code: Int, val reported: ServiceRejection? = null) : LifecycleChildObservation
 
     data object DeadlineExceeded : LifecycleChildObservation
 

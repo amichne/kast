@@ -4,14 +4,16 @@ import io.github.amichne.kast.distribution.contract.ManagementRoot
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 
+/** A rejection names the Host or coordinator that did not stop, and the failure that process reported. */
 internal fun retireManagedProduct(
     root: Path,
     home: Path,
     environment: Map<String, String>,
-): Refinement<Unit, ContainerFailure> {
+): Refinement<Unit, ManagedRetirementRejection> {
     val store =
         when (val selected = containerStore(ManagementRoot.of(root).share.workspaceStore)) {
-            is Refinement.Rejected -> return selected
+            is Refinement.Rejected ->
+                return Refinement.Rejected(ManagedRetirementRejection.Workspaces(selected.failure))
             is Refinement.Refined -> selected.value
         }
     val lifecycle =
@@ -19,21 +21,50 @@ internal fun retireManagedProduct(
             val admitted =
                 InstallationLifecycle.admitProduct(root, home, environment, store.platform, LifecycleExecution())
         ) {
-            is Refinement.Rejected -> return admitted
+            is Refinement.Rejected ->
+                return Refinement.Rejected(ManagedRetirementRejection.Workspaces(admitted.failure))
             is Refinement.Refined -> admitted.value
         }
     val session = OwnedChildSession()
     val selectedEnvironment = environment + mapOf("KAST_INSTALL_ROOT" to root.toString(), "HOME" to home.toString())
+    return retireAdmittedProduct(store, lifecycle::fenceManagedProduct, lifecycle::retireCoordinator) {
+        container,
+        diagnostics ->
+        shutdownContainerHost(container, selectedEnvironment, session, diagnostics)
+    }
+}
+
+/** Retirement stops at the first Host that does not stop, and names it with the failure document it wrote last. */
+internal fun retireAdmittedProduct(
+    store: ContainerStore,
+    fence: () -> Refinement<Unit, ContainerFailure>,
+    retireCoordinator: () -> LifecycleEffect,
+    retireHost: (AdmittedContainer, OwnedChildOutput.Diagnostics) -> Refinement<Unit, ContainerFailure>,
+): Refinement<Unit, ManagedRetirementRejection> {
+    var rejectedHost: ManagedRetirementRejection.Host? = null
     val outcome =
-        retireManagedWorkspaces(store, lifecycle::fenceManagedProduct) { container ->
-            shutdownContainerHost(container, selectedEnvironment, session)
+        retireManagedWorkspaces(store, fence) { container ->
+            val diagnostics = OwnedChildOutput.Diagnostics()
+            retireHost(container, diagnostics).also { retired ->
+                if (retired is Refinement.Rejected) {
+                    val reported = admitServiceRejection(diagnostics.lastLine) as? ServiceRejection.Host
+                    rejectedHost =
+                        ManagedRetirementRejection.Host(
+                            container.workspace.toString(),
+                            retired.failure,
+                            reported?.failure,
+                        )
+                }
+            }
         }
-    if (outcome is Refinement.Rejected) return outcome
-    return when (val retired = lifecycle.retireManagedCoordinator()) {
-        is Refinement.Rejected -> retired
-        is Refinement.Refined -> {
+    if (outcome is Refinement.Rejected)
+        return Refinement.Rejected(rejectedHost ?: ManagedRetirementRejection.Workspaces(outcome.failure))
+    return when (val retired = retireCoordinator()) {
+        is LifecycleEffect.Rejected ->
+            Refinement.Rejected(ManagedRetirementRejection.Coordinator(retired.failure, retired.reported))
+        LifecycleEffect.Completed -> {
             reclaimVanishedWorkspaces(store)
-            retired
+            Refinement.Refined(Unit)
         }
     }
 }

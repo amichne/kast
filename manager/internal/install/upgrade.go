@@ -159,11 +159,14 @@ type upgradeOptions struct {
 	// installation that cannot be replaced.
 	local   string
 	replace bool
+	// invocation is the command as the person ran it, which a recovery names as its next action.
+	invocation string
 }
 
 // Run performs one upgrade. With --json, standard output holds exactly one document, also for a failure.
 func (u *Upgrade) Run(ctx context.Context, arguments []string) error {
 	parsed, err := parseUpgrade(arguments)
+	parsed.invocation = invocation("upgrade", arguments)
 	if err == nil && (parsed.local != "" || parsed.replace) {
 		err = reject(UsageRejected, "only `kast install` accepts --local-artifact and --replace-existing\n%s", upgradeUsage)
 	}
@@ -180,7 +183,7 @@ func (u *Upgrade) RunInstall(ctx context.Context, arguments []string) error {
 	} else if errors.As(err, &usage) {
 		usage.Detail = strings.ReplaceAll(usage.Detail, upgradeUsage, activateUsage)
 	}
-	parsed.first = true
+	parsed.first, parsed.invocation = true, invocation("install", arguments)
 	if parsed.selected == nil && parsed.local == "" {
 		parsed.selected = channelHead{stable}
 	}
@@ -207,6 +210,21 @@ func (u *Upgrade) finish(ctx context.Context, parsed upgradeOptions, err error, 
 		u.encode(rejectionDocument{"REJECTED", rejection.Failure, rejection.Detail, rejection.Next})
 	}
 	return err
+}
+
+// invocation renders the command a person ran, quoting each argument a shell would split or expand.
+func invocation(verb string, arguments []string) string {
+	words := []string{"kast", verb}
+	for _, argument := range arguments {
+		if argument == "" || strings.ContainsFunc(argument, func(r rune) bool {
+			return !strings.ContainsRune("-_./=:@%+,", r) && !('a' <= r && r <= 'z') && !('A' <= r && r <= 'Z') &&
+				!('0' <= r && r <= '9')
+		}) {
+			argument = "'" + strings.ReplaceAll(printable(argument), "'", `'\''`) + "'"
+		}
+		words = append(words, argument)
+	}
+	return strings.Join(words, " ")
 }
 
 func parseUpgrade(arguments []string) (upgradeOptions, error) {
@@ -622,7 +640,7 @@ func (u *Upgrade) replace(ctx context.Context, parsed upgradeOptions, p paths, f
 	if old != nil {
 		enter("Stopping workspace Hosts")
 	}
-	if err := u.retire(ctx, p, old); err != nil {
+	if err := u.retire(ctx, p, old, parsed.invocation); err != nil {
 		return reference, "", "", err
 	}
 	enter("Switching to the new build")
@@ -718,7 +736,7 @@ func (u *Upgrade) recoverJournal(ctx context.Context, parsed upgradeOptions, roo
 			return reject(StorageRejected, "%v", err)
 		}
 	}
-	result, err := admitResult(out.Bytes(), status)
+	result, err := admitResult(out.Bytes(), status, rerun(parsed.invocation))
 	if err != nil {
 		var rejection *Rejection
 		if errors.As(err, &rejection) {

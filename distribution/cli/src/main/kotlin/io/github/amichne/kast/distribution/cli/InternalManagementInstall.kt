@@ -68,8 +68,12 @@ private fun retireManagedInstallation(root: Path, environment: Map<String, Strin
         throw ManagementRejected("managed-retirement", "product selection is absent")
     return when (val result = retireManagedProduct(root, home, environment)) {
         is io.github.amichne.kast.kernel.Refinement.Refined -> InternalInstallExit.COMPLETED
-        is io.github.amichne.kast.kernel.Refinement.Rejected ->
-            throw ManagementRejected("managed-retirement", result.failure.name)
+        is io.github.amichne.kast.kernel.Refinement.Rejected -> {
+            // The Go activation reads this one document from standard output; it names what did not stop.
+            println(result.failure.asJson())
+            System.out.flush()
+            InternalInstallExit.ACTIVATION_REJECTED
+        }
     }
 }
 
