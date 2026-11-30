@@ -21,6 +21,11 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 
+private enum class SupersEnumerationStep {
+    CONTINUE,
+    STOP,
+}
+
 /** K2-owned supers inventory; no index enumeration can manufacture an upward hierarchy edge. */
 internal class IntellijSupersInventory(
     private val scope: CompiledRelationScope,
@@ -43,26 +48,36 @@ internal class IntellijSupersInventory(
             }
                 ?: return unsupported(inventory)
         for (declaration in declarations) {
-            if (
-                collector.admitProviderCallback(cancellationCheck) !=
-                    IntellijRelationProviderEnumerationAdmission.READY
-            )
-                return inventory.finish(false, RelationProviderState::definitions)
-            when (scope.admitSuperProviderSite(declaration.containingFile?.virtualFile)) {
-                RelationProviderScopeAdmission.ADMITTED -> {
-                    if (collector.admitProviderCandidate() != IntellijRelationProviderEnumerationAdmission.READY)
-                        return inventory.finish(false, RelationProviderState::definitions)
-                    if (!inventory.append(locators.definition(declaration)))
-                        return inventory.finish(false, RelationProviderState::definitions)
-                }
-                RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED,
-                RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED ->
-                    observation.count(io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter.SCOPE_FILTERED)
-                RelationProviderScopeAdmission.UNAVAILABLE ->
-                    return inventory.finish(false, RelationProviderState::definitions)
+            when (enumerate(declaration, inventory)) {
+                SupersEnumerationStep.CONTINUE -> Unit
+                SupersEnumerationStep.STOP -> return inventory.finish(false, RelationProviderState::definitions)
             }
         }
         return inventory.finish(true, RelationProviderState::definitions)
+    }
+
+    /** Admits one super under the destination scope; a scope exclusion is counted, every other refusal stops. */
+    private fun enumerate(
+        declaration: PsiNamedElement,
+        inventory: IntellijRelationInventory<RelationProviderLocator.Definition>,
+    ): SupersEnumerationStep {
+        if (collector.admitProviderCallback(cancellationCheck) != IntellijRelationProviderEnumerationAdmission.READY)
+            return SupersEnumerationStep.STOP
+        return when (scope.admitSuperProviderSite(declaration.containingFile?.virtualFile)) {
+            RelationProviderScopeAdmission.ADMITTED ->
+                if (
+                    collector.admitProviderCandidate() == IntellijRelationProviderEnumerationAdmission.READY &&
+                        inventory.append(locators.definition(declaration))
+                )
+                    SupersEnumerationStep.CONTINUE
+                else SupersEnumerationStep.STOP
+            RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED,
+            RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED -> {
+                observation.count(io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter.SCOPE_FILTERED)
+                SupersEnumerationStep.CONTINUE
+            }
+            RelationProviderScopeAdmission.UNAVAILABLE -> SupersEnumerationStep.STOP
+        }
     }
 
     private fun unsupported(
