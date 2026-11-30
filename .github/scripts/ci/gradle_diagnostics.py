@@ -105,9 +105,11 @@ def capture(command: tuple[str, ...], *, seconds: float, limit: int) -> Captured
         return Outcome.UNAVAILABLE
     finally:
         # The helper's own group may outlive its leader. Never signal the observed daemon.
+        # The unreaped leader keeps the group id reserved. macOS answers EPERM, not ESRCH,
+        # when only zombies remain, so both mean the group has already exited.
         try:
             os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):
             pass
         try:
             process.wait(timeout=1)
