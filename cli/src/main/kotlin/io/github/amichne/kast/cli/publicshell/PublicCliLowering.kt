@@ -133,7 +133,7 @@ private fun relationDomain(arguments: LexicalArguments): CliSourceDomain? {
     val restrictSourcePolicy = productionOnly || excludeGenerated
     if (directory == null && sets.isEmpty() && !restrictSourcePolicy) return null
     return CliSourceDomain(
-        sourceSets = sets.ifEmpty { listOf("main", "test") },
+        sourceSets = sets.takeIf { it.isNotEmpty() },
         directory = directory,
         sourcePolicy = if (productionOnly) CliSourcePolicy.PRODUCTION_ONLY else CliSourcePolicy.PRODUCTION_AND_TEST,
         generatedSources = if (excludeGenerated) CliGeneratedSources.EXCLUDE else CliGeneratedSources.INCLUDE,

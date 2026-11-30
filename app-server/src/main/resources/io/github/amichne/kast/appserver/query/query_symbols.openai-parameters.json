@@ -47,7 +47,7 @@
           },
           "minItems": 1,
           "maxItems": 1000,
-          "description": "Omission or null selects the names main and test. Otherwise use exact imported Gradle source-set names, not paths, globs, or production/test categories. Empty and duplicate lists are rejected by server admission."
+          "description": "Omission or null selects all imported Gradle source sets in scope. Supply a nonempty list of distinct names to narrow the selection."
         }
       },
       "required": [
@@ -89,7 +89,7 @@
           },
           "minItems": 1,
           "maxItems": 1000,
-          "description": "Omission or null selects the names main and test. Otherwise use exact imported Gradle source-set names, not paths, globs, or production/test categories. Empty and duplicate lists are rejected by server admission."
+          "description": "Omission or null selects all imported Gradle source sets in scope. Supply a nonempty list of distinct names to narrow the selection."
         }
       },
       "required": [
@@ -147,7 +147,7 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Scope",
-              "description": "Omission or null searches the session workspace recursively in source sets main and test. Otherwise choose one directory scope or one package scope. Source-set restrictions intersect with the chosen scope."
+              "description": "Omission or null searches all imported Gradle source sets in the session workspace recursively. A directory or package scope can narrow discovery."
             },
             {
               "type": "null"
@@ -196,7 +196,7 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Scope",
-              "description": "Omission or null searches the session workspace recursively in source sets main and test. Otherwise choose one directory scope or one package scope. Source-set restrictions intersect with the chosen scope."
+              "description": "Omission or null searches all imported Gradle source sets in the session workspace recursively. A directory or package scope can narrow discovery."
             },
             {
               "type": "null"
@@ -1345,7 +1345,7 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Scope",
-              "description": "Omission or null searches the session workspace recursively in source sets main and test. Otherwise choose one directory scope or one package scope. Source-set restrictions intersect with the chosen scope."
+              "description": "Omission or null searches all imported Gradle source sets in the session workspace recursively. A directory or package scope can narrow discovery."
             },
             {
               "type": "null"
@@ -2592,7 +2592,11 @@
           ]
         },
         "sourceSets": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "Omission or null selects all imported Gradle source sets in scope. Supply a nonempty list of distinct names to narrow the selection.",
           "items": {
             "type": "string"
           },

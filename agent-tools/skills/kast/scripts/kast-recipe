@@ -180,7 +180,7 @@ select_declaration() {
     refs=$(printf '%s' "$discovery" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//')
     if [ -z "$refs" ]; then
         [ -n "$selector_name" ] || refuse NO_DECLARATION
-        printf '%s\n' '{"type":"recipe_rejected","reason":"NO_DECLARATION","recovery":"Check the declaration name and file. If the declaration belongs to a non-default Kotlin source set, look up its configured name and use verdict --name NAME --in FILE --source-set SET --fields name,signature,location. For call sites, use the matching ref with call-sites --ref REF and repeat --relation-source-set SET for each destination source set in the requested scope."}'
+        printf '%s\n' '{"type":"recipe_rejected","reason":"NO_DECLARATION","recovery":"Check the declaration name, file, and imported source sets. On older Kast builds that limit the default scope to main and test, use verdict --name NAME --in FILE --source-set SET --fields name,signature,location. Use the matching ref with call-sites --ref REF and repeat --relation-source-set SET for each requested destination set."}'
         exit 64
     fi
     matches=0 selected="" choices="" matched_choices=""

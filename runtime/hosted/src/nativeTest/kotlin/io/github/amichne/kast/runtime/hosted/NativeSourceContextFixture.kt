@@ -32,7 +32,10 @@ internal class NativeSourceContextFixture(
         return fixture to files.single()
     }
 
-    fun prepare(sources: Map<String, String>): Pair<NativeScopedTraceFixture, List<VirtualFile>> {
+    fun prepare(
+        sources: Map<String, String>,
+        sourceSets: Map<String, String> = mapOf("" to "main"),
+    ): Pair<NativeScopedTraceFixture, List<VirtualFile>> {
         lateinit var result: Pair<NativeScopedTraceFixture, List<VirtualFile>>
         ApplicationManager.getApplication().invokeAndWait {
             val directory =
@@ -61,17 +64,20 @@ internal class NativeSourceContextFixture(
                 WorkspaceSearchScopeModel.compile(
                     root,
                     ImportedWorkspaceModelState.COMPLETE,
-                    listOf(
+                    sourceSets.map { (relativeRoot, sourceSet) ->
+                        val sourceRoot =
+                            if (relativeRoot.isEmpty()) directory
+                            else checkNotNull(directory.findFileByRelativePath(relativeRoot))
                         WorkspaceSourceRootBoundary(
                             ideaModuleName = module.name,
                             linkedBuildRoot = base.toNioPath(),
                             gradleProjectPath = ":",
-                            sourceSetName = "main",
-                            sourceRoot = directory.toNioPath(),
+                            sourceSetName = sourceSet,
+                            sourceRoot = sourceRoot.toNioPath(),
                             sourceKind = WorkspaceSourceRootKind.PRODUCTION,
                             provenance = WorkspaceSourceRootProvenance.AUTHORED,
                         )
-                    ),
+                    },
                 ) as WorkspaceSearchScopeModelCompilation.Compiled
             result =
                 NativeScopedTraceFixture(project = project, root = root, model = model.model, files = files) to files

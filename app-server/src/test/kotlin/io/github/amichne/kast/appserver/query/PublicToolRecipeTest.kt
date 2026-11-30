@@ -85,7 +85,7 @@ class PublicToolRecipeTest {
         val source = run.from as QueryFromDocument.Symbols
         assertEquals(QueryMatchDocument.All, source.match)
         assertEquals(listOf(QueryDeclarationKindDocument.FUNCTION), source.declarationKinds.values)
-        assertEquals(listOf("main"), source.scope.sourceSets.values.map { it.value })
+        assertEquals(listOf("main"), source.scope.sourceSets?.values?.map { it.value })
         assertEquals("services/orders", source.scope.directory!!.path.value)
         assertEquals(QueryContainmentDocument.DESCENDANTS, source.scope.directory!!.containment)
         assertNull(source.scope.packageName)

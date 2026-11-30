@@ -477,7 +477,6 @@ def render_tools(authority: dict) -> dict[Path, str]:
     lines.append('    const val includeSubdirectories = ' + str(definitions['DirectoryScope']['properties']['includeSubdirectories']['default']).lower() + '\n')
     lines.append('    const val includeSubpackages = ' + str(definitions['PackageScope']['properties']['includeSubpackages']['default']).lower() + '\n')
     lines.append('    const val maximumEdgesPerNode = ' + str(definitions['BoundedFanOutStrategy']['properties']['maximumEdgesPerNode']['default']) + '\n')
-    lines.append('    val sourceSets = ' + bounded([text_value(s) for s in defaults['sourceSetNames']]) + '\n')
     lines.append('    val declarationKinds = ' + bounded(['PublicToolDeclarationKinds.' + enum_entry(s) for s in defaults['declarationKinds']]) + '\n')
     output = defaults['output']
     if output['type'] != 'SYMBOLS': raise ValueError('Only symbols default output is supported')
@@ -503,8 +502,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
     lines.append('    val executionBudget = PublicToolExecutionBudget()\n')
     scope = defaults['scope']
     if scope['type'] != 'DIRECTORY': raise ValueError('Only directory default scope is supported')
-    if scope['sourceSetNames'] != defaults['sourceSetNames']: raise ValueError('Default scope source sets disagree')
-    lines.append('    val scope: PublicToolScope = PublicToolDirectoryScope(' + text_value(scope['relativeDirectoryPath']) + ', ' + str(scope['includeSubdirectories']).lower() + ', sourceSets)\n}\n\n')
+    lines.append('    val scope: PublicToolScope = PublicToolDirectoryScope(' + text_value(scope['relativeDirectoryPath']) + ', ' + str(scope['includeSubdirectories']).lower() + ')\n}\n\n')
     lines.append('internal fun decodePublicTool(identity: PublicToolIdentity, raw: JsonElement, json: Json): PublicToolDocument = when (identity) {\n')
     for tool, key in zip(authority['tools'], roots):
         lines.append(f'    PublicToolIdentity.{enum_entry(tool["name"])} -> json.decodeFromJsonElement(PublicTool{key}.serializer(), raw)\n')

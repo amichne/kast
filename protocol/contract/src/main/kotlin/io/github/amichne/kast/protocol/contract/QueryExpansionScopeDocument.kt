@@ -19,7 +19,7 @@ sealed interface QueryExpansionScopeDocument {
     data class Sources(
         @SerialName("source_sets")
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-        val sourceSets: BoundedProtocolList<ProtocolText>,
+        val sourceSets: BoundedProtocolList<ProtocolText>? = null,
         val directory: QueryDirectoryScopeDocument?,
         @SerialName("source_policy") val sourcePolicy: QueryDiscoverySourcePolicyDocument,
         @SerialName("generated_sources") val generatedSources: QueryDiscoveryInclusionPolicyDocument,

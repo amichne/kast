@@ -1,6 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
@@ -23,19 +24,10 @@ internal fun QueryExpansionScopeDocument.boundary(): Refinement<RelationSearchBo
 
 private fun QueryExpansionScopeDocument.Sources.sourceBoundary():
     Refinement<RelationSearchBoundary, QueryExpansionScopeFailure> {
-    if (sourceSets.values.distinct().size != sourceSets.values.size)
-        return Refinement.Rejected(QueryExpansionScopeFailure.DUPLICATE_SOURCE_SET)
-    val sets = linkedSetOf<WorkspaceSourceSetName>()
-    for (raw in sourceSets.values) {
-        when (val set = WorkspaceSourceSetName.parse(raw.value)) {
-            is Refinement.Refined -> sets += set.value
-            is Refinement.Rejected -> return Refinement.Rejected(QueryExpansionScopeFailure.SOURCE_SET_REJECTED)
-        }
-    }
     val admittedSets =
-        when (val selected = SymbolDiscoverySourceSets.Exact.from(sets)) {
+        when (val selected = sourceSets?.values.admitSourceSets()) {
             is Refinement.Refined -> selected.value
-            is Refinement.Rejected -> return Refinement.Rejected(QueryExpansionScopeFailure.EMPTY_SOURCE_SET)
+            is Refinement.Rejected -> return selected
         }
     val admittedDirectory = directory?.let {
         val path =
@@ -56,4 +48,20 @@ private fun QueryExpansionScopeDocument.Sources.sourceBoundary():
             admittedSets,
         )
     )
+}
+
+private fun List<ProtocolText>?.admitSourceSets(): Refinement<SymbolDiscoverySourceSets, QueryExpansionScopeFailure> {
+    if (this == null) return Refinement.Refined(SymbolDiscoverySourceSets.All)
+    if (distinct().size != size) return Refinement.Rejected(QueryExpansionScopeFailure.DUPLICATE_SOURCE_SET)
+    val sets = linkedSetOf<WorkspaceSourceSetName>()
+    for (raw in this) {
+        when (val set = WorkspaceSourceSetName.parse(raw.value)) {
+            is Refinement.Refined -> sets += set.value
+            is Refinement.Rejected -> return Refinement.Rejected(QueryExpansionScopeFailure.SOURCE_SET_REJECTED)
+        }
+    }
+    return when (val selected = SymbolDiscoverySourceSets.Exact.from(sets)) {
+        is Refinement.Refined -> selected
+        is Refinement.Rejected -> Refinement.Rejected(QueryExpansionScopeFailure.EMPTY_SOURCE_SET)
+    }
 }

@@ -38,7 +38,7 @@ class PublicToolTextContractTest {
         assertEquals("launchd", source.word.value)
         assertEquals("app-server", source.scope.directory?.path?.value)
         assertEquals(QueryContainmentDocument.DIRECT, source.scope.directory?.containment)
-        assertEquals(listOf("main"), source.scope.sourceSets.values.map { it.value })
+        assertEquals(listOf("main"), source.scope.sourceSets?.values?.map { it.value })
         assertEquals(listOf(QueryDeclarationKindDocument.FUNCTION), source.declarationKinds.values)
     }
 
@@ -110,7 +110,7 @@ class PublicToolTextContractTest {
         val source =
             ((admitted.value.canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run).from
                 as QueryFromDocument.TextWord
-        assertEquals(listOf("main", "test"), source.scope.sourceSets.values.map { it.value })
+        assertEquals(null, source.scope.sourceSets)
         assertEquals(4, source.declarationKinds.values.size)
     }
 
