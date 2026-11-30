@@ -26,6 +26,7 @@ import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.query.protocol.QueryInvocationPolicy
+import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
 
 /** Real K2 discovery and references over independently named roots in the fixture's Gradle model. */
@@ -34,6 +35,7 @@ class NativeMultiplatformSourceScopeTest : NativeSmartModeFixtureTest() {
 
     fun testOmittedSourceSetsDiscoverCommonDeclarationAndBothCallerRoots() = runBlocking {
         val fixture = prepare()
+        val root = Path.of(fixture.lease.workspaceRoot.value)
         val protocol = fixture.protocol()
         val discovery = discoveryRequest()
         val discovered = protocol.execute(request = discovery, lease = fixture.lease, budget = budget, policy = policy)
@@ -41,7 +43,7 @@ class NativeMultiplatformSourceScopeTest : NativeSmartModeFixtureTest() {
         val declaration =
             (discovered as OperationOutcome.Complete).evidence.payload.items.values.single()
                 as QueryResultItemDocument.ExactSymbol
-        assertEquals("src/commonMain/Target.kt", declaration.location?.file?.value)
+        assertEquals(root.resolve("src/commonMain/Target.kt"), declaration.location?.file?.value?.let(root::resolve))
 
         val expansion = QueryStepDocument.Related(RelationKindDocument.REFERENCES, destinations)
         val references =
@@ -54,9 +56,10 @@ class NativeMultiplatformSourceScopeTest : NativeSmartModeFixtureTest() {
         assertTrue("Expected complete references, received $sites", sites is OperationOutcome.Complete)
         val files =
             (sites as OperationOutcome.Complete).evidence.payload.items.values.map {
-                (it as QueryResultItemDocument.ReferenceOccurrence).occurrence.occurrence.file.value
+                root.resolve((it as QueryResultItemDocument.ReferenceOccurrence).occurrence.occurrence.file.value)
             }
-        assertEquals(listOf("src/commonMain/CommonCaller.kt", "src/jvmMain/JvmCaller.kt"), files.sorted())
+        val expected = listOf("src/commonMain/CommonCaller.kt", "src/jvmMain/JvmCaller.kt").map(root::resolve)
+        assertEquals(expected, files.sorted())
     }
 
     private fun prepare(): NativeScopedTraceFixture {
