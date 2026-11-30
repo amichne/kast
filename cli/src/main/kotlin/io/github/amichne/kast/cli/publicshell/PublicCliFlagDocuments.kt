@@ -239,6 +239,7 @@ internal enum class CliRelation(val spelling: String) {
     IMPLEMENTATIONS("implementations"),
     INHERITORS("inheritors"),
     OVERRIDES("overrides"),
+    SUPERS("supers"),
     TYPE_USES("type-uses"),
 }
 

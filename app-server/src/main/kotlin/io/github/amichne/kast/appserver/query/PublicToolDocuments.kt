@@ -82,6 +82,7 @@ internal enum class PublicToolRelation {
     @SerialName("IMPLEMENTATIONS") IMPLEMENTATIONS,
     @SerialName("INHERITORS") INHERITORS,
     @SerialName("OVERRIDES") OVERRIDES,
+    @SerialName("SUPERS") SUPERS,
     @SerialName("TYPE_USES") TYPE_USES,
 }
 

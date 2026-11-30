@@ -390,6 +390,7 @@ private fun PublicToolRelation.lower(): RelationKindDocument =
         PublicToolRelation.IMPLEMENTATIONS -> RelationKindDocument.IMPLEMENTATIONS
         PublicToolRelation.INHERITORS -> RelationKindDocument.INHERITORS
         PublicToolRelation.OVERRIDES -> RelationKindDocument.OVERRIDES
+        PublicToolRelation.SUPERS -> RelationKindDocument.SUPERS
         PublicToolRelation.TYPE_USES -> RelationKindDocument.TYPE_USES
     }
 

@@ -90,10 +90,10 @@ class PublicCliArgumentsTest {
 
     @Test
     fun `reference source preserves relation order`() {
-        val refs = relationQuery("callers", "callees", "callers")
+        val refs = relationQuery("callers", "callees", "supers", "callers")
         val request = refs.getValue("request").jsonObject
         assertEquals(
-            listOf("CALLERS", "CALLEES", "CALLERS"),
+            listOf("CALLERS", "CALLEES", "SUPERS", "CALLERS"),
             request.getValue("steps").jsonArray.map { it.jsonObject.getValue("relation").jsonPrimitive.content },
         )
         assertEquals(

@@ -95,7 +95,7 @@ scripts/kast-recipe verdict --ref "$ref" --relation callers
 scripts/kast-recipe verdict --ref "$ref" --relation implementations --relation callers
 ```
 
-Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, and `type-uses`.
+Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
 
 A `callers` row names a calling declaration. It is not a call site.
 A call inside a lambda passed to a non-inline parameter runs later, so Kast does not count its enclosing function as a caller.
