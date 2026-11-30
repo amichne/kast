@@ -55,7 +55,7 @@ internal fun PublicToolScope.lowerDiscoveryScope(): Refinement<QueryScopeDocumen
                 is Refinement.Refined ->
                     Refinement.Refined(
                         QueryScopeDocument(
-                            sourceSetNames ?: PublicToolDefaults.sourceSets,
+                            sourceSetNames,
                             QueryDirectoryScopeDocument(
                                 proven(ProtocolText.parse(path.value.value)),
                                 containment(includeSubdirectories ?: PublicToolDefaults.includeSubdirectories),
@@ -70,7 +70,7 @@ internal fun PublicToolScope.lowerDiscoveryScope(): Refinement<QueryScopeDocumen
                 is Refinement.Refined ->
                     Refinement.Refined(
                         QueryScopeDocument(
-                            sourceSetNames ?: PublicToolDefaults.sourceSets,
+                            sourceSetNames,
                             null,
                             QueryPackageScopeDocument(
                                 proven(ProtocolText.parse(name.value.value)),

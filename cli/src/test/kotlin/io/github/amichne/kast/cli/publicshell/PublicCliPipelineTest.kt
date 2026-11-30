@@ -166,7 +166,7 @@ class PublicCliPipelineTest {
     }
 
     @Test
-    fun `trace includes main and test sources by default`() {
+    fun `trace leaves source set selection to the workspace by default`() {
         val defaults =
             arguments(
                 query(
@@ -180,7 +180,7 @@ class PublicCliPipelineTest {
                 )
             )
         assertEquals(
-            oracleJson.encodeToJsonElement(OracleSourceDomain(sourceSets = listOf("main", "test"), directory = "app")),
+            oracleJson.encodeToJsonElement(OracleSourceDomain(sourceSets = null, directory = "app")),
             defaults.getValue("request").jsonObject.getValue("terminalStep").jsonObject.getValue("expansionScope"),
         )
         assertTrue(admission(defaults) is Refinement.Refined)
@@ -203,7 +203,7 @@ class PublicCliPipelineTest {
         assertEquals(
             oracleJson.encodeToJsonElement(
                 OracleSourceDomain(
-                    sourceSets = listOf("main", "test"),
+                    sourceSets = null,
                     directory = null,
                     sourcePolicy = "PRODUCTION_ONLY",
                     generatedSources = "EXCLUDE",
@@ -292,7 +292,7 @@ private data class OracleRelationStep(
 
 @Serializable
 private data class OracleSourceDomain(
-    val sourceSets: List<String>,
+    val sourceSets: List<String>?,
     val directory: String?,
     val sourcePolicy: String = "PRODUCTION_AND_TEST",
     val generatedSources: String = "INCLUDE",

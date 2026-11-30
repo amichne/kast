@@ -122,7 +122,7 @@ internal data class CliExpandRelation(val relation: CliRelation, val expansionSc
 /** A relation destination domain. Omission keeps WORKSPACE; admission owns path and source-set validity. */
 @Serializable
 internal data class CliSourceDomain(
-    val sourceSets: List<String>,
+    val sourceSets: List<String>?,
     val directory: String?,
     val sourcePolicy: CliSourcePolicy,
     val generatedSources: CliGeneratedSources,

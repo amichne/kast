@@ -57,6 +57,8 @@ class QueryExpansionScopeAdmissionTest {
 
     @Test
     fun `duplicate source sets and escaping directories fail admission`() {
+        val empty = assertInstanceOf(Refinement.Rejected::class.java, scope().boundary())
+        assertEquals(QueryExpansionScopeFailure.EMPTY_SOURCE_SET, empty.failure)
         val duplicate = assertInstanceOf(Refinement.Rejected::class.java, scope("main", "main").boundary())
         assertEquals(QueryExpansionScopeFailure.DUPLICATE_SOURCE_SET, duplicate.failure)
         val escaping =

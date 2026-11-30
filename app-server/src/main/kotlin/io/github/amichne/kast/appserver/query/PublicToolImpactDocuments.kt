@@ -15,7 +15,7 @@ internal data object PublicToolImpactRetainedDomain : PublicToolExpansionScope
 @Serializable
 @SerialName("SOURCE_DOMAIN")
 internal data class PublicToolImpactSourceDomain(
-    val sourceSets: BoundedProtocolList<ProtocolText>,
+    val sourceSets: BoundedProtocolList<ProtocolText>? = null,
     val directory: ProtocolText? = null,
     val includeSubdirectories: Boolean? = null,
     val sourcePolicy: PublicToolSourcePolicy,
