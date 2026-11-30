@@ -22,6 +22,8 @@ internal data class McpArgumentEvidence(
     val keyword: McpSchemaKeyword,
     val acceptedValues: List<String> = emptyList(),
     val example: McpArgumentExample,
+    /** The owning public rule's correction; absent when the failure is not a public rule violation. */
+    val correction: String? = null,
 ) {
     companion object {
         fun from(
@@ -60,6 +62,7 @@ internal data class McpArgumentEvidence(
                 schemaEvidence?.keyword ?: McpSchemaKeyword.NONE,
                 schemaEvidence?.acceptedValues ?: accepted,
                 example,
+                rule?.correction,
             )
         }
 
@@ -158,7 +161,19 @@ internal enum class McpArgumentConstraint {
     DETAIL_CURSOR_CONTROL;
 
     companion object {
-        fun fromRule(rule: PublicToolRule): McpArgumentConstraint = valueOf(rule.name)
+        fun fromRule(rule: PublicToolRule): McpArgumentConstraint =
+            when (rule) {
+                PublicToolRule.SIMPLE_NAME -> SIMPLE_NAME
+                PublicToolRule.INDEXED_WORD -> INDEXED_WORD
+                PublicToolRule.WORKSPACE_RELATIVE_PATH -> WORKSPACE_RELATIVE_PATH
+                PublicToolRule.PACKAGE_NAME -> PACKAGE_NAME
+                PublicToolRule.CANONICAL_STEP_LIMIT -> CANONICAL_STEP_LIMIT
+                PublicToolRule.RUNNER_CONTROLLED_WORK_LIMIT -> RUNNER_CONTROLLED_WORK_LIMIT
+                PublicToolRule.OUTPUT_CONTROL_ALLOWANCE -> OUTPUT_CONTROL_ALLOWANCE
+                PublicToolRule.SAME_RETAINED_RESULT -> SAME_RETAINED_RESULT
+                PublicToolRule.DETAIL_TARGET_KIND -> DETAIL_TARGET_KIND
+                PublicToolRule.DETAIL_CURSOR_CONTROL -> DETAIL_CURSOR_CONTROL
+            }
     }
 }
 
@@ -181,8 +196,25 @@ internal enum class McpSchemaKeyword {
     NONE;
 
     companion object {
+        /** JSON Schema keywords are camelCase (`additionalProperties`); unknown keywords stay [NONE]. */
         fun from(raw: String?): McpSchemaKeyword =
-            entries.firstOrNull { it.name.equals(raw?.replace('-', '_'), true) } ?: NONE
+            when (raw) {
+                "type" -> TYPE
+                "required" -> REQUIRED
+                "enum" -> ENUM
+                "const" -> CONST
+                "pattern" -> PATTERN
+                "additionalProperties" -> ADDITIONAL_PROPERTIES
+                "oneOf" -> ONE_OF
+                "anyOf" -> ANY_OF
+                "minimum" -> MINIMUM
+                "maximum" -> MAXIMUM
+                "minLength" -> MIN_LENGTH
+                "maxLength" -> MAX_LENGTH
+                "minItems" -> MIN_ITEMS
+                "maxItems" -> MAX_ITEMS
+                else -> NONE
+            }
     }
 }
 
