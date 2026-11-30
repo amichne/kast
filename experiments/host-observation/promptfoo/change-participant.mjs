@@ -32,7 +32,7 @@ function summarize(trial,task,tools) {
   const semanticCalls = calls.filter(c=>['kast','kast_recipe'].includes(c.tool)).map(c=>{
     const args = Array.isArray(c.argv) ? c.argv : [];
     const known = ['query','diagnostic','describe','result','source','verdict','call-sites','impact'];
-    return {tool:c.tool,command:known.includes(args[0]) ? args[0] : 'other',
+    return {tool:c.tool,editsBefore:c.editsBefore,command:known.includes(args[0]) ? args[0] : 'other',
       references:args.includes('references'),trace:args.includes('trace'),
       complete:c.receipt?.complete === true,hostRejected:c.receipt?.hostRejected === true,
       reason:c.reason ?? c.receipt?.failureKind ?? null,matchedTarget:(c.siteReceipts ?? []).some(r=>targetReceipt(task,r))};

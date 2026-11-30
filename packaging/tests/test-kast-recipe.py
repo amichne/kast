@@ -82,6 +82,24 @@ RESULT = "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e"
 
 
 class VerdictTest(KastRecipeCase):
+    def test_requested_symbol_fields_reach_every_continuation(self) -> None:
+        fields = "name,signature,location"
+        for query_fields in (["--fields", fields], ["--fields=" + fields]):
+            with self.subTest(query_fields=query_fields):
+                plan = [
+                    {"prefix": ["query", "--name", "value", *query_fields, "--retain"],
+                     "stdout": f'["1 {RESULT}",{VERDICT},[{{"name":"first"}}]]'},
+                    {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1", "--output",
+                                "symbols", "--fields", fields, "--max-returned-bytes", BUDGET],
+                     "stdout": f'["2 {RESULT}",[{{"name":"second"}}]]'},
+                    {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "2", "--output",
+                                "symbols", "--fields", fields, "--max-returned-bytes", BUDGET],
+                     "stdout": f'["null {RESULT}",[{{"name":"third"}}]]'},
+                ]
+                result, _ = self.run_recipe(plan, "verdict", "--name", "value", *query_fields)
+                self.assertEqual(0, result.returncode)
+                self.assertEqual(["first", "second", "third"], [r["name"] for r in json.loads(result.stdout)["items"]])
+
     def test_reads_every_page_and_keeps_the_retained_handle(self) -> None:
         plan = [
             {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers", "--retain",
@@ -181,7 +199,8 @@ class CallSitesTest(KastRecipeCase):
     def test_counts_imports_across_pages_and_preserves_other_contexts(self) -> None:
         (self.directory / "a.kt").write_text("val c: C\ncall()\n")
         first = "a.kt|candidate:v5:import1|IMPORT"
-        rest = "a.kt|candidate:v5:t|TYPE;a.kt|candidate:v5:import2|IMPORT;a.kt|candidate:v5:c|CODE"
+        rest = ("a.kt|candidate:v5:t|TYPE;a.kt|candidate:v5:import2|IMPORT;"
+                "a.kt|candidate:v5:alias|ALIASED_IMPORT;a.kt|candidate:v5:c|CODE")
         plan = [
             {"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["1 {RESULT}",{VERDICT},"{first}"]'},
             {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1"],
@@ -191,7 +210,7 @@ class CallSitesTest(KastRecipeCase):
         ]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual(0, result.returncode)
-        self.assertEqual({"verdict": json.loads(VERDICT), "documentation_links": 0, "import_lines": 2,
+        self.assertEqual({"verdict": json.loads(VERDICT), "documentation_links": 0, "import_lines": 3,
                           "sites": [{"file": "a.kt", "line": 1, "context": "TYPE"},
                                     {"file": "a.kt", "line": 2, "context": "CODE"}]}, json.loads(result.stdout))
 

@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "id": "ktfmt-stdlib-fresh-receivers-indexof-67784111",
+      "task": "Before I upgrade Kotlin, which calls in core/src/main/kotlin resolve directly to CharSequence.indexOf(char: Char, startIndex: Int = 0, ignoreCase: Boolean = false) in kotlin.text? Return only a JSON array of strings. Include each distinct repository-relative path:line once.",
+      "expected": [
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/WhitespaceTombstones.kt:27",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/KDocFormatter.kt:115",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/KDocFormatter.kt:164",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/Paragraph.kt:243",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/Paragraph.kt:378",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:537",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:643",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:667",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:680",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:902",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/Table.kt:237"
+      ],
+      "nearMiss": [
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/Formatter.kt:232",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/KDocFormatter.kt:115",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/KDocFormatter.kt:164",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/Paragraph.kt:243",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/Paragraph.kt:378",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:537",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:643",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:667",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:680",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:902",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/Table.kt:237"
+      ],
+      "sources": [
+        "gradle/libs.versions.toml:3",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/format/WhitespaceTombstones.kt:27",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/KDocFormatter.kt:115",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/KDocFormatter.kt:164",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/Paragraph.kt:243",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/Paragraph.kt:378",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:537",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:643",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:667",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:680",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:902",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/Table.kt:237"
+      ],
+      "dimension": "Kotlin standard-library extension receivers and default parameters"
+    },
+    {
+      "id": "ktfmt-stdlib-fresh-receivers-to-d89806ee",
+      "task": "Before I upgrade Kotlin, which calls in core/src/main/kotlin resolve directly to A.to(that: B) in kotlin? Return only a JSON array of strings. Include each distinct repository-relative path:line once.",
+      "expected": [
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:763"
+      ],
+      "nearMiss": [
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/cli/EditorConfigResolver.kt:45"
+      ],
+      "sources": [
+        "gradle/libs.versions.toml:3",
+        "core/src/main/kotlin/org/jetbrains/kotlinx/ktfmt/kdoc/ParagraphListBuilder.kt:763"
+      ],
+      "dimension": "Kotlin standard-library extension receivers and default parameters"
+    }
+  ]
+}

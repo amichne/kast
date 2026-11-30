@@ -12,6 +12,8 @@ const heldOut = Object.freeze({
   'ktfmt-receiver-overloads': 'ktfmt', 'ktfmt-distinct-lines': 'ktfmt',
   'ktfmt-distinct-strings': 'ktfmt', 'ktfmt-psi-ref-recovery': 'ktfmt',
   'coroutines-atomic-overloads': 'coroutines', 'coroutines-atomic-source-sets': 'coroutines',
+  'ktfmt-java-overload-signatures': 'ktfmt', 'ktfmt-psi-direct-properties': 'ktfmt',
+  'ktfmt-jdk-append': 'ktfmt', 'ktfmt-stdlib-fresh-receivers': 'ktfmt',
 });
 export const suites = [...workspaces, ...Object.keys(heldOut)];
 const delegateProviders = Object.freeze({
