@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const catalogFiles = ['ktfmt.cases.json', 'coroutines.cases.json', 'spring.cases.json', 'spring-holdout.json',
   'ktfmt-shared.json', 'ktfmt-implicit.json', 'spring-shared.json', 'spring-localized.json',
-  'coroutines-fanout.json', 'coroutines-jvm-resolution.json', 'ktfmt-library-overloads.json'];
+  'coroutines-fanout.json', 'coroutines-jvm-resolution.json', 'ktfmt-library-overloads.json', 'spring-dual.json'];
 
 export const stages = Object.freeze(['ERROR', 'UNOBSERVED', 'NOT_CALLED', 'INCOMPLETE', 'COMPLETE']);
 export const metrics = Object.freeze(['grounded', 'strict', 'lenient']);
