@@ -270,7 +270,7 @@ export function registerCorpusTools(pi: ExtensionAPI, workingTree: boolean, obse
   if (!recipe) return;
   pi.registerTool({
     name: 'kast_recipe', label: 'Kast recipe command',
-    description: 'Run scripts/kast-recipe with argv after the command name. For call-sites or verdict, select a declaration with --name NAME --file PATH [--line LINE], --file PATH --offset N, or --ref REF. call-sites takes optional relation scope flags. verdict also takes ordinary query flags. impact takes --ref REF [--seed N] [--flow FLOW].',
+    description: 'Run scripts/kast-recipe with argv after the command name. For call-sites or verdict, select a declaration with --name NAME --file PATH [--line LINE], --file PATH --offset N, or --ref REF. For a dependency declaration, run verdict --library PACKAGE --name NAME --fields name,signature,location, then pass the matching declaration ref to call-sites --ref REF. call-sites takes optional relation scope flags. verdict also takes ordinary query flags. impact takes --ref REF [--seed N] [--flow FLOW].',
     parameters: Type.Object({ argv: Type.Array(Type.String({ maxLength: 4096 }), { minItems: 1, maxItems: 32 }) },
       { additionalProperties: false }),
     async execute(_id, { argv }) {
