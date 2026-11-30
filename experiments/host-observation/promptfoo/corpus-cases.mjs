@@ -7,6 +7,7 @@ const heldOut = Object.freeze({
   'spring-holdout': 'spring', 'ktfmt-shared': 'ktfmt', 'ktfmt-implicit': 'ktfmt', 'spring-shared': 'spring',
   'spring-localized': 'spring', 'coroutines-fanout': 'coroutines', 'coroutines-jvm-resolution': 'coroutines',
   'ktfmt-library-overloads': 'ktfmt',
+  'spring-dual': 'spring',
 });
 export const suites = [...workspaces, ...Object.keys(heldOut)];
 const delegateProviders = Object.freeze({
