@@ -47,6 +47,8 @@ enum class RelationReferenceContext {
     ALIASED_IMPORT,
     TYPE,
     CODE,
+    /** The callable name of a callable reference: the callable is used as a value, not invoked. */
+    CALLABLE_REFERENCE,
     FILE_ANNOTATION,
 }
 

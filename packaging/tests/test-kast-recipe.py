@@ -192,7 +192,25 @@ class CallSitesTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             {"verdict": json.loads(VERDICT), "sites": [{"file": "a.kt", "line": 2, "context": "CODE"}],
-             "documentation_links": 1, "import_lines": 0},
+             "documentation_links": 1, "import_lines": 0, "callable_references": 0},
+            json.loads(result.stdout),
+        )
+
+    def test_callable_references_are_counted_not_listed_and_an_outer_call_on_the_line_remains(self) -> None:
+        # Line 1 passes ::build to an outer call; only the CODE occurrence of the outer call is a call site.
+        (self.directory / "a.kt").write_text("register(::build)\nbuild()\n")
+        rows = "a.kt|candidate:v5:ref|CALLABLE_REFERENCE;a.kt|candidate:v5:outer|CODE;a.kt|candidate:v5:call|CODE"
+        plan = [
+            {"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:outer"], "stdout": "1"},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:call"], "stdout": "2"},
+        ]
+        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            {"verdict": json.loads(VERDICT),
+             "sites": [{"file": "a.kt", "line": 1, "context": "CODE"}, {"file": "a.kt", "line": 2, "context": "CODE"}],
+             "documentation_links": 0, "import_lines": 0, "callable_references": 1},
             json.loads(result.stdout),
         )
 
@@ -211,7 +229,7 @@ class CallSitesTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual(0, result.returncode)
         self.assertEqual({"verdict": json.loads(VERDICT), "documentation_links": 0, "import_lines": 3,
-                          "sites": [{"file": "a.kt", "line": 1, "context": "TYPE"},
+                          "callable_references": 0, "sites": [{"file": "a.kt", "line": 1, "context": "TYPE"},
                                     {"file": "a.kt", "line": 2, "context": "CODE"}]}, json.loads(result.stdout))
 
     def test_flags_outside_the_relation_scope_are_refused(self) -> None:
