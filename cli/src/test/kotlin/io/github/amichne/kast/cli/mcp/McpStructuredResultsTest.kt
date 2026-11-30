@@ -32,6 +32,21 @@ class McpStructuredResultsTest {
     }
 
     @Test
+    fun `unknown top-level argument reports additionalProperties`() {
+        val input = mcpWire.encodeToJsonElement(ExtraFieldInput()).jsonObject
+        val evidence = McpArgumentEvidence.from("query_symbols", PublicToolInputFailure.SchemaRejected, input)
+        assertEquals(McpSchemaKeyword.ADDITIONAL_PROPERTIES, evidence.keyword)
+    }
+
+    @Test
+    fun `camelCase schema keywords map to their closed values`() {
+        assertEquals(McpSchemaKeyword.ADDITIONAL_PROPERTIES, McpSchemaKeyword.from("additionalProperties"))
+        assertEquals(McpSchemaKeyword.MIN_LENGTH, McpSchemaKeyword.from("minLength"))
+        assertEquals(McpSchemaKeyword.ONE_OF, McpSchemaKeyword.from("oneOf"))
+        assertEquals(McpSchemaKeyword.NONE, McpSchemaKeyword.from("unevaluatedProperties"))
+    }
+
+    @Test
     fun `query example is admitted and advertised variants validate`() {
         val example = McpArgumentExample.querySymbols()
         val arguments = mcpWire.encodeToJsonElement(example).jsonObject
@@ -54,6 +69,13 @@ class McpStructuredResultsTest {
     }
 
     @Serializable private data class LunaInput(val request: LunaRequest = LunaRequest())
+
+    @Serializable
+    private data class ExtraFieldInput(
+        val request: McpQueryExampleRequest =
+            McpQueryExampleRequest(source = McpQueryExampleSource(), terminalStep = McpQueryExampleTerminalStep()),
+        val workspace: String = ".",
+    )
 
     @Serializable
     private data class LunaRequest(
