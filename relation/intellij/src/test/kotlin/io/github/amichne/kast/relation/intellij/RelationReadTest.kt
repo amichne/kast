@@ -205,8 +205,8 @@ class RelationReadTest {
     }
 
     @Test
-    fun `all seven closed meanings retain exact oriented facts`() {
-        assertEquals(7, RelationMeaning.all.size)
+    fun `all eight closed meanings retain exact oriented facts`() {
+        assertEquals(8, RelationMeaning.all.size)
         RelationMeaning.all.forEach { meaning ->
             val request = request(meaning)
             val fact = fact(request)

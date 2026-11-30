@@ -18,7 +18,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
 import org.jetbrains.kotlin.idea.references.KtReference
 
-/** Request-local K2-confirmed implementation of all seven closed one-hop relation meanings. */
+/** Request-local K2-confirmed implementation of all eight closed one-hop relation meanings. */
 internal class IntellijK2RelationSearch(
     private val project: Project,
     private val scope: CompiledRelationScope,
@@ -54,6 +54,7 @@ internal class IntellijK2RelationSearch(
             is IntellijRelationPlan.References -> state.references(plan)
             is IntellijRelationPlan.Callees -> state.callees()
             is IntellijRelationPlan.Definitions -> state.definitions(plan.relation)
+            is IntellijRelationPlan.Supers -> state.supers()
         }
     }
 
@@ -252,6 +253,16 @@ internal class IntellijK2RelationSearch(
                     { definition ->
                         processDefinition(definition, relation)
                     },
+                    ::termination,
+                )
+
+        fun supers(): IntellijRelationTermination =
+            retainedReader()
+                .supers(
+                    request,
+                    subject,
+                    collector,
+                    { definition -> processDefinition(definition, IntellijDefinitionRelation.SUPERS) },
                     ::termination,
                 )
 
