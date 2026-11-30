@@ -1,9 +1,13 @@
 package io.github.amichne.kast.cli.mcp
 
+import io.github.amichne.kast.appserver.query.PublicToolContract
+import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.cli.generatedRequestSchema
 import io.github.amichne.kast.protocol.contract.ChangeRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.ChangeRunError
+import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
@@ -17,6 +21,58 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class McpStructuredResultsTest {
+    @Test
+    fun `Luna-shaped action reports validator evidence`() {
+        val input = mcpWire.encodeToJsonElement(LunaInput()).jsonObject
+        val evidence = McpArgumentEvidence.from("query_symbols", PublicToolInputFailure.SchemaRejected, input)
+        assertEquals("/request", evidence.pointer)
+        assertEquals(McpArgumentConstraint.SCHEMA_REJECTED, evidence.constraint)
+        assertEquals(McpSchemaKeyword.REQUIRED, evidence.keyword)
+        assertEquals(listOf("RUN", "RESUME", "READ_RESULT", "READ_SOURCE"), evidence.acceptedValues)
+    }
+
+    @Test
+    fun `query example is admitted and advertised variants validate`() {
+        val example = McpArgumentExample.querySymbols()
+        val arguments = mcpWire.encodeToJsonElement(example).jsonObject
+        var invoked = false
+        when (PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, arguments)) {
+            is io.github.amichne.kast.kernel.Refinement.Refined -> invoked = true
+            is io.github.amichne.kast.kernel.Refinement.Rejected -> error("example must be admitted")
+        }
+        assertTrue(invoked)
+        for (variant in listOf("complete", "qualified", "rejected")) assertTrue(
+            McpStructuredResults.validatesAdvertised(
+                mcpWire.encodeToJsonElement(AdvertisedVariant(status = variant)).jsonObject
+            )
+        )
+        for (variant in listOf("BOUNDARY_REJECTED", "MCP_REJECTED")) assertTrue(
+            McpStructuredResults.validatesAdvertised(
+                mcpWire.encodeToJsonElement(AdvertisedVariant(type = variant)).jsonObject
+            )
+        )
+    }
+
+    @Serializable private data class LunaInput(val request: LunaRequest = LunaRequest())
+
+    @Serializable
+    private data class LunaRequest(
+        val operation: String = "SELECT",
+        val selection: LunaSelection = LunaSelection(),
+        val output: LunaOutput = LunaOutput(),
+    )
+
+    @Serializable
+    private data class LunaSelection(val kind: String = "DECLARATIONS", val name: String = "KastControlMain")
+
+    @Serializable
+    private data class LunaOutput(
+        val type: String = "SYMBOLS",
+        val fields: List<String> = listOf("NAME", "LOCATION", "SIGNATURE", "SOURCE"),
+    )
+
+    @Serializable private data class AdvertisedVariant(val status: String? = null, val type: String? = null)
+
     @Test
     fun `packaged result schemas retain every canonical semantic contract`() {
         val names =
