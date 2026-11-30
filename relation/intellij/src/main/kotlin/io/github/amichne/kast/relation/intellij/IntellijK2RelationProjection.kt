@@ -248,6 +248,7 @@ internal class IntellijK2RelationProjection(
             IntellijDefinitionRelation.INHERITORS -> confirmInheritor(subjectSymbol, candidateSymbol)
             IntellijDefinitionRelation.OVERRIDES -> confirmOverride(subjectSymbol, candidateSymbol)
             IntellijDefinitionRelation.IMPLEMENTATIONS -> confirmImplementation(subjectSymbol, candidateSymbol)
+            IntellijDefinitionRelation.SUPERS -> confirmSuper(subjectSymbol, candidateSymbol)
         }
     }
 
@@ -289,6 +290,30 @@ internal class IntellijK2RelationProjection(
                         candidate.allOverriddenSymbols.any {
                             it.compareIdentity(subject, this, workAllowance) == IntellijSymbolIdentityComparison.SAME
                         }
+                )
+                    confirmed()
+                else different()
+            else -> IntellijK2DefinitionConfirmation.UNSUPPORTED
+        }
+
+    private fun KaSession.confirmSuper(
+        subject: KaSymbol?,
+        candidate: KaSymbol?,
+    ): IntellijK2DefinitionConfirmation =
+        when {
+            subject is KaCallableSymbol && candidate is KaCallableSymbol ->
+                if (
+                    subject.allOverriddenSymbols.any {
+                        it.compareIdentity(candidate, this, workAllowance) == IntellijSymbolIdentityComparison.SAME
+                    }
+                )
+                    confirmed()
+                else different()
+            subject is KaClassSymbol && candidate is KaClassSymbol ->
+                if (
+                    transitiveSuperclasses(subject)?.any {
+                        it.compareIdentity(candidate, this, workAllowance) == IntellijSymbolIdentityComparison.SAME
+                    } == true
                 )
                     confirmed()
                 else different()

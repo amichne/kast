@@ -25,7 +25,8 @@ internal class CallbackEvidenceAccess private constructor(val sources: CompiledR
                 RelationMeaning.TypeUses,
                 RelationMeaning.Implementations,
                 RelationMeaning.Inheritors,
-                RelationMeaning.Overrides -> return Refinement.Refined(CallbackEvidenceAccess(selected))
+                RelationMeaning.Overrides,
+                RelationMeaning.Supers -> return Refinement.Refined(CallbackEvidenceAccess(selected))
             }
             // Supplier absence needs every imported source owner, including reverse module dependencies.
             // Binary contracts keep their separate compiler-origin admission and never read dependency bodies.

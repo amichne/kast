@@ -102,6 +102,34 @@ internal class IntellijRetainedRelationRead(
             )
         )
 
+    fun supers(
+        request: RelationRequest,
+        subject: PsiNamedElement,
+        collector: IntellijRelationCollector,
+        process: (IntellijRestoredDefinition) -> Boolean,
+        termination: (ProviderTermination) -> IntellijRelationTermination,
+    ): IntellijRelationTermination =
+        termination(
+            readRelationInventory(
+                request,
+                collector,
+                {
+                    IntellijSupersInventory(scope, locators, collector, cancellationCheck, limits, observation)
+                        .prepare(subject)
+                },
+                { state, locator ->
+                    observation.phase(IntellijReadPhase.DEFINITION_CONFIRMATION)
+                    when (locator) {
+                        is RelationProviderLocator.Definition ->
+                            confirm(request, state, locators.restoreDefinition(locator), locator, collector, process)
+                        else -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
+                    }
+                },
+                cancellationCheck,
+                observation,
+            )
+        )
+
     fun callees(
         request: RelationRequest,
         subject: IntellijRelationSubjectLookup.Found,
@@ -308,6 +336,7 @@ private fun RelationMeaning.inventoryContributor(): IntellijReadContributor =
         RelationMeaning.Implementations -> IntellijReadContributor.RELATION_IMPLEMENTATIONS
         RelationMeaning.Inheritors -> IntellijReadContributor.RELATION_INHERITORS
         RelationMeaning.Overrides -> IntellijReadContributor.RELATION_OVERRIDES
+        RelationMeaning.Supers -> IntellijReadContributor.RELATION_SUPERS
         RelationMeaning.TypeUses -> IntellijReadContributor.RELATION_TYPE_USES
     }
 

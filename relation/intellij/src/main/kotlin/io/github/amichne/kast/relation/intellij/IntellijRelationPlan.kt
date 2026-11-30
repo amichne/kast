@@ -29,6 +29,7 @@ internal enum class IntellijDefinitionRelation {
     IMPLEMENTATIONS,
     INHERITORS,
     OVERRIDES,
+    SUPERS,
 }
 
 internal sealed interface IntellijRelationPlanKind {
@@ -39,6 +40,8 @@ internal sealed interface IntellijRelationPlanKind {
     data object Callees : IntellijRelationPlanKind
 
     data class Definitions(val relation: IntellijDefinitionRelation) : IntellijRelationPlanKind
+
+    data object Supers : IntellijRelationPlanKind
 
     companion object {
         /**
@@ -65,6 +68,7 @@ internal sealed interface IntellijRelationPlanKind {
                 RelationMeaning.Implementations -> Definitions(IntellijDefinitionRelation.IMPLEMENTATIONS)
                 RelationMeaning.Inheritors -> Definitions(IntellijDefinitionRelation.INHERITORS)
                 RelationMeaning.Overrides -> Definitions(IntellijDefinitionRelation.OVERRIDES)
+                RelationMeaning.Supers -> Supers
             }
     }
 }
@@ -84,6 +88,8 @@ internal sealed interface IntellijRelationPlan {
         override val subject: PsiNamedElement,
         val relation: IntellijDefinitionRelation,
     ) : IntellijRelationPlan
+
+    data class Supers(override val subject: PsiNamedElement) : IntellijRelationPlan
 }
 
 internal sealed interface IntellijReferenceConfirmationPlan {
@@ -160,6 +166,7 @@ internal fun IntellijRelationSubjectLookup.Found.plan(request: RelationRequest):
                 declaration,
                 kind.relation,
             )
+        IntellijRelationPlanKind.Supers -> IntellijRelationPlan.Supers(declaration)
     }
 
 /**

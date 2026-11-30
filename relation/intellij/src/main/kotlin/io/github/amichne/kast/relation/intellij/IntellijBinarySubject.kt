@@ -27,7 +27,8 @@ internal fun IntellijRelationSubjectLookup.Found.admitBinary(meaning: RelationMe
                 RelationMeaning.TypeUses,
                 RelationMeaning.Implementations,
                 RelationMeaning.Inheritors,
-                RelationMeaning.Overrides -> this
+                RelationMeaning.Overrides,
+                RelationMeaning.Supers -> this
             }
     }
 

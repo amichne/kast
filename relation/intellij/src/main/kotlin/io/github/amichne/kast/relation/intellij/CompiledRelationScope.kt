@@ -90,6 +90,7 @@ internal constructor(
                     RelationMeaning.Implementations,
                     RelationMeaning.Inheritors,
                     RelationMeaning.Overrides -> Unit
+                    RelationMeaning.Supers -> Unit
                 }
         }
         return when (
@@ -129,6 +130,13 @@ internal constructor(
                 if (libraries == SymbolLibraryPolicy.EXCLUDE) RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED
                 else RelationProviderScopeAdmission.UNAVAILABLE
             else -> sourceDomain.classifyExcluded(relationNativePath(file))
+        }.observed(observation)
+
+    fun admitSuperProviderSite(file: VirtualFile?): RelationProviderScopeAdmission =
+        when {
+            file == null -> RelationProviderScopeAdmission.UNAVAILABLE
+            libraryMembership(file) -> RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED
+            else -> admitProviderSite(file)
         }.observed(observation)
 
     /** Captured ownership and selected paths can prove exclusion without native file effects. */
