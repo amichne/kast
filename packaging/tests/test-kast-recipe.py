@@ -27,8 +27,11 @@ with open(log_path) as log:
     calls = [json.loads(line) for line in log if line.strip()]
 argv = sys.argv[1:]
 stdin = sys.stdin.read() if not sys.stdin.isatty() else ""
+request = ""
+if "--request" in argv and argv.index("--request") + 1 < len(argv) and argv[argv.index("--request") + 1] != "-":
+    request = open(argv[argv.index("--request") + 1]).read()
 with open(log_path, "a") as log:
-    log.write(json.dumps({{"argv": argv, "stdin": stdin}}) + "\\n")
+    log.write(json.dumps({{"argv": argv, "stdin": stdin, "request": request}}) + "\\n")
 if len(calls) >= len(plan):
     sys.stderr.write("unexpected kast call: %r\\n" % (argv,))
     sys.exit(97)
@@ -236,6 +239,110 @@ class CallSitesTest(KastRecipeCase):
         result, _ = self.run_recipe([], "call-sites", "--ref", "exact:v5:A", "--in", "src")
         self.assertEqual(64, result.returncode)
         self.assertEqual("FLAG_NOT_A_RELATION_SCOPE", json.loads(result.stdout)["reason"])
+
+
+EMPTY_VERDICT = (
+    '{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'
+    '"total":0,"excluded_callback_calls":0,"evidence_complete":true}'
+)
+QUALIFIED_VERDICT = (
+    '{"type":"qualified","status":"qualified","exhaustive":false,"failures":1,"omissions":0,'
+    '"total":0,"excluded_callback_calls":0,"evidence_complete":true}'
+)
+
+
+class DispatchSitesTest(KastRecipeCase):
+    def plan(self, supers_verdict: str = EMPTY_VERDICT, supers_rows: str = "") -> list[dict]:
+        sites = ("src/main/Use.kt|candidate:v5:i|CODE|demo.Store.save|demo.viaInterface;"
+                 "src/test/UseTest.kt|candidate:v5:d|CODE|demo.DiskStore.save|demo.testViaDisk;"
+                 "src/main/Use.kt|candidate:v5:imp|IMPORT|demo.DiskStore.save|")
+        return [
+            {"prefix": ["query", "--ref", "exact:v5:S", "--fields", "name,signature,location", "--retain"],
+             "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:S|demo.Store.save|src/main/Store.kt"]]'},
+            {"prefix": ["query", "--ref", "exact:v5:S", "--relation", "supers", "--fields", "name,signature,location",
+                        "--retain"],
+             "stdout": f'["null {RESULT}",{supers_verdict},[{supers_rows}]]'},
+            {"prefix": ["query", "--request"],
+             "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:D|demo.DiskStore.save|src/main/Disk.kt",'
+                       '"exact:v5:F|demo.FakeStore.save|src/test/Fake.kt"]]'},
+            {"prefix": ["query", "--request"], "stdout": f'["null {RESULT}",{VERDICT},"{sites}"]'},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:i"], "stdout": "2"},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:d"], "stdout": "1"},
+        ]
+
+    def write_sources(self) -> None:
+        for path, text in {"src/main/Use.kt": "package demo\nfun viaInterface(s: Store) = s.save()\n",
+                           "src/test/UseTest.kt": "fun testViaDisk() = DiskStore().save()\n"}.items():
+            (self.directory / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.directory / path).write_text(text)
+
+    def test_each_hop_has_its_own_scope_and_excluded_overrides_are_listed(self) -> None:
+        self.write_sources()
+        result, calls = self.run_recipe(
+            self.plan(), "dispatch-sites", "--ref", "exact:v5:S", "--impl-production-only", "--impl-exclude",
+            "*.Fake*", "--site-source-set", "main", "--site-source-set", "test")
+        self.assertEqual(0, result.returncode, result.stderr)
+        overrides = json.loads(calls[2]["request"])["request"]
+        self.assertEqual([{"type": "WALK", "relation": "OVERRIDES",
+                           "expansionScope": {"type": "SOURCE_DOMAIN", "sourcePolicy": "PRODUCTION_ONLY",
+                                              "generatedSources": "INCLUDE"}},
+                          {"type": "DISTINCT_SYMBOLS"}], overrides["steps"])
+        self.assertEqual(["exact:v5:S"], overrides["source"]["symbolRefs"])
+        sites = json.loads(calls[3]["request"])["request"]
+        self.assertEqual(["exact:v5:S", "exact:v5:D"], sites["source"]["symbolRefs"])
+        self.assertEqual([{"type": "EXPAND_RELATION", "relation": "REFERENCES",
+                           "expansionScope": {"type": "SOURCE_DOMAIN", "sourcePolicy": "PRODUCTION_AND_TEST",
+                                              "generatedSources": "INCLUDE", "sourceSets": ["main", "test"]}}],
+                         sites["steps"])
+        self.assertEqual({
+            "complete": True,
+            "verdicts": {"supers": json.loads(EMPTY_VERDICT), "overrides": json.loads(VERDICT),
+                         "sites": json.loads(VERDICT)},
+            "subject": "demo.Store.save",
+            "targets": [{"target": "demo.Store.save", "role": "subject", "file": "src/main/Store.kt"},
+                        {"target": "demo.DiskStore.save", "role": "override", "file": "src/main/Disk.kt"}],
+            "excluded_overrides": [{"target": "demo.FakeStore.save", "file": "src/test/Fake.kt",
+                                    "reason": "EXCLUDED"}],
+            "sites": [{"file": "src/main/Use.kt", "line": 2, "context": "CODE", "target": "demo.Store.save",
+                       "target_role": "subject", "caller": "demo.viaInterface"},
+                      {"file": "src/test/UseTest.kt", "line": 1, "context": "CODE", "target": "demo.DiskStore.save",
+                       "target_role": "override", "caller": "demo.testViaDisk"}],
+            "documentation_links": 0, "import_lines": 1, "callable_references": 0,
+        }, json.loads(result.stdout))
+
+    def test_supers_become_targets_and_the_workspace_domain_has_no_scope(self) -> None:
+        # Selecting an implementation climbs to the declaration it implements; its uses can dispatch here.
+        self.write_sources()
+        plan = self.plan(supers_rows='"exact:v5:I|demo.Store.save|src/main/Store.kt"')
+        plan[0]["stdout"] = f'["null {RESULT}",{VERDICT},["exact:v5:S|demo.DiskStore.save|src/main/Disk.kt"]]'
+        plan[2]["stdout"] = f'["null {RESULT}",{EMPTY_VERDICT},[]]'
+        result, calls = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNotIn("expansionScope", calls[2]["request"])
+        self.assertNotIn("expansionScope", calls[3]["request"])
+        self.assertEqual(["exact:v5:S", "exact:v5:I"], json.loads(calls[3]["request"])["request"]["source"]["symbolRefs"])
+        document = json.loads(result.stdout)
+        self.assertEqual([{"target": "demo.DiskStore.save", "role": "subject", "file": "src/main/Disk.kt"},
+                          {"target": "demo.Store.save", "role": "super", "file": "src/main/Store.kt"}],
+                         document["targets"])
+        self.assertEqual(["super", "subject"], [site["target_role"] for site in document["sites"]])
+
+    def test_a_qualified_part_leaves_the_answer_incomplete(self) -> None:
+        self.write_sources()
+        result, _ = self.run_recipe(self.plan(supers_verdict=QUALIFIED_VERDICT), "dispatch-sites", "--ref",
+                                    "exact:v5:S")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertFalse(document["complete"])
+        self.assertEqual(json.loads(QUALIFIED_VERDICT), document["verdicts"]["supers"])
+
+    def test_unrepresentable_values_and_conflicting_policies_are_refused_before_kast(self) -> None:
+        result, _ = self.run_recipe([], "dispatch-sites", "--ref", "exact:v5:S", "--impl-exclude", 'a"b')
+        self.assertEqual(64, result.returncode)
+        self.assertEqual("VALUE_NOT_REPRESENTABLE", json.loads(result.stdout)["reason"])
+        result, _ = self.run_recipe([], "dispatch-sites", "--ref", "exact:v5:S", "--site-production-only",
+                                    "--site-tests-only")
+        self.assertEqual(64, result.returncode)
 
 
 class DeclarationSelectorTest(KastRecipeCase):
