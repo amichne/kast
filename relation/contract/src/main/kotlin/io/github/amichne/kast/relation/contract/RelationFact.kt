@@ -379,21 +379,6 @@ private fun SymbolSearchScope.appendEndpointFields(target: StringBuilder) {
     target.appendFactField(generatedSources.name)
 }
 
-private fun RelationMeaning.canonicalOrder(): Int =
-    when (this) {
-        RelationMeaning.References -> 0
-        RelationMeaning.Callers -> 1
-        RelationMeaning.Callees -> 2
-        RelationMeaning.Implementations -> 3
-        RelationMeaning.Inheritors -> 4
-        RelationMeaning.Overrides -> 5
-        RelationMeaning.TypeUses -> 6
-        RelationMeaning.Supers -> SUPERS_CANONICAL_ORDER
-    }
-
-/** Supers joined the closed meanings after the first seven, so it takes the next canonical position. */
-private const val SUPERS_CANONICAL_ORDER = 7
-
 private fun StringBuilder.appendFactField(value: String) {
     append(value.toByteArray(StandardCharsets.UTF_8).size)
     append(':')
