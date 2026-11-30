@@ -11,6 +11,8 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 
 /** Build-time preparation uses the canonical owners; runtime never regenerates a missing packaged contract. */
 internal object McpResultSchemas {
@@ -25,6 +27,10 @@ internal object McpResultSchemas {
     }
 
     fun schemaFor(name: String): JsonObject = packaged.schemaFor(name)
+
+    /** MCP discovery is a navigation contract; semantic validation remains owned by [schemaFor]. */
+    fun advertisedSchema(): JsonObject =
+        mcpWire.encodeToJsonElement(McpAdvertisedResultSchema.serializer(), McpAdvertisedResultSchema()).jsonObject
 
     internal class Resources(private val read: (String) -> String) {
         private val schemas: Map<String, Lazy<JsonObject>> by lazy {
@@ -96,3 +102,13 @@ internal object McpResultSchemas {
 private data class McpResultSchemaDocument(val contractVersion: Int, val name: String, val schema: JsonObject)
 
 @Serializable private data class McpResultSchemaIndex(val contractVersion: Int, val names: Set<String>)
+
+@Serializable
+private data class McpAdvertisedResultSchema(
+    val type: String = "object",
+    val additionalProperties: Boolean = true,
+    val anyOf: List<McpRequiredFields> = listOf(McpRequiredFields(listOf("status")), McpRequiredFields(listOf("type"))),
+    val description: String = "Kast result envelope. Inspect status/type and preserve all returned evidence.",
+)
+
+@Serializable private data class McpRequiredFields(val required: List<String>)

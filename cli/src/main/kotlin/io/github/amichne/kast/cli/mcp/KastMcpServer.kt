@@ -141,9 +141,9 @@ internal class KastMcpServer(
             .map {
                 McpTool(
                     it.name,
-                    it.description,
+                    advertisedDescription(it),
                     requireObjectInputSchema(it.inputSchema),
-                    it.outputSchema,
+                    McpResultSchemas.advertisedSchema(),
                     annotations =
                         ToolAnnotations(
                             // Every call can save editor buffers and refresh the project during preparation.
@@ -161,6 +161,12 @@ internal class KastMcpServer(
         require(source["type"] == JsonPrimitive("object")) { "MCP tool input schema must have an object root" }
         return source
     }
+
+    private fun advertisedDescription(tool: DirectToolDocument): String =
+        if (tool.name == "query_symbols")
+            tool.description +
+                "\n\nMinimal discovery example: {\"request\":{\"type\":\"RUN\",\"source\":{\"type\":\"SEARCH_DECLARATIONS\",\"declarationName\":\"KastControlMain\"},\"terminalStep\":{\"type\":\"EMIT\"}}}."
+        else tool.description
 
     private fun hasModernMeta(params: JsonElement?): Boolean {
         val meta = (params as? JsonObject)?.get("_meta") as? JsonObject ?: return false
@@ -210,7 +216,11 @@ internal class KastMcpServer(
                 return rejected(id, McpCallFailure.INVOCATION_FAILED, modern)
             }
         val canonical = runCatching { mcpWire.parseToJsonElement(exit.document.value) as? JsonObject }.getOrNull()
-        if (exit is CliExit.BoundaryRejected || exit is CliExit.PublicInputRejected) {
+        if (exit is CliExit.PublicInputRejected) {
+            report(call.name, McpCallStage.EXECUTION, McpCallOutcome.REJECTED, McpResultVariant.HOST_REJECTED)
+            return rejected(id, McpArgumentEvidence.from(call.name, exit.failure), modern)
+        }
+        if (exit is CliExit.BoundaryRejected) {
             if (canonical == null) return rejected(id, McpCallFailure.INVALID_RESULT_SCHEMA, modern)
             report(call.name, McpCallStage.EXECUTION, McpCallOutcome.REJECTED, McpStructuredResults.variant(canonical))
             return transportRejected(id, McpTransportRejection.BoundaryFailure(canonical), modern)
@@ -279,6 +289,19 @@ internal class KastMcpServer(
             modern,
         )
     }
+
+    private fun rejected(id: JsonElement, evidence: McpArgumentEvidence, modern: Boolean): McpResponse =
+        transportRejected(
+            id,
+            McpTransportRejection.CallFailure(
+                McpCallError(
+                    McpCallFailure.INVALID_ARGUMENTS,
+                    "Arguments do not satisfy the public tool contract.",
+                    evidence,
+                )
+            ),
+            modern,
+        )
 
     private fun transportRejected(id: JsonElement, rejection: McpTransportRejection, modern: Boolean): McpResponse {
         return success(
