@@ -1,0 +1,278 @@
+{
+  "cases": [
+    {
+      "id": "spring-repository-beanfactoryextensions-getbean-40",
+      "task": "Which lines in the repository's Kotlin test trees (all modules' src/test/kotlin directories) call `inline fun <reified T : Any> BeanFactory.getBean(name: String)` declared in spring-beans/src/main/kotlin/org/springframework/beans/factory/BeanFactoryExtensions.kt? Use the 1-based line of the call. Return only a JSON array of unique repository-relative path:line strings.",
+      "expected": [
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:55",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/BeanRegistrarDslConfigurationTests.kt:46",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/Spr16022Tests.kt:41",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/Spr16022Tests.kt:43",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/Spr16022Tests.kt:45",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:102",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:51",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:78"
+      ],
+      "nearMiss": [
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:40",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:48",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:56"
+      ],
+      "sources": [
+        "spring-beans/src/main/kotlin/org/springframework/beans/factory/BeanFactoryExtensions.kt:40",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:55",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/BeanRegistrarDslConfigurationTests.kt:46",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/Spr16022Tests.kt:41",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/Spr16022Tests.kt:43",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/Spr16022Tests.kt:45",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:102",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:51",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:78",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:40",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:48",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:56"
+      ],
+      "dimension": "Spring call sites across modules"
+    },
+    {
+      "id": "spring-repository-beanfactoryextensions-getbeanprovider-62",
+      "task": "Which lines in the repository's Kotlin test trees (all modules' src/test/kotlin directories) call `inline fun <reified T : Any> BeanFactory.getBeanProvider()` declared in spring-beans/src/main/kotlin/org/springframework/beans/factory/BeanFactoryExtensions.kt? Use the 1-based line of the call. Return only a JSON array of unique repository-relative path:line strings.",
+      "expected": [
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:71",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/BeanRegistrarDslConfigurationTests.kt:83",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/BeanRegistrarDslConfigurationTests.kt:84",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:220"
+      ],
+      "nearMiss": [
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:39",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:41",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:47"
+      ],
+      "sources": [
+        "spring-beans/src/main/kotlin/org/springframework/beans/factory/BeanFactoryExtensions.kt:62",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:71",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/BeanRegistrarDslConfigurationTests.kt:83",
+        "spring-context/src/test/kotlin/org/springframework/context/annotation/BeanRegistrarDslConfigurationTests.kt:84",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:220",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:39",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:41",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/BeanFactoryExtensionsTests.kt:47"
+      ],
+      "dimension": "Spring call sites across modules"
+    },
+    {
+      "id": "spring-repository-propertyresolverextensions-get-30",
+      "task": "Which lines in the repository's Kotlin test trees (all modules' src/test/kotlin directories) call `fun PropertyResolver.get(key: String)` declared in spring-core/src/main/kotlin/org/springframework/core/env/PropertyResolverExtensions.kt? Use the 1-based line of the call. Return only a JSON array of unique repository-relative path:line strings.",
+      "expected": [
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:110",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:87",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:88",
+        "spring-core/src/test/kotlin/org/springframework/core/env/PropertyResolverExtensionsKotlinTests.kt:37"
+      ],
+      "nearMiss": [
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/aot/InstanceSupplierCodeGeneratorKotlinTests.kt:162",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/aot/InstanceSupplierCodeGeneratorKotlinTests.kt:176",
+        "spring-context/src/test/kotlin/org/springframework/cache/CacheExtensionsTest.kt:29"
+      ],
+      "sources": [
+        "spring-core/src/main/kotlin/org/springframework/core/env/PropertyResolverExtensions.kt:30",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:110",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:87",
+        "spring-context/src/test/kotlin/org/springframework/context/support/BeanDefinitionDslTests.kt:88",
+        "spring-core/src/test/kotlin/org/springframework/core/env/PropertyResolverExtensionsKotlinTests.kt:37",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/aot/InstanceSupplierCodeGeneratorKotlinTests.kt:162",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/aot/InstanceSupplierCodeGeneratorKotlinTests.kt:176",
+        "spring-context/src/test/kotlin/org/springframework/cache/CacheExtensionsTest.kt:29"
+      ],
+      "dimension": "Spring call sites across modules"
+    },
+    {
+      "id": "spring-repository-httpserviceproxyfactoryextensions-createclient-25",
+      "task": "Which lines in the repository's Kotlin test trees (all modules' src/test/kotlin directories) call `inline fun <reified T : Any> HttpServiceProxyFactory.createClient()` declared in spring-web/src/main/kotlin/org/springframework/web/service/invoker/HttpServiceProxyFactoryExtensions.kt? Use the 1-based line of the call. Return only a JSON array of unique repository-relative path:line strings.",
+      "expected": [
+        "spring-web/src/test/kotlin/org/springframework/web/service/invoker/HttpServiceProxyFactoryExtensionsTests.kt:36",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/client/support/WebClientHttpServiceProxyKotlinTests.kt:154"
+      ],
+      "nearMiss": [
+        "spring-messaging/src/test/kotlin/org/springframework/messaging/rsocket/service/RSocketServiceMethodKotlinTests.kt:100",
+        "spring-messaging/src/test/kotlin/org/springframework/messaging/rsocket/service/RSocketServiceMethodKotlinTests.kt:117",
+        "spring-messaging/src/test/kotlin/org/springframework/messaging/rsocket/service/RSocketServiceMethodKotlinTests.kt:56"
+      ],
+      "sources": [
+        "spring-web/src/main/kotlin/org/springframework/web/service/invoker/HttpServiceProxyFactoryExtensions.kt:25",
+        "spring-web/src/test/kotlin/org/springframework/web/service/invoker/HttpServiceProxyFactoryExtensionsTests.kt:36",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/client/support/WebClientHttpServiceProxyKotlinTests.kt:154",
+        "spring-messaging/src/test/kotlin/org/springframework/messaging/rsocket/service/RSocketServiceMethodKotlinTests.kt:100",
+        "spring-messaging/src/test/kotlin/org/springframework/messaging/rsocket/service/RSocketServiceMethodKotlinTests.kt:117",
+        "spring-messaging/src/test/kotlin/org/springframework/messaging/rsocket/service/RSocketServiceMethodKotlinTests.kt:56"
+      ],
+      "dimension": "Spring call sites across modules"
+    },
+    {
+      "id": "spring-repository-routerfunctiondsl-router-55",
+      "task": "Which lines in the repository's Kotlin test trees (all modules' src/test/kotlin directories) call `fun router(routes: RouterFunctionDsl.() -> Unit)` declared in spring-webflux/src/main/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDsl.kt? Use the 1-based line of the call. Return only a JSON array of unique repository-relative path:line strings.",
+      "expected": [
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:102",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:72",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:80",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:88",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:174",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:423",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:444",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:172",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:201",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:237",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:277",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:298"
+      ],
+      "nearMiss": [
+        "spring-webmvc/src/test/kotlin/org/springframework/web/servlet/function/RouterFunctionDslTests.kt:139",
+        "spring-webmvc/src/test/kotlin/org/springframework/web/servlet/function/RouterFunctionDslTests.kt:164",
+        "spring-webmvc/src/test/kotlin/org/springframework/web/servlet/function/RouterFunctionDslTests.kt:205"
+      ],
+      "sources": [
+        "spring-webflux/src/main/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDsl.kt:55",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:102",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:72",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:80",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:88",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:174",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:423",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:444",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:172",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:201",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:237",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:277",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:298",
+        "spring-webmvc/src/test/kotlin/org/springframework/web/servlet/function/RouterFunctionDslTests.kt:139",
+        "spring-webmvc/src/test/kotlin/org/springframework/web/servlet/function/RouterFunctionDslTests.kt:164",
+        "spring-webmvc/src/test/kotlin/org/springframework/web/servlet/function/RouterFunctionDslTests.kt:205"
+      ],
+      "dimension": "Spring call sites across modules"
+    },
+    {
+      "id": "spring-repository-routerfunctiondsl-get-166",
+      "task": "Which lines in the repository's Kotlin test trees (all modules' src/test/kotlin directories) call `fun GET(pattern: String, f: (ServerRequest) -> Mono<out ServerResponse>)` declared in spring-webflux/src/main/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDsl.kt? Use the 1-based line of the call. Return only a JSON array of unique repository-relative path:line strings.",
+      "expected": [
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:102",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:72",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:80",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:88",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:445",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:450",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:458",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:462",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:254",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:273",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:299",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:304",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:312",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:316"
+      ],
+      "nearMiss": [
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:306",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:322",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:337"
+      ],
+      "sources": [
+        "spring-webflux/src/main/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDsl.kt:166",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:102",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:72",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:80",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:88",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:445",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:450",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:458",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:462",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:254",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:273",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:299",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:304",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:312",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/RouterFunctionDslTests.kt:316",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:306",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:322",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/function/server/CoRouterFunctionDslTests.kt:337"
+      ],
+      "dimension": "Spring call sites across modules"
+    },
+    {
+      "id": "spring-repository-typereference-of-73",
+      "task": "Which lines in the repository's Kotlin test trees (all modules' src/test/kotlin directories) call `TypeReference.of(Class<?>)` declared in spring-core/src/main/java/org/springframework/aot/hint/TypeReference.java? Use the 1-based line of the call. Return only a JSON array of unique repository-relative path:line strings.",
+      "expected": [
+        "spring-core/src/test/kotlin/org/springframework/aot/hint/BindingReflectionHintsRegistrarKotlinTests.kt:41",
+        "spring-core/src/test/kotlin/org/springframework/aot/hint/BindingReflectionHintsRegistrarKotlinTests.kt:48",
+        "spring-web/src/test/kotlin/org/springframework/web/bind/annotation/ControllerMappingReflectiveProcessorKotlinTests.kt:40"
+      ],
+      "nearMiss": [
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/aot/InstanceSupplierCodeGeneratorKotlinTests.kt:149",
+        "spring-context/src/test/kotlin/org/springframework/context/aot/KotlinReflectionBeanRegistrationAotProcessorTests.kt:81",
+        "spring-context/src/test/kotlin/org/springframework/validation/beanvalidation/BeanValidationBeanRegistrationAotProcessorKotlinTests.kt:66"
+      ],
+      "sources": [
+        "spring-core/src/main/java/org/springframework/aot/hint/TypeReference.java:73",
+        "spring-core/src/test/kotlin/org/springframework/aot/hint/BindingReflectionHintsRegistrarKotlinTests.kt:41",
+        "spring-core/src/test/kotlin/org/springframework/aot/hint/BindingReflectionHintsRegistrarKotlinTests.kt:48",
+        "spring-web/src/test/kotlin/org/springframework/web/bind/annotation/ControllerMappingReflectiveProcessorKotlinTests.kt:40",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/aot/InstanceSupplierCodeGeneratorKotlinTests.kt:149",
+        "spring-context/src/test/kotlin/org/springframework/context/aot/KotlinReflectionBeanRegistrationAotProcessorTests.kt:81",
+        "spring-context/src/test/kotlin/org/springframework/validation/beanvalidation/BeanValidationBeanRegistrationAotProcessorKotlinTests.kt:66"
+      ],
+      "dimension": "Spring call sites across modules"
+    },
+    {
+      "id": "spring-repository-registeredbean-of-82",
+      "task": "Which lines in the repository's Kotlin test trees (all modules' src/test/kotlin directories) call `RegisteredBean.of(ConfigurableListableBeanFactory, String)` declared in spring-beans/src/main/java/org/springframework/beans/factory/support/RegisteredBean.java? Use the 1-based line of the call. Return only a JSON array of unique repository-relative path:line strings.",
+      "expected": [
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/aot/InstanceSupplierCodeGeneratorKotlinTests.kt:149",
+        "spring-context/src/test/kotlin/org/springframework/context/aot/KotlinReflectionBeanRegistrationAotProcessorTests.kt:81",
+        "spring-context/src/test/kotlin/org/springframework/validation/beanvalidation/BeanValidationBeanRegistrationAotProcessorKotlinTests.kt:66"
+      ],
+      "nearMiss": [
+        "spring-core/src/test/kotlin/org/springframework/aot/hint/BindingReflectionHintsRegistrarKotlinTests.kt:41",
+        "spring-core/src/test/kotlin/org/springframework/aot/hint/BindingReflectionHintsRegistrarKotlinTests.kt:48",
+        "spring-core/src/test/kotlin/org/springframework/aot/hint/BindingReflectionHintsRegistrarKotlinTests.kt:56"
+      ],
+      "sources": [
+        "spring-beans/src/main/java/org/springframework/beans/factory/support/RegisteredBean.java:82",
+        "spring-beans/src/test/kotlin/org/springframework/beans/factory/aot/InstanceSupplierCodeGeneratorKotlinTests.kt:149",
+        "spring-context/src/test/kotlin/org/springframework/context/aot/KotlinReflectionBeanRegistrationAotProcessorTests.kt:81",
+        "spring-context/src/test/kotlin/org/springframework/validation/beanvalidation/BeanValidationBeanRegistrationAotProcessorKotlinTests.kt:66",
+        "spring-core/src/test/kotlin/org/springframework/aot/hint/BindingReflectionHintsRegistrarKotlinTests.kt:41",
+        "spring-core/src/test/kotlin/org/springframework/aot/hint/BindingReflectionHintsRegistrarKotlinTests.kt:48",
+        "spring-core/src/test/kotlin/org/springframework/aot/hint/BindingReflectionHintsRegistrarKotlinTests.kt:56"
+      ],
+      "dimension": "Spring call sites across modules"
+    },
+    {
+      "id": "spring-repository-responseentity-ok-264",
+      "task": "Which lines in the repository's Kotlin test trees (all modules' src/test/kotlin directories) call `ResponseEntity.ok(T)` declared in spring-web/src/main/java/org/springframework/http/ResponseEntity.java? Use the 1-based line of the call. Return only a JSON array of unique repository-relative path:line strings.",
+      "expected": [
+        "spring-web/src/test/kotlin/org/springframework/web/service/invoker/HttpServiceMethodKotlinTests.kt:63",
+        "spring-web/src/test/kotlin/org/springframework/web/service/invoker/HttpServiceMethodKotlinTests.kt:88",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/result/method/annotation/CoroutinesIntegrationTests.kt:159",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/result/method/annotation/MessageWriterResultHandlerKotlinTests.kt:107",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/result/method/annotation/MessageWriterResultHandlerKotlinTests.kt:83",
+        "spring-webmvc/src/test/kotlin/org/springframework/web/servlet/mvc/method/annotation/RequestResponseBodyMethodProcessorKotlinTests.kt:202"
+      ],
+      "nearMiss": [
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:102",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:72",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:80"
+      ],
+      "sources": [
+        "spring-web/src/main/java/org/springframework/http/ResponseEntity.java:264",
+        "spring-web/src/test/kotlin/org/springframework/web/service/invoker/HttpServiceMethodKotlinTests.kt:63",
+        "spring-web/src/test/kotlin/org/springframework/web/service/invoker/HttpServiceMethodKotlinTests.kt:88",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/result/method/annotation/CoroutinesIntegrationTests.kt:159",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/result/method/annotation/MessageWriterResultHandlerKotlinTests.kt:107",
+        "spring-webflux/src/test/kotlin/org/springframework/web/reactive/result/method/annotation/MessageWriterResultHandlerKotlinTests.kt:83",
+        "spring-webmvc/src/test/kotlin/org/springframework/web/servlet/mvc/method/annotation/RequestResponseBodyMethodProcessorKotlinTests.kt:202",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:102",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:72",
+        "spring-test/src/test/kotlin/org/springframework/test/web/reactive/server/WebTestClientExtensionsTests.kt:80"
+      ],
+      "dimension": "Spring call sites across modules"
+    }
+  ]
+}
