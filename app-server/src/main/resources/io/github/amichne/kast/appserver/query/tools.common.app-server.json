@@ -172,6 +172,7 @@
                   "IMPLEMENTATIONS",
                   "INHERITORS",
                   "OVERRIDES",
+                  "SUPERS",
                   "TYPE_USES"
                 ]
               },

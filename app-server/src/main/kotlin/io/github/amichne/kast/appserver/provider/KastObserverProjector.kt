@@ -634,6 +634,7 @@ internal object KastObserverProjector {
         IMPLEMENTATIONS("implementation", "implementations"),
         INHERITORS("inheritor", "inheritors"),
         OVERRIDES("override", "overrides"),
+        SUPERS("super", "supers"),
         TYPE_USES("type use", "type uses");
 
         fun relatedSymbol(
@@ -652,6 +653,7 @@ internal object KastObserverProjector {
                     "implementations" -> IMPLEMENTATIONS
                     "inheritors" -> INHERITORS
                     "overrides" -> OVERRIDES
+                    "supers" -> SUPERS
                     "type-uses" -> TYPE_USES
                     else -> null
                 }

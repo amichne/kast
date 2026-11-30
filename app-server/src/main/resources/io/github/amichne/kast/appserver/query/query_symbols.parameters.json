@@ -498,6 +498,7 @@
             "IMPLEMENTATIONS",
             "INHERITORS",
             "OVERRIDES",
+            "SUPERS",
             "TYPE_USES"
           ],
           "description": "One semantic hop. callers means declarations calling the current symbols; callees means declarations called by them. Choose output type occurrences to return individual relation facts, including repeated use sites."
@@ -604,6 +605,7 @@
             "IMPLEMENTATIONS",
             "INHERITORS",
             "OVERRIDES",
+            "SUPERS",
             "TYPE_USES"
           ]
         },

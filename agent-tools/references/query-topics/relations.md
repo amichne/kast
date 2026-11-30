@@ -12,7 +12,7 @@ Legal next actions: Read selected source. Keep the result with `retention=RETAIN
 
 Canonical choices and defaults:
 - `ExpandRelation.type`: choices: `["EXPAND_RELATION"]`, default: `"EXPAND_RELATION"`.
-- `ExpandRelation.relation`: choices: `["REFERENCES","CALLERS","CALLEES","IMPLEMENTATIONS","INHERITORS","OVERRIDES","TYPE_USES"]`.
+- `ExpandRelation.relation`: choices: `["REFERENCES","CALLERS","CALLEES","IMPLEMENTATIONS","INHERITORS","OVERRIDES","SUPERS","TYPE_USES"]`.
 - `OccurrencesOutput.type`: choices: `["OCCURRENCES"]`, default: `"OCCURRENCES"`.
 
 COMMON outputs: `SYMBOLS`, `OCCURRENCES`. TRACE accepts `SYMBOLS` only.

@@ -19,6 +19,8 @@ Semantic results, errors, plans, and descriptors use JSON by default. Keep reque
 
 | Which declarations satisfy a compound condition? | Set stages over retained results | `--intersect`, `--union`, `--minus`, `--with`, `--without` with a retained right side | Symbols by canonical identity; absence stages need complete right coverage |
 
+Use `--relation supers` to climb from a callable or class to its transitive overridden declarations or base classes and interfaces.
+
 `TRACE` has a fixed topology. `WALK` has an explicit relation and depth.
 `IMPACT` investigates values and their qualified transfers.
 None establishes runtime behavior or unrestricted transitive reachability.
