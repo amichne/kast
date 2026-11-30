@@ -9,6 +9,10 @@ internal fun RelationSearchBoundary.impactRequestedBoundary(): ImpactProjected<I
     when (this) {
         RelationSearchBoundary.RETAINED_SUBJECT -> Refinement.Refined(ImpactRequestedBoundaryDocument.RetainedSeed)
         RelationSearchBoundary.WORKSPACE_EXPANSION -> Refinement.Refined(ImpactRequestedBoundaryDocument.Workspace)
+        // IMPACT admits its domain through the internal workspace expansion; the public query-stage domain is never
+        // an impact boundary, so it cannot be presented as one.
+        RelationSearchBoundary.WORKSPACE_SOURCES ->
+            Refinement.Rejected(ImpactPathProjectionFailure.DOMAIN_PROJECTION_REJECTED)
         is RelationSearchBoundary.Explicit -> {
             val domain =
                 relationDomainDocument(

@@ -4,7 +4,6 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
-import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSelector
@@ -276,6 +275,12 @@ sealed interface RelationSearchBoundary {
 
     data object WORKSPACE_EXPANSION : RelationSearchBoundary
 
+    /**
+     * The public workspace domain of a query stage: production and test sources, whatever hop found the subject. A
+     * subject found by a production-only hop keeps its own scope, but never narrows these destinations.
+     */
+    data object WORKSPACE_SOURCES : RelationSearchBoundary
+
     /** Only native source ownership restrictions may constrain expansion; no presentation predicate can enter. */
     data class Explicit(
         val scope: SymbolSearchScope,
@@ -287,13 +292,18 @@ sealed interface RelationSearchBoundary {
     fun effectiveScope(subject: RelationEndpoint): SymbolSearchScope =
         when (this) {
             RETAINED_SUBJECT -> subject.scope
-            // The workspace domain is fixed: production and test sources, authored only, as discovery searches.
-            // A subject found by a narrowed hop keeps its own scope; that scope never narrows these destinations.
+            // Internal value-flow and callback proofs compare endpoints resolved under the subject's own source kinds.
             // A binary subject keeps its own scope; every expansion destination is an imported source declaration.
             WORKSPACE_EXPANSION ->
                 SymbolSearchScope.Workspace(
+                    subject.scope.sourceKinds,
+                    subject.scope.generatedSources,
+                    SymbolLibraryPolicy.EXCLUDE,
+                )
+            WORKSPACE_SOURCES ->
+                SymbolSearchScope.Workspace(
                     SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
-                    SymbolGeneratedSourcePolicy.EXCLUDE,
+                    subject.scope.generatedSources,
                     SymbolLibraryPolicy.EXCLUDE,
                 )
             is Explicit -> scope
@@ -302,7 +312,8 @@ sealed interface RelationSearchBoundary {
     fun effectiveConstraints(subject: RelationEndpoint): SymbolDiscoveryConstraints =
         when (this) {
             RETAINED_SUBJECT -> subject.constraints
-            WORKSPACE_EXPANSION -> SymbolDiscoveryConstraints.None
+            WORKSPACE_EXPANSION,
+            WORKSPACE_SOURCES -> SymbolDiscoveryConstraints.None
             is Explicit -> SymbolDiscoveryConstraints(directory, null, sourceSets = sourceSets)
         }
 
@@ -311,6 +322,7 @@ sealed interface RelationSearchBoundary {
             when (this@RelationSearchBoundary) {
                 RETAINED_SUBJECT -> "RETAINED_SUBJECT"
                 WORKSPACE_EXPANSION -> "WORKSPACE_EXPANSION"
+                WORKSPACE_SOURCES -> "WORKSPACE_SOURCES"
                 is Explicit -> "EXPLICIT"
             }
         )

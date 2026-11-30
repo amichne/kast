@@ -22,6 +22,18 @@ internal fun QueryExpansionScopeDocument.boundary(): Refinement<RelationSearchBo
         is QueryExpansionScopeDocument.Sources -> sourceBoundary()
     }
 
+/**
+ * The domain of a public relation, walk, or trace stage. A workspace domain searches production and test sources
+ * whatever hop found the subject, so a production-only hop never removes test destinations from a later hop.
+ */
+internal fun QueryExpansionScopeDocument.stageBoundary():
+    Refinement<RelationSearchBoundary, QueryExpansionScopeFailure> =
+    when (this) {
+        QueryExpansionScopeDocument.Workspace -> Refinement.Refined(RelationSearchBoundary.WORKSPACE_SOURCES)
+        QueryExpansionScopeDocument.RetainedSeed,
+        is QueryExpansionScopeDocument.Sources -> boundary()
+    }
+
 private fun QueryExpansionScopeDocument.Sources.sourceBoundary():
     Refinement<RelationSearchBoundary, QueryExpansionScopeFailure> {
     val admittedSets =

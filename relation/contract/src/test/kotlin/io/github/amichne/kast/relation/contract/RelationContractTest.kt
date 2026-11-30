@@ -110,7 +110,7 @@ class RelationContractTest {
     }
 
     @Test
-    fun `workspace expansion from a narrowed endpoint searches production and test sources`() {
+    fun `the public workspace domain from a narrowed endpoint searches production and test sources`() {
         val selector = selector(exactFile = true)
         val productionOnly =
             SymbolSearchScope.Workspace(
@@ -145,13 +145,14 @@ class RelationContractTest {
                 narrowed,
                 RelationMeaning.Callers,
                 request(RelationMeaning.Callers).budget,
-                RelationSearchBoundary.WORKSPACE_EXPANSION,
+                RelationSearchBoundary.WORKSPACE_SOURCES,
             )
 
+        // Test sources return; the subject's generated-source policy stays.
         assertEquals(
             SymbolSearchScope.Workspace(
                 SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
-                SymbolGeneratedSourcePolicy.EXCLUDE,
+                SymbolGeneratedSourcePolicy.INCLUDE,
                 SymbolLibraryPolicy.EXCLUDE,
             ),
             callers.searchScope,

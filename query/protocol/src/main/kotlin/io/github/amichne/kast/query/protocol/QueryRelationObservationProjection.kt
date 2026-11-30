@@ -88,7 +88,8 @@ internal fun relationDomainDocument(
 internal fun RelationSearchBoundary.requestedDomainDocument(): QueryRelationRequestedDomainDocument =
     when (this) {
         RelationSearchBoundary.RETAINED_SUBJECT -> QueryRelationRequestedDomainDocument.RETAINED_SEED
-        RelationSearchBoundary.WORKSPACE_EXPANSION -> QueryRelationRequestedDomainDocument.WORKSPACE
+        RelationSearchBoundary.WORKSPACE_EXPANSION,
+        RelationSearchBoundary.WORKSPACE_SOURCES -> QueryRelationRequestedDomainDocument.WORKSPACE
         is RelationSearchBoundary.Explicit -> QueryRelationRequestedDomainDocument.SOURCE_DOMAIN
     }
 

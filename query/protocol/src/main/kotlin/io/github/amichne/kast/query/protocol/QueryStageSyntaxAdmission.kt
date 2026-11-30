@@ -22,9 +22,10 @@ import io.github.amichne.kast.traversal.contract.TraversalStrategy
 
 internal fun QueryStepDocument.syntax(): QueryStepSyntax? =
     when (this) {
-        is QueryStepDocument.Trace -> QueryStepSyntax.Trace(expansionScope.boundary().refinedOrNull() ?: return null)
+        is QueryStepDocument.Trace ->
+            QueryStepSyntax.Trace(expansionScope.stageBoundary().refinedOrNull() ?: return null)
         is QueryStepDocument.Related ->
-            QueryStepSyntax.Related(relation.meaning(), expansionScope.boundary().refinedOrNull() ?: return null)
+            QueryStepSyntax.Related(relation.meaning(), expansionScope.stageBoundary().refinedOrNull() ?: return null)
         is QueryStepDocument.Walk -> walkSyntax()
         QueryStepDocument.Distinct -> QueryStepSyntax.Distinct
         is QueryStepDocument.Concat,
@@ -76,7 +77,7 @@ private fun QueryStepDocument.Walk.walkSyntax(): QueryStepSyntax.Walk? =
                         ?: return null
                 )
         },
-        expansionScope.boundary().refinedOrNull() ?: return null,
+        expansionScope.stageBoundary().refinedOrNull() ?: return null,
     )
 
 internal fun QueryOutputDocument.syntax(): QueryOutputSyntax? =

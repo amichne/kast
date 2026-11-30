@@ -316,6 +316,8 @@ internal sealed interface LiveRelationBoundaryDocument {
 
     @Serializable @SerialName("WORKSPACE_EXPANSION") data object WorkspaceExpansion : LiveRelationBoundaryDocument
 
+    @Serializable @SerialName("WORKSPACE_SOURCES") data object WorkspaceSources : LiveRelationBoundaryDocument
+
     @Serializable
     @SerialName("EXPLICIT")
     data class Explicit(
@@ -336,6 +338,7 @@ private fun RelationSearchBoundary.document(): LiveRelationBoundaryDocument =
     when (this) {
         RelationSearchBoundary.RETAINED_SUBJECT -> LiveRelationBoundaryDocument.RetainedSubject
         RelationSearchBoundary.WORKSPACE_EXPANSION -> LiveRelationBoundaryDocument.WorkspaceExpansion
+        RelationSearchBoundary.WORKSPACE_SOURCES -> LiveRelationBoundaryDocument.WorkspaceSources
         is RelationSearchBoundary.Explicit ->
             LiveRelationBoundaryDocument.Explicit(
                 SymbolSearchScope.snapshot(scope).document(),
@@ -355,6 +358,7 @@ private fun LiveRelationBoundaryDocument.restore(
         LiveRelationBoundaryDocument.RetainedSubject -> Refinement.Refined(RelationSearchBoundary.RETAINED_SUBJECT)
         LiveRelationBoundaryDocument.WorkspaceExpansion ->
             Refinement.Refined(RelationSearchBoundary.WORKSPACE_EXPANSION)
+        LiveRelationBoundaryDocument.WorkspaceSources -> Refinement.Refined(RelationSearchBoundary.WORKSPACE_SOURCES)
         is LiveRelationBoundaryDocument.Explicit -> {
             val scope =
                 restoreLivePlanScope(basis, scope).required {
