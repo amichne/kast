@@ -27,12 +27,7 @@ import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
 import io.github.amichne.kast.workspace.intellij.read.localIdentityRejected
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import java.nio.file.Path
-import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
-import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
-import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
@@ -234,90 +229,7 @@ internal class IntellijK2RelationProjection(
         relation: IntellijDefinitionRelation,
     ): IntellijK2DefinitionConfirmation =
         observation.observedAnalyze(candidate.kaModule(null)) {
-            confirmDefinitionInSession(subject, candidate, relation)
-        }
-
-    private fun KaSession.confirmDefinitionInSession(
-        subject: PsiNamedElement,
-        candidate: PsiNamedElement,
-        relation: IntellijDefinitionRelation,
-    ): IntellijK2DefinitionConfirmation {
-        val subjectSymbol = nativeSymbol(subject)
-        val candidateSymbol = nativeSymbol(candidate)
-        return when (relation) {
-            IntellijDefinitionRelation.INHERITORS -> confirmInheritor(subjectSymbol, candidateSymbol)
-            IntellijDefinitionRelation.OVERRIDES -> confirmOverride(subjectSymbol, candidateSymbol)
-            IntellijDefinitionRelation.IMPLEMENTATIONS -> confirmImplementation(subjectSymbol, candidateSymbol)
-            IntellijDefinitionRelation.SUPERS -> confirmSuper(subjectSymbol, candidateSymbol)
-        }
-    }
-
-    private fun KaSession.confirmInheritor(
-        parentSymbol: KaSymbol?,
-        childSymbol: KaSymbol?,
-    ): IntellijK2DefinitionConfirmation {
-        val parent = parentSymbol as? KaClassSymbol ?: return IntellijK2DefinitionConfirmation.UNSUPPORTED
-        val child = childSymbol as? KaClassSymbol ?: return IntellijK2DefinitionConfirmation.UNSUPPORTED
-        return if (child.isDirectSubClassOf(parent)) confirmed() else different()
-    }
-
-    private fun KaSession.confirmOverride(
-        parentSymbol: KaSymbol?,
-        childSymbol: KaSymbol?,
-    ): IntellijK2DefinitionConfirmation {
-        val parent = parentSymbol as? KaCallableSymbol ?: return IntellijK2DefinitionConfirmation.UNSUPPORTED
-        val child = childSymbol as? KaCallableSymbol ?: return IntellijK2DefinitionConfirmation.UNSUPPORTED
-        return if (
-            child.directlyOverriddenSymbols.any {
-                it.compareIdentity(parent, this, workAllowance) == IntellijSymbolIdentityComparison.SAME
-            }
-        )
-            confirmed()
-        else different()
-    }
-
-    private fun KaSession.confirmImplementation(
-        subject: KaSymbol?,
-        candidate: KaSymbol?,
-    ): IntellijK2DefinitionConfirmation =
-        when {
-            subject is KaClassSymbol && candidate is KaClassSymbol ->
-                if (candidate.modality != KaSymbolModality.ABSTRACT && candidate.isSubClassOf(subject)) confirmed()
-                else different()
-            subject is KaCallableSymbol && candidate is KaCallableSymbol ->
-                if (
-                    candidate.modality != KaSymbolModality.ABSTRACT &&
-                        candidate.allOverriddenSymbols.any {
-                            it.compareIdentity(subject, this, workAllowance) == IntellijSymbolIdentityComparison.SAME
-                        }
-                )
-                    confirmed()
-                else different()
-            else -> IntellijK2DefinitionConfirmation.UNSUPPORTED
-        }
-
-    private fun KaSession.confirmSuper(
-        subject: KaSymbol?,
-        candidate: KaSymbol?,
-    ): IntellijK2DefinitionConfirmation =
-        when {
-            subject is KaCallableSymbol && candidate is KaCallableSymbol ->
-                if (
-                    subject.allOverriddenSymbols.any {
-                        it.compareIdentity(candidate, this, workAllowance) == IntellijSymbolIdentityComparison.SAME
-                    }
-                )
-                    confirmed()
-                else different()
-            subject is KaClassSymbol && candidate is KaClassSymbol ->
-                if (
-                    transitiveSuperclasses(subject)?.any {
-                        it.compareIdentity(candidate, this, workAllowance) == IntellijSymbolIdentityComparison.SAME
-                    } == true
-                )
-                    confirmed()
-                else different()
-            else -> IntellijK2DefinitionConfirmation.UNSUPPORTED
+            confirmDefinitionInSession(subject, candidate, relation, workAllowance)
         }
 
     /** Resolves one Kotlin call/reference target to a source declaration through K2. */
@@ -371,10 +283,6 @@ internal class IntellijK2RelationProjection(
     /** Detaches one request-local VFS value under the exact selector root. */
     fun detach(file: VirtualFile): IntellijDetachedRelationFile = detachRelationFile(file, workspaceRoot)
 }
-
-private fun confirmed() = IntellijK2DefinitionConfirmation.CONFIRMED
-
-private fun different() = IntellijK2DefinitionConfirmation.DIFFERENT_RELATION
 
 private fun rejected(reason: IntellijRelationSubjectFailure) = IntellijRelationSubjectLookup.Rejected(reason)
 
