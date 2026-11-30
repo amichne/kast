@@ -8,7 +8,7 @@ const heldOut = Object.freeze({
   'spring-localized': 'spring', 'coroutines-fanout': 'coroutines', 'coroutines-jvm-resolution': 'coroutines',
   'ktfmt-library-overloads': 'ktfmt',
   'spring-whole': 'spring', 'spring-repository': 'spring', 'spring-operators': 'spring',
-  'spring-transfer': 'spring', 'spring-callerscope': 'spring', 'spring-dual': 'spring',
+  'spring-transfer': 'spring', 'spring-callerscope': 'spring', 'spring-dual': 'spring', 'spring-receiver': 'spring',
 });
 export const suites = [...workspaces, ...Object.keys(heldOut)];
 const delegateProviders = Object.freeze({
