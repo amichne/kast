@@ -58,7 +58,8 @@ internal class SqliteTopologyRelationIndex(content: TopologySnapshotContent) {
                     edge.target.evidence.qualifiedIdentity is ExactDeclarationQualifiedIdentity.Available &&
                         (edge.target.evidence.qualifiedIdentity as ExactDeclarationQualifiedIdentity.Available).value ==
                             "kotlin.Any"
-                ) continue
+                )
+                    continue
                 if (emitted.add(edge.target.nodeIdentity)) result += edge
                 pending += edge.target.nodeIdentity
             }

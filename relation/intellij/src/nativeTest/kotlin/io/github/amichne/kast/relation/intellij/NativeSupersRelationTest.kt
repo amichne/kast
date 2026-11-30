@@ -66,4 +66,5 @@ private val HIERARCHY =
     class LegacyStore : BaseStore() {
         override fun save(key: String) {}
     }
-    """.trimIndent()
+    """
+        .trimIndent()

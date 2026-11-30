@@ -197,9 +197,8 @@ class CanonicalRequestDtoSerializationTest {
     @Test
     fun `supers relation uses its independent wire spelling and round trips`() {
         val request =
-            canonicalQueryRequest().copy(
-                steps = bounded(listOf(QueryStepDocument.Related(RelationKindDocument.SUPERS))),
-            )
+            canonicalQueryRequest()
+                .copy(steps = bounded(listOf(QueryStepDocument.Related(RelationKindDocument.SUPERS))))
         val encoded = strictJson.encodeToString(QueryRunRequest.serializer(), request)
         val shape = strictJson.parseToJsonElement(encoded).jsonObject
         assertEquals(

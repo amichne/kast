@@ -45,8 +45,7 @@ internal class IntellijSupersInventory(
                     is KaClassSymbol -> transitiveSuperclasses(symbol)?.asSequence()?.let(::sourceDeclarations)
                     else -> null
                 }
-            }
-                ?: return unsupported(inventory)
+            } ?: return unsupported(inventory)
         for (declaration in declarations) {
             when (enumerate(declaration, inventory)) {
                 SupersEnumerationStep.CONTINUE -> Unit

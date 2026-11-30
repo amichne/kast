@@ -37,7 +37,6 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompil
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
-import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
@@ -75,28 +74,26 @@ class NativeSupersDestinationScopeTest : HeavyPlatformTestCase() {
             )
 
         suspend fun read(): RelationCompilation {
-            val request =
-                readAction {
-                    val evidence =
-                        (IntellijK2RelationProjection(project, root).project(subject)
-                                as IntellijRelationDeclarationProjection.Projected)
-                            .evidence
-                    val endpoint =
-                        RelationEndpoint.resolve(lease, subjectScope, evidence).nativeRefined()
-                    RelationRequest.start(
-                        subject = endpoint,
-                        meaning = RelationMeaning.Supers,
-                        budget = BUDGET,
-                        boundary =
-                            RelationSearchBoundary.Explicit(destinationScope, sourceSets = mainSourceSet()),
-                    )
-                }
-            return IntellijRelationCompilerQuery().read(
-                project = project,
-                currentLease = lease,
-                request = request,
-                modelCompilation = model,
-            )
+            val request = readAction {
+                val evidence =
+                    (IntellijK2RelationProjection(project, root).project(subject)
+                            as IntellijRelationDeclarationProjection.Projected)
+                        .evidence
+                val endpoint = RelationEndpoint.resolve(lease, subjectScope, evidence).nativeRefined()
+                RelationRequest.start(
+                    subject = endpoint,
+                    meaning = RelationMeaning.Supers,
+                    budget = BUDGET,
+                    boundary = RelationSearchBoundary.Explicit(destinationScope, sourceSets = mainSourceSet()),
+                )
+            }
+            return IntellijRelationCompilerQuery()
+                .read(
+                    project = project,
+                    currentLease = lease,
+                    request = request,
+                    modelCompilation = model,
+                )
         }
     }
 
@@ -125,9 +122,10 @@ class NativeSupersDestinationScopeTest : HeavyPlatformTestCase() {
             PsiDocumentManager.getInstance(project).commitAllDocuments()
             IndexingTestUtil.waitUntilIndexesAreReady(project)
             val hierarchy = psiManager.findFile(created.getValue("hierarchy")) as KtFile
-            val subject = PsiTreeUtil.collectElementsOfType(hierarchy, KtClassOrObject::class.java).single {
-                it.name == "LegacyStore"
-            }
+            val subject =
+                PsiTreeUtil.collectElementsOfType(hierarchy, KtClassOrObject::class.java).single {
+                    it.name == "LegacyStore"
+                }
             val root = CanonicalWorkspaceRoot.fromCanonicalPath(base.toNioPath()).nativeRefined()
             val model = importedModel(base, created)
             fixture = Fixture(root, subject, model)
@@ -173,8 +171,8 @@ class NativeSupersDestinationScopeTest : HeavyPlatformTestCase() {
 
     private fun mainSourceSet() =
         io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets.Exact.from(
-            setOf(io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName.parse("main").nativeRefined())
-        )
+                setOf(io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName.parse("main").nativeRefined())
+            )
             .nativeRefined()
 }
 
@@ -183,7 +181,8 @@ private val TEST_HIERARCHY =
     package consumer
     interface Store { fun save(key: String) }
     class LegacyStore : Store { override fun save(key: String) {} }
-    """.trimIndent()
+    """
+        .trimIndent()
 
 private val BUDGET =
     RelationBudget(
