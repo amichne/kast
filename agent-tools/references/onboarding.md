@@ -57,7 +57,7 @@ Incomplete results and scope qualifications do not prove absence. Preserve them.
 Public tool contract: `19`. The installed schema governs.
 
 Use `find` with a simple `name`, known `kind`, and declaration `directory` or `package`.
-Use `source_sets` for exact imported Gradle source sets. The default is `main` and `test`.
+Use `source_sets` to select exact imported Gradle source sets. Omit it to include all imported source sets in scope.
 Use `kind` `class` for interfaces. Examine source before an interface claim.
 A missing `directory` returns a complete, empty result. Confirm it before an absence claim.
 Select the exact owner, signature, receiver, and location. Reuse the issued `ref` unchanged.

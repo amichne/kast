@@ -354,7 +354,6 @@ internal object PublicToolDefaults {
     const val includeSubdirectories = true
     const val includeSubpackages = true
     const val maximumEdgesPerNode = 32
-    val sourceSets = toolDefault(BoundedProtocolList.create(listOf(toolDefault(ProtocolText.parse("main")), toolDefault(ProtocolText.parse("test")))))
     val declarationKinds = toolDefault(BoundedProtocolList.create(listOf(PublicToolDeclarationKinds.CLASS, PublicToolDeclarationKinds.FUNCTION, PublicToolDeclarationKinds.PROPERTY, PublicToolDeclarationKinds.TYPE_ALIAS)))
     val output: QueryOutputDocument.Symbols =
         QueryOutputDocument.Symbols(
@@ -370,7 +369,7 @@ internal object PublicToolDefaults {
     val steps: BoundedProtocolList<PublicToolStep> = toolDefault(BoundedProtocolList.create(emptyList()))
     const val maxDiagnostics = 100
     val executionBudget = PublicToolExecutionBudget()
-    val scope: PublicToolScope = PublicToolDirectoryScope(toolDefault(ProtocolText.parse(".")), true, sourceSets)
+    val scope: PublicToolScope = PublicToolDirectoryScope(toolDefault(ProtocolText.parse(".")), true)
 }
 
 internal fun decodePublicTool(identity: PublicToolIdentity, raw: JsonElement, json: Json): PublicToolDocument = when (identity) {

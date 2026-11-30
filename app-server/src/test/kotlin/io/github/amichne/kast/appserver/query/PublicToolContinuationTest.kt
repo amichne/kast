@@ -210,7 +210,7 @@ class PublicToolContinuationTest {
         val source = request.from as QueryFromDocument.Symbols
         assertEquals(SymbolDiscoveryMatchDocument.EXACT_NAME, (source.match as QueryMatchDocument.Name).matching)
         assertEquals(listOf(QueryDeclarationKindDocument.CLASS), source.declarationKinds.values)
-        assertEquals(listOf("main", "test"), source.scope.sourceSets.values.map { it.value })
+        assertEquals(null, source.scope.sourceSets)
         assertEquals(".", source.scope.directory!!.path.value)
         assertEquals(
             listOf(

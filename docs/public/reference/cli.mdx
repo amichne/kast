@@ -188,7 +188,7 @@ A complete, empty result proves that `app` has no such reference.
 Use occurrence output for this check. Symbol output lists only declarations that own a reference, so it omits import-only uses.
 Omit `--kind` for a boundary check. A function-only seed misses constructions of `legacy` classes.
 `--relation-in`, `--relation-source-set`, `--relation-production-only`, and `--relation-exclude-generated` apply to every `--relation` hop and to `--terminal trace`.
-Without `--relation-source-set`, destinations include `main` and `test`.
+Without `--relation-source-set`, destinations include all imported source sets in scope.
 
 ## Submit a full request
 
