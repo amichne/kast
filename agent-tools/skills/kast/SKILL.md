@@ -219,6 +219,31 @@ With complete results in the same scope, check that every original call still ap
 Inspect any missing call. If it now binds to a local function or another overload, qualify the intended call and check its sites again.
 Run `diagnostic check --path PATH` on the affected files.
 
+**Uses through an interface and its implementations:**
+
+A call binds to the declaration its receiver type names. A call through `Store` binds to `Store.save`, and a call on a
+`DiskStore` binds to `DiskStore.save`. `callers` of one declaration misses the other. Use `dispatch-sites` on either one:
+
+```sh
+scripts/kast-recipe dispatch-sites --name save --file src/main/kotlin/demo/Store.kt --line 4 \
+  --impl-production-only --impl-exclude '*.Fake*'
+```
+
+It lists the uses of three kinds of target. The `subject` is the selected declaration.
+A `super` is a declaration it overrides or implements. An `override` is a declaration below it that overrides it.
+Each use has `target`, `target_role`, `caller`, `file` and `line`.
+Select an implementation, such as `FooServiceImpl.process`, to find the uses through its interface.
+
+- `--impl-in`, `--impl-source-set`, `--impl-production-only`, `--impl-tests-only` and `--impl-exclude-generated` scope
+  the overriding declarations. `--impl-include GLOB` and `--impl-exclude GLOB` select them by qualified name.
+  `excluded_overrides` lists each one left out and why.
+- `--site-in`, `--site-source-set`, `--site-production-only`, `--site-tests-only` and `--site-exclude-generated` scope
+  the uses. Without site flags, uses come from production and test sources.
+- `complete` is `true` only when all three parts are complete.
+
+Filters choose which declarations' direct uses to list. A use bound to an interface or abstract declaration can still
+run an excluded implementation, such as a fake, at run time. Static resolution cannot narrow it.
+
 **How many times is `A` used, and by how many functions:**
 
 ```sh

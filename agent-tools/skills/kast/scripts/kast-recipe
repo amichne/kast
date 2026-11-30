@@ -30,6 +30,14 @@ Usage:
   kast-recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
       Select a declaration by name and file. Both call-sites and verdict also accept --file PATH --offset N.
       Example: kast-recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
+  kast-recipe dispatch-sites (--ref REF | --name NAME --file PATH [--line LINE]) [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
+      List the source uses of a declaration, of every declaration it overrides or implements, and of every
+      declaration below it that overrides it. Each site names the target it binds to and that target's role.
+      IMPLEMENTATION_FLAGS select the overriding declarations: --impl-in DIR, --impl-source-set NAME,
+      --impl-production-only or --impl-tests-only, --impl-exclude-generated, and --impl-include GLOB or
+      --impl-exclude GLOB over the qualified name, such as '*.Fake*' or 'com.acme.billing.*'.
+      SITE_FLAGS scope the uses: --site-in DIR, --site-source-set NAME, --site-production-only or
+      --site-tests-only, and --site-exclude-generated.
   kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2]
       Follow the value produced by the Nth Kotlin call to REF.
 
@@ -141,6 +149,8 @@ cmd_verdict() {
             pass_through "$first" $?
     fi
     [ -n "$kind" ] || kind=symbols
+    # A request document names its fields in its own JSON; a caller that reads more pages supplies them here.
+    [ -n "$fields" ] || fields=${VERDICT_FIELDS:-}
     meta=$(meta_of "$first")
     [ -n "$meta" ] || refuse PAGE_UNREADABLE
     rest=$(printf '%s' "$first" | sed 's/^\["[^"]*",//')
@@ -248,6 +258,8 @@ run_selector() {
     }
     if [ "$action" = call-sites ]; then
         cmd_call_sites --ref "$resolved" "$@"
+    elif [ "$action" = dispatch-sites ]; then
+        cmd_dispatch_sites --ref "$resolved" "$@"
     else
         if [ "$#" -eq 0 ]; then set -- --fields name,signature,location; fi
         cmd_verdict --ref "$resolved" "$@"
@@ -331,6 +343,188 @@ cmd_call_sites() {
     printf '{"verdict":%s,"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s}\n' "$verdict" "$sites" "$documentation" "$imports" "$references"
 }
 
+# True for a verdict object that proves a complete answer.
+is_complete() {
+    case "$1" in
+        '{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'*'"evidence_complete":true}')
+            return 0 ;;
+    esac
+    return 1
+}
+
+# The verdict object and the ';'-joined string items of a recipe document {"verdict":..,"result":..,"items":[..]}.
+verdict_of() { printf '%s' "$1" | sed 's/^{"verdict":\({[^{}]*}\),.*$/\1/'; }
+items_of() {
+    printf '%s' "$1" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//' -e 's/^"//' -e 's/"$//' -e 's/","/;/g'
+}
+
+# Split one "ref|qualified|file" row into row_ref, row_name and row_file.
+parse_row() {
+    row_ref=${1%%|*} rest=${1#*|}
+    row_name=${rest%%|*} row_file=${rest#*|}
+    case "$row_ref" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
+    case "$row_name$row_file" in *'\'*|*'"'*) refuse NAME_NOT_REPRESENTABLE ;; esac
+    [ -n "$row_name" ] || refuse SIGNATURE_UNAVAILABLE
+}
+
+# True when $1 matches one of the ';'-joined shell patterns in $2.
+matches_any() {
+    patterns=$2
+    while [ -n "$patterns" ]; do
+        pattern=${patterns%%;*}
+        case "$patterns" in *';'*) patterns=${patterns#*;} ;; *) patterns="" ;; esac
+        # shellcheck disable=SC2254 # The pattern is a glob by contract.
+        case "$1" in $pattern) return 0 ;; esac
+    done
+    return 1
+}
+
+# One SOURCE_DOMAIN expansion scope member, or nothing for the workspace domain.
+# $1 directory, $2 ';'-joined source sets, $3 source policy, $4 generated policy.
+expansion_scope() {
+    [ -n "$1$2$3$4" ] || return 0
+    printf ',"expansionScope":{"type":"SOURCE_DOMAIN","sourcePolicy":"%s","generatedSources":"%s"' \
+        "${3:-PRODUCTION_AND_TEST}" "${4:-INCLUDE}"
+    if [ -n "$1" ]; then printf ',"directory":"%s"' "$1"; fi
+    if [ -n "$2" ]; then printf ',"sourceSets":["%s"]' "$(printf '%s' "$2" | sed 's/;/","/g')"; fi
+    printf '}'
+}
+
+cmd_dispatch_sites() {
+    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
+    subject=$2
+    shift 2
+    impl_in="" impl_sets="" impl_policy="" impl_generated="" includes="" excludes=""
+    site_in="" site_sets="" site_policy="" site_generated=""
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --impl-production-only|--impl-tests-only)
+                [ -z "$impl_policy" ] || usage
+                if [ "$1" = --impl-tests-only ]; then impl_policy=TEST_ONLY; else impl_policy=PRODUCTION_ONLY; fi
+                shift; continue ;;
+            --site-production-only|--site-tests-only)
+                [ -z "$site_policy" ] || usage
+                if [ "$1" = --site-tests-only ]; then site_policy=TEST_ONLY; else site_policy=PRODUCTION_ONLY; fi
+                shift; continue ;;
+            --impl-exclude-generated) impl_generated=EXCLUDE; shift; continue ;;
+            --site-exclude-generated) site_generated=EXCLUDE; shift; continue ;;
+        esac
+        [ "$#" -ge 2 ] && [ -n "$2" ] || usage
+        case "$2" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
+        case "$1" in
+            --impl-in) [ -z "$impl_in" ] || usage; impl_in=$2 ;;
+            --impl-source-set) impl_sets=${impl_sets:+$impl_sets;}$2 ;;
+            --impl-include) includes=${includes:+$includes;}$2 ;;
+            --impl-exclude) excludes=${excludes:+$excludes;}$2 ;;
+            --site-in) [ -z "$site_in" ] || usage; site_in=$2 ;;
+            --site-source-set) site_sets=${site_sets:+$site_sets;}$2 ;;
+            *) usage ;;
+        esac
+        shift 2
+    done
+    row='(.ref + "|" + .signature.qualifiedIdentity + "|" + .location.file)'
+
+    # The subject, and every declaration it overrides or implements. A call bound to one of those can dispatch to
+    # the subject at run time.
+    own=$(SYMBOL=$row cmd_verdict --ref "$subject" --fields name,signature,location) || pass_through "$own" $?
+    is_complete "$(verdict_of "$own")" || refuse SUBJECT_INCOMPLETE
+    parse_row "$(items_of "$own")"
+    subject_name=$row_name
+    targets=$(printf '{"target":"%s","role":"subject","file":"%s"}' "$row_name" "$row_file")
+    refs="\"$subject\"" roles=";$row_name=subject;"
+    supers=$(SYMBOL=$row cmd_verdict --ref "$subject" --relation supers --fields name,signature,location) ||
+        pass_through "$supers" $?
+    rows=$(items_of "$supers")
+    while [ -n "$rows" ]; do
+        entry=${rows%%;*}
+        case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
+        parse_row "$entry"
+        targets="$targets,$(printf '{"target":"%s","role":"super","file":"%s"}' "$row_name" "$row_file")"
+        refs="$refs,\"$row_ref\"" roles="$roles$row_name=super;"
+    done
+
+    # Every declaration below the subject that overrides it, through every level, in the implementation scope.
+    # The include and exclude patterns then select among them by qualified name.
+    request=$(mktemp "${TMPDIR:-/tmp}/kast-dispatch.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
+    trap 'rm -f "$request"' EXIT
+    printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["%s"]},"steps":[{"type":"WALK","relation":"OVERRIDES"%s},{"type":"DISTINCT_SYMBOLS"}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","SIGNATURE","LOCATION"]}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
+        "$subject" "$(expansion_scope "$impl_in" "$impl_sets" "$impl_policy" "$impl_generated")" "$BUDGET" > "$request"
+    overrides=$(VERDICT_FIELDS=name,signature,location SYMBOL=$row cmd_verdict --request "$request") ||
+        pass_through "$overrides" $?
+    excluded=""
+    rows=$(items_of "$overrides")
+    while [ -n "$rows" ]; do
+        entry=${rows%%;*}
+        case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
+        parse_row "$entry"
+        reason=""
+        if [ -n "$includes" ] && ! matches_any "$row_name" "$includes"; then reason=NOT_INCLUDED; fi
+        if [ -n "$excludes" ] && matches_any "$row_name" "$excludes"; then reason=EXCLUDED; fi
+        if [ -n "$reason" ]; then
+            excluded="${excluded:+$excluded,}$(printf '{"target":"%s","file":"%s","reason":"%s"}' "$row_name" "$row_file" "$reason")"
+            continue
+        fi
+        targets="$targets,$(printf '{"target":"%s","role":"override","file":"%s"}' "$row_name" "$row_file")"
+        refs="$refs,\"$row_ref\"" roles="$roles$row_name=override;"
+    done
+
+    # Every source use of every target, in the site scope. Each row keeps the target it binds to and its owner.
+    site='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
+      + (.occurrence.occurrence.candidateSelector // .relation.occurrence.candidateSelector) + "|"
+      + (.occurrence.context // "CODE") + "|" + (.occurrence.target.qualifiedIdentity // "") + "|"
+      + (.occurrence.ownership.declaration.qualifiedIdentity // "")'
+    printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":[%s]},"steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"%s}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"OCCURRENCES"}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
+        "$refs" "$(expansion_scope "$site_in" "$site_sets" "$site_policy" "$site_generated")" "$BUDGET" > "$request"
+    first=$(kast_json query --request "$request" --jq "[$META, $VERDICT, ([.document.items[]? | $site] | join(\";\"))]") ||
+        pass_through "$first" $?
+    meta=$(meta_of "$first")
+    [ -n "$meta" ] || refuse PAGE_UNREADABLE
+    rest=$(printf '%s' "$first" | sed 's/^\["[^"]*",//')
+    verdict=$(printf '%s' "$rest" | sed 's/^\({[^{}]*}\),.*$/\1/')
+    rows=$(printf '%s' "$rest" | sed -e 's/^{[^{}]*},"//' -e 's/"\]$//')
+    cursor=${meta%% *} retained=${meta#* }
+    if [ "$cursor" != "null" ]; then
+        [ "$retained" != "none" ] || refuse PAGES_NOT_RETAINED
+        more=$(OCCURRENCE=$site remaining_rows "$retained" "$cursor") || pass_through "$more" $?
+        if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
+    fi
+    verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
+    sites="" documentation=0 imports=0 references=0
+    while [ -n "$rows" ]; do
+        entry=${rows%%;*}
+        case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
+        file=${entry%%|*} tail=${entry#*|}
+        candidate=${tail%%|*} tail=${tail#*|}
+        context=${tail%%|*} tail=${tail#*|}
+        target=${tail%%|*} caller=${tail#*|}
+        case "$context" in
+            IMPORT|ALIASED_IMPORT) imports=$((imports + 1)); continue ;;
+            CALLABLE_REFERENCE) references=$((references + 1)); continue ;;
+        esac
+        case "$file$target$caller" in *'"'*|*'\'*) refuse PATH_NOT_REPRESENTABLE ;; esac
+        [ -n "$file" ] || refuse PATH_NOT_REPRESENTABLE
+        case "$candidate" in candidate:*) ;; *) refuse CANDIDATE_MISSING ;; esac
+        case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
+        case "$roles" in *";$target="*) ;; *) refuse TARGET_UNRECOGNIZED ;; esac
+        role=${roles#*;"$target"=} role=${role%%;*}
+        line=$(kast_json source read --ref "$candidate" --jq '.document.text.lines.startInclusive') ||
+            pass_through "$line" $?
+        case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+        text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
+        case "$(printf '%s' "$text" | sed 's/^[[:space:]]*//')" in
+            '*'*|'/*'*|'//'*) documentation=$((documentation + 1)) ;;
+            *) sites=${sites:+$sites,}$(printf '{"file":"%s","line":%s,"context":"%s","target":"%s","target_role":"%s","caller":"%s"}' \
+                "$file" "$line" "$context" "$target" "$role" "$caller") ;;
+        esac
+    done
+    supers_verdict=$(verdict_of "$supers") overrides_verdict=$(verdict_of "$overrides")
+    complete=false
+    if is_complete "$supers_verdict" && is_complete "$overrides_verdict" && is_complete "$verdict"; then complete=true; fi
+    printf '{"complete":%s,"verdicts":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s}\n' \
+        "$complete" "$supers_verdict" "$overrides_verdict" "$verdict" "$subject_name" "$targets" "$excluded" "$sites" \
+        "$documentation" "$imports" "$references"
+}
+
 cmd_impact() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1
@@ -383,7 +577,7 @@ cmd_impact() {
 command=$1
 shift
 case "$command" in
-    verdict|call-sites)
+    verdict|call-sites|dispatch-sites)
         has_file=false has_name=false has_line=false has_offset=false
         for flag in "$@"; do
             case "$flag" in --file) has_file=true ;; --name) has_name=true ;; --line) has_line=true ;; --offset) has_offset=true ;; esac
@@ -399,6 +593,7 @@ esac
 case "$command" in
     verdict) cmd_verdict "$@" ;;
     call-sites) cmd_call_sites "$@" ;;
+    dispatch-sites) cmd_dispatch_sites "$@" ;;
     impact) cmd_impact "$@" ;;
     *) usage ;;
 esac
