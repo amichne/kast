@@ -107,6 +107,7 @@ scripts/kast-recipe call-sites --ref "$ref" --relation-in core/src/main/kotlin
 ```
 
 Each site has its `file`, `line`, and `context`. Kast supplies the line. The command omits documentation links and import occurrences, and reports their counts in `documentation_links` and `import_lines`.
+A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it. The command omits these and reports their count in `callable_references`.
 The scope flags are `--relation-in`, `--relation-source-set`, `--relation-production-only`, and `--relation-exclude-generated`.
 
 ## Build a working set

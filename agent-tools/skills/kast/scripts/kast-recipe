@@ -26,7 +26,7 @@ Usage:
   kast-recipe verdict QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print one verdict with all rows.
   kast-recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
-      List source uses of REF as file and line, excluding documentation links and imports.
+      List source uses of REF as file and line, excluding documentation links, imports, and callable references.
   kast-recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
       Select a declaration by name and file. Both call-sites and verdict also accept --file PATH --offset N.
       Example: kast-recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
@@ -295,7 +295,7 @@ cmd_call_sites() {
         if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
     fi
     verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
-    sites="" documentation=0 imports=0
+    sites="" documentation=0 imports=0 references=0
     remaining=$rows
     while [ -n "$remaining" ]; do
         row=${remaining%%;*}
@@ -307,6 +307,11 @@ cmd_call_sites() {
         case "$context" in
             IMPORT|ALIASED_IMPORT)
                 imports=$((imports + 1))
+                continue
+                ;;
+            # A callable reference such as ::f names f as a value; it is not a call of f.
+            CALLABLE_REFERENCE)
+                references=$((references + 1))
                 continue
                 ;;
         esac
@@ -323,7 +328,7 @@ cmd_call_sites() {
             *) sites=${sites:+$sites,}$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context") ;;
         esac
     done
-    printf '{"verdict":%s,"sites":[%s],"documentation_links":%s,"import_lines":%s}\n' "$verdict" "$sites" "$documentation" "$imports"
+    printf '{"verdict":%s,"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s}\n' "$verdict" "$sites" "$documentation" "$imports" "$references"
 }
 
 cmd_impact() {

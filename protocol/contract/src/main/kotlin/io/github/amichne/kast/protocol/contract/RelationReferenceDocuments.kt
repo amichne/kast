@@ -6,6 +6,7 @@ enum class RelationReferenceContextDocument {
     ALIASED_IMPORT,
     TYPE,
     CODE,
+    CALLABLE_REFERENCE,
     FILE_ANNOTATION,
 }
 

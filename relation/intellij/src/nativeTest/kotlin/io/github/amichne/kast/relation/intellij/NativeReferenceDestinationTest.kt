@@ -9,6 +9,8 @@ import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
+import com.intellij.psi.PsiMethod
+import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.IndexingTestUtil
@@ -118,6 +120,40 @@ class NativeReferenceDestinationTest : HeavyPlatformTestCase() {
         )
     }
 
+    /** #1518: a callable reference names the callable as a value; only invocations and outer calls are CODE. */
+    fun testCallableReferencesAreDistinctFromCalls() {
+        val fixture = fixture()
+        val build = fixture.declaration(ROUTER, "build")
+        assertEquals(
+            setOf(
+                Occurrence(ROUTER, ROUTER_SOURCE.offsetOf("build()", "fun direct"), RelationReferenceContext.CODE),
+                Occurrence(
+                    ROUTER,
+                    ROUTER_SOURCE.offsetOf("build", "::"),
+                    RelationReferenceContext.CALLABLE_REFERENCE,
+                ),
+            ),
+            fixture.completeOccurrences(runBlocking { fixture.read(build, WORKSPACE) }),
+        )
+        val register = fixture.declaration(ROUTER, "register")
+        assertEquals(
+            setOf(Occurrence(ROUTER, ROUTER_SOURCE.offsetOf("register(::"), RelationReferenceContext.CODE)),
+            fixture.completeOccurrences(runBlocking { fixture.read(register, WORKSPACE) }),
+        )
+        val content = fixture.javaMethod(PART_EVENT, "content")
+        assertEquals(
+            setOf(
+                Occurrence(
+                    PARTS,
+                    PARTS_SOURCE.offsetOf("content", "PartEvent::"),
+                    RelationReferenceContext.CALLABLE_REFERENCE,
+                ),
+                Occurrence(PARTS, PARTS_SOURCE.offsetOf("content()"), RelationReferenceContext.CODE),
+            ),
+            fixture.completeOccurrences(runBlocking { fixture.read(content, WORKSPACE) }),
+        )
+    }
+
     private data class Occurrence(val file: String, val start: Int, val context: RelationReferenceContext)
 
     private inner class Fixture(
@@ -148,9 +184,15 @@ class NativeReferenceDestinationTest : HeavyPlatformTestCase() {
                     .single { it.name == name && it !is KtConstructor<*> }
             }
 
+        fun javaMethod(file: String, name: String): PsiMethod =
+            ApplicationManager.getApplication().runReadAction<PsiMethod> {
+                PsiTreeUtil.findChildrenOfType(psiManager.findFile(files.getValue(file)), PsiMethod::class.java)
+                    .single { it.name == name }
+            }
+
         /** The subject keeps its own selection scope; [boundary] alone selects the destinations. */
         suspend fun read(
-            target: KtNamedDeclaration,
+            target: PsiNamedElement,
             boundary: RelationSearchBoundary,
             subjectConstraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
         ): RelationCompilation {
@@ -230,6 +272,9 @@ class NativeReferenceDestinationTest : HeavyPlatformTestCase() {
                         BRIDGE to file(main, BRIDGE, BRIDGE_SOURCE),
                         SHUTDOWN to file(main, SHUTDOWN, SHUTDOWN_SOURCE),
                         BRIDGE_TEST to file(test, BRIDGE_TEST, BRIDGE_TEST_SOURCE),
+                        ROUTER to file(main, ROUTER, ROUTER_SOURCE),
+                        PART_EVENT to file(main, PART_EVENT, PART_EVENT_SOURCE),
+                        PARTS to file(main, PARTS, PARTS_SOURCE),
                     )
                 }
             val main = created.getValue("main")
@@ -317,6 +362,40 @@ private const val PAYLOAD_TEST = "PayloadTest.kt"
 private const val BRIDGE = "Bridge.kt"
 private const val SHUTDOWN = "Shutdown.kt"
 private const val BRIDGE_TEST = "BridgeTest.kt"
+private const val ROUTER = "Router.kt"
+private const val PART_EVENT = "PartEvent.java"
+private const val PARTS = "Parts.kt"
+
+// A bound ::build passed to an outer call, and a direct build() call (the Spring router DSL shape in #1518).
+private val ROUTER_SOURCE =
+    """
+    package router
+    class Router {
+        fun build(): Int = 1
+        fun register(factory: () -> Int): Int = factory()
+        fun direct(): Int = build()
+        fun bound(): Int = register(::build)
+    }
+    """
+        .trimIndent()
+
+// A Java method passed to map as PartEvent::content, and one direct call (the Spring PartEvent shape in #1518).
+private val PART_EVENT_SOURCE =
+    """
+    package parts;
+    public class PartEvent {
+        public String content() { return ""; }
+    }
+    """
+        .trimIndent()
+
+private val PARTS_SOURCE =
+    """
+    package parts
+    fun contents(events: List<PartEvent>): List<String> = events.map(PartEvent::content)
+    fun first(event: PartEvent): String = event.content()
+    """
+        .trimIndent()
 
 // The main class is constructed only by the test source; main uses it only as a type.
 private val PAYLOAD_SOURCE =
