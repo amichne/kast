@@ -102,11 +102,12 @@ settled_verdict() {
     printf '%s' "$verdict" | sed "s/\"evidence_complete\":false}\$/\"evidence_complete\":$complete}/"
 }
 
-# Items of every page after the first, comma-joined without brackets. $1 result, $2 cursor, $3 kind.
+# Items of every page after the first, with the same requested fields as the initial query.
 remaining_items() {
     ref=$1 cursor=$2 kind=$3 joined=""
+    if [ -n "$4" ]; then set -- --fields "$4"; else set --; fi
     while [ "$cursor" != "null" ]; do
-        page=$(kast_json result read --ref "$ref" --cursor "$cursor" --output "$kind" \
+        page=$(kast_json result read --ref "$ref" --cursor "$cursor" --output "$kind" "$@" \
             --max-returned-bytes "$BUDGET" --jq "[$META, [.document.items[]? | $SYMBOL]]") || pass_through "$page" $?
         meta=$(meta_of "$page")
         [ -n "$meta" ] || refuse PAGE_UNREADABLE
@@ -119,12 +120,14 @@ remaining_items() {
 
 cmd_verdict() {
     [ "$#" -gt 0 ] || usage
-    kind=symbols previous=""
+    kind=symbols previous="" fields=""
     for argument in "$@"; do
         case "$argument" in
             --jq|--jq=*|--json|--retain) refuse FLAG_OWNED_BY_RECIPE ;;
+            --fields=*) fields=${argument#--fields=} ;;
         esac
         if [ "$previous" = "--output" ]; then kind=$argument; fi
+        if [ "$previous" = "--fields" ]; then fields=$argument; fi
         previous=$argument
     done
     projection="[$META, $VERDICT, [.document.items[]? | $SYMBOL]]"
@@ -146,7 +149,7 @@ cmd_verdict() {
     cursor=${meta%% *} ref=${meta#* }
     if [ "$cursor" != "null" ]; then
         [ "$ref" != "none" ] || refuse PAGES_NOT_RETAINED
-        more=$(remaining_items "$ref" "$cursor" "$kind") || pass_through "$more" $?
+        more=$(remaining_items "$ref" "$cursor" "$kind" "$fields") || pass_through "$more" $?
         if [ -n "$more" ]; then items=${items:+$items,}$more; fi
     fi
     verdict=$(settled_verdict "$verdict" "$ref" "$kind") || pass_through "$verdict" $?
@@ -301,10 +304,12 @@ cmd_call_sites() {
         tail=${row#*|}
         candidate=${tail%%|*}
         context=${tail#*|}
-        if [ "$context" = IMPORT ]; then
-            imports=$((imports + 1))
-            continue
-        fi
+        case "$context" in
+            IMPORT|ALIASED_IMPORT)
+                imports=$((imports + 1))
+                continue
+                ;;
+        esac
         case "$file" in *'"'*|*'\'*|'') refuse PATH_NOT_REPRESENTABLE ;; esac
         case "$candidate" in candidate:*) ;; *) refuse CANDIDATE_MISSING ;; esac
         case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
