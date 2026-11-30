@@ -1,5 +1,8 @@
 package io.github.amichne.kast.cli.mcp
 
+import io.github.amichne.kast.appserver.query.PublicToolInputFailure
+import io.github.amichne.kast.appserver.query.PublicToolParameter
+import io.github.amichne.kast.appserver.query.PublicToolRule
 import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
@@ -143,9 +146,73 @@ internal data class McpCallResult(
 internal data class McpCallError(
     val code: McpCallFailure,
     val message: String,
-    /** Schema-admitted host rejection, retained without reinterpreting its closed cause. */
-    val evidence: JsonElement? = null,
+    /** Schema-admitted finite argument evidence, retained without reinterpreting its closed cause. */
+    val evidence: McpArgumentEvidence? = null,
 )
+
+@Serializable
+internal data class McpArgumentEvidence(
+    val pointer: String,
+    val constraint: String,
+    val acceptedValues: List<String> = emptyList(),
+    val example: McpArgumentExample,
+) {
+    companion object {
+        fun from(tool: String, failure: PublicToolInputFailure): McpArgumentEvidence {
+            val parameter =
+                when (failure) {
+                    is PublicToolInputFailure.Parameter -> failure.parameter
+                    is PublicToolInputFailure.Constraint -> failure.firstParameter
+                    is PublicToolInputFailure.SourceAnchor -> PublicToolParameter.SOURCE_DECLARATION_NAME
+                    PublicToolInputFailure.SchemaMismatch,
+                    PublicToolInputFailure.SchemaRejected,
+                    PublicToolInputFailure.SyntaxRejected -> null
+                }
+            val rule =
+                when (failure) {
+                    is PublicToolInputFailure.Parameter -> failure.rule
+                    is PublicToolInputFailure.Constraint -> failure.rule
+                    is PublicToolInputFailure.SourceAnchor -> null
+                    PublicToolInputFailure.SchemaMismatch,
+                    PublicToolInputFailure.SchemaRejected,
+                    PublicToolInputFailure.SyntaxRejected -> null
+                }
+            val pointer = parameter?.path?.split('.')?.joinToString("/", prefix = "/") ?: "/"
+            val accepted =
+                when (rule) {
+                    PublicToolRule.RUNNER_CONTROLLED_WORK_LIMIT -> listOf("BOUNDED", "RUNNER_CONTROLLED")
+                    else -> emptyList()
+                }
+            val example =
+                McpArgumentExample(
+                    if (tool == "query_symbols")
+                        McpQueryExampleRequest(
+                            source = McpQueryExampleSource(),
+                            terminalStep = McpQueryExampleTerminalStep(),
+                        )
+                    else null
+                )
+            return McpArgumentEvidence(pointer, rule?.name ?: failure.javaClass.simpleName, accepted, example)
+        }
+    }
+}
+
+@Serializable internal data class McpArgumentExample(val request: McpQueryExampleRequest? = null)
+
+@Serializable
+internal data class McpQueryExampleRequest(
+    val type: String = "RUN",
+    val source: McpQueryExampleSource,
+    val terminalStep: McpQueryExampleTerminalStep,
+)
+
+@Serializable
+internal data class McpQueryExampleSource(
+    val type: String = "SEARCH_DECLARATIONS",
+    val declarationName: String = "Name",
+)
+
+@Serializable internal data class McpQueryExampleTerminalStep(val type: String = "EMIT")
 
 @Serializable
 internal enum class McpCallFailure {

@@ -137,6 +137,30 @@ class KastMcpServerTest {
     }
 
     @Test
+    fun `advertised result schemas stay compact`() {
+        val output = ByteArrayOutputStream()
+        val catalog =
+            listOf(installedHostedBootstrap().tools.single { it.name == "query_symbols" }.directToolDocument()) +
+                directSupportTools()
+        KastMcpServer(
+                catalog = catalog,
+                invoke = { _, _ -> error("Listing tools must not invoke a query") },
+                root = { error("Listing tools must not prepare a workspace") },
+            )
+            .run(
+                BufferedInputStream(
+                    ByteArrayInputStream(testMcpJson.encodeToString(TestModernRequest(1, "tools/list")).toByteArray())
+                ),
+                PrintStream(output),
+            )
+        val listed = Json.parseToJsonElement(output.toString(Charsets.UTF_8)).jsonObject.getValue("result").jsonObject
+        assertTrue(output.size() < 100_000)
+        assertTrue(
+            listed.getValue("tools").jsonArray.all { "\$defs" !in it.jsonObject.getValue("outputSchema").jsonObject }
+        )
+    }
+
+    @Test
     fun `modern request requires both metadata fields and rejects unsupported version`() {
         val output = ByteArrayOutputStream()
         val requests =

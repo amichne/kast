@@ -83,8 +83,14 @@ class McpDirectConstraintAdmissionTest {
     private fun assertMcpConstraint(result: JsonObject) {
         assertEquals(JsonPrimitive(true), result.getValue("isError"))
         val structured = result.getValue("structuredContent").jsonObject
-        assertEquals("BOUNDARY_REJECTED", structured.getValue("type").jsonPrimitive.content)
-        assertConstraint(structured.getValue("document").jsonObject)
+        assertEquals("MCP_REJECTED", structured.getValue("type").jsonPrimitive.content)
+        val error = structured.getValue("error").jsonObject
+        assertEquals("INVALID_ARGUMENTS", error.getValue("code").jsonPrimitive.content)
+        val evidence = error.getValue("evidence").jsonObject
+        assertEquals("/executionMode", evidence.getValue("pointer").jsonPrimitive.content)
+        assertEquals("RUNNER_CONTROLLED_WORK_LIMIT", evidence.getValue("constraint").jsonPrimitive.content)
+        assertTrue(evidence.getValue("acceptedValues").jsonArray.isNotEmpty())
+        assertTrue(evidence.getValue("example").jsonObject.containsKey("request"))
         assertTrue(McpStructuredResults.validates("query_symbols", structured))
         assertFalse(McpStructuredResults.validatesSemantic("query_symbols", structured))
         assertEquals(
