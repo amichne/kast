@@ -410,7 +410,7 @@
             "KIND",
             "FILE"
           ],
-          "description": "Compiler-grounded name, declaration kind, or stable file identity."
+          "description": "Compiler-grounded name, declaration kind, or file path. A relative FILE literal compares with the workspace-relative path that results present; an absolute literal compares with the canonical path."
         },
         "operator": {
           "type": "string",

@@ -20,6 +20,39 @@ import org.junit.jupiter.api.Test
 
 class QueryCompositionAndPredicateTest {
     @Test
+    fun `file predicates compare a relative literal with the workspace-relative path`() = runTest {
+        QueryServiceTest().apply {
+            val selected = selector(selection())
+            val service =
+                service(
+                    exact =
+                        exactOperations(
+                            describe = { SymbolDescriptionResult.Described(SymbolDescription.from(it)) },
+                            resolve = { error("No discovery expected") },
+                        )
+                )
+            suspend fun count(operator: QueryPrimitiveOperator, literal: String): Int {
+                val predicate =
+                    QueryPredicate.Primitive(
+                        QueryPrimitiveField.FILE,
+                        operator,
+                        QueryPrimitiveValue.parse(literal).refined(),
+                    )
+                return service
+                    .run(request(exactReferencePlan(listOf(selected), listOf(QueryStepSyntax.Where(predicate))), 8L))
+                    .symbolCount()
+            }
+            // The fixture declaration is /workspace/services/payments/PaymentService.kt under root /workspace.
+            assertEquals(1, count(QueryPrimitiveOperator.STARTS_WITH, "services/payments"))
+            assertEquals(1, count(QueryPrimitiveOperator.EQUALS, "services/payments/PaymentService.kt"))
+            assertEquals(0, count(QueryPrimitiveOperator.NOT_EQUALS, "services/payments/PaymentService.kt"))
+            assertEquals(0, count(QueryPrimitiveOperator.STARTS_WITH, "services/orders"))
+            assertEquals(1, count(QueryPrimitiveOperator.STARTS_WITH, "/workspace/services"))
+            assertEquals(0, count(QueryPrimitiveOperator.STARTS_WITH, "/workspace/orders"))
+        }
+    }
+
+    @Test
     fun `structured kind and file predicates filter compiler-grounded facts without source reads`() = runTest {
         QueryServiceTest().apply {
             val selected = selector(selection())
