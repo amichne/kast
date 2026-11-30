@@ -55,42 +55,109 @@ private fun workspaceEntry(
             }
     }
 
-/** Scoped stop holds exclusive request leases, but writes no shutdown fence or persistent disablement. */
+/** One attempted workspace Host's stop result, named by its workspace. */
+@Serializable
+internal sealed interface WorkspaceHostStop {
+    val workspace: String
+
+    @Serializable @SerialName("STOPPED") data class Stopped(override val workspace: String) : WorkspaceHostStop
+
+    @Serializable
+    @SerialName("REJECTED")
+    data class Rejected(override val workspace: String, val failure: ContainerFailure) : WorkspaceHostStop
+}
+
+/**
+ * Scoped stop holds an exclusive request lease on each Host while it retires that Host, but writes no shutdown fence or
+ * persistent disablement. A rejection here means no Host was attempted. Otherwise every admitted Host is attempted and
+ * has its own outcome; one Host's failure does not stop the others, and only a cancellation ends the remaining tries.
+ */
 internal fun stopManagedWorkspaces(
     store: ContainerStore,
     scope: WorkspaceScope,
     directory: Path,
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
-): Refinement<List<String>, ContainerFailure> = containerFiles {
+): Refinement<List<WorkspaceHostStop>, ContainerFailure> =
+    when (val admitted = admitStopScope(store, scope, directory)) {
+        is Refinement.Rejected -> admitted
+        is Refinement.Refined -> {
+            val outcomes = mutableListOf<WorkspaceHostStop>()
+            for (container in admitted.value) {
+                val outcome = stopWorkspaceHost(store, container, retire)
+                outcomes += outcome
+                if (outcome is WorkspaceHostStop.Rejected && outcome.failure in STOP_CANCELLATIONS) break
+            }
+            Refinement.Refined(outcomes)
+        }
+    }
+
+private fun admitStopScope(
+    store: ContainerStore,
+    scope: WorkspaceScope,
+    directory: Path,
+): Refinement<List<AdmittedContainer>, ContainerFailure> = containerFiles {
     val entries =
         when (val selected = scopedWorkspaces(store, scope, directory)) {
             is Refinement.Rejected -> return@containerFiles selected
             is Refinement.Refined -> selected.value
         }
-    val current =
-        when (val admitted = requireAdmittedWorkspaceEntries(entries)) {
-            is Refinement.Rejected -> return@containerFiles admitted
-            is Refinement.Refined -> admitted.value
-        }
-    val containers =
-        when (val admitted = admitWorkspaceGenerations(store, current)) {
-            is Refinement.Rejected -> return@containerFiles admitted
-            is Refinement.Refined -> admitted.value
-        }
-    ContainerQueryLease.whileAllIdle(containers) {
-        when (val retired = retireGenerations(store, containers, retire)) {
-            is Refinement.Rejected -> retired
-            is Refinement.Refined -> Refinement.Refined(containers.map { it.workspace.toString() })
-        }
+    when (val admitted = requireAdmittedWorkspaceEntries(entries)) {
+        is Refinement.Rejected -> admitted
+        is Refinement.Refined -> admitWorkspaceGenerations(store, admitted.value)
     }
 }
+
+private fun stopWorkspaceHost(
+    store: ContainerStore,
+    container: AdmittedContainer,
+    retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
+): WorkspaceHostStop {
+    val stopped = containerFiles {
+        ContainerQueryLease.whileIdle(container) {
+            when (val retired = retire(container)) {
+                is Refinement.Rejected -> retired
+                is Refinement.Refined -> store.recordRetirement(container)
+            }
+        }
+    }
+    val workspace = container.workspace.toString()
+    return when (stopped) {
+        is Refinement.Refined -> WorkspaceHostStop.Stopped(workspace)
+        is Refinement.Rejected -> WorkspaceHostStop.Rejected(workspace, stopped.failure)
+    }
+}
+
+private val STOP_CANCELLATIONS = setOf(ContainerFailure.CANCELLED_INTERRUPT, ContainerFailure.CANCELLED_TERMINATE)
 
 @Serializable
 internal sealed interface WorkspaceStopOutcome {
     @Serializable @SerialName("STOPPED") data class Stopped(val workspaces: List<String>) : WorkspaceStopOutcome
 
+    /**
+     * At least one attempted Host did not stop. [hosts] holds each attempted Host's outcome; a cancellation leaves the
+     * Hosts after it unattempted and unlisted. [failure] is that cancellation, or else the first Host's rejection.
+     */
+    @Serializable
+    @SerialName("INCOMPLETE")
+    data class Incomplete(val failure: ContainerFailure, val hosts: List<WorkspaceHostStop>) : WorkspaceStopOutcome
+
+    /** No Host was attempted. */
     @Serializable @SerialName("REJECTED") data class Rejected(val failure: ContainerFailure) : WorkspaceStopOutcome
 }
+
+internal fun workspaceStopOutcome(result: Refinement<List<WorkspaceHostStop>, ContainerFailure>): WorkspaceStopOutcome =
+    when (result) {
+        is Refinement.Rejected -> WorkspaceStopOutcome.Rejected(result.failure)
+        is Refinement.Refined -> {
+            val rejected = result.value.filterIsInstance<WorkspaceHostStop.Rejected>()
+            if (rejected.isEmpty()) WorkspaceStopOutcome.Stopped(result.value.map { it.workspace })
+            else
+                WorkspaceStopOutcome.Incomplete(
+                    rejected.lastOrNull { it.failure in STOP_CANCELLATIONS }?.failure ?: rejected.first().failure,
+                    result.value,
+                )
+        }
+    }
 
 internal fun executeWorkspaceStop(
     root: Path,
@@ -107,23 +174,61 @@ internal fun executeWorkspaceStop(
                     shutdownContainerHost(it, environment, session)
                 }
         }
-    val document =
-        when (result) {
-            is Refinement.Rejected -> WorkspaceStopOutcome.Rejected(result.failure)
-            is Refinement.Refined -> WorkspaceStopOutcome.Stopped(result.value)
-        }
+    val document = workspaceStopOutcome(result)
     if (output.structured(command.json)) output.publish(managementJson.encodeToString<WorkspaceStopOutcome>(document))
     else
         when (document) {
             is WorkspaceStopOutcome.Stopped -> output.message(workspaceStopReport(document))
+            is WorkspaceStopOutcome.Incomplete -> {
+                output.message(workspaceStopReport(document))
+                System.err.println(workspaceStopFailure(document.failure, command.scope))
+            }
             is WorkspaceStopOutcome.Rejected ->
-                System.err.println("kast: stop: ${document.failure}; select --workspace PATH or --all")
+                System.err.println(workspaceStopFailure(document.failure, command.scope))
         }
-    if (result is Refinement.Rejected) kotlin.system.exitProcess(result.failure.exit)
+    when (document) {
+        is WorkspaceStopOutcome.Stopped -> Unit
+        is WorkspaceStopOutcome.Incomplete -> kotlin.system.exitProcess(document.failure.exit)
+        is WorkspaceStopOutcome.Rejected -> kotlin.system.exitProcess(document.failure.exit)
+    }
 }
 
 /** Names every stopped workspace so a broad stop shows which Hosts the next request must start again. */
 internal fun workspaceStopReport(outcome: WorkspaceStopOutcome.Stopped): String = buildString {
     append("Stopped ${outcome.workspaces.size} workspace Hosts; the next semantic request may start them.")
     for (workspace in outcome.workspaces) append("\n  ").append(workspace)
+}
+
+/** Names every attempted workspace with its outcome, so the Hosts that still run are visible. */
+internal fun workspaceStopReport(outcome: WorkspaceStopOutcome.Incomplete): String = buildString {
+    val stopped = outcome.hosts.filterIsInstance<WorkspaceHostStop.Stopped>()
+    append("Stopped ${stopped.size} of ${outcome.hosts.size} attempted workspace Hosts.")
+    for (host in outcome.hosts) {
+        append("\n  ")
+        when (host) {
+            is WorkspaceHostStop.Stopped -> append("STOPPED  ").append(host.workspace)
+            is WorkspaceHostStop.Rejected -> append(host.failure).append("  ").append(host.workspace)
+        }
+    }
+}
+
+/** The next step names a cause the user can act on; it never repeats the selection that just failed. */
+internal fun workspaceStopFailure(failure: ContainerFailure, scope: WorkspaceScope): String {
+    val next =
+        when (failure) {
+            ContainerFailure.SHUTDOWN_FAILED ->
+                "the Host diagnostic above names the cause; retry that workspace with kast stop --workspace PATH"
+            ContainerFailure.BUSY -> "a request is running in that workspace; retry after it finishes"
+            ContainerFailure.CANCELLED_INTERRUPT,
+            ContainerFailure.CANCELLED_TERMINATE -> "stop was cancelled; run it again to attempt the remaining Hosts"
+            ContainerFailure.NOT_FOUND,
+            ContainerFailure.INVALID_WORKSPACE ->
+                when (scope) {
+                    WorkspaceScope.All -> null
+                    WorkspaceScope.Current,
+                    is WorkspaceScope.Explicit -> "select a recorded workspace with --workspace PATH, or use --all"
+                }
+            else -> null
+        }
+    return if (next == null) "kast: stop: $failure" else "kast: stop: $failure; $next"
 }

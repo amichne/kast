@@ -88,6 +88,7 @@ New workspaces default to `SHARED` and use the Kast-owned shared Gradle home. Th
 With either policy, saved settings can select an external Gradle home through `GRADLE_USER_HOME`. Existing workspaces keep their recorded policy and Gradle home.
 Builds run with the user's permissions and can use inherited credentials.
 `stop` retires the selected workspace generation temporarily. Later explicit requests may prepare it again.
+`stop` tries every admitted Host and reports one outcome per workspace. It does not retire the coordinator, because that needs the installation shutdown fence.
 Vanished-root reclamation requires an absent root, the exact retired Host generation, no query lease, and settled `.kast` evidence.
 Interrupted deletion retains its exterior `.removing-ID.json` receipt. Unknown ownership or process state blocks reclamation.
 

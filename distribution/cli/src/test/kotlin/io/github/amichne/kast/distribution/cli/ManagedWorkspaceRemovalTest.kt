@@ -18,7 +18,7 @@ class ManagedWorkspaceRemovalTest {
         Files.delete(container.gradleHome)
         assertTrue(store.workspace(container.workspace) is Refinement.Refined)
         assertEquals(
-            Refinement.Refined(listOf(container.workspace.toString())),
+            Refinement.Refined(listOf(WorkspaceHostStop.Stopped(container.workspace.toString()))),
             stopManagedWorkspaces(store, WorkspaceScope.All, container.workspace) { Refinement.Refined(Unit) },
         )
         val proofs = captureWorkspaceRemovals(store) {}
@@ -55,7 +55,7 @@ class ManagedWorkspaceRemovalTest {
         val (store, container) = removalWorkspace(temporary)
         Files.writeString(store.containers.resolve(".DS_Store"), "Finder metadata")
         assertEquals(
-            Refinement.Refined(listOf(container.workspace.toString())),
+            Refinement.Refined(listOf(WorkspaceHostStop.Stopped(container.workspace.toString()))),
             stopManagedWorkspaces(store, WorkspaceScope.All, container.workspace) { Refinement.Refined(Unit) },
         )
         removeWorkspaceProfiles(store, captureWorkspaceRemovals(store) {})

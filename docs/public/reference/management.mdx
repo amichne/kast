@@ -157,10 +157,32 @@ kast stop --all --json
 
 Stop is temporary and scoped. The next explicit semantic request can restart the Host.
 Without an option, `kast stop` stops only the Host of the current workspace; `--all` stops every recorded workspace Host.
-The result names each stopped workspace, so a broad stop shows which Hosts must start again.
 There is no persistent disable or resume command. A passive hook does not restart it.
 Stopping Kast does not authorize termination of unrelated IDEA or Gradle processes.
-An active lease can reject a stop as busy; preserve the result and retry only after the active work settles.
+
+Stop tries every selected Host, even after one of them fails. The result has one of three types:
+
+| `type` | Meaning |
+| --- | --- |
+| `STOPPED` | Every selected Host stopped. `workspaces` names each one, so a broad stop shows which Hosts must start again. |
+| `INCOMPLETE` | At least one Host did not stop. `hosts` lists each attempted Host as `STOPPED` or `REJECTED`, with its `workspace` and, when rejected, its `failure`. The top-level `failure` sets the exit status. |
+| `REJECTED` | Kast tried no Host, for example because a workspace record is damaged. |
+
+A Host first finishes its running work, and it accepts no new request meanwhile.
+If it still works after 20 seconds, Kast asks that exact Host process to exit and waits up to 60 seconds.
+The request is the one the operating system sends when it asks an application to quit.
+A Host that refuses to settle, for example because it holds an unsettled change, is never signalled.
+
+| Host `failure` | Next step |
+| --- | --- |
+| `SHUTDOWN_FAILED` | The Host line printed before it names the cause: `HOST_NOT_SETTLED` for a refused settlement, `HOST_DID_NOT_EXIT` for a process that outlived the wait. Retry that workspace with `kast stop --workspace PATH`. |
+| `BUSY` | A request runs in that workspace. Retry after it finishes. |
+| `CANCELLED_INTERRUPT`, `CANCELLED_TERMINATE` | The stop was cancelled. The result omits the Hosts it did not try. Run the same command again. |
+
+`kast stop --all` stops workspace Hosts, not the coordinator.
+The coordinator serves connected clients across workspaces, and its retirement needs the installation shutdown fence, which blocks every start until it is removed.
+`kast stop` never writes that fence, so a stop that is cut short cannot leave Kast disabled.
+`kast upgrade` and `kast uninstall` retire the coordinator, and `kast status` reports whether it runs.
 
 ## State for removed workspaces
 
@@ -178,7 +200,7 @@ These are source-level rules; native cleanup qualification remains pending.
 kast uninstall
 ```
 
-Uninstall asks every workspace Host to stop first. A running Host that works or holds an unsettled change refuses, and nothing is removed.
+Uninstall asks every workspace Host to stop first, as `kast stop --all` does. A Host that holds an unsettled change, or that does not exit, refuses, and nothing is removed.
 It then ends the remaining Kast processes, copies client configuration and workspace change evidence to `~/.local/share/kast-reset-backup-*`, and removes the installation and workspace state.
 Repositories, external Gradle homes, agent configuration, and `~/.kast` stay.
 To disconnect an agent, [remove the plugin](/reference/integrations#remove-the-plugin) and any exported skill before you uninstall.

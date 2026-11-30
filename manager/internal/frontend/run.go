@@ -220,15 +220,30 @@ func settleHosts(process Process, environment map[string]string) error {
 	return nil
 }
 
-// stopFailure reads the failure of WorkspaceStopOutcome.Rejected.
+// stopFailure reads the failure of WorkspaceStopOutcome.Rejected or WorkspaceStopOutcome.Incomplete, and names each
+// workspace whose Host did not stop.
 func stopFailure(document string, status int) string {
 	var rejected struct {
 		Failure string `json:"failure"`
+		Hosts   []struct {
+			Type      string `json:"type"`
+			Workspace string `json:"workspace"`
+		} `json:"hosts"`
 	}
 	if json.Unmarshal([]byte(document), &rejected) != nil || rejected.Failure == "" {
 		return fmt.Sprintf("status %d", status)
 	}
-	return strings.ToLower(strings.ReplaceAll(rejected.Failure, "_", " "))
+	reason := strings.ToLower(strings.ReplaceAll(rejected.Failure, "_", " "))
+	var workspaces []string
+	for _, host := range rejected.Hosts {
+		if host.Type == "REJECTED" {
+			workspaces = append(workspaces, host.Workspace)
+		}
+	}
+	if len(workspaces) > 0 {
+		reason += " for " + strings.Join(workspaces, ", ")
+	}
+	return reason
 }
 
 // runUpgrade performs an activation beside the signal wait. A signal stops it before the installed build retires, and

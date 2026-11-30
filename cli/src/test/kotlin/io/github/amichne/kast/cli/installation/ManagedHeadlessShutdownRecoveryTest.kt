@@ -15,32 +15,132 @@ import org.junit.jupiter.api.Test
 
 class ManagedHeadlessShutdownRecoveryTest {
     @Test
-    fun `deadline preserves shutdown ownership for a later invocation after work completes`() {
+    fun `a Host still working at the deadline is terminated as the admitted process and awaited`() {
         val fixture = Fixture()
-        val requests = mutableListOf<ManagedHostRequest>()
+        val effects = mutableListOf<String>()
         var now = 0L
-        val first =
+        val result =
             stopManagedHeadlessHost(
                 "/idea",
                 "/profile",
                 execute = { request ->
-                    requests += request
+                    when (request) {
+                        is ManagedHostRequest.Inspect -> {
+                            effects += "inspect"
+                            fixture.response(fixture.inspected)
+                        }
+                        is ManagedHostRequest.Settle -> {
+                            effects += "settle"
+                            fixture.response(IdeLifecycleResult.HostSettling("host", request.transaction))
+                        }
+                        else -> error("An unsettled Host refuses the stop request; none may be sent")
+                    }
+                },
+                awaitExit = {
+                    assertEquals(fixture.process, it)
+                    effects += "await-exit"
+                    true
+                },
+                terminate = {
+                    assertEquals(fixture.process, it)
+                    effects += "terminate"
+                    true
+                },
+                pauseSettlement = {
+                    effects += "await-settlement"
+                    now = TimeUnit.SECONDS.toNanos(20)
+                },
+                nanoTime = { now },
+            )
+        assertEquals(ManagedHeadlessShutdownOutcome.Terminated, result)
+        assertEquals(listOf("inspect", "settle", "await-settlement", "settle", "terminate", "await-exit"), effects)
+    }
+
+    @Test
+    fun `settlement before the deadline is never terminated`() {
+        val fixture = Fixture()
+        var now = 0L
+        var settling = true
+        val result =
+            stopManagedHeadlessHost(
+                "/idea",
+                "/profile",
+                execute = { request ->
+                    when (request) {
+                        is ManagedHostRequest.Inspect -> fixture.response(fixture.inspected)
+                        is ManagedHostRequest.Settle ->
+                            if (settling) {
+                                settling = false
+                                fixture.response(IdeLifecycleResult.HostSettling("host", request.transaction))
+                            } else
+                                fixture.response(
+                                    IdeLifecycleResult.HostSettled("host", request.transaction, fixture.identity)
+                                )
+                        is ManagedHostRequest.Stop ->
+                            fixture.response(
+                                IdeLifecycleResult.HostStopRequested("host", request.transaction, fixture.identity)
+                            )
+                    }
+                },
+                awaitExit = { true },
+                terminate = { error("A Host that settled in time is never signalled") },
+                pauseSettlement = { now = TimeUnit.SECONDS.toNanos(20) - 1 },
+                nanoTime = { now },
+            )
+        assertEquals(ManagedHeadlessShutdownOutcome.Completed, result)
+    }
+
+    @Test
+    fun `a terminated Host that never exits is a typed failure and keeps its transaction for retry`() {
+        val fixture = Fixture()
+        val transactions = mutableListOf<String>()
+        var now = 0L
+        val result =
+            stopManagedHeadlessHost(
+                "/idea",
+                "/profile",
+                execute = { request ->
+                    when (request) {
+                        is ManagedHostRequest.Inspect -> fixture.response(fixture.inspected)
+                        is ManagedHostRequest.Settle -> {
+                            transactions += request.transaction
+                            fixture.response(IdeLifecycleResult.HostSettling("host", request.transaction))
+                        }
+                        else -> error("An unsettled Host refuses the stop request; none may be sent")
+                    }
+                },
+                awaitExit = { false },
+                terminate = { true },
+                pauseSettlement = { now = TimeUnit.SECONDS.toNanos(20) },
+                nanoTime = { now },
+            )
+        assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_DID_NOT_EXIT), result)
+        assertEquals(1, transactions.distinct().size)
+        fixture.retry(transactions.first())
+    }
+
+    @Test
+    fun `a refused termination is not awaited`() {
+        val fixture = Fixture()
+        var now = 0L
+        val result =
+            stopManagedHeadlessHost(
+                "/idea",
+                "/profile",
+                execute = { request ->
                     when (request) {
                         is ManagedHostRequest.Inspect -> fixture.response(fixture.inspected)
                         is ManagedHostRequest.Settle ->
                             fixture.response(IdeLifecycleResult.HostSettling("host", request.transaction))
-                        else -> error("Timeout must not stop or resume the busy Host")
+                        else -> error("An unsettled Host refuses the stop request; none may be sent")
                     }
                 },
-                awaitExit = { error("No stop was requested") },
+                awaitExit = { error("A process that was not signalled is not awaited") },
+                terminate = { false },
                 pauseSettlement = { now = TimeUnit.SECONDS.toNanos(20) },
                 nanoTime = { now },
             )
-        assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_NOT_SETTLED), first)
-        assertEquals(3, requests.size)
-        val transactions = requests.filterIsInstance<ManagedHostRequest.Settle>().map { it.transaction }
-        assertEquals(1, transactions.distinct().size)
-        fixture.retry(transactions.first())
+        assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_DID_NOT_EXIT), result)
     }
 
     @Test
@@ -64,6 +164,7 @@ class ManagedHeadlessShutdownRecoveryTest {
                         }
                     },
                     awaitExit = { error("No stop was requested") },
+                    terminate = { error("An interrupted stop never signals the Host") },
                     pauseSettlement = { throw InterruptedException("controlled interruption") },
                     nanoTime = { 0L },
                 )
@@ -94,6 +195,7 @@ class ManagedHeadlessShutdownRecoveryTest {
                     }
                 },
                 awaitExit = { error("No stop was requested") },
+                terminate = { error("A Host that refuses settlement is never signalled") },
             )
         assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_NOT_SETTLED), first)
         fixture.retry(requireNotNull(transaction))
@@ -120,6 +222,7 @@ class ManagedHeadlessShutdownRecoveryTest {
                     }
                 },
                 awaitExit = { error("No stop was requested") },
+                terminate = { error("A Host that refuses settlement is never signalled") },
             )
         assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_NOT_SETTLED), result)
         assertEquals(2, requests.size)
@@ -150,6 +253,7 @@ class ManagedHeadlessShutdownRecoveryTest {
                     }
                 },
                 awaitExit = { error("No stop acknowledgement was received") },
+                terminate = { error("A settled Host is never signalled") },
             )
         assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_REJECTED), result)
         fixture.retry(requireNotNull(transaction))
@@ -238,6 +342,7 @@ class ManagedHeadlessShutdownRecoveryTest {
                         effects += "await-exit"
                         true
                     },
+                    terminate = { error("A settled retry is never signalled") },
                 )
             assertEquals(ManagedHeadlessShutdownOutcome.Completed, result)
             assertEquals(listOf("inspect", "settle", "stop", "await-exit"), effects)

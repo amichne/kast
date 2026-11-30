@@ -207,6 +207,9 @@ func TestAnUninstallSettlesHostsThroughTheInstalledEntry(t *testing.T) {
 	}{
 		{0, `{"type":"STOPPED"}`, nil, 0, ""},
 		{1, `{"type":"REJECTED","failure":"BUSY"}`, nil, runtimeStatus, "busy"},
+		{1, `{"type":"INCOMPLETE","failure":"SHUTDOWN_FAILED","hosts":[{"type":"STOPPED","workspace":"/a"},` +
+			`{"type":"REJECTED","workspace":"/b","failure":"SHUTDOWN_FAILED"}]}`, nil, runtimeStatus,
+			"shutdown failed for /b"},
 		{9, "", nil, runtimeStatus, "status 9"},
 		{0, "", errors.New("no java"), runtimeStatus, "no java"},
 	} {
