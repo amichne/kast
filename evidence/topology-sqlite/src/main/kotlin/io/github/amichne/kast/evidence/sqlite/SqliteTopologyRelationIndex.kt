@@ -2,6 +2,7 @@ package io.github.amichne.kast.evidence.sqlite
 
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
+import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
 import io.github.amichne.kast.topology.contract.TopologyEdge
 import io.github.amichne.kast.topology.contract.TopologyEdgeKind
 import io.github.amichne.kast.topology.contract.TopologyNodeIdentity
@@ -18,6 +19,10 @@ internal class SqliteTopologyRelationIndex(content: TopologySnapshotContent) {
         content.edges.groupBy(TopologyEdge::kind).mapValues { (_, edges) ->
             edges.groupBy { it.target.nodeIdentity }
         }
+    private val edgesByKindAndSource =
+        content.edges.groupBy(TopologyEdge::kind).mapValues { (_, edges) ->
+            edges.groupBy { it.source.nodeIdentity }
+        }
 
     fun candidates(identity: CompilerSymbolIdentity): List<TopologySymbol> =
         symbolsByCompilerIdentity.getOrElse(identity, ::emptyList)
@@ -31,8 +36,33 @@ internal class SqliteTopologyRelationIndex(content: TopologySnapshotContent) {
             RelationMeaning.Implementations,
             RelationMeaning.Inheritors -> incoming(TopologyEdgeKind.INHERITANCE, subject)
             RelationMeaning.Overrides -> incoming(TopologyEdgeKind.OVERRIDE, subject)
+            RelationMeaning.Supers -> transitiveSupers(subject)
         }
 
     private fun incoming(kind: TopologyEdgeKind, subject: TopologyNodeIdentity): List<TopologyEdge> =
         edgesByKindAndTarget[kind]?.get(subject).orEmpty()
+
+    private fun transitiveSupers(subject: TopologyNodeIdentity): List<TopologyEdge> {
+        val pending = ArrayDeque(listOf(subject))
+        val visited = linkedSetOf<TopologyNodeIdentity>()
+        val emitted = linkedSetOf<TopologyNodeIdentity>()
+        val result = mutableListOf<TopologyEdge>()
+        while (pending.isNotEmpty()) {
+            val current = pending.removeFirst()
+            if (!visited.add(current)) continue
+            val next =
+                edgesByKindAndSource[TopologyEdgeKind.INHERITANCE].orEmpty()[current].orEmpty() +
+                    edgesByKindAndSource[TopologyEdgeKind.OVERRIDE].orEmpty()[current].orEmpty()
+            for (edge in next) {
+                if (
+                    edge.target.evidence.qualifiedIdentity is ExactDeclarationQualifiedIdentity.Available &&
+                        (edge.target.evidence.qualifiedIdentity as ExactDeclarationQualifiedIdentity.Available).value ==
+                            "kotlin.Any"
+                ) continue
+                if (emitted.add(edge.target.nodeIdentity)) result += edge
+                pending += edge.target.nodeIdentity
+            }
+        }
+        return result
+    }
 }

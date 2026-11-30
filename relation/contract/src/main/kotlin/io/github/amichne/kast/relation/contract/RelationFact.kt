@@ -278,6 +278,7 @@ private constructor(
                     RelationMeaning.Implementations,
                     RelationMeaning.Inheritors,
                     RelationMeaning.Overrides,
+                    RelationMeaning.Supers,
                     RelationMeaning.TypeUses -> target === request.subject
                 }
             if (!oriented) {
@@ -387,6 +388,7 @@ private fun RelationMeaning.canonicalOrder(): Int =
         RelationMeaning.Inheritors -> 4
         RelationMeaning.Overrides -> 5
         RelationMeaning.TypeUses -> 6
+        RelationMeaning.Supers -> 7
     }
 
 private fun StringBuilder.appendFactField(value: String) {

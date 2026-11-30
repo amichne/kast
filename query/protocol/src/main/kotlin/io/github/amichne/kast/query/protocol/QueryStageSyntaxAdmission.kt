@@ -101,6 +101,7 @@ private fun RelationKindDocument.meaning(): RelationMeaning =
         RelationKindDocument.IMPLEMENTATIONS -> RelationMeaning.Implementations
         RelationKindDocument.INHERITORS -> RelationMeaning.Inheritors
         RelationKindDocument.OVERRIDES -> RelationMeaning.Overrides
+        RelationKindDocument.SUPERS -> RelationMeaning.Supers
         RelationKindDocument.TYPE_USES -> RelationMeaning.TypeUses
     }
 

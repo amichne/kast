@@ -246,8 +246,9 @@ class SqliteTopologyRelationCompiler private constructor(content: TopologySnapsh
     }
 
     private fun TopologyEdge.toRelationFact(request: RelationRequest): RelationFactProjection {
-        val outgoing = request.meaning == RelationMeaning.Callees
-        val related = if (outgoing) target else source
+        val relatedIsTarget =
+            request.meaning == RelationMeaning.Callees || request.meaning == RelationMeaning.Supers
+        val related = if (relatedIsTarget) target else source
         val resolved =
             when (
                 val endpoint =
@@ -278,8 +279,18 @@ class SqliteTopologyRelationCompiler private constructor(content: TopologySnapsh
                 SourceRootProvenance.Generated -> RelationProvenance.K2_GENERATED_SOURCE
                 is SourceRootProvenance.Unknown -> return RelationFactProjection.Rejected
             }
-        val sourceEndpoint = if (outgoing) request.subject else resolved
-        val targetEndpoint = if (outgoing) resolved else request.subject
+        val sourceEndpoint =
+            if (relatedIsTarget) {
+                if (request.meaning == RelationMeaning.Supers) resolved else request.subject
+            } else {
+                resolved
+            }
+        val targetEndpoint =
+            if (relatedIsTarget) {
+                if (request.meaning == RelationMeaning.Supers) request.subject else resolved
+            } else {
+                request.subject
+            }
         return when (
             val fact =
                 RelationFact.create(

@@ -124,7 +124,8 @@ private fun callbackResultSites(
         RelationKindDocument.TYPE_USES,
         RelationKindDocument.IMPLEMENTATIONS,
         RelationKindDocument.INHERITORS,
-        RelationKindDocument.OVERRIDES -> emptyList()
+        RelationKindDocument.OVERRIDES,
+        RelationKindDocument.SUPERS -> emptyList()
     }
 
 private fun referenceResultSites(
@@ -149,7 +150,8 @@ private fun referenceResultSites(
         RelationKindDocument.TYPE_USES,
         RelationKindDocument.IMPLEMENTATIONS,
         RelationKindDocument.INHERITORS,
-        RelationKindDocument.OVERRIDES -> emptyList()
+        RelationKindDocument.OVERRIDES,
+        RelationKindDocument.SUPERS -> emptyList()
     }
 
 private fun resultTargets(value: QueryImmutableCallbackValueDocument): List<QueryCallbackResultSiteDocument> =

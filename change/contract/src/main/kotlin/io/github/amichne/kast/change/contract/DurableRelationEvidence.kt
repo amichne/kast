@@ -12,6 +12,7 @@ enum class AddDeclarationRelationMeaning {
     INHERITORS,
     OVERRIDES,
     TYPE_USES,
+    SUPERS,
 }
 
 @Serializable
@@ -48,4 +49,5 @@ fun AddDeclarationRelationMeaning.domain(): RelationMeaning =
         AddDeclarationRelationMeaning.INHERITORS -> RelationMeaning.Inheritors
         AddDeclarationRelationMeaning.OVERRIDES -> RelationMeaning.Overrides
         AddDeclarationRelationMeaning.TYPE_USES -> RelationMeaning.TypeUses
+        AddDeclarationRelationMeaning.SUPERS -> RelationMeaning.Supers
     }

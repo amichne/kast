@@ -74,7 +74,8 @@ internal fun topologyRelationFixture(
     sourceHash: String = "a",
     generationNumber: Long = 19,
     mixedGraph: Boolean = false,
-    subjectName: String = if (meaning == RelationMeaning.Callees) "Source" else "Target",
+    subjectName: String =
+        if (meaning == RelationMeaning.Callees || meaning == RelationMeaning.Supers) "Source" else "Target",
     subjectFile: String = subjectName,
 ): TopologyRelationCompilerFixture {
     val generation = generation(meaning, sourceHash, generationNumber, mixedGraph)
@@ -134,6 +135,7 @@ private fun generation(
             RelationMeaning.Implementations,
             RelationMeaning.Inheritors -> TopologyEdgeKind.INHERITANCE
             RelationMeaning.Overrides -> TopologyEdgeKind.OVERRIDE
+            RelationMeaning.Supers -> TopologyEdgeKind.INHERITANCE
         }
     val edges = (20..26).map { TopologyEdge.fromBoundary(kind, source, target, it, it + 1).refined() }.sorted()
     val completed =

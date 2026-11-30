@@ -71,6 +71,7 @@ private constructor(
                     RelationMeaning.Implementations,
                     RelationMeaning.Inheritors,
                     RelationMeaning.Overrides,
+                    RelationMeaning.Supers,
                     RelationMeaning.TypeUses -> fact.source
                 }
             return if (related is RelationEndpoint.Resolved) {

@@ -64,12 +64,16 @@ class SqliteTopologyRelationCompilerTest {
             previous = continuation.providerState
             request = RelationRequest.resume(fixture.selector, meaning, initial.budget, continuation).refined()
         }
-        assertEquals((7 + limit - 1) / limit, pages)
-        assertEquals((20..26).toList(), observed.map { it.occurrence.range.startInclusive })
-        assertEquals((21..27).toList(), observed.map { it.occurrence.range.endExclusive })
-        assertEquals(List(7) { "Source" }, observed.map { it.source.name.value })
-        assertEquals(List(7) { "Target" }, observed.map { it.target.name.value })
-        assertEquals(7, observed.map { it.canonicalProjection() }.distinct().size)
+        val expectedCount = if (meaning == RelationMeaning.Supers) 1 else 7
+        val expectedStarts = if (meaning == RelationMeaning.Supers) listOf(20) else (20..26).toList()
+        assertEquals((expectedCount + limit - 1) / limit, pages)
+        assertEquals(expectedStarts, observed.map { it.occurrence.range.startInclusive })
+        assertEquals(expectedStarts.map { it + 1 }, observed.map { it.occurrence.range.endExclusive })
+        val expectedSource = if (meaning == RelationMeaning.Supers) "Target" else "Source"
+        val expectedTarget = if (meaning == RelationMeaning.Supers) "Source" else "Target"
+        assertEquals(List(expectedCount) { expectedSource }, observed.map { it.source.name.value })
+        assertEquals(List(expectedCount) { expectedTarget }, observed.map { it.target.name.value })
+        assertEquals(expectedCount, observed.map { it.canonicalProjection() }.distinct().size)
         assertEquals(1, fixture.reads)
     }
 

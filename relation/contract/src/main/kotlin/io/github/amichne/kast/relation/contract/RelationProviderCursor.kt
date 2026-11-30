@@ -53,7 +53,8 @@ enum class RelationProviderKind {
                 RelationMeaning.TypeUses -> INTELLIJ_REFERENCES_V2
                 RelationMeaning.Implementations,
                 RelationMeaning.Inheritors,
-                RelationMeaning.Overrides -> INTELLIJ_DEFINITIONS_V2
+                RelationMeaning.Overrides,
+                RelationMeaning.Supers -> INTELLIJ_DEFINITIONS_V2
                 RelationMeaning.Callees -> INTELLIJ_CALLEES_V2
             }
     }

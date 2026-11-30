@@ -94,7 +94,8 @@ private constructor(
                     RelationMeaning.TypeUses,
                     RelationMeaning.Implementations,
                     RelationMeaning.Inheritors,
-                    RelationMeaning.Overrides -> false
+                    RelationMeaning.Overrides,
+                    RelationMeaning.Supers -> false
                 }
             if (!legal) return Refinement.Rejected(CallbackResultMembershipFailure.MEANING_MISMATCH)
             if (!site.insideDeclaredFile(request))

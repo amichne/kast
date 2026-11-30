@@ -566,6 +566,7 @@ internal fun RelationKindDocument.toRelationWireDocument(): RelationKindWireDocu
         RelationKindDocument.IMPLEMENTATIONS -> RelationKindWireDocument.IMPLEMENTATIONS
         RelationKindDocument.INHERITORS -> RelationKindWireDocument.INHERITORS
         RelationKindDocument.OVERRIDES -> RelationKindWireDocument.OVERRIDES
+        RelationKindDocument.SUPERS -> RelationKindWireDocument.SUPERS
         RelationKindDocument.TYPE_USES -> RelationKindWireDocument.TYPE_USES
     }
 
@@ -577,6 +578,7 @@ internal fun RelationKindWireDocument.toRelationContract(): RelationKindDocument
         RelationKindWireDocument.IMPLEMENTATIONS -> RelationKindDocument.IMPLEMENTATIONS
         RelationKindWireDocument.INHERITORS -> RelationKindDocument.INHERITORS
         RelationKindWireDocument.OVERRIDES -> RelationKindDocument.OVERRIDES
+        RelationKindWireDocument.SUPERS -> RelationKindDocument.SUPERS
         RelationKindWireDocument.TYPE_USES -> RelationKindDocument.TYPE_USES
     }
 
