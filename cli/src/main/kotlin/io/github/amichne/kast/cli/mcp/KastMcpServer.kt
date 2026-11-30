@@ -24,6 +24,7 @@ internal class KastMcpServer(
     queryCatalog: io.github.amichne.kast.protocol.registry.PublicToolCatalog =
         io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE,
 ) {
+    private val selectedQueryCatalog = queryCatalog
     private val catalog = catalog + producerTools(catalog, queryCatalog)
     private val tools = this.catalog.associateBy { it.name }
     private val report = McpCallReporter(diagnostic)
@@ -164,8 +165,7 @@ internal class KastMcpServer(
 
     private fun advertisedDescription(tool: DirectToolDocument): String =
         if (tool.name == "query_symbols")
-            tool.description +
-                "\n\nMinimal discovery example: {\"request\":{\"type\":\"RUN\",\"source\":{\"type\":\"SEARCH_DECLARATIONS\",\"declarationName\":\"KastControlMain\"},\"terminalStep\":{\"type\":\"EMIT\"}}}."
+            tool.description + "\n\nMinimal discovery example: " + McpArgumentExample.querySymbols().descriptionValue()
         else tool.description
 
     private fun hasModernMeta(params: JsonElement?): Boolean {
@@ -218,7 +218,16 @@ internal class KastMcpServer(
         val canonical = runCatching { mcpWire.parseToJsonElement(exit.document.value) as? JsonObject }.getOrNull()
         if (exit is CliExit.PublicInputRejected) {
             report(call.name, McpCallStage.EXECUTION, McpCallOutcome.REJECTED, McpResultVariant.HOST_REJECTED)
-            return rejected(id, McpArgumentEvidence.from(call.name, exit.failure), modern)
+            return rejected(
+                id,
+                McpArgumentEvidence.from(
+                    call.name,
+                    exit.failure,
+                    call.arguments ?: emptyMcpArguments,
+                    selectedQueryCatalog,
+                ),
+                modern,
+            )
         }
         if (exit is CliExit.BoundaryRejected) {
             if (canonical == null) return rejected(id, McpCallFailure.INVALID_RESULT_SCHEMA, modern)

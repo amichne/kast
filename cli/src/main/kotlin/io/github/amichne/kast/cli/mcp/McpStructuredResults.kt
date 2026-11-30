@@ -54,6 +54,12 @@ internal object McpStructuredResults {
     fun validates(name: String, content: JsonObject): Boolean =
         registry.getSchema(schemaFor(name).toString()).validate(content.toString(), InputFormat.JSON).isEmpty()
 
+    fun validatesAdvertised(content: JsonObject): Boolean =
+        registry
+            .getSchema(McpResultSchemas.advertisedSchema().toString())
+            .validate(content.toString(), InputFormat.JSON)
+            .isEmpty()
+
     fun failure(name: String, content: JsonObject?): McpResultSchemaEvidence? {
         if (content == null)
             return McpResultSchemaEvidence(McpResultSchemaFailure.UNPARSEABLE_DOCUMENT, McpResultSchemaField.UNKNOWN)
