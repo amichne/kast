@@ -55,6 +55,7 @@ fun RelationMeaning.protocolDocument(): RelationKindDocument =
         RelationMeaning.Implementations -> RelationKindDocument.IMPLEMENTATIONS
         RelationMeaning.Inheritors -> RelationKindDocument.INHERITORS
         RelationMeaning.Overrides -> RelationKindDocument.OVERRIDES
+        RelationMeaning.Supers -> RelationKindDocument.SUPERS
         RelationMeaning.TypeUses -> RelationKindDocument.TYPE_USES
     }
 

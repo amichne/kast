@@ -88,6 +88,7 @@ internal fun RelationMeaning.queryBranch(): QueryBranch =
         RelationMeaning.Implementations -> QueryBranch.IMPLEMENTATIONS
         RelationMeaning.Inheritors -> QueryBranch.INHERITORS
         RelationMeaning.Overrides -> QueryBranch.OVERRIDES
+        RelationMeaning.Supers -> QueryBranch.SUPERS
         RelationMeaning.TypeUses -> QueryBranch.TYPE_USES
     }
 

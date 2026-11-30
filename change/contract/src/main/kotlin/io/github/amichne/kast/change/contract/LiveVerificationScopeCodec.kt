@@ -262,6 +262,7 @@ internal object LiveVerificationScopeCodec {
             RelationMeaning.Inheritors -> AddDeclarationRelationMeaning.INHERITORS.name
             RelationMeaning.Overrides -> AddDeclarationRelationMeaning.OVERRIDES.name
             RelationMeaning.TypeUses -> AddDeclarationRelationMeaning.TYPE_USES.name
+            RelationMeaning.Supers -> AddDeclarationRelationMeaning.SUPERS.name
         }
 }
 

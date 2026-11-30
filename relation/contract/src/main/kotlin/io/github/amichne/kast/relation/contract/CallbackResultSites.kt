@@ -32,7 +32,8 @@ object CallbackResultSites {
             RelationMeaning.TypeUses,
             RelationMeaning.Implementations,
             RelationMeaning.Inheritors,
-            RelationMeaning.Overrides -> emptyList()
+            RelationMeaning.Overrides,
+            RelationMeaning.Supers -> emptyList()
         }
 
     fun reference(meaning: RelationMeaning, reference: NamedCallbackReference): List<CallbackResultSite> =
@@ -53,7 +54,8 @@ object CallbackResultSites {
             RelationMeaning.TypeUses,
             RelationMeaning.Implementations,
             RelationMeaning.Inheritors,
-            RelationMeaning.Overrides -> emptyList()
+            RelationMeaning.Overrides,
+            RelationMeaning.Supers -> emptyList()
         }
 
     fun suppliers(inventory: CompleteCallbackSupplierInventory): List<CallbackResultSite> =

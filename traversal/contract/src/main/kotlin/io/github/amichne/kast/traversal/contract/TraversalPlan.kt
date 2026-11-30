@@ -365,6 +365,7 @@ internal fun RelationMeaning.canonicalName(): String =
         RelationMeaning.Implementations -> "implementations"
         RelationMeaning.Inheritors -> "inheritors"
         RelationMeaning.Overrides -> "overrides"
+        RelationMeaning.Supers -> "supers"
         RelationMeaning.TypeUses -> "type-uses"
     }
 

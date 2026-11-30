@@ -302,6 +302,7 @@ private fun RelationMeaning.durable(): AddDeclarationRelationMeaning =
         RelationMeaning.Inheritors -> AddDeclarationRelationMeaning.INHERITORS
         RelationMeaning.Overrides -> AddDeclarationRelationMeaning.OVERRIDES
         RelationMeaning.TypeUses -> AddDeclarationRelationMeaning.TYPE_USES
+        RelationMeaning.Supers -> AddDeclarationRelationMeaning.SUPERS
     }
 
 private val SHA_256 = Regex("[0-9a-f]{64}")
@@ -381,6 +382,7 @@ private fun RelationMeaning.canonicalKey(): String =
         RelationMeaning.Inheritors -> "INHERITORS"
         RelationMeaning.Overrides -> "OVERRIDES"
         RelationMeaning.TypeUses -> "TYPE_USES"
+        RelationMeaning.Supers -> "SUPERS"
     }
 
 internal fun StringBuilder.appendPlanningField(value: String) {

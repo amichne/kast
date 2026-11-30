@@ -30,6 +30,8 @@ sealed interface RelationMeaning {
 
     data object Overrides : RelationMeaning
 
+    data object Supers : RelationMeaning
+
     data object TypeUses : RelationMeaning
 
     companion object {
@@ -41,6 +43,7 @@ sealed interface RelationMeaning {
                 Implementations,
                 Inheritors,
                 Overrides,
+                Supers,
                 TypeUses,
             )
     }
@@ -483,6 +486,7 @@ private fun RelationMeaning.canonicalName(): String =
         RelationMeaning.Implementations -> "implementations"
         RelationMeaning.Inheritors -> "inheritors"
         RelationMeaning.Overrides -> "overrides"
+        RelationMeaning.Supers -> "supers"
         RelationMeaning.TypeUses -> "type-uses"
     }
 

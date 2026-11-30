@@ -57,6 +57,7 @@ internal enum class RelationKindWireDocument {
     @SerialName("implementations") IMPLEMENTATIONS,
     @SerialName("inheritors") INHERITORS,
     @SerialName("overrides") OVERRIDES,
+    @SerialName("supers") SUPERS,
     @SerialName("type_uses") TYPE_USES,
 }
 

@@ -195,6 +195,21 @@ class CanonicalRequestDtoSerializationTest {
     }
 
     @Test
+    fun `supers relation uses its independent wire spelling and round trips`() {
+        val request =
+            canonicalQueryRequest().copy(
+                steps = bounded(listOf(QueryStepDocument.Related(RelationKindDocument.SUPERS))),
+            )
+        val encoded = strictJson.encodeToString(QueryRunRequest.serializer(), request)
+        val shape = strictJson.parseToJsonElement(encoded).jsonObject
+        assertEquals(
+            "supers",
+            shape.getValue("steps").jsonArray.single().jsonObject.getValue("relation").jsonPrimitive.content,
+        )
+        assertEquals(request, strictJson.decodeFromString(QueryRunRequest.serializer(), encoded))
+    }
+
+    @Test
     fun `request deserialization rejects constrained primitives at parse time`() {
         assertThrows(SerializationException::class.java) {
             strictJson.decodeFromString(
