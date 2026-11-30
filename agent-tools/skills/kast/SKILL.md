@@ -142,7 +142,7 @@ Restrict its destinations with `--relation-in DIR` and `--relation-source-set NA
 Add `--relation-production-only` or `--relation-exclude-generated` to narrow them further.
 These flags apply to every `--relation` hop and to `--terminal trace`.
 Kast applies them before enumeration, so a restricted hop also costs less.
-Without `--relation-source-set`, destinations include `main` and `test`.
+Without `--relation-source-set`, destinations include all imported source sets in scope.
 
 Retained results and refs belong to the current Host and its read basis.
 They expire after 10 minutes by default.
@@ -319,7 +319,7 @@ If Kast cannot answer, use ordinary source reads and state the limitation.
 - Each query can issue a new ref for the same declaration. Copy refs unchanged. Compare file and signature instead.
 - Java primitives appear as Kotlin types. Java `relay(int)` has the single parameter `kotlin/Int`.
 - A cursor on a call selects the enclosing declaration, not the callee.
-- Source sets default to `main` and `test`. Pass each `--source-set` that the task requests.
+- Discovery covers all imported source sets in scope by default. Pass each `--source-set` that the task requests.
 - A lambda stored in a constructor or a non-inline parameter has no caller in the enclosing function.
   A `CALLERS` stage can reject with `CALLBACK_GRAPH_UNPROVEN`. See [stored lambdas](public-cli.md#calls-inside-stored-lambdas).
 - To count use sites, use `references`. `callers` omits calls in stored lambdas, such as most coroutine builder bodies.

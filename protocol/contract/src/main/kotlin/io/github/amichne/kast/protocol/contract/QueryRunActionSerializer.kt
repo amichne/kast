@@ -71,7 +71,8 @@ internal fun String.isCanonicalQueryFile(): Boolean =
         split('/').none { it.isBlank() || it == "." || it == ".." }
 
 private fun QueryDiscoveryDocument.isCanonical(): Boolean {
-    if (!scope.sourceSets.values.isUniqueNonEmpty() || !declarationKinds.values.isUniqueNonEmpty()) return false
+    if (scope.sourceSets?.values?.isUniqueNonEmpty() == false) return false
+    if (!declarationKinds.values.isUniqueNonEmpty()) return false
     if (QueryDeclarationKindDocument.CONSTRUCTOR in declarationKinds.values) return false
     if (!match.hasCanonicalMatch()) return false
     val packageName = scope.packageName?.name?.value

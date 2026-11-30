@@ -188,7 +188,7 @@ class PublicToolSchemaTest {
         val source = request.from as QueryFromDocument.Symbols
         assertEquals(SymbolDiscoveryMatchDocument.FUZZY, (source.match as QueryMatchDocument.Name).matching)
         assertEquals(QueryContainmentDocument.DIRECT, source.scope.packageName!!.containment)
-        assertEquals(listOf("integrationTest"), source.scope.sourceSets.values.map { it.value })
+        assertEquals(listOf("integrationTest"), source.scope.sourceSets?.values?.map { it.value })
         assertNull(source.scope.directory)
     }
 

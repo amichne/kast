@@ -258,11 +258,14 @@ private fun QueryFromDocument.TextWord.syntax(): QueryTextDiscoverySyntax? {
 }
 
 private fun QueryScopeDocument.syntax(): QueryScope.Restricted? {
-    val sets =
-        sourceSets.values.uniqueValues()?.mapTo(linkedSetOf()) {
-            WorkspaceSourceSetName.parse(it.value).refinedOrNull() ?: return null
-        } ?: return null
-    val admittedSets = SymbolDiscoverySourceSets.Exact.from(sets).refinedOrNull() ?: return null
+    val admittedSets =
+        sourceSets?.let { selection ->
+            val names =
+                selection.values.uniqueValues()?.mapTo(linkedSetOf()) {
+                    WorkspaceSourceSetName.parse(it.value).refinedOrNull() ?: return null
+                } ?: return null
+            SymbolDiscoverySourceSets.Exact.from(names).refinedOrNull() ?: return null
+        } ?: SymbolDiscoverySourceSets.All
     val directory = directory?.let {
         SymbolDiscoveryDirectoryConstraint(
             SymbolDiscoveryDirectory.parse(it.path.value).refinedOrNull() ?: return null,

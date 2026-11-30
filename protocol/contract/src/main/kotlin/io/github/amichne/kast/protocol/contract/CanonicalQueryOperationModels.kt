@@ -65,7 +65,7 @@ data class QueryPackageScopeDocument(
 @Serializable
 data class QueryScopeDocument(
     @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-    val sourceSets: BoundedProtocolList<ProtocolText>,
+    val sourceSets: BoundedProtocolList<ProtocolText>? = null,
     val directory: QueryDirectoryScopeDocument?,
     val packageName: QueryPackageScopeDocument?,
 )

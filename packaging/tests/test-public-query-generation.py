@@ -219,6 +219,26 @@ class PublicQueryGenerationTest(unittest.TestCase):
         for name, digest in expected.items():
             schema = json.loads(generated[generator.RESOURCES / name])
             definitions = schema["$defs"]
+            # Omitted or null source-set filters include every imported set in scope.
+            domain = definitions["ImpactSourceDomain"]
+            sets = domain["properties"]["sourceSets"]
+            self.assertEqual(["array", "null"], sets["type"])
+            self.assertEqual(1, sets["minItems"])
+            self.assertEqual("openai" in name, "sourceSets" in domain["required"])
+            sets["type"] = "array"
+            sets.pop("description")
+            if "openai" not in name:
+                domain["required"].insert(1, "sourceSets")
+            for owner in ("DirectoryScope", "PackageScope"):
+                sets = definitions[owner]["properties"]["sourceSetNames"]
+                self.assertEqual(["array", "null"], sets["type"])
+                self.assertEqual(1, sets["minItems"])
+                self.assertIn("all imported Gradle source sets", sets["description"])
+                sets["description"] = (
+                    "Omission or null selects the names main and test. Otherwise use exact imported Gradle "
+                    "source-set names, not paths, globs, or production/test categories. Empty and duplicate "
+                    "lists are rejected by server admission."
+                )
             # The mixed-source flow extends the enum and keeps the existing default.
             flow = definitions["ImpactFlow"]
             self.assertEqual(["KOTLIN_FORWARD_V1", "KOTLIN_JAVA_FORWARD_V2"], flow["enum"])
