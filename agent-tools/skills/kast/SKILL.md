@@ -210,6 +210,14 @@ kast diagnostic check --path services/orders/src/main/kotlin --max-diagnostics 5
 
 Report the diagnostics and their coverage. An incomplete empty diagnostic result does not prove a clean scope.
 
+**Change a signature without rebinding callers**
+
+Before editing, run `call-sites --name NAME --file PATH --line LINE` on the declaration and keep its complete list of sites.
+Make the edit. Select the changed declaration again at its current name, file and line, and run `call-sites` on that fresh basis.
+With complete results in the same scope, check that every original call still appears, accounting for moved lines.
+Inspect any missing call. If it now binds to a local function or another overload, qualify the intended call and check its sites again.
+Run `diagnostic check --path PATH` on the affected files.
+
 **How many times is `A` used, and by how many functions:**
 
 ```sh
