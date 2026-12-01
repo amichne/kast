@@ -3,8 +3,15 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.psi.search.impl.VirtualFileEnumeration
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.RelationCompilerRejection
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCallOutcome
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -78,6 +85,71 @@ internal class EnumeratedRelationScopeTest : RelationFileEnumerationFixture() {
             )
             sdk.assertConsumed()
         }
+    }
+
+    @Test
+    fun `vacuous directory and source-set scopes reject with their own cause instead of proving absence`() {
+        val observation = EnumerationObservation()
+        fun compile(constraints: SymbolDiscoveryConstraints): IntellijRelationScopeCompilation =
+            IntellijRelationScopeCompiler()
+                .compile(
+                    RelationScopeSdkFixture().project,
+                    request,
+                    model,
+                    sourceScope,
+                    constraints,
+                    observation,
+                )
+        fun compile(directory: String, containment: SymbolDiscoveryContainment): IntellijRelationScopeCompilation =
+            compile(
+                SymbolDiscoveryConstraints(
+                    SymbolDiscoveryDirectoryConstraint(
+                        (SymbolDiscoveryDirectory.parse(directory) as Refinement.Refined).value,
+                        containment,
+                    ),
+                    null,
+                )
+            )
+        val vacuousDirectories =
+            listOf(
+                compile("org.example.app", SymbolDiscoveryContainment.DESCENDANTS),
+                compile("app/test", SymbolDiscoveryContainment.DESCENDANTS),
+                compile("app", SymbolDiscoveryContainment.DIRECT),
+            )
+        for (vacuous in vacuousDirectories) {
+            val rejected = vacuous as IntellijRelationScopeCompilation.Rejected
+            assertEquals(setOf(IntellijRelationScopeFailure.DirectoryOutsideSourceRoots), rejected.failures)
+            assertEquals(RelationCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS, rejected.rejection())
+        }
+        val unknownSet =
+            compile(
+                SymbolDiscoveryConstraints(
+                    null,
+                    null,
+                    sourceSets =
+                        (SymbolDiscoverySourceSets.Exact.from(
+                                setOf((WorkspaceSourceSetName.parse("nonexistent") as Refinement.Refined).value)
+                            ) as Refinement.Refined)
+                            .value,
+                )
+            )
+                as IntellijRelationScopeCompilation.Rejected
+        assertEquals(setOf(IntellijRelationScopeFailure.SourceSetsNotInModel), unknownSet.failures)
+        assertEquals(RelationCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL, unknownSet.rejection())
+        for (admitted in
+            listOf(
+                compile("app", SymbolDiscoveryContainment.DESCENDANTS),
+                compile("app/src/demo", SymbolDiscoveryContainment.DESCENDANTS),
+            )) {
+            assertTrue(admitted is IntellijRelationScopeCompilation.Compiled, admitted.toString())
+        }
+        assertEquals(
+            mapOf(
+                IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_OUTSIDE_SOURCE_ROOTS to vacuousDirectories.size.toLong(),
+                IntellijReadCounter.SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL to 1L,
+            ),
+            observation.counts.filterKeys { it.name.startsWith("SCOPE_") },
+        )
     }
 
     @Test

@@ -20,6 +20,7 @@ import io.github.amichne.kast.protocol.contract.QueryDiscoverySourcePolicyDocume
 import io.github.amichne.kast.protocol.contract.QueryExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
+import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
@@ -98,6 +99,16 @@ class NativeJavaLocationQueryTest : NativeSmartModeFixtureTest() {
                 (outcome as OperationOutcome.Complete).evidence.payload.items.values.map {
                     it as QueryResultItemDocument.ExactSymbol
                 }
+            },
+            { query ->
+                assertEquals(
+                    OperationOutcome.Rejected(
+                        QueryRunRejection.ExecutionRejected(
+                            QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL
+                        )
+                    ),
+                    execute(fixture, query),
+                )
             },
         ) { reference ->
             assertMixedSourceUses(

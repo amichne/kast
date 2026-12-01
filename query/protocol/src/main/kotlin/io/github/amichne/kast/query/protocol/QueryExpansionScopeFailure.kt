@@ -5,4 +5,5 @@ enum class QueryExpansionScopeFailure {
     SOURCE_SET_REJECTED,
     EMPTY_SOURCE_SET,
     DIRECTORY_REJECTED,
+    PACKAGE_REJECTED,
 }

@@ -64,6 +64,7 @@ internal val javaDiscoverySources =
 internal suspend fun assertJavaDiscovery(
     request: (String, Int) -> QueryRunRequest.Run,
     symbols: suspend (QueryRunRequest.Run) -> List<QueryResultItemDocument.ExactSymbol>,
+    assertSourceSetNotInModel: suspend (QueryRunRequest.Run) -> Unit,
     assertUses: suspend (QueryReferenceDocument.ExactSymbol) -> Unit,
 ) {
     val base = request("LegacyRelay.java", javaRelaySource.indexOf("class LegacyRelay"))
@@ -75,17 +76,17 @@ internal suspend fun assertJavaDiscovery(
     val other =
         symbols(request("other/Other.java", javaDiscoverySources.getValue("other/Other.java").indexOf("relay(")))
             .single()
-    suspend fun named(name: String, kind: QueryDeclarationKindDocument, scope: QueryScopeDocument) =
-        symbols(
-            base.copy(
-                from =
-                    QueryFromDocument.Symbols(
-                        QueryMatchDocument.Name(packetQueryText(name), SymbolDiscoveryMatchDocument.EXACT_NAME),
-                        scope,
-                        packetQueryList(listOf(kind)),
-                    )
-            )
+    fun namedRequest(name: String, kind: QueryDeclarationKindDocument, scope: QueryScopeDocument) =
+        base.copy(
+            from =
+                QueryFromDocument.Symbols(
+                    QueryMatchDocument.Name(packetQueryText(name), SymbolDiscoveryMatchDocument.EXACT_NAME),
+                    scope,
+                    packetQueryList(listOf(kind)),
+                )
         )
+    suspend fun named(name: String, kind: QueryDeclarationKindDocument, scope: QueryScopeDocument) =
+        symbols(namedRequest(name, kind, scope))
     val global = QueryScopeDocument(packetQueryList(listOf(packetQueryText("main"))), null, null)
     val declared = QueryDirectoryScopeDocument(packetQueryText("src"), QueryContainmentDocument.DIRECT)
     val pkg = QueryPackageScopeDocument(packetQueryText("mixed"), QueryContainmentDocument.DIRECT)
@@ -104,11 +105,9 @@ internal suspend fun assertJavaDiscovery(
         assertEquals(overloads.map(::identity).toSet(), selected.map(::identity).toSet())
         assertUses(selected.single { it.signature == overloads.first().signature }.ref)
     }
+    // The fixture model owns only main; an empty answer for another set would be vacuous, not proven.
     val otherSet = global.copy(sourceSets = packetQueryList(listOf(packetQueryText("test"))))
-    assertEquals(
-        emptyList<QueryResultItemDocument.ExactSymbol>(),
-        named("relay", QueryDeclarationKindDocument.FUNCTION, otherSet),
-    )
+    assertSourceSetNotInModel(namedRequest("relay", QueryDeclarationKindDocument.FUNCTION, otherSet))
     val outside = global.copy(directory = declared.copy(path = packetQueryText("src/other")))
     assertEquals(
         listOf(identity(other)),

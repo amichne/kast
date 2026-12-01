@@ -83,6 +83,8 @@ internal enum class QueryExecutionRejectionWireDocument {
     @SerialName("non-advancing-continuation") NON_ADVANCING_CONTINUATION,
     @SerialName("request-rejected") REQUEST_REJECTED,
     @SerialName("discovery-rejected") DISCOVERY_REJECTED,
+    @SerialName("discovery-source-set-not-in-model") DISCOVERY_SOURCE_SET_NOT_IN_MODEL,
+    @SerialName("discovery-directory-outside-source-roots") DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
     @SerialName("reference-stale") REFERENCE_STALE,
     @SerialName("invocation-time-limit") INVOCATION_TIME_LIMIT,
     @SerialName("invocation-work-limit") INVOCATION_WORK_LIMIT,

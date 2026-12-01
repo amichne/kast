@@ -263,6 +263,10 @@ sealed interface QueryCoverage {
 
 enum class QueryExecutionRejection {
     DISCOVERY_REJECTED,
+    /** The discovery scope names a source set the model does not own; correct the source-set name. */
+    DISCOVERY_SOURCE_SET_NOT_IN_MODEL,
+    /** The discovery directory meets no readable source root; name a directory under a source root. */
+    DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
     REFERENCE_STALE,
     BUDGET_REJECTED,
     TEXT_MATCH_LIMIT_EXCEEDED,
@@ -331,7 +335,28 @@ sealed interface QueryExecutionResult {
     data class Rejected(
         val reason: QueryExecutionRejection,
         val discoveryReason: SymbolDiscoveryRejection? = null,
-    ) : Rejection
+    ) : Rejection {
+        companion object {
+            /** A discovery rejection the caller can correct keeps its cause on the public execution rejection. */
+            fun discovery(reason: SymbolDiscoveryRejection): Rejected =
+                Rejected(
+                    when (reason) {
+                        SymbolDiscoveryRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL ->
+                            QueryExecutionRejection.DISCOVERY_SOURCE_SET_NOT_IN_MODEL
+                        SymbolDiscoveryRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS ->
+                            QueryExecutionRejection.DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+                        SymbolDiscoveryRejection.WORKSPACE_NOT_READY,
+                        SymbolDiscoveryRejection.STALE_GENERATION,
+                        SymbolDiscoveryRejection.SCOPE_REJECTED,
+                        SymbolDiscoveryRejection.WORKSPACE_INDEX_UNAVAILABLE,
+                        SymbolDiscoveryRejection.PROVIDER_UNAVAILABLE,
+                        SymbolDiscoveryRejection.COMPILER_CONTRACT_VIOLATION ->
+                            QueryExecutionRejection.DISCOVERY_REJECTED
+                    },
+                    reason,
+                )
+        }
+    }
 }
 
 internal fun QueryResult.hasUnresolvedRequiredEvidence(): Boolean =

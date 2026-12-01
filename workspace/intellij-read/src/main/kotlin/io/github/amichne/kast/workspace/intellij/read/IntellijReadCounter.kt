@@ -36,6 +36,16 @@ enum class IntellijReadCounter {
     /** Detached native discovery/relation page returns, including qualified pages; never public call counts. */
     NATIVE_DISCOVERY_PAGES,
     NATIVE_RELATION_PAGES,
+    /**
+     * Scope compilation outcomes for discovery and relation reads. A nonzero count names why a read was rejected or,
+     * for [SCOPE_KNOWN_EMPTY], why it searched no source: model-owned roots that the IDE does not admit.
+     */
+    SCOPE_KNOWN_EMPTY,
+    SCOPE_REJECTED_MODEL_UNAVAILABLE,
+    SCOPE_REJECTED_OWNER_UNKNOWN,
+    SCOPE_REJECTED_NO_READABLE_ROOTS,
+    SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL,
+    SCOPE_REJECTED_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
     DISCOVERY_MODEL_ROOT_ENTRIES,
     DISCOVERY_CONSTRAINT_ROOT_ENTRIES,
     DISCOVERY_FILE_ENTRIES_SUPPLIED,

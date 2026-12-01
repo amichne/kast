@@ -18,6 +18,8 @@ internal data class PublicToolImpactSourceDomain(
     val sourceSets: BoundedProtocolList<ProtocolText>? = null,
     val directory: ProtocolText? = null,
     val includeSubdirectories: Boolean? = null,
+    val packageName: ProtocolText? = null,
+    val includeSubpackages: Boolean? = null,
     val sourcePolicy: PublicToolSourcePolicy,
     val generatedSources: PublicToolGeneratedSources,
 ) : PublicToolExpansionScope

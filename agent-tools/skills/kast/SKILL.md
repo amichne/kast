@@ -241,6 +241,13 @@ Select an implementation, such as `FooServiceImpl.process`, to find the uses thr
   `excluded_overrides` lists each one left out and why.
 - `--site-in`, `--site-source-set`, `--site-production-only`, `--site-tests-only` and `--site-exclude-generated` scope
   the uses. Without site flags, uses come from production and test sources.
+- To restrict uses to a package, pass `--site-package PACKAGE`, or `--impl-package PACKAGE` for overrides. Kast reads
+  each file's package statement, so the filter covers every source root and includes nested packages. A package usually
+  spans `src/main/java`, `src/main/kotlin` and `src/test/java`. `--site-in` takes one directory. Never pass it a
+  package name, or the selected declaration's own directory, to stand for a package.
+- A directory that meets no source root, or a source-set name the build does not define, is rejected with
+  `SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS` or `SCOPE_SOURCE_SET_NOT_IN_MODEL`. Correct the scope and run again.
+  Never report such a rejection as an empty answer.
 - `complete` is `true` only when all three parts are complete.
 
 Filters choose which declarations' direct uses to list. A use bound to an interface or abstract declaration can still

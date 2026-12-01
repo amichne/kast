@@ -17,7 +17,11 @@ internal fun RelationSearchBoundary.impactRequestedBoundary(): ImpactProjected<I
             val domain =
                 relationDomainDocument(
                     scope,
-                    SymbolDiscoveryConstraints(directory = directory, packageName = null, sourceSets = sourceSets),
+                    SymbolDiscoveryConstraints(
+                        directory = directory,
+                        packageName = packageName,
+                        sourceSets = sourceSets,
+                    ),
                 )
             if (domain == null) Refinement.Rejected(ImpactPathProjectionFailure.DOMAIN_PROJECTION_REJECTED)
             else Refinement.Refined(ImpactRequestedBoundaryDocument.SourceDomain(domain))

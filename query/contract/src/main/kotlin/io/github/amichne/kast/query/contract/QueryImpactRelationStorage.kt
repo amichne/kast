@@ -147,6 +147,7 @@ internal fun RelationSearchBoundary.storageBytes(g: QueryImpactRetainedGraph): L
                     .storageBytes(g)
                     .saturatedAdd(directory?.let { g.node(it) { g.text(it.directory.value) } } ?: 0L)
                     .saturatedAdd(sourceSets.storageBytes(g))
+                    .saturatedAdd(packageName?.let { g.node(it) { g.text(it.packageName.value) } } ?: 0L)
         }
     }
 

@@ -90,6 +90,7 @@ enum class QueryImpactSourceFailureCode(internal val recoveryAction: ReadRecover
     SOURCE_SET_REJECTED(ReadRecoveryAction.CORRECT_REQUEST),
     EMPTY_SOURCE_SET(ReadRecoveryAction.CORRECT_REQUEST),
     DIRECTORY_REJECTED(ReadRecoveryAction.CORRECT_REQUEST),
+    PACKAGE_REJECTED(ReadRecoveryAction.CORRECT_REQUEST),
     MODEL_KIND_MISMATCH(ReadRecoveryAction.CORRECT_REQUEST),
     MISSING_DECLARATION(ReadRecoveryAction.CORRECT_REQUEST),
     MISSING_BOUNDARY_POSITION(ReadRecoveryAction.CORRECT_REQUEST),

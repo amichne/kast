@@ -2756,6 +2756,23 @@
           ],
           "default": true
         },
+        "packageName": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "Destination file package statement, not a path. Spans source roots.",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "includeSubpackages": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
         "sourcePolicy": {
           "type": "string",
           "enum": [

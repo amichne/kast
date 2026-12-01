@@ -33,11 +33,13 @@ Usage:
   kast-recipe dispatch-sites (--ref REF | --name NAME --file PATH [--line LINE]) [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
       List the source uses of a declaration, of every declaration it overrides or implements, and of every
       declaration below it that overrides it. Each site names the target it binds to and that target's role.
-      IMPLEMENTATION_FLAGS select the overriding declarations: --impl-in DIR, --impl-source-set NAME,
-      --impl-production-only or --impl-tests-only, --impl-exclude-generated, and --impl-include GLOB or
-      --impl-exclude GLOB over the qualified name, such as '*.Fake*' or 'com.acme.billing.*'.
-      SITE_FLAGS scope the uses: --site-in DIR, --site-source-set NAME, --site-production-only or
-      --site-tests-only, and --site-exclude-generated.
+      IMPLEMENTATION_FLAGS select the overriding declarations: --impl-in DIR, --impl-package PACKAGE,
+      --impl-source-set NAME, --impl-production-only or --impl-tests-only, --impl-exclude-generated, and
+      --impl-include GLOB or --impl-exclude GLOB over the qualified name, such as '*.Fake*' or 'com.acme.billing.*'.
+      SITE_FLAGS scope the uses: --site-in DIR, --site-package PACKAGE, --site-source-set NAME,
+      --site-production-only or --site-tests-only, and --site-exclude-generated.
+      --site-package selects uses in files that declare PACKAGE or a subpackage, across every source root.
+      --site-in selects one directory, so it cannot stand for a package that spans source roots.
   kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2]
       Follow the value produced by the Nth Kotlin call to REF.
 
@@ -382,20 +384,29 @@ matches_any() {
 # One SOURCE_DOMAIN expansion scope member, or nothing for the workspace domain.
 # $1 directory, $2 ';'-joined source sets, $3 source policy, $4 generated policy.
 expansion_scope() {
-    [ -n "$1$2$3$4" ] || return 0
+    [ -n "$1$2$3$4${5:-}" ] || return 0
     printf ',"expansionScope":{"type":"SOURCE_DOMAIN","sourcePolicy":"%s","generatedSources":"%s"' \
         "${3:-PRODUCTION_AND_TEST}" "${4:-INCLUDE}"
     if [ -n "$1" ]; then printf ',"directory":"%s"' "$1"; fi
     if [ -n "$2" ]; then printf ',"sourceSets":["%s"]' "$(printf '%s' "$2" | sed 's/;/","/g')"; fi
+    # Kast reads each destination file's package statement; the package and its subpackages are admitted.
+    if [ -n "${5:-}" ]; then printf ',"packageName":"%s"' "$5"; fi
     printf '}'
+}
+
+# A package is a dotted name, never a path; Kast admits the same grammar.
+require_package_name() {
+    case "$1" in
+        .*|*.|*..*|*[!A-Za-z0-9_.]*|[0-9]*|*.[0-9]*) refuse PACKAGE_NAME_INVALID ;;
+    esac
 }
 
 cmd_dispatch_sites() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     subject=$2
     shift 2
-    impl_in="" impl_sets="" impl_policy="" impl_generated="" includes="" excludes=""
-    site_in="" site_sets="" site_policy="" site_generated=""
+    impl_in="" impl_sets="" impl_policy="" impl_generated="" impl_package="" includes="" excludes=""
+    site_in="" site_sets="" site_policy="" site_generated="" site_package=""
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --impl-production-only|--impl-tests-only)
@@ -413,6 +424,8 @@ cmd_dispatch_sites() {
         case "$2" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
         case "$1" in
             --impl-in) [ -z "$impl_in" ] || usage; impl_in=$2 ;;
+            --impl-package) [ -z "$impl_package" ] || usage; require_package_name "$2"; impl_package=$2 ;;
+            --site-package) [ -z "$site_package" ] || usage; require_package_name "$2"; site_package=$2 ;;
             --impl-source-set) impl_sets=${impl_sets:+$impl_sets;}$2 ;;
             --impl-include) includes=${includes:+$includes;}$2 ;;
             --impl-exclude) excludes=${excludes:+$excludes;}$2 ;;
@@ -448,7 +461,7 @@ cmd_dispatch_sites() {
     request=$(mktemp "${TMPDIR:-/tmp}/kast-dispatch.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
     trap 'rm -f "$request"' EXIT
     printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["%s"]},"steps":[{"type":"WALK","relation":"OVERRIDES"%s},{"type":"DISTINCT_SYMBOLS"}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","SIGNATURE","LOCATION"]}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
-        "$subject" "$(expansion_scope "$impl_in" "$impl_sets" "$impl_policy" "$impl_generated")" "$BUDGET" > "$request"
+        "$subject" "$(expansion_scope "$impl_in" "$impl_sets" "$impl_policy" "$impl_generated" "$impl_package")" "$BUDGET" > "$request"
     overrides=$(VERDICT_FIELDS=name,signature,location SYMBOL=$row cmd_verdict --request "$request") ||
         pass_through "$overrides" $?
     excluded=""
@@ -474,7 +487,7 @@ cmd_dispatch_sites() {
       + (.occurrence.context // "CODE") + "|" + (.occurrence.target.qualifiedIdentity // "") + "|"
       + (.occurrence.ownership.declaration.qualifiedIdentity // "")'
     printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":[%s]},"steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"%s}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"OCCURRENCES"}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
-        "$refs" "$(expansion_scope "$site_in" "$site_sets" "$site_policy" "$site_generated")" "$BUDGET" > "$request"
+        "$refs" "$(expansion_scope "$site_in" "$site_sets" "$site_policy" "$site_generated" "$site_package")" "$BUDGET" > "$request"
     first=$(kast_json query --request "$request" --jq "[$META, $VERDICT, ([.document.items[]? | $site] | join(\";\"))]") ||
         pass_through "$first" $?
     meta=$(meta_of "$first")

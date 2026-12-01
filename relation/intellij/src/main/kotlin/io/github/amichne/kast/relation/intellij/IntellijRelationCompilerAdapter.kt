@@ -222,8 +222,7 @@ internal class IntellijRelationCompilerQuery(
                     scopeCompiler.compile(project, request, modelCompilation, selected, constraints, observation)
             ) {
                 is IntellijRelationScopeCompilation.Compiled -> Refinement.Refined(compiled.scope)
-                is IntellijRelationScopeCompilation.Rejected ->
-                    Refinement.Rejected(RelationCompilerRejection.SCOPE_REJECTED)
+                is IntellijRelationScopeCompilation.Rejected -> Refinement.Rejected(compiled.rejection())
             }
         }
 

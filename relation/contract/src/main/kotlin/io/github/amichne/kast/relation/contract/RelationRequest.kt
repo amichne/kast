@@ -281,12 +281,16 @@ sealed interface RelationSearchBoundary {
      */
     data object WORKSPACE_SOURCES : RelationSearchBoundary
 
-    /** Only native source ownership restrictions may constrain expansion; no presentation predicate can enter. */
+    /**
+     * Only native source membership may constrain expansion; no presentation predicate can enter. [packageName] is
+     * membership: the destination file's own package statement, which can span several source roots.
+     */
     data class Explicit(
         val scope: SymbolSearchScope,
         val directory: io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint? = null,
         val sourceSets: io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets =
             io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets.All,
+        val packageName: io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint? = null,
     ) : RelationSearchBoundary
 
     fun effectiveScope(subject: RelationEndpoint): SymbolSearchScope =
@@ -314,7 +318,7 @@ sealed interface RelationSearchBoundary {
             RETAINED_SUBJECT -> subject.constraints
             WORKSPACE_EXPANSION,
             WORKSPACE_SOURCES -> SymbolDiscoveryConstraints.None
-            is Explicit -> SymbolDiscoveryConstraints(directory, null, sourceSets = sourceSets)
+            is Explicit -> SymbolDiscoveryConstraints(directory, packageName, sourceSets = sourceSets)
         }
 
     fun canonical(subject: RelationEndpoint): String = buildString {

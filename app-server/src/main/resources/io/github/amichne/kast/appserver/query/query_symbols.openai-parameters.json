@@ -2617,6 +2617,19 @@
             "null"
           ]
         },
+        "packageName": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Destination file package statement, not a path. Spans source roots."
+        },
+        "includeSubpackages": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "sourcePolicy": {
           "type": "string",
           "enum": [
@@ -2638,6 +2651,8 @@
         "sourceSets",
         "directory",
         "includeSubdirectories",
+        "packageName",
+        "includeSubpackages",
         "sourcePolicy",
         "generatedSources"
       ],

@@ -127,6 +127,8 @@ private fun RelationReadResult.traceObservation(): KastSpanObservation =
                         RelationReadRejection.WORKSPACE_ROOT_MISMATCH,
                         RelationReadRejection.STALE_GENERATION -> KastSpanFailure.RELATION_WORKSPACE_MOVED
                         RelationReadRejection.SCOPE_REJECTED,
+                        RelationReadRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL,
+                        RelationReadRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
                         RelationReadRejection.WORKSPACE_INDEX_UNAVAILABLE,
                         RelationReadRejection.STALE_SELECTOR,
                         RelationReadRejection.OUTSIDE_SCOPE,
@@ -251,6 +253,9 @@ private fun RelationCompilerRejection.toPublicRejection(): RelationReadRejection
         RelationCompilerRejection.WORKSPACE_ROOT_MISMATCH -> RelationReadRejection.WORKSPACE_ROOT_MISMATCH
         RelationCompilerRejection.GENERATION_MOVED -> RelationReadRejection.STALE_GENERATION
         RelationCompilerRejection.SCOPE_REJECTED -> RelationReadRejection.SCOPE_REJECTED
+        RelationCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL -> RelationReadRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL
+        RelationCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS ->
+            RelationReadRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
         RelationCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE -> RelationReadRejection.WORKSPACE_INDEX_UNAVAILABLE
         RelationCompilerRejection.STALE_SELECTOR -> RelationReadRejection.STALE_SELECTOR
         RelationCompilerRejection.OUTSIDE_SCOPE -> RelationReadRejection.OUTSIDE_SCOPE
