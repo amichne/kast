@@ -18,6 +18,13 @@ const queryFlags = new Set([
 ]);
 const queryBooleanFlags = new Set(['--retain', '--all', '--relation-production-only', '--relation-exclude-generated']);
 const querySources = ['--name', '--ref', '--file', '--library', '--from'];
+const declarationSelector = ['--ref', '--file', '--name', '--offset', '--line'];
+const callSiteFlags = new Set([...declarationSelector, '--relation-in', '--relation-source-set']);
+// dispatch-sites scopes overriding declarations (--impl-*) and uses (--site-*) separately; see kast-recipe usage.
+const dispatchSiteFlags = new Set([...declarationSelector, '--impl-in', '--impl-source-set', '--impl-include',
+  '--impl-exclude', '--site-in', '--site-source-set']);
+const dispatchBooleanFlags = new Set(['--impl-production-only', '--impl-tests-only', '--impl-exclude-generated',
+  '--site-production-only', '--site-tests-only', '--site-exclude-generated']);
 const jqEscape = /\b(?:env|input|inputs|include|import|module)\b|\$ENV/i;
 
 type Admission = { admitted: true } | { admitted: false; cause: string; flag?: string };
@@ -270,7 +277,7 @@ export function registerCorpusTools(pi: ExtensionAPI, workingTree: boolean, obse
   if (!recipe) return;
   pi.registerTool({
     name: 'kast_recipe', label: 'Kast recipe command',
-    description: 'Run scripts/kast-recipe with argv after the command name. For call-sites or verdict, select a declaration with --name NAME --file PATH [--line LINE], --file PATH --offset N, or --ref REF. For a dependency declaration, run verdict --library PACKAGE --name NAME --fields name,signature,location, then pass the matching declaration ref to call-sites --ref REF. call-sites takes optional relation scope flags. verdict also takes ordinary query flags. impact takes --ref REF [--seed N] [--flow FLOW].',
+    description: 'Run scripts/kast-recipe with argv after the command name. For call-sites or verdict, select a declaration with --name NAME --file PATH [--line LINE], --file PATH --offset N, or --ref REF. For a dependency declaration, run verdict --library PACKAGE --name NAME --fields name,signature,location, then pass the matching declaration ref to call-sites --ref REF. call-sites takes optional relation scope flags. dispatch-sites takes the same declaration selectors and lists uses of the declaration, of what it overrides or implements, and of every override below it; scope overrides with --impl-in DIR, --impl-source-set NAME, --impl-production-only or --impl-tests-only, --impl-exclude-generated, --impl-include GLOB, --impl-exclude GLOB, and uses with --site-in DIR, --site-source-set NAME, --site-production-only or --site-tests-only, --site-exclude-generated. verdict also takes ordinary query flags. impact takes --ref REF [--seed N] [--flow FLOW].',
     parameters: Type.Object({ argv: Type.Array(Type.String({ maxLength: 4096 }), { minItems: 1, maxItems: 32 }) },
       { additionalProperties: false }),
     async execute(_id, { argv }) {
@@ -318,10 +325,12 @@ export function registerCorpusTools(pi: ExtensionAPI, workingTree: boolean, obse
       }
       return admitsKast(['query', ...rest]);
     }
-    if (command === 'call-sites') {
-      const scope = new Set(['--ref', '--file', '--name', '--offset', '--line', '--relation-in', '--relation-source-set']);
-      const flags = parseFlags(rest.filter(arg => !queryBooleanFlags.has(arg)), scope);
-      if (!flags) return refused('FLAG_NOT_ADMITTED', unknownFlag(rest, new Set([...scope, ...queryBooleanFlags])));
+    if (command === 'call-sites' || command === 'dispatch-sites') {
+      const [scope, booleans, directories] = command === 'call-sites'
+        ? [callSiteFlags, queryBooleanFlags, ['--relation-in']]
+        : [dispatchSiteFlags, dispatchBooleanFlags, ['--impl-in', '--site-in']];
+      const flags = parseFlags(rest.filter(arg => !booleans.has(arg)), scope);
+      if (!flags) return refused('FLAG_NOT_ADMITTED', unknownFlag(rest, new Set([...scope, ...booleans])));
       if (flags.has('--file')) {
         const paths = flags.get('--file')!;
         if (paths.length !== 1 || !withinWorkspace(paths[0]) || !trackedFile(paths[0])) return refused('PATH_NOT_TRACKED', '--file');
@@ -332,7 +341,7 @@ export function registerCorpusTools(pi: ExtensionAPI, workingTree: boolean, obse
       } else if (flags.has('--name') || flags.has('--offset') || flags.has('--line') || (flags.get('--ref') ?? []).length !== 1) {
         return refused('SOURCE_MISSING');
       }
-      return (flags.get('--relation-in') ?? []).every(path => path === '.' || withinWorkspace(path))
+      return directories.flatMap(flag => flags.get(flag) ?? []).every(path => path === '.' || withinWorkspace(path))
         ? admitted : refused('PATH_OUTSIDE_WORKSPACE');
     }
     if (command === 'impact') {
@@ -357,8 +366,10 @@ export function registerCorpusTools(pi: ExtensionAPI, workingTree: boolean, obse
     let document;
     try { document = JSON.parse(stdout); } catch { return { kind: 'recipe', command, complete: false, status, elapsedMillis }; }
     const verdict = document?.verdict;
-    const complete = verdict ? verdict.type === 'complete' && verdict.exhaustive === true && verdict.failures === 0 &&
-      verdict.omissions === 0 && verdict.evidence_complete === true : document?.type === 'complete';
+    // dispatch-sites reports one `complete` gate over its supers, overrides and sites verdicts.
+    const complete = command === 'dispatch-sites' ? document?.complete === true
+      : verdict ? verdict.type === 'complete' && verdict.exhaustive === true && verdict.failures === 0 &&
+        verdict.omissions === 0 && verdict.evidence_complete === true : document?.type === 'complete';
     return { kind: 'recipe', command, complete, status, elapsedMillis,
       ...(verdict && { excludedCallbackCalls: count(verdict.excluded_callback_calls) }) };
   }
