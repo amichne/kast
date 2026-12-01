@@ -113,6 +113,7 @@ printf '%s' '{"verdict":{"type":"complete","status":"complete","exhaustive":true
     ['dispatch-sites', '--ref', 'exact:v5:A', '--impl-production-only', '--impl-exclude', '*.Fake*'],
     ['dispatch-sites', '--name', 'a', '--file', 'core/A.kt', '--line', '1', '--impl-in', 'core',
       '--impl-include', 'com.acme.*', '--site-in', 'core', '--site-tests-only', '--site-exclude-generated'],
+    ['dispatch-sites', '--ref', 'exact:v5:A', '--impl-package', 'com.acme', '--site-package', 'com.acme.web'],
   ];
   for (const argv of admittedForms) {
     const reply = await run(argv, 'kast_recipe');
