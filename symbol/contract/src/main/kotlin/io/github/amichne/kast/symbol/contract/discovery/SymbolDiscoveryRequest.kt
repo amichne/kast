@@ -3,6 +3,9 @@ package io.github.amichne.kast.symbol.contract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
+import java.nio.file.Path
 import java.util.Collections
 
 private const val MAX_DISCOVERY_PATTERN_LENGTH = 256
@@ -216,7 +219,22 @@ value class SymbolDiscoveryPackage private constructor(val value: String) {
 data class SymbolDiscoveryDirectoryConstraint(
     val directory: SymbolDiscoveryDirectory,
     val containment: SymbolDiscoveryContainment,
-)
+) {
+    /**
+     * Whether a file under one of [roots] can satisfy this restriction. A restriction that meets no root selects no
+     * source, so an empty answer under it would be vacuous rather than a proven absence.
+     */
+    fun meetsAnyRoot(workspace: CanonicalWorkspaceRoot, roots: List<ModelOwnedSourceRoot>): Boolean {
+        val requested = Path.of(workspace.value).resolve(directory.value).normalize()
+        return roots.any { root ->
+            val source = Path.of(root.sourceRoot.value)
+            when (containment) {
+                SymbolDiscoveryContainment.DIRECT -> requested.startsWith(source)
+                SymbolDiscoveryContainment.DESCENDANTS -> requested.startsWith(source) || source.startsWith(requested)
+            }
+        }
+    }
+}
 
 data class SymbolDiscoveryPackageConstraint(
     val packageName: SymbolDiscoveryPackage,

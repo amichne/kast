@@ -6,6 +6,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.DelegatingGlobalSearchScope
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.ProjectScope
+import io.github.amichne.kast.relation.contract.RelationCompilerRejection
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
@@ -40,7 +41,26 @@ internal sealed interface IntellijRelationScopeFailure {
     data object TargetOwnershipAmbiguous : IntellijRelationScopeFailure
 
     data object NoReadableSourceRoots : IntellijRelationScopeFailure
+
+    /** An exact source-set selection names no source set the complete model owns; emptiness would be vacuous. */
+    data object SourceSetsNotInModel : IntellijRelationScopeFailure
+
+    /** The directory restriction meets none of the scope's readable source roots; emptiness would be vacuous. */
+    data object DirectoryOutsideSourceRoots : IntellijRelationScopeFailure
 }
+
+private fun IntellijRelationScopeFailure.counter(): IntellijReadCounter =
+    when (this) {
+        is IntellijRelationScopeFailure.ProjectModelRejected,
+        IntellijRelationScopeFailure.LeaseRootMismatch -> IntellijReadCounter.SCOPE_REJECTED_MODEL_UNAVAILABLE
+        IntellijRelationScopeFailure.OwnerNotInModel,
+        IntellijRelationScopeFailure.TargetProvenanceUnknown,
+        IntellijRelationScopeFailure.TargetOwnershipAmbiguous -> IntellijReadCounter.SCOPE_REJECTED_OWNER_UNKNOWN
+        IntellijRelationScopeFailure.NoReadableSourceRoots -> IntellijReadCounter.SCOPE_REJECTED_NO_READABLE_ROOTS
+        IntellijRelationScopeFailure.SourceSetsNotInModel -> IntellijReadCounter.SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL
+        IntellijRelationScopeFailure.DirectoryOutsideSourceRoots ->
+            IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+    }
 
 internal sealed interface IntellijRelationNativePath {
     @ConsistentCopyVisibility data class Absolute internal constructor(val value: Path) : IntellijRelationNativePath
@@ -64,7 +84,17 @@ internal sealed interface IntellijRelationNativePath {
 internal sealed interface IntellijRelationScopeCompilation {
     data class Compiled(val scope: CompiledRelationScope) : IntellijRelationScopeCompilation
 
-    data class Rejected(val failures: Set<IntellijRelationScopeFailure>) : IntellijRelationScopeCompilation
+    data class Rejected(val failures: Set<IntellijRelationScopeFailure>) : IntellijRelationScopeCompilation {
+        /** A caller can correct a scope that selects no source, so that cause stays distinct from other rejections. */
+        fun rejection(): RelationCompilerRejection =
+            when {
+                IntellijRelationScopeFailure.SourceSetsNotInModel in failures ->
+                    RelationCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL
+                IntellijRelationScopeFailure.DirectoryOutsideSourceRoots in failures ->
+                    RelationCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+                else -> RelationCompilerRejection.SCOPE_REJECTED
+            }
+    }
 }
 
 internal enum class RelationProviderScopeAdmission {
@@ -97,6 +127,20 @@ internal class IntellijRelationScopeCompiler(
         selectedScope: SymbolSearchScope = request.searchScope,
         constraints: SymbolDiscoveryConstraints = request.searchConstraints,
         observation: IntellijReadObservation = IntellijReadObservation.None,
+    ): IntellijRelationScopeCompilation =
+        compileScope(project, request, modelCompilation, selectedScope, constraints, observation).also { result ->
+            if (result is IntellijRelationScopeCompilation.Rejected) {
+                result.failures.forEach { observation.count(it.counter()) }
+            }
+        }
+
+    private fun compileScope(
+        project: Project,
+        request: RelationRequest,
+        modelCompilation: WorkspaceSearchScopeModelCompilation,
+        selectedScope: SymbolSearchScope,
+        constraints: SymbolDiscoveryConstraints,
+        observation: IntellijReadObservation,
     ): IntellijRelationScopeCompilation {
         val model =
             when (modelCompilation) {
@@ -120,6 +164,14 @@ internal class IntellijRelationScopeCompiler(
         if (selectedScope is SymbolSearchScope.ExactFile && ownedRoots.size != 1) {
             return rejected(IntellijRelationScopeFailure.TargetOwnershipAmbiguous)
         }
+        val unknownSourceSets =
+            when (val selected = constraints.sourceSets) {
+                SymbolDiscoverySourceSets.All -> false
+                is SymbolDiscoverySourceSets.Exact -> ownedRoots.none { it.sourceSet in selected.values }
+            }
+        if (unknownSourceSets) {
+            return rejected(IntellijRelationScopeFailure.SourceSetsNotInModel)
+        }
         val readableRoots = ownedRoots.filter { root ->
             selectedScope.sourceKinds.includes(root.sourceKind) &&
                 selectedScope.generatedSources.includes(root.provenance) &&
@@ -130,6 +182,14 @@ internal class IntellijRelationScopeCompiler(
         }
         if (readableRoots.isEmpty()) {
             return rejected(IntellijRelationScopeFailure.NoReadableSourceRoots)
+        }
+        val directoryMeetsRoots =
+            when (val directory = constraints.directory) {
+                null -> true
+                else -> directory.meetsAnyRoot(model.workspaceRoot, readableRoots)
+            }
+        if (!directoryMeetsRoots) {
+            return rejected(IntellijRelationScopeFailure.DirectoryOutsideSourceRoots)
         }
 
         val pathPolicy =

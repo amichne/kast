@@ -14,6 +14,8 @@ import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackage
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.traversal.contract.TraversalBudget
@@ -324,6 +326,7 @@ internal sealed interface LiveRelationBoundaryDocument {
         val scope: LivePlanScopeDocument,
         val directory: LivePlanContainmentDocument?,
         val sourceSets: LiveExpansionSourceSetsDocument,
+        val packageName: LivePlanContainmentDocument? = null,
     ) : LiveRelationBoundaryDocument
 }
 
@@ -348,6 +351,7 @@ private fun RelationSearchBoundary.document(): LiveRelationBoundaryDocument =
                     is SymbolDiscoverySourceSets.Exact ->
                         LiveExpansionSourceSetsDocument.Exact(sets.values.map { it.value })
                 },
+                packageName?.let { LivePlanContainmentDocument(it.packageName.value, it.containment.name) },
             )
     }
 
@@ -390,6 +394,15 @@ private fun LiveRelationBoundaryDocument.restore(
                             }
                     }
                 }
-            Refinement.Refined(RelationSearchBoundary.Explicit(scope, directory, sets))
+            val packageName = packageName?.let {
+                SymbolDiscoveryPackageConstraint(
+                    SymbolDiscoveryPackage.parse(it.value).required {
+                        return rejected()
+                    },
+                    SymbolDiscoveryContainment.entries.singleOrNull { selected -> selected.name == it.containment }
+                        ?: return rejected(),
+                )
+            }
+            Refinement.Refined(RelationSearchBoundary.Explicit(scope, directory, sets, packageName))
         }
     }

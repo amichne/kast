@@ -8,6 +8,9 @@ import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
@@ -24,6 +27,10 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
 import java.nio.file.Path
 import java.util.IdentityHashMap
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -62,8 +69,9 @@ class IntellijSearchScopeSourceRootPolicyTest {
     @Test
     fun `complete model with no IDE admitted roots proves an empty source universe`() {
         val model = model(boundary())
+        val observation = CountingObservation()
         val result =
-            IntellijSearchScopeCompiler(sourceRootAdmission = { false })
+            IntellijSearchScopeCompiler(sourceRootAdmission = { false }, observation = observation)
                 .compile(
                     request(model),
                     compiled(model),
@@ -73,12 +81,13 @@ class IntellijSearchScopeSourceRootPolicyTest {
                 ) as IntellijSearchScopeCompilation.Compiled
         assertTrue(result.capability.sourceRoots.isEmpty())
         assertEquals(IntellijScopePopulation.KNOWN_EMPTY, result.capability.population)
+        assertEquals(mapOf(IntellijReadCounter.SCOPE_KNOWN_EMPTY to 1), observation.scopeCounts())
         assertEquals(false, result.capability.nativeScope.contains(LightVirtualFile("Main.kt")))
         assertEquals(model.sourceRoots, result.capability.ownershipRoots)
     }
 
     @Test
-    fun `known absent source-set intersection is empty while policy excluded and unavailable models reject`() {
+    fun `source-set names absent from the model reject while policy excluded and unavailable models reject`() {
         val model = model(boundary())
         val absent =
             SymbolDiscoveryConstraints(
@@ -88,7 +97,8 @@ class IntellijSearchScopeSourceRootPolicyTest {
                     SymbolDiscoverySourceSets.Exact.from(setOf(WorkspaceSourceSetName.parse("nonexistent").refined()))
                         .refined(),
             )
-        val compiler = IntellijSearchScopeCompiler(absent)
+        val observation = CountingObservation()
+        val compiler = IntellijSearchScopeCompiler(absent, observation = observation)
         val result =
             compiler.compile(
                 request(model)
@@ -105,11 +115,14 @@ class IntellijSearchScopeSourceRootPolicyTest {
                 { IntellijVirtualFilePath.classify(Path.of("/workspace/app/src/main/kotlin/Main.kt")) },
                 { IntellijLibraryMembership.LIBRARY },
             )
-        assertTrue(result is IntellijSearchScopeCompilation.Compiled)
-        val capability = (result as IntellijSearchScopeCompilation.Compiled).capability
-        assertTrue(capability.sourceRoots.isEmpty())
-        assertEquals(false, capability.nativeScope.contains(LightVirtualFile("Main.kt")))
-        assertEquals(false, capability.nativeScope.isSearchInLibraries)
+        assertEquals(
+            setOf(IntellijSearchScopeFailure.SourceSetsNotInModel),
+            (result as IntellijSearchScopeCompilation.Rejected).failures,
+        )
+        assertEquals(
+            mapOf(IntellijReadCounter.SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL to 1),
+            observation.scopeCounts(),
+        )
 
         val excluded = model(boundary(provenance = WorkspaceSourceRootProvenance.GENERATED))
         val unavailable =
@@ -142,6 +155,85 @@ class IntellijSearchScopeSourceRootPolicyTest {
                 ) is IntellijSearchScopeCompilation.Rejected
             )
         }
+    }
+
+    @Test
+    fun `directory restriction outside every readable source root rejects instead of proving absence`() {
+        val model =
+            model(
+                boundary(),
+                boundary(
+                    ideaModuleName = "app.test",
+                    sourceSetName = "test",
+                    sourceRoot = "/workspace/app/src/test/kotlin",
+                    sourceKind = WorkspaceSourceRootKind.TEST,
+                ),
+            )
+        val observation = CountingObservation()
+        fun compile(
+            directory: String,
+            containment: SymbolDiscoveryContainment,
+            sourceKinds: SymbolSourceKindPolicy = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+        ): IntellijSearchScopeCompilation =
+            IntellijSearchScopeCompiler(
+                    SymbolDiscoveryConstraints(
+                        directory =
+                            SymbolDiscoveryDirectoryConstraint(
+                                SymbolDiscoveryDirectory.parse(directory).refined(),
+                                containment,
+                            ),
+                        packageName = null,
+                    ),
+                    observation = observation,
+                )
+                .compile(
+                    request(model)
+                        .copy(
+                            scope =
+                                SymbolSearchScope.Workspace(
+                                    sourceKinds,
+                                    SymbolGeneratedSourcePolicy.EXCLUDE,
+                                    SymbolLibraryPolicy.EXCLUDE,
+                                )
+                        ),
+                    compiled(model),
+                    ALL_FILES,
+                    { IntellijVirtualFilePath.Unavailable },
+                    { IntellijLibraryMembership.NOT_LIBRARY },
+                )
+
+        val vacuous =
+            listOf(
+                compile("org.example.app", SymbolDiscoveryContainment.DESCENDANTS),
+                compile("org/example/app", SymbolDiscoveryContainment.DESCENDANTS),
+                compile("app/src/main/java", SymbolDiscoveryContainment.DESCENDANTS),
+                compile("app/src", SymbolDiscoveryContainment.DIRECT),
+                compile(
+                    "app/src/test/kotlin",
+                    SymbolDiscoveryContainment.DESCENDANTS,
+                    SymbolSourceKindPolicy.PRODUCTION_ONLY,
+                ),
+            )
+        for (result in vacuous) {
+            assertEquals(
+                setOf(IntellijSearchScopeFailure.DirectoryOutsideSourceRoots),
+                (result as IntellijSearchScopeCompilation.Rejected).failures,
+            )
+        }
+        val admitted =
+            listOf(
+                compile("app", SymbolDiscoveryContainment.DESCENDANTS),
+                compile("app/src/main/kotlin/demo", SymbolDiscoveryContainment.DESCENDANTS),
+                compile("app/src/main/kotlin", SymbolDiscoveryContainment.DIRECT),
+                compile("app/src/test/kotlin/demo/missing", SymbolDiscoveryContainment.DIRECT),
+            )
+        for (result in admitted) {
+            assertTrue(result is IntellijSearchScopeCompilation.Compiled, result.toString())
+        }
+        assertEquals(
+            mapOf(IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_OUTSIDE_SOURCE_ROOTS to vacuous.size),
+            observation.scopeCounts(),
+        )
     }
 
     @Test
@@ -533,6 +625,18 @@ class IntellijSearchScopeSourceRootPolicyTest {
             is IntellijScopedQueryResult.Completed -> value
             is IntellijScopedQueryResult.Rejected -> error(failures)
         }
+
+    private class CountingObservation : IntellijReadObservation {
+        private val counts = mutableMapOf<IntellijReadCounter, Int>()
+
+        override fun count(counter: IntellijReadCounter, contributor: IntellijReadContributor, amount: Int) {
+            counts[counter] = (counts[counter] ?: 0) + amount
+        }
+
+        override fun terminated(reason: IntellijReadTermination, contributor: IntellijReadContributor) = Unit
+
+        fun scopeCounts(): Map<IntellijReadCounter, Int> = counts.filterKeys { it.name.startsWith("SCOPE_") }
+    }
 
     private fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =
         when (this) {

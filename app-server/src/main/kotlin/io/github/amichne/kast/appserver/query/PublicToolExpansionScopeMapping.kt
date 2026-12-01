@@ -5,6 +5,7 @@ import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryInclusionPolicyDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoverySourcePolicyDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
+import io.github.amichne.kast.protocol.contract.QueryPackageScopeDocument
 
 /** Public domain syntax lowers to the existing expansion owner, independently of producer selection. */
 internal fun PublicToolExpansionScope.lowerExpansionScope(): QueryExpansionScopeDocument =
@@ -29,6 +30,13 @@ internal fun PublicToolExpansionScope.lowerExpansionScope(): QueryExpansionScope
                 when (generatedSources) {
                     PublicToolGeneratedSources.EXCLUDE -> QueryDiscoveryInclusionPolicyDocument.EXCLUDE
                     PublicToolGeneratedSources.INCLUDE -> QueryDiscoveryInclusionPolicyDocument.INCLUDE
+                },
+                packageName?.let {
+                    QueryPackageScopeDocument(
+                        it,
+                        if (includeSubpackages ?: true) QueryContainmentDocument.DESCENDANTS
+                        else QueryContainmentDocument.DIRECT,
+                    )
                 },
             )
     }

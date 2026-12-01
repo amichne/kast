@@ -38,7 +38,26 @@ sealed interface IntellijSearchScopeFailure {
     data object TargetOwnershipAmbiguous : IntellijSearchScopeFailure
 
     data object NoReadableSourceRoots : IntellijSearchScopeFailure
+
+    /** An exact source-set selection names no source set the complete model owns; emptiness would be vacuous. */
+    data object SourceSetsNotInModel : IntellijSearchScopeFailure
+
+    /** The directory restriction meets none of the scope's readable source roots; emptiness would be vacuous. */
+    data object DirectoryOutsideSourceRoots : IntellijSearchScopeFailure
 }
+
+internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
+    when (this) {
+        is IntellijSearchScopeFailure.ProjectModelRejected,
+        IntellijSearchScopeFailure.LeaseRootMismatch -> IntellijReadCounter.SCOPE_REJECTED_MODEL_UNAVAILABLE
+        IntellijSearchScopeFailure.OwnerNotInModel,
+        IntellijSearchScopeFailure.TargetProvenanceUnknown,
+        IntellijSearchScopeFailure.TargetOwnershipAmbiguous -> IntellijReadCounter.SCOPE_REJECTED_OWNER_UNKNOWN
+        IntellijSearchScopeFailure.NoReadableSourceRoots -> IntellijReadCounter.SCOPE_REJECTED_NO_READABLE_ROOTS
+        IntellijSearchScopeFailure.SourceSetsNotInModel -> IntellijReadCounter.SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL
+        IntellijSearchScopeFailure.DirectoryOutsideSourceRoots ->
+            IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+    }
 
 internal sealed interface IntellijVirtualFilePath {
     @ConsistentCopyVisibility data class Absolute internal constructor(val value: Path) : IntellijVirtualFilePath
@@ -181,18 +200,8 @@ internal class IntellijSearchScopeCompiler(
                             it.sourceSet in selected.values
                         }
                     ) {
-                        // Complete model ownership proves these exact names have no source roots.
-                        // Library policy cannot broaden an empty source-set intersection.
-                        return IntellijSearchScopeCompilation.Compiled(
-                            CompiledIntellijSearchScope(
-                                lease = request.lease,
-                                scope = request.scope,
-                                sourceRoots = emptyList(),
-                                ownershipRoots = model.sourceRoots,
-                                nativeScope = GlobalSearchScope.EMPTY_SCOPE,
-                                population = IntellijScopePopulation.KNOWN_EMPTY,
-                            )
-                        )
+                        // An empty answer for names the model does not own would be vacuous, not proven.
+                        return rejected(IntellijSearchScopeFailure.SourceSetsNotInModel)
                     }
                     policyRoots.filter {
                         observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES)
@@ -202,6 +211,14 @@ internal class IntellijSearchScopeCompiler(
             }
         if (constrainedRoots.isEmpty()) {
             return rejected(IntellijSearchScopeFailure.NoReadableSourceRoots)
+        }
+        val directoryMeetsRoots =
+            when (val directory = constraints.directory) {
+                null -> true
+                else -> directory.meetsAnyRoot(request.lease.workspaceRoot, constrainedRoots)
+            }
+        if (!directoryMeetsRoots) {
+            return rejected(IntellijSearchScopeFailure.DirectoryOutsideSourceRoots)
         }
         // Imported ownership includes Gradle's absent conventional source directories. Retain
         // that ownership, but only seed discovery with roots admitted by the captured IDE model.
@@ -214,6 +231,7 @@ internal class IntellijSearchScopeCompiler(
                 }
             }
         if (readableRoots.isEmpty() && request.scope.libraryPolicy() == SymbolLibraryPolicy.EXCLUDE) {
+            observation.count(IntellijReadCounter.SCOPE_KNOWN_EMPTY)
             return IntellijSearchScopeCompilation.Compiled(
                 CompiledIntellijSearchScope(
                     lease = request.lease,
@@ -299,8 +317,10 @@ internal class IntellijSearchScopeCompiler(
             is SymbolSearchScope.Workspace -> roots
         }
 
-    private fun rejected(failure: IntellijSearchScopeFailure): IntellijSearchScopeCompilation.Rejected =
-        IntellijSearchScopeCompilation.Rejected(setOf(failure))
+    private fun rejected(failure: IntellijSearchScopeFailure): IntellijSearchScopeCompilation.Rejected {
+        observation.count(failure.counter())
+        return IntellijSearchScopeCompilation.Rejected(setOf(failure))
+    }
 }
 
 internal sealed interface IntellijScopedQueryResult<out Value> {

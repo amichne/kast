@@ -78,6 +78,8 @@ fun QueryRunFailure.recoveryAction(): ReadRecoveryAction =
                 QueryExecutionRejectionDocument.UNKNOWN_BINDING_NAME,
                 QueryExecutionRejectionDocument.OUTPUT_KIND_MISMATCH,
                 QueryExecutionRejectionDocument.REQUEST_REJECTED,
+                QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL,
+                QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
                 QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,
                 QueryExecutionRejectionDocument.BUDGET_REJECTED -> ReadRecoveryAction.CORRECT_REQUEST
                 QueryExecutionRejectionDocument.CONTINUATION_IN_USE -> ReadRecoveryAction.WAIT_FOR_CHECKPOINT

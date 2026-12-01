@@ -25,7 +25,15 @@ class IntellijSymbolCompilerAdapter internal constructor(private val nativeDisco
         when (val result = nativeDiscovery.discover(project, request, modelCompilation)) {
             is IntellijNativeDiscoveryResult.Discovered -> SymbolCompilation.Compiled(result.outcome)
             is IntellijNativeDiscoveryResult.ScopeRejected ->
-                SymbolCompilation.Rejected(SymbolCompilerRejection.SCOPE_REJECTED)
+                SymbolCompilation.Rejected(
+                    when {
+                        IntellijSearchScopeFailure.SourceSetsNotInModel in result.failures ->
+                            SymbolCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL
+                        IntellijSearchScopeFailure.DirectoryOutsideSourceRoots in result.failures ->
+                            SymbolCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+                        else -> SymbolCompilerRejection.SCOPE_REJECTED
+                    }
+                )
             is IntellijNativeDiscoveryResult.Rejected ->
                 SymbolCompilation.Rejected(
                     when (result.reason) {

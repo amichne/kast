@@ -1,0 +1,1 @@
+{"type":"SOURCE_DOMAIN","source_sets":["main"],"directory":null,"source_policy":"production-only","generated_sources":"exclude","package":{"name":"org.example.web","containment":"direct"}}

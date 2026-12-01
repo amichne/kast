@@ -41,6 +41,11 @@ private fun io.github.amichne.kast.relation.contract.RelationCompilerRejection.i
             io.github.amichne.kast.protocol.contract.ImpactRelationCompilerFailureDocument.GENERATION_MOVED
         io.github.amichne.kast.relation.contract.RelationCompilerRejection.SCOPE_REJECTED ->
             io.github.amichne.kast.protocol.contract.ImpactRelationCompilerFailureDocument.SCOPE_REJECTED
+        io.github.amichne.kast.relation.contract.RelationCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL ->
+            io.github.amichne.kast.protocol.contract.ImpactRelationCompilerFailureDocument.SCOPE_SOURCE_SET_NOT_IN_MODEL
+        io.github.amichne.kast.relation.contract.RelationCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS ->
+            io.github.amichne.kast.protocol.contract.ImpactRelationCompilerFailureDocument
+                .SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
         io.github.amichne.kast.relation.contract.RelationCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE ->
             io.github.amichne.kast.protocol.contract.ImpactRelationCompilerFailureDocument.WORKSPACE_INDEX_UNAVAILABLE
         io.github.amichne.kast.relation.contract.RelationCompilerRejection.STALE_SELECTOR ->

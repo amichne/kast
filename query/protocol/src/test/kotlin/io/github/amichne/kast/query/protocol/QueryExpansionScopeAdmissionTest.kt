@@ -9,9 +9,11 @@ import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryInclusionPolicyDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoverySourcePolicyDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
+import io.github.amichne.kast.protocol.contract.QueryPackageScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import kotlinx.serialization.SerializationException
@@ -91,6 +93,38 @@ class QueryExpansionScopeAdmissionTest {
                 .copy(directory = QueryDirectoryScopeDocument(text("../outside"), QueryContainmentDocument.DESCENDANTS))
         val rejected = assertInstanceOf(Refinement.Rejected::class.java, escaping.boundary())
         assertEquals(QueryExpansionScopeFailure.DIRECTORY_REJECTED, rejected.failure)
+    }
+
+    @Test
+    fun `a destination package refines into the expansion boundary and a path spelling is rejected`() {
+        val raw =
+            scope("main")
+                .copy(
+                    directory = null,
+                    packageName = QueryPackageScopeDocument(text("org.example.web"), QueryContainmentDocument.DIRECT),
+                )
+        val expansion = (raw.boundary() as Refinement.Refined).value as RelationSearchBoundary.Explicit
+        assertEquals("org.example.web", expansion.packageName?.packageName?.value)
+        assertEquals(SymbolDiscoveryContainment.DIRECT, expansion.packageName?.containment)
+        assertEquals(null, expansion.directory)
+        assertEquals(
+            Json.parseToJsonElement(
+                requireNotNull(javaClass.getResource("/query/expansion-source-domain-package.json")).readText()
+            ),
+            Json.parseToJsonElement(Json.encodeToString(QueryExpansionScopeDocument.serializer(), raw)),
+        )
+        for (spelling in listOf("org/example/web", "org.example.", "1org.example")) {
+            val rejected =
+                assertInstanceOf(
+                    Refinement.Rejected::class.java,
+                    raw.copy(
+                            packageName =
+                                QueryPackageScopeDocument(text(spelling), QueryContainmentDocument.DESCENDANTS)
+                        )
+                        .boundary(),
+                )
+            assertEquals(QueryExpansionScopeFailure.PACKAGE_REJECTED, rejected.failure, spelling)
+        }
     }
 
     private fun scope(vararg sets: String) =
