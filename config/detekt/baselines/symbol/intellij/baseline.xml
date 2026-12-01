@@ -40,7 +40,6 @@
     <ID>LongMethod:IntellijNativeRelationReadTestFixtures.kt:internal fun selector: ExactDeclarationSelector</ID>
     <ID>LongMethod:IntellijPsiExactDeclarationLookup.kt:IntellijPsiExactDeclarationLookup$internal fun findLive: IntellijLiveExactDeclarationLookupResult</ID>
     <ID>LongMethod:IntellijSearchScopeCompiler.kt:IntellijSearchScopeCompiler$internal fun compile: IntellijSearchScopeCompilation</ID>
-    <ID>LongMethod:IntellijSearchScopeSourceRootPolicyTest.kt:IntellijSearchScopeSourceRootPolicyTest$@Test fun `known absent source-set intersection is empty while policy excluded and unavailable models reject`</ID>
     <ID>LongMethod:IntellijSearchScopeSourceRootPolicyTest.kt:IntellijSearchScopeSourceRootPolicyTest$@Test fun `nested foreign owners cannot inherit a readable parent scope`</ID>
     <ID>LongMethod:IntellijSearchScopeSourceRootPolicyTest.kt:IntellijSearchScopeSourceRootPolicyTest$@Test fun `rejected unavailable or unknown ownership never reaches native query`</ID>
     <ID>LongMethod:IntellijSearchScopeSourceRootPolicyTest.kt:IntellijSearchScopeSourceRootPolicyTest$@Test fun `typed exact module source-set project workspace and library policies compile before query`</ID>

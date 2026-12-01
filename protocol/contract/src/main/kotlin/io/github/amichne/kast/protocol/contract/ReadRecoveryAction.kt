@@ -58,44 +58,45 @@ fun QueryRunFailure.recoveryAction(): ReadRecoveryAction =
             if (rejection.cause is ImpactPresentationFailureDocument.Collection)
                 ReadRecoveryAction.ADJUST_BUDGET_OR_SCOPE
             else ReadRecoveryAction.REPORT_FAILURE
-        is QueryRunRejection.ExecutionRejected ->
-            when (rejection.reason) {
-                QueryExecutionRejectionDocument.CONTINUATION_UNAVAILABLE,
-                QueryExecutionRejectionDocument.CONTINUATION_OWNER_RETIRED,
-                QueryExecutionRejectionDocument.CONTINUATION_CLAIM_UNAVAILABLE,
-                QueryExecutionRejectionDocument.CONTINUATION_EXPIRED,
-                QueryExecutionRejectionDocument.CONTINUATION_EVICTED,
-                QueryExecutionRejectionDocument.CONTINUATION_DEPENDENCY_UNAVAILABLE,
-                QueryExecutionRejectionDocument.CONTINUATION_STALE_BASIS,
-                QueryExecutionRejectionDocument.RESULT_UNAVAILABLE,
-                QueryExecutionRejectionDocument.RESULT_STALE_BASIS -> ReadRecoveryAction.RESTART_READ
-                QueryExecutionRejectionDocument.CONTINUATION_MISMATCH,
-                QueryExecutionRejectionDocument.RESULT_CURSOR_OUT_OF_RANGE,
-                QueryExecutionRejectionDocument.EVIDENCE_CURSOR_OUT_OF_RANGE,
-                QueryExecutionRejectionDocument.RESULT_ROW_UNAVAILABLE,
-                QueryExecutionRejectionDocument.RESULT_FIELD_UNAVAILABLE,
-                QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE,
-                QueryExecutionRejectionDocument.UNKNOWN_BINDING_NAME,
-                QueryExecutionRejectionDocument.OUTPUT_KIND_MISMATCH,
-                QueryExecutionRejectionDocument.REQUEST_REJECTED,
-                QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL,
-                QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
-                QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,
-                QueryExecutionRejectionDocument.BUDGET_REJECTED -> ReadRecoveryAction.CORRECT_REQUEST
-                QueryExecutionRejectionDocument.CONTINUATION_IN_USE -> ReadRecoveryAction.WAIT_FOR_CHECKPOINT
-                QueryExecutionRejectionDocument.CONTINUATION_CAPACITY_EXCEEDED,
-                QueryExecutionRejectionDocument.TEXT_MATCH_LIMIT_EXCEEDED,
-                QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT,
-                QueryExecutionRejectionDocument.INVOCATION_WORK_LIMIT,
-                QueryExecutionRejectionDocument.INVOCATION_RETAINED_BYTES_LIMIT ->
-                    ReadRecoveryAction.ADJUST_BUDGET_OR_SCOPE
-                QueryExecutionRejectionDocument.REFERENCE_STALE -> ReadRecoveryAction.REACQUIRE_AUTHORITY
-                QueryExecutionRejectionDocument.INVOCATION_CANCELLED,
-                QueryExecutionRejectionDocument.DISCOVERY_REJECTED,
-                QueryExecutionRejectionDocument.PUBLISHED_PAGE_MISMATCH,
-                QueryExecutionRejectionDocument.NON_ADVANCING_CONTINUATION,
-                QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION -> ReadRecoveryAction.REPORT_FAILURE
-            }
+        is QueryRunRejection.ExecutionRejected -> rejection.reason.recoveryAction()
+    }
+
+private fun QueryExecutionRejectionDocument.recoveryAction(): ReadRecoveryAction =
+    when (this) {
+        QueryExecutionRejectionDocument.CONTINUATION_UNAVAILABLE,
+        QueryExecutionRejectionDocument.CONTINUATION_OWNER_RETIRED,
+        QueryExecutionRejectionDocument.CONTINUATION_CLAIM_UNAVAILABLE,
+        QueryExecutionRejectionDocument.CONTINUATION_EXPIRED,
+        QueryExecutionRejectionDocument.CONTINUATION_EVICTED,
+        QueryExecutionRejectionDocument.CONTINUATION_DEPENDENCY_UNAVAILABLE,
+        QueryExecutionRejectionDocument.CONTINUATION_STALE_BASIS,
+        QueryExecutionRejectionDocument.RESULT_UNAVAILABLE,
+        QueryExecutionRejectionDocument.RESULT_STALE_BASIS -> ReadRecoveryAction.RESTART_READ
+        QueryExecutionRejectionDocument.CONTINUATION_MISMATCH,
+        QueryExecutionRejectionDocument.RESULT_CURSOR_OUT_OF_RANGE,
+        QueryExecutionRejectionDocument.EVIDENCE_CURSOR_OUT_OF_RANGE,
+        QueryExecutionRejectionDocument.RESULT_ROW_UNAVAILABLE,
+        QueryExecutionRejectionDocument.RESULT_FIELD_UNAVAILABLE,
+        QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE,
+        QueryExecutionRejectionDocument.UNKNOWN_BINDING_NAME,
+        QueryExecutionRejectionDocument.OUTPUT_KIND_MISMATCH,
+        QueryExecutionRejectionDocument.REQUEST_REJECTED,
+        QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL,
+        QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
+        QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,
+        QueryExecutionRejectionDocument.BUDGET_REJECTED -> ReadRecoveryAction.CORRECT_REQUEST
+        QueryExecutionRejectionDocument.CONTINUATION_IN_USE -> ReadRecoveryAction.WAIT_FOR_CHECKPOINT
+        QueryExecutionRejectionDocument.CONTINUATION_CAPACITY_EXCEEDED,
+        QueryExecutionRejectionDocument.TEXT_MATCH_LIMIT_EXCEEDED,
+        QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT,
+        QueryExecutionRejectionDocument.INVOCATION_WORK_LIMIT,
+        QueryExecutionRejectionDocument.INVOCATION_RETAINED_BYTES_LIMIT -> ReadRecoveryAction.ADJUST_BUDGET_OR_SCOPE
+        QueryExecutionRejectionDocument.REFERENCE_STALE -> ReadRecoveryAction.REACQUIRE_AUTHORITY
+        QueryExecutionRejectionDocument.INVOCATION_CANCELLED,
+        QueryExecutionRejectionDocument.DISCOVERY_REJECTED,
+        QueryExecutionRejectionDocument.PUBLISHED_PAGE_MISMATCH,
+        QueryExecutionRejectionDocument.NON_ADVANCING_CONTINUATION,
+        QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION -> ReadRecoveryAction.REPORT_FAILURE
     }
 
 private fun QueryImpactSourceFailureDocument.recoveryAction(): ReadRecoveryAction =

@@ -87,7 +87,7 @@ class IntellijSearchScopeSourceRootPolicyTest {
     }
 
     @Test
-    fun `source-set names absent from the model reject while policy excluded and unavailable models reject`() {
+    fun `source-set names absent from the model reject instead of proving absence`() {
         val model = model(boundary())
         val absent =
             SymbolDiscoveryConstraints(
@@ -123,7 +123,12 @@ class IntellijSearchScopeSourceRootPolicyTest {
             mapOf(IntellijReadCounter.SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL to 1),
             observation.scopeCounts(),
         )
+    }
 
+    @Test
+    fun `policy excluded and unavailable models reject with their own cause`() {
+        val model = model(boundary())
+        val compiler = IntellijSearchScopeCompiler()
         val excluded = model(boundary(provenance = WorkspaceSourceRootProvenance.GENERATED))
         val unavailable =
             WorkspaceSearchScopeModel.compile(
@@ -131,29 +136,37 @@ class IntellijSearchScopeSourceRootPolicyTest {
                 ImportedWorkspaceModelState.INCOMPLETE,
                 emptyList(),
             )
-        for ((request, modelCompilation) in
+        val testOnly =
+            request(model)
+                .copy(
+                    scope =
+                        SymbolSearchScope.Workspace(
+                            SymbolSourceKindPolicy.TEST_ONLY,
+                            SymbolGeneratedSourcePolicy.INCLUDE,
+                            SymbolLibraryPolicy.EXCLUDE,
+                        )
+                )
+        for ((request, modelCompilation, expected) in
             listOf(
-                request(excluded) to compiled(excluded),
-                request(model) to unavailable,
-                request(model)
-                    .copy(
-                        scope =
-                            SymbolSearchScope.Workspace(
-                                SymbolSourceKindPolicy.TEST_ONLY,
-                                SymbolGeneratedSourcePolicy.INCLUDE,
-                                SymbolLibraryPolicy.EXCLUDE,
-                            )
-                    ) to compiled(model),
+                Triple(request(excluded), compiled(excluded), IntellijSearchScopeFailure.NoReadableSourceRoots),
+                Triple(
+                    request(model),
+                    unavailable,
+                    IntellijSearchScopeFailure.ProjectModelRejected(
+                        setOf(WorkspaceSearchScopeModelFailure.MODEL_INCOMPLETE)
+                    ),
+                ),
+                Triple(testOnly, compiled(model), IntellijSearchScopeFailure.NoReadableSourceRoots),
             )) {
-            assertTrue(
+            val result =
                 compiler.compile(
                     request,
                     modelCompilation,
                     ALL_FILES,
                     { IntellijVirtualFilePath.Unavailable },
                     { IntellijLibraryMembership.NOT_LIBRARY },
-                ) is IntellijSearchScopeCompilation.Rejected
-            )
+                )
+            assertEquals(setOf(expected), (result as IntellijSearchScopeCompilation.Rejected).failures)
         }
     }
 
