@@ -6,14 +6,14 @@ internal fun com.intellij.psi.PsiNamedElement.compilerDeclarationName(): String 
             io.github.amichne.kast.symbol.contract.ANONYMOUS_OBJECT_DECLARATION_NAME
         else ""
 
-internal fun org.jetbrains.kotlin.psi.KtNamedDeclaration.matchesExactSource(
+internal fun com.intellij.psi.PsiNamedElement.matchesExactSource(
     selector: io.github.amichne.kast.symbol.contract.SymbolSelector
 ): Boolean =
     compilerDeclarationName() == selector.name.value &&
         textRange.startOffset == selector.range.startInclusive &&
         textRange.endOffset == selector.range.endExclusive
 
-internal fun org.jetbrains.kotlin.psi.KtNamedDeclaration.matchesSourceCandidateLocation(
+internal fun com.intellij.psi.PsiNamedElement.matchesSourceCandidateLocation(
     expectedName: String,
     offset: Int,
 ): Boolean = compilerDeclarationName() == expectedName && textRange.startOffset == offset

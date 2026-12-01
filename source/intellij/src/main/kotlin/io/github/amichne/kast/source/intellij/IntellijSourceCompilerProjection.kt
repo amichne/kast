@@ -5,6 +5,9 @@
 
 package io.github.amichne.kast.source.intellij
 
+import com.intellij.psi.PsiClass
+import com.intellij.psi.PsiMember
+import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
@@ -23,6 +26,9 @@ import io.github.amichne.kast.workspace.intellij.read.localIdentityRejected
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.components.containingSymbol
+import org.jetbrains.kotlin.analysis.api.javaInterop.callableSymbol
+import org.jetbrains.kotlin.analysis.api.javaInterop.namedClassSymbol
+import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
@@ -37,23 +43,13 @@ import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
 
-internal fun KtNamedDeclaration.compilerEvidence(
+internal fun PsiNamedElement.compilerEvidence(
     selector: SymbolSelector,
     observation: IntellijReadObservation,
     workAllowance: WorkAllowance = defaultLocalSourceCompilerTypeAllowance(),
 ): Refinement<CompilerGroundedSymbolEvidence, SourceCompilerEvidenceFailure> {
     val projection =
-        when (
-            val result =
-                analyze(this) {
-                    symbol.sourceProjection(
-                        this,
-                        selector.file,
-                        observation = observation,
-                        workAllowance = workAllowance,
-                    )
-                }
-        ) {
+        when (val result = sourceCompilerProjection(selector.file, observation, workAllowance)) {
             is SourceCompilerProjectionResult.Projected -> result.projection
             is SourceCompilerProjectionResult.LocalRejected -> {
                 observation.localIdentityRejected(result.failure)
@@ -86,6 +82,30 @@ internal fun KtNamedDeclaration.compilerEvidence(
         }
     }
 }
+
+/** Kotlin declarations analyze in their own file; Java members reach K2 through their Java interop symbols. */
+private fun PsiNamedElement.sourceCompilerProjection(
+    file: SymbolDiscoveryFileIdentity,
+    observation: IntellijReadObservation,
+    workAllowance: WorkAllowance,
+): SourceCompilerProjectionResult =
+    when (this) {
+        is KtNamedDeclaration ->
+            analyze(this) {
+                symbol.sourceProjection(this, file, observation = observation, workAllowance = workAllowance)
+            }
+        is PsiClass ->
+            analyze(kaModule(null)) {
+                namedClassSymbol?.sourceProjection(this, file, observation = observation, workAllowance = workAllowance)
+                    ?: SourceCompilerProjectionResult.Rejected
+            }
+        is PsiMember ->
+            analyze(kaModule(null)) {
+                callableSymbol?.sourceProjection(this, file, observation = observation, workAllowance = workAllowance)
+                    ?: SourceCompilerProjectionResult.Rejected
+            }
+        else -> SourceCompilerProjectionResult.Rejected
+    }
 
 private fun LocalDeclarationProjectionFailure.sourceEvidenceFailure(): SourceCompilerEvidenceFailure =
     when (this) {

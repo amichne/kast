@@ -211,7 +211,7 @@ class SourceTraversalProgressTest {
                     request.entityLimit,
                 ) { attempt ->
                     NativeSourceEntityEnumerator(
-                            LiveSourceDocument(snapshot, file.text, file),
+                            LiveSourceDocument(snapshot, file.text, LiveSourceFile.Kotlin(file)),
                             NativeSourceRegion(file.textRange, SourceRegionKind.FILE, file),
                             region,
                             includeDeclarations = true,
