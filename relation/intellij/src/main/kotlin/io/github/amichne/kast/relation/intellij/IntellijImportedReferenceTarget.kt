@@ -1,27 +1,59 @@
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiPolyVariantReference
+import com.intellij.psi.PsiReference
+import com.intellij.psi.javadoc.PsiDocComment
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.idea.references.KtReference
+import org.jetbrains.kotlin.kdoc.psi.api.KDoc
 import org.jetbrains.kotlin.psi.KtImportDirective
 
-internal fun KtReference.isImportName(): Boolean =
-    PsiTreeUtil.getParentOfType(element, KtImportDirective::class.java, false) != null
+/**
+ * An import or a KDoc link names every same-named declaration it can see, such as all overloads of `[Type.member]`, so
+ * K2 resolves it to all of them rather than to one.
+ */
+internal fun KtReference.namesDeclarationSet(): Boolean =
+    PsiTreeUtil.getParentOfType(element, KtImportDirective::class.java, false) != null ||
+        PsiTreeUtil.getParentOfType(element, KDoc::class.java, false) != null
 
 /**
- * An import names every same-named declaration it brings into scope, so K2 resolves it to all of them. The import
- * references the subject when one candidate is the subject. It is different only when every candidate is a source-less
- * symbol or another projected declaration; any other candidate keeps the occurrence unresolved.
+ * A reference that names a declaration set references the subject when one candidate is the subject. It is different
+ * only when every candidate is a source-less symbol or another projected declaration; any other candidate keeps the
+ * occurrence unresolved.
  */
-internal fun IntellijK2RelationProjection.confirmImportedTarget(
+internal fun IntellijK2RelationProjection.confirmDeclarationSetTarget(
     reference: KtReference,
     subject: RelationEndpoint,
+): IntellijReferenceTargetResult =
+    confirmCandidates(
+        observation.observedAnalyze(reference.element) { reference.resolveToSymbols().map { it.psi } },
+        subject,
+    )
+
+/**
+ * A Javadoc `{@link Type#member}` or `@see Type#member` without a parameter list names every overload; Java resolution
+ * then finds no single target. Its overload candidates decide it as for a KDoc link. Any other unresolved Java
+ * reference stays unresolved.
+ */
+internal fun IntellijK2RelationProjection.confirmJavadocOverloadTarget(
+    reference: PsiReference,
+    subject: RelationEndpoint,
+): IntellijReferenceTargetResult? {
+    if (reference !is PsiPolyVariantReference) return null
+    if (PsiTreeUtil.getParentOfType(reference.element, PsiDocComment::class.java, false) == null) return null
+    return confirmCandidates(reference.multiResolve(false).map { it.element?.navigationElement }, subject)
+}
+
+private fun IntellijK2RelationProjection.confirmCandidates(
+    candidates: List<PsiElement?>,
+    subject: RelationEndpoint,
 ): IntellijReferenceTargetResult {
-    val candidates = observation.observedAnalyze(reference.element) { reference.resolveToSymbols().map { it.psi } }
     if (candidates.isEmpty()) return IntellijReferenceTargetResult.Unresolved
     var unresolved = false
     for (candidate in candidates) {

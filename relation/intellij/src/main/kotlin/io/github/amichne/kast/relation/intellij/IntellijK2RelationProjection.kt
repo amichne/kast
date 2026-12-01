@@ -179,7 +179,7 @@ internal class IntellijK2RelationProjection(
         }
 
     fun confirmReferenceTarget(reference: KtReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
-        if (reference.isImportName()) return confirmImportedTarget(reference, subject)
+        if (reference.namesDeclarationSet()) return confirmDeclarationSetTarget(reference, subject)
         if (!reference.element.isConventionCallSite())
             return confirmResolvedTarget(reference, resolve(reference), subject)
         val targets = resolveConventionTargets(reference).map { confirmResolvedTarget(reference, it, subject) }
@@ -256,7 +256,7 @@ internal class IntellijK2RelationProjection(
     fun confirmJavaReferenceTarget(reference: PsiReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
         val declaration =
             reference.resolve()?.navigationElement as? PsiNamedElement
-                ?: return IntellijReferenceTargetResult.Unresolved
+                ?: return confirmJavadocOverloadTarget(reference, subject) ?: IntellijReferenceTargetResult.Unresolved
         return when (val result = project(declaration)) {
             IntellijRelationDeclarationProjection.Unsupported -> IntellijReferenceTargetResult.Unresolved
             is IntellijRelationDeclarationProjection.Projected ->
