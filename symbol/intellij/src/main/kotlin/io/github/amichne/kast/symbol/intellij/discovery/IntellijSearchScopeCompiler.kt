@@ -14,7 +14,6 @@ import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
-import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelFailure
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.intellij.read.IntellijProjectSourceMembership
@@ -23,41 +22,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.call
 import java.nio.file.Path
-
-sealed interface IntellijSearchScopeFailure {
-    @ConsistentCopyVisibility
-    data class ProjectModelRejected internal constructor(val failures: Set<WorkspaceSearchScopeModelFailure>) :
-        IntellijSearchScopeFailure
-
-    data object LeaseRootMismatch : IntellijSearchScopeFailure
-
-    data object OwnerNotInModel : IntellijSearchScopeFailure
-
-    data object TargetProvenanceUnknown : IntellijSearchScopeFailure
-
-    data object TargetOwnershipAmbiguous : IntellijSearchScopeFailure
-
-    data object NoReadableSourceRoots : IntellijSearchScopeFailure
-
-    /** An exact source-set selection names no source set the complete model owns; emptiness would be vacuous. */
-    data object SourceSetsNotInModel : IntellijSearchScopeFailure
-
-    /** The directory restriction meets none of the scope's readable source roots; emptiness would be vacuous. */
-    data object DirectoryOutsideSourceRoots : IntellijSearchScopeFailure
-}
-
-internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
-    when (this) {
-        is IntellijSearchScopeFailure.ProjectModelRejected,
-        IntellijSearchScopeFailure.LeaseRootMismatch -> IntellijReadCounter.SCOPE_REJECTED_MODEL_UNAVAILABLE
-        IntellijSearchScopeFailure.OwnerNotInModel,
-        IntellijSearchScopeFailure.TargetProvenanceUnknown,
-        IntellijSearchScopeFailure.TargetOwnershipAmbiguous -> IntellijReadCounter.SCOPE_REJECTED_OWNER_UNKNOWN
-        IntellijSearchScopeFailure.NoReadableSourceRoots -> IntellijReadCounter.SCOPE_REJECTED_NO_READABLE_ROOTS
-        IntellijSearchScopeFailure.SourceSetsNotInModel -> IntellijReadCounter.SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL
-        IntellijSearchScopeFailure.DirectoryOutsideSourceRoots ->
-            IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_OUTSIDE_SOURCE_ROOTS
-    }
 
 internal sealed interface IntellijVirtualFilePath {
     @ConsistentCopyVisibility data class Absolute internal constructor(val value: Path) : IntellijVirtualFilePath

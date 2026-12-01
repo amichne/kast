@@ -6,7 +6,6 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.DelegatingGlobalSearchScope
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.ProjectScope
-import io.github.amichne.kast.relation.contract.RelationCompilerRejection
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
@@ -17,7 +16,6 @@ import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
-import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelFailure
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.intellij.read.IntellijProjectSourceMembership
@@ -26,41 +24,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.call
 import java.nio.file.Path
-
-internal sealed interface IntellijRelationScopeFailure {
-    @ConsistentCopyVisibility
-    data class ProjectModelRejected internal constructor(val failures: Set<WorkspaceSearchScopeModelFailure>) :
-        IntellijRelationScopeFailure
-
-    data object LeaseRootMismatch : IntellijRelationScopeFailure
-
-    data object OwnerNotInModel : IntellijRelationScopeFailure
-
-    data object TargetProvenanceUnknown : IntellijRelationScopeFailure
-
-    data object TargetOwnershipAmbiguous : IntellijRelationScopeFailure
-
-    data object NoReadableSourceRoots : IntellijRelationScopeFailure
-
-    /** An exact source-set selection names no source set the complete model owns; emptiness would be vacuous. */
-    data object SourceSetsNotInModel : IntellijRelationScopeFailure
-
-    /** The directory restriction meets none of the scope's readable source roots; emptiness would be vacuous. */
-    data object DirectoryOutsideSourceRoots : IntellijRelationScopeFailure
-}
-
-private fun IntellijRelationScopeFailure.counter(): IntellijReadCounter =
-    when (this) {
-        is IntellijRelationScopeFailure.ProjectModelRejected,
-        IntellijRelationScopeFailure.LeaseRootMismatch -> IntellijReadCounter.SCOPE_REJECTED_MODEL_UNAVAILABLE
-        IntellijRelationScopeFailure.OwnerNotInModel,
-        IntellijRelationScopeFailure.TargetProvenanceUnknown,
-        IntellijRelationScopeFailure.TargetOwnershipAmbiguous -> IntellijReadCounter.SCOPE_REJECTED_OWNER_UNKNOWN
-        IntellijRelationScopeFailure.NoReadableSourceRoots -> IntellijReadCounter.SCOPE_REJECTED_NO_READABLE_ROOTS
-        IntellijRelationScopeFailure.SourceSetsNotInModel -> IntellijReadCounter.SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL
-        IntellijRelationScopeFailure.DirectoryOutsideSourceRoots ->
-            IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_OUTSIDE_SOURCE_ROOTS
-    }
 
 internal sealed interface IntellijRelationNativePath {
     @ConsistentCopyVisibility data class Absolute internal constructor(val value: Path) : IntellijRelationNativePath
@@ -78,22 +41,6 @@ internal sealed interface IntellijRelationNativePath {
          */
         fun classify(path: Path): IntellijRelationNativePath =
             if (path.isAbsolute) Absolute(path.normalize()) else Relative
-    }
-}
-
-internal sealed interface IntellijRelationScopeCompilation {
-    data class Compiled(val scope: CompiledRelationScope) : IntellijRelationScopeCompilation
-
-    data class Rejected(val failures: Set<IntellijRelationScopeFailure>) : IntellijRelationScopeCompilation {
-        /** A caller can correct a scope that selects no source, so that cause stays distinct from other rejections. */
-        fun rejection(): RelationCompilerRejection =
-            when {
-                IntellijRelationScopeFailure.SourceSetsNotInModel in failures ->
-                    RelationCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL
-                IntellijRelationScopeFailure.DirectoryOutsideSourceRoots in failures ->
-                    RelationCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
-                else -> RelationCompilerRejection.SCOPE_REJECTED
-            }
     }
 }
 

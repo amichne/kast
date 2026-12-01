@@ -7,11 +7,6 @@ import com.intellij.testFramework.LightVirtualFile
 import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
-import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
@@ -26,7 +21,6 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelFailur
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -84,169 +78,6 @@ class IntellijSearchScopeSourceRootPolicyTest {
         assertEquals(mapOf(IntellijReadCounter.SCOPE_KNOWN_EMPTY to 1), observation.scopeCounts())
         assertEquals(false, result.capability.nativeScope.contains(LightVirtualFile("Main.kt")))
         assertEquals(model.sourceRoots, result.capability.ownershipRoots)
-    }
-
-    @Test
-    fun `source-set names absent from the model reject instead of proving absence`() {
-        val model = model(boundary())
-        val absent =
-            SymbolDiscoveryConstraints(
-                directory = null,
-                packageName = null,
-                sourceSets =
-                    SymbolDiscoverySourceSets.Exact.from(setOf(WorkspaceSourceSetName.parse("nonexistent").refined()))
-                        .refined(),
-            )
-        val observation = CountingObservation()
-        val compiler = IntellijSearchScopeCompiler(absent, observation = observation)
-        val result =
-            compiler.compile(
-                request(model)
-                    .copy(
-                        scope =
-                            SymbolSearchScope.Workspace(
-                                SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
-                                SymbolGeneratedSourcePolicy.EXCLUDE,
-                                SymbolLibraryPolicy.INCLUDE,
-                            )
-                    ),
-                compiled(model),
-                ALL_FILES,
-                { IntellijVirtualFilePath.classify(Path.of("/workspace/app/src/main/kotlin/Main.kt")) },
-                { IntellijLibraryMembership.LIBRARY },
-            )
-        assertEquals(
-            setOf(IntellijSearchScopeFailure.SourceSetsNotInModel),
-            (result as IntellijSearchScopeCompilation.Rejected).failures,
-        )
-        assertEquals(
-            mapOf(IntellijReadCounter.SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL to 1),
-            observation.scopeCounts(),
-        )
-    }
-
-    @Test
-    fun `policy excluded and unavailable models reject with their own cause`() {
-        val model = model(boundary())
-        val compiler = IntellijSearchScopeCompiler()
-        val excluded = model(boundary(provenance = WorkspaceSourceRootProvenance.GENERATED))
-        val unavailable =
-            WorkspaceSearchScopeModel.compile(
-                workspaceRoot(),
-                ImportedWorkspaceModelState.INCOMPLETE,
-                emptyList(),
-            )
-        val testOnly =
-            request(model)
-                .copy(
-                    scope =
-                        SymbolSearchScope.Workspace(
-                            SymbolSourceKindPolicy.TEST_ONLY,
-                            SymbolGeneratedSourcePolicy.INCLUDE,
-                            SymbolLibraryPolicy.EXCLUDE,
-                        )
-                )
-        for ((request, modelCompilation, expected) in
-            listOf(
-                Triple(request(excluded), compiled(excluded), IntellijSearchScopeFailure.NoReadableSourceRoots),
-                Triple(
-                    request(model),
-                    unavailable,
-                    IntellijSearchScopeFailure.ProjectModelRejected(
-                        setOf(WorkspaceSearchScopeModelFailure.MODEL_INCOMPLETE)
-                    ),
-                ),
-                Triple(testOnly, compiled(model), IntellijSearchScopeFailure.NoReadableSourceRoots),
-            )) {
-            val result =
-                compiler.compile(
-                    request,
-                    modelCompilation,
-                    ALL_FILES,
-                    { IntellijVirtualFilePath.Unavailable },
-                    { IntellijLibraryMembership.NOT_LIBRARY },
-                )
-            assertEquals(setOf(expected), (result as IntellijSearchScopeCompilation.Rejected).failures)
-        }
-    }
-
-    @Test
-    fun `directory restriction outside every readable source root rejects instead of proving absence`() {
-        val model =
-            model(
-                boundary(),
-                boundary(
-                    ideaModuleName = "app.test",
-                    sourceSetName = "test",
-                    sourceRoot = "/workspace/app/src/test/kotlin",
-                    sourceKind = WorkspaceSourceRootKind.TEST,
-                ),
-            )
-        val observation = CountingObservation()
-        fun compile(
-            directory: String,
-            containment: SymbolDiscoveryContainment,
-            sourceKinds: SymbolSourceKindPolicy = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
-        ): IntellijSearchScopeCompilation =
-            IntellijSearchScopeCompiler(
-                    SymbolDiscoveryConstraints(
-                        directory =
-                            SymbolDiscoveryDirectoryConstraint(
-                                SymbolDiscoveryDirectory.parse(directory).refined(),
-                                containment,
-                            ),
-                        packageName = null,
-                    ),
-                    observation = observation,
-                )
-                .compile(
-                    request(model)
-                        .copy(
-                            scope =
-                                SymbolSearchScope.Workspace(
-                                    sourceKinds,
-                                    SymbolGeneratedSourcePolicy.EXCLUDE,
-                                    SymbolLibraryPolicy.EXCLUDE,
-                                )
-                        ),
-                    compiled(model),
-                    ALL_FILES,
-                    { IntellijVirtualFilePath.Unavailable },
-                    { IntellijLibraryMembership.NOT_LIBRARY },
-                )
-
-        val vacuous =
-            listOf(
-                compile("org.example.app", SymbolDiscoveryContainment.DESCENDANTS),
-                compile("org/example/app", SymbolDiscoveryContainment.DESCENDANTS),
-                compile("app/src/main/java", SymbolDiscoveryContainment.DESCENDANTS),
-                compile("app/src", SymbolDiscoveryContainment.DIRECT),
-                compile(
-                    "app/src/test/kotlin",
-                    SymbolDiscoveryContainment.DESCENDANTS,
-                    SymbolSourceKindPolicy.PRODUCTION_ONLY,
-                ),
-            )
-        for (result in vacuous) {
-            assertEquals(
-                setOf(IntellijSearchScopeFailure.DirectoryOutsideSourceRoots),
-                (result as IntellijSearchScopeCompilation.Rejected).failures,
-            )
-        }
-        val admitted =
-            listOf(
-                compile("app", SymbolDiscoveryContainment.DESCENDANTS),
-                compile("app/src/main/kotlin/demo", SymbolDiscoveryContainment.DESCENDANTS),
-                compile("app/src/main/kotlin", SymbolDiscoveryContainment.DIRECT),
-                compile("app/src/test/kotlin/demo/missing", SymbolDiscoveryContainment.DIRECT),
-            )
-        for (result in admitted) {
-            assertTrue(result is IntellijSearchScopeCompilation.Compiled, result.toString())
-        }
-        assertEquals(
-            mapOf(IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_OUTSIDE_SOURCE_ROOTS to vacuous.size),
-            observation.scopeCounts(),
-        )
     }
 
     @Test
