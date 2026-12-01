@@ -113,6 +113,8 @@ The scope flags are `--relation-in`, `--relation-source-set`, `--relation-produc
 ## Build a working set
 
 Every `verdict` keeps its result. Record each `result` reference with the question that it answers.
+
+For `dispatch-sites`, the final site set is a set: copy only the recipe's site rows, normalize each to its repository-relative `file:line` string, remove exact duplicates, and preserve no declaration or implementation rows unless the recipe itself reports them as use sites. Return each unique string once.
 A retained result holds every row of the investigation, not only the presented page.
 It is immutable. Later stages reuse it without semantic work.
 
