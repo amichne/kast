@@ -41,9 +41,7 @@ internal class QueryTextDiscoveryStage(private val discovery: SymbolDiscoveryOpe
             when (val result = discovery.discover(request)) {
                 is SymbolDiscoveryResult.Discovered -> result.outcome
                 is SymbolDiscoveryResult.Rejected ->
-                    return DiscoveryExecution.Rejected(
-                        QueryExecutionResult.Rejected(QueryExecutionRejection.DISCOVERY_REJECTED, result.reason)
-                    )
+                    return DiscoveryExecution.Rejected(QueryExecutionResult.Rejected.discovery(result.reason))
             }
         state.observeTime()
         val batch = outcome.batch()

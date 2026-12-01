@@ -32,6 +32,7 @@ internal constructor(
                 selectedScope,
                 constraints.directory,
                 constraints.sourceSets,
+                constraints.packageName,
             ),
         )
 

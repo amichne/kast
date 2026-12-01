@@ -61,6 +61,7 @@ internal fun QueryExpansionScopeFailure.impactFailure(): QueryImpactSourceFailur
         QueryExpansionScopeFailure.SOURCE_SET_REJECTED -> QueryImpactSourceFailureCode.SOURCE_SET_REJECTED
         QueryExpansionScopeFailure.EMPTY_SOURCE_SET -> QueryImpactSourceFailureCode.EMPTY_SOURCE_SET
         QueryExpansionScopeFailure.DIRECTORY_REJECTED -> QueryImpactSourceFailureCode.DIRECTORY_REJECTED
+        QueryExpansionScopeFailure.PACKAGE_REJECTED -> QueryImpactSourceFailureCode.PACKAGE_REJECTED
     }
 
 internal fun ImpactModelSyntaxFailure.impactFailure(): QueryImpactSourceFailureCode =

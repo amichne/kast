@@ -3,6 +3,8 @@ package io.github.amichne.kast.symbol.contract
 /** Finite host-neutral reasons the compiler port cannot produce discovery evidence. */
 enum class SymbolCompilerRejection {
     SCOPE_REJECTED,
+    SCOPE_SOURCE_SET_NOT_IN_MODEL,
+    SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
     WORKSPACE_INDEX_UNAVAILABLE,
     PROVIDER_UNAVAILABLE,
     INTERNAL_INVARIANT,
@@ -32,6 +34,8 @@ enum class SymbolDiscoveryRejection {
     WORKSPACE_NOT_READY,
     STALE_GENERATION,
     SCOPE_REJECTED,
+    SCOPE_SOURCE_SET_NOT_IN_MODEL,
+    SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
     WORKSPACE_INDEX_UNAVAILABLE,
     PROVIDER_UNAVAILABLE,
     COMPILER_CONTRACT_VIOLATION,

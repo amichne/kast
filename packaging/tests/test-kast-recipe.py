@@ -310,6 +310,27 @@ class DispatchSitesTest(KastRecipeCase):
             "documentation_links": 0, "import_lines": 1, "callable_references": 0,
         }, json.loads(result.stdout))
 
+    def test_package_flags_scope_each_hop_by_the_destination_package(self) -> None:
+        # A package spans source roots, so it scopes a hop where one --site-in directory cannot.
+        self.write_sources()
+        result, calls = self.run_recipe(
+            self.plan(), "dispatch-sites", "--ref", "exact:v5:S", "--impl-package", "demo",
+            "--site-package", "demo.web")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual({"type": "SOURCE_DOMAIN", "sourcePolicy": "PRODUCTION_AND_TEST",
+                          "generatedSources": "INCLUDE", "packageName": "demo"},
+                         json.loads(calls[2]["request"])["request"]["steps"][0]["expansionScope"])
+        self.assertEqual({"type": "SOURCE_DOMAIN", "sourcePolicy": "PRODUCTION_AND_TEST",
+                          "generatedSources": "INCLUDE", "packageName": "demo.web"},
+                         json.loads(calls[3]["request"])["request"]["steps"][0]["expansionScope"])
+
+    def test_a_package_that_is_a_path_is_refused_before_kast_runs(self) -> None:
+        result, calls = self.run_recipe([], "dispatch-sites", "--ref", "exact:v5:S", "--site-package",
+                                        "org/example/web")
+        self.assertEqual(64, result.returncode)
+        self.assertEqual("PACKAGE_NAME_INVALID", json.loads(result.stdout)["reason"])
+        self.assertEqual([], calls)
+
     def test_supers_become_targets_and_the_workspace_domain_has_no_scope(self) -> None:
         # Selecting an implementation climbs to the declaration it implements; its uses can dispatch here.
         self.write_sources()
