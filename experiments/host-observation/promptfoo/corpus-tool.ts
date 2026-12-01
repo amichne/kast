@@ -21,8 +21,9 @@ const querySources = ['--name', '--ref', '--file', '--library', '--from'];
 const declarationSelector = ['--ref', '--file', '--name', '--offset', '--line'];
 const callSiteFlags = new Set([...declarationSelector, '--relation-in', '--relation-source-set']);
 // dispatch-sites scopes overriding declarations (--impl-*) and uses (--site-*) separately; see kast-recipe usage.
-const dispatchSiteFlags = new Set([...declarationSelector, '--impl-in', '--impl-source-set', '--impl-include',
-  '--impl-exclude', '--site-in', '--site-source-set']);
+// Package values are not paths; the recipe refuses a malformed one with PACKAGE_NAME_INVALID.
+const dispatchSiteFlags = new Set([...declarationSelector, '--impl-in', '--impl-source-set', '--impl-package',
+  '--impl-include', '--impl-exclude', '--site-in', '--site-source-set', '--site-package']);
 const dispatchBooleanFlags = new Set(['--impl-production-only', '--impl-tests-only', '--impl-exclude-generated',
   '--site-production-only', '--site-tests-only', '--site-exclude-generated']);
 const jqEscape = /\b(?:env|input|inputs|include|import|module)\b|\$ENV/i;
@@ -277,7 +278,7 @@ export function registerCorpusTools(pi: ExtensionAPI, workingTree: boolean, obse
   if (!recipe) return;
   pi.registerTool({
     name: 'kast_recipe', label: 'Kast recipe command',
-    description: 'Run scripts/kast-recipe with argv after the command name. For call-sites or verdict, select a declaration with --name NAME --file PATH [--line LINE], --file PATH --offset N, or --ref REF. For a dependency declaration, run verdict --library PACKAGE --name NAME --fields name,signature,location, then pass the matching declaration ref to call-sites --ref REF. call-sites takes optional relation scope flags. dispatch-sites takes the same declaration selectors and lists uses of the declaration, of what it overrides or implements, and of every override below it; scope overrides with --impl-in DIR, --impl-source-set NAME, --impl-production-only or --impl-tests-only, --impl-exclude-generated, --impl-include GLOB, --impl-exclude GLOB, and uses with --site-in DIR, --site-source-set NAME, --site-production-only or --site-tests-only, --site-exclude-generated. verdict also takes ordinary query flags. impact takes --ref REF [--seed N] [--flow FLOW].',
+    description: 'Run scripts/kast-recipe with argv after the command name. For call-sites or verdict, select a declaration with --name NAME --file PATH [--line LINE], --file PATH --offset N, or --ref REF. For a dependency declaration, run verdict --library PACKAGE --name NAME --fields name,signature,location, then pass the matching declaration ref to call-sites --ref REF. call-sites takes optional relation scope flags. dispatch-sites takes the same declaration selectors and lists uses of the declaration, of what it overrides or implements, and of every override below it; scope overrides with --impl-in DIR, --impl-source-set NAME, --impl-package PACKAGE, --impl-production-only or --impl-tests-only, --impl-exclude-generated, --impl-include GLOB, --impl-exclude GLOB, and uses with --site-in DIR, --site-source-set NAME, --site-package PACKAGE, --site-production-only or --site-tests-only, --site-exclude-generated. verdict also takes ordinary query flags. impact takes --ref REF [--seed N] [--flow FLOW].',
     parameters: Type.Object({ argv: Type.Array(Type.String({ maxLength: 4096 }), { minItems: 1, maxItems: 32 }) },
       { additionalProperties: false }),
     async execute(_id, { argv }) {
