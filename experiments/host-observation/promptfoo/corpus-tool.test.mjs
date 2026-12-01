@@ -110,12 +110,16 @@ printf '%s' '{"verdict":{"type":"complete","status":"complete","exhaustive":true
     ['call-sites', '--file', 'core/A.kt', '--offset', '4'],
     ['verdict', '--name', 'a', '--file', 'core/A.kt', '--line', '1'],
     ['impact', '--ref', 'exact:v5:A', '--seed', '2'],
+    ['dispatch-sites', '--ref', 'exact:v5:A', '--impl-production-only', '--impl-exclude', '*.Fake*'],
+    ['dispatch-sites', '--name', 'a', '--file', 'core/A.kt', '--line', '1', '--impl-in', 'core',
+      '--impl-include', 'com.acme.*', '--site-in', 'core', '--site-tests-only', '--site-exclude-generated'],
   ];
   for (const argv of admittedForms) {
     const reply = await run(argv, 'kast_recipe');
     assert.equal(reply.error, false, `${argv.join(' ')} was refused: ${reply.text}`);
     assert.equal(reply.details.receipt.kind, 'recipe');
-    assert.equal(reply.details.receipt.complete, true);
+    // The stub prints a verdict document; dispatch-sites completion needs the recipe's own `complete` gate.
+    assert.equal(reply.details.receipt.complete, argv[0] !== 'dispatch-sites');
   }
   assert.equal(recipeCalls().length, admittedForms.length);
   for (const [argv, cause] of [
@@ -129,10 +133,29 @@ printf '%s' '{"verdict":{"type":"complete","status":"complete","exhaustive":true
     [['call-sites', '--file', 'core/A.kt', '--line', '1'], 'INVALID_DECLARATION_SELECTOR'],
     [['verdict', '--name', 'a', '--file', '../A.kt', '--line', '1'], 'PATH_NOT_TRACKED'],
     [['shell'], 'COMMAND_NOT_ADMITTED'],
+    [['dispatch-sites', '--ref', 'exact:v5:A', '--relation-in', 'core'], 'FLAG_NOT_ADMITTED'],
+    [['dispatch-sites', '--ref', 'exact:v5:A', '--impl-in', '../outside'], 'PATH_OUTSIDE_WORKSPACE'],
+    [['dispatch-sites', '--ref', 'exact:v5:A', '--site-in', '../outside'], 'PATH_OUTSIDE_WORKSPACE'],
+    [['dispatch-sites', '--name', 'a'], 'SOURCE_MISSING'],
   ]) {
     const reply = await run(argv, 'kast_recipe');
     assert.equal(reply.error, true, argv.join(' '));
     assert.equal(JSON.parse(reply.text).cause, cause, argv.join(' '));
   }
   assert.equal(recipeCalls().length, admittedForms.length);
+});
+
+test('a dispatch-sites receipt is complete exactly when the recipe reports its complete gate', async t => {
+  for (const complete of [true, false]) {
+    const root = mkdtempSync(join(tmpdir(), 'kast-dispatch-stub-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const recipe = join(root, 'kast-recipe');
+    writeFileSync(recipe, `#!/bin/sh
+printf '%s' '{"complete":${complete},"verdicts":{"supers":"complete","overrides":"complete","sites":"${complete ? 'complete' : 'partial'}"},"sites":[]}'
+`, { mode: 0o700 });
+    const { run } = await kastTool(t, { recipe });
+    const reply = await run(['dispatch-sites', '--ref', 'exact:v5:A'], 'kast_recipe');
+    assert.equal(reply.error, false, reply.text);
+    assert.deepEqual([reply.details.receipt.command, reply.details.receipt.complete], ['dispatch-sites', complete]);
+  }
 });
