@@ -79,7 +79,7 @@ class AnonymousObjectSourceScopeTest {
                 SourceEntityLimit.parse(20).refined(),
             ) { attempt ->
                 NativeSourceEntityEnumerator(
-                        LiveSourceDocument(snapshot, text, file),
+                        LiveSourceDocument(snapshot, text, LiveSourceFile.Kotlin(file)),
                         NativeSourceRegion(file.textRange, SourceRegionKind.FILE, file),
                         region,
                         includeDeclarations = false,

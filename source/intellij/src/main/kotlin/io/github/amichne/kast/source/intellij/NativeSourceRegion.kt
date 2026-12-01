@@ -2,6 +2,7 @@ package io.github.amichne.kast.source.intellij
 
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import io.github.amichne.kast.source.contract.BodyKind
 import io.github.amichne.kast.source.contract.EnclosingRegionKind
 import io.github.amichne.kast.source.contract.RegionSelection
@@ -12,7 +13,6 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtDeclarationWithBody
 import org.jetbrains.kotlin.psi.KtExpression
-import org.jetbrains.kotlin.psi.KtFile
 
 internal data class NativeSourceRegion(
     val range: TextRange,
@@ -109,4 +109,4 @@ private fun PsiElement.containsSelection(selector: SourceSelector): Boolean =
         textRange.endOffset >= selector.range.endExclusive.value
 
 private fun PsiElement?.fileAncestors(): Sequence<PsiElement> =
-    generateSequence(this) { element -> if (element is KtFile) null else element.parent }
+    generateSequence(this) { element -> if (element is PsiFile) null else element.parent }

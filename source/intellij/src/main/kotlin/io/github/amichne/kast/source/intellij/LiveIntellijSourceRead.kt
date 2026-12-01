@@ -15,7 +15,9 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.source.contract.CompilerUnresolvedReason
@@ -70,7 +72,6 @@ import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtConstructorCalleeExpression
 import org.jetbrains.kotlin.psi.KtDestructuringDeclaration
 import org.jetbrains.kotlin.psi.KtExpression
-import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtFunction
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -134,7 +135,7 @@ internal class LiveIntellijSourceRegionAccess(
                 is io.github.amichne.kast.source.contract.SourceReadAnchor.Candidate -> anchor.selector.workspaceFile()
             } ?: return regionRejected(IntellijSourceReadRejection.OUTSIDE_SOURCE_SCOPE)
         val document =
-            when (val admission = liveDocument(context, fileIdentity, request.anchor.readScope())) {
+            when (val admission = liveDocument(context, fileIdentity, request.anchor.readScope(), request.region)) {
                 is LiveSourceDocumentAdmission.Admitted -> admission.document
                 is LiveSourceDocumentAdmission.Rejected -> return regionRejected(admission.reason)
             }
@@ -203,6 +204,7 @@ internal class LiveIntellijSourceRegionAccess(
         context: SourceReadContext,
         fileIdentity: SymbolDiscoveryFileIdentity.Workspace,
         readScope: SourceReadScope,
+        region: io.github.amichne.kast.source.contract.RegionSelection,
     ): LiveSourceDocumentAdmission {
         val file =
             VirtualFileManager.getInstance().findFileByNioPath(Path.of(fileIdentity.path.value))?.takeIf { it.isValid }
@@ -220,8 +222,8 @@ internal class LiveIntellijSourceRegionAccess(
         if (!PsiDocumentManager.getInstance(project).isCommitted(document)) {
             return LiveSourceDocumentAdmission.Rejected(IntellijSourceReadRejection.PSI_DOCUMENT_UNCOMMITTED)
         }
-        val psiFile =
-            PsiManager.getInstance(project).findFile(file) as? KtFile
+        val source =
+            LiveSourceFile.admit(PsiManager.getInstance(project).findFile(file))
                 ?: return LiveSourceDocumentAdmission.Rejected(IntellijSourceReadRejection.SOURCE_UNAVAILABLE)
         if (readScope is SourceReadScope.Constrained) {
             val constraints = readScope.constraints
@@ -238,7 +240,7 @@ internal class LiveIntellijSourceRegionAccess(
                     return LiveSourceDocumentAdmission.Rejected(IntellijSourceReadRejection.OUTSIDE_SOURCE_SCOPE)
             }
             constraints.packageName?.let { restriction ->
-                val actual = psiFile.packageFqName.asString()
+                val actual = source.packageName
                 val allowed =
                     when (restriction.containment) {
                         SymbolDiscoveryContainment.DIRECT -> actual == restriction.packageName.value
@@ -258,18 +260,19 @@ internal class LiveIntellijSourceRegionAccess(
                     return LiveSourceDocumentAdmission.Rejected(IntellijSourceReadRejection.CONTRACT_VIOLATION)
             }
         return LiveSourceDocumentAdmission.Admitted(
-            LiveSourceDocument(
-                SourceSnapshot.create(
-                    context,
-                    fileIdentity,
-                    SourceTextIdentity.fromNormalizedCommittedText(text),
-                    length,
-                    readScope,
-                ),
-                text,
-                psiFile,
+                LiveSourceDocument(
+                    SourceSnapshot.create(
+                        context,
+                        fileIdentity,
+                        SourceTextIdentity.fromNormalizedCommittedText(text),
+                        length,
+                        readScope,
+                    ),
+                    text,
+                    source,
+                )
             )
-        )
+            .forRegion(region)
     }
 
     private fun admitCandidateAnchor(
@@ -301,7 +304,7 @@ internal class LiveIntellijSourceRegionAccess(
             }
             is CandidateSelector.Declaration -> {
                 val declaration =
-                    when (val lookup = exactCandidateDeclaration(document.psiFile, selector)) {
+                    when (val lookup = exactCandidateDeclaration(document.source, selector)) {
                         is CandidateDeclarationLookup.Found -> lookup.declaration
                         CandidateDeclarationLookup.Missing ->
                             return LiveSourceAnchorResult.Rejected(IntellijSourceReadRejection.ANCHOR_NOT_FOUND)
@@ -330,7 +333,7 @@ internal class LiveIntellijSourceRegionAccess(
             return LiveSourceAnchorResult.Rejected(IntellijSourceReadRejection.STALE_GENERATION)
         }
         val declaration =
-            exactDeclaration(document.psiFile, selector)
+            exactDeclaration(document.source, selector)
                 ?: return LiveSourceAnchorResult.Rejected(IntellijSourceReadRejection.ANCHOR_NOT_FOUND)
         val evidence =
             when (val admitted = declaration.compilerEvidence(selector, observation, workAllowance)) {
@@ -386,14 +389,28 @@ internal class LiveIntellijSourceRegionAccess(
 internal data class LiveSourceDocument(
     val snapshot: SourceSnapshot,
     val text: String,
-    val psiFile: KtFile,
-)
+    val source: LiveSourceFile,
+) {
+    val psiFile: PsiFile
+        get() = source.psi
+}
 
 private sealed interface LiveSourceDocumentAdmission {
     data class Admitted(val document: LiveSourceDocument) : LiveSourceDocumentAdmission
 
     data class Rejected(val reason: IntellijSourceReadRejection) : LiveSourceDocumentAdmission
 }
+
+/** A Java file admits only the regions whose bounds do not depend on Kotlin syntax. */
+private fun LiveSourceDocumentAdmission.forRegion(
+    region: io.github.amichne.kast.source.contract.RegionSelection
+): LiveSourceDocumentAdmission =
+    when (this) {
+        is LiveSourceDocumentAdmission.Rejected -> this
+        is LiveSourceDocumentAdmission.Admitted ->
+            if (document.source.admits(region)) this
+            else LiveSourceDocumentAdmission.Rejected(IntellijSourceReadRejection.UNSUPPORTED_REQUEST)
+    }
 
 private data class LiveSourceAnchor(
     val selector: SourceSelector,
@@ -428,6 +445,12 @@ private fun projectEntities(
     if (request.entities == EntitySelection.None) {
         return NativeSourceEntityProjection.Projected(IntellijSourceEntityPage.empty())
     }
+    val kotlinFile =
+        when (val source = document.source) {
+            is LiveSourceFile.Kotlin -> source.psi
+            is LiveSourceFile.Java ->
+                return NativeSourceEntityProjection.Rejected(IntellijSourceReadRejection.UNSUPPORTED_REQUEST)
+        }
     val matching = request.entities as EntitySelection.Matching
     val includeDeclarations = matching.filters.any { it is EntityFilter.Declarations }
     val includeParameters = EntityFilter.Parameters in matching.filters
@@ -437,7 +460,7 @@ private fun projectEntities(
     observation.phase(io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase.SOURCE_ENUMERATION)
     return IntellijSourceEntityAttempt.collect(execution, matching, cursor, request.entityLimit) { attempt ->
         if (requiresK2) {
-            analyze(document.psiFile) {
+            analyze(kotlinFile) {
                 NativeSourceEntityEnumerator(
                         document,
                         region,
@@ -1088,14 +1111,14 @@ private fun sourceNestingDepth(raw: Int): SourceNestingDepth =
     }
 
 private fun exactDeclaration(
-    file: KtFile,
+    source: LiveSourceFile,
     selector: SymbolSelector,
-): KtNamedDeclaration? {
-    val leaf = file.findElementAt(selector.range.startInclusive) ?: return null
-    val matches = ArrayList<KtNamedDeclaration>()
+): PsiNamedElement? {
+    val leaf = source.psi.findElementAt(selector.range.startInclusive) ?: return null
+    val matches = ArrayList<PsiNamedElement>()
     var current: PsiElement? = leaf
-    while (current != null) {
-        val declaration = current as? KtNamedDeclaration
+    while (current != null && current !is PsiFile) {
+        val declaration = source.addressableDeclaration(current)
         if (declaration != null && declaration.matchesExactSource(selector)) {
             matches += declaration
         }
@@ -1104,8 +1127,14 @@ private fun exactDeclaration(
     return matches.distinct().singleOrNull()
 }
 
+private fun LiveSourceFile.addressableDeclaration(element: PsiElement): PsiNamedElement? =
+    when (this) {
+        is LiveSourceFile.Kotlin -> element as? KtNamedDeclaration
+        is LiveSourceFile.Java -> (element as? PsiNamedElement)?.takeIf { element.javaDeclarationFamily() != null }
+    }
+
 private sealed interface CandidateDeclarationLookup {
-    data class Found(val declaration: KtNamedDeclaration) : CandidateDeclarationLookup
+    data class Found(val declaration: PsiNamedElement) : CandidateDeclarationLookup
 
     data object Missing : CandidateDeclarationLookup
 
@@ -1114,17 +1143,17 @@ private sealed interface CandidateDeclarationLookup {
 
 /** Revalidates only the weak discovery facts; it deliberately does not acquire K2 authority. */
 private fun exactCandidateDeclaration(
-    file: KtFile,
+    source: LiveSourceFile,
     selector: CandidateSelector.Declaration,
 ): CandidateDeclarationLookup {
     val candidate = selector.selection.candidate
     val location =
         candidate.location as? SymbolDiscoveryCandidateLocation.Declaration ?: return CandidateDeclarationLookup.Missing
-    val leaf = file.findElementAt(location.offset.value) ?: return CandidateDeclarationLookup.Missing
-    val matches = ArrayList<KtNamedDeclaration>()
+    val leaf = source.psi.findElementAt(location.offset.value) ?: return CandidateDeclarationLookup.Missing
+    val matches = ArrayList<PsiNamedElement>()
     var current: PsiElement? = leaf
-    while (current != null) {
-        val declaration = current as? KtNamedDeclaration
+    while (current != null && current !is PsiFile) {
+        val declaration = source.addressableDeclaration(current)
         if (
             declaration != null &&
                 declaration.matchesSourceCandidateLocation(candidate.name.value, location.offset.value) &&
@@ -1199,5 +1228,13 @@ private fun KtNamedDeclaration.localSourceTarget(document: LiveSourceDocument): 
 private fun regionRejected(reason: IntellijSourceReadRejection): IntellijSourceRegionAccessResult.Rejected =
     IntellijSourceRegionAccessResult.Rejected(reason)
 
-private fun KtNamedDeclaration.matchesSourceCandidateKind(selector: CandidateSelector.Declaration): Boolean =
-    matches(selector.selection.candidate.kind) && matchesCompilerKinds(selector.selection.constraints)
+private fun PsiNamedElement.matchesSourceCandidateKind(selector: CandidateSelector.Declaration): Boolean =
+    when (this) {
+        is KtNamedDeclaration ->
+            matches(selector.selection.candidate.kind) && matchesCompilerKinds(selector.selection.constraints)
+        else ->
+            matchesJavaDiscoveryKind(selector.selection.candidate.kind) &&
+                selector.selection.constraints.declarationKinds.let { selection ->
+                    selection == null || javaDeclarationFamily() in selection.values
+                }
+    }

@@ -181,7 +181,7 @@ class DirectInterfaceMemberSourcePsiTest {
             SourceEntityLimit.parse(10).refined(),
         ) { attempt ->
             NativeSourceEntityEnumerator(
-                    LiveSourceDocument(snapshot, file.text, file),
+                    LiveSourceDocument(snapshot, file.text, LiveSourceFile.Kotlin(file)),
                     NativeSourceRegion(owner.textRange, SourceRegionKind.DECLARATION, owner),
                     anchor,
                     includeDeclarations = true,
