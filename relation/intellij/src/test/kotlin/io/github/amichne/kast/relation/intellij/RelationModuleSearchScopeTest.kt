@@ -142,10 +142,12 @@ class RelationModuleSearchScopeTest {
         assertTrue(scope.isSearchInModuleContent(sdk.module("app.main")))
         assertFalse(scope.isSearchInModuleContent(sdk.module("feature.main")))
         assertFalse(scope.isSearchInModuleContent(sdk.module("other.main")))
-        val ancestor = compile(sdk, workspace(), directory("app", SymbolDiscoveryContainment.DIRECT))
-        assertFalse(ancestor.isSearchInModuleContent(sdk.module("app.main")))
-        assertFalse(ancestor.isSearchInModuleContent(sdk.module("feature.main")))
         sdk.assertConsumed()
+        // A direct restriction on an ancestor of every root selects no source file, so it is rejected, not empty.
+        assertEquals(
+            setOf(IntellijRelationScopeFailure.DirectoryOutsideSourceRoots),
+            rejection(workspace(), directory("app", SymbolDiscoveryContainment.DIRECT)),
+        )
     }
 
     @Test
@@ -161,19 +163,31 @@ class RelationModuleSearchScopeTest {
     }
 
     @Test
-    fun `exact file outside intersected directory admits no module search`() {
-        val sdk = RelationScopeSdkFixture()
+    fun `exact file outside intersected directory rejects instead of searching nothing`() {
         val file =
             CanonicalWorkspaceFilePath.fromCanonicalPath(root, Path.of("/workspace/app/src/main/kotlin/A.kt")).refined()
-        val scope =
-            compile(
-                sdk,
+        assertEquals(
+            setOf(IntellijRelationScopeFailure.DirectoryOutsideSourceRoots),
+            rejection(
                 SymbolSearchScope.ExactFile(file, bothKinds, authored),
                 directory("other", SymbolDiscoveryContainment.DESCENDANTS),
-            )
-        assertFalse(scope.isSearchInModuleContent(sdk.module("app.main")))
-        sdk.assertConsumed()
+            ),
+        )
     }
+
+    private fun rejection(
+        selected: SymbolSearchScope,
+        constraints: SymbolDiscoveryConstraints,
+    ): Set<IntellijRelationScopeFailure> =
+        (IntellijRelationScopeCompiler()
+                .compile(
+                    RelationScopeSdkFixture().project,
+                    request,
+                    WorkspaceSearchScopeModelCompilation.Compiled(model),
+                    selected,
+                    constraints,
+                ) as IntellijRelationScopeCompilation.Rejected)
+            .failures
 
     @Test
     fun `explicit library policy survives source module narrowing`() {

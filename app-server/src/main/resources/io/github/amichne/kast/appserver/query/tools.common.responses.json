@@ -641,6 +641,18 @@
                     "null"
                   ]
                 },
+                "packageName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "includeSubpackages": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "sourcePolicy": {
                   "type": "string",
                   "enum": [
@@ -662,6 +674,8 @@
                 "sourceSets",
                 "directory",
                 "includeSubdirectories",
+                "packageName",
+                "includeSubpackages",
                 "sourcePolicy",
                 "generatedSources"
               ],

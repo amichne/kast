@@ -92,6 +92,8 @@ private fun QueryRejectionCliDocument.invocationStop(): QueryInvocationStop? =
                 QueryExecutionRejectionDocument.NON_ADVANCING_CONTINUATION,
                 QueryExecutionRejectionDocument.REQUEST_REJECTED,
                 QueryExecutionRejectionDocument.DISCOVERY_REJECTED,
+                QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL,
+                QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
                 QueryExecutionRejectionDocument.REFERENCE_STALE,
                 QueryExecutionRejectionDocument.BUDGET_REJECTED,
                 QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,

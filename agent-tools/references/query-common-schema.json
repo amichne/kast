@@ -641,6 +641,20 @@
                 "null"
               ]
             },
+            "packageName": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "includeSubpackages": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
             "sourcePolicy": {
               "type": "string",
               "enum": [

@@ -64,6 +64,10 @@ private fun RelationCompilerRejection.document(): ImpactNativeRelationRejectionD
             ImpactNativeRelationRejectionDocument.WORKSPACE_ROOT_MISMATCH
         RelationCompilerRejection.GENERATION_MOVED -> ImpactNativeRelationRejectionDocument.GENERATION_MOVED
         RelationCompilerRejection.SCOPE_REJECTED -> ImpactNativeRelationRejectionDocument.SCOPE_REJECTED
+        RelationCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL ->
+            ImpactNativeRelationRejectionDocument.SCOPE_SOURCE_SET_NOT_IN_MODEL
+        RelationCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS ->
+            ImpactNativeRelationRejectionDocument.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
         RelationCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE ->
             ImpactNativeRelationRejectionDocument.WORKSPACE_INDEX_UNAVAILABLE
         RelationCompilerRejection.STALE_SELECTOR -> ImpactNativeRelationRejectionDocument.STALE_SELECTOR
