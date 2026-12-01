@@ -7,6 +7,8 @@ import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackage
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
@@ -49,6 +51,14 @@ private fun QueryExpansionScopeDocument.Sources.sourceBoundary():
             }
         SymbolDiscoveryDirectoryConstraint(path, SymbolDiscoveryContainment.valueOf(it.containment.name))
     }
+    val admittedPackage = packageName?.let {
+        val name =
+            when (val selected = SymbolDiscoveryPackage.parse(it.name.value)) {
+                is Refinement.Refined -> selected.value
+                is Refinement.Rejected -> return Refinement.Rejected(QueryExpansionScopeFailure.PACKAGE_REJECTED)
+            }
+        SymbolDiscoveryPackageConstraint(name, SymbolDiscoveryContainment.valueOf(it.containment.name))
+    }
     return Refinement.Refined(
         RelationSearchBoundary.Explicit(
             SymbolSearchScope.Workspace(
@@ -58,6 +68,7 @@ private fun QueryExpansionScopeDocument.Sources.sourceBoundary():
             ),
             admittedDirectory,
             admittedSets,
+            admittedPackage,
         )
     )
 }
