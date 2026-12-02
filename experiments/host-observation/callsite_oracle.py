@@ -26,7 +26,9 @@ from typing import cast
 
 # javap omits the owner for a method of the class being printed: `// Method name:desc`.
 _INVOKE = re.compile(
-    r"^\s*(\d+): invoke\w+\s+#\d+\s+// (?:Interface)?Method (?:(\S+)\.)?([^.:\s]+):(\S+)"
+    # `invokeinterface #21,  2` carries an argument count after the constant-pool index.
+    r"^\s*(\d+): invoke\w+\s+#\d+(?:,\s*\d+)?\s+"
+    r"// (?:Interface)?Method (?:(\S+)\.)?([^.:\s]+):(\S+)"
 )
 _LINE = re.compile(r"^\s*line (\d+): (\d+)")
 _DESCRIPTOR = re.compile(r"^\s*descriptor: (\S+)")
@@ -68,10 +70,24 @@ class JvmMethod:
 
 @dataclass(frozen=True)
 class Declaration:
+    """A source declaration. `owner` is the JVM internal name of its class (`a/b/C$D`).
+
+    `owner` is needed only to tell apart bodiless declarations, such as abstract or interface
+    members, that share a file and a name: they have no source lines to place them.
+    """
+
     name: str
     file: str
     first: int
     last: int
+    owner: str | None = None
+
+
+# How the oracle located a declaration. Anything but LOCATED has no call-site answer: an empty
+# site list must never stand in for "the oracle could not find the declaration".
+LOCATED = "LOCATED"
+NOT_LOCATED = "NOT_LOCATED"
+AMBIGUOUS = "AMBIGUOUS"
 
 
 @dataclass
@@ -86,6 +102,11 @@ class _Draft:
 
 def _class_name(text: str) -> str:
     return text.strip().split("<")[0].replace(".", "/")
+
+
+def _simple_name(owner: str) -> str:
+    """`a/b/C$D` -> `D`: the source name of a class, as a constructor declaration carries it."""
+    return owner.rsplit("/", 1)[-1].rsplit("$", 1)[-1]
 
 
 def _read(output: str) -> tuple[list[_Draft], dict[str, list[str]]]:
@@ -111,7 +132,11 @@ def _read(output: str) -> tuple[list[_Draft], dict[str, list[str]]]:
         if owner is not None and _METHOD.match(raw):
             # Kotlin backtick-named JUnit methods may contain spaces and punctuation.
             name = _VOID_METHOD_NAME.search(raw) or _METHOD_NAME.search(raw)
-            current = _Draft(owner, name.group(1) if name else "?", source)
+            text = name.group(1) if name else "?"
+            # javap prints a constructor as `public a.b.C(int);`; invokes name it `<init>`.
+            if f" {owner.replace('/', '.')}(" in raw:
+                text = "<init>"
+            current = _Draft(owner, text, source)
             drafts.append(current)
             continue
         if current is None:
@@ -119,7 +144,9 @@ def _read(output: str) -> tuple[list[_Draft], dict[str, list[str]]]:
         if (descriptor := _DESCRIPTOR.match(raw)) and current.descriptor is None:
             current.descriptor = descriptor.group(1)
         elif invoke := _INVOKE.match(raw):
-            target = MethodId(invoke.group(2) or current.owner, invoke.group(3), invoke.group(4))
+            target = MethodId(
+                invoke.group(2) or current.owner, invoke.group(3).strip('"'), invoke.group(4)
+            )
             current.invokes.append((int(invoke.group(1)), target))
         elif line := _LINE.match(raw):
             current.table.append((int(line.group(2)), int(line.group(1))))
@@ -194,29 +221,70 @@ def jvm_methods(
     `-hash` suffix of a mangled signature. `outer$local` is another function, so a `$` suffix
     other than the module's does not match.
     """
+    return locate(declaration, methods, module)[1]
+
+
+_DEFAULT_MARKER = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
+
+
+def locate(
+    declaration: Declaration, methods: Iterable[JvmMethod], module: str
+) -> tuple[str, list[JvmMethod]]:
+    """Find the JVM methods compiled from a declaration, and say how certain that is.
+
+    A method with code is placed by its first source line inside the declaration's range. A
+    constructor is `<init>` of the class that carries the declaration's name. A bodiless method
+    (abstract, or an interface member) has no lines, so it is placed by file, name and, when
+    several share both, the declaration's `owner`. Finding nothing is NOT_LOCATED and finding
+    several bodiless candidates without an owner is AMBIGUOUS; neither has a call-site answer.
+    """
+    methods = list(methods)
     suffixes = rf"\$default|\${re.escape(module)}|-[A-Za-z0-9_]+"
     pattern = re.compile(rf"^{re.escape(declaration.name)}(?:{suffixes})?$")
-    return [
+    in_file = [method for method in methods if method.path == declaration.file]
+    placed = [
         method
-        for method in methods
-        if method.path == declaration.file
-        and method.lines
-        and pattern.match(method.identity.name)
-        and "$lambda" not in method.identity.name
+        for method in in_file
+        if method.lines
         and declaration.first <= min(method.lines) <= declaration.last
+        and (
+            (pattern.match(method.identity.name) and "$lambda" not in method.identity.name)
+            or (
+                method.identity.name == "<init>"
+                and _simple_name(method.identity.owner) == declaration.name
+            )
+        )
     ]
+    if placed:
+        return LOCATED, placed
+    bodiless = [
+        method
+        for method in in_file
+        if not method.lines
+        and method.identity.name == declaration.name
+        and (declaration.owner is None or method.identity.owner == declaration.owner)
+    ]
+    # Two bodiless overloads, or same-named members of two classes, cannot be told apart.
+    if len({method.identity for method in bodiless}) > 1:
+        return AMBIGUOUS, []
+    return (LOCATED, bodiless) if bodiless else (NOT_LOCATED, [])
 
 
 def oracle_sites(declaration: Declaration, methods: Sequence[JvmMethod], module: str) -> set[Site]:
     """Call sites of the declaration's JVM methods.
 
-    Calls from its own `$default` bridge forward the call already counted at the caller.
-    Synthetic `access$` accessors carry the class header line, not a source call site, so a call
-    that the compiler routes through one is not credited.
+    Calls from its own `$default` bridge, or its synthetic default-argument constructor, forward
+    the call already counted at the caller. Synthetic `access$` accessors carry the class header
+    line, not a source call site, so a call that the compiler routes through one is not credited.
     """
     targets = jvm_methods(declaration, methods, module)
     identities = {method.identity for method in targets}
-    bridges = {method.identity for method in targets if method.identity.name.endswith("$default")}
+    bridges = {
+        method.identity
+        for method in targets
+        if method.identity.name.endswith("$default")
+        or (method.identity.name == "<init>" and _DEFAULT_MARKER in method.identity.descriptor)
+    }
     return {
         Site(method.path, line)
         for method in methods
@@ -257,7 +325,10 @@ def _declarations(path: Path) -> list[Declaration]:
     for row in cast(list[object], rows):
         match row:
             case {"name": str(name), "file": str(file), "first": int(first), "last": int(last)}:
-                declarations.append(Declaration(name, file, first, last))
+                owner = cast(dict[str, object], row).get("owner")
+                if owner is not None and not isinstance(owner, str):
+                    raise SystemExit(f"A declaration owner must be a JVM class name: {row!r}")
+                declarations.append(Declaration(name, file, first, last, owner))
             case _:
                 raise SystemExit(f"Each declaration needs name, file, first and last: {row!r}")
     return declarations
@@ -269,21 +340,34 @@ def main(arguments: Sequence[str]) -> None:
     checkout, module = Path(arguments[1]), arguments[4]
     methods = parse_javap(javap(checkout / arguments[2]), arguments[3], _line_counter(checkout))
     report = [
-        {
-            "name": declaration.name,
-            "file": declaration.file,
-            "first": declaration.first,
-            "jvmMethods": [
-                vars(identity)
-                for identity in sorted(
-                    {method.identity for method in jvm_methods(declaration, methods, module)}
-                )
-            ],
-            "callSites": [str(site) for site in sorted(oracle_sites(declaration, methods, module))],
-        }
+        report_row(declaration, methods, module)
         for declaration in _declarations(Path(arguments[5]))
     ]
     print(json.dumps(report, indent=2))
+    # Exit 2 when any declaration has no call-site answer, so no caller reads it as "no callers".
+    if any(row["status"] != LOCATED for row in report):
+        raise SystemExit(2)
+
+
+def report_row(
+    declaration: Declaration, methods: Sequence[JvmMethod], module: str
+) -> dict[str, object]:
+    """One declaration's oracle answer. `callSites` is null unless the declaration was LOCATED."""
+    status, targets = locate(declaration, methods, module)
+    return {
+        "name": declaration.name,
+        "file": declaration.file,
+        "first": declaration.first,
+        "status": status,
+        "jvmMethods": [
+            vars(identity) for identity in sorted({method.identity for method in targets})
+        ],
+        "callSites": (
+            [str(site) for site in sorted(oracle_sites(declaration, methods, module))]
+            if status == LOCATED
+            else None
+        ),
+    }
 
 
 if __name__ == "__main__":
