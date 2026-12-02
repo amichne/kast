@@ -13,7 +13,7 @@ through the matching Vintage engine. It checks the distribution build number and
 uses its published JVM module-opening arguments. The task also runs native source
 static analysis. A typed decoder rejects malformed metadata, a mismatched build,
 an unsupported host OS or a missing host launch. No visible IDE is launched.
-Config, system and log files belong to `relation/intellij/build/native-test`.
+Configuration, system and log files belong to `relation/intellij/build/native-test`.
 Extraction always writes inside that directory. The ordinary `:relation:intellij:test`
 task retains its existing pure/parser lane and does not run these fixtures.
 
@@ -95,9 +95,9 @@ missing counters for them must not be interpreted as zero work. This lane does
 not qualify a separately loaded production optimization or installed plugin.
 
 The frozen native-surrogate oracle and imported-IDE replay that lived under
-`experiments/host-observation` until revision `1fca3eb31e` remain independent
-evidence at that revision. Passing this lane does not requalify those 126 oracle
-checks or reproduce a private incident.
+`experiments/host-observation` until revision `9fb3cc0a48` remain independent
+evidence at that revision. Passing this lane does not qualify those 126 oracle
+checks again or reproduce a private incident.
 
 JetBrains documents [light and heavy fixtures](https://plugins.jetbrains.com/docs/intellij/light-and-heavy-tests.html)
 and the supported [Kotlin test framework dependency](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-types.html#testframeworktype).

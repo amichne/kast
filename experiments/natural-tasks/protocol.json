@@ -20,7 +20,7 @@
     {
       "id": "D1",
       "question": "Does this natural-task design replace frame C (commits) of experiments/host-observation/promptfoo/broad-evaluation.md, or run beside it?",
-      "decision": "Superseded on 2026-12-02: the owner retired the broad evaluation and every earlier suite under experiments/host-observation. This design is the only agent evaluation. Their last revision is 1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b."
+      "decision": "Superseded on 2026-12-02: the owner retired the broad evaluation and every earlier suite under experiments/host-observation. This design is the only agent evaluation. Their last revision is 9fb3cc0a48024c77defe9422f5a87d99ef6a8b01."
     },
     {
       "id": "D2",
@@ -43,7 +43,7 @@
     "kast": {
       "revision": "1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b",
       "owner": "experiments/natural-tasks/",
-      "retired_owner": "experiments/host-observation/ (deleted 2026-12-02; read it at the revision above)"
+      "retired_owner": "experiments/host-observation/ (deleted 2026-12-02; last at 9fb3cc0a48024c77defe9422f5a87d99ef6a8b01)"
     },
     "slopsentral": {
       "revision": "279d16b5e1cb6ceaa3f660c8091ca314273ed686",
@@ -297,7 +297,7 @@
     "kept": [
       "callsite_oracle.py and its compiled sample, for the navigation stratum"
     ],
-    "retired": "The Promptfoo providers, Pi accounting, participant-surface blinding, graders and comparators were deleted with experiments/host-observation on 2026-12-02. Port a piece from 1fca3eb31e only when a qualified check needs it, with its tests.",
+    "retired": "The Promptfoo providers, Pi accounting, participant-surface blinding, graders and comparators were deleted with experiments/host-observation on 2026-12-02. Port a piece from 9fb3cc0a48 only when a qualified check needs it, with its tests.",
     "to_build": [
       "A runner for complete upstream Java and Kotlin repositories with normal tools.",
       "Per-episode home and Codex configuration per arm, with the isolation manifest and trace check.",
