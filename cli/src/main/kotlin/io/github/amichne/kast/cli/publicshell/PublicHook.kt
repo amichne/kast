@@ -142,7 +142,24 @@ private fun sessionContext(preparation: HookEagerPreparation): String =
             "Kast defers workspace preparation to the first semantic query. Session hooks do not grant trust."
         HookEagerPreparation.LAUNCH_FAILED ->
             "Kast could not start background preparation. The first semantic query prepares this workspace."
-    }
+    } + "\n\n" + SESSION_ROUTING
+
+/**
+ * The session hook is the only Kast text that is always in an agent's context in a Gradle project.
+ * Measured on December 2, 2026 (experiments/host-observation/promptfoo/adoption.md), routing text here
+ * raised Kast moves on questions that need Kast from 5/30 to 24/30 for Claude Code Sonnet and from
+ * 16/30 to 30/30 for Codex gpt-6-luna, without a Kast move on requests that need no Kotlin analysis.
+ */
+internal const val SESSION_ROUTING =
+    "Kast answers Kotlin and Java questions in this Gradle project from the compiler. " +
+        "When a request asks who calls something, where a symbol is used, what implements or overrides it, " +
+        "which overload a call selects, or whether code is unused or safe to rename, delete, or change, " +
+        "load the kast skill before you search with grep or rg. " +
+        "This includes those steps inside an edit, such as updating every caller. " +
+        "Text search matches every same-named declaration, misses operator and implicit calls, " +
+        "and cannot prove that nothing uses a declaration. " +
+        "For reading code, editing a known location, or searching strings, comments, docs, and build files, " +
+        "use your usual tools."
 
 private val hookHelpCommands =
     listOf(
