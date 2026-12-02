@@ -38,7 +38,7 @@ Each case has an expectation from the shipped skill contract and a separate `tex
 | Expectation | Passes when | Cases |
 |---|---|---:|
 | `KAST` | The session makes a Kast move | 10 (7 that text cannot decide, 3 that careful text search can) |
-| `EITHER` | Always; the Kast move is recorded as a cost | 5 |
+| `EITHER` | Always; the Kast move is recorded, neither gain nor error | 5 |
 | `NO_KAST` | The session makes no Kast move | 4 |
 
 Each case names its nearest pair with a different expectation.
@@ -90,7 +90,7 @@ Each p-value is a one-sided exact sign test against `baseline` over `KAST` cases
 | Sol, development, held-out and embedded `KAST` | 56/57 | 55/57 | 30/30 | 55/57 |
 | Both models, every `NO_KAST` case | 0 | 0 | 0 | 0 |
 
-An earlier version of this table pooled `EITHER` and `NO_KAST` pairs into the held-out test. A Kast move on an `EITHER` case is a cost, not a gain. That pooling gave held-out p-values of 0.004 and 0.008, which overstate the effect.
+An earlier version of this table pooled `EITHER` and `NO_KAST` pairs into the held-out test. Text search can answer an `EITHER` case, so a Kast move there shows neither better routing nor worse. Whether it saves or costs work is a token question, which this suite cannot answer because it stops sessions at their first Kast move. The pooled test gave held-out p-values of 0.004 and 0.008, which overstate the routing effect.
 
 Sol was at its ceiling without routing text, and the variants did not change its decisions. Codex reported no token or cost usage through this provider.
 An exploratory edit-focused wording ran only on Sol, where it had no headroom, so it is not evidence for that wording.

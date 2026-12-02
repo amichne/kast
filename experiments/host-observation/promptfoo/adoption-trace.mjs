@@ -152,7 +152,8 @@ export function readAdoptionTrace(events, settlement, options = {}) {
 // The expected decision for each case class. `KAST` cases are those where the
 // shipped skill contract routes the question to Kast; `NO_KAST` cases need no
 // Kotlin analysis at all. `EITHER` cases are recorded but never failed: text
-// decides them, so a Kast move is a cost, not an error.
+// decides them, so a Kast move there is recorded without a verdict; token use
+// in full sessions decides whether it helped.
 export const expectations = Object.freeze(['KAST', 'NO_KAST', 'EITHER']);
 
 export function gradeAdoption(expectation, record) {
