@@ -61,7 +61,37 @@ node adoption-report.mjs /tmp/adoption.json
 
 The offline test passes known right and wrong sessions through the real classifier and grade. It does not start Claude Code.
 
+### Codex hosts
+
+`adoption-codex.config.mjs` runs the same cases in `codex exec --json` sessions. `adoption-codex-provider.mjs` gives each session its own `CODEX_HOME` with copies of the user's `auth.json` and `config.toml`. It disables the installed Kast plugin there and adds a private marketplace that carries the variant's plugin copy.
+`kast` and `kast-recipe` stubs come first on the session's `PATH`, and the MCP server runs behind the same proxy. The provider deletes the staging directory, including the copied credentials, after each session.
+
+```sh
+KAST_ADOPTION_FIXTURES=/absolute/checkouts KAST_ADOPTION_SPLIT=development KAST_ADOPTION_MODEL=gpt-6-luna \
+KAST_ADOPTION_REASONING_EFFORT=low KAST_ADOPTION_VARIANTS=baseline,session-context \
+PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 \
+  npx promptfoo eval --no-cache --no-share -c adoption-codex.config.mjs --repeat 3 -o /tmp/adoption-codex.json
+```
+
 ## Results on December 2, 2026
+
+### Codex
+
+Codex 0.172.0 ran each session at low reasoning effort against installed Kast 0.55.2, with three repeats per case. The preregistration was frozen before the first measured session. One-sided exact sign tests compare each variant with `baseline` on case-repeat pairs, for each model separately.
+
+| Model and cases | `baseline` | `session-context` | `session-context-java` | `both` |
+|---|---:|---:|---:|---:|
+| Luna, development `KAST` | 16/30 | 30/30 (p < 0.0001) | 30/30 (p < 0.0001) | 30/30 (p < 0.0001) |
+| Luna, development `EITHER` | 1/15 | 5/15 | 6/15 | 4/15 |
+| Luna, held-out Spring `KAST` | 9/15 | 15/15 (p = 0.004) | not run | 15/15 (p = 0.008) |
+| Luna, embedded edits `KAST` | 0/12 | 10/12 (p = 0.001) | not run | 7/12 (p = 0.008) |
+| Sol, development, held-out and embedded `KAST` | 56/57 | 55/57 | 30/30 | 55/57 |
+| Both models, every `NO_KAST` case | 0 | 0 | 0 | 0 |
+
+Sol was at its ceiling without routing text, and the variants did not change its decisions. Codex reported no token or cost usage through this provider.
+An exploratory edit-focused wording ran only on Sol, where it had no headroom, so it is not evidence for that wording.
+
+### Claude Code
 
 Claude Code 2.1.334 with the user's full configuration ran each session. The plugin copy was installed Kast 0.0.5106. Every cell has three repeats per case. Cells count sessions that made a Kast move.
 
@@ -78,7 +108,7 @@ Claude Code 2.1.334 with the user's full configuration ran each session. The plu
 | Opus, embedded edits `KAST` | 7/12 | not run | 9/12 | 9/12 |
 
 - All three `EITHER` Kast moves came from `either-semicolon-detector-used`, a deletion question that the skill contract also routes to Kast.
-- Every variant missed `held-kast-assert-supplier-callers`, a Java question. The `session-context` text names only Kotlin. `session-context-java` names both languages, and no session has run it yet.
+- Every variant missed `held-kast-assert-supplier-callers`, a Java question. The `session-context` text names only Kotlin. `session-context-java` names both languages; only the Codex development split ran it.
 - In Sonnet's baseline failures, the first move was usually `Grep`. Two of its five Kast moves came after `ToolSearch` found the deferred Kast MCP tools, not through the skill.
 - The embedded edit runs ended early when the account's Claude usage ran out. Their per-session costs are incomplete.
 
