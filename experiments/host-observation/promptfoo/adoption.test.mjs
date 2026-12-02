@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { allAdoptionCases as adoptionCases } from './adoption-cases.mjs';
 import { withDescription } from './adoption-provider.mjs';
-import { classifyToolUse, gradeAdoption, readAdoptionTrace } from './adoption-trace.mjs';
+import { classifyCodexEvent, classifyToolUse, gradeAdoption, readAdoptionTrace } from './adoption-trace.mjs';
 import { admitParticipantSurface } from './participant-surface.mjs';
 
 const init = { type: 'system', subtype: 'init', skills: ['kast:kast', 'other:skill'], tools: ['Read', 'mcp__plugin_kast_kast__query_symbols'] };
@@ -25,6 +25,22 @@ test('classifies Kast moves, text searches and other tools', () => {
   assert.equal(classifyToolUse('Bash', { command: 'git grep visitElement' }), 'TEXT_SEARCH');
   assert.equal(classifyToolUse('Bash', { command: 'ls core/src/main/kotlin' }), 'OTHER');
   assert.equal(classifyToolUse('Read', { file_path: '/tmp/project-a/core/Formatter.kt' }), 'OTHER');
+});
+
+test('classifies Codex command, MCP, skill and hook event shapes', () => {
+  assert.deepEqual(classifyCodexEvent({ type: 'item.completed', item: { type: 'command_execution', command: 'rg -n format core' } }), [{ tool: 'command', kind: 'TEXT_SEARCH' }]);
+  assert.deepEqual(classifyCodexEvent({ type: 'item.completed', item: { type: 'command_execution', command: 'kast-recipe verdict --name Format' } }), [{ tool: 'command', kind: 'KAST_TOOL' }]);
+  assert.deepEqual(classifyCodexEvent({ type: 'item.completed', item: { type: 'mcp_tool_call', server: 'kast', tool: 'query_symbols' } }), [{ tool: 'kast:query_symbols', kind: 'KAST_TOOL' }]);
+  assert.deepEqual(classifyCodexEvent({ type: 'item.completed', item: { type: 'skill', name: 'kast:kast' } }), [{ tool: 'kast:kast', kind: 'KAST_SKILL' }]);
+  assert.deepEqual(classifyCodexEvent({ type: 'item.started', item: { type: 'command_execution', command: 'rg x' } }), []);
+  const context = { type: 'hook.completed', hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: 'Kast is installed for this Kotlin Gradle project.' } };
+  const trace = readAdoptionTrace([
+    { type: 'thread.started', skills: ['kast:kast'] }, context,
+    { type: 'item.completed', item: { type: 'command_execution', command: 'rg -n format core' } },
+  ], 'ANSWERED', { expectedContext: 'Kast is installed for this Kotlin Gradle project.' });
+  assert.equal(trace.kastSkillListed, true);
+  assert.equal(trace.sessionContextReached, true);
+  assert.equal(trace.firstDecisive, 'TEXT_SEARCH');
 });
 
 test('a KAST case passes on a Kast move and fails on text search alone', () => {
