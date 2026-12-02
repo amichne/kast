@@ -34,6 +34,8 @@ private constructor(
     val assembly: ManagedHeadlessAssemblyRecord,
     val gradleHome: Path,
     internal val dependencyCacheEnvironment: Map<String, String>,
+    /** The shared JBR copy for Gradle and the project SDK; null keeps the Host's own JBR. */
+    val gradleJavaHome: Path? = null,
 ) {
     val config: Path
         get() = plugins.parent
@@ -100,6 +102,7 @@ private constructor(
                     record,
                     Path.of(gradleHome.path),
                     gradleHome.cacheEnvironment(),
+                    gradleHome.javaHome?.let(Path::of),
                 )
             )
         }
@@ -117,12 +120,13 @@ private constructor(
             if (bytes.size > MAXIMUM_RECORD_BYTES)
                 return Refinement.Rejected(ManagedHeadlessInstallationFailure.INVALID_ASSEMBLY)
             val record = Json.decodeFromString<ManagedHeadlessGradleHome>(bytes.decodeToString())
-            val gradle = Path.of(record.path)
-            if (!gradle.isAbsolute || gradle.normalize() != gradle)
-                return Refinement.Rejected(ManagedHeadlessInstallationFailure.INVALID_PATH)
-            return if (gradle.toRealPath() == gradle && Files.isDirectory(gradle)) Refinement.Refined(record)
+            val directories = listOfNotNull(record.path, record.javaHome).map(Path::of)
+            return if (directories.all { it.isAbsolute && it.normalize() == it && admittedDirectory(it) })
+                Refinement.Refined(record)
             else Refinement.Rejected(ManagedHeadlessInstallationFailure.INVALID_PATH)
         }
+
+        private fun admittedDirectory(path: Path): Boolean = Files.isDirectory(path) && path.toRealPath() == path
 
         private fun admitPaths(
             launch: SelectedIdeLaunch.Resolved,

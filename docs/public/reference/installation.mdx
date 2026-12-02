@@ -178,6 +178,8 @@ Gradle reads the copy through `GRADLE_RO_DEP_CACHE` and writes misses to the sha
 If no source qualifies, Gradle uses the writable cache. A later workspace creation can supply the copy.
 Creation reports the result as `event: kast_dependency_cache`, with a reason for each rejected source.
 An explicit `GRADLE_USER_HOME` selects that directory for writes. Kast creates the read-only copy only for its own shared Gradle home.
+Gradle and the project SDK use one [shared copy of the runtime JBR](/reference/lifecycles#runtime-and-jdk-sharing).
+An upgrade with the same JBR keeps its Gradle daemons and JDK index.
 
 Managed Gradle imports skip dependency source downloads and publish the Gradle model once, after resolution.
 The Host holds the scan queue while it applies that model. Project dependencies are indexed after the model settles.

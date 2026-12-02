@@ -82,12 +82,12 @@ internal fun cleanupRemovedWorkspaceStore(root: Path) {
     Files.delete(store.root)
 }
 
-/** Only the fixed Kast-owned cache and index snapshots are in this deletion scope; links grant no authority. */
+/** Only the fixed Kast-owned cache, index snapshots and JDKs are in this deletion scope; links grant no authority. */
 private fun removeSharedWorkspaceGradle(store: ContainerStore) {
     val shared = store.root.resolve("shared")
     if (Files.notExists(shared, NOFOLLOW_LINKS)) return
     requireWorkspaceRemoval(admitPrivateContainerDirectory(shared))
-    val owned = listOf(store.sharedGradleHome, shared.resolve("seeds"))
+    val owned = listOf(store.sharedGradleHome, shared.resolve("seeds"), shared.resolve("jdks"))
     Files.newDirectoryStream(shared).use { entries ->
         if (entries.any { it !in owned })
             throw ManagementRejected("uninstall-workspaces", ContainerFailure.FOREIGN_STATE.name)

@@ -92,7 +92,7 @@ internal class IntellijWorkspaceRefreshPort(
             return Refinement.Refined(settings)
         }
         val declaration = privateGradleJvmDeclaration(project, root)
-        val bundledHome = headless.environment.javaHome.toString()
+        val bundledHome = headless.environment.gradleJavaHome.toString()
         val observations = linkedMapOf<String, GradleJavaHomeCompatibility>()
         for (home in privateGradleJvmHomes(declaration, bundledHome) { discoverPrivateGradleJvms(project) }) {
             val compatibility =

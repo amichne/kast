@@ -53,6 +53,9 @@ type Upgrade struct {
 	Confirm func(question string) bool
 	// Connect runs the new command's `agent install` on the terminal, where the person chooses agents.
 	Connect func(ctx context.Context, command string, environment []string) error
+	// Clone creates destination as a copy of source that shares its storage, which only some file systems offer. It
+	// fails, creating nothing, where it cannot; the file is then written from the archive.
+	Clone func(source, destination string) error
 }
 
 // NativeUpgrade performs one `kast upgrade` beneath home.
@@ -81,7 +84,7 @@ func native(home, platform string, out, log io.Writer) *Upgrade {
 			Out: out, Log: log,
 		},
 		Temporary: os.TempDir(), Engine: runEngine, Child: runChild, Refresh: refreshAgents, Reset: reset.NativeBeforeInstall,
-		Confirm: confirm, Connect: connectAgents,
+		Confirm: confirm, Connect: connectAgents, Clone: cloneFile,
 	}
 }
 
@@ -589,7 +592,7 @@ func (u *Upgrade) replace(ctx context.Context, parsed upgradeOptions, p paths, f
 		reference.PublicVersion = &found.version
 	}
 	enter("Unpacking the runtime")
-	composed, err := prepareRuntime(source, p, root)
+	composed, err := prepareRuntime(source, p, root, u.Clone)
 	if composed != "" {
 		defer removeTree(composed)
 	}
@@ -650,7 +653,8 @@ func (u *Upgrade) replace(ctx context.Context, parsed upgradeOptions, p paths, f
 
 // prepareRuntime composes the runtime beside the store unless the store already holds it. It returns the composed
 // directory, which the caller publishes or removes.
-func prepareRuntime(source *runtimeSource, p paths, root string) (string, error) {
+func prepareRuntime(source *runtimeSource, p paths, root string, clone func(source, destination string) error) (string,
+	error) {
 	reusable, err := reusableRuntime(root, source)
 	if err != nil || reusable {
 		return "", err
@@ -659,7 +663,7 @@ func prepareRuntime(source *runtimeSource, p paths, root string) (string, error)
 		return "", storageFailure(err)
 	}
 	composed := filepath.Join(p.share, runtimeStageName())
-	return composed, composeRuntime(source, composed, root)
+	return composed, composeRuntime(source, composed, root, storedFiles(filepath.Dir(root), source.target, clone))
 }
 
 // settleLeftovers holds the locks only while it recovers, so a long download never holds off the JVM's workspace edits.

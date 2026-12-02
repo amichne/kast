@@ -49,6 +49,52 @@ class ManagedHeadlessInstallationTest {
     }
 
     @Test
+    fun `a recorded shared JBR reaches the Host as one launch option`(@TempDir directory: Path) {
+        val fixture = fixture(directory)
+        val gradle = Files.createDirectory(fixture.root.resolve("gradle"))
+        val shared = Files.createDirectories(fixture.root.resolve("jdks/key/jbr"))
+        val record = fixture.state.resolve("gradle-home.json")
+        fun options(): List<String> {
+            val installation =
+                assertInstanceOf<Refinement.Refined<ManagedHeadlessInstallation>>(
+                        ManagedHeadlessInstallation.resolve(
+                            fixture.launch,
+                            fixture.state,
+                            fixture.state.resolve("home"),
+                        )
+                    )
+                    .value
+            return assertInstanceOf<Refinement.Refined<ManagedHeadlessLaunch>>(
+                    ManagedHeadlessLaunch.prepare(
+                        installation,
+                        "/usr/bin:/bin",
+                        HostIdleShutdown.Disabled,
+                        HostHeapPolicy.Inherit,
+                    )
+                )
+                .value
+                .options
+                .lines()
+                .filter { it.startsWith("-Dkast.gradle.java.home") }
+        }
+        Files.writeString(record, Json.encodeToString(ManagedHeadlessGradleHome(gradle.toString())))
+        assertEquals(emptyList<String>(), options())
+        Files.writeString(
+            record,
+            Json.encodeToString(ManagedHeadlessGradleHome(gradle.toString(), javaHome = shared.toString())),
+        )
+        assertEquals(listOf("-Dkast.gradle.java.home=$shared"), options())
+        Files.writeString(
+            record,
+            Json.encodeToString(ManagedHeadlessGradleHome(gradle.toString(), javaHome = "$shared/missing")),
+        )
+        assertEquals(
+            Refinement.Rejected(ManagedHeadlessInstallationFailure.INVALID_PATH),
+            ManagedHeadlessInstallation.resolve(fixture.launch, fixture.state, fixture.state.resolve("home")),
+        )
+    }
+
+    @Test
     fun `private state admits exact assembly and rejects borrowed HOME`(@TempDir directory: Path) {
         val fixture = fixture(directory)
         val admitted =

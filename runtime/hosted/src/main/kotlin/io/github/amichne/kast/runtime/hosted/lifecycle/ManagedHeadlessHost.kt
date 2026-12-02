@@ -6,6 +6,7 @@ import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.util.Key
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
+import io.github.amichne.kast.distribution.contract.gradle.SharedGradleJdk
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 
@@ -33,7 +34,13 @@ internal data class HeadlessHostEnvironment(
     /** The raw launch property; admission refines it into [ManagedHeadlessHost.idleShutdown]. */
     val idleShutdown: String? = null,
     val gradleImportEnvironmentIdentity: String? = null,
-)
+    /** The shared JBR copy named at launch; null means [javaHome] also serves Gradle and the project SDK. */
+    val sharedJavaHome: Path? = null,
+) {
+    /** The JDK for the project SDK and the Gradle JVM. Its path stays the same across Kast builds when shared. */
+    val gradleJavaHome: Path
+        get() = sharedJavaHome ?: javaHome
+}
 
 /** Admission grants private process state, never project trust or semantic readiness. */
 internal class ManagedHeadlessHost
@@ -53,8 +60,14 @@ private constructor(val environment: HeadlessHostEnvironment, val idleShutdown: 
                     "tmp" to environment.temporary,
                 )
             val paths =
-                listOf(state, environment.installation, environment.javaHome, environment.plugins, environment.config) +
-                    mutable.map { it.second }
+                listOfNotNull(
+                    state,
+                    environment.installation,
+                    environment.javaHome,
+                    environment.plugins,
+                    environment.config,
+                    environment.sharedJavaHome,
+                ) + mutable.map { it.second }
             return when {
                 !environment.productionBootstrap -> Refinement.Rejected(HeadlessHostFailure.UNSAFE_BOOTSTRAP)
                 paths.any { !it.isAbsolute || it.normalize() != it } ->
@@ -122,6 +135,7 @@ private constructor(val environment: HeadlessHostEnvironment, val idleShutdown: 
                             idleShutdown = System.getProperty(HostIdleShutdown.JVM_PROPERTY),
                             gradleImportEnvironmentIdentity =
                                 System.getProperty(GradleImportEnvironment.HOST_IDENTITY_PROPERTY),
+                            sharedJavaHome = System.getProperty(SharedGradleJdk.HOST_PROPERTY)?.let(::canonical),
                         )
                     )
             } catch (_: java.io.IOException) {

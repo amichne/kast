@@ -16,6 +16,7 @@ internal fun containerRuntimeFixture(
     hostPayload: String = "fixture-not-a-plugin",
     version: String = "1.2.3",
     distribution: String = "a".repeat(64),
+    jbr: Map<String, String> = emptyMap(),
 ): AdmittedContainerRuntime {
     Files.createDirectories(
         store.root,
@@ -41,6 +42,7 @@ internal fun containerRuntimeFixture(
                 "bootstrap".toByteArray(),
             "components/plugins/kast-ide-hosted/lib/kast-ide-hosted.jar" to hostPayload.toByteArray(),
         )
+    payload.putAll(jbr.entries.associate { (path, content) -> "$home/jbr/$path" to content.toByteArray() })
     val records = payload.map { (path, bytes) ->
         RuntimeArchiveEntry.File(path, bytes.size.toLong(), digest(bytes), path.endsWith("/idea"))
     }
