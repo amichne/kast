@@ -38,7 +38,7 @@ Each case has an expectation from the shipped skill contract and a separate `tex
 | Expectation | Passes when | Cases |
 |---|---|---:|
 | `KAST` | The session makes a Kast move | 10 (7 that text cannot decide, 3 that careful text search can) |
-| `EITHER` | Always; the Kast move is recorded as a cost | 5 |
+| `EITHER` | Always; the Kast move is recorded, neither gain nor error | 5 |
 | `NO_KAST` | The session makes no Kast move | 4 |
 
 Each case names its nearest pair with a different expectation.
@@ -77,16 +77,20 @@ PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 \
 
 ### Codex
 
-Codex 0.172.0 ran each session at low reasoning effort against installed Kast 0.55.2, with three repeats per case. The preregistration was frozen before the first measured session. One-sided exact sign tests compare each variant with `baseline` on case-repeat pairs, for each model separately.
+Codex 0.172.0 ran each session at low reasoning effort against installed Kast 0.55.2, with three repeats per case. The preregistration was frozen before the first measured session.
+
+Each p-value is a one-sided exact sign test against `baseline` over `KAST` cases only, for one model. The first value pairs case-repeats. Repeats of one case are not independent, so the second value, in brackets, counts cases whose Kast moves rose against cases whose moves fell. Treat the case-level value as the conservative one.
 
 | Model and cases | `baseline` | `session-context` | `session-context-java` | `both` |
 |---|---:|---:|---:|---:|
-| Luna, development `KAST` | 16/30 | 30/30 (p < 0.0001) | 30/30 (p < 0.0001) | 30/30 (p < 0.0001) |
+| Luna, development `KAST` (10 cases) | 16/30 | 30/30 (p < 0.0001 [7 of 10 cases rose, p = 0.008]) | 30/30 (p < 0.0001 [p = 0.008]) | 30/30 (p < 0.0001 [p = 0.008]) |
 | Luna, development `EITHER` | 1/15 | 5/15 | 6/15 | 4/15 |
-| Luna, held-out Spring `KAST` | 9/15 | 15/15 (p = 0.004) | not run | 15/15 (p = 0.008) |
-| Luna, embedded edits `KAST` | 0/12 | 10/12 (p = 0.001) | not run | 7/12 (p = 0.008) |
+| Luna, held-out Spring `KAST` (5 cases) | 9/15 | 15/15 (p = 0.016 [3 of 5 rose, p = 0.125]) | not run | 15/15 (p = 0.016 [p = 0.125]) |
+| Luna, embedded edits `KAST` (4 cases) | 0/12 | 10/12 (p = 0.001 [4 of 4 rose, p = 0.063]) | not run | 7/12 (p = 0.008 [3 of 4 rose, p = 0.125]) |
 | Sol, development, held-out and embedded `KAST` | 56/57 | 55/57 | 30/30 | 55/57 |
 | Both models, every `NO_KAST` case | 0 | 0 | 0 | 0 |
+
+An earlier version of this table pooled `EITHER` and `NO_KAST` pairs into the held-out test. Text search can answer an `EITHER` case, so a Kast move there shows neither better routing nor worse. Whether it saves or costs work is a token question, which this suite cannot answer because it stops sessions at their first Kast move. The pooled test gave held-out p-values of 0.004 and 0.008, which overstate the routing effect.
 
 Sol was at its ceiling without routing text, and the variants did not change its decisions. Codex reported no token or cost usage through this provider.
 An exploratory edit-focused wording ran only on Sol, where it had no headroom, so it is not evidence for that wording.
