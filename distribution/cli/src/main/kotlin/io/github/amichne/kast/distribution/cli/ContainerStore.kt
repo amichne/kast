@@ -226,9 +226,13 @@ internal class ContainerStore(
         }
         return when (val initialized = initializeProfile(container, staging)) {
             is Refinement.Rejected -> initialized
-            is Refinement.Refined -> seedGeneration(previous, container.runtime, staging, seedClone)
+            is Refinement.Refined -> seedGeneration(this, previous, container.runtime, staging, seedClone)
         }
     }
+
+    /** The caller holds the container's preparation lock. */
+    fun captureStoppedHostSnapshot(container: AdmittedContainer) =
+        captureStoppedHostSnapshot(this, container, seedHostProbe, seedClone)
 
     fun recordRetirement(container: AdmittedContainer): Refinement<Unit, ContainerFailure> = containerFiles {
         val destination = container.directory.resolve("generation-retirement.json")

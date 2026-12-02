@@ -182,6 +182,28 @@ The sibling `state/host-exit.json` is not cloned. The recipient never inherits d
 There is no full-copy or hard-link fallback and no sharing between running Hosts' index storage.
 The Host still validates its own project before semantic readiness; a seed grants no live authority or freshness proof.
 
+### Index snapshots
+
+A running Host cannot be a donor. Without a snapshot, a worktree opened while every Host runs starts with empty indexes.
+Control therefore keeps one index snapshot per IDE distribution and Gradle home in `kast-workspaces/shared/seeds`.
+Only `SHARED` workspaces write or read snapshots.
+
+Control refreshes a snapshot whenever it has already proven a Host stopped:
+
+- after it seeds a workspace from a stopped donor;
+- after it seeds a rebuilt generation from the retired one;
+- before it restarts a stopped Host, under the preparation lock of that workspace, when the exit record qualifies and lifecycle reports `HOST_UNAVAILABLE`.
+
+A snapshot of the same Host lifetime is not taken again.
+Each capture clones into a staging directory, writes `seed.json` last, and replaces the old snapshot by atomic renames.
+A directory without `seed.json` is never read.
+Capture and seeding take a non-blocking lock per snapshot; contention skips the capture or the snapshot instead of waiting.
+Progress reports each capture with `event: kast_workspace_seed_snapshot`.
+
+Creation tries stopped donors first. When none qualifies, it clones the matching snapshot and records `SNAPSHOT_SEEDED`.
+A snapshot can be older than its donor's current storage. The recipient Host indexes the files that changed since, as after any seed.
+Snapshot clones share disk blocks with their donor until either side changes them.
+
 ### Seed outcomes
 
 Published creation evidence lives in `state/workspace-seed.json`, with `schemaVersion: 1` and a `result` discriminated by `type`.
@@ -191,7 +213,8 @@ Progress emits the same result with `event: kast_workspace_seed`. Status exposes
 | --- | --- |
 | `NOT_REQUESTED` | Creation used `PRIVATE`. |
 | `SEEDED` | The clone completed; `donor` identifies the donor container. A rebuilt generation names its own container. |
-| `NO_ELIGIBLE_DONOR` | No donor passed selection. Creation continues empty. |
+| `SNAPSHOT_SEEDED` | No stopped donor qualified; the clone came from the [index snapshot](#index-snapshots). `donor` identifies the container whose stopped Host saved it. |
+| `NO_ELIGIBLE_DONOR` | No donor passed selection and no complete snapshot was available. Creation continues empty. |
 | `DONORS_BUSY` | Selection encountered donor query-lease contention and found no usable donor. Creation continues empty. |
 | `UNSUPPORTED_FILESYSTEM` | The platform or clone filesystem is unsupported. Creation continues empty after cleanup. |
 | `CLONE_FAILED` | Source admission or cloning failed; `stage` is `SOURCE_ADMISSION` or `CLONE`. Creation continues empty only after cleanup succeeds. |

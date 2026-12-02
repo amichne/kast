@@ -112,6 +112,7 @@ private fun seedText(result: WorkspaceSeedResult): String =
     when (result) {
         WorkspaceSeedResult.NotRequested -> "not requested"
         is WorkspaceSeedResult.Seeded -> "from workspace ${result.donor}"
+        is WorkspaceSeedResult.SnapshotSeeded -> "from the saved snapshot of workspace ${result.donor}"
         WorkspaceSeedResult.NoEligibleDonor -> "no eligible donor"
         WorkspaceSeedResult.DonorsBusy -> "donors busy"
         WorkspaceSeedResult.UnsupportedFilesystem -> "unsupported filesystem"

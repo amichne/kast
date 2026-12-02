@@ -46,6 +46,7 @@ internal fun seedWorkspace(
  * proves that the exact Host stopped, and the preparation lock excludes another reader.
  */
 internal fun seedGeneration(
+    store: ContainerStore,
     previous: AdmittedContainer,
     runtime: AdmittedContainerRuntime,
     staging: Path,
@@ -56,9 +57,31 @@ internal fun seedGeneration(
         when (donor) {
             is Refinement.Rejected -> WorkspaceSeedResult.NoEligibleDonor
             is Refinement.Refined ->
-                if (ideStopped(previous)) cloneSeed(previous, staging, clone) else WorkspaceSeedResult.NoEligibleDonor
+                if (ideStopped(previous))
+                    cloneSeed(previous, staging, clone).also { WorkspaceSeedSnapshots(store).capture(previous, clone) }
+                else WorkspaceSeedResult.NoEligibleDonor
         }
     recordWorkspaceSeed(staging, result)
+}
+
+/**
+ * Before a stopped Host restarts, its index storage refreshes the snapshot for later workspaces. The caller holds the
+ * container's preparation lock, so no Host can start while the storage is cloned.
+ */
+internal fun captureStoppedHostSnapshot(
+    store: ContainerStore,
+    container: AdmittedContainer,
+    probe: WorkspaceSeedHostProbe,
+    clone: (Path, Path) -> WorkspaceSeedClone,
+) {
+    if (container.owned.dependencySharing != WorkspaceDependencySharing.SHARED) return
+    if (containerFiles { admitSeedStorage(container, container.runtime) } is Refinement.Rejected) return
+    if (!ideStopped(container)) return
+    if (
+        probe.inspect(container.runtime.home, container.state, container.home) != WorkspaceSeedEndpoint.HOST_UNAVAILABLE
+    )
+        return
+    WorkspaceSeedSnapshots(store).capture(container, clone)
 }
 
 private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Refinement<Unit, ContainerFailure> {
@@ -79,6 +102,7 @@ private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Ref
             }
         }
         is WorkspaceSeedResult.Seeded,
+        is WorkspaceSeedResult.SnapshotSeeded,
         WorkspaceSeedResult.NotRequested,
         WorkspaceSeedResult.NoEligibleDonor,
         WorkspaceSeedResult.DonorsBusy,
@@ -96,6 +120,9 @@ internal sealed interface WorkspaceSeedResult {
     @Serializable @SerialName("NOT_REQUESTED") data object NotRequested : WorkspaceSeedResult
 
     @Serializable @SerialName("SEEDED") data class Seeded(val donor: String) : WorkspaceSeedResult
+
+    /** No stopped donor was available; `donor` names the workspace whose stopped Host saved the snapshot. */
+    @Serializable @SerialName("SNAPSHOT_SEEDED") data class SnapshotSeeded(val donor: String) : WorkspaceSeedResult
 
     @Serializable @SerialName("NO_ELIGIBLE_DONOR") data object NoEligibleDonor : WorkspaceSeedResult
 
@@ -152,7 +179,8 @@ private fun selectWorkspaceSeed(
             is Refinement.Rejected -> busy = busy || selected.failure == ContainerFailure.BUSY
         }
     }
-    return if (busy) WorkspaceSeedResult.DonorsBusy else WorkspaceSeedResult.NoEligibleDonor
+    return WorkspaceSeedSnapshots(store).seed(staged, clone)
+        ?: if (busy) WorkspaceSeedResult.DonorsBusy else WorkspaceSeedResult.NoEligibleDonor
 }
 
 private fun seedCandidates(
@@ -187,7 +215,9 @@ private fun seedFromStoppedDonor(
             probe.inspect(donor.runtime.home, donor.state, donor.home) != WorkspaceSeedEndpoint.HOST_UNAVAILABLE
     )
         return Refinement.Refined(WorkspaceSeedResult.NoEligibleDonor)
-    return Refinement.Refined(cloneSeed(donor, staged.staging, clone))
+    val seeded = cloneSeed(donor, staged.staging, clone)
+    WorkspaceSeedSnapshots(store).capture(donor, clone)
+    return Refinement.Refined(seeded)
 }
 
 private fun cloneSeed(

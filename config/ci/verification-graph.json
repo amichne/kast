@@ -230,7 +230,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/InstallationPathDerivationRule.kt",
-            "sha256": "2a1b6fda899c3a55cd4015ac01691449f0a9ca7b65f5690509ed0d084e646ec7"
+            "sha256": "eb8b2040fd98baa93684312ea7daa3f70fcae9ccff10961b1517122214e4f1be"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/JvmEffectRules.kt",
@@ -238,7 +238,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
-            "sha256": "acbfd34bf2b5a46f09ffb24e0070e2da1d7937c39e5ea19a59a4d6407716b5e9"
+            "sha256": "5c03e81ac3f551246a71bd3e19c159ba22dc0bda95c07c3a3f3cda62d410772a"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/KastQueryModules.kt",

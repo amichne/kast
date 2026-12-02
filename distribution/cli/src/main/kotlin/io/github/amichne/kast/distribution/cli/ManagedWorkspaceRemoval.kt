@@ -82,22 +82,24 @@ internal fun cleanupRemovedWorkspaceStore(root: Path) {
     Files.delete(store.root)
 }
 
-/** Only the fixed Kast-owned cache is in this deletion scope; links never grant authority over their targets. */
+/** Only the fixed Kast-owned cache and index snapshots are in this deletion scope; links grant no authority. */
 private fun removeSharedWorkspaceGradle(store: ContainerStore) {
     val shared = store.root.resolve("shared")
     if (Files.notExists(shared, NOFOLLOW_LINKS)) return
     requireWorkspaceRemoval(admitPrivateContainerDirectory(shared))
+    val owned = listOf(store.sharedGradleHome, shared.resolve("seeds"))
     Files.newDirectoryStream(shared).use { entries ->
-        if (entries.any { it != store.sharedGradleHome })
+        if (entries.any { it !in owned })
             throw ManagementRejected("uninstall-workspaces", ContainerFailure.FOREIGN_STATE.name)
     }
-    if (Files.notExists(store.sharedGradleHome, NOFOLLOW_LINKS)) {
-        Files.delete(shared)
-        return
-    }
-    requireWorkspaceRemoval(admitPrivateContainerDirectory(store.sharedGradleHome))
-    val paths = Files.walk(store.sharedGradleHome).use { it.limit(MAXIMUM_SHARED_GRADLE_FILES + 1).toList() }
     val owner = Files.getOwner(shared, NOFOLLOW_LINKS)
+    for (directory in owned) if (Files.exists(directory, NOFOLLOW_LINKS)) removeSharedDirectory(directory, owner)
+    Files.delete(shared)
+}
+
+private fun removeSharedDirectory(directory: Path, owner: java.nio.file.attribute.UserPrincipal) {
+    requireWorkspaceRemoval(admitPrivateContainerDirectory(directory))
+    val paths = Files.walk(directory).use { it.limit(MAXIMUM_SHARED_GRADLE_FILES + 1).toList() }
     if (
         paths.size > MAXIMUM_SHARED_GRADLE_FILES ||
             paths.any { Files.getOwner(it, NOFOLLOW_LINKS) != owner || it.fileName.toString() == ".kast" }
@@ -110,7 +112,6 @@ private fun removeSharedWorkspaceGradle(store: ContainerStore) {
         )
         Files.delete(path)
     }
-    Files.delete(shared)
 }
 
 private const val MAXIMUM_SHARED_GRADLE_FILES = 2_000_000L

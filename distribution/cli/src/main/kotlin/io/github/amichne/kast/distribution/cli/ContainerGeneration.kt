@@ -6,21 +6,25 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 
-/** A runtime change can replace only a generation whose exact Host has already retired. */
+/**
+ * A runtime change can replace only a generation whose exact Host has already retired. A current generation whose Host
+ * has stopped refreshes the index snapshot before the Host starts again.
+ */
 internal fun prepareContainerGeneration(
     lease: ContainerQueryLease,
     runtime: AdmittedContainerRuntime,
     allowance: ElapsedTimeAllowance,
     waiting: ContainerPreparationWait,
+    seedHostProbe: WorkspaceSeedHostProbe = WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.UNPROVEN },
 ): Refinement<AdmittedContainer, ContainerFailure> =
     withContainerPreparationLock(lease, allowance, waiting) {
+        val store = ContainerStore(lease.workspace.store, runtime.manifest.platform, seedHostProbe)
         when (val current = lease.admitGeneration()) {
             is Refinement.Rejected -> current
             is Refinement.Refined ->
-                if (current.value.runtime.archiveSha256 == runtime.archiveSha256) current
-                else
-                    ContainerStore(lease.workspace.store, runtime.manifest.platform)
-                        .rebuildRetiredGeneration(current.value, runtime)
+                if (current.value.runtime.archiveSha256 == runtime.archiveSha256)
+                    current.also { store.captureStoppedHostSnapshot(current.value) }
+                else store.rebuildRetiredGeneration(current.value, runtime)
         }
     }
 
