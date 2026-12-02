@@ -18,6 +18,8 @@ Both binary-dependency cases moved from 0/6 to 6/6, with a one-sided Fisher p of
 
 The suites below measure other questions. On tasks that the source text decides, their results are mixed and do not support a general uplift claim.
 
+Those suites put the skill in the system prompt. [The adoption suite](adoption.md) measures whether an agent with the plugin installed the ordinary way reaches for Kast at all. [The broad evaluation design](broad-evaluation.md) samples cases from a defined population instead of admitting only cases the source configuration fails.
+
 ## Start with deterministic checks
 
 Use the repository Node version from `mise.toml`. Run these commands from the repository root.
