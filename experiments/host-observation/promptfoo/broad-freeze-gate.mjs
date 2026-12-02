@@ -29,6 +29,11 @@ export const blindSpots = Object.freeze([
   'inline-function', 'const-val', 'backing-field-access', 'type-reference', 'annotation',
   'bodiless-member', 'no-jvm-method',
 ]);
+// A text hit for the name that is not a use of the declaration.
+export const nonUses = Object.freeze(['comment', 'string', 'import', 'other-declaration', 'declaration']);
+// Most production declarations are used. A repository whose D answers are mostly empty signals a
+// broken oracle, not a population fact; the bound is fixed before any draw.
+export const maxEmptyShare = 1 / 3;
 const siteTemplates = new Set(['callers', 'uses']);
 // Product names that are not also API vocabulary. "Spring", "Ktor" and "coroutines" stay
 // allowed: a user in those codebases names their APIs.
@@ -59,6 +64,9 @@ export function checkDeclarationCase(entry, evidence, { inventory, curated }) {
       drawn.file !== decl?.file || drawn.name !== decl?.name || drawn.first !== decl?.first) {
     out.push(finding(entry.id, 'D_NOT_FROM_INVENTORY', draw?.inventoryIndex));
   }
+  if (decl?.file && !entry.prompt?.includes(decl.file)) {
+    out.push(finding(entry.id, 'D_PROMPT_FILE_MISMATCH', decl.file));
+  }
   if (draw?.replacementOf !== undefined && !draw.replacementReason) {
     out.push(finding(entry.id, 'D_REPLACEMENT_UNEXPLAINED', draw.replacementOf));
   }
@@ -78,21 +86,36 @@ export function checkDeclarationCase(entry, evidence, { inventory, curated }) {
   if (bad.length) out.push(finding(entry.id, 'D_SITE_NOT_NORMALIZED', bad[0]));
   const bytecode = evidence.bytecode ?? {};
   const explained = evidence.explained ?? {};
-  const adjudicated = typeof evidence.adjudication === 'string' && evidence.adjudication.trim().length > 0;
+  // A written adjudication counts only for the sites it names: a generic paragraph that names
+  // no line settles nothing.
+  const adjudication = typeof evidence.adjudication === 'string' ? evidence.adjudication : '';
+  const adjudicates = site => adjudication.includes(site);
   if (bytecode.status === 'LOCATED') {
     if (!Array.isArray(bytecode.sites)) out.push(finding(entry.id, 'D_BYTECODE_MALFORMED', null));
     const compiled = new Set(compile.sites);
-    const extra = (bytecode.sites ?? []).filter(site => !compiled.has(site));
-    if (extra.length && !adjudicated) out.push(finding(entry.id, 'D_BYTECODE_SITE_UNMATCHED', extra[0]));
+    const extra = (bytecode.sites ?? []).filter(site => !compiled.has(site) && !adjudicates(site));
+    if (extra.length) out.push(finding(entry.id, 'D_BYTECODE_SITE_UNMATCHED', extra[0]));
     const seen = new Set(bytecode.sites ?? []);
     for (const site of compile.sites.filter(site => !seen.has(site))) {
-      if (!blindSpots.includes(explained[site]) && !adjudicated) {
+      if (!blindSpots.includes(explained[site]) && !adjudicates(site)) {
         out.push(finding(entry.id, 'D_COMPILE_SITE_UNEXPLAINED', site));
       }
     }
-  } else if (!blindSpots.includes(bytecode.blindSpot) && !adjudicated) {
+  } else if (!blindSpots.includes(bytecode.blindSpot)) {
     // NOT_LOCATED or AMBIGUOUS has no answer; it may stand only for a named blind spot.
     out.push(finding(entry.id, 'D_BYTECODE_NOT_LOCATED', bytecode.status));
+  }
+  // An empty answer is the claim most easily produced by a broken oracle: a rename that never
+  // applied, a module that never compiled. It must be corroborated by a word search for the name
+  // in scope, and every hit other than the declaration itself explained as a non-use.
+  if (compile.sites.length === 0) {
+    const hits = evidence.textCheck?.hits;
+    if (!Array.isArray(hits)) out.push(finding(entry.id, 'D_EMPTY_UNCORROBORATED', null));
+    else {
+      for (const hit of hits) {
+        if (!nonUses.includes(explained[hit])) out.push(finding(entry.id, 'D_TEXT_HIT_UNEXPLAINED', hit));
+      }
+    }
   }
   if (evidence.admitted !== true) out.push(finding(entry.id, 'D_NOT_ADMITTED', null));
   if (siteTemplates.has(entry.template)) {
@@ -125,7 +148,10 @@ export function checkCommon(entry) {
   if (!frames.includes(entry.frame)) return [finding(entry.id, 'FRAME_UNKNOWN', entry.frame)];
   const surface = admitParticipantSurface({ prompt: entry.prompt ?? '', directory: '/tmp/project-abcdef' });
   if (surface.state !== 'ADMITTED') out.push(finding(entry.id, 'PROMPT_NOT_BLINDED', surface.findings?.[0]?.code));
-  if (repositoryNames.test(entry.prompt ?? '')) out.push(finding(entry.id, 'PROMPT_NAMES_REPOSITORY', entry.prompt.match(repositoryNames)[0]));
+  // A file path names the product in its packages; the agent sees those paths anyway, and a prompt
+  // must name the real file. Only prose outside paths may not name the product.
+  const prose = (entry.prompt ?? '').split(/\s+/).filter(token => !token.includes('/')).join(' ');
+  if (repositoryNames.test(prose)) out.push(finding(entry.id, 'PROMPT_NAMES_REPOSITORY', prose.match(repositoryNames)[0]));
   if (commitId.test(entry.prompt ?? '')) out.push(finding(entry.id, 'PROMPT_NAMES_COMMIT', entry.prompt.match(commitId)[0]));
   // Only a declaration question has a search scope; build-file and doc questions do not.
   if (entry.frame === 'D' && (typeof entry.scope !== 'string' || !entry.prompt?.includes(entry.scope))) {
@@ -157,12 +183,39 @@ export function runGate({ catalog, inventory, curated, load, slice = false }) {
     return { pass: false, slice, findings: [finding('catalog', 'SCHEMA', catalog?.schema)] };
   }
   const findings = slice ? [] : [...checkCounts(catalog.cases)];
+  const evidenceById = new Map();
   for (const entry of catalog.cases) {
     findings.push(...checkCommon(entry));
-    if (entry.frame === 'D') findings.push(...checkDeclarationCase(entry, load(entry.evidence), { inventory, curated }));
+    if (entry.frame === 'D') {
+      const evidence = load(entry.evidence);
+      evidenceById.set(entry.id, evidence);
+      findings.push(...checkDeclarationCase(entry, evidence, { inventory, curated }));
+    }
     if (entry.frame === 'C') findings.push(...checkCommitCase(entry, load(entry.receipt)));
   }
+  findings.push(...checkDeclarationSet(catalog.cases.filter(entry => entry.frame === 'D'), evidenceById));
   return { pass: findings.length === 0, slice, findings };
+}
+
+// Rules over a repository's D cases together: implausibly many empty answers, and one
+// adjudication paragraph pasted into several cases.
+export function checkDeclarationSet(cases, evidenceById) {
+  const out = [];
+  for (const repository of new Set(cases.map(entry => entry.repository))) {
+    const own = cases.filter(entry => entry.repository === repository);
+    const empty = own.filter(entry => evidenceById.get(entry.id)?.compileBreak?.sites?.length === 0).length;
+    if (own.length > 0 && empty / own.length > maxEmptyShare) {
+      out.push(finding(repository, 'D_EMPTY_SHARE_IMPLAUSIBLE', `${empty}/${own.length}`));
+    }
+  }
+  const seen = new Map();
+  for (const entry of cases) {
+    const text = evidenceById.get(entry.id)?.adjudication?.trim();
+    if (!text) continue;
+    if (seen.has(text)) out.push(finding(entry.id, 'D_ADJUDICATION_BOILERPLATE', seen.get(text)));
+    else seen.set(text, entry.id);
+  }
+  return out;
 }
 
 const sha256 = text => createHash('sha256').update(text).digest('hex');

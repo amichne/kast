@@ -66,9 +66,22 @@ public final class p.EditorConfigResolverTest {
 SCORED = [row for row in _expected() if not row["inline"]]
 
 
+def _declaration(row: dict[str, Any]) -> Declaration:
+    return Declaration(
+        row["name"], row["file"], row["first"], row["last"], row.get("owner"), row.get("kind")
+    )
+
+
+def test_a_property_without_its_kind_is_not_located() -> None:
+    # Without the kind the oracle looks for a method named `unitSize` and finds none.
+    assert locate(Declaration("unitSize", "src/sample/Shapes.kt", 31, 31), METHODS, MODULE)[0] == (
+        NOT_LOCATED
+    )
+
+
 @pytest.mark.parametrize("row", SCORED, ids=[f"{row['name']}@{row['first']}" for row in SCORED])
 def test_compiled_sample_matches_sites_derived_from_source(row: dict[str, Any]) -> None:
-    declaration = Declaration(row["name"], row["file"], row["first"], row["last"], row.get("owner"))
+    declaration = _declaration(row)
     assert locate(declaration, METHODS, MODULE)[0] == LOCATED
     sites = oracle_sites(declaration, METHODS, MODULE)
     assert sorted(str(site) for site in sites) == sorted(row["callSites"])
@@ -76,7 +89,7 @@ def test_compiled_sample_matches_sites_derived_from_source(row: dict[str, Any]) 
 
 @pytest.mark.parametrize("row", SCORED, ids=[f"{row['name']}@{row['first']}" for row in SCORED])
 def test_compiled_sample_maps_each_declaration_to_its_jvm_methods(row: dict[str, Any]) -> None:
-    declaration = Declaration(row["name"], row["file"], row["first"], row["last"], row.get("owner"))
+    declaration = _declaration(row)
     identities = {method.identity for method in jvm_methods(declaration, METHODS, MODULE)}
     assert identities == {MethodId(**method) for method in row["jvmMethods"]}
 
