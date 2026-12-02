@@ -7,7 +7,9 @@ import { gradeAdoption } from './adoption-trace.mjs';
 
 const split = process.env.KAST_ADOPTION_SPLIT ?? 'development';
 if (!['development', 'embedded', 'held-out', 'all'].includes(split)) throw Error(`Unknown KAST_ADOPTION_SPLIT ${split}`);
-const adoptionCases = allAdoptionCases.filter(entry => split === 'all' || entry.split === split);
+const requestedCaseIds = process.env.KAST_ADOPTION_CASE_IDS?.split(',').map(id => id.trim()).filter(Boolean);
+const adoptionCases = allAdoptionCases.filter(entry =>
+  (split === 'all' || entry.split === split) && (!requestedCaseIds || requestedCaseIds.includes(entry.id)));
 const variants = (process.env.KAST_ADOPTION_VARIANTS ?? 'baseline').split(',').map(name => name.trim()).filter(Boolean);
 const provider = new AdoptionCodexProvider();
 
