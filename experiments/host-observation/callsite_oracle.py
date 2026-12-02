@@ -81,6 +81,18 @@ class Declaration:
     first: int
     last: int
     owner: str | None = None
+    # "property" maps the declaration to its JVM accessors (`getName`, `setName`, `isName`).
+    kind: str | None = None
+
+
+def _jvm_names(declaration: Declaration) -> list[str]:
+    """The JVM method names a declaration compiles to, before suffixes."""
+    if declaration.kind != "property":
+        return [declaration.name]
+    if declaration.name.startswith("is") and declaration.name[2:3].isupper():
+        return [declaration.name, "set" + declaration.name[2:]]
+    capital = declaration.name[:1].upper() + declaration.name[1:]
+    return ["get" + capital, "set" + capital]
 
 
 # How the oracle located a declaration. Anything but LOCATED has no call-site answer: an empty
@@ -240,7 +252,8 @@ def locate(
     """
     methods = list(methods)
     suffixes = rf"\$default|\${re.escape(module)}|-[A-Za-z0-9_]+"
-    pattern = re.compile(rf"^{re.escape(declaration.name)}(?:{suffixes})?$")
+    names = "|".join(re.escape(name) for name in _jvm_names(declaration))
+    pattern = re.compile(rf"^(?:{names})(?:{suffixes})?$")
     in_file = [method for method in methods if method.path == declaration.file]
     placed = [
         method
@@ -261,7 +274,7 @@ def locate(
         method
         for method in in_file
         if not method.lines
-        and method.identity.name == declaration.name
+        and method.identity.name in _jvm_names(declaration)
         and (declaration.owner is None or method.identity.owner == declaration.owner)
     ]
     # Two bodiless overloads, or same-named members of two classes, cannot be told apart.
@@ -325,10 +338,13 @@ def _declarations(path: Path) -> list[Declaration]:
     for row in cast(list[object], rows):
         match row:
             case {"name": str(name), "file": str(file), "first": int(first), "last": int(last)}:
-                owner = cast(dict[str, object], row).get("owner")
+                fields = cast(dict[str, object], row)
+                owner, kind = fields.get("owner"), fields.get("kind")
                 if owner is not None and not isinstance(owner, str):
                     raise SystemExit(f"A declaration owner must be a JVM class name: {row!r}")
-                declarations.append(Declaration(name, file, first, last, owner))
+                if kind is not None and not isinstance(kind, str):
+                    raise SystemExit(f"A declaration kind must be a string: {row!r}")
+                declarations.append(Declaration(name, file, first, last, owner, kind))
             case _:
                 raise SystemExit(f"Each declaration needs name, file, first and last: {row!r}")
     return declarations
