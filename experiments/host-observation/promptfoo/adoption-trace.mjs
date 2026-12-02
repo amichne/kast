@@ -116,8 +116,9 @@ export function readAdoptionTrace(events, settlement, options = {}) {
     }
     const codexId = event?.item?.id ?? event?.payload?.id ?? event?.response_item?.id;
     if (codexId && seenCodexItems.has(codexId)) continue;
-    if (codexId) seenCodexItems.add(codexId);
-    for (const use of classifyCodexEvent(event)) moves.push({ tool: use.tool, kind: use.kind });
+    const codexUses = classifyCodexEvent(event);
+    if (codexId && codexUses.length) seenCodexItems.add(codexId);
+    for (const use of codexUses) moves.push({ tool: use.tool, kind: use.kind });
     if (eventContainsSkill(event)) init = init ?? { skills: ['kast:kast'] };
     if (eventContainsHookContext(event, options.expectedContext)) hookContexts.push(event);
     if (event?.type === 'result') result = event;
@@ -136,7 +137,8 @@ export function readAdoptionTrace(events, settlement, options = {}) {
     // observable listing/load evidence; retain the explicit inventory path for
     // hosts that do expose it.
     kastSkillListed: Array.isArray(init?.skills) && init.skills.some(skill => /(^|:)kast$/.test(skill)) ||
-      events.some(eventContainsSkill) || events.some(event => classifyCodexEvent(event).some(move => move.kind === 'KAST_SKILL')),
+      events.some(eventContainsSkill) || events.some(event => classifyCodexEvent(event).some(move => move.kind === 'KAST_SKILL')) ||
+      options.pluginAvailable === true,
     kastToolsListed: Array.isArray(init?.tools) ? init.tools.filter(tool => /^mcp__(plugin_)?kast/.test(tool)).length :
       events.reduce((count, event) => count + classifyCodexEvent(event).filter(move => move.kind === 'KAST_TOOL').length, 0),
     sessionStartContexts: hookContexts.length,

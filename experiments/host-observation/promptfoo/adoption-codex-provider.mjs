@@ -16,6 +16,7 @@ const proxy = new URL('./adoption-mcp-proxy.mjs', import.meta.url).pathname;
 const variantsRoot = new URL('./adoption-variants/', import.meta.url).pathname;
 const installedPlugin = process.env.KAST_ADOPTION_PLUGIN ??
   join(homedir(), '.local/share/kast/installation/share/kast/agent-tools/compositions/mcp/plugins/kast');
+const installedExecutable = process.env.KAST_ADOPTION_KAST_EXECUTABLE ?? join(homedir(), '.local/bin/kast');
 const userCodexHome = process.env.KAST_ADOPTION_CODEX_HOME ?? join(homedir(), '.codex');
 const model = process.env.KAST_ADOPTION_MODEL ?? 'gpt-6-luna';
 const reasoningEffort = process.env.KAST_ADOPTION_REASONING_EFFORT ?? 'low';
@@ -92,7 +93,7 @@ async function stagePlugin(variant, rootDir, stubDir) {
 
   await writeFile(join(plugin, '.mcp.json'), JSON.stringify({
     mcpServers: { kast: { command: '/bin/bash', args: ['-c',
-      `PATH=${shellQuote(stubDir)}:"$PATH" exec node ${shellQuote(proxy)} kast --internal-entrypoint=mcp`] } },
+      `PATH=${shellQuote(stubDir)}:"$PATH" exec node ${shellQuote(proxy)} ${shellQuote(installedExecutable)} --internal-entrypoint=mcp`] } },
   }));
   await mkdir(join(marketplace, '.agents/plugins'), { recursive: true });
   await writeFile(join(marketplace, '.agents/plugins/marketplace.json'), JSON.stringify({
@@ -215,10 +216,11 @@ export default class AdoptionCodexProvider {
       await run(process.env.KAST_ADOPTION_CODEX ?? 'codex', ['plugin', 'add', 'kast@kast-session', '--json'], {
         env: { ...process.env, CODEX_HOME: codeHome },
       });
+      const pluginAvailable = true;
       const started = Date.now();
       const runResult = await runSession({ directory, codeHome, plugin: staged.plugin, stubDir: stubs.stubDir, prompt: entry.prompt, contextText: staged.contextText });
       const hookContextPersisted = await containsText(join(codeHome, 'sessions'), staged.contextText);
-      const record = readAdoptionTrace(runResult.events, runResult.settlement, { expectedContext: staged.contextText, hookContextPersisted });
+      const record = readAdoptionTrace(runResult.events, runResult.settlement, { expectedContext: staged.contextText, hookContextPersisted, pluginAvailable });
       const stubCalls = existsSync(stubs.log) ? await readFile(stubs.log, 'utf8') : '';
       return {
         output: `[${record.settlement}] ${record.moves.map(move => move.tool).join(' > ')}`,
@@ -227,6 +229,7 @@ export default class AdoptionCodexProvider {
           skillSha256: staged.skillSha256, elapsedMillis: Date.now() - started,
           stubCalls: stubCalls.split('\n').filter(Boolean).map(line => line.startsWith('kast ') ? 'kast' : 'kast-recipe'),
           semanticStubAttempt: stubCalls.split('\n').some(line => /kast(-recipe)? (query|call-sites|verdict|diagnostic|impact|dispatch-sites)/.test(line)),
+          pluginAvailable,
           ...(debug ? { codexEventTypes: runResult.events.map(event => String(event?.type ?? '')).filter(Boolean),
           codexItemTypes: runResult.events.map(event => String(event?.item?.type ?? '')).filter(Boolean),
           codexItemSummaries: runResult.events.map(event => event?.item).filter(item => item && typeof item === 'object').map(item => ({
