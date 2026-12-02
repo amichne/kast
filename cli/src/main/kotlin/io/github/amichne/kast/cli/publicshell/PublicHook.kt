@@ -146,9 +146,9 @@ private fun sessionContext(preparation: HookEagerPreparation): String =
 
 /**
  * The session hook is the only Kast text that is always in an agent's context in a Gradle project. Measured on December
- * 2, 2026 (the retired adoption suite, last at revision 9fb3cc0a48), routing text here raised Kast moves on questions that
- * need Kast from 5/30 to 24/30 for Claude Code Sonnet and from 16/30 to 30/30 for Codex gpt-6-luna, without a Kast move
- * on requests that need no Kotlin analysis.
+ * 2, 2026 (the retired adoption suite, last at revision 9fb3cc0a48), routing text here raised Kast moves on questions
+ * that need Kast from 5/30 to 24/30 for Claude Code Sonnet and from 16/30 to 30/30 for Codex gpt-6-luna, without a Kast
+ * move on requests that need no Kotlin analysis.
  */
 internal const val SESSION_ROUTING =
     "Kast answers Kotlin and Java questions in this Gradle project from the compiler. " +
