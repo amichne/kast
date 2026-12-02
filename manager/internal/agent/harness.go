@@ -19,8 +19,10 @@ var claude = harness{
 	after:      "Start a new Claude Code session to load it.",
 }
 
+// Codex downloads its remote plugin catalog, over 100 MB, when its cache expires; a plugin command then outlasts its
+// bound. Kast's plugin is local, so every command skips that catalog.
 var codex = harness{
-	key: "codex", name: "Codex", program: "codex",
+	key: "codex", name: "Codex", program: "codex", options: []string{"--disable", "remote_plugin"},
 	observe:    observeLists(readCodex),
 	connect:    connectCodex,
 	disconnect: disconnectMarketplace([]string{"plugin", "remove", plugin}),
