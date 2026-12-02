@@ -5,6 +5,7 @@ import io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown
 import io.github.amichne.kast.distribution.contract.configuration.HostMaxHeap
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
+import io.github.amichne.kast.distribution.contract.gradle.SharedGradleJdk
 import io.github.amichne.kast.kernel.Refinement
 import java.io.StringReader
 import java.nio.file.Files
@@ -129,8 +130,13 @@ private constructor(
             val environmentOptions =
                 if (gradleEnvironment.identity == GradleImportEnvironment.Empty.identity) emptyList()
                 else listOf("-D${GradleImportEnvironment.HOST_IDENTITY_PROPERTY}=${gradleEnvironment.identity.value}")
+            val jdkOptions = listOfNotNull(runtime.gradleJavaHome?.let { "-D${SharedGradleJdk.HOST_PROPERTY}=$it" })
             val lines =
-                flags + overrides(runtime, heap.value) + HostIdleShutdown.jvmOptions(idleShutdown) + environmentOptions
+                flags +
+                    overrides(runtime, heap.value) +
+                    HostIdleShutdown.jvmOptions(idleShutdown) +
+                    environmentOptions +
+                    jdkOptions
             return if (lines.any { it.contains('\n') || it.contains('\r') })
                 Refinement.Rejected(ManagedHeadlessLaunchFailure.INVALID_METADATA)
             else Refinement.Refined(lines.joinToString("\n", postfix = "\n"))

@@ -11,7 +11,7 @@ import io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure
 /** The private profile needs its own SDK before native Gradle JVM selection can run without a dialog. */
 internal fun ManagedHeadlessHost.prepareProjectJbr(project: Project): Refinement<Unit, WorkspaceRefreshFailure> {
     val java = JavaSdk.getInstance()
-    val home = environment.javaHome.toString()
+    val home = environment.gradleJavaHome.toString()
     if (!java.isValidSdkHome(home)) {
         recordManagedHeadless(ManagedHeadlessObservation.JbrRejected(HeadlessJbrFailure.INVALID_HOME))
         return Refinement.Rejected(WorkspaceRefreshFailure.EFFECT_FAILED)

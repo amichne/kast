@@ -208,8 +208,9 @@ func safePath(name string) bool {
 }
 
 // composeRuntime writes the runtime into directory, which must not exist, and seals it as the store does. Root is
-// where the store will keep it, which the assembly record names.
-func composeRuntime(source *runtimeSource, directory, root string) error {
+// where the store will keep it, which the assembly record names. A file that a stored runtime already holds is cloned
+// from it.
+func composeRuntime(source *runtimeSource, directory, root string, stored storedRuntimeFiles) error {
 	runtime, err := zip.OpenReader(source.runtime)
 	if err != nil {
 		return invalidRuntime("the runtime archive is not a ZIP file: %v", err)
@@ -275,7 +276,7 @@ func composeRuntime(source *runtimeSource, directory, root string) error {
 		if entry.link() {
 			continue
 		}
-		if err := writeRuntimeFile(directory, entry, file); err != nil {
+		if err := writeRuntimeFile(directory, entry, file, stored); err != nil {
 			return err
 		}
 	}
@@ -304,7 +305,7 @@ func composeRuntime(source *runtimeSource, directory, root string) error {
 	return source.writeRecords(directory, root)
 }
 
-func writeRuntimeFile(directory string, entry *runtimeEntry, file *zip.File) error {
+func writeRuntimeFile(directory string, entry *runtimeEntry, file *zip.File, stored storedRuntimeFiles) error {
 	if file.UncompressedSize64 != uint64(*entry.Bytes) {
 		return invalidRuntime("%q has another size than its manifest", entry.Path)
 	}
@@ -312,15 +313,18 @@ func writeRuntimeFile(directory string, entry *runtimeEntry, file *zip.File) err
 	if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
 		return reject(StorageRejected, "%v", err)
 	}
+	mode := os.FileMode(0o444)
+	if *entry.Executable {
+		mode = 0o555
+	}
+	if stored.cloned(entry, destination, mode) {
+		return nil
+	}
 	reader, err := file.Open()
 	if err != nil {
 		return invalidRuntime("%q cannot be read: %v", entry.Path, err)
 	}
 	defer reader.Close()
-	mode := os.FileMode(0o444)
-	if *entry.Executable {
-		mode = 0o555
-	}
 	hash := sha256.New()
 	if err := writeSealed(destination, io.TeeReader(io.LimitReader(reader, *entry.Bytes+1), hash), mode); err != nil {
 		return err
@@ -329,6 +333,81 @@ func writeRuntimeFile(directory string, entry *runtimeEntry, file *zip.File) err
 		return invalidRuntime("%q does not match its manifest", entry.Path)
 	}
 	return nil
+}
+
+// storedRuntimeFiles are the files of the runtimes the store already holds, by path and content. Builds of one IDE
+// share most of their runtime, so a new runtime clones each file it shares with them instead of storing it again.
+type storedRuntimeFiles struct {
+	clone func(source, destination string) error
+	files map[runtimeContent]string
+}
+
+type runtimeContent struct {
+	path, sha256 string
+	executable   bool
+}
+
+// storedFiles indexes the stored runtimes of the target beneath runtimes. A runtime whose manifest cannot be read
+// offers nothing; every clone is checked against the new manifest anyway.
+func storedFiles(runtimes, target string, clone func(source, destination string) error) storedRuntimeFiles {
+	stored := storedRuntimeFiles{clone: clone, files: map[runtimeContent]string{}}
+	entries, err := os.ReadDir(runtimes)
+	if clone == nil || err != nil {
+		return stored
+	}
+	for _, entry := range entries {
+		root := filepath.Join(runtimes, entry.Name())
+		if !entry.IsDir() || !digestForm.MatchString(entry.Name()) {
+			continue
+		}
+		raw, err := readRegular(filepath.Join(root, runtimeManifestName), maximumRuntimeManifest)
+		var manifest runtimeManifest
+		if err != nil || strict(raw, &manifest) != nil || manifest.Platform != target {
+			continue
+		}
+		for _, file := range manifest.Files {
+			if file.link() || file.Executable == nil || !safePath(file.Path) {
+				continue
+			}
+			key := runtimeContent{file.Path, file.SHA256, *file.Executable}
+			if _, known := stored.files[key]; !known {
+				stored.files[key] = filepath.Join(root, filepath.FromSlash(file.Path))
+			}
+		}
+	}
+	return stored
+}
+
+// cloned reports whether destination now holds the entry, cloned from a stored runtime with its final mode. A clone
+// that does not match the manifest is removed, and the caller writes the file from the archive.
+func (s storedRuntimeFiles) cloned(entry *runtimeEntry, destination string, mode os.FileMode) bool {
+	source, ok := s.files[runtimeContent{entry.Path, entry.SHA256, *entry.Executable}]
+	if !ok {
+		return false
+	}
+	if s.clone(source, destination) == nil && matchesEntry(destination, entry) && os.Chmod(destination, mode) == nil {
+		return true
+	}
+	_ = os.Remove(destination)
+	return false
+}
+
+// matchesEntry reads the file at path, which must be regular, and makes it durable when it holds the entry's bytes.
+func matchesEntry(path string, entry *runtimeEntry) bool {
+	file, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() != *entry.Bytes {
+		return false
+	}
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return false
+	}
+	return hex.EncodeToString(hash.Sum(nil)) == entry.SHA256 && syscall.Fsync(int(file.Fd())) == nil
 }
 
 // writeRecords adds the files the store and the JVM read beside the composed files, then seals every directory.

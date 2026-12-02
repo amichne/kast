@@ -154,5 +154,6 @@ internal object InstallationPathDerivationOwners {
         JvmClassName("$CLI/RejectedWorkspaceRemovalKt"),
         JvmClassName("$CLI/WorkspaceSeedingKt"),
         JvmClassName("$CLI/WorkspaceSeedSnapshots"),
+        JvmClassName("$CLI/SharedJdkStore"),
     )
 }

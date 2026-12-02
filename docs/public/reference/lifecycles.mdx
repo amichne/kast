@@ -224,6 +224,35 @@ Progress emits the same result with `event: kast_workspace_seed`. Status exposes
 Receipt writing must also succeed before publication. Missing or invalid receipt evidence remains unavailable, not a fabricated `NOT_REQUESTED`.
 Phase 1 native qualification remains pending. Historical speedups and lock-order observations do not qualify this implementation.
 
+## Runtime and JDK sharing
+
+Each Kast build stores its runtime in `kast-workspaces/runtimes`, in a directory named by the runtime archive digest.
+Builds of one IDE distribution have most runtime files in common.
+
+When the installer composes a runtime, it clones each file that a stored runtime of the same target already holds.
+The manifest of the stored runtime must list the file with the same path, digest, and executable flag.
+The installer then reads the clone and compares it with the new manifest. It removes a clone that does not match and writes that file from the archive.
+Clones need macOS APFS on one filesystem. Elsewhere, the installer writes every file from the archive.
+
+Gradle starts a new daemon for each new Java home, and the IDE indexes each new JDK again.
+Workspace creation and each generation rebuild therefore publish the runtime JBR in `kast-workspaces/shared/jdks`.
+A digest of the JBR manifest entries names each copy, so builds with the same JBR share one Java home.
+Each copied file must match its manifest size and digest. A `kast-jdk.json` marker is written last, and the copy is published by an atomic rename.
+The profile records the shared Java home as `javaHome` in `state/gradle-home.json`.
+The Host gives that Java home to Gradle and to the project SDK. The Host process itself runs on the JBR in its own runtime.
+Progress reports each publication with `event: kast_shared_jdk` and one `result`:
+
+| Result | Meaning |
+| --- | --- |
+| `REUSED` | A complete copy of the same JBR already existed. |
+| `PUBLISHED` | This creation published the copy. |
+| `NO_JBR` | The runtime manifest lists no JBR files. |
+| `CONTENT_MISMATCH` | A runtime file did not match its manifest. Nothing is published. |
+| `PUBLICATION_FAILED` | Publication of the copy failed in the store. |
+
+The last three results record no `javaHome`, and Gradle uses the runtime JBR.
+Uninstall removes `shared/jdks` with the shared Gradle home and index snapshots.
+
 ## Source evidence
 
 [The source map](/reference/source-map#request-connection-and-daemon-ownership) links the code for request dispatch and workspace lanes. It also links project setup, service identity, and lifecycle fences.

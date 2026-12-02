@@ -284,13 +284,7 @@ internal class ContainerStore(
                 }
             } else containerTrustXml(container.workspace)
         Files.writeString(trust, grant, StandardOpenOption.CREATE_NEW)
-        writeContainerRecord(
-            staging.resolve("state/gradle-home.json"),
-            io.github.amichne.kast.distribution.managed.ManagedHeadlessGradleHome(
-                container.gradleHome.toString(),
-                sharedDependencies = container.gradleHome == sharedGradleHome,
-            ),
-        )
+        writeContainerRecord(staging.resolve("state/gradle-home.json"), gradleHomeRecord(container))
         Files.writeString(
             staging.resolve("config/environment"),
             containerConfiguration(container),
@@ -298,6 +292,13 @@ internal class ContainerStore(
         )
         return Refinement.Refined(Unit)
     }
+
+    private fun gradleHomeRecord(container: AdmittedContainer) =
+        io.github.amichne.kast.distribution.managed.ManagedHeadlessGradleHome(
+            container.gradleHome.toString(),
+            sharedDependencies = container.gradleHome == sharedGradleHome,
+            javaHome = SharedJdkStore(this).javaHome(container.runtime)?.toString(),
+        )
 
     private fun copyPlugins(source: Path, destination: Path): Refinement<Unit, ContainerFailure> {
         Files.walk(source).use { paths ->

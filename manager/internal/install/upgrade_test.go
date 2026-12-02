@@ -40,6 +40,9 @@ type activation struct {
 	reset    func(arguments []string) error
 	answer   *bool
 	connects int
+	// clones records each clone's source and destination; clone performs it, and without it no clone is possible.
+	clones [][2]string
+	clone  func(source, destination string) error
 }
 
 func newActivation(t *testing.T) *activation {
@@ -163,6 +166,13 @@ func (a *activation) upgrader() *Upgrade {
 			}
 			a.connects++
 			return nil
+		},
+		Clone: func(source, destination string) error {
+			a.clones = append(a.clones, [2]string{source, destination})
+			if a.clone == nil {
+				return errors.ErrUnsupported
+			}
+			return a.clone(source, destination)
 		}}
 }
 
@@ -344,6 +354,45 @@ func TestAnUpgradeRetiresTheInstalledBuildBeforeItSwitches(t *testing.T) {
 	}
 	if !strings.Contains(a.log.String(), "  Stopping workspace Hosts\n  Switching to the new build\n") {
 		t.Errorf("log %q", a.log.String())
+	}
+}
+
+func TestAnUpgradeClonesOnlyTheRuntimeFilesItsStoredRuntimeHolds(t *testing.T) {
+	for _, damaged := range []bool{false, true} {
+		a := newActivation(t)
+		a.installed()
+		if len(a.clones) != 0 {
+			t.Fatalf("the first runtime cloned %v", a.clones)
+		}
+		a.publishBuild(nextTag, nextVersion, nextRevision, newProduct(nextVersion, "next"))
+		a.clone = func(source, destination string) error {
+			data, err := os.ReadFile(source)
+			if damaged {
+				data = append(data, '!')
+			}
+			return errors.Join(err, os.WriteFile(destination, data, 0o600))
+		}
+		if err := a.upgrade("--channel", "preview"); err != nil {
+			t.Fatal(err)
+		}
+		// The two builds share only the IDE's files; their own plugins differ.
+		shared := []string{prefix + "/lib/base.jar", prefix + "/jbr/Contents/Home/bin/java"}
+		if len(a.clones) != len(shared) {
+			t.Fatalf("clones %v", a.clones)
+		}
+		for index, name := range shared {
+			source, destination := a.clones[index][0], a.clones[index][1]
+			if source != filepath.Join(a.runtimeRoot(tag), name) || !strings.HasSuffix(destination, "/"+name) {
+				t.Errorf("clone %d is %s -> %s", index, source, destination)
+			}
+		}
+		// A clone that does not match the manifest is written again from the archive.
+		next := a.runtimeRoot(nextTag)
+		java, err := os.Stat(filepath.Join(next, prefix, "jbr/Contents/Home/bin/java"))
+		if err != nil || java.Mode().Perm() != 0o555 || a.read(filepath.Join(next, prefix, "lib/base.jar")) != "base" ||
+			a.read(filepath.Join(next, prefix, "jbr/Contents/Home/bin/java")) != "java" {
+			t.Errorf("damaged %v: the composed runtime does not hold its manifest's files", damaged)
+		}
 	}
 }
 

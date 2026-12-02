@@ -91,7 +91,21 @@ class ManagedHeadlessHostTest {
                 Refinement.Rejected(HeadlessHostFailure.INVALID_PATH),
                 ManagedHeadlessHost.admit(environment.copy(state = path)),
             )
+            assertEquals(
+                Refinement.Rejected(HeadlessHostFailure.INVALID_PATH),
+                ManagedHeadlessHost.admit(environment.copy(sharedJavaHome = path)),
+            )
         }
+    }
+
+    @Test
+    fun `Gradle and the project SDK use the shared JBR copy only when the launch names one`() {
+        val environment = environment()
+        assertEquals(environment.javaHome, environment.gradleJavaHome)
+        val shared = Path.of("/owned/workspaces/shared/jdks/key/jbr")
+        val host = (ManagedHeadlessHost.admit(environment.copy(sharedJavaHome = shared)) as Refinement.Refined).value
+        assertEquals(shared, host.environment.gradleJavaHome)
+        assertEquals(Path.of("/owned/installation/jbr"), host.environment.javaHome)
     }
 
     @Test
