@@ -78,6 +78,8 @@ type harness struct {
 	key     string
 	name    string
 	program string
+	// options precede the arguments of every command of this agent.
+	options []string
 	// observe reads the agent's state without an effect.
 	observe func(ctx context.Context, call caller) (state, error)
 	// connect replaces whatever Kast the agent has with one composition.
@@ -388,8 +390,12 @@ func (c caller) available() error {
 	return nil
 }
 
+func (c caller) vector(arguments []string) []string {
+	return slices.Concat([]string{c.h.program}, c.h.options, arguments)
+}
+
 func (c caller) run(ctx context.Context, arguments ...string) ([]byte, error) {
-	vector := append([]string{c.h.program}, arguments...)
+	vector := c.vector(arguments)
 	output, err := c.effects.Run(ctx, vector)
 	if err != nil {
 		return nil, reject(CommandFailed, "Run `"+strings.Join(vector, " ")+"` yourself to see the cause.",
@@ -406,7 +412,7 @@ func (c caller) command(ctx context.Context, arguments ...string) error {
 // clear removes an entry that may be absent. An agent reports an absent entry as a failure, and the later observation
 // decides the outcome. A cancelled invocation still ends here.
 func (c caller) clear(ctx context.Context, arguments ...string) error {
-	_, _ = c.effects.Run(ctx, append([]string{c.h.program}, arguments...))
+	_, _ = c.effects.Run(ctx, c.vector(arguments))
 	return ctx.Err()
 }
 

@@ -18,6 +18,8 @@ const (
 	older        = "/old/kast/installation/share/kast/agent-tools"
 	foreign      = "/home/u/kast"
 	version      = "1.2.3"
+	// Every Codex command skips the remote plugin catalog.
+	codexCommand = "codex --disable remote_plugin"
 )
 
 // Replies in the shapes that Claude Code 2.1.332, Codex 0.172.0, Copilot 1.0.88 and Pi 1.5.2 print.
@@ -41,7 +43,7 @@ func codexLists(source, installed string) []step {
 	if installed != "" {
 		plugins = fmt.Sprintf(`{"installed":[{"pluginId":"kast@kast","version":%q}]}`, installed)
 	}
-	return lists("codex", marketplaces, plugins)
+	return lists(codexCommand, marketplaces, plugins)
 }
 
 func copilotLists(source, installed string) []step {
@@ -185,13 +187,13 @@ func TestAnInstallReplacesWhateverTheAgentHasAndProvesTheVersion(t *testing.T) {
 			"claude mcp remove -s user kast", "claude plugin marketplace add "+tools, "claude plugin install kast@kast",
 			"claude plugin update kast@kast", claudeLists(tools, version)), "Replaced the existing Kast"},
 		"codex, nothing": {[]string{"install", "codex"}, steps(codexLists("", ""),
-			"codex mcp remove kast", "codex plugin marketplace add "+withMCP, "codex plugin add kast@kast",
+			codexCommand+" mcp remove kast", codexCommand+" plugin marketplace add "+withMCP, codexCommand+" plugin add kast@kast",
 			codexLists(withMCP, version)), "/hooks"},
 		"codex, after an upgrade": {[]string{"install", "codex"}, steps(codexLists(withMCP, "1.0.0"),
-			"codex mcp remove kast", "codex plugin add kast@kast", codexLists(withMCP, version)), "Updated from 1.0.0"},
+			codexCommand+" mcp remove kast", codexCommand+" plugin add kast@kast", codexLists(withMCP, version)), "Updated from 1.0.0"},
 		"codex, foreign": {[]string{"install", "codex"}, steps(codexLists(foreign, ""),
-			"codex mcp remove kast", "codex plugin marketplace remove kast", "codex plugin marketplace add "+withMCP,
-			"codex plugin add kast@kast", codexLists(withMCP, version)), "Replaced the existing Kast"},
+			codexCommand+" mcp remove kast", codexCommand+" plugin marketplace remove kast", codexCommand+" plugin marketplace add "+withMCP,
+			codexCommand+" plugin add kast@kast", codexLists(withMCP, version)), "Replaced the existing Kast"},
 		"copilot, nothing": {[]string{"install", "copilot"}, steps(copilotLists("", ""),
 			"copilot mcp remove kast", "copilot plugin marketplace add "+withMCP, "copilot plugin install kast@kast",
 			copilotLists(withMCP, version)), "trusted folder"},
@@ -254,7 +256,8 @@ func TestAnInstallationThatKeepsAnOldVersionIsAFailure(t *testing.T) {
 func connected(agent string) []step {
 	switch agent {
 	case "codex":
-		return steps(codexLists(withMCP, version), "codex mcp remove kast", "codex plugin add kast@kast", codexLists(withMCP, version))
+		return steps(codexLists(withMCP, version), codexCommand+" mcp remove kast", codexCommand+" plugin add kast@kast",
+			codexLists(withMCP, version))
 	case "pi":
 		return steps(piLists(withMCP, ""), "pi install "+withMCP+"/plugins/kast", piServer, piLists(withMCP, ""))
 	}
@@ -302,7 +305,7 @@ func TestNamedAgentsAreNeverAskedAbout(t *testing.T) {
 }
 
 func TestOneAgentsFailureDoesNotHideAnother(t *testing.T) {
-	expected := append([]step{{"codex plugin marketplace list --json", "", errors.New("no login")}}, connected("pi")...)
+	expected := append([]step{{codexCommand + " plugin marketplace list --json", "", errors.New("no login")}}, connected("pi")...)
 	s := &script{expected: expected, agents: []string{"codex", "pi"}, manifest: current}
 	out, err := perform(t, s, installation, "install")
 	if rejection := failure(t, err); rejection.Failure != CommandFailed || !strings.Contains(out, "in Pi") {
@@ -311,7 +314,7 @@ func TestOneAgentsFailureDoesNotHideAnother(t *testing.T) {
 }
 
 func TestARefreshMovesOnlyTheAgentsThatHaveThisKast(t *testing.T) {
-	expected := steps(claudeLists("", ""), codexLists(tools, "1.0.0"), "codex mcp remove kast", "codex plugin add kast@kast",
+	expected := steps(claudeLists("", ""), codexLists(tools, "1.0.0"), codexCommand+" mcp remove kast", codexCommand+" plugin add kast@kast",
 		codexLists(tools, version), copilotLists(foreign, version), piLists("", ""))
 	s := &script{expected: expected, agents: keys(), manifest: current}
 	out, err := perform(t, s, installation, "refresh")
@@ -336,12 +339,12 @@ func TestARemovalRemovesOnlyWhatTheAgentHasAndNeedsNoInstallation(t *testing.T) 
 	}{
 		"claude": {"claude", steps(claudeLists(withMCP, version), "claude plugin uninstall kast@kast",
 			"claude plugin marketplace remove kast"), "Removed"},
-		"codex": {"codex", steps(codexLists(tools, version), "codex plugin remove kast@kast",
-			"codex plugin marketplace remove kast"), "Removed"},
+		"codex": {"codex", steps(codexLists(tools, version), codexCommand+" plugin remove kast@kast",
+			codexCommand+" plugin marketplace remove kast"), "Removed"},
 		"copilot":          {"copilot", steps(copilotLists(withMCP, version), "copilot plugin marketplace remove kast --force"), "Removed"},
 		"pi":               {"pi", steps(piLists(withMCP, ""), "pi remove "+withMCP+"/plugins/kast", "pi mcp remove kast"), "Removed"},
 		"marketplace only": {"claude", steps(claudeLists(tools, ""), "claude plugin marketplace remove kast"), "Removed"},
-		"plugin only":      {"codex", steps(codexLists("", version), "codex plugin remove kast@kast"), "Removed"},
+		"plugin only":      {"codex", steps(codexLists("", version), codexCommand+" plugin remove kast@kast"), "Removed"},
 		"nothing":          {"pi", piLists("", ""), "has no Kast plugin"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -376,7 +379,11 @@ func TestAnUnreadableListNeverMeansNothingIsInstalled(t *testing.T) {
 	} {
 		for _, reply := range replies {
 			for _, action := range []string{"install", "remove"} {
-				s := &script{expected: lists(agent, reply[0], reply[1]), agents: keys(), manifest: current}
+				command := agent
+				if agent == "codex" {
+					command = codexCommand
+				}
+				s := &script{expected: lists(command, reply[0], reply[1]), agents: keys(), manifest: current}
 				_, err := perform(t, s, installation, action, agent)
 				if rejection := failure(t, err); rejection.Failure != ReplyUnreadable {
 					t.Errorf("%s %s %v: %v", action, agent, reply, rejection)
@@ -416,8 +423,8 @@ func TestEachFailureStopsBeforeTheNextEffect(t *testing.T) {
 		"no agent":         {script{manifest: current}, installation, []string{"install"}, AgentUnavailable},
 		"agent not found":  {script{manifest: current}, installation, []string{"install", "pi"}, AgentUnavailable},
 		"remove, no agent": {script{}, "", []string{"remove", "codex"}, AgentUnavailable},
-		"add fails": {script{agents: keys(), manifest: current, expected: append(steps(codexLists("", ""), "codex mcp remove kast"),
-			step{"codex plugin marketplace add " + withMCP, "", broken})}, installation, []string{"install", "codex"}, CommandFailed},
+		"add fails": {script{agents: keys(), manifest: current, expected: append(steps(codexLists("", ""), codexCommand+" mcp remove kast"),
+			step{codexCommand + " plugin marketplace add " + withMCP, "", broken})}, installation, []string{"install", "codex"}, CommandFailed},
 		"old source stays": {script{agents: keys(), manifest: current, expected: append(steps(copilotLists(older, ""), "copilot mcp remove kast"),
 			step{"copilot plugin marketplace remove kast --force", "", broken})}, installation, []string{"install", "copilot"}, CommandFailed},
 		"server fails": {script{agents: keys(), manifest: current, expected: append(steps(piLists("", ""),
