@@ -146,6 +146,10 @@ function killProcessGroup(child) {
   try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
 }
 
+async function removeOwned(path) {
+  await rm(path, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 });
+}
+
 function runSession({ directory, codeHome, plugin, stubDir, prompt, contextText }) {
   return new Promise(resolve => {
     const args = ['exec', '--json', '--cd', directory, '--model', model,
@@ -241,8 +245,8 @@ export default class AdoptionCodexProvider {
           participantSurfaceSha256: surface.surfaceSha256 },
       };
     } finally {
-      await rm(directory, { recursive: true, force: true });
-      if (process.env.KAST_ADOPTION_KEEP_STAGING !== '1') await rm(staging, { recursive: true, force: true });
+      await removeOwned(directory);
+      if (process.env.KAST_ADOPTION_KEEP_STAGING !== '1') await removeOwned(staging);
     }
   }
 }
