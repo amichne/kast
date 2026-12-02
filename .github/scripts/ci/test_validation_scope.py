@@ -245,8 +245,6 @@ class ValidationScopeTest(unittest.TestCase):
             "docs/reviews/readability-audit/README.md",
             "docs/reviews/readability-audit/after/prose.json",
             "docs/reviews/readability-audit/after/prose.stderr.txt",
-            "experiments/host-observation/README.md",
-            "experiments/host-observation/EVALUATION_CHECKLIST.md",
             "experiments/representation-impact/README.md",
         )
         for path in paths:
@@ -259,7 +257,7 @@ class ValidationScopeTest(unittest.TestCase):
             ".github/scripts/ci/new.py", "docs/internal/tooling/new.py",
             "config/vale/readability/new.py", "config/vale/readability/src/main/kotlin/Probe.kt",
             "docs/reviews/readability-audit/build.gradle.kts",
-            "experiments/host-observation/protocol.py", "experiments/host-observation/new.md",
+            "experiments/natural-tasks/cluster_plan.py", "experiments/natural-tasks/README.md",
             "config/vale/styles/Kast/Terminology.yml",
         ):
             with self.subTest(path=path):

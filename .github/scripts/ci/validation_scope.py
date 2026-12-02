@@ -68,8 +68,6 @@ DOCUMENTATION_CONSUMER_PATHS = frozenset({
     "docs/public/reference/installation.mdx", "docs/public/reference/compatibility.mdx",
     "docs/public/reference/responses.mdx", "docs/public/reference/symbols.mdx",
     "docs/public/search.mdx", "docs/public/explanation/value-journey-evidence.mdx",
-    "experiments/host-observation/README.md",
-    "experiments/host-observation/EVALUATION_CHECKLIST.md",
     "experiments/representation-impact/README.md",
     "config/vale/styles/config/vocabularies/Kast/accept.txt",
     "config/vale/styles/config/vocabularies/KastNames/accept.txt",

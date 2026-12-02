@@ -400,13 +400,8 @@ This local record grants no publication or installation authority.
 Stable release allocation and qualified developer publication keep their own version rules.
 Rolling installation selects a qualified developer build through its release track.
 
-The agent experiment checks within `hostObservationTest` separate locked dependency preparation from test execution.
-Preparation explicitly includes the development dependencies; pytest then uses that project's interpreter.
-Preparation, pytest, and Node contracts each have a 120-second deadline.
-Each phase reports its outcome, exit code, and cleanup status before the next phase can start.
-A failure retains the last 64 KiB of child output and identifies truncation.
-Timeout and cancellation cleanup target only the child process group created for that phase.
-Inherited pytest selection options cannot replace required execution with collection.
+`naturalTaskTest` runs the agent evaluation's unit tests in the pinned Python test environment.
+They cover the bytecode call-site oracle and the planning numbers; no model runs.
 
 ## Source obligations and qualification
 
@@ -513,7 +508,7 @@ The existing `ModuleImpact` owner calculates the consumer closure.
 The production-only `topologyImpact` contract stays separate.
 `verifyVerificationGraph` compares the generated report with `config/ci/verification-graph.json`.
 Source admission examines every recorded input digest before it trusts the graph.
-Explicit shared-resource consumers cover the host-observation suite and the delivery schema read by public-query generation.
+Explicit shared-resource consumers cover the natural-task checks and the delivery schema read by public-query generation.
 Hosted protocol consumers include query protocol and CLI checks.
 
 The existing semantic manifest adds `verification_owner` to each case.
