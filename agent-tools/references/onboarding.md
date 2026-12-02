@@ -46,7 +46,8 @@ For deferred exposure, use `tool_search`.
 Disabled host extensions can prevent tool access.
 
 The first explicit semantic request trusts the exact workspace root and prepares its private Host.
-Use a workspace whose build code the user trusts. Session hooks and discovery remain passive.
+Use a workspace whose build code the user trusts. Session hooks and discovery grant no trust.
+A session hook prepares a trusted workspace, or a worktree of a trusted checkout, in the background.
 The CLI and MCP use installed runtime bytes without release-server access.
 Registration and schema admission do not prove semantic readiness.
 Use the first useful operation, not a readiness probe.

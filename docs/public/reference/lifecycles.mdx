@@ -69,7 +69,9 @@ Upgrades can change schemas and loaded components. New sessions need the new cat
 `WorkspacePreparations` owns one setup sequence per canonical root. Requests can share pending or complete setup.
 
 The first explicit semantic request grants trust to that exact root and creates private state.
-Session hooks, tool discovery, and management status are passive. They do not start this sequence.
+Tool discovery and management status are passive. They do not start this sequence.
+A session hook starts it in a detached process for a root that an earlier request trusted. A linked Git worktree of such a checkout also qualifies.
+Git records a linked worktree in both directions, and the hook requires both records to agree. The worktree's first preparation then creates its own trust record.
 The CLI and MCP use the same managed admission; an idle transport holds no workspace lease.
 
 The sequence opens the project once. It then reads status for the issued operation. Status reads do not repeat the open effect.

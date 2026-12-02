@@ -40,8 +40,9 @@ Edit that guide directly. Keep query references under their existing generator o
 Keep its runtime passive, bounded, offline, and free of semantic calls or workspace writes.
 Keep its PEP 723 metadata and lock together.
 The legacy context helper uses Python 3.9 or later with the standard library. Generated plugins exclude this helper.
-`hooks/hooks.json` calls `kast --internal-entrypoint=query hook session-start` for passive context.
-The native query executable owns event admission and project selection. Hooks do not grant trust, create workspace state, or start a Host.
+`hooks/hooks.json` calls `kast --internal-entrypoint=query hook session-start` for session context.
+The native query executable owns event admission, project selection, and the trust check. Hooks do not grant trust.
+For a root that an earlier query trusted, directly or through its worktree's checkout, the hook starts preparation in a detached process and returns.
 Keep workspace decisions and IDE effects outside the harness adapters.
 `--host agent` selects the one session-start envelope that Claude Code and Codex read. Outside a Gradle project its reply is empty.
 `--host plain` prints only `additionalContext`, for GitHub Copilot and Pi. The same empty reply applies.

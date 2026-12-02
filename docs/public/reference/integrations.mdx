@@ -77,7 +77,8 @@ Describe your task as usual. The skill tells your agent when a Kast query gives 
 The agent can read the installed CLI contract with `kast describe`.
 
 The first explicit semantic request grants trust to the exact workspace root and prepares its Host. This applies to the CLI and to MCP.
-Use Kast only in a workspace whose build code you trust. Plugin installation, the session hook, and `tools/list` do not grant trust or start a Host.
+Use Kast only in a workspace whose build code you trust. Plugin installation, the session hook, and `tools/list` do not grant trust.
+In a trusted workspace, or a worktree of a trusted checkout, the session hook starts the Host in the background.
 Each result applies to its stated worktree, source state, and scope.
 
 The [MCP contract](/reference/mcp-catalog) describes the server's tools and replies. The [CLI reference](/reference/cli) describes the command forms.

@@ -97,11 +97,15 @@ private val hookJson = Json {
 }
 private const val MAX_HOOK_EVENT_BYTES = 65536
 
-/** Session hooks are passive. Only explicit workspace waiting reaches the preparation owner. */
+/**
+ * A session hook grants no trust. It starts background preparation only for a root an earlier query trusted, directly
+ * or through its worktree's checkout; explicit workspace waiting reaches the preparation owner.
+ */
 internal fun preparePublicHook(
     argv: List<String>,
     input: InputStream,
     diagnostic: (String) -> Unit = {},
+    eager: (CanonicalRoot) -> HookEagerPreparation = { root -> startEagerPreparation(root) },
     prepare: (CanonicalRoot, HookWait) -> Refinement<HookPreparation, HookPreparationFailure> = { root, wait ->
         prepareInstalledHook(root, wait, diagnostic)
     },
@@ -124,14 +128,21 @@ internal fun preparePublicHook(
         is CanonicalRootDiscovery.Rejected -> hookRootRejected(root.failure, arguments.host, waitCommand)
         is CanonicalRootDiscovery.Discovered ->
             if (waitCommand) prepareProjectHook(root.root, arguments, diagnostic, prepare)
-            else
-                hookContext(
-                    arguments.host,
-                    "Kast defers workspace preparation to the first semantic query. " +
-                        "Session hooks do not grant trust or start a Host.",
-                )
+            else hookContext(arguments.host, sessionContext(eager(root.root)))
     }
 }
+
+private fun sessionContext(preparation: HookEagerPreparation): String =
+    when (preparation) {
+        HookEagerPreparation.STARTED_WORKSPACE ->
+            "Kast is preparing this workspace in the background. An earlier query trusted its build code."
+        HookEagerPreparation.STARTED_WORKTREE ->
+            "Kast is preparing this worktree in the background. An earlier query trusted its checkout's build code."
+        HookEagerPreparation.PASSIVE ->
+            "Kast defers workspace preparation to the first semantic query. Session hooks do not grant trust."
+        HookEagerPreparation.LAUNCH_FAILED ->
+            "Kast could not start background preparation. The first semantic query prepares this workspace."
+    }
 
 private val hookHelpCommands =
     listOf(
@@ -145,7 +156,8 @@ private const val HOOK_HELP =
         "kast workspace wait [--workspace ABSOLUTE_PATH] [--wait indefinite|TIMEOUT_MS]\n" +
         "A positive timeout is in milliseconds. Indefinite waiting has no preparation deadline.\n" +
         "Omitted --wait uses KAST_WORKSPACE_PREPARATION_WAIT and saved configuration (default 1020000 ms).\n" +
-        "Session hooks do not grant trust or start a Host; legacy hook --wait selections have no effect.\n" +
+        "Session hooks grant no trust. They start background preparation only where an earlier query trusted the\n" +
+        "workspace or its worktree's checkout; legacy hook --wait selections have no effect.\n" +
         "Waiting stops on cancellation, native failure, editor closure, or a changed host.\n" +
         "Without --workspace, session-start reads cwd from stdin; workspace wait uses the current directory."
 

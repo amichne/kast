@@ -172,7 +172,7 @@
     },
     {
       "route": "reference/internals/background-startup",
-      "frontmatter": "title: \"Prepare the managed workspace\"\nsidebarTitle: \"Workspace preparation\"\ndescription: \"Distinguish explicit workspace preparation from passive session hooks and recorded lifecycle evidence.\"\nicon: \"monitor-cog\"\nhideFooterPagination: true",
+      "frontmatter": "title: \"Prepare the managed workspace\"\nsidebarTitle: \"Workspace preparation\"\ndescription: \"Distinguish explicit and session-started workspace preparation from recorded lifecycle evidence.\"\nicon: \"monitor-cog\"\nhideFooterPagination: true",
       "concepts": [
         "openwiki/transport/coordinator-and-workspace-preparation.md",
         "openwiki/runtime/idea-lifecycle-and-refresh.md"
@@ -189,7 +189,7 @@
         "readiness-and-blockers",
         "what-happens-on-the-first-question"
       ],
-      "introduction": "The managed-runtime contract starts preparation only for an explicit workspace request. Session hooks and discovery are passive: they do not grant trust or start a Host.\n\nThe source-bound excerpts distinguish current managed request admission from retained coordinator and legacy lifecycle owners. They describe source contracts, not completed native qualification or installation instructions. Claims outside this focused refresh can still carry source drift.\n\nCurrent procedures: [Set up Kast](/start), [Manage Kast](/reference/management).\n\nRecovery: [Help](/troubleshooting).\n\nExplanations: [Lifecycles](/reference/lifecycles)."
+      "introduction": "The managed-runtime contract starts preparation for an explicit workspace request. Discovery is passive. A session hook grants no trust. It starts the same preparation in a detached process for a root that an earlier request trusted. A linked worktree of such a checkout also qualifies.\n\nThe source-bound excerpts distinguish current managed request admission from retained coordinator and legacy lifecycle owners. They describe source contracts, not completed native qualification or installation instructions. Claims outside this focused refresh can still carry source drift.\n\nCurrent procedures: [Set up Kast](/start), [Manage Kast](/reference/management).\n\nRecovery: [Help](/troubleshooting).\n\nExplanations: [Lifecycles](/reference/lifecycles)."
     },
     {
       "route": "reference/staleness",
