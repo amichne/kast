@@ -381,7 +381,7 @@ public final class sample.MainKt {
         line 9: 77
         line 10: 91
         line 11: 104
-        line 19: 111
+        line 21: 111
         line 11: 135
         line 12: 141
         line 13: 154
@@ -396,11 +396,21 @@ public final class sample.MainKt {
             0     201     0 formatter   Lsample/Formatter;
             0     201     1 report   Lsample/Report;
 
+  public static final int doubled();
+    descriptor: ()I
+    Code:
+         0: invokestatic  #153                // Method sample/ShapesKt.getUnitSize:()I
+         3: iconst_2
+         4: imul
+         5: ireturn
+      LineNumberTable:
+        line 19: 0
+
   private static final kotlin.Unit run$lambda$0(java.util.List, sample.Formatter, java.lang.String);
     descriptor: (Ljava/util/List;Lsample/Formatter;Ljava/lang/String;)Lkotlin/Unit;
     Code:
          0: aload_2
-         1: ldc           #148                // String it
+         1: ldc           #155                // String it
          3: invokestatic  #16                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
          6: aload_0
          7: aload_1
@@ -408,7 +418,7 @@ public final class sample.MainKt {
          9: invokevirtual #34                 // Method sample/Formatter.format:(Ljava/lang/String;)Ljava/lang/String;
         12: invokeinterface #38,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
         17: pop
-        18: getstatic     #154                // Field kotlin/Unit.INSTANCE:Lkotlin/Unit;
+        18: getstatic     #161                // Field kotlin/Unit.INSTANCE:Lkotlin/Unit;
         21: areturn
       LineNumberTable:
         line 15: 6
@@ -463,6 +473,9 @@ public interface sample.Shape {
 }
 Compiled from "Shapes.kt"
 public final class sample.ShapesKt {
+  private static int unitSize;
+    descriptor: I
+
   public static final int measure(sample.Shape);
     descriptor: (Lsample/Shape;)I
     Code:
@@ -530,6 +543,48 @@ public final class sample.ShapesKt {
         41: areturn
       LineNumberTable:
         line 29: 0
+
+  public static final int getUnitSize();
+    descriptor: ()I
+    Code:
+         0: getstatic     #72                 // Field unitSize:I
+         3: ireturn
+      LineNumberTable:
+        line 31: 0
+
+  public static final void setUnitSize(int);
+    descriptor: (I)V
+    Code:
+         0: iload_0
+         1: putstatic     #72                 // Field unitSize:I
+         4: return
+      LineNumberTable:
+        line 31: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0 <set-?>   I
+
+  public static final int scaled();
+    descriptor: ()I
+    Code:
+         0: iconst_3
+         1: putstatic     #72                 // Field unitSize:I
+         4: getstatic     #72                 // Field unitSize:I
+         7: iconst_4
+         8: imul
+         9: ireturn
+      LineNumberTable:
+        line 34: 0
+        line 35: 4
+
+  static {};
+    descriptor: ()V
+    Code:
+         0: iconst_2
+         1: putstatic     #72                 // Field unitSize:I
+         4: return
+      LineNumberTable:
+        line 31: 0
 }
 Compiled from "Shapes.kt"
 public final class sample.Square implements sample.Shape {

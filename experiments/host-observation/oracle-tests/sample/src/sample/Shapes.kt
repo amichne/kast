@@ -27,3 +27,10 @@ fun build(): List<Shape> =
     )
 
 fun describe(): String = build().first().label() + Square(1).label()
+
+var unitSize: Int = 2
+
+fun scaled(): Int {
+    unitSize = 3
+    return unitSize * 4
+}

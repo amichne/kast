@@ -77,6 +77,13 @@
     {"name": "label", "file": "src/sample/Shapes.kt", "first": 14, "last": 14, "inline": false,
      "jvmMethods": [{"owner": "sample/Square", "name": "label", "descriptor": "()Ljava/lang/String;"}],
      "callSites": ["src/sample/Shapes.kt:29"],
-     "why": "An override with a body: only the call whose receiver is statically Square resolves to it."}
+     "why": "An override with a body: only the call whose receiver is statically Square resolves to it."},
+    {"name": "unitSize", "file": "src/sample/Shapes.kt", "first": 31, "last": 31, "kind": "property", "inline": false,
+     "jvmMethods": [
+       {"owner": "sample/ShapesKt", "name": "getUnitSize", "descriptor": "()I"},
+       {"owner": "sample/ShapesKt", "name": "setUnitSize", "descriptor": "(I)V"}
+     ],
+     "callSites": ["src/sample/Main.kt:19"],
+     "why": "A property maps to its accessors. The read in Main.kt calls getUnitSize; the write and read at Shapes.kt:34-35 use the backing field in the declaring file, a known bytecode blind spot."}
   ]
 }

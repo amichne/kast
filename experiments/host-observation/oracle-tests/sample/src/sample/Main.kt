@@ -15,3 +15,5 @@ fun run(formatter: Formatter, report: Report): List<String> {
     each(listOf("i")) { out.add(formatter.format(it)) }
     return out
 }
+
+fun doubled(): Int = unitSize * 2

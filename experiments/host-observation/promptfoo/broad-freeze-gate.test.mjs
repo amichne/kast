@@ -2,7 +2,7 @@
 // fact of an otherwise admitted case and must produce exactly the expected finding code.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkCommitCase, checkCommon, checkCounts, checkDeclarationCase, runGate, templateFits } from './broad-freeze-gate.mjs';
+import { checkCommitCase, checkCommon, checkCounts, checkDeclarationCase, checkDeclarationSet, runGate, templateFits } from './broad-freeze-gate.mjs';
 
 const file = 'core/src/main/kotlin/a/Formatter.kt';
 const inventory = [
@@ -16,7 +16,7 @@ const sites = ['core/src/main/kotlin/a/Main.kt:4', 'core/src/test/kotlin/a/Forma
 function declarationCase(overrides = {}) {
   return {
     id: 'd-1', frame: 'D', repository: 'r1', revision: 'abc', scope, template: 'callers',
-    prompt: `Which lines call Formatter.format(String) ${scope}? Return a JSON array of path:line strings.`,
+    prompt: `Which lines call format(String), declared in ${file} at line 10, ${scope}? Return a JSON array of path:line strings.`,
     expected: [...sites],
     declaration: { kind: 'function', name: 'format', file, first: 10, last: 14, module: 'core' },
     draw: { seed: 20261202, inventoryIndex: 1 },
@@ -69,9 +69,42 @@ test('each broken fairness rule yields its own finding', () => {
 test('a named blind spot or a written adjudication admits a bytecode gap, nothing else does', () => {
   const notLocated = evidence({ bytecode: { status: 'NOT_LOCATED', sites: null, blindSpot: 'inline-function' }, explained: {} });
   assert.deepEqual(checkDeclarationCase(declarationCase(), notLocated, context), []);
-  const adjudicated = evidence({ explained: {}, adjudication: 'Line 12 calls format through an inline wrapper; read FormatterTest.kt:12.' });
+  const adjudicated = evidence({ explained: {}, adjudication: `${sites[1]} calls format through a test helper the bytecode inlines.` });
   assert.deepEqual(checkDeclarationCase(declarationCase(), adjudicated, context), []);
   assert.deepEqual(codes(checkDeclarationCase(declarationCase(), evidence({ explained: {}, adjudication: '  ' }), context)), ['D_COMPILE_SITE_UNEXPLAINED']);
+  // A generic paragraph that names no disputed site settles nothing.
+  const generic = evidence({ explained: {}, adjudication: 'The bytecode cross-check differs because of accessors, inline or synthetic code.' });
+  assert.deepEqual(codes(checkDeclarationCase(declarationCase(), generic, context)), ['D_COMPILE_SITE_UNEXPLAINED']);
+});
+
+const emptyEvidence = overrides => evidence({ compileBreak: { status: 'PASS', sites: [] }, bytecode: { status: 'LOCATED', sites: [] }, explained: {}, ...overrides });
+
+test('an empty answer needs a word search whose every hit is explained as a non-use', () => {
+  const entry = declarationCase({ template: 'unused', expected: ['unused'] });
+  assert.deepEqual(codes(checkDeclarationCase(entry, emptyEvidence(), context)), ['D_EMPTY_UNCORROBORATED']);
+  const hit = 'core/src/main/kotlin/a/Main.kt:7';
+  assert.deepEqual(codes(checkDeclarationCase(entry, emptyEvidence({ textCheck: { hits: [hit] } }), context)), ['D_TEXT_HIT_UNEXPLAINED']);
+  assert.deepEqual(codes(checkDeclarationCase(entry, emptyEvidence({ textCheck: { hits: [hit] }, explained: { [hit]: 'type-reference' } }), context)), ['D_TEXT_HIT_UNEXPLAINED']);
+  assert.deepEqual(checkDeclarationCase(entry, emptyEvidence({ textCheck: { hits: [hit] }, explained: { [hit]: 'comment' } }), context), []);
+});
+
+test('a prompt must name the declaration file as it is', () => {
+  const entry = declarationCase({ prompt: declarationCase().prompt.replace('core/src/main/kotlin/a/', 'core/src/main/kotlin/b/') });
+  assert.deepEqual(codes(checkDeclarationCase(entry, evidence(), context)), ['D_PROMPT_FILE_MISMATCH']);
+  const product = declarationCase({ prompt: `Which lines call format in core/src/main/kotlin/org/ktfmt/F.kt ${scope}?` });
+  assert.deepEqual(checkCommon(product), []);
+  assert.deepEqual(codes(checkCommon(declarationCase({ prompt: `Where does ktfmt call format ${scope}?` }))), ['PROMPT_NAMES_REPOSITORY']);
+});
+
+test('a repository with mostly empty answers, or pasted adjudications, is rejected', () => {
+  const make = index => declarationCase({ id: `d-${index}`, template: 'unused', expected: ['unused'] });
+  const cases = [make(1), make(2), make(3)];
+  const empty = new Map(cases.map(entry => [entry.id, emptyEvidence({ textCheck: { hits: [] } })]));
+  assert.deepEqual(codes(checkDeclarationSet(cases, empty)), ['D_EMPTY_SHARE_IMPLAUSIBLE']);
+  const mixed = new Map(cases.map((entry, index) => [entry.id, index === 0 ? emptyEvidence({ textCheck: { hits: [] } }) : evidence()]));
+  assert.deepEqual(checkDeclarationSet(cases, mixed), []);
+  const pasted = new Map(cases.map(entry => [entry.id, evidence({ adjudication: 'Same reason for every case.' })]));
+  assert.deepEqual(codes(checkDeclarationSet(cases, pasted)), ['D_ADJUDICATION_BOILERPLATE', 'D_ADJUDICATION_BOILERPLATE']);
 });
 
 test('a hierarchy or unused question is not compared with the use-site set', () => {
