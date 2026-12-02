@@ -1,0 +1,11 @@
+{
+  "critical_regions_checked": 1801,
+  "pmf_checks": 90,
+  "power_checks": 54,
+  "binomtest_pvalue_checks": 5,
+  "maximum_pmf_absolute_error": 3.885780586188048e-16,
+  "maximum_power_absolute_error": 6.661338147750939e-16,
+  "scipy_version": "1.17.0",
+  "statsmodels_check": "NOT RUN: package unavailable; comparison uses scipy.stats.binomtest instead",
+  "status": "PASS"
+}

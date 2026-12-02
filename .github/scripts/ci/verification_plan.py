@@ -283,8 +283,8 @@ def plan(
     selected = tuple(row for row in rows if row.verification_owner in affected)
     if selected:
         tasks.update(SEMANTIC_TASKS)
-    if any(path.startswith("experiments/host-observation/") for path in paths):
-        tasks.add(":hostObservationTest")
+    if any(path.startswith("experiments/natural-tasks/") for path in paths):
+        tasks.add(":naturalTaskTest")
     return Plan(
         1,
         revision,

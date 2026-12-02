@@ -66,23 +66,6 @@ updates:
         patterns:
           - "*"
 
-  # CI runs this project with `uv run --locked`; the uv ecosystem updates uv.lock with pyproject.toml.
-  - package-ecosystem: "uv"
-    directory: "/experiments/host-observation"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "America/New_York"
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "chore"
-      include: "scope"
-    groups:
-      host-protocol-tests:
-        patterns:
-          - "*"
-
   - package-ecosystem: "uv"
     directory: "/config/python"
     schedule:

@@ -1,0 +1,63 @@
+# Natural-task evaluation
+
+This is Kast's only agent evaluation.
+It asks whether a coding agent with Kast installed the ordinary way finishes real repair tasks in full Java and Kotlin repositories with fewer tokens, without finishing fewer of them.
+
+Nothing here has run against a model.
+Every candidate task is source-inspected only: no build, Kast import, hidden test or participant run has happened.
+
+## What replaced what
+
+On December 2, 2026, the owner retired every earlier suite under `experiments/host-observation`.
+That retirement covers the Promptfoo corpus, developer, change, adoption, separation and broad suites, and the agent-efficiency tooling.
+Their last revision is `1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b`; read them there.
+Only the bytecode call-site oracle moved here, because this design needs it.
+
+## Design
+
+[`protocol.json`](protocol.json) is the preregistration draft. In short:
+
+- **Unit.** One historical issue and its repair, at the fix's real parent commit, in the full upstream repository with ordinary tools.
+- **Arms.** Source tools only, against source tools plus Kast as `kast agent install` delivers it. Kast use stays optional. Each episode gets its own home directory and Codex configuration. A trace check invalidates any source-arm episode that saw Kast.
+- **Models.** `gpt-6.1-terra` and `gpt-6.2-sol`, both at low effort, analysed separately and never pooled.
+- **Primary measure.** Total billed tokens per task, as the task-level mean log ratio, Kast against source. Holm across the two models.
+- **Guardrail.** Verified completion must be non-inferior within a 10-point margin, or no token claim stands.
+- **Repeats.** Three runs per arm, averaged within each task. Runs are never counted as separate tasks.
+- **Sample size.** A required 24-task pilot measures the variance components. [`cluster_plan.py`](cluster_plan.py) turns them into the confirmation size, which is checked by resampling pilot tasks and then frozen.
+- **Navigation stratum.** Tasks whose reference fix changes a declaration that compiled code in another file references. The tag comes from [`callsite_oracle.py`](callsite_oracle.py) or `javap` on the base build, never from Kast. It is reported as a secondary result, not a quota.
+
+[`candidates.json`](candidates.json) holds eight development cases and three stress cases, each with its oracle design, nearest wrong repairs and qualification risks.
+They were chosen by mechanism, so they qualify the harness and never count toward confirmation.
+
+[`power-scenarios.json`](power-scenarios.json) is exact single-run McNemar power for nine planning scenarios, reproduced by [`mcnemar_power.py`](mcnemar_power.py).
+It now serves only the completion-superiority secondary analysis.
+
+## Open decisions
+
+These need an owner's choice before the pilot is drawn:
+
+- The non-inferiority margin for completion. The default is 0.10.
+- The smallest token reduction worth detecting. The default ratio is 0.80.
+- The Codex episode budget, which is set after the pilot.
+
+## Checks
+
+The `naturalTaskTest` Gradle task runs the unit tests in this directory with the repository's pinned Python test environment:
+
+```sh
+mise run gradle naturalTaskTest
+```
+
+The tests cover three things:
+
+- The oracle against a compiled Kotlin sample with call sites derived by hand from its source.
+- The planning helper against hand-computed task counts.
+- The power table against an independent log-space recomputation.
+
+The oracle reads `javap -c -l -p -s` output and source line counts only:
+
+```sh
+python3 callsite_oracle.py sites CHECKOUT CLASSES SOURCE_ROOT MODULE DECLARATIONS.json
+```
+
+[The compiled sample](oracle-sample/README.md) pins each oracle rule with its real `javap` output.

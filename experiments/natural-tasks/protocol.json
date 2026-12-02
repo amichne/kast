@@ -1,0 +1,456 @@
+{
+  "schema": "kast.eval.protocol-review.v2",
+  "as_of": "2026-12-02",
+  "status": "proposed_not_executed",
+  "supersedes": {
+    "schema": "kast.eval.protocol-review.v1",
+    "sha256": "014cc80d737ecfb84a7e860e9b5d327533bd4df8260edf300f662891dfbe5996",
+    "changes": "REVISION.md lists each change with the audit finding it answers."
+  },
+  "purpose": "A quick development suite and a separately sampled comparison of normal engineering with Kast installed, measured by paired token use with verified completion as a non-inferiority guardrail.",
+  "owner_decisions_applied": {
+    "recorded": "2026-12-02 broad-evaluation decisions",
+    "primary_measure": "Paired token use per task, Kast installed versus source; verified completion is a guardrail.",
+    "panel": "Codex only: gpt-6.1-terra low and gpt-6.2-sol low. gpt-6-luna only where a stated question needs it.",
+    "pooling": "Each model is analysed separately. Rows are never pooled across models.",
+    "weighting": "No population weighting. Report per stratum, unweighted.",
+    "android": "Excluded."
+  },
+  "open_decisions": [
+    {
+      "id": "D1",
+      "question": "Does this natural-task design replace frame C (commits) of experiments/host-observation/promptfoo/broad-evaluation.md, or run beside it?",
+      "decision": "Superseded on 2026-12-02: the owner retired the broad evaluation and every earlier suite under experiments/host-observation. This design is the only agent evaluation. Their last revision is 1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b."
+    },
+    {
+      "id": "D2",
+      "question": "Non-inferiority margin for verified completion.",
+      "proposed_default": 0.10,
+      "consequence": "With the illustrative pilot variances in statistics.sample_size, 0.10 needs about 125 tasks and 0.15 about 56."
+    },
+    {
+      "id": "D3",
+      "question": "Smallest token reduction worth detecting.",
+      "proposed_default": "ratio 0.80 (Kast uses 20% fewer billed tokens)"
+    },
+    {
+      "id": "D4",
+      "question": "Total Codex episode budget for pilot plus confirmation.",
+      "proposed_default": "Set after the pilot; the illustrative confirmation is about 1,500 episodes across both models."
+    }
+  ],
+  "source_snapshots": {
+    "kast": {
+      "revision": "1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b",
+      "owner": "experiments/natural-tasks/",
+      "retired_owner": "experiments/host-observation/ (deleted 2026-12-02; read it at the revision above)"
+    },
+    "slopsentral": {
+      "revision": "279d16b5e1cb6ceaa3f660c8091ca314273ed686",
+      "catalog": "docs/public/reference/catalog.mdx",
+      "missing_global_source": "https://raw.githubusercontent.com/amichne/slopsentral/refs/heads/main/docs/public/reference/global-instructions.mdx",
+      "global_read_status": "404 in v1 preparation; not re-read for v2",
+      "applied_guidance": [
+        "source/skills/promptfoo-eval-construction/SKILL.md",
+        "source/skills/tdd/SKILL.md",
+        "source/skills/controlled-technical-writing/SKILL.md"
+      ]
+    },
+    "kotlin_benchmark": {
+      "repository": "Kotlin/kotlin-swe-bench",
+      "revision": "a13371d9f5ac9cddde88f5372579a9703bdabc20",
+      "open_task_count": 70,
+      "usage": "Supplementary task source and sampling frame; no adoption of leaderboard scores or unqualified verifier assumptions."
+    }
+  },
+  "retired_harness_findings_note": "These findings describe the Promptfoo harness as it stood at 1fca3eb31e, before its deletion. They name defects a rebuilt runner must avoid, not code to extend.",
+  "current_owner_findings": [
+    {
+      "finding": "Promptfoo 0.126.0 already implements adaptive rate scheduling.",
+      "source": "https://github.com/amichne/kast/blob/1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b/experiments/host-observation/promptfoo/package.json",
+      "v2_check": "Carried from v1; not re-verified."
+    },
+    {
+      "finding": "change-participant has one warm ktfmt workspace and mkdirSync lock; increasing maxConcurrency alone can fail concurrent acquisition.",
+      "source": "https://github.com/amichne/kast/blob/1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b/experiments/host-observation/promptfoo/change-participant.mjs",
+      "v2_check": "Carried from v1; not re-verified."
+    },
+    {
+      "finding": "Pi subprocess retries are disabled and some transport errors are collapsed; native Promptfoo cannot observe every nested LLM RPC.",
+      "source": "https://github.com/amichne/kast/blob/1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b/experiments/host-observation/promptfoo/skill-provider.mjs",
+      "v2_check": "Carried from v1; not re-verified."
+    },
+    {
+      "finding": "broad-evaluation.md is a draft with frames D (declarations), C (commits) and N (no analysis), a 100-case pilot at 3 repeats, and exact sign tests per stratum and model. Frame C overlaps this design; see open decision D1.",
+      "source": "https://github.com/amichne/kast/blob/1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b/experiments/host-observation/promptfoo/broad-evaluation.md",
+      "v2_check": "Read at 1fca3eb31e."
+    },
+    {
+      "finding": "The broad gate checks D/C/N counts for repositories present; an independent required repository set and nonempty catalog check are still needed.",
+      "source": "https://github.com/amichne/kast/blob/1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b/experiments/host-observation/promptfoo/broad-freeze-gate.mjs",
+      "v2_check": "Carried from v1; not re-verified."
+    },
+    {
+      "finding": "Current restricted corpus/developer fixtures do not by themselves establish ordinary full-workspace effectiveness.",
+      "source": "https://github.com/amichne/kast/blob/1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b/experiments/host-observation/promptfoo/upstream-workspaces.md",
+      "v2_check": "Carried from v1; not re-verified."
+    }
+  ],
+  "prior_evidence": {
+    "purpose": "Grounds the expected effect. None of it measures natural repair tasks.",
+    "items": [
+      "Tool level (E6, E9): on ktfmt, Kast references matched the bytecode call-site set for 406 of 428 functions and 153 of 157 shared-name functions; text search got 1 of 157.",
+      "Agent level (E10, 5 repeats, grounded scoring): Luna b=24 c=4; Sol 0/0 at ceiling; Sonnet b=2 c=13, often answering without calling Kast.",
+      "Implication: the demonstrated advantage is concentrated in navigation across shared names and files. On a natural repair sample, an intention-to-treat completion gain of 10 points is not supported; plan for a gain near zero and a cost difference."
+    ]
+  },
+  "evaluation_panels": [
+    {
+      "id": "natural_task_completion",
+      "primary": true,
+      "unit": "one independently sampled historical issue/repair (task family)",
+      "inputs": "Full original repository at a pinned base, natural task request, ordinary read/search/edit/shell/build/test tools",
+      "treatment": "Same agent plus Kast installed the ordinary way with its shipped guidance; usage is optional",
+      "oracle": "Trusted independent verifier runs frozen behavior and preservation checks on the submitted patch in a clean checkout",
+      "includes": "Zero Kast-call episodes, Kast import failures and recovered tool failures stay in the denominator",
+      "excludes": "No post-outcome selection and no requirement to reproduce upstream patch shape"
+    },
+    {
+      "id": "comprehension_diagnostics",
+      "primary": false,
+      "unit": "task or issue family; never individual assertions",
+      "checks": [
+        "Structured predictions for contrasting raw inputs",
+        "Correctly identified representation change and boundary contract",
+        "Source evidence for a bounded static edge where appropriate",
+        "Explicit limits for reflection, dynamic routing or external services"
+      ],
+      "interpretation": "Observable comprehension evidence; do not claim access to internal reasoning or merge its larger assertion count with engineering-task N"
+    },
+    {
+      "id": "targeted_stress",
+      "primary": false,
+      "unit": "historical issue family",
+      "cases_file": "kast-eval-candidates.json",
+      "selector": "stress_ids",
+      "interpretation": "Mechanism-oriented challenge set; report individually until cost/stability qualified. Its curated outcomes do not estimate prevalence in ordinary work."
+    }
+  ],
+  "arm_isolation": {
+    "reason": "The Kast plugin injects routing context at session start. A source arm that inherits it is not a source arm.",
+    "requirements": [
+      "Each episode runs with its own home directory and Codex configuration created for that arm.",
+      "The source arm has no Kast binary on PATH, no Kast plugin or marketplace entry, no Kast skill, hook or MCP server, and no repository or user guidance that names Kast.",
+      "The Kast arm receives exactly what `kast agent install` delivers for the pinned Kast build, and nothing else Kast-specific.",
+      "Record a manifest of each arm's configuration files, plugin list and PATH entries, hashed, before the first episode.",
+      "Fail the episode as an infrastructure invalidation if its trace shows Kast context or a Kast call in the source arm.",
+      "The verifier receives only the patch. Strip Kast state directories and caches so the grader cannot see the arm."
+    ]
+  },
+  "profiles": [
+    {
+      "id": "development_smoke",
+      "candidate_selector": "development_core_ids",
+      "distinct_tasks": 8,
+      "arms": 2,
+      "repetitions_per_arm": 1,
+      "models": ["gpt-6.1-terra low"],
+      "episodes": 16,
+      "purpose": "Fast check of behavior oracles, workspaces, isolation, receipts and scheduler",
+      "precondition": "Kast import attempted on each case's base before the smoke; the two Maven cases are labeled with the import outcome.",
+      "claim_allowed": "Descriptive per-case outcomes only; selected development suite. No test can reject at this size."
+    },
+    {
+      "id": "development_stability_optional",
+      "candidate_selector": "development_core_ids",
+      "distinct_tasks": 8,
+      "arms": 2,
+      "repetitions_per_arm": 2,
+      "episodes": 32,
+      "purpose": "Diagnose stochastic or fixture instability; eight task clusters remain eight"
+    },
+    {
+      "id": "qualification_pilot",
+      "required": true,
+      "distinct_tasks": 24,
+      "arms": 2,
+      "repetitions_per_arm": 3,
+      "models": ["gpt-6.1-terra low", "gpt-6.2-sol low"],
+      "episodes": 288,
+      "purpose": "Measure, per model, the variance components the sample size needs: between-task variance of the completion difference, within-task completion variance, the same two for log tokens, plus discordance, adoption and phase durations.",
+      "catalog_state": "not_curated",
+      "disjointness": "Drawn from the same frame by the same seeded procedure, then removed from the confirmation frame along with their issue families. Never recycled into confirmation."
+    },
+    {
+      "id": "confirmation",
+      "distinct_tasks": "set from the pilot by cluster_plan.py, confirmed by resampling pilot tasks, then frozen",
+      "illustrative_distinct_tasks": 125,
+      "arms": 2,
+      "repetitions_per_arm": 3,
+      "models": ["gpt-6.1-terra low", "gpt-6.2-sol low"],
+      "illustrative_episodes": 1500,
+      "catalog_state": "not_curated",
+      "replaces": "v1 confirmation_large_effect_alternative (120 tasks, R=1) and confirmation_moderate_effect_recommendation (250 tasks, R=1)"
+    }
+  ],
+  "sampling": {
+    "target_population": "Eligible Kotlin/JVM and Java maintenance issue episodes within a declared public repository/version/time frame. This is narrower than all JVM work or the user's enterprise monorepo.",
+    "frame_sources": [
+      {
+        "name": "Historical upstream issue/PR census",
+        "role": "primary",
+        "selection": "Predeclare repositories, fixed date range, languages, build prerequisites and inclusion rules before consulting any Kast outcome. Deduplicate multi-PR issue families and overlap with public benchmarks."
+      },
+      {
+        "name": "Kotlin Benchmark 2.0 open tasks",
+        "role": "supplementary",
+        "url": "https://github.com/Kotlin/kotlin-swe-bench",
+        "selection": "70 open tasks before eligibility; excluding Android/KMP shrinks this further and must be reported."
+      },
+      {
+        "name": "SWE-bench Multilingual Java subset",
+        "role": "supplementary",
+        "url": "https://huggingface.co/datasets/SWE-bench/SWE-bench_Multilingual",
+        "selection": "300 tasks across 9 languages in total, so the Java slice is small; record its exact count when drawing. Independently qualify execution and behavior. Do not inherit headline scores."
+      }
+    ],
+    "feasibility_gate": {
+      "reason": "The supplementary sources cannot supply the confirmation sample. Nearly all tasks come from a census whose cost per qualified task is unmeasured.",
+      "measure_during_core_qualification": [
+        "hours of curation and qualification per admitted task",
+        "fraction of attempted candidates that reach ORACLE_QUALIFIED",
+        "share of admitted tasks in the navigation stratum"
+      ],
+      "rule": "Before drawing the pilot, project the census size needed for pilot plus confirmation plus a 30% replacement reserve from the measured yield. If the projection exceeds the declared curation budget, reduce N only by raising R or the margin through cluster_plan.py, never by relaxing oracle admission."
+    },
+    "navigation_stratum": {
+      "reason": "Kast's demonstrated advantage is navigation across shared names and files. The stratum lets that effect be reported without curating toward it.",
+      "rule": "A task is in the navigation stratum when the reference fix changes the body, signature or deletion state of a declaration that compiled code in a different source file references at the base revision.",
+      "evidence": "Computed from the reference patch and the base build's class files with the existing bytecode call-site oracle (callsite_oracle.py) or javap. No Kast output is used.",
+      "timing": "Tagged mechanically for every frame task before the seed is drawn and before any participant run. Tags are frozen with the catalog.",
+      "use": "Reported as a prespecified secondary stratum. Not a sampling quota."
+    },
+    "rules": [
+      "Record the full eligible candidate frame, random seed, draws and replacements before any participant run.",
+      "Use ordinary maintenance tasks as well as boundary-crossing tasks. Annotate boundary tags independently of Kast outcomes.",
+      "A uniformly sampled issue population estimates that declared population; balanced quotas estimate the stated weighted mixture, not natural prevalence.",
+      "Do not admit a task because baseline fails it, Kast can index it, or tool calls look impressive.",
+      "Qualification may exclude a broken common build or nondiscriminating oracle before the frame freezes. Retain the exclusion ledger.",
+      "Kast import failures, unsupported boundaries and no-benefit tasks remain after common task admission.",
+      "Exclude development and tuning tasks, pilot tasks, and close issue-family variants from confirmation.",
+      "Record each task's merge date against each panel model's vendor-declared training cutoff. Public historical solutions can be memorized; remove solution/history access, and report tasks before and after each cutoff as a secondary split."
+    ],
+    "operational_eligibility": "Measure cold setup, Kast import and warm targeted verifier duration before declaring a quick-task tier. Heavy integration cases belong in an explicit stress tier, not silent omissions.",
+    "required_before_confirmation": [
+      "repository_and_revision_frame",
+      "eligible_case_list",
+      "sampling_seed",
+      "inclusion_exclusion_ledger",
+      "issue_family_ids",
+      "navigation_stratum_tags",
+      "model_cutoff_labels",
+      "arm_isolation_manifests",
+      "oracle_and_prompt_hashes",
+      "panel_models_and_effort",
+      "budgets",
+      "pilot_variance_components",
+      "final_N_and_R_with_cluster_plan_output",
+      "analysis_plan"
+    ],
+    "build_system_scope": "The core includes native Maven cases (Jackson Kotlin and Javalin) as well as Gradle cases. Kast Maven import is unverified; attempt it on each Maven base before the smoke and record the outcome. Declare this coverage in the population and preserve supported and unsupported-build outcomes. A Gradle-only primary claim must be defined before model results and report Maven separately."
+  },
+  "oracle_admission": {
+    "states": [
+      "SOURCE_INSPECTED",
+      "COMMON_BUILD_READY",
+      "ORACLE_QUALIFIED",
+      "FROZEN",
+      "PARTICIPANT_RUN",
+      "GRADED"
+    ],
+    "current_state_for_all_candidates": "SOURCE_INSPECTED",
+    "requirements": [
+      "Relevant assertion executes and fails on the base for the intended behavioral reason.",
+      "The same assertion executes and passes on the reference fix.",
+      "Nearest plausible wrong repairs fail; unchanged neighboring behavior passes.",
+      "At least one structurally different valid repair is accepted where practical, to detect implementation-coupled graders.",
+      "New API compilation obligations are scored separately from runtime behavior; missing symbols alone are not proof of a runtime regression.",
+      "Expected values are literal contracts or come from an independent implementation, not Kast output or the production helper being tested.",
+      "Use native reports to require nonzero expected test IDs and successful assertion execution; an exit code alone is insufficient.",
+      "Pin all source/test/helper/toolchain identities and keep hidden probes outside participant access.",
+      "No patch equality, exact private class names, or line count requirements unless they are part of a declared compatibility contract.",
+      "Freeze the patch before grading; use a clean trusted verifier and discard participant-generated reports/build caches.",
+      "Validate serialization, callback ownership and storage effects at their real boundary; compiler or bytecode checks alone cannot prove dynamic external-world behavior."
+    ],
+    "comprehension_example": {
+      "case": "spring-direct-field-collection-limit",
+      "probes": [
+        "At configured limit2, predict items[1] and items[2].",
+        "Does bean-property binding remain governed by its own accessor and policy?"
+      ],
+      "expected": "Index1 may grow to two elements; index2 rejects. Changing only a default constant does not satisfy configurable policy.",
+      "note": "Multiple probes belong to one task family."
+    }
+  },
+  "runner": {
+    "owner": "experiments/natural-tasks/",
+    "kept": [
+      "callsite_oracle.py and its compiled sample, for the navigation stratum"
+    ],
+    "retired": "The Promptfoo providers, Pi accounting, participant-surface blinding, graders and comparators were deleted with experiments/host-observation on 2026-12-02. Port a piece from 1fca3eb31e only when a qualified check needs it, with its tests.",
+    "to_build": [
+      "A runner for complete upstream Java and Kotlin repositories with normal tools.",
+      "Per-episode home and Codex configuration per arm, with the isolation manifest and trace check.",
+      "A waiting pool of isolated workspace/Host leases; no single mutable warm workspace.",
+      "Phase limits for imports, builds and grading.",
+      "Typed transport errors and retry headers from the model provider.",
+      "Token capture from Codex turn.completed and token_count events, proven against real event shapes.",
+      "Planned-run completeness and an explicit required repository/stratum check before any report."
+    ],
+    "promptfoo_options_fragment": {
+      "evaluateOptions": {
+        "cache": false,
+        "maxConcurrency": 1,
+        "repeat": 1
+      }
+    },
+    "fragment_status": "Verified option names, conservative initial cap. Repeats are scheduled as distinct planned rows with their own run index, not by Promptfoo repeat, so each run keeps its own workspace lease and receipt. Not a complete executable config.",
+    "adaptive_rate_policy": {
+      "implementation": "Promptfoo 0.126.0 native scheduler",
+      "behavior": "Starts at configured ceiling; halves on rate limits; pinned source recovers by ceil(current*1.5) after five successes, capped at initial maximum.",
+      "source": "https://github.com/promptfoo/promptfoo/blob/0.126.0/src/scheduler/adaptiveConcurrency.ts",
+      "headers": "Forward actual provider retry/rate-limit headers through the custom-provider metadata contract.",
+      "limitation": "Nested per-turn Pi RPCs are invisible unless the adapter exports their signals; final episode feedback is delayed. Separate Promptfoo processes do not automatically coordinate shared quotas.",
+      "retry_ownership": "Retain handlesOwnRetries=true to prevent whole-episode replay. If adding bounded per-RPC retries, use the existing Pi transport owner, preserve deadline and record all attempts/cost.",
+      "metadata_source": "https://github.com/promptfoo/promptfoo/blob/0.126.0/src/scheduler/types.ts"
+    },
+    "local_capacity_policy": {
+      "calibration": "On development fixtures, measure one slot, then two, then four; stop growth when measured memory/CPU/headroom or throughput no longer supports it. Each Kast-arm slot includes its IDE host. Do not calibrate by crashing production trials.",
+      "cap": "Minimum of measured memory capacity, CPU/build capacity, independent Host/workspace slots and provider constraints.",
+      "memory_bound": "floor((available_RAM - reserved_RAM) / measured_peak_RAM_per_slot), refined by phase and workload; RSS is a planning input, not a guarantee.",
+      "safety_margin": "Use headroom and bounded admission; no universal parallelism number is asserted.",
+      "fairness": "Freeze resource policy before confirmation. Run both arms of a task run index adjacently in time, in counterbalanced order, so model-service drift affects both arms alike. Resource signals may adjust admissions, correctness may not.",
+      "queue_policy": "Wait for a lease before starting participant task budget. Record queue time separately and include it in total campaign wall time.",
+      "cleanup": "Reap owned processes, verify restored workspace and fresh semantic state before lease reuse; no concurrent mutations in one Host/workspace.",
+      "queue_timeout": "Promptfoo's default scheduler queue timeout can be shorter than an episode. Choose a bounded campaign/queue policy explicitly; do not let unfinished scheduled rows disappear."
+    },
+    "times_to_record": [
+      "queue",
+      "common preparation",
+      "Kast startup/import when applicable",
+      "participant active",
+      "verification",
+      "cleanup",
+      "campaign wall time"
+    ],
+    "time_estimate": {
+      "formula": "campaign minutes approximately models*2*N*R*mean_episode_minutes/effective_concurrency + preparation/verification/tail overhead",
+      "inputs": "mean_episode_minutes and effective_concurrency come from the pilot's recorded phases. v1's 6-minute, 8-slot example is withdrawn: cold import and build on Spring, OpenSearch or Kestra alone can exceed it, and each Kast slot carries an IDE host."
+    }
+  },
+  "statistics": {
+    "analysis_unit": "The task. R runs per arm are averaged within the task before any test; runs are never counted as independent observations.",
+    "per_model": "Every analysis below runs separately for gpt-6.1-terra low and gpt-6.2-sol low. No pooled estimate.",
+    "primary_endpoint": {
+      "name": "Total billed tokens per episode",
+      "definition": "Input, cached input, cache writes, output and reasoning tokens for every model call in the episode, including retries and subagents, from Pi native usage receipts. Every assigned episode counts, whether or not it completed.",
+      "estimand": "Mean over tasks of L_i = mean_r log(tokens_kast_i,r) - mean_r log(tokens_source_i,r); reported as the ratio exp(mean L) with a 95% interval.",
+      "test": "Two-sided paired t-test on L_i; Holm across the two models at family alpha 0.05.",
+      "sensitivity": [
+        "Wilcoxon signed-rank on L_i",
+        "Task-resampling bootstrap interval for exp(mean L)",
+        "Dollar cost under the recorded pricing versions"
+      ],
+      "incomplete_receipts": "An episode with an unknown token count is incomplete, not zero. Report the count; the primary analysis requires complete receipts for every assigned episode or a predeclared arm-blind invalidation."
+    },
+    "guardrail_endpoint": {
+      "name": "Single-attempt independently verified task completion within the predeclared budget",
+      "estimand": "Mean over tasks of D_i = mean_r Y_kast_i,r - mean_r Y_source_i,r",
+      "test": "Non-inferiority: the lower bound of the two-sided 95% task-level interval for mean D must exceed -margin (open decision D2, default 0.10).",
+      "interval": "Paired t interval on D_i, with a task-resampling bootstrap interval as sensitivity.",
+      "multiplicity": "Both models must pass (intersection-union test), so each is tested at the full level.",
+      "reading": "A token reduction is claimed only for a model whose guardrail also passes. Failing the guardrail is reported as a finding, not hidden."
+    },
+    "secondary": [
+      "Completion superiority, two-sided, per model; with R=1 slices also as exact McNemar for comparison with v1.",
+      "Navigation stratum: token ratio and completion difference within the stratum, and the interaction with the rest.",
+      "Adoption: share of Kast-arm episodes with a Kast call, first-call position, and the token ratio split by whether Kast was called (descriptive; that split is not randomized).",
+      "Before and after model training cutoff.",
+      "Wall time, cold and warm profiles separately.",
+      "Comprehension diagnostics."
+    ],
+    "secondary_multiplicity": "Secondary results are estimates with intervals, labeled exploratory. No secondary p-value supports a headline claim.",
+    "sample_size": {
+      "method": "cluster_plan.py with variance components measured per model on the pilot; take the larger N across models and endpoints; confirm by resampling pilot tasks before freezing.",
+      "illustrative_inputs": {
+        "between_task_completion_effect_variance": 0.04,
+        "within_task_completion_variance": 0.355,
+        "between_task_log_token_effect_variance": 0.04,
+        "within_task_log_token_variance_both_arms": 0.32,
+        "provenance": "Simulated task mixture (20% of tasks gain 0.5 in completion, 80% gain nothing) and an assumed 0.4 standard deviation of log tokens per run. Not measurements."
+      },
+      "illustrative_results": [
+        {"runs_per_arm": 1, "margin": 0.10, "tasks": 311, "episodes_both_models": 1244},
+        {"runs_per_arm": 3, "margin": 0.10, "tasks": 125, "episodes_both_models": 1500},
+        {"runs_per_arm": 3, "margin": 0.15, "tasks": 56, "episodes_both_models": 672},
+        {"runs_per_arm": 5, "margin": 0.10, "tasks": 88, "episodes_both_models": 1760}
+      ],
+      "reading": "The completion guardrail, not the token endpoint, sets N. Repeats cut the curated tasks needed when most disagreement between runs is run-to-run noise; the pilot decides whether it is."
+    },
+    "v1_power_file": "power-scenarios.json is retained as the exact single-run McNemar reference for the completion-superiority secondary. It no longer sets N.",
+    "repository_generalization": "Treat named repositories as the initial scope. Generalization to unseen repositories needs repository-level sampling and adequate independent repository count.",
+    "stopping": "One fixed confirmation sample size chosen before outcomes. No repeated ordinary-p-value peeking or sample expansion until significance.",
+    "alternative_design": "A preplanned group-sequential or confidence-sequence design can permit statistical early stopping, but is optional later work; adaptive throughput does not require it.",
+    "repeats": "Averaging repeated attempts estimates pass@1 and mean cost. Any-of-k success is pass@k and is a different budgeted workflow.",
+    "claim_template": "For the preregistered task population [frame], using [model, harness, budget], Kast installed changed total billed tokens per task by a factor of [ratio; 95% CI] across [N] distinct tasks with [R] runs per arm (prespecified Holm-adjusted p=[p]), while verified completion changed by [delta; 95% CI] percentage points, within the [margin] non-inferiority margin."
+  },
+  "failure_and_accounting": {
+    "product_failure": "A failed Kast call/import remains recorded. Ordinary-tool fallback may still yield a passing terminal task; retain tool cost/time and failure receipt.",
+    "infrastructure_failure": "Only predeclared arm-blind shared-infrastructure invalidation can rerun a run index for both arms. Retain original attempts; never silently retry to correctness.",
+    "isolation_failure": "A source-arm episode with Kast context or a Kast call is an infrastructure invalidation of that run index for both arms, recorded with its trace.",
+    "incomplete_campaign": "Do not report only whichever rows finished; verify planned task/arm/run-index/model completeness.",
+    "cost": "Reuse Pi native usage/cost receipts and identified pricing versions; include prompt/cache reads/cache writes/output/reasoning where billed, retries and all model assistants. Unknown cost is incomplete, not zero.",
+    "caching": "Disable Promptfoo/provider response reuse for fresh trials. Model prompt-cache billing and build/index caching are separate; record their policy and costs.",
+    "priorities": [
+      "total billed tokens, with verified completion as guardrail",
+      "observable comprehension separately",
+      "total dollars",
+      "context/turns",
+      "elapsed time"
+    ],
+    "efficiency": "Report all assigned outcomes and resource totals first. Jointly-correct cost/speed comparisons are conditional secondary analyses and must disclose their subset.",
+    "cold_warm": "Publish separate first-use cold and repeated-use warm profiles; include startup/import overhead or explicit amortization, never hide it.",
+    "no_composite_score": true
+  },
+  "execution_sequence": [
+    "Settle open decisions D1 to D4.",
+    "Qualify the eight source-inspected core candidates using native targeted checks and independent wrong/valid controls; attempt Kast import on each base; record all exclusions and curation hours.",
+    "Build the runner listed under runner.to_build, including arm isolation and its manifest check; qualify deterministic capacity.",
+    "Run the 16-episode development smoke on Terra when live evaluation is authorized.",
+    "Apply the feasibility gate; build the census frame; tag the navigation stratum and cutoff labels; draw pilot and confirmation tasks from one seed.",
+    "Run the 24-task pilot at R=3 on both models; compute variance components; run cluster_plan.py and confirm N by resampling pilot tasks.",
+    "Freeze the confirmation catalog, N, R and analysis; run it once.",
+    "Produce per-model token ratios, completion non-inferiority, secondary strata, comprehension diagnostics, complete accounting and explicit scope limits."
+  ],
+  "observed_verification": {
+    "source_review": "v1: 11 pinned development/stress candidates inspected; current Kast and Promptfoo scheduling source inspected. v2: broad-evaluation.md and the 2026-12-02 owner decisions read.",
+    "arithmetic": "v1 power table independently recomputed in the v2 audit (maximum difference 4e-13). cluster_plan.py checked against a direct simulation of the same task mixture (313, 125 and 87 tasks at R=1, 3 and 5).",
+    "candidate_builds": "NOT RUN",
+    "kast_imports": "NOT RUN",
+    "candidate_runtime_oracles": "NOT RUN",
+    "participant_models": "NOT RUN",
+    "statistical_effect_claim": "NONE"
+  },
+  "sources": [
+    "https://kotlinlang.org/benchmark/methodology/",
+    "https://github.com/Kotlin/kotlin-swe-bench",
+    "https://huggingface.co/datasets/SWE-bench/SWE-bench_Multilingual",
+    "https://www.swebench.com/multilingual",
+    "https://www.promptfoo.dev/docs/configuration/rate-limits/",
+    "https://www.promptfoo.dev/docs/configuration/reference/",
+    "https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html",
+    "https://cran.r-project.org/web/packages/exact2x2/refman/exact2x2.html",
+    "https://aclanthology.org/2020.emnlp-main.745/",
+    "https://aclanthology.org/2026.findings-acl.488.pdf"
+  ]
+}

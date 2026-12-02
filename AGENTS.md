@@ -81,7 +81,7 @@ Go is only in `manager/`. A new top-level directory needs a declaration.
 - Consumer graph: run `mise run gradle generateVerificationGraph` after dependency changes. Copy its report to `config/ci/verification-graph.json` and examine the diff.
 - The opt-in CI rollout compares frozen changes before affected selection becomes the default. Read `.github/scripts/ci/README.md` for its evidence limits.
 - Cross-platform CI handoff: `.github/scripts/ci/release_handoff.py` binds the assembled release to source identity and digest. Linux assembles it; the Mac product job exercises that exact Control product.
-- For agent evaluations, use the [Promptfoo suites](experiments/host-observation/promptfoo/README.md).
+- For agent evaluations, use the [natural-task evaluation](experiments/natural-tasks/README.md).
 - Candidate qualification: `mise run product`. Source success grants no publication authority.
 - Release assembly: `mise run gradle assembleRelease`.
 - Product installation: use the [managed installer](docs/public/reference/installation.mdx). Desktop IDEA, user Python, and uv are not product prerequisites.

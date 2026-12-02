@@ -94,9 +94,10 @@ capture, bytes/hashes, semantic-fact retention and transport are not exercised;
 missing counters for them must not be interpreted as zero work. This lane does
 not qualify a separately loaded production optimization or installed plugin.
 
-The frozen native-surrogate oracle and imported-IDE replay under
-`experiments/host-observation` remain independent evidence. Passing this lane does
-not requalify those 126 oracle checks or reproduce a private incident.
+The frozen native-surrogate oracle and imported-IDE replay that lived under
+`experiments/host-observation` until revision `1fca3eb31e` remain independent
+evidence at that revision. Passing this lane does not requalify those 126 oracle
+checks or reproduce a private incident.
 
 JetBrains documents [light and heavy fixtures](https://plugins.jetbrains.com/docs/intellij/light-and-heavy-tests.html)
 and the supported [Kotlin test framework dependency](https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-types.html#testframeworktype).

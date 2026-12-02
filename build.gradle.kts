@@ -831,12 +831,12 @@ tasks.register<Exec>("knowledgeImpact") {
     )
 }
 
-val hostObservationTest = tasks.register<Exec>("hostObservationTest") {
+val naturalTaskTest = tasks.register<Exec>("naturalTaskTest") {
     dependsOn(preparePythonTestEnvironment)
     group = "verification"
-    description = "Checks the semantic campaign, agent efficiency, and log visibility experiment code."
-    inputs.dir(layout.projectDirectory.dir("experiments/host-observation"))
-    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/host-observation", "-p", "test_*.py")
+    description = "Checks the natural-task evaluation's call-site oracle and planning numbers."
+    inputs.dir(layout.projectDirectory.dir("experiments/natural-tasks"))
+    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/natural-tasks", "-p", "test_*.py")
 }
 
 val componentReleaseTest = tasks.register<Exec>("componentReleaseTest") {
@@ -851,7 +851,7 @@ val componentReleaseTest = tasks.register<Exec>("componentReleaseTest") {
 }
 
 tasks.named("check") {
-    dependsOn(verifyConfigurationIngress, verifyKnowledgeBase, hostObservationTest, componentReleaseTest, kastRecipeTest)
+    dependsOn(verifyConfigurationIngress, verifyKnowledgeBase, naturalTaskTest, componentReleaseTest, kastRecipeTest)
 }
 
 val semanticCoverageDirectory = layout.projectDirectory.dir("config/kotlin-semantic-coverage")

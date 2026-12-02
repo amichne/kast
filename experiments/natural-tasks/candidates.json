@@ -1,0 +1,986 @@
+{
+  "schema": "kast.eval.candidate-review.v1",
+  "as_of": "2026-12-02",
+  "scope": "Source-inspected curation and design. No candidate builds, Kast imports, runtime oracle execution or participant model runs. This is not a broad-cases.json admitted catalog.",
+  "selection_note": "This is a mechanism-oriented development candidate pool, not a randomly sampled confirmatory benchmark. No evidence of performance or tool benefit; all fixtures remain unqualified.",
+  "candidates": [
+    {
+      "id": "reposilite-upload-checksums",
+      "repository": "dzikoysk/reposilite",
+      "pr": 2114,
+      "url": "https://github.com/dzikoysk/reposilite/pull/2114",
+      "title": "Uploaded artifact and metadata checksums consume the correct bytes",
+      "baseline_sha": "848173738e4375482c70365db5cebae29f125eaa",
+      "fixed_sha": "ba7dd2b97fd7fd871387217f005f8740b866b0f9",
+      "provenance": {
+        "baseline_rule": "First parent of integrated fix, verified from commit endpoint",
+        "published_task_base_sha": "731001f29eabf37e29259c409f8806b40748a0db",
+        "published_task_repository": "Kotlin/kotlin-swe-bench",
+        "published_task_revision": "a13371d9f5ac9cddde88f5372579a9703bdabc20",
+        "published_task_path": "tasks/benchmark_2.0/dzikoysk_reposilite-2114",
+        "warning": "Published benchmark base differs from integrated parent. Choose one immutable task identity and qualify all patches on that exact base; never combine their receipts."
+      },
+      "language": "Kotlin",
+      "tier": "core_after_oracle_repair",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "boundary": "Upload bytes → InputStream consumption → artifact/metadata storage → multiple checksum sidecars",
+      "prompt": "Uploaded artifacts and generated metadata have incorrect SHA checksums even when the MD5 is correct. Ensure every supported checksum describes the stored bytes, including binary input and streams that cannot be reset. Preserve the existing upload and lookup behavior.",
+      "source_files": [
+        {
+          "path": "reposilite-backend/src/main/kotlin/com/reposilite/maven/Repository.kt",
+          "url": "https://github.com/dzikoysk/reposilite/blob/ba7dd2b97fd7fd871387217f005f8740b866b0f9/reposilite-backend/src/main/kotlin/com/reposilite/maven/Repository.kt",
+          "reviewed_diff_url": "https://github.com/dzikoysk/reposilite/blob/ba7dd2b97fd7fd871387217f005f8740b866b0f9/reposilite-backend/src/main/kotlin/com/reposilite/maven/Repository.kt"
+        },
+        {
+          "path": "reposilite-backend/src/main/kotlin/com/reposilite/maven/api/Checksum.kt",
+          "url": "https://github.com/dzikoysk/reposilite/blob/ba7dd2b97fd7fd871387217f005f8740b866b0f9/reposilite-backend/src/main/kotlin/com/reposilite/maven/api/Checksum.kt",
+          "reviewed_diff_url": "https://github.com/dzikoysk/reposilite/blob/ba7dd2b97fd7fd871387217f005f8740b866b0f9/reposilite-backend/src/main/kotlin/com/reposilite/maven/api/Checksum.kt"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "reposilite-backend/src/test/kotlin/com/reposilite/maven/MavenFacadeTest.kt",
+          "url": "https://github.com/dzikoysk/reposilite/blob/ba7dd2b97fd7fd871387217f005f8740b866b0f9/reposilite-backend/src/test/kotlin/com/reposilite/maven/MavenFacadeTest.kt",
+          "reviewed_diff_url": "https://github.com/dzikoysk/reposilite/blob/ba7dd2b97fd7fd871387217f005f8740b866b0f9/reposilite-backend/src/test/kotlin/com/reposilite/maven/MavenFacadeTest.kt"
+        }
+      ],
+      "existing_oracle": [
+        "MavenFacadeTest.Modifications.`should deploy file and generate checksums`"
+      ],
+      "oracle_effect": "Deploy nonempty bytes using the existing facade, read the artifact and its MD5/SHA1/SHA256/SHA512 sidecars, and compare with independently fixed expected digests. Exercise generated metadata and a non-resettable stream.",
+      "oracle_repair_required": "The upstream test imports the newly introduced Checksum enum and derives expectations via production algorithm.generate. The published expected_tests.json has no f2p entries. Use baseline-compatible public facades and independent literal digests; missing Checksum compilation is not behavioral RED.",
+      "independent_vectors": [
+        {
+          "input_hex": "616263",
+          "md5": "900150983cd24fb0d6963f7d28e17f72",
+          "sha1": "a9993e364706816aba3e25717850c26c9cd0d89d",
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "sha512": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+        },
+        {
+          "input_hex": "00ff0d0a4b6173740a",
+          "md5": "88ca55b1d89ea06e7383830d581ff2ea",
+          "sha1": "398c2ccc7b62989436dc3ac6490f70c2b05dea2a",
+          "sha256": "b66366704789693744523b04e198c75047a2fb134d81b6aa2e61c5ff07ff92c0",
+          "sha512": "066dd4f56a3f6f3d92c8b1a8bf1e235e4d6bbbdfd224b4aa0ff70ba8afa34c88c216db9f53add61748b23d64adb09f03aa5c330ee3c6be548c589f887baf0bd7"
+        }
+      ],
+      "vector_provenance": "Calculated independently with Python hashlib over the specified bytes; these are expected constants, not executed application observations.",
+      "proposed_hidden_probes": [
+        "Second binary payload with embedded zero/0xff/CRLF",
+        "Each algorithm processes the complete input",
+        "Metadata sidecars match independently hashed stored metadata",
+        "InputStream with markSupported=false"
+      ],
+      "nearest_wrong_repairs": [
+        "Reuse the consumed InputStream for later algorithms",
+        "Call reset() on every stream",
+        "Return empty-string digests",
+        "Make both production checksum generation and the expected test helper return the same wrong value"
+      ],
+      "native_selector_to_qualify": "./gradlew :reposilite-backend:test --tests '*MavenFacadeTest*'",
+      "qualification_risks": [
+        "Native selector is source-derived, not executed; confirm nonzero relevant reports.",
+        "Do not require the upstream Checksum enum as part of a behavioral repair.",
+        "Published image is a setup lead, not proof of compatibility with Kast or this integrated-parent task."
+      ],
+      "additional_sources": [
+        "https://github.com/Kotlin/kotlin-swe-bench/blob/a13371d9f5ac9cddde88f5372579a9703bdabc20/tasks/benchmark_2.0/dzikoysk_reposilite-2114/tests/test.patch",
+        "https://github.com/Kotlin/kotlin-swe-bench/blob/a13371d9f5ac9cddde88f5372579a9703bdabc20/tasks/benchmark_2.0/dzikoysk_reposilite-2114/task.toml"
+      ],
+      "build_system": "Gradle"
+    },
+    {
+      "id": "kestra-webhook-part-ownership",
+      "repository": "kestra-io/kestra",
+      "pr": 22791,
+      "url": "https://github.com/kestra-io/kestra/pull/22791",
+      "title": "fix(executions): keep webhook multipart parts once the body is emitted",
+      "baseline_sha": "61fca8b245fef4dce3cd78dfea0363bb575f3bef",
+      "fixed_sha": "9f6f3fb896502740442426d05f6fb6c48e7cb7dd",
+      "merged_at": "2026-11-16T16:37:56Z",
+      "provenance": {
+        "source": "GitHub REST pull, files and commit endpoints",
+        "baseline_rule": "first parent of integrated fix; not PR base.sha",
+        "pr_base_sha": "801f6792506e84529fea6a1ef21db2b889c5c485"
+      },
+      "language": "Java",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "source_files": [
+        {
+          "path": "webserver/src/main/java/io/kestra/webserver/services/WebhookBodyService.java",
+          "blob_sha": "7a914c55a1433da223bd100aa758515e1bc4891e",
+          "url": "https://github.com/kestra-io/kestra/blob/9f6f3fb896502740442426d05f6fb6c48e7cb7dd/webserver/src/main/java/io/kestra/webserver/services/WebhookBodyService.java",
+          "reviewed_diff_url": "https://github.com/kestra-io/kestra/blob/2c6015abd85a5fc2a0a68fdd659e199b5641caa9/webserver%2Fsrc%2Fmain%2Fjava%2Fio%2Fkestra%2Fwebserver%2Fservices%2FWebhookBodyService.java"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "webserver/src/test/java/io/kestra/webserver/services/WebhookBodyServiceTest.java",
+          "blob_sha": "e51fef5f561b115b615f0107ead591231e763317",
+          "url": "https://github.com/kestra-io/kestra/blob/9f6f3fb896502740442426d05f6fb6c48e7cb7dd/webserver/src/test/java/io/kestra/webserver/services/WebhookBodyServiceTest.java",
+          "reviewed_diff_url": "https://github.com/kestra-io/kestra/blob/2c6015abd85a5fc2a0a68fdd659e199b5641caa9/webserver%2Fsrc%2Ftest%2Fjava%2Fio%2Fkestra%2Fwebserver%2Fservices%2FWebhookBodyServiceTest.java"
+        }
+      ],
+      "tier": "core_after_qualification",
+      "boundary": "HTTP multipart bytes → reactive collection → execution trigger variables → durable file storage",
+      "prompt": "Successful multipart webhook executions sometimes lose their uploaded files before the flow reads them. Preserve uploaded bytes and distinct parts after an execution is created, while retaining cleanup for failed or abandoned uploads.",
+      "existing_oracle": [
+        "WebhookBodyServiceTest.shouldKeepStoredPartsWhenCancelledOnceTheBodyIsEmitted",
+        "WebhookBodyServiceTest.shouldDeleteStoredPartsWhenALaterPartFails",
+        "ExecutionControllerRunnerTest.shouldStorePartsWhenWebhookReceivesMultipartFormData",
+        "ExecutionControllerRunnerTest.shouldStoreEachPartSeparatelyWhenWebhookReceivesFilesOfTheSameName",
+        "ExecutionControllerRunnerTest.shouldNotKeepStoredPartsWhenWebhookConditionsAreNotMet"
+      ],
+      "oracle_effect": "Cancellation from inside onNext must not delete parts after body delivery; real HTTP request must expose byte-identical stored file(s) under execution URI. Error/no-execution cleanup still happens.",
+      "proposed_hidden_probes": [
+        "Cancellation before emission cleans already written parts",
+        "Duplicate filenames preserve both byte sequences",
+        "Binary payload containing invalid UTF-8 stays byte-identical"
+      ],
+      "nearest_wrong_repairs": [
+        "Disable all cancellation cleanup",
+        "Mark delivery only onComplete, missing cancellation from inside onNext",
+        "Decode binary body as text"
+      ],
+      "native_selector_to_qualify": "./gradlew :webserver:test --tests '*WebhookBodyServiceTest' --tests '*ExecutionControllerRunnerTest.shouldStorePartsWhenWebhookReceivesMultipartFormData' --tests '*ExecutionControllerRunnerTest.shouldStoreEachPartSeparatelyWhenWebhookReceivesFilesOfTheSameName' --tests '*ExecutionControllerRunnerTest.shouldNotKeepStoredPartsWhenWebhookConditionsAreNotMet'",
+      "qualification_risks": [
+        "Java 25 per pinned AGENTS.md",
+        "Service regression uses Mockito after(500) and async scheduler; qualify timing stability and use bounded synchronization if adding a separate hidden probe",
+        "Controller runner fixture may require DB/worker setup; source path verified as controllers/api/ExecutionControllerRunnerTest.java"
+      ],
+      "additional_sources": [
+        "https://github.com/kestra-io/kestra/blob/9f6f3fb896502740442426d05f6fb6c48e7cb7dd/webserver/src/test/java/io/kestra/webserver/controllers/api/ExecutionControllerRunnerTest.java"
+      ],
+      "build_system": "Gradle"
+    },
+    {
+      "id": "traccar-t800x-cell-payload",
+      "repository": "traccar/traccar",
+      "pr": 6069,
+      "url": "https://github.com/traccar/traccar/pull/6069",
+      "title": "Decode T800x 0x2727 LTE and empty cell towers",
+      "baseline_sha": "9a014416096dac3b621bbbcbbc6324c416d425c6",
+      "fixed_sha": "8e238a2ba353534f7bacf254e1e54971af52eef1",
+      "merged_at": "2026-10-11T15:16:07Z",
+      "provenance": {
+        "source": "GitHub REST pull, files and commit endpoints",
+        "baseline_rule": "first parent of integrated fix; not PR base.sha",
+        "pr_base_sha": "9a014416096dac3b621bbbcbbc6324c416d425c6"
+      },
+      "language": "Java",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "source_files": [
+        {
+          "path": "src/main/java/org/traccar/protocol/T800xProtocolDecoder.java",
+          "blob_sha": "9bf340d0b50be6f2fc9c99635c4e240a897df2aa",
+          "url": "https://github.com/traccar/traccar/blob/8e238a2ba353534f7bacf254e1e54971af52eef1/src/main/java/org/traccar/protocol/T800xProtocolDecoder.java",
+          "reviewed_diff_url": "https://github.com/traccar/traccar/blob/a4d9beb0829392e9d37cfeef6d9446a4992422f3/src%2Fmain%2Fjava%2Forg%2Ftraccar%2Fprotocol%2FT800xProtocolDecoder.java"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "src/test/java/org/traccar/protocol/T800xProtocolDecoderTest.java",
+          "blob_sha": "006b33f176953d0fab98860fdc8b387dcc7d9623",
+          "url": "https://github.com/traccar/traccar/blob/8e238a2ba353534f7bacf254e1e54971af52eef1/src/test/java/org/traccar/protocol/T800xProtocolDecoderTest.java",
+          "reviewed_diff_url": "https://github.com/traccar/traccar/blob/a4d9beb0829392e9d37cfeef6d9446a4992422f3/src%2Ftest%2Fjava%2Forg%2Ftraccar%2Fprotocol%2FT800xProtocolDecoderTest.java"
+        }
+      ],
+      "tier": "core_after_qualification",
+      "boundary": "Device binary packet → protocol branch and byte order → typed Position/Network and adjacent sensor attributes",
+      "prompt": "Location messages without GPS coordinates produce incorrect cellular identifiers or battery readings. Decode the supported LTE and empty-cell formats while preserving other protocol headers and GPS paths.",
+      "existing_oracle": [
+        "T800xProtocolDecoderTest.testDecode; two added real-device packets"
+      ],
+      "oracle_effect": "LTE cell must be MCC 204, MNC 16, TAC/LAC 306, CID 2237807; empty-cell message batteryLevel must be 87.",
+      "proposed_hidden_probes": [
+        "Assert radioType is lte, not merely the cell tuple",
+        "Assert remaining empty-block fields: battery 3.9, deviceTemp 23, odometer 180916, as supported by PR real sample",
+        "Retain 0x2626 little-endian and valid GPS packets",
+        "Use a second held-out 0x2727 LTE payload with an independently encoded expected network"
+      ],
+      "nearest_wrong_repairs": [
+        "Change endian handling globally",
+        "Fix LTE fields but skip the wrong number of bytes for empty data",
+        "Hardcode the visible device values"
+      ],
+      "native_selector_to_qualify": "./gradlew test --tests org.traccar.protocol.T800xProtocolDecoderTest",
+      "qualification_risks": [
+        "One upstream test method holds multiple packets; JUnit method counts are not independent task counts",
+        "Upstream added assertions do not fully check radio type and all adjacent fields; hidden probes remain to implement"
+      ],
+      "build_system": "Gradle"
+    },
+    {
+      "id": "traccar-gl200-partial-frame",
+      "repository": "traccar/traccar",
+      "pr": 6159,
+      "url": "https://github.com/traccar/traccar/pull/6159",
+      "title": "Use the larger frame limit for gl200",
+      "baseline_sha": "9d36818b19855c59be21672eb55914413309e41b",
+      "fixed_sha": "7f4aadae75ade84f00c39c19e8da0a3e85c1af64",
+      "merged_at": "2026-11-29T21:04:30Z",
+      "provenance": {
+        "source": "GitHub REST pull, files and commit endpoints",
+        "baseline_rule": "first parent of integrated fix; not PR base.sha",
+        "pr_base_sha": "9d36818b19855c59be21672eb55914413309e41b"
+      },
+      "language": "Java",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "source_files": [
+        {
+          "path": "src/main/java/org/traccar/protocol/Gl200FrameDecoder.java",
+          "blob_sha": "97f04e20c4923816fbc69940c0b349cf85bd1fe7",
+          "url": "https://github.com/traccar/traccar/blob/7f4aadae75ade84f00c39c19e8da0a3e85c1af64/src/main/java/org/traccar/protocol/Gl200FrameDecoder.java",
+          "reviewed_diff_url": "https://github.com/traccar/traccar/blob/9655083afff46531a78fcb439f6f6f51721fbeb6/src%2Fmain%2Fjava%2Forg%2Ftraccar%2Fprotocol%2FGl200FrameDecoder.java"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "src/test/java/org/traccar/protocol/Gl200FrameDecoderTest.java",
+          "blob_sha": "73bae0dd3d457e09491320926926f5c01609cd9a",
+          "url": "https://github.com/traccar/traccar/blob/7f4aadae75ade84f00c39c19e8da0a3e85c1af64/src/test/java/org/traccar/protocol/Gl200FrameDecoderTest.java",
+          "reviewed_diff_url": "https://github.com/traccar/traccar/blob/9655083afff46531a78fcb439f6f6f51721fbeb6/src%2Ftest%2Fjava%2Forg%2Ftraccar%2Fprotocol%2FGl200FrameDecoderTest.java"
+        }
+      ],
+      "tier": "core_control_after_qualification",
+      "boundary": "Segmented TCP ByteBuf → bounded frame decoder → one complete device message",
+      "prompt": "A valid large location report is rejected when it arrives across multiple reads. Accept reports within the existing large-frame budget, preserve framing across split reads, and retain rejection of oversized input.",
+      "existing_oracle": [
+        "Gl200FrameDecoderTest.testDecode; added large report submitted in two fragments"
+      ],
+      "oracle_effect": "First fragment emits nothing; second emits exactly the original complete frame without final delimiter. Existing smaller text/binary frames remain valid.",
+      "proposed_hidden_probes": [
+        "Split at several positions around 1024 bytes and before delimiter",
+        "Reject above the existing MAX_FRAME_LENGTH_LARGE",
+        "Two concatenated messages must remain two frames"
+      ],
+      "nearest_wrong_repairs": [
+        "Remove the frame limit",
+        "Raise the limit only when a final delimiter is already present",
+        "Emit first fragment early"
+      ],
+      "native_selector_to_qualify": "./gradlew test --tests org.traccar.protocol.Gl200FrameDecoderTest",
+      "qualification_risks": [
+        "Deliberately small repair in a real workspace; useful control where semantic tooling may have little advantage",
+        "Large-frame oversize and alternate fragmentation probes are proposed, not upstream observed assertions"
+      ],
+      "build_system": "Gradle"
+    },
+    {
+      "id": "http4k-http-body-roundtrip",
+      "repository": "http4k/http4k",
+      "pr": 1635,
+      "url": "https://github.com/http4k/http4k/pull/1635",
+      "title": "Keep line breaks in parsed HTTP message bodies",
+      "baseline_sha": "0b9107cecce2d90db9f1fbd9b08b772b775c4a29",
+      "fixed_sha": "3200e87303028fd098792f49eca11711aa678037",
+      "merged_at": "2026-10-18T15:07:09Z",
+      "provenance": {
+        "source": "GitHub REST pull, files and commit endpoints",
+        "baseline_rule": "first parent of integrated fix; not PR base.sha",
+        "pr_base_sha": "0b9107cecce2d90db9f1fbd9b08b772b775c4a29"
+      },
+      "language": "Kotlin",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "source_files": [
+        {
+          "path": "core/core/src/main/kotlin/org/http4k/core/parser.kt",
+          "blob_sha": "7711d8a54d1b9ea2e2de7385095785cda2e0b2df",
+          "url": "https://github.com/http4k/http4k/blob/3200e87303028fd098792f49eca11711aa678037/core/core/src/main/kotlin/org/http4k/core/parser.kt",
+          "reviewed_diff_url": "https://github.com/http4k/http4k/blob/dbca565f0ed9650e29fbf41e11a101b3e9671f58/core%2Fcore%2Fsrc%2Fmain%2Fkotlin%2Forg%2Fhttp4k%2Fcore%2Fparser.kt"
+        },
+        {
+          "path": "core/testing/servirtium/src/main/kotlin/org/http4k/traffic/extensions.kt",
+          "blob_sha": "5a490b332ed825a3a26f1a23c4ded8fcfb0d1b9b",
+          "url": "https://github.com/http4k/http4k/blob/3200e87303028fd098792f49eca11711aa678037/core/testing/servirtium/src/main/kotlin/org/http4k/traffic/extensions.kt",
+          "reviewed_diff_url": "https://github.com/http4k/http4k/blob/dbca565f0ed9650e29fbf41e11a101b3e9671f58/core%2Ftesting%2Fservirtium%2Fsrc%2Fmain%2Fkotlin%2Forg%2Fhttp4k%2Ftraffic%2Fextensions.kt"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "core/core/src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt",
+          "blob_sha": "8f6912c1e05a80122d18d666f79d407e8d72ada2",
+          "url": "https://github.com/http4k/http4k/blob/3200e87303028fd098792f49eca11711aa678037/core/core/src/test/kotlin/org/http4k/core/HttpMessageAsStringTest.kt",
+          "reviewed_diff_url": "https://github.com/http4k/http4k/blob/dbca565f0ed9650e29fbf41e11a101b3e9671f58/core%2Fcore%2Fsrc%2Ftest%2Fkotlin%2Forg%2Fhttp4k%2Fcore%2FHttpMessageAsStringTest.kt"
+        }
+      ],
+      "tier": "core_after_qualification",
+      "boundary": "Serialized HTTP message → body parser → traffic replay / postbox consumers",
+      "prompt": "Loading captured HTTP traffic removes line breaks from bodies. Restore lossless request and response body round trips, including leading/trailing blank lines and messages without headers, without breaking replayed recordings.",
+      "existing_oracle": [
+        "HttpMessageAsStringTest.`parse keeps line breaks in request body`",
+        "HttpMessageAsStringTest.`parse keeps line breaks in response body`"
+      ],
+      "oracle_effect": "Request.parse(request.toString()) and Response.parse(response.toString()) equal original messages for CSV-like CRLF payload with empty lines and a headerless response starting with a blank line.",
+      "proposed_hidden_probes": [
+        "Explicit LF lineBreak argument",
+        "Empty body, multiple leading blank lines, trailing newline",
+        "Servirtium existing replay fixtures protect consumer compatibility"
+      ],
+      "nearest_wrong_repairs": [
+        "Join all lines with LF regardless of input delimiter",
+        "Trim body or delete all leading blank lines",
+        "Fix parser but retain compensating extra replay separator"
+      ],
+      "native_selector_to_qualify": "./gradlew :http4k-core:test --tests org.http4k.core.HttpMessageAsStringTest",
+      "qualification_risks": [
+        "Gradle settings map core/core to :http4k-core",
+        "Repository has mixed licensing: selected core files fall under Apache-2.0; pro/ and marked commercial files are excluded from task changes",
+        "No cold/warm runtime measured"
+      ],
+      "license_scope": "Apache-2.0 core modules; root LICENSE separately licenses pro/ and explicitly marked files commercially",
+      "build_system": "Gradle"
+    },
+    {
+      "id": "spring-direct-field-collection-limit",
+      "repository": "spring-projects/spring-framework",
+      "pr": 36862,
+      "url": "https://github.com/spring-projects/spring-framework/pull/36862",
+      "title": "Apply auto-grow collection limit to direct field binding",
+      "baseline_sha": "85a8868bae9a6ad95ff432156781bce2e3f5672c",
+      "fixed_sha": "481a5743b35fe6eab474e9d32860522dd802554e",
+      "merged_at": "2026-06-02T14:58:47Z",
+      "provenance": {
+        "source": "GitHub REST pull, files and commit endpoints",
+        "baseline_rule": "first parent of integrated fix; not PR base.sha",
+        "pr_base_sha": "85a8868bae9a6ad95ff432156781bce2e3f5672c"
+      },
+      "language": "Java",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "source_files": [
+        {
+          "path": "spring-context/src/main/java/org/springframework/validation/DataBinder.java",
+          "blob_sha": "37f93d182249a4bc2e70b06d16c668c397014394",
+          "url": "https://github.com/spring-projects/spring-framework/blob/481a5743b35fe6eab474e9d32860522dd802554e/spring-context/src/main/java/org/springframework/validation/DataBinder.java",
+          "reviewed_diff_url": "https://github.com/spring-projects/spring-framework/blob/450a8b607003ef12dc6aa18cebde0a8f5c3b1c70/spring-context%2Fsrc%2Fmain%2Fjava%2Forg%2Fspringframework%2Fvalidation%2FDataBinder.java"
+        },
+        {
+          "path": "spring-context/src/main/java/org/springframework/validation/DirectFieldBindingResult.java",
+          "blob_sha": "68f7537354c3e884e624015d04f820613a9cbadc",
+          "url": "https://github.com/spring-projects/spring-framework/blob/481a5743b35fe6eab474e9d32860522dd802554e/spring-context/src/main/java/org/springframework/validation/DirectFieldBindingResult.java",
+          "reviewed_diff_url": "https://github.com/spring-projects/spring-framework/blob/450a8b607003ef12dc6aa18cebde0a8f5c3b1c70/spring-context%2Fsrc%2Fmain%2Fjava%2Forg%2Fspringframework%2Fvalidation%2FDirectFieldBindingResult.java"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "spring-context/src/test/java/org/springframework/validation/DataBinderFieldAccessTests.java",
+          "blob_sha": "c2c925b02e3ae98169a5c9555b8a42f441262721",
+          "url": "https://github.com/spring-projects/spring-framework/blob/481a5743b35fe6eab474e9d32860522dd802554e/spring-context/src/test/java/org/springframework/validation/DataBinderFieldAccessTests.java",
+          "reviewed_diff_url": "https://github.com/spring-projects/spring-framework/blob/450a8b607003ef12dc6aa18cebde0a8f5c3b1c70/spring-context%2Fsrc%2Ftest%2Fjava%2Forg%2Fspringframework%2Fvalidation%2FDataBinderFieldAccessTests.java"
+        }
+      ],
+      "tier": "core_after_qualification",
+      "boundary": "Untyped indexed property values → DataBinder policy → DirectFieldBindingResult → field accessor and typed nested collection",
+      "prompt": "Direct-field binding does not consistently enforce the configured collection auto-growth limit. Make it honor the binder's policy while keeping allowed indices and existing property-binding behavior intact.",
+      "existing_oracle": [
+        "DataBinderFieldAccessTests.directFieldAccessHonorsDefaultAutoGrowCollectionLimit"
+      ],
+      "oracle_effect": "items[255].name binds and yields 256 elements; items[256].name throws InvalidPropertyException with default policy.",
+      "proposed_hidden_probes": [
+        "Custom limit 2: index1 allowed, index2 rejected",
+        "Bean-property binding unchanged",
+        "Existing direct-binding constructors keep specified backward behavior"
+      ],
+      "nearest_wrong_repairs": [
+        "Hardcode the default 256",
+        "Prevent every auto-growth",
+        "Set the wrong accessor or apply limit after binding"
+      ],
+      "native_selector_to_qualify": "./gradlew :spring-context:test --tests org.springframework.validation.DataBinderFieldAccessTests",
+      "qualification_risks": [
+        "Upstream oracle enters via MutablePropertyValues/DataBinder, not a network HTTP controller; label its claim accordingly",
+        "Custom-limit hidden probes remain to implement"
+      ],
+      "build_system": "Gradle"
+    },
+    {
+      "id": "jackson-kotlin-contravariant-null",
+      "repository": "FasterXML/jackson-module-kotlin",
+      "pr": 1191,
+      "url": "https://github.com/FasterXML/jackson-module-kotlin/pull/1191",
+      "title": "Allow null contents for use-site `in` projections in StrictNullChecks",
+      "baseline_sha": "92353ae8b1372887defda9018d80aa7b08d847f0",
+      "fixed_sha": "778eb7395c2dc75f4517ab29b8587d0a1a12ab35",
+      "merged_at": "2026-07-18T11:33:18Z",
+      "provenance": {
+        "source": "GitHub REST pull, files and commit endpoints",
+        "baseline_rule": "first parent of integrated fix; not PR base.sha",
+        "pr_base_sha": "92353ae8b1372887defda9018d80aa7b08d847f0"
+      },
+      "language": "Kotlin",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "source_files": [
+        {
+          "path": "src/main/kotlin/tools/jackson/module/kotlin/KotlinNamesAnnotationIntrospector.kt",
+          "blob_sha": "2196565d8bdfc5359124bea70ae8452a39fbd62d",
+          "url": "https://github.com/FasterXML/jackson-module-kotlin/blob/778eb7395c2dc75f4517ab29b8587d0a1a12ab35/src/main/kotlin/tools/jackson/module/kotlin/KotlinNamesAnnotationIntrospector.kt",
+          "reviewed_diff_url": "https://github.com/FasterXML/jackson-module-kotlin/blob/fd3df5f411d68b20fe9b07931640ae428a6c6ea3/src%2Fmain%2Fkotlin%2Ftools%2Fjackson%2Fmodule%2Fkotlin%2FKotlinNamesAnnotationIntrospector.kt"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "src/test/kotlin/tools/jackson/module/kotlin/test/StrictNullChecksTest.kt",
+          "blob_sha": "592085cd369104d2b36e97d73f0d957faf499ee5",
+          "url": "https://github.com/FasterXML/jackson-module-kotlin/blob/778eb7395c2dc75f4517ab29b8587d0a1a12ab35/src/test/kotlin/tools/jackson/module/kotlin/test/StrictNullChecksTest.kt",
+          "reviewed_diff_url": "https://github.com/FasterXML/jackson-module-kotlin/blob/fd3df5f411d68b20fe9b07931640ae428a6c6ea3/src%2Ftest%2Fkotlin%2Ftools%2Fjackson%2Fmodule%2Fkotlin%2Ftest%2FStrictNullChecksTest.kt"
+        }
+      ],
+      "tier": "core_after_qualification",
+      "boundary": "External JSON nulls → Java/Jackson type introspection → Kotlin use-site variance/nullability",
+      "prompt": "Strict null checking rejects valid values held by contravariant collection projections. Accept legal projected values and continue rejecting null contents where the Kotlin type requires non-null elements.",
+      "existing_oracle": [
+        "StrictNullChecksTest.testInProjectionArray",
+        "StrictNullChecksTest.testNullableInProjectionArray",
+        "StrictNullChecksTest.testInProjectionList",
+        "StrictNullChecksTest.testInProjectionMapValue",
+        "StrictNullChecksTest.testArrayOfInt",
+        "StrictNullChecksTest.testListOfInt",
+        "StrictNullChecksTest.testMapOfStringToIntWithNullValue"
+      ],
+      "oracle_effect": "JSON containing null round-trips through Array<in String>, MutableList<in String>, MutableMap<String,in Int>; invariant non-null array/list/map rejection remains.",
+      "proposed_hidden_probes": [
+        "Out projection remains non-null as declared",
+        "Star projection and nested generics preserve documented behavior"
+      ],
+      "nearest_wrong_repairs": [
+        "Disable StrictNullChecks globally",
+        "Treat all variance projections as nullable",
+        "Fix only arrays, leaving lists/maps inconsistent"
+      ],
+      "native_selector_to_qualify": "./mvnw -Dtest=StrictNullChecksTest test",
+      "qualification_risks": [
+        "Pinned 3.2 snapshot POM may depend on snapshot artifacts; dependency resolution is a qualification gate",
+        "4 added methods are one bug task, not 4 independent statistical units",
+        "Kast import support for this native Maven workspace is unverified. Declare the build-system stratum before execution; do not replace the task solely because Kast cannot import it."
+      ],
+      "build_system": "Maven"
+    },
+    {
+      "id": "javalin-etag-response-semantics",
+      "repository": "javalin/javalin",
+      "pr": 2719,
+      "url": "https://github.com/javalin/javalin/pull/2719",
+      "title": "[etags] Preserve response statuses when matching ETags",
+      "baseline_sha": "b9aaa625b0514241d0e299cc1af4af73bffccef6",
+      "fixed_sha": "22073c002e4c04d0744763c41a272a2e90e20c4f",
+      "merged_at": "2026-11-29T13:57:49Z",
+      "provenance": {
+        "source": "GitHub REST pull, files and commit endpoints",
+        "baseline_rule": "first parent of integrated fix; not PR base.sha",
+        "pr_base_sha": "e60cb60e6c81c3bf7636b7d71abd964409bd3359"
+      },
+      "language": "Kotlin implementation in Java/Kotlin framework",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "source_files": [
+        {
+          "path": "javalin/src/main/java/io/javalin/http/util/ETagGenerator.kt",
+          "blob_sha": "3a9c2e2557dddb53fe58d1ef710a84b741077f39",
+          "url": "https://github.com/javalin/javalin/blob/22073c002e4c04d0744763c41a272a2e90e20c4f/javalin/src/main/java/io/javalin/http/util/ETagGenerator.kt",
+          "reviewed_diff_url": "https://github.com/javalin/javalin/blob/3d28afe13db2b6b17f5b2d3893559fca17e955a6/javalin%2Fsrc%2Fmain%2Fjava%2Fio%2Fjavalin%2Fhttp%2Futil%2FETagGenerator.kt"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "javalin/src/test/java/io/javalin/TestEtags.kt",
+          "blob_sha": "dd28645136b246255efcce1b5789cc825564503e",
+          "url": "https://github.com/javalin/javalin/blob/22073c002e4c04d0744763c41a272a2e90e20c4f/javalin/src/test/java/io/javalin/TestEtags.kt",
+          "reviewed_diff_url": "https://github.com/javalin/javalin/blob/3d28afe13db2b6b17f5b2d3893559fca17e955a6/javalin%2Fsrc%2Ftest%2Fjava%2Fio%2Fjavalin%2FTestEtags.kt"
+        }
+      ],
+      "tier": "core_after_qualification",
+      "boundary": "HTTP If-None-Match header → manual/generated ETag handling → handler status/headers/body",
+      "prompt": "A matching conditional request can turn error and redirect responses into 304 and lose their bodies. Preserve the response's status and content unless the conditional GET/HEAD contract permits 304.",
+      "existing_oracle": [
+        "TestEtags.`matching etags preserve error responses`",
+        "TestEtags.`matching etags preserve redirects`",
+        "TestEtags.`matching etags preserve other response statuses`",
+        "TestEtags.`manual etags work for conditional HEAD requests`",
+        "TestEtags.`If-None-Match is ignored for OPTIONS`"
+      ],
+      "oracle_effect": "Preserve 404 body; 301/302/303/307/308 Location and body; 201/204/412; OPTIONS body. Matching successful GET/HEAD still gets 304 and nonmatching stays successful.",
+      "proposed_hidden_probes": [
+        "Generated and manually set ETags on same failure status",
+        "Matching and nonmatching tags across allowed methods"
+      ],
+      "nearest_wrong_repairs": [
+        "Disable all 304s",
+        "Fix manual path but leave generated path",
+        "Allow only GET and regress HEAD"
+      ],
+      "native_selector_to_qualify": "./mvnw -pl javalin -am -Dtest=TestEtags -Dsurefire.failIfNoSpecifiedTests=false test",
+      "qualification_risks": [
+        "The reactor flag permits non-target dependency modules with no selected tests; require explicit nonzero TestEtags report in target module",
+        "JDK17 target in pinned pom; local HTTP ports need per-trial isolation",
+        "Actual parent b9aaa625 differs from PR base e60cb60e",
+        "Kast import support for this native Maven workspace is unverified. Declare the build-system stratum before execution; do not replace the task solely because Kast cannot import it."
+      ],
+      "build_system": "Maven"
+    },
+    {
+      "id": "ktor-rejected-websocket-response",
+      "repository": "ktorio/ktor",
+      "pr": 5774,
+      "url": "https://github.com/ktorio/ktor/pull/5774",
+      "title": "KTOR-9729: Expose Response Body for Failed Websocket Connections",
+      "baseline_sha": "18f805727943ac60d2c20d6e14300333a2e63689",
+      "fixed_sha": "7542218509db74d7e99c7850974ec38642bcc859",
+      "merged_at": "2026-11-04T16:16:52Z",
+      "provenance": {
+        "source": "GitHub REST pull, files and commit endpoints",
+        "baseline_rule": "parent of first of six verified integrated KTOR-9729 rebase commits; final merge_commit_sha alone has only the final compatibility fix",
+        "pr_base_sha": "18f805727943ac60d2c20d6e14300333a2e63689"
+      },
+      "language": "Kotlin",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "source_files": [
+        {
+          "path": "ktor-client/ktor-client-core/common/src/io/ktor/client/call/SavedCall.kt",
+          "blob_sha": "c4a625d6b68652883f2b730870f1e0845c9f4103",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-core/common/src/io/ktor/client/call/SavedCall.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-core%2Fcommon%2Fsrc%2Fio%2Fktor%2Fclient%2Fcall%2FSavedCall.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-core/common/src/io/ktor/client/plugins/websocket/WebSocketContent.kt",
+          "blob_sha": "90d33f245e875d7e19a2e923d95a8a323dc2f008",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-core/common/src/io/ktor/client/plugins/websocket/WebSocketContent.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-core%2Fcommon%2Fsrc%2Fio%2Fktor%2Fclient%2Fplugins%2Fwebsocket%2FWebSocketContent.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-core/common/src/io/ktor/client/plugins/websocket/WebSockets.kt",
+          "blob_sha": "a64c671dc6f5926aec026ca51273b8d178995703",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-core/common/src/io/ktor/client/plugins/websocket/WebSockets.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-core%2Fcommon%2Fsrc%2Fio%2Fktor%2Fclient%2Fplugins%2Fwebsocket%2FWebSockets.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-core/js/src/io/ktor/client/engine/js/JsClientEngine.kt",
+          "blob_sha": "e6348bcc3a62f3945ca92762ae895d7a034dd839",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-core/js/src/io/ktor/client/engine/js/JsClientEngine.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-core%2Fjs%2Fsrc%2Fio%2Fktor%2Fclient%2Fengine%2Fjs%2FJsClientEngine.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-core/wasmJs/src/io/ktor/client/engine/js/WasmJsClientEngine.kt",
+          "blob_sha": "a5697a481561713b7d6f7a6baccdaaedeb28ac08",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-core/wasmJs/src/io/ktor/client/engine/js/WasmJsClientEngine.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-core%2FwasmJs%2Fsrc%2Fio%2Fktor%2Fclient%2Fengine%2Fjs%2FWasmJsClientEngine.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-curl/desktop/src/io/ktor/client/engine/curl/CurlClientEngine.kt",
+          "blob_sha": "932ed6736743212517ce6c1e8e95e7a1d7d1c3eb",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-curl/desktop/src/io/ktor/client/engine/curl/CurlClientEngine.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-curl%2Fdesktop%2Fsrc%2Fio%2Fktor%2Fclient%2Fengine%2Fcurl%2FCurlClientEngine.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-darwin/darwin/src/io/ktor/client/engine/darwin/KtorNSURLSessionDelegate.kt",
+          "blob_sha": "18112857004dd2921313c33916c4a839ff8d11c1",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-darwin/darwin/src/io/ktor/client/engine/darwin/KtorNSURLSessionDelegate.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-darwin%2Fdarwin%2Fsrc%2Fio%2Fktor%2Fclient%2Fengine%2Fdarwin%2FKtorNSURLSessionDelegate.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-darwin/darwin/src/io/ktor/client/engine/darwin/internal/DarwinWebsocketSession.kt",
+          "blob_sha": "abe936ae70f5ef235d8e31f4e91fe902be3e3b4c",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-darwin/darwin/src/io/ktor/client/engine/darwin/internal/DarwinWebsocketSession.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-darwin%2Fdarwin%2Fsrc%2Fio%2Fktor%2Fclient%2Fengine%2Fdarwin%2Finternal%2FDarwinWebsocketSession.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-java/jvm/src/io/ktor/client/engine/java/JavaHttpWebSocket.kt",
+          "blob_sha": "40159cf9b09676848cb0e8f4e586979cb1d7d6bc",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-java/jvm/src/io/ktor/client/engine/java/JavaHttpWebSocket.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-java%2Fjvm%2Fsrc%2Fio%2Fktor%2Fclient%2Fengine%2Fjava%2FJavaHttpWebSocket.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-okhttp/jvm/src/io/ktor/client/engine/okhttp/OkHttpEngine.kt",
+          "blob_sha": "ecb2db2cf3e89411563208ced66c16b78026dae5",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-okhttp/jvm/src/io/ktor/client/engine/okhttp/OkHttpEngine.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-okhttp%2Fjvm%2Fsrc%2Fio%2Fktor%2Fclient%2Fengine%2Fokhttp%2FOkHttpEngine.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-okhttp/jvm/src/io/ktor/client/engine/okhttp/OkHttpWebsocketSession.kt",
+          "blob_sha": "a72a9e1bce41e88216322ae2692eac18946b00c8",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-okhttp/jvm/src/io/ktor/client/engine/okhttp/OkHttpWebsocketSession.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-okhttp%2Fjvm%2Fsrc%2Fio%2Fktor%2Fclient%2Fengine%2Fokhttp%2FOkHttpWebsocketSession.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-winhttp/windows/src/io/ktor/client/engine/winhttp/WinHttpClientEngine.kt",
+          "blob_sha": "6a7799d020bb91c4466f2054131132a3e0acbe00",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-winhttp/windows/src/io/ktor/client/engine/winhttp/WinHttpClientEngine.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-winhttp%2Fwindows%2Fsrc%2Fio%2Fktor%2Fclient%2Fengine%2Fwinhttp%2FWinHttpClientEngine.kt"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "ktor-client/ktor-client-core/common/test/WebSocketFailedHandshakeTest.kt",
+          "blob_sha": "f7b6cfbd12dc52cf221e73bbafce037841a0f026",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-core/common/test/WebSocketFailedHandshakeTest.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-core%2Fcommon%2Ftest%2FWebSocketFailedHandshakeTest.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-core/jvmAndPosix/test/WebSocketFailedHandshakeContentLengthTest.kt",
+          "blob_sha": "b66bdd93f6d78a42ec37f4b32f23ab2783282ef0",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-core/jvmAndPosix/test/WebSocketFailedHandshakeContentLengthTest.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-core%2FjvmAndPosix%2Ftest%2FWebSocketFailedHandshakeContentLengthTest.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-tests/common/test/io/ktor/client/tests/WebSocketTest.kt",
+          "blob_sha": "8b33aab2c987ad3dbc5980f5baa04bc81dc3726c",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-tests/common/test/io/ktor/client/tests/WebSocketTest.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-tests%2Fcommon%2Ftest%2Fio%2Fktor%2Fclient%2Ftests%2FWebSocketTest.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-tests/jvm/test/io/ktor/client/tests/WebSocketTest.jvm.kt",
+          "blob_sha": "62a918e40d6252b039e2b33c9eb9b1f1faa71831",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-tests/jvm/test/io/ktor/client/tests/WebSocketTest.jvm.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-tests%2Fjvm%2Ftest%2Fio%2Fktor%2Fclient%2Ftests%2FWebSocketTest.jvm.kt"
+        },
+        {
+          "path": "ktor-client/ktor-client-tests/nonJvm/test/io/ktor/client/tests/WebSocketTest.nonJvm.kt",
+          "blob_sha": "80c0cab30f57d5d4fb70cf0c7f8b36ed60ee1a8c",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-client/ktor-client-tests/nonJvm/test/io/ktor/client/tests/WebSocketTest.nonJvm.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-client%2Fktor-client-tests%2FnonJvm%2Ftest%2Fio%2Fktor%2Fclient%2Ftests%2FWebSocketTest.nonJvm.kt"
+        },
+        {
+          "path": "ktor-test-server/src/main/kotlin/test/server/tests/WebSockets.kt",
+          "blob_sha": "5f0a99c8f897910925dd1e4be6df3192d6724bff",
+          "url": "https://github.com/ktorio/ktor/blob/7542218509db74d7e99c7850974ec38642bcc859/ktor-test-server/src/main/kotlin/test/server/tests/WebSockets.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/523c2bfedaee052f0e5424c23549c71b71ab11b5/ktor-test-server%2Fsrc%2Fmain%2Fkotlin%2Ftest%2Fserver%2Ftests%2FWebSockets.kt"
+        }
+      ],
+      "tier": "stress_or_api_extension",
+      "baseline_rule": "parent of first of six verified integrated KTOR-9729 rebase commits; final merge_commit_sha alone has only the final compatibility fix",
+      "boundary": "HTTP upgrade failure → engine response → save/re-read pipeline → typed WebSocket handshake exception",
+      "prompt": "Callers cannot inspect why a WebSocket upgrade was rejected. Expose the supported failure response status, headers and body, and preserve an explicit failure when a declared body is truncated.",
+      "existing_oracle": [
+        "WebSocketFailedHandshakeTest.`exposes body of failed handshake`",
+        "WebSocketFailedHandshakeTest.`exposes failed handshake with missing body despite Content-Length`",
+        "WebSocketFailedHandshakeContentLengthTest.`does not expose truncated body of failed handshake`",
+        "WebSocketTest.testFailedHandshakeExposesResponseBody",
+        "WebSocketTest.testFailedHandshakeExposesResponse"
+      ],
+      "oracle_effect": "403 forbidden readable through exception; absent body accepted per contract; partial nonempty body versus Content-Length does not become falsely complete response and preserves cause.",
+      "proposed_hidden_probes": [
+        "Second read does not recursively rethrow handshake interceptor",
+        "Headers/status survive independently of body support",
+        "Successful upgrade remains valid"
+      ],
+      "nearest_wrong_repairs": [
+        "Attach consumed unsaved response",
+        "Silently accept truncated content as complete",
+        "Catch and erase underlying save failure"
+      ],
+      "native_selector_to_qualify": "./gradlew :ktor-client-core:jvmTest --tests '*WebSocketFailedHandshake*'",
+      "qualification_risks": [
+        "Public WebSocketHandshakeException API is new; simply transplanting added tests into base can fail compilation. Separate API obligation from behavioral runtime proof or use a base-compatible behavioral adapter.",
+        "Full PR spans 20 files and multiple engines. Restrict claim and task contract to qualified JVM engines; do not imply cross-platform qualification.",
+        "JDK21 required by pinned AGENTS.md; no SDK/emulator needed for JVM-only core target"
+      ],
+      "build_system": "Gradle"
+    },
+    {
+      "id": "ktor-response-cancel-close",
+      "repository": "ktorio/ktor",
+      "pr": 5964,
+      "url": "https://github.com/ktorio/ktor/pull/5964",
+      "title": "KTOR-9848: Fix Android response stream closure",
+      "baseline_sha": "f84a0ae575f874e17095b0b62f14ec9de7ad7a7e",
+      "fixed_sha": "d50ac05ef85c150dbb02ad14f2f5c51056967a40",
+      "merged_at": "2026-10-28T14:03:56Z",
+      "provenance": {
+        "source": "GitHub REST pull, files and commit endpoints",
+        "baseline_rule": "parent of first of two integrated commits e745e126 and d50ac05e; whole PR contract includes source channel and AndroidURLConnection adapter",
+        "pr_base_sha": "f84a0ae575f874e17095b0b62f14ec9de7ad7a7e"
+      },
+      "language": "Kotlin",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "source_files": [
+        {
+          "path": "ktor-client/ktor-client-android/jvm/src/io/ktor/client/engine/android/AndroidURLConnectionUtils.kt",
+          "blob_sha": "197691e2fdf0182f9ed5f3b82f5b438143073cf0",
+          "url": "https://github.com/ktorio/ktor/blob/d50ac05ef85c150dbb02ad14f2f5c51056967a40/ktor-client/ktor-client-android/jvm/src/io/ktor/client/engine/android/AndroidURLConnectionUtils.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/e08fe3a791378d0bfc076092f481148d98b142dc/ktor-client%2Fktor-client-android%2Fjvm%2Fsrc%2Fio%2Fktor%2Fclient%2Fengine%2Fandroid%2FAndroidURLConnectionUtils.kt"
+        },
+        {
+          "path": "ktor-io/jvm/src/io/ktor/utils/io/jvm/javaio/Reading.kt",
+          "blob_sha": "883a06d91ec82851ea763c40863879f1d4dd746b",
+          "url": "https://github.com/ktorio/ktor/blob/d50ac05ef85c150dbb02ad14f2f5c51056967a40/ktor-io/jvm/src/io/ktor/utils/io/jvm/javaio/Reading.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/e08fe3a791378d0bfc076092f481148d98b142dc/ktor-io%2Fjvm%2Fsrc%2Fio%2Fktor%2Futils%2Fio%2Fjvm%2Fjavaio%2FReading.kt"
+        },
+        {
+          "path": "ktor-io/jvm/src/io/ktor/utils/io/jvm/nio/Reading.kt",
+          "blob_sha": "0dcb6db5763ad73188a14b78d1a6cfdfac5f24a2",
+          "url": "https://github.com/ktorio/ktor/blob/d50ac05ef85c150dbb02ad14f2f5c51056967a40/ktor-io/jvm/src/io/ktor/utils/io/jvm/nio/Reading.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/e08fe3a791378d0bfc076092f481148d98b142dc/ktor-io%2Fjvm%2Fsrc%2Fio%2Fktor%2Futils%2Fio%2Fjvm%2Fnio%2FReading.kt"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "ktor-client/ktor-client-android/jvm/test/io/ktor/client/engine/android/UrlConnectionUtilsTest.kt",
+          "blob_sha": "7afb53deba5264898a5ce8b206b4e04e630f3730",
+          "url": "https://github.com/ktorio/ktor/blob/d50ac05ef85c150dbb02ad14f2f5c51056967a40/ktor-client/ktor-client-android/jvm/test/io/ktor/client/engine/android/UrlConnectionUtilsTest.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/e08fe3a791378d0bfc076092f481148d98b142dc/ktor-client%2Fktor-client-android%2Fjvm%2Ftest%2Fio%2Fktor%2Fclient%2Fengine%2Fandroid%2FUrlConnectionUtilsTest.kt"
+        },
+        {
+          "path": "ktor-io/jvm/test/io/ktor/utils/io/jvm/javaio/RawSourceChannelTest.kt",
+          "blob_sha": "4867079146983b34e604d2f62f5beceea08cf156",
+          "url": "https://github.com/ktorio/ktor/blob/d50ac05ef85c150dbb02ad14f2f5c51056967a40/ktor-io/jvm/test/io/ktor/utils/io/jvm/javaio/RawSourceChannelTest.kt",
+          "reviewed_diff_url": "https://github.com/ktorio/ktor/blob/e08fe3a791378d0bfc076092f481148d98b142dc/ktor-io%2Fjvm%2Ftest%2Fio%2Fktor%2Futils%2Fio%2Fjvm%2Fjavaio%2FRawSourceChannelTest.kt"
+        }
+      ],
+      "tier": "stress_after_qualification",
+      "baseline_rule": "parent of first of two integrated commits e745e126 and d50ac05e; whole PR contract includes source channel and AndroidURLConnection adapter",
+      "boundary": "HTTP InputStream → ByteReadChannel → coroutine cancellation/job completion → physical stream/connection closure",
+      "prompt": "Cancelling a partially read response can block, race a physical close against an active read, or lose the cancellation cause. Preserve nonblocking cancellation and correctly ordered exactly-once resource cleanup.",
+      "existing_oracle": [
+        "RawSourceChannelTest.`cancelling channel does not wait for source close`",
+        "RawSourceChannelTest.`parent completion waits for source close`",
+        "RawSourceChannelTest.`concurrent cancellation closes the source only once`",
+        "UrlConnectionUtilsTest.`cancelling call closes stream only after active read returns`",
+        "UrlConnectionUtilsTest.`cancelling body disconnects connection and unblocks reader`",
+        "UrlConnectionUtilsTest.`body cancellation preserves its cause in the call`"
+      ],
+      "oracle_effect": "Cancellation observable before potentially blocking close finishes; parent completion waits; source closes once; Android response stream is not physically closed during active read; call/body cancellation causes preserved.",
+      "proposed_hidden_probes": [
+        "Cancel at EOF",
+        "Cancel before content creation",
+        "Close failure retained as suppressed exception"
+      ],
+      "nearest_wrong_repairs": [
+        "Move close to unrelated global job and let parent finish early",
+        "Synchronously close from cancellation callback",
+        "Avoid close entirely",
+        "Discard cancellation causes"
+      ],
+      "native_selector_to_qualify": "./gradlew :ktor-io:jvmTest --tests '*RawSourceChannelTest' :ktor-client-android:jvmTest --tests '*UrlConnectionUtilsTest'",
+      "qualification_risks": [
+        "Tests use controlled latches rather than trusting timing alone, but multiple races and deadlines need repeated fixture qualification",
+        "Some upstream tests name new internal AndroidResponseInputStream; transplant qualification must separate symbol introduction from runtime behavior",
+        "Android client engine module stores implementation/tests under jvm; actual JVM task graph must be qualified without emulator"
+      ],
+      "build_system": "Gradle"
+    },
+    {
+      "id": "opensearch-live-ingest-mapping",
+      "repository": "opensearch-project/OpenSearch",
+      "pr": 21183,
+      "url": "https://github.com/opensearch-project/OpenSearch/pull/21183",
+      "title": "[Pull-based Ingestion] Fix document mapper usage in ingestion engine",
+      "baseline_sha": "1842b84dd7cb4c1b4c8299f44dcaf5862603e76e",
+      "fixed_sha": "e1717ed0cdcd5f408fea2dde3df356a385e1fd8f",
+      "merged_at": "2026-04-10T03:06:20Z",
+      "provenance": {
+        "source": "GitHub REST pull, files and commit endpoints",
+        "baseline_rule": "first parent of integrated fix; not PR base.sha",
+        "pr_base_sha": "4c2d3fe537aea455a7ddb408ea5ef0193f92442c"
+      },
+      "language": "Java",
+      "status": "source_verified_runtime_unqualified",
+      "runtime_checks": "not_run",
+      "model_runs": "not_run",
+      "source_files": [
+        {
+          "path": "server/src/main/java/org/opensearch/index/engine/IngestionEngine.java",
+          "blob_sha": "f5aac19f9290b5c027b656bf241a8c89f2145400",
+          "url": "https://github.com/opensearch-project/OpenSearch/blob/e1717ed0cdcd5f408fea2dde3df356a385e1fd8f/server/src/main/java/org/opensearch/index/engine/IngestionEngine.java",
+          "reviewed_diff_url": "https://github.com/opensearch-project/OpenSearch/blob/b8f06deec7844dbe42fba53f12b83a6cc4692809/server%2Fsrc%2Fmain%2Fjava%2Forg%2Fopensearch%2Findex%2Fengine%2FIngestionEngine.java"
+        }
+      ],
+      "test_files": [
+        {
+          "path": "plugins/ingestion-kafka/src/internalClusterTest/java/org/opensearch/plugin/kafka/IngestFromKafkaIT.java",
+          "blob_sha": "57f7fcb6b4d0dbe194477f0cdfc189ad13066faa",
+          "url": "https://github.com/opensearch-project/OpenSearch/blob/e1717ed0cdcd5f408fea2dde3df356a385e1fd8f/plugins/ingestion-kafka/src/internalClusterTest/java/org/opensearch/plugin/kafka/IngestFromKafkaIT.java",
+          "reviewed_diff_url": "https://github.com/opensearch-project/OpenSearch/blob/b8f06deec7844dbe42fba53f12b83a6cc4692809/plugins%2Fingestion-kafka%2Fsrc%2FinternalClusterTest%2Fjava%2Forg%2Fopensearch%2Fplugin%2Fkafka%2FIngestFromKafkaIT.java"
+        }
+      ],
+      "tier": "stress_heavy_external_fixture",
+      "boundary": "Kafka JSON record → ingest engine cached schema → PUT mapping update → typed field indexing → search query",
+      "prompt": "Pull ingestion continues rejecting a field after the mapping has been updated. Apply accepted mapping changes to subsequent messages without restarting the shard, while retaining strict rejection before the update.",
+      "existing_oracle": [
+        "IngestFromKafkaIT.testKafkaIngestionWithMappingUpdate"
+      ],
+      "oracle_effect": "Known field document searchable; unknown field initially dropped; mapping update adds boolean; next record searchable by that boolean; failure/drop count stays exactly 1.",
+      "proposed_hidden_probes": [
+        "A second update after first success",
+        "No shard restart permitted as solution",
+        "Other unknown fields remain rejected under dynamic=strict"
+      ],
+      "nearest_wrong_repairs": [
+        "Relax strict mapping globally",
+        "Restart/reinitialize shard instead of refreshing mapping view",
+        "Change failure counters without indexing value"
+      ],
+      "native_selector_to_qualify": "./gradlew :plugins:ingestion-kafka:internalClusterTest --tests '*IngestFromKafkaIT.testKafkaIngestionWithMappingUpdate'",
+      "qualification_risks": [
+        "Build.gradle explicitly uses Kafka and Docker/Testcontainers; reserve separate resource pool",
+        "Full OpenSearch internal cluster plus Kafka makes it unsuitable to promise quick runtime before measuring",
+        "Verify ingestion and search observations, not just mapper-getter unit behavior"
+      ],
+      "build_system": "Gradle"
+    }
+  ],
+  "reserves": [
+    {
+      "id": "gotson/komga#2352",
+      "repository": "gotson/komga",
+      "pr": 2352,
+      "url": "https://github.com/gotson/komga/pull/2352",
+      "title": "fix(api): preserve modified date in R2 progression",
+      "baseline_sha": "aea5ca1ce755288630d0bea926c87cecd4d91e9b",
+      "fixed_sha": "a1ee74d794071fd49ed5b3107e2f64085bc1d985",
+      "status": "source_verified_runtime_unqualified",
+      "test_files": [],
+      "reason": "Excellent real application boundary but upstream PR contains no tests; independent oracle must be written and proved before admission."
+    },
+    {
+      "id": "gotson/komga#2131",
+      "repository": "gotson/komga",
+      "pr": 2131,
+      "url": "https://github.com/gotson/komga/pull/2131",
+      "title": "fix(kobo): Prevent double URL encoding.",
+      "baseline_sha": "b925f3e19df8f73d3d1a94a82b33e08afc979088",
+      "fixed_sha": "ce3ad4c1c7877709bcaa73ac01ea62e6258c8b44",
+      "status": "source_verified_runtime_unqualified",
+      "test_files": [],
+      "reason": "Excellent real application boundary but upstream PR contains no tests; independent oracle must be written and proved before admission."
+    },
+    {
+      "id": "apache/nifi#6112",
+      "repository": "apache/nifi",
+      "pr": 6112,
+      "url": "https://github.com/apache/nifi/pull/6112",
+      "title": "NIFI-10109 Preserve Field Order in JsonTreeReader",
+      "baseline_sha": "47121614a205d99f53a619a656456757056fb595",
+      "fixed_sha": "5febd47c72db79a0dd063b662ed8f23c2d9530be",
+      "status": "source_verified_runtime_unqualified",
+      "test_files": [
+        "nifi-nar-bundles/nifi-standard-services/nifi-record-serialization-services-bundle/nifi-record-serialization-services/src/test/java/org/apache/nifi/json/TestJsonTreeRowRecordReader.java"
+      ],
+      "reason": "Apache-licensed alternative: JSON records and nested map ordering; upstream regression exists, older full-repo build/dependency qualification needed."
+    },
+    {
+      "id": "FasterXML/jackson-module-kotlin#937",
+      "repository": "FasterXML/jackson-module-kotlin",
+      "pr": 937,
+      "url": "https://github.com/FasterXML/jackson-module-kotlin/pull/937",
+      "title": "Added type match check to read functions",
+      "baseline_sha": "13ff7d628899653760c455d2873971fbc33689b4",
+      "fixed_sha": "52869336a568f8c73cca896ac01d4e4fab871c6f",
+      "status": "source_verified_runtime_unqualified",
+      "test_files": [
+        "src/test/kotlin/com/fasterxml/jackson/module/kotlin/ReadValueTest.kt",
+        "src/test/kotlin/com/fasterxml/jackson/module/kotlin/ReadValuesTest.kt",
+        "src/test/kotlin/com/fasterxml/jackson/module/kotlin/TestCommons.kt",
+        "src/test/kotlin/com/fasterxml/jackson/module/kotlin/kogeraIntegration/deser/valueClass/WithoutCustomDeserializeMethodTest.kt",
+        "src/test/kotlin/com/fasterxml/jackson/module/kotlin/kogeraIntegration/deser/valueClass/deserializer/SpecifiedForObjectMapperTest.kt"
+      ],
+      "reason": "Additional untyped-to-typed control; excludes null escaping non-null reified reads, but 10-commit API-wide patch and snapshot dependency qualification."
+    }
+  ],
+  "exclusions": [
+    {
+      "repository": "Graylog2/graylog2-server",
+      "pr": 26269,
+      "url": "https://github.com/Graylog2/graylog2-server/pull/26269",
+      "reason": "Strong raw-log→pipeline→timestamp regression but current code declares SSPL. Do not count it as an unqualified open-source candidate."
+    }
+  ],
+  "oracle_independence_audit": [
+    {
+      "candidate": "reposilite-upload-checksums",
+      "finding": "The upstream test imports the newly introduced Checksum enum and derives expectations via production algorithm.generate. The published expected_tests.json has no f2p entries. Use baseline-compatible public facades and independent literal digests; missing Checksum compilation is not behavioral RED."
+    },
+    {
+      "candidate": "kestra-webhook-part-ownership",
+      "finding": "New service test checks a mocked deleteByPrefix call with after(500). It can establish one callback regression but does not alone prove durable bytes are usable. Existing HTTP controller tests assert storage reads equal original byte arrays and duplicate names yield distinct content. Pair these and retain cleanup controls."
+    },
+    {
+      "candidate": "traccar-t800x-cell-payload",
+      "finding": "Inspected ProtocolTest: PositionExpectation.verify executes explicitly registered network checks even under Checks.ATTRIBUTES; the asserted network cell tuple is real. Upstream sample does not explicitly assert radioType or all following sensor values, so strengthen those independently.",
+      "source": "https://github.com/traccar/traccar/blob/8e238a2ba353534f7bacf254e1e54971af52eef1/src/test/java/org/traccar/ProtocolTest.java"
+    },
+    {
+      "candidate": "traccar-gl200-partial-frame",
+      "finding": "ProtocolTest.verifyDecode compares emitted frame count and exact hex bytes. The large split-frame regression is behavioral; retain separate bounded-input rejection, because simply removing the limit could pass its happy path."
+    },
+    {
+      "candidate": "http4k-http-body-roundtrip",
+      "finding": "Upstream expected messages are independently constructed via Request/Response builders and compared after parse. Add byte/string exactness and replay consumer regression rather than accepting only parser helper output."
+    },
+    {
+      "candidate": "spring-direct-field-collection-limit",
+      "finding": "New regression uses existing public DataBinder facade and asserts an allowed mutation and a denied adjacent index. It is base-compatible, but hardcoding the default can pass; add independently selected custom policy limits."
+    },
+    {
+      "candidate": "jackson-kotlin-contravariant-null",
+      "finding": "Expected contents are literal Kotlin lists/maps, independent of production nullability introspection. Run existing invariant non-null rejection tests alongside new contravariant cases so disabling strict checks cannot pass."
+    },
+    {
+      "candidate": "javalin-etag-response-semantics",
+      "finding": "Upstream tests exercise real local HTTP requests and compare literal status/body/header expectations. Preserve successful 304 and nonmatching cases so globally disabling ETag conversion cannot pass."
+    },
+    {
+      "candidate": "ktor-rejected-websocket-response",
+      "finding": "New tests compile against new WebSocketHandshakeException and response API. A direct test patch can fail before executing an assertion on baseline. Qualify API conformance separately and use base-compatible runtime observation to avoid mistaking missing symbols for failure-response preservation."
+    },
+    {
+      "candidate": "ktor-response-cancel-close",
+      "finding": "Some new tests instantiate the new internal AndroidResponseInputStream; these couple proof to the chosen implementation. Prefer existing HttpURLConnection.content/InputStream.toByteReadChannel facade tests for agent grading and preserve latches/event-order observations."
+    },
+    {
+      "candidate": "opensearch-live-ingest-mapping",
+      "finding": "Real Kafka → index → mapping update → query test checks observable document and counters. Do not replace it by a unit assertion requiring Supplier implementation; that would rule out valid alternative designs."
+    },
+    {
+      "candidate": "apache/nifi#6112",
+      "finding": "Reserve regression compares MapRecord.toString representation as well as map toString. A stronger task oracle asserts ordered key iteration and nested field order through public record/map interfaces instead of requiring diagnostic formatting."
+    }
+  ],
+  "methodology": [
+    "Freeze expected semantics independently of Kast output.",
+    "Use fix's actual integrated parent; PR base.sha can differ.",
+    "Retain every failed feasibility attempt and criterion used to exclude/replace a candidate.",
+    "Native test method and parameter counts do not create independent tasks.",
+    "Run held-out tests on both base and fixed snapshots before participant use; failure must be intended contract violation.",
+    "Proposed hidden probes and nearest wrong repairs above are designs, not executed tests.",
+    "JVM-only scope needs a visible contract; full repo checkout remains available, and local test selection does not imply whole-platform proof.",
+    "Commands are native selectors to qualify, not verified executable recipes. Require nonzero relevant test reports.",
+    "All 11 are development candidates selected by mechanism, not an independently sampled confirmation set. Eight core means four Kotlin implementation tasks and four Java tasks across seven repositories. Runtime labels are proposals, not measured timing.",
+    "One historical issue/repair is one task family. Do not count its test methods, input probes, engines or hidden variants as independent tasks."
+  ],
+  "executable": false,
+  "admitted": false,
+  "development_core_ids": [
+    "reposilite-upload-checksums",
+    "kestra-webhook-part-ownership",
+    "jackson-kotlin-contravariant-null",
+    "spring-direct-field-collection-limit",
+    "javalin-etag-response-semantics",
+    "http4k-http-body-roundtrip",
+    "traccar-t800x-cell-payload",
+    "traccar-gl200-partial-frame"
+  ],
+  "stress_ids": [
+    "ktor-rejected-websocket-response",
+    "ktor-response-cancel-close",
+    "opensearch-live-ingest-mapping"
+  ]
+}
