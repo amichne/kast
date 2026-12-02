@@ -73,6 +73,10 @@ class HookEagerPreparationTest {
         assertTrue(contexts.getValue(HookEagerPreparation.PASSIVE).contains("first semantic query"))
         assertTrue(contexts.getValue(HookEagerPreparation.LAUNCH_FAILED).contains("could not start"))
         assertEquals(HookEagerPreparation.entries.size, contexts.values.toSet().size)
+        for ((outcome, context) in contexts) {
+            assertTrue(context.endsWith("\n\n$SESSION_ROUTING"), "$outcome keeps the routing paragraph")
+        }
+        assertTrue(SESSION_ROUTING.contains("load the kast skill before you search with grep or rg"))
     }
 
     @Test
