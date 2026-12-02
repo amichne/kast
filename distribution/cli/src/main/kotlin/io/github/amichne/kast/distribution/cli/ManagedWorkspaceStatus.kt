@@ -144,6 +144,7 @@ private fun workspaceSeedStatus(container: AdmittedContainer): Observation<Works
                 read.value.schemaVersion == 1 &&
                     when (val result = read.value.result) {
                         is WorkspaceSeedResult.Seeded -> ContainerId.parse(result.donor) is Refinement.Refined
+                        is WorkspaceSeedResult.SnapshotSeeded -> ContainerId.parse(result.donor) is Refinement.Refined
                         WorkspaceSeedResult.NotRequested,
                         WorkspaceSeedResult.NoEligibleDonor,
                         WorkspaceSeedResult.DonorsBusy,

@@ -48,6 +48,8 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/distribution/cli/ContainerStore"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedingKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedCloneKt"),
+                // Index snapshots publish whole private directories beside the shared Gradle cache.
+                JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshots"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ManagedWorkspaceRemovalKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceReclamationKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceOverlayFile"),

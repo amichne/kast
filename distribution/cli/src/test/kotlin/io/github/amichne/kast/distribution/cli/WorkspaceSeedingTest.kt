@@ -419,6 +419,7 @@ class WorkspaceSeedFallbackTest {
             listOf(
                 WorkspaceSeedResult.NotRequested to "NOT_REQUESTED",
                 WorkspaceSeedResult.Seeded("a".repeat(64)) to "SEEDED",
+                WorkspaceSeedResult.SnapshotSeeded("a".repeat(64)) to "SNAPSHOT_SEEDED",
                 WorkspaceSeedResult.NoEligibleDonor to "NO_ELIGIBLE_DONOR",
                 WorkspaceSeedResult.DonorsBusy to "DONORS_BUSY",
                 WorkspaceSeedResult.UnsupportedFilesystem to "UNSUPPORTED_FILESYSTEM",
@@ -434,7 +435,8 @@ class WorkspaceSeedFallbackTest {
             val payload = encoded.getValue("result").jsonObject
             assertEquals(name, payload.getValue("type").jsonPrimitive.content)
             when (name) {
-                "SEEDED" -> assertEquals("a".repeat(64), payload.getValue("donor").jsonPrimitive.content)
+                "SEEDED",
+                "SNAPSHOT_SEEDED" -> assertEquals("a".repeat(64), payload.getValue("donor").jsonPrimitive.content)
                 "CLONE_FAILED" -> assertEquals("CLONE", payload.getValue("stage").jsonPrimitive.content)
                 "SELECTION_REJECTED" -> assertEquals("FOREIGN_STATE", payload.getValue("failure").jsonPrimitive.content)
                 "CLEANUP_REJECTED" ->

@@ -24,16 +24,17 @@ Source evidence:
 
 ### index seeding
 
-A step that clones the IDE index storage of a compatible stopped Host into a new workspace container or a rebuilt generation. The Host still validates its project before semantic readiness.
+A step that clones the IDE index storage of a compatible stopped Host into a new workspace container or a rebuilt generation. The clone can come from the snapshot that Host saved when it stopped. The Host still validates its project before semantic readiness.
 
-Example: A SHARED workspace creation records SEEDED with its donor container ID after a copy-on-write clone completes. A generation rebuilt after an upgrade records its own container ID.
-Keep distinct: An index seed is copied initial state, not shared live storage, a retained index snapshot, a search seed declaration, or proof of freshness.
+Example: A SHARED workspace creation records SEEDED with its donor container ID after a copy-on-write clone completes. While every Host runs, it records SNAPSHOT_SEEDED with the container that saved the snapshot. A generation rebuilt after an upgrade records its own container ID.
+Keep distinct: An index seed is copied initial state, not shared live storage, a search seed declaration, or proof of freshness. A snapshot can be older than its donor's current storage.
 
 Source evidence:
 
 - [`Revision 9, Phase 1 implementation decisions: donor admission and clone outcomes`](https://ampcode.com/artifacts/design-opt-in-index-seeding-with-a-shared-gradle-home-c64caf61-e5ae-40e0-922f-4b4092cc4c49), checked 2026-11-14.
 - `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedWorkspace`.
 - `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedGeneration`.
+- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt`: `WorkspaceSeedSnapshots`.
 - `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt`: `cloneWorkspaceSystem`.
 
 ### idle shutdown

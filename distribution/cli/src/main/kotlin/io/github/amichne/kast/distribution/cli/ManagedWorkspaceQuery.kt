@@ -151,7 +151,8 @@ private constructor(
                 }
             return when (val lease = ContainerQueryLease.acquire(workspace, store.platform)) {
                 is Refinement.Rejected -> lease
-                is Refinement.Refined -> bind(lease.value, product, configuration, inherited, waiting, access)
+                is Refinement.Refined ->
+                    bind(lease.value, product, configuration, inherited, waiting, access, seedHostProbe)
             }
         }
 
@@ -162,6 +163,7 @@ private constructor(
             inherited: Map<String, String>,
             waiting: ContainerPreparationWait,
             access: WorkspaceAccess,
+            seedHostProbe: WorkspaceSeedHostProbe,
         ): Refinement<ManagedWorkspaceQuery, ContainerFailure> {
             var transferred = false
             try {
@@ -177,6 +179,7 @@ private constructor(
                                 product.runtime,
                                 configuration.workspacePreparationWait,
                                 waiting,
+                                seedHostProbe,
                             )
                         WorkspaceAccess.RETAINED -> lease.admitGeneration(product.runtime)
                     }
