@@ -127,7 +127,8 @@ export function checkCommon(entry) {
   if (surface.state !== 'ADMITTED') out.push(finding(entry.id, 'PROMPT_NOT_BLINDED', surface.findings?.[0]?.code));
   if (repositoryNames.test(entry.prompt ?? '')) out.push(finding(entry.id, 'PROMPT_NAMES_REPOSITORY', entry.prompt.match(repositoryNames)[0]));
   if (commitId.test(entry.prompt ?? '')) out.push(finding(entry.id, 'PROMPT_NAMES_COMMIT', entry.prompt.match(commitId)[0]));
-  if (entry.frame !== 'C' && (typeof entry.scope !== 'string' || !entry.prompt?.includes(entry.scope))) {
+  // Only a declaration question has a search scope; build-file and doc questions do not.
+  if (entry.frame === 'D' && (typeof entry.scope !== 'string' || !entry.prompt?.includes(entry.scope))) {
     out.push(finding(entry.id, 'SCOPE_NOT_STATED', entry.scope));
   }
   if (entry.frame !== 'C' && entry.expected === undefined) out.push(finding(entry.id, 'EXPECTED_MISSING', null));
@@ -148,18 +149,20 @@ export function checkCounts(cases) {
   return out;
 }
 
-// The whole gate over loaded inputs. `load(path)` returns parsed JSON or undefined.
-export function runGate({ catalog, inventory, curated, load }) {
+// The whole gate over loaded inputs. `load(path)` returns parsed JSON or undefined. A slice
+// (an early subset run before the full catalog freezes) skips only the count rule; every case in
+// it meets every other rule, and its results are reported as a slice, never as the pilot.
+export function runGate({ catalog, inventory, curated, load, slice = false }) {
   if (catalog?.schema !== catalogSchema || !Array.isArray(catalog.cases)) {
-    return { pass: false, findings: [finding('catalog', 'SCHEMA', catalog?.schema)] };
+    return { pass: false, slice, findings: [finding('catalog', 'SCHEMA', catalog?.schema)] };
   }
-  const findings = [...checkCounts(catalog.cases)];
+  const findings = slice ? [] : [...checkCounts(catalog.cases)];
   for (const entry of catalog.cases) {
     findings.push(...checkCommon(entry));
     if (entry.frame === 'D') findings.push(...checkDeclarationCase(entry, load(entry.evidence), { inventory, curated }));
     if (entry.frame === 'C') findings.push(...checkCommitCase(entry, load(entry.receipt)));
   }
-  return { pass: findings.length === 0, findings };
+  return { pass: findings.length === 0, slice, findings };
 }
 
 const sha256 = text => createHash('sha256').update(text).digest('hex');
@@ -168,11 +171,12 @@ function readJson(path) {
   try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return undefined; }
 }
 
-// usage: node broad-freeze-gate.mjs CATALOG INVENTORY CURATED_GLOB_DIR
+// usage: node broad-freeze-gate.mjs [--slice] CATALOG INVENTORY CURATED_DIR
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [catalogPath, inventoryPath, curatedDir] = process.argv.slice(2);
+  const slice = process.argv.includes('--slice');
+  const [catalogPath, inventoryPath, curatedDir] = process.argv.slice(2).filter(arg => arg !== '--slice');
   if (!catalogPath || !inventoryPath || !curatedDir) {
-    console.error('usage: node broad-freeze-gate.mjs CATALOG INVENTORY CURATED_DIR');
+    console.error('usage: node broad-freeze-gate.mjs [--slice] CATALOG INVENTORY CURATED_DIR');
     process.exit(64);
   }
   const { readdirSync } = await import('node:fs');
@@ -188,6 +192,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     inventory: inventoryJson?.declarations ?? inventoryJson ?? [],
     curated,
     load: path => (typeof path === 'string' ? readJson(resolve(base, path)) : undefined),
+    slice,
   });
   console.log(JSON.stringify({ ...result, catalogSha256: sha256(catalogText) }, null, 2));
   process.exit(result.pass ? 0 : 1);

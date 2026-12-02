@@ -120,3 +120,15 @@ test('the gate rejects an unknown schema and reports findings across the catalog
   assert.deepEqual(codes(result.findings), ['COUNT', 'COUNT', 'COUNT']);
   assert.equal(result.pass, false);
 });
+
+test('a slice skips only the count rule', () => {
+  const ok = runGate({ catalog: { schema: 2, cases: [declarationCase()] }, inventory, curated, load: () => evidence(), slice: true });
+  assert.deepEqual([ok.pass, ok.slice, ok.findings], [true, true, []]);
+  const broken = runGate({ catalog: { schema: 2, cases: [declarationCase()] }, inventory, curated, load: () => evidence({ admitted: false }), slice: true });
+  assert.deepEqual(codes(broken.findings), ['D_NOT_ADMITTED']);
+});
+
+test('a build-file question needs no search scope', () => {
+  const entry = { id: 'n-1', frame: 'N', repository: 'r1', prompt: 'Which file contains the Gradle wrapper version?', expected: ['gradle/wrapper/gradle-wrapper.properties'] };
+  assert.deepEqual(checkCommon(entry), []);
+});
