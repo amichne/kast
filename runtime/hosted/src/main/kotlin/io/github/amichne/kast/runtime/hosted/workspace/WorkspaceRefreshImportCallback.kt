@@ -1,12 +1,15 @@
 package io.github.amichne.kast.runtime.hosted.workspace
 
+import com.intellij.build.events.MessageEvent
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.externalSystem.model.DataNode
 import com.intellij.openapi.externalSystem.model.ProjectKeys
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskId
+import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskNotificationEvent
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskNotificationListener
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskType
+import com.intellij.openapi.externalSystem.model.task.event.ExternalSystemBuildEvent
 import com.intellij.openapi.externalSystem.service.internal.ExternalSystemProcessingManager
 import com.intellij.openapi.externalSystem.service.internal.ExternalSystemResolveProjectTask
 import com.intellij.openapi.externalSystem.service.notification.ExternalSystemProgressNotificationManager
@@ -37,6 +40,11 @@ internal class WorkspaceRefreshImportCallback(
     val nativeCompletion = CompletableFuture<Void>()
     private var abortedBeforeStart = false
     private val manager = ExternalSystemProgressNotificationManager.getInstance()
+
+    // The import task, its failure and its sync errors explain an IMPORT_FAILED in the Host log.
+    @Volatile private var importTask: ExternalSystemTaskId? = null
+    @Volatile private var importFailure: Exception? = null
+    private val syncErrors = WorkspaceImportSyncErrors()
     private val listener: ExternalSystemTaskNotificationListener =
         object : ExternalSystemTaskNotificationListener {
             override fun onStart(id: ExternalSystemTaskId, workingDir: String) {
@@ -49,7 +57,20 @@ internal class WorkspaceRefreshImportCallback(
                 val task =
                     ExternalSystemProcessingManager.getInstance().findTask(id) as? ExternalSystemResolveProjectTask
                         ?: return
-                if (task.externalProjectPath == root.value) completion.started(id)
+                if (task.externalProjectPath == root.value) {
+                    importTask = id
+                    completion.started(id)
+                }
+            }
+
+            override fun onStatusChange(event: ExternalSystemTaskNotificationEvent) {
+                val message = (event as? ExternalSystemBuildEvent)?.buildEvent as? MessageEvent ?: return
+                if (event.id == importTask && message.kind == MessageEvent.Kind.ERROR)
+                    syncErrors.record(message.message)
+            }
+
+            override fun onFailure(id: ExternalSystemTaskId, e: Exception) {
+                if (id == importTask) importFailure = e
             }
 
             override fun onCancel(id: ExternalSystemTaskId) = completion.cancelled(id)
@@ -74,7 +95,7 @@ internal class WorkspaceRefreshImportCallback(
 
     init {
         nativeCompletion.whenComplete { _, failure ->
-            completion.finished(
+            val result =
                 when {
                     project.isDisposed -> WorkspaceRefreshEffectResult.DISPOSED
                     failure != null -> WorkspaceRefreshEffectResult.FAILED
@@ -86,10 +107,18 @@ internal class WorkspaceRefreshImportCallback(
                                 ?.externalProjectStructure
                         )
                 }
-            )
+            // The task's own failure is unwrapped; the callback's can arrive wrapped, or not at all.
+            if (result == WorkspaceRefreshEffectResult.FAILED) observeFailure(importFailure ?: failure)
+            completion.finished(result)
         }
         manager.addNotificationListener(listener)
         if (!Disposer.tryRegister(project, this)) dispose()
+    }
+
+    private fun observeFailure(failure: Throwable?) {
+        val observation = importFailureObservation(failure, java.nio.file.Path.of(root.value), syncErrors)
+        Logger.getInstance(WorkspaceRefreshImportCallback::class.java)
+            .info("kast_workspace_import_failure " + Json.encodeToString(observation))
     }
 
     fun failedStartCall(result: WorkspaceRefreshEffectResult) = completion.finished(result)
