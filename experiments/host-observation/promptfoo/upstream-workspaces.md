@@ -64,6 +64,8 @@ mise exec -- node corpus-coordinators.mjs spring-holdout "$EXPERIMENT/results"
 The `kotlinx.coroutines` build at the pinned commit lists a retired plugin repository. The plugin portal still serves its JMH plugin.
 Use a separate Gradle home for this workspace. The init script removes that repository from plugin resolution for this build.
 The full module list and source files stay intact. Use JDK 21 for Gradle and JDK 11 for upstream compile tasks.
+Without the init script, the Host log records `kast_workspace_import_failure` with cause `BUILD_FAILED` at `benchmarks/build.gradle.kts`.
+Without JDK 11, it records `PARTIAL_MODEL`. Kast records the dependency policy at creation, so remove a workspace made with other settings before you repeat the preparation.
 
 ```sh
 export GRADLE_USER_HOME="$EXPERIMENT/coroutines-gradle"
