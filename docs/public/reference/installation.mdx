@@ -142,6 +142,7 @@ kast query --name DECLARATION_NAME --fields name,location --json
 Replace the name with a declaration in your project. Check its file and the completion evidence.
 The first explicit semantic request grants trust to the exact canonical workspace root, creates private state, and prepares its Host.
 A sibling worktree has a separate root and trust record. Discovery and session hooks do not grant trust.
+A new agent session can open a linked worktree of a trusted checkout. Its session hook then prepares that worktree in the background and records its trust.
 
 <span id="manage-isolated-workspaces" />
 <span id="isolated-runtime" />
@@ -231,7 +232,7 @@ The setting supports saved installation and workspace configuration. It takes ef
 
 Admitted requests and native work reset the idle clock. Preparation, Gradle import, and indexing prevent idle shutdown.
 The Host checks every 30 seconds and stops through its existing settlement path only when work is settled.
-The next explicit semantic request can start it again; passive session hooks cannot.
+The next explicit semantic request or new agent session can start it again.
 
 Allow about 26 to 28 seconds to the first query after an idle stop when existing indexes remain usable.
 The macOS ARM64 check reported in [PR #1225](https://github.com/amichne/kast/pull/1225) took 27.8 seconds and re-indexed no files.

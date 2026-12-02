@@ -160,7 +160,7 @@ kast stop --all --json
 
 Stop is temporary and scoped. The next explicit semantic request can restart the Host.
 Without an option, `kast stop` stops only the Host of the current workspace; `--all` stops every recorded workspace Host.
-There is no persistent disable or resume command. A passive hook does not restart it.
+There is no persistent disable or resume command. A new agent session in that workspace restarts the Host in the background.
 Stopping Kast does not authorize termination of unrelated IDEA or Gradle processes.
 
 Stop tries every selected Host, even after one of them fails. The result has one of three types:

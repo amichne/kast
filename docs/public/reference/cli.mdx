@@ -57,7 +57,7 @@ Full exports can be large. Use schema pages for discovery and export only when y
 
 ## Wait for the workspace
 
-Session hooks are passive and do not prepare a workspace.
+A session hook starts background preparation only for a trusted workspace or a worktree of a trusted checkout. It does not wait.
 Wait explicitly only when preparation is the requested task; otherwise run the first useful semantic operation:
 
 ```shell

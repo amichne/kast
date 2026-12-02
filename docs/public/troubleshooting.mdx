@@ -63,6 +63,7 @@ Keep the result and its recovery code. See [update results](/reference/managemen
 The query output names the failed preparation stage.
 
 - **Trust:** only an explicit request for the exact workspace root grants build trust. Session hooks and status do not.
+  A new agent session starts preparation in the background for a trusted workspace or a worktree of a trusted checkout.
 - **Gradle import:** fix the build or credentials in that workspace. For new workspaces, Kast uses its shared Gradle home unless you select another home or the `PRIVATE` policy.
   For `IMPORT_FAILED`, the Host log records one `kast_workspace_import_failure` entry with a `cause`.
   `BUILD_FAILED` gives the build file and line, `PARTIAL_MODEL` gives the first sync error, and `NO_MODULE` means the import produced no module.

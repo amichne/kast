@@ -1,0 +1,97 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.distribution.cli.SessionPreparationTrust
+import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
+import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
+import java.io.ByteArrayInputStream
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+class HookEagerPreparationTest {
+    @TempDir lateinit var temporary: Path
+
+    @Test
+    fun `a trusted root launches its own explicit wait and an untrusted root launches nothing`() {
+        val installation = temporary.resolve("installation")
+        val root = gradleRoot()
+        val launched = mutableListOf<List<String>>()
+        val expected =
+            listOf(
+                installation.resolve("share/kast/libexec/kast-management").toString(),
+                "--internal-entrypoint=query",
+                "workspace",
+                "wait",
+                "--workspace",
+                root.path.toString(),
+            )
+        for ((trust, result) in
+            listOf(
+                SessionPreparationTrust.TRUSTED_WORKSPACE to HookEagerPreparation.STARTED_WORKSPACE,
+                SessionPreparationTrust.TRUSTED_WORKTREE to HookEagerPreparation.STARTED_WORKTREE,
+            )) {
+            val seen = eagerPreparation(installation, root, { _, _ -> trust }) { launched.add(it) }
+            assertEquals(result, seen)
+        }
+        assertEquals(listOf(expected, expected), launched)
+        launched.clear()
+        val passive =
+            eagerPreparation(installation, root, { _, _ -> SessionPreparationTrust.UNTRUSTED }) { launched.add(it) }
+        assertEquals(HookEagerPreparation.PASSIVE, passive)
+        assertEquals(emptyList<List<String>>(), launched)
+        val trusted = { _: Path, _: Path -> SessionPreparationTrust.TRUSTED_WORKSPACE }
+        assertEquals(HookEagerPreparation.LAUNCH_FAILED, eagerPreparation(installation, root, trusted) { false })
+    }
+
+    @Test
+    fun `the session context says what the hook did for each outcome`() {
+        val root = gradleRoot()
+        val contexts =
+            HookEagerPreparation.entries.associateWith { outcome ->
+                val output =
+                    preparePublicHook(
+                        listOf("hook", "session-start", "--host", "plain", "--workspace", root.path.toString()),
+                        ByteArrayInputStream(ByteArray(0)),
+                        eager = { selected ->
+                            assertEquals(root, selected)
+                            outcome
+                        },
+                    ) { _, _ ->
+                        error("A session hook never waits on preparation")
+                    }
+                assertEquals(PublicShellExit.COMPLETE, output.exit)
+                Json.parseToJsonElement(output.text).jsonObject.getValue("additionalContext").jsonPrimitive.content
+            }
+        assertTrue(contexts.getValue(HookEagerPreparation.STARTED_WORKSPACE).contains("in the background"))
+        assertTrue(contexts.getValue(HookEagerPreparation.STARTED_WORKTREE).contains("checkout"))
+        assertTrue(contexts.getValue(HookEagerPreparation.PASSIVE).contains("first semantic query"))
+        assertTrue(contexts.getValue(HookEagerPreparation.LAUNCH_FAILED).contains("could not start"))
+        assertEquals(HookEagerPreparation.entries.size, contexts.values.toSet().size)
+    }
+
+    @Test
+    fun `a directory outside any Gradle build never reaches the trust check`() {
+        val output =
+            preparePublicHook(
+                listOf("hook", "session-start", "--host", "agent", "--workspace", temporary.toString()),
+                ByteArrayInputStream(ByteArray(0)),
+                eager = { error("Non-project trust check") },
+            ) { _, _ ->
+                error("Non-project preparation")
+            }
+        assertEquals(PublicShellExit.COMPLETE, output.exit)
+        assertEquals(emptySet<String>(), Json.parseToJsonElement(output.text).jsonObject.keys)
+    }
+
+    private fun gradleRoot() =
+        Files.createDirectories(temporary.resolve("project")).let { project ->
+            Files.writeString(project.resolve("settings.gradle.kts"), "")
+            (FilesystemCanonicalRootDiscovery.discover(project) as CanonicalRootDiscovery.Discovered).root
+        }
+}

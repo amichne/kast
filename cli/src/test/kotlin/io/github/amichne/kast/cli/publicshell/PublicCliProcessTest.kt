@@ -51,9 +51,8 @@ class PublicCliProcessTest {
         assertEquals(0, result.first)
         val document = Json.parseToJsonElement(result.second).jsonObject
         assertEquals(setOf("additionalContext"), document.keys)
-        assertTrue(
-            document.getValue("additionalContext").jsonPrimitive.content.contains("do not grant trust or start a Host")
-        )
+        // Without a verified installation the hook stays passive and starts nothing.
+        assertTrue(document.getValue("additionalContext").jsonPrimitive.content.contains("do not grant trust."))
         assertFalse(Files.exists(temporary.resolve(".local/share/kast-workspaces")))
     }
 
