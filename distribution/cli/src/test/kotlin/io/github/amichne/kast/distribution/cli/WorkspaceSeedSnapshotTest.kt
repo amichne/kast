@@ -147,9 +147,15 @@ private fun markRunning(container: AdmittedContainer) {
 private fun prepare(container: AdmittedContainer, runtime: AdmittedContainerRuntime, endpoint: WorkspaceSeedEndpoint) {
     (ContainerQueryLease.acquire(container) as Refinement.Refined).value.use { lease ->
         val prepared =
-            prepareContainerGeneration(lease, runtime, ElapsedTimeAllowance.Unlimited, Uncontended) { _, _, _ ->
-                endpoint
-            }
+            // The copy stands in for clonefile, so the capture also runs where APFS is absent.
+            prepareContainerGeneration(
+                lease,
+                runtime,
+                ElapsedTimeAllowance.Unlimited,
+                Uncontended,
+                { _, _, _ -> endpoint },
+                ::copyStorage,
+            )
         assertEquals(container.home, (prepared as Refinement.Refined).value.home)
     }
 }
