@@ -453,6 +453,169 @@ public final class sample.Report {
             0      20     0  this   Lsample/Report;
             0      20     1  text   Ljava/lang/String;
 }
+Compiled from "Shapes.kt"
+public interface sample.Shape {
+  public abstract int area(int);
+    descriptor: (I)I
+
+  public abstract java.lang.String label();
+    descriptor: ()Ljava/lang/String;
+}
+Compiled from "Shapes.kt"
+public final class sample.ShapesKt {
+  public static final int measure(sample.Shape);
+    descriptor: (Lsample/Shape;)I
+    Code:
+         0: aload_0
+         1: ldc           #9                  // String shape
+         3: invokestatic  #15                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_0
+         7: iconst_2
+         8: invokeinterface #21,  2           // InterfaceMethod sample/Shape.area:(I)I
+        13: ireturn
+      LineNumberTable:
+        line 21: 6
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      14     0 shape   Lsample/Shape;
+
+  public static final java.util.List<sample.Shape> build();
+    descriptor: ()Ljava/util/List;
+    Code:
+         0: iconst_2
+         1: anewarray     #27                 // class sample/Square
+         4: astore_0
+         5: aload_0
+         6: iconst_0
+         7: new           #27                 // class sample/Square
+        10: dup
+        11: iconst_3
+        12: invokespecial #31                 // Method sample/Square."<init>":(I)V
+        15: aastore
+        16: aload_0
+        17: iconst_1
+        18: new           #27                 // class sample/Square
+        21: dup
+        22: ldc           #33                 // String four
+        24: invokespecial #36                 // Method sample/Square."<init>":(Ljava/lang/String;)V
+        27: aastore
+        28: aload_0
+        29: invokestatic  #42                 // Method kotlin/collections/CollectionsKt.listOf:([Ljava/lang/Object;)Ljava/util/List;
+        32: areturn
+      LineNumberTable:
+        line 25: 0
+        line 26: 18
+        line 25: 28
+        line 24: 29
+        line 27: 32
+
+  public static final java.lang.String describe();
+    descriptor: ()Ljava/lang/String;
+    Code:
+         0: new           #46                 // class java/lang/StringBuilder
+         3: dup
+         4: invokespecial #49                 // Method java/lang/StringBuilder."<init>":()V
+         7: invokestatic  #51                 // Method build:()Ljava/util/List;
+        10: invokestatic  #55                 // Method kotlin/collections/CollectionsKt.first:(Ljava/util/List;)Ljava/lang/Object;
+        13: checkcast     #17                 // class sample/Shape
+        16: invokeinterface #58,  1           // InterfaceMethod sample/Shape.label:()Ljava/lang/String;
+        21: invokevirtual #62                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+        24: new           #27                 // class sample/Square
+        27: dup
+        28: iconst_1
+        29: invokespecial #31                 // Method sample/Square."<init>":(I)V
+        32: invokevirtual #63                 // Method sample/Square.label:()Ljava/lang/String;
+        35: invokevirtual #62                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+        38: invokevirtual #66                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+        41: areturn
+      LineNumberTable:
+        line 29: 0
+}
+Compiled from "Shapes.kt"
+public final class sample.Square implements sample.Shape {
+  private final int side;
+    descriptor: I
+
+  public sample.Square(int);
+    descriptor: (I)V
+    Code:
+         0: aload_0
+         1: invokespecial #11                 // Method java/lang/Object."<init>":()V
+         4: aload_0
+         5: iload_1
+         6: putfield      #15                 // Field side:I
+         9: return
+      LineNumberTable:
+        line 9: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      10     0  this   Lsample/Square;
+            0      10     1  side   I
+
+  public sample.Square(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+    Code:
+         0: aload_1
+         1: ldc           #21                 // String text
+         3: invokestatic  #27                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+         6: aload_0
+         7: aload_1
+         8: invokevirtual #33                 // Method java/lang/String.length:()I
+        11: invokespecial #35                 // Method "<init>":(I)V
+        14: return
+      LineNumberTable:
+        line 10: 6
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      15     0  this   Lsample/Square;
+            0      15     1  text   Ljava/lang/String;
+
+  public int area(int);
+    descriptor: (I)I
+    Code:
+         0: aload_0
+         1: getfield      #15                 // Field side:I
+         4: aload_0
+         5: getfield      #15                 // Field side:I
+         8: imul
+         9: iload_1
+        10: imul
+        11: ireturn
+      LineNumberTable:
+        line 12: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0      12     0  this   Lsample/Square;
+            0      12     1 scale   I
+
+  public java.lang.String label();
+    descriptor: ()Ljava/lang/String;
+    Code:
+         0: ldc           #43                 // String square
+         2: areturn
+      LineNumberTable:
+        line 14: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       3     0  this   Lsample/Square;
+}
+Compiled from "Shapes.kt"
+public abstract class sample.Tagged {
+  public sample.Tagged();
+    descriptor: ()V
+    Code:
+         0: aload_0
+         1: invokespecial #8                  // Method java/lang/Object."<init>":()V
+         4: return
+      LineNumberTable:
+        line 17: 0
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lsample/Tagged;
+
+  public abstract java.lang.String label();
+    descriptor: ()Ljava/lang/String;
+}
 Compiled from "Util.kt"
 public final class sample.UtilKt {
   public static final java.lang.String wrap(java.lang.String);
