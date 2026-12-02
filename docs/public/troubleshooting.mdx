@@ -15,7 +15,8 @@ Find your symptom below.
 ## Your agent does not use Kast
 
 1. From your project root, run the [first query](/start#3-run-your-first-query) yourself. If it fails, fix that first with the sections below.
-2. Check that your agent lists the Kast plugin: run `claude plugin list` or `codex plugin list`. See [Connect your agent](/reference/integrations).
+2. Check that your agent lists the Kast plugin: run `claude plugin list` or `codex --disable remote_plugin plugin list`. See [Connect your agent](/reference/integrations).
+   Without that option, Codex downloads its remote plugin catalog when its cache expires, which can take minutes.
 3. Start a new agent session in your Kotlin project, and ask your question again.
 
 After an upgrade, [refresh the plugin](/reference/integrations#refresh-after-an-upgrade) before step 2.
