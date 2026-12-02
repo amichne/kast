@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:398139d18e3b71db75725cde3aedce8372c17ad092ec9999789e69f1ea51090c",
+  "pageVersion": "sha256:e979672c033fca428ddcc1ad10becf0290d1cc8abb8532f3b357452c9d3fc005",
   "claims": [
     {
       "id": "claim_b360f4c00a974d9fa3febbb40e81500c",
@@ -99,20 +99,6 @@
         {
           "resource": "repo://packaging/internal/verification/run-installed-product.py",
           "version": "repo-file-v1:sha256:608ab077cd2df15e442ead5809ccfc0da65a0dc078422b6ac190d1990b1e392b"
-        }
-      ]
-    },
-    {
-      "id": "claim_49320725b65f40ba93c1b3139aee36c9",
-      "statement": "The Promptfoo campaign compares agents that receive the Kast skill and Kast access with source-only controls, and its MCP replay admits each MCP wire reply before recording a receipt.",
-      "evidence": [
-        {
-          "resource": "repo://experiments/host-observation/mcp_replay.py",
-          "version": "repo-file-v1:sha256:2af4708a7520c5cafb601e02faf95eabdb926012135462e6e693d0915b5c273b"
-        },
-        {
-          "resource": "repo://experiments/host-observation/promptfoo/README.md",
-          "version": "repo-file-v1:sha256:9a81c0d3700941a0e5e1cc2c06cef9fce26ee4123d6e2bfa7909647b436facbd"
         }
       ]
     },

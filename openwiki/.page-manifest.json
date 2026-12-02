@@ -95,7 +95,7 @@
     "/openwiki/development/testing-and-native-qualification.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
       "sourceFingerprint": "sha256:3776af5fa9c2493d80ccef44b8c8c4e76bcd53bb15d831b1650109ee446ee207",
-      "pageVersion": "sha256:398139d18e3b71db75725cde3aedce8372c17ad092ec9999789e69f1ea51090c",
+      "pageVersion": "sha256:e979672c033fca428ddcc1ad10becf0290d1cc8abb8532f3b357452c9d3fc005",
       "completedBy": "codex",
       "completedRunId": "ee509710-7181-4f5b-ae9d-87a82dbc14b0"
     },
@@ -133,13 +133,6 @@
       "pageVersion": "sha256:3f6f33207ac6978bb11b6cff915343f0bd9c34c715bb6067e44b85360be2216a",
       "completedBy": "amp",
       "completedRunId": "b27e02bf-8b87-4198-8d18-44a910ac794c"
-    },
-    "/openwiki/flows/host-observation.md": {
-      "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
-      "sourceFingerprint": "sha256:3776af5fa9c2493d80ccef44b8c8c4e76bcd53bb15d831b1650109ee446ee207",
-      "pageVersion": "sha256:ce199692d523df4dcad9bd289dc36f9d7a7fe0e97f15296042f395412504fcbc",
-      "completedBy": "codex",
-      "completedRunId": "0bce3dd5-04f2-4318-9b68-1aa8a006cb93"
     },
     "/openwiki/flows/hosted-query.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",

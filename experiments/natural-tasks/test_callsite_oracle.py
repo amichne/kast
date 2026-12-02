@@ -1,0 +1,225 @@
+"""Check the bytecode call-site oracle against compiled Kotlin and hand-derived expectations."""
+
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+from typing import Any
+
+from callsite_oracle import (
+    AMBIGUOUS,
+    LOCATED,
+    NOT_LOCATED,
+    Declaration,
+    JvmMethod,
+    MethodId,
+    Site,
+    jvm_methods,
+    locate,
+    oracle_sites,
+    parse_javap,
+    report_row,
+)
+
+SAMPLE = Path(__file__).resolve().parent / "oracle-sample"
+# A plain `kotlinc` build names its module `main`, which suffixes `internal` members.
+MODULE = "main"
+
+
+def _line_count(path: str) -> int:
+    source = SAMPLE / path
+    return len(source.read_text(encoding="utf-8").splitlines()) if source.is_file() else 0
+
+
+def _expected() -> list[dict[str, Any]]:
+    document: dict[str, Any] = json.loads((SAMPLE / "expected.json").read_text(encoding="utf-8"))
+    return document["declarations"]
+
+
+METHODS = parse_javap((SAMPLE / "javap.txt").read_text(encoding="utf-8"), "src", _line_count)
+SCORED = [row for row in _expected() if not row["inline"]]
+
+
+def _declaration(row: dict[str, Any]) -> Declaration:
+    return Declaration(
+        row["name"], row["file"], row["first"], row["last"], row.get("owner"), row.get("kind")
+    )
+
+
+# The snippets below follow javap's layout. Each isolates one rule with explicit values.
+CALLER = """Compiled from "Caller.kt"
+public final class p.Caller {
+  public final void run();
+    descriptor: ()V
+    Code:
+       0: aload_0
+       1: invokevirtual #1                  // Method helper:()V
+       4: aload_0
+       5: invokevirtual #2                  // Method p/Child.greet:()V
+       8: invokestatic  #3                  // Method p/Caller.inlined:()V
+      11: return
+    LineNumberTable:
+      line 3: 0
+      line 4: 4
+      line 99: 8
+  public final void helper();
+    descriptor: ()V
+    Code:
+       0: return
+    LineNumberTable:
+      line 7: 0
+  public static void helper$default(p.Caller, int, java.lang.Object);
+    descriptor: (Lp/Caller;ILjava/lang/Object;)V
+    Code:
+       0: aload_0
+       1: invokevirtual #1                  // Method helper:()V
+       4: return
+    LineNumberTable:
+      line 7: 0
+  public static final void access$helper(p.Caller);
+    descriptor: (Lp/Caller;)V
+    Code:
+       0: aload_0
+       1: invokevirtual #1                  // Method helper:()V
+       4: return
+    LineNumberTable:
+      line 1: 0
+}
+Compiled from "Caller.kt"
+public class p.Parent {
+  public void greet();
+    descriptor: ()V
+    Code:
+       0: return
+    LineNumberTable:
+      line 10: 0
+}
+Compiled from "Caller.kt"
+public final class p.Child extends p.Parent {
+}
+"""
+
+
+def _snippet_methods() -> list[Any]:
+    return parse_javap(CALLER, "src", lambda path: 12 if path == "src/p/Caller.kt" else 0)
+
+
+class CompiledSampleTests(unittest.TestCase):
+    def test_spaced_junit_method_names_preserve_the_full_enclosing_caller(self) -> None:
+        text = """Compiled from "EditorConfigResolverTest.kt"
+public final class p.EditorConfigResolverTest {
+  public final void overrides blockIndent based on editorconfig indent_size();
+    descriptor: ()V
+  public final void doesn't override blockIndent based on editorconfig indent_size();
+    descriptor: ()V
+  public final void Parsing errors are reported (stdin)();
+    descriptor: ()V
+  public final void Parsing errors are reported (file)();
+    descriptor: ()V
+}
+"""
+        methods = parse_javap(text, "src", lambda _: 1)
+        self.assertEqual(
+            [
+                "overrides blockIndent based on editorconfig indent_size",
+                "doesn't override blockIndent based on editorconfig indent_size",
+                "Parsing errors are reported (stdin)",
+                "Parsing errors are reported (file)",
+            ],
+            [method.identity.name for method in methods],
+        )
+
+    def test_a_property_without_its_kind_is_not_located(self) -> None:
+        # Without the kind the oracle looks for a method named `unitSize` and finds none.
+        declaration = Declaration("unitSize", "src/sample/Shapes.kt", 31, 31)
+        self.assertEqual(NOT_LOCATED, locate(declaration, METHODS, MODULE)[0])
+
+    def test_compiled_sample_matches_sites_derived_from_source(self) -> None:
+        for row in SCORED:
+            with self.subTest(declaration=f"{row['name']}@{row['first']}"):
+                declaration = _declaration(row)
+                self.assertEqual(LOCATED, locate(declaration, METHODS, MODULE)[0])
+                sites = oracle_sites(declaration, METHODS, MODULE)
+                self.assertEqual(sorted(row["callSites"]), sorted(str(site) for site in sites))
+
+    def test_compiled_sample_maps_each_declaration_to_its_jvm_methods(self) -> None:
+        for row in SCORED:
+            with self.subTest(declaration=f"{row['name']}@{row['first']}"):
+                declaration = _declaration(row)
+                identities = {method.identity for method in jvm_methods(declaration, METHODS, MODULE)}
+                self.assertEqual({MethodId(**method) for method in row["jvmMethods"]}, identities)
+
+    def test_sample_covers_shared_names_and_an_inline_declaration(self) -> None:
+        names = [row["name"] for row in SCORED]
+        self.assertTrue(any(names.count(name) > 1 for name in names))
+        self.assertTrue(any(row["inline"] for row in _expected()))
+
+    def test_same_named_bodiless_members_without_an_owner_are_ambiguous(self) -> None:
+        declaration = Declaration("label", "src/sample/Shapes.kt", 6, 6)
+        self.assertEqual((AMBIGUOUS, []), locate(declaration, METHODS, MODULE))
+        self.assertIsNone(report_row(declaration, METHODS, MODULE)["callSites"])
+
+    def test_a_located_declaration_without_callers_answers_an_empty_list(self) -> None:
+        declaration = Declaration("label", "src/sample/Shapes.kt", 18, 18, "sample/Tagged")
+        row = report_row(declaration, METHODS, MODULE)
+        self.assertEqual((LOCATED, []), (row["status"], row["callSites"]))
+
+    def test_a_declaration_without_a_jvm_method_is_not_located(self) -> None:
+        # `private val side` in Square's constructor compiles to a field with no accessor; a local
+        # variable compiles to a slot. Neither has a method, so neither gets an empty answer.
+        declaration = Declaration("side", "src/sample/Shapes.kt", 9, 9)
+        self.assertEqual(NOT_LOCATED, locate(declaration, METHODS, MODULE)[0])
+
+
+class JavapRuleTests(unittest.TestCase):
+    def test_a_call_without_an_owner_belongs_to_the_printed_class(self) -> None:
+        sites = oracle_sites(Declaration("helper", "src/p/Caller.kt", 7, 8), _snippet_methods(), "m")
+        self.assertEqual({Site("src/p/Caller.kt", 3)}, sites)
+
+    def test_bridges_and_accessors_add_no_sites(self) -> None:
+        methods = _snippet_methods()
+        callers = {
+            method.identity.name
+            for method in methods
+            for target, _ in method.calls
+            if target == MethodId("p/Caller", "helper", "()V")
+        }
+        self.assertEqual({"run", "helper$default", "access$helper"}, callers)
+        self.assertEqual(
+            {Site("src/p/Caller.kt", 3)},
+            oracle_sites(Declaration("helper", "src/p/Caller.kt", 7, 8), methods, "m"),
+        )
+
+    def test_a_call_through_a_subclass_resolves_to_the_declaring_class(self) -> None:
+        sites = oracle_sites(Declaration("greet", "src/p/Caller.kt", 10, 10), _snippet_methods(), "m")
+        self.assertEqual({Site("src/p/Caller.kt", 4)}, sites)
+
+    def test_a_line_past_the_end_of_the_file_is_not_a_call_site(self) -> None:
+        run = next(method for method in _snippet_methods() if method.identity.name == "run")
+        self.assertTrue(all(line <= 12 for _, line in run.calls))
+        self.assertEqual(2, len(run.calls))
+
+    def test_a_declaration_outside_the_file_or_range_is_not_located_and_has_no_answer(self) -> None:
+        methods = _snippet_methods()
+        for declaration in (
+            Declaration("helper", "src/p/Other.kt", 7, 8),
+            Declaration("helper", "src/p/Caller.kt", 1, 2),
+        ):
+            with self.subTest(declaration=declaration):
+                self.assertEqual((NOT_LOCATED, []), locate(declaration, methods, "m"))
+                row = report_row(declaration, methods, "m")
+                self.assertEqual(NOT_LOCATED, row["status"])
+                self.assertIsNone(row["callSites"])
+
+    def test_only_the_named_module_suffix_maps_an_internal_member(self) -> None:
+        def method(name: str) -> JvmMethod:
+            return JvmMethod(MethodId("p/Owner", name, "()V"), "src/p/Owner.kt", (5,), ())
+
+        methods = [method(name) for name in ("audit$main", "audit$other", "audit$local", "audit-x1")]
+        mapped = jvm_methods(Declaration("audit", "src/p/Owner.kt", 5, 5), methods, "main")
+        self.assertEqual({"audit$main", "audit-x1"}, {found.identity.name for found in mapped})
+
+
+if __name__ == "__main__":
+    unittest.main()

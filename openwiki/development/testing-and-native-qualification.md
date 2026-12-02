@@ -15,15 +15,9 @@ code_sources:
 - path: packaging/internal/verification/run-portable-tests-container.sh
 - path: packaging/internal/verification/run-installed-product.py
 - path: packaging/internal/verification/local_product_probe.py
-- path: experiments/host-observation/promptfoo/README.md
-- path: experiments/host-observation/mcp_replay.py
 sources:
   - id: openwiki-source-70991026f1538e8215a8789e
     resource: repo://docs/development.md
-  - id: openwiki-source-91a187e8f9b4ae08c1ab931b
-    resource: repo://experiments/host-observation/mcp_replay.py
-  - id: openwiki-source-10bd98a55172871e1d97ee95
-    resource: repo://experiments/host-observation/promptfoo/README.md
   - id: openwiki-source-9947fbfd711e87d328509a2c
     resource: repo://packaging/internal/verification/harness_launchd.py
   - id: openwiki-source-afb4001831005bbe57e5aab3
@@ -84,10 +78,6 @@ The relation and hosted native fixture guides define separate IDEA entry conditi
 They cover platform-owned semantics that scripted service inputs cannot establish.
 A successful installation or handshake alone does not establish a usable semantic workspace.
 
-The [Promptfoo campaign](../../experiments/host-observation/promptfoo/README.md) evaluates agents that receive the skill and Kast access against source-only controls.
-Its MCP replay, `mcp_replay.py`, admits each MCP wire reply and records it as a receipt.
-Campaign results measure agent outcomes; they do not qualify a product release.
-
 The portable packaging runner enumerates the checked-in offline Python suites under owned state.
 Suite path arguments select only those suites from that inventory; a path outside it is rejected.
 Its container form adds a read-only checkout and disabled network access.
@@ -139,8 +129,6 @@ Repeat a broader suite only when a changed consumer or a named remaining risk ne
 - [run-portable-tests-container.sh](../../packaging/internal/verification/run-portable-tests-container.sh)
 - [local_product_probe.py](../../packaging/internal/verification/local_product_probe.py)
 - [ci.yml](../../.github/workflows/ci.yml)
-- [Promptfoo README.md](../../experiments/host-observation/promptfoo/README.md)
-- [mcp_replay.py](../../experiments/host-observation/mcp_replay.py)
 
 ## Read next
 

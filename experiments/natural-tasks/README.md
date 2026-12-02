@@ -1,7 +1,8 @@
 # Natural-task evaluation
 
 This is Kast's only agent evaluation.
-It asks whether a coding agent with Kast installed the ordinary way finishes real repair tasks in full Java and Kotlin repositories with fewer tokens, without finishing fewer of them.
+It asks whether a coding agent with Kast installed the ordinary way uses fewer tokens on real repair tasks.
+The tasks run in full Java and Kotlin repositories, and the agent must not finish fewer of them.
 
 Nothing here has run against a model.
 Every candidate task is source-inspected only: no build, Kast import, hidden test or participant run has happened.
@@ -10,7 +11,7 @@ Every candidate task is source-inspected only: no build, Kast import, hidden tes
 
 On December 2, 2026, the owner retired every earlier suite under `experiments/host-observation`.
 That retirement covers the Promptfoo corpus, developer, change, adoption, separation and broad suites, and the agent-efficiency tooling.
-Their last revision is `1fca3eb31eddf60ae218ec55edfc28fbe2fb3a0b`; read them there.
+Their last revision is `9fb3cc0a48024c77defe9422f5a87d99ef6a8b01`; read them there.
 Only the bytecode call-site oracle moved here, because this design needs it.
 
 ## Design
@@ -23,7 +24,7 @@ Only the bytecode call-site oracle moved here, because this design needs it.
 - **Primary measure.** Total billed tokens per task, as the task-level mean log ratio, Kast against source. Holm across the two models.
 - **Guardrail.** Verified completion must be non-inferior within a 10-point margin, or no token claim stands.
 - **Repeats.** Three runs per arm, averaged within each task. Runs are never counted as separate tasks.
-- **Sample size.** A required 24-task pilot measures the variance components. [`cluster_plan.py`](cluster_plan.py) turns them into the confirmation size, which is checked by resampling pilot tasks and then frozen.
+- **Sample size.** A required 24-task pilot measures the variance components. [`cluster_plan.py`](cluster_plan.py) turns them into the confirmation size. A bootstrap over pilot tasks checks that size before it is frozen.
 - **Navigation stratum.** Tasks whose reference fix changes a declaration that compiled code in another file references. The tag comes from [`callsite_oracle.py`](callsite_oracle.py) or `javap` on the base build, never from Kast. It is reported as a secondary result, not a quota.
 
 [`candidates.json`](candidates.json) holds eight development cases and three stress cases, each with its oracle design, nearest wrong repairs and qualification risks.
