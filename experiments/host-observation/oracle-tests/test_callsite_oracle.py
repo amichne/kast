@@ -9,13 +9,18 @@ from typing import Any
 import pytest
 
 from callsite_oracle import (
+    AMBIGUOUS,
+    LOCATED,
+    NOT_LOCATED,
     Declaration,
     JvmMethod,
     MethodId,
     Site,
     jvm_methods,
+    locate,
     oracle_sites,
     parse_javap,
+    report_row,
 )
 
 SAMPLE = Path(__file__).resolve().parent / "sample"
@@ -37,7 +42,7 @@ METHODS = parse_javap((SAMPLE / "javap.txt").read_text(encoding="utf-8"), "src",
 
 
 def test_spaced_junit_method_names_preserve_the_full_enclosing_caller() -> None:
-    text = '''Compiled from "EditorConfigResolverTest.kt"
+    text = """Compiled from "EditorConfigResolverTest.kt"
 public final class p.EditorConfigResolverTest {
   public final void overrides blockIndent based on editorconfig indent_size();
     descriptor: ()V
@@ -48,7 +53,7 @@ public final class p.EditorConfigResolverTest {
   public final void Parsing errors are reported (file)();
     descriptor: ()V
 }
-'''
+"""
     methods = parse_javap(text, "src", lambda _: 1)
     assert [method.identity.name for method in methods] == [
         "overrides blockIndent based on editorconfig indent_size",
@@ -63,14 +68,15 @@ SCORED = [row for row in _expected() if not row["inline"]]
 
 @pytest.mark.parametrize("row", SCORED, ids=[f"{row['name']}@{row['first']}" for row in SCORED])
 def test_compiled_sample_matches_sites_derived_from_source(row: dict[str, Any]) -> None:
-    declaration = Declaration(row["name"], row["file"], row["first"], row["last"])
+    declaration = Declaration(row["name"], row["file"], row["first"], row["last"], row.get("owner"))
+    assert locate(declaration, METHODS, MODULE)[0] == LOCATED
     sites = oracle_sites(declaration, METHODS, MODULE)
     assert sorted(str(site) for site in sites) == sorted(row["callSites"])
 
 
 @pytest.mark.parametrize("row", SCORED, ids=[f"{row['name']}@{row['first']}" for row in SCORED])
 def test_compiled_sample_maps_each_declaration_to_its_jvm_methods(row: dict[str, Any]) -> None:
-    declaration = Declaration(row["name"], row["file"], row["first"], row["last"])
+    declaration = Declaration(row["name"], row["file"], row["first"], row["last"], row.get("owner"))
     identities = {method.identity for method in jvm_methods(declaration, METHODS, MODULE)}
     assert identities == {MethodId(**method) for method in row["jvmMethods"]}
 
@@ -169,10 +175,35 @@ def test_a_line_past_the_end_of_the_file_is_not_a_call_site() -> None:
     assert len(run.calls) == 2
 
 
-def test_a_declaration_outside_the_file_or_range_has_no_sites() -> None:
+def test_a_declaration_outside_the_file_or_range_is_not_located_and_has_no_answer() -> None:
     methods = _snippet_methods()
-    assert oracle_sites(Declaration("helper", "src/p/Other.kt", 7, 8), methods, "m") == set()
-    assert oracle_sites(Declaration("helper", "src/p/Caller.kt", 1, 2), methods, "m") == set()
+    for declaration in (
+        Declaration("helper", "src/p/Other.kt", 7, 8),
+        Declaration("helper", "src/p/Caller.kt", 1, 2),
+    ):
+        assert locate(declaration, methods, "m") == (NOT_LOCATED, [])
+        row = report_row(declaration, methods, "m")
+        assert row["status"] == NOT_LOCATED
+        assert row["callSites"] is None
+
+
+def test_same_named_bodiless_members_without_an_owner_are_ambiguous() -> None:
+    declaration = Declaration("label", "src/sample/Shapes.kt", 6, 6)
+    assert locate(declaration, METHODS, MODULE) == (AMBIGUOUS, [])
+    assert report_row(declaration, METHODS, MODULE)["callSites"] is None
+
+
+def test_a_located_declaration_without_callers_answers_an_empty_list() -> None:
+    declaration = Declaration("label", "src/sample/Shapes.kt", 18, 18, "sample/Tagged")
+    row = report_row(declaration, METHODS, MODULE)
+    assert (row["status"], row["callSites"]) == (LOCATED, [])
+
+
+def test_a_declaration_without_a_jvm_method_is_not_located() -> None:
+    # `private val side` in Square's constructor compiles to a field with no accessor; a local
+    # variable compiles to a slot. Neither has a method, so neither gets an empty answer.
+    declaration = Declaration("side", "src/sample/Shapes.kt", 9, 9)
+    assert locate(declaration, METHODS, MODULE)[0] == NOT_LOCATED
 
 
 def test_only_the_named_module_suffix_maps_an_internal_member() -> None:
