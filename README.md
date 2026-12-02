@@ -1,5 +1,7 @@
 # Kast
 
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/amichne/kast)
+
 **Compiler understanding for your coding agent.**
 
 Kast gives your coding agent a private IntelliJ analysis runtime for your Kotlin Gradle project.
