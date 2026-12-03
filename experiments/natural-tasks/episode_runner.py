@@ -183,7 +183,9 @@ def project_credential(document: object, now_seconds: float, margin_seconds: int
     """Only what one episode needs to call the provider. The refresh token never leaves its owner."""
     entry = document.get(CREDENTIAL_PROVIDER) if isinstance(document, dict) else None
     if not isinstance(entry, dict):
-        raise RunnerError(Failure.CREDENTIAL_MALFORMED, reason=f"no {CREDENTIAL_PROVIDER} entry")
+        # Key names only, never values: they tell a Codex CLI auth file from a Pi one.
+        keys = sorted(str(key)[:40] for key in document)[:10] if isinstance(document, dict) else []
+        raise RunnerError(Failure.CREDENTIAL_MALFORMED, reason=f"no {CREDENTIAL_PROVIDER} entry", top_level_keys=keys)
     for field, kind in (("type", str), ("access", str), ("accountId", str), ("expires", int)):
         value = entry.get(field)
         if not isinstance(value, kind) or isinstance(value, bool) or value == "":
