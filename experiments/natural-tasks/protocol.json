@@ -322,7 +322,9 @@
     },
     "to_build": [
       "A runner for complete upstream Java and Kotlin repositories with normal tools, driving Pi as described under runner.harness.",
-      "Per-episode home, Pi agent directory and session directory per arm, with the isolation manifest and trace check.",
+      "Per-episode home, Pi agent directory and session directory per arm, with the isolation manifest and trace check. Pi reads skills from $HOME/.agents/skills, so Pi gets an empty home; Kast refuses a home that only links to its installation, so the Kast arm's kast command runs with the real home. Shared Gradle cache through GRADLE_USER_HOME for both arms.",
+      "Neutral episode paths (a random root plus the repository name): the model sees its working directory, which must not name the arm, Kast or the experiment.",
+      "A grader that diffs with --no-ext-diff --binary, excludes the participant's test edits, and installs the hidden tests.",
       "The credential arrangement under runner.harness.credential.",
       "A waiting pool of isolated workspace/Host leases; no single mutable warm workspace.",
       "Phase limits for imports, builds and grading.",
@@ -442,11 +444,18 @@
   "observed_verification": {
     "source_review": "v1: 11 pinned development/stress candidates inspected; current Kast and Promptfoo scheduling source inspected. v2: broad-evaluation.md and the 2026-12-02 owner decisions read.",
     "arithmetic": "v1 power table independently recomputed in the v2 audit (maximum difference 4e-13). cluster_plan.py checked against a direct simulation of the same task mixture (313, 125 and 87 tasks at R=1, 3 and 5).",
-    "harness_availability": "2026-12-02: Pi 1.7.0 lists openai-codex/gpt-6.1-terra and openai-codex/gpt-6.2-sol, and `pi auth check --provider openai-codex` reports ready with OAuth. No episode has run.",
+    "harness_availability": "2026-12-02: Pi 1.7.0 lists openai-codex/gpt-6.1-terra and openai-codex/gpt-6.2-sol, and `pi auth check --provider openai-codex` reports ready with OAuth.",
+    "verification_ladder_2026_12_02": {
+      "kast_build": "Local product 0.0.483869 from 9fe42d3366, installed with install.sh --local-artifact; releaseQualification NOT_ESTABLISHED.",
+      "harness": "Pi 1.7.0, openai-codex subscription provider, thinking low, scripts outside the repository.",
+      "harness_probe": "Ran on traccar-gl200 with the old prompt. Found: missing tools on the minimal PATH, the user's ~/.agents/skills loaded in both arms, an arm-revealing workspace path, a grader broken by an external git diff driver, and a prompt that fit the wrong decoder. All fixed before step 2.",
+      "both_models_probe": "8 episodes (traccar-gl200, traccar-t800x; both arms; Terra and Sol). All 8 exited cleanly with a usage receipt on every model call; no source-arm trace mentioned Kast; the Kast session hook fired in all 4 Kast-arm episodes. 7 of 8 verified; Terra's source arm failed t800x. No episode ran a Kast semantic query: Terra read the Kast skill twice and listed its MCP tools once, Sol never touched it.",
+      "reading": "Harness evidence only. Eight episodes on two easy tasks say nothing about Kast's effect."
+    },
     "candidate_builds": "NOT RUN",
     "kast_imports": "NOT RUN",
     "candidate_runtime_oracles": "NOT RUN",
-    "participant_models": "NOT RUN",
+    "participant_models": "Verification ladder only; no development smoke, pilot or confirmation run.",
     "statistical_effect_claim": "NONE"
   },
   "sources": [
