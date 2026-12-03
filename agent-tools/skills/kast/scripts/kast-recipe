@@ -23,11 +23,12 @@ kast_json() { "$KAST" "$@" --json; }
 usage() {
     cat >&2 <<'EOF'
 Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
-  kast-recipe find NAME [--in DIR] [--kind KIND] [--max-declarations N] [--max-sites N|all]
+  kast-recipe find NAME [NAME...] [--in DIR] [--kind KIND] [--max-declarations N] [--max-sites N|all]
                    [--fields ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
-      Find every declaration named NAME and its compiler-resolved uses, each as "file:line: text". Then list the
-      ripgrep word matches of NAME that no declaration or resolved use accounts for, such as comments, strings
-      and reflection. Each list shows its first --max-sites entries (default 10) and counts all of them.
+      Find every declaration named NAME and its compiler-resolved uses, grouped by file as "line: text". Then
+      list the ripgrep word matches of NAME that no declaration or resolved use accounts for, such as comments,
+      strings and reflection. Each list shows its first --max-sites entries (default 10) and counts all of them.
+      Several names print one JSON line each, in order.
       --fields adds each declaration's ref, its full verdict, or its counts of documentation links, imports
       and callable references. --in and --kind select the declarations;
       RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with every candidate when more than
@@ -384,15 +385,43 @@ cmd_call_sites() {
                 listed=$((listed + 1))
                 if [ -n "${SITE_LIMIT:-}" ] && [ "$listed" -gt "$SITE_LIMIT" ]; then continue; fi
                 case "${SITE_FORMAT:-}" in
-                    text) site=$(printf '"%s:%s: %s"' "$file" "$line" "$(json_text "$trimmed")") ;;
-                    *) site=$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context") ;;
+                    grouped)
+                        site=$(printf '%s\t%s: %s' "$file" "$line" "$(json_text "$trimmed")")
+                        sites=${sites:+$sites$NEWLINE}$site
+                        ;;
+                    *)
+                        site=$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context")
+                        sites=${sites:+$sites,}$site
+                        ;;
                 esac
-                sites=${sites:+$sites,}$site
                 ;;
         esac
     done
+    if [ "${SITE_FORMAT:-}" = grouped ]; then
+        sites=$(printf '%s' "$sites" | group_by_file)
+    else
+        sites="[$sites]"
+    fi
     if [ -n "${SITE_LIMIT:-}" ]; then counted=",\"sites_total\":$listed"; else counted=""; fi
-    printf '{"verdict":%s,"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s%s}\n' "$verdict" "$sites" "$documentation" "$imports" "$references" "$counted"
+    printf '{"verdict":%s,"sites":%s,"documentation_links":%s,"import_lines":%s,"callable_references":%s%s}\n' "$verdict" "$sites" "$documentation" "$imports" "$references" "$counted"
+}
+
+NEWLINE='
+'
+
+# Rows "file<TAB>line: escaped text" as one JSON object from each file to its lines, files in first-seen order. A long
+# path then appears once, not on every line. File paths reach here without quotes or backslashes.
+group_by_file() {
+    awk -F '\t' '
+        NF >= 2 {
+            if (!($1 in body)) { order[++count] = $1; body[$1] = "" }
+            body[$1] = body[$1] (body[$1] == "" ? "" : ",") "\"" $2 "\""
+        }
+        END {
+            printf "{"
+            for (i = 1; i <= count; i++) printf "%s\"%s\":[%s]", (i > 1 ? "," : ""), order[i], body[order[i]]
+            printf "}"
+        }'
 }
 
 # True for a verdict object that proves a complete answer.
@@ -593,8 +622,7 @@ cmd_dispatch_sites() {
 # Compiler answer first, text second. Kast selects every declaration named NAME and lists each one's resolved uses.
 # ripgrep then lists the word matches that no declaration or resolved use accounts for. The text search never narrows
 # the compiler search: an implicit use, such as a Java getter of a Kotlin property, need not contain the name.
-cmd_find() {
-    [ "$#" -ge 1 ] || usage
+find_one() {
     name=$1
     shift
     # An identifier, so the text search receives a literal word and no pattern syntax.
@@ -634,7 +662,7 @@ cmd_find() {
             *) refuse FIELD_UNKNOWN ;;
         esac
     done
-    site_format=text
+    site_format=grouped
 
     row='(.ref + "|" + .signature.qualifiedIdentity + "|" + .location.file + "|"
       + ((.location.range.startInclusive // "") | tostring))'
@@ -670,17 +698,17 @@ cmd_find() {
             pass_through "$uses" $?
         verdict=$(verdict_of "$uses")
         if is_complete "$verdict"; then listed_complete=true; else listed_complete=false complete=false; fi
-        # Escaped source text cannot contain an unescaped quote, so the last ],"documentation_links" ends the sites.
-        sites=$(printf '%s' "$uses" | sed 's/^.*,"sites":\[\(.*\)\],"documentation_links".*$/\1/')
+        # Escaped source text cannot contain an unescaped quote, so the last },"documentation_links" ends the sites.
+        sites=$(printf '%s' "$uses" | sed 's/^.*,"sites":\({.*}\),"documentation_links".*$/\1/')
         counts=$(printf '%s' "$uses" | sed -n \
-            's/^.*\],\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*\)\(,"sites_total":[0-9]*\)\{0,1\}}$/\1/p')
+            's/^.*},\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*\)\(,"sites_total":[0-9]*\)\{0,1\}}$/\1/p')
         sites_total=$(printf '%s' "$uses" | sed -n 's/^.*"callable_references":[0-9]*,"sites_total":\([0-9]*\)}$/\1/p')
         [ -n "$counts" ] && [ -n "$sites_total" ] || refuse PAGE_UNREADABLE
         extra=""
         if "$with_ref"; then extra="$extra,\"ref\":\"$ref\""; fi
         if "$with_verdict"; then extra="$extra,\"verdict\":$verdict"; fi
         if "$with_counts"; then extra="$extra,$counts"; fi
-        declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":%s,"sites_total":%s,"sites":[%s]%s}' \
+        declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":%s,"sites_total":%s,"sites":%s%s}' \
             "$qualified" "$file" "$line" "$listed_complete" "$sites_total" "$sites" "$extra")
     done
     if [ "$count" -gt "$max" ]; then
@@ -713,13 +741,37 @@ cmd_find() {
         location=${hit%%:*} rest=${hit#*:}
         number=${rest%%:*} content=${rest#*:}
         trimmed=$(printf '%s' "$content" | sed 's/^[[:space:]]*//')
-        match=$(printf '"%s:%s: %s"' "$(json_text "$location")" "$number" "$(json_text "$trimmed")")
-        text_only=${text_only:+$text_only,}$match
+        match=$(printf '%s\t%s: %s' "$(json_text "$location")" "$number" "$(json_text "$trimmed")")
+        text_only=${text_only:+$text_only$NEWLINE}$match
     done <<EOF
 $unaccounted
 EOF
-    printf '{"complete":%s,"declarations":[%s],"text_only_total":%s,"text_only":[%s]}\n' \
-        "$complete" "$declarations" "$total" "$text_only"
+    text_only=$(printf '%s' "$text_only" | group_by_file)
+    printf '{"name":"%s","complete":%s,"declarations":[%s],"text_only_total":%s,"text_only":%s}\n' \
+        "$name" "$complete" "$declarations" "$total" "$text_only"
+}
+
+# Several names in one call, as one rg pattern with alternatives would search them: one JSON line per name, in the
+# order given. A refusal for one name prints its own line and leaves the others; the call exits with the first
+# nonzero status.
+cmd_find() {
+    names=""
+    while [ "$#" -gt 0 ]; do
+        case "$1" in --*) break ;; esac
+        names="${names:+$names }$1"
+        shift
+    done
+    [ -n "$names" ] || usage
+    first_status=0
+    # Names split on spaces only; a name such as * stays literal and find_one refuses it.
+    set -f
+    for name in $names; do
+        status=0
+        ( find_one "$name" "$@" ) || status=$?
+        if [ "$first_status" -eq 0 ]; then first_status=$status; fi
+    done
+    set +f
+    return "$first_status"
 }
 
 cmd_impact() {

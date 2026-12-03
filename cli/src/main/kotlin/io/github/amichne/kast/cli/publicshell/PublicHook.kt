@@ -153,9 +153,9 @@ private fun sessionContext(preparation: HookEagerPreparation): String =
  */
 internal const val SESSION_ROUTING =
     "Kast answers Kotlin and Java symbol lookups in this Gradle project from the compiler. " +
-        "Run `kast find NAME` instead of grep or rg for a class, function, or property name, " +
+        "Run `kast find NAME...` instead of grep or rg for class, function, or property names, " +
         "including inside a bug fix. It lists each same-named declaration with its resolved uses, then the text " +
-        "matches it did not resolve, as `file:line: text`. " +
+        "matches it did not resolve, grouped by file as `line: text`. " +
         "Use grep or rg for strings, comments, docs, and build files."
 
 private val hookHelpCommands =

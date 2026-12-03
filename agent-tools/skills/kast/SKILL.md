@@ -22,15 +22,16 @@ kast find deleteByPrefix
 The default answer is short:
 
 ```json
-{"complete":true,
+{"name":"deleteByPrefix","complete":true,
  "declarations":[{"declaration":"demo.Store.deleteByPrefix","at":"src/main/kotlin/demo/Store.kt:12",
    "complete":true,"sites_total":2,
-   "sites":["src/main/kotlin/demo/Cleanup.kt:40: store.deleteByPrefix(prefix)",
-            "src/test/kotlin/demo/StoreTest.kt:18: store.deleteByPrefix(\"a\")"]}],
- "text_only_total":1,"text_only":["src/main/kotlin/demo/Admin.kt:7: // deleteByPrefix runs nightly"]}
+   "sites":{"src/main/kotlin/demo/Cleanup.kt":["40: store.deleteByPrefix(prefix)"],
+            "src/test/kotlin/demo/StoreTest.kt":["18: store.deleteByPrefix(\"a\")"]}}],
+ "text_only_total":1,"text_only":{"src/main/kotlin/demo/Admin.kt":["7: // deleteByPrefix runs nightly"]}}
 ```
 
-- `sites` lists the compiler-resolved uses of each same-named declaration as `file:line: text`.
+- Name several symbols in one call, such as `kast find save load`. Each name prints its own JSON line.
+- `sites` lists the compiler-resolved uses of each same-named declaration, grouped by file as `line: text`.
   It leaves out imports, documentation links, and callable references such as `::deleteByPrefix`.
 - `text_only` lists the word matches that no declaration or resolved use accounts for,
   such as comments, strings, reflection, and Java fields.
