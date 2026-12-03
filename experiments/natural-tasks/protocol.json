@@ -517,8 +517,36 @@
         "totals": {"kast": 1605866, "source": 827083},
         "kast_use": "47 Kast commands, at least one in every Kast-arm episode, mostly kast find. Every Kast-arm episode still read SKILL.md once. Agents asked for --fields text on nearly every find and sometimes --max-sites all; one such call returned 51 KB. Kast-arm episodes took more turns than source-arm episodes (93 against 72 model calls)."
       },
+      "smoke4": {
+        "kast": "Local product 0.0.484599 (1d5e86af5f): Pi installs the CLI skill without the MCP composition, the session paragraph is under 420 characters, and find prints source lines by default.",
+        "verified": "Kast arm 6 of 6; source arm 4 of 6 (kestra returned no patch, t800x failed both hidden tests).",
+        "total_tokens": {
+          "http4k-http-body-roundtrip": {"kast": 207837, "source": 88064},
+          "javalin-etag-response-semantics": {"kast": 59082, "source": 30457},
+          "kestra-webhook-part-ownership": {"kast": 964626, "source": 276458},
+          "spring-direct-field-collection-limit": {"kast": 66295, "source": 37791},
+          "traccar-gl200-partial-frame": {"kast": 89382, "source": 70958},
+          "traccar-t800x-cell-payload": {"kast": 114148, "source": 69471}
+        },
+        "totals": {"kast": 1501370, "source": 573199},
+        "kast_use": "29 kast find calls; every Kast-arm episode read SKILL.md once. Test-source lines were 49 percent of find's site text across smoke3 and smoke4. A find result early in an episode is re-sent on every later turn: one 20 KB answer in kestra, mostly test call sites, rode along for 24 turns."
+      },
+      "smoke5": {
+        "kast": "Local product 0.0.484632 (a3041ff24c): find groups each list by file, shows a test file as its count, takes several names, and the skill is 1.5 KB.",
+        "verified": "Kast arm 5 of 6; source arm 5 of 6. Both arms failed t800x.",
+        "total_tokens": {
+          "http4k-http-body-roundtrip": {"kast": 262731, "source": 96251},
+          "javalin-etag-response-semantics": {"kast": 28960, "source": 18814},
+          "kestra-webhook-part-ownership": {"kast": 885701, "source": 620038},
+          "spring-direct-field-collection-limit": {"kast": 77921, "source": 64345},
+          "traccar-gl200-partial-frame": {"kast": 87666, "source": 67439},
+          "traccar-t800x-cell-payload": {"kast": 304843, "source": 225366}
+        },
+        "totals": {"kast": 1647822, "source": 1092253},
+        "kast_use": "24 kast find calls in 5 of 6 Kast-arm episodes. Of 117 KB of find output, 12 KB were TOO_MANY_DECLARATIONS refusals listing every candidate with its ref (one listed 21.6 KB), 21 KB were text-only lines, and Kast rejection documents of about 2 KB replaced whole answers."
+      },
       "receipts": "Every episode exited 0 with a usage receipt on every model call. No source-arm trace names Kast. No Host was left running.",
-      "reading": "Development evidence only, one run per cell. Agents now use Kast on every task, and the shorter skill and output cut the Kast arm's tokens by 13 percent, but the Kast arm still used 1.9 times the source arm's tokens with equal verification."
+      "reading": "Development evidence only, one run per cell. The source arm's total varies from 573k to 1.09M tokens across runs, so one run cannot rank a change. The Kast arm fell from 1.9 to 1.5 times the source arm's tokens with equal verification; it still takes more turns and loads larger lookup answers early."
     },
     "candidate_builds": "Qualification builds ran for 8 tasks; 6 qualified (see qualification_2026_12_02).",
     "kast_imports": "NOT RUN",
