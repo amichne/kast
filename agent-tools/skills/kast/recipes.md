@@ -1,7 +1,7 @@
 # Kast recipes
 
-Read the section that a question needs. The [skill](SKILL.md) covers `find`, the default lookup.
-Run every command from the workspace root. `scripts/kast-recipe` is in this skill's directory.
+Read the section that a question needs. The [skill](SKILL.md) covers `kast find`, the default lookup.
+Run every command from the workspace root.
 
 ## What only Kast can do
 
@@ -32,13 +32,13 @@ Source text alone cannot decide that last kind of question. Query Kast before yo
 
 Read a file directly for its content. Search strings, log messages, comments, docs, and build files with `grep` or `rg`.
 
-## Run queries through `kast-recipe`
+## Run queries through `kast recipe`
 
-`scripts/kast-recipe` ships in this skill's directory. It runs Kast, reads every result page, and prints one JSON document.
-Run it from the workspace root. It needs only the installed `kast` command.
+`kast recipe` runs Kast, reads every result page, and prints one JSON document.
+It runs the `kast-recipe` script in this skill's directory, so `scripts/kast-recipe` takes the same arguments.
 
 ```sh
-scripts/kast-recipe verdict --name OrderService --in services/orders --source-set main --kind class \
+kast recipe verdict --name OrderService --in services/orders --source-set main --kind class \
   --fields name,signature,location
 ```
 
@@ -66,7 +66,7 @@ Never repeat a query to recover output.
 Put each known constraint on the first call:
 
 ```sh
-scripts/kast-recipe verdict --name OrderService --in services/orders --source-set main --kind class \
+kast recipe verdict --name OrderService --in services/orders --source-set main --kind class \
   --fields name,signature,location
 ```
 
@@ -82,8 +82,8 @@ An absolute path is a file outside the workspace, such as a library.
 Follow relations from an exact declaration. Each `--relation` adds one hop, in the order given:
 
 ```sh
-scripts/kast-recipe verdict --ref "$ref" --relation callers
-scripts/kast-recipe verdict --ref "$ref" --relation implementations --relation callers
+kast recipe verdict --ref "$ref" --relation callers
+kast recipe verdict --ref "$ref" --relation implementations --relation callers
 ```
 
 Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
@@ -94,7 +94,7 @@ A call inside a lambda passed to a non-inline parameter runs later, so Kast does
 To list call sites, use `call-sites`:
 
 ```sh
-scripts/kast-recipe call-sites --ref "$ref" --relation-in core/src/main/kotlin
+kast recipe call-sites --ref "$ref" --relation-in core/src/main/kotlin
 ```
 
 Each site has its `file`, `line`, and `context`. Kast supplies the line. The command omits documentation links and import occurrences, and reports their counts in `documentation_links` and `import_lines`.
@@ -113,7 +113,7 @@ It is immutable. Later stages reuse it without semantic work.
 Start a pipeline from a retained result with `--from`, or enumerate a scope with `--all`:
 
 ```sh
-scripts/kast-recipe verdict --all --kind function --in services/orders --source-set main --visibility public
+kast recipe verdict --all --kind function --in services/orders --source-set main --visibility public
 ```
 
 Pipeline flags apply in the order that you write them:
@@ -151,8 +151,8 @@ Each recipe states its claim. Report the claim only when every result in the rec
 
 ```sh
 # Save .result as callersA.
-scripts/kast-recipe verdict --ref "$A" --relation callers
-scripts/kast-recipe verdict --ref "$B" --relation callers --intersect "$callersA"
+kast recipe verdict --ref "$A" --relation callers
+kast recipe verdict --ref "$B" --relation callers --intersect "$callersA"
 ```
 
 **A module boundary: nothing in `app/` uses `legacy/`:**
@@ -163,7 +163,7 @@ Seed every declaration kind in `legacy/`. Do not add `--kind`.
 Read occurrences, not symbols. A symbol row needs a declaration owner, so an import-only use has no symbol row.
 
 ```sh
-scripts/kast-recipe verdict --all --in legacy --source-set main --relation references \
+kast recipe verdict --all --in legacy --source-set main --relation references \
   --relation-in app --relation-source-set main --output occurrences
 ```
 
@@ -179,8 +179,8 @@ Reflection, dependency injection, and other uses outside static resolution stay 
 
 ```sh
 # Save .result as tested.
-scripts/kast-recipe verdict --all --kind function --in services/orders --source-set test --relation callees
-scripts/kast-recipe verdict --all --kind function --in services/orders --source-set main --visibility public \
+kast recipe verdict --all --kind function --in services/orders --source-set test --relation callees
+kast recipe verdict --all --kind function --in services/orders --source-set main --visibility public \
   --without "$tested"
 ```
 
@@ -191,7 +191,7 @@ Indirect calls, reflection, and framework entry points also stay outside it.
 **Blast radius before an edit, then compiler verification after it:**
 
 ```sh
-scripts/kast-recipe verdict --ref "$ref" --terminal trace
+kast recipe verdict --ref "$ref" --terminal trace
 ```
 
 `TRACE` collects references, implementations or overrides, direct callers, and one more caller layer.
@@ -219,7 +219,7 @@ A call binds to the declaration its receiver type names. A call through `Store` 
 `DiskStore` binds to `DiskStore.save`. `callers` of one declaration misses the other. Use `dispatch-sites` on either one:
 
 ```sh
-scripts/kast-recipe dispatch-sites --name save --file src/main/kotlin/demo/Store.kt --line 4 \
+kast recipe dispatch-sites --name save --file src/main/kotlin/demo/Store.kt --line 4 \
   --impl-production-only --impl-exclude '*.Fake*'
 ```
 
@@ -248,8 +248,8 @@ run an excluded implementation, such as a fake, at run time. Static resolution c
 **How many times is `A` used, and by how many functions:**
 
 ```sh
-scripts/kast-recipe verdict --ref "$A" --relation references --output occurrences
-scripts/kast-recipe verdict --request owners.json
+kast recipe verdict --ref "$A" --relation references --output occurrences
+kast recipe verdict --request owners.json
 ```
 
 Write `owners.json` with the ref of `A`:
@@ -268,8 +268,8 @@ A plain `references` query emits one symbol row for each use, so its `total` cou
 **Where does the workspace use a library declaration:**
 
 ```sh
-scripts/kast-recipe verdict --library kotlin.collections --name listOfNotNull --fields name,signature,location
-scripts/kast-recipe call-sites --ref "$ref"
+kast recipe verdict --library kotlin.collections --name listOfNotNull --fields name,signature,location
+kast recipe call-sites --ref "$ref"
 ```
 
 `--library` takes the exact declaring package. Each overload and each imported library version has its own row.
@@ -283,13 +283,13 @@ A library ref expires when the read basis moves. Select it again.
 
 ```sh
 kast describe query --section examples --jq '[.content[].value | select(.request.steps[0].type == "WALK")] | .[0]'
-scripts/kast-recipe verdict --request walk.json
+kast recipe verdict --request walk.json
 ```
 
 **Value flow from one invocation:** let Kast issue the seed. Never compute an offset or a range.
 
 ```sh
-scripts/kast-recipe impact --ref "$ref" --seed 1
+kast recipe impact --ref "$ref" --seed 1
 ```
 
 The command takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.

@@ -22,7 +22,7 @@ kast_json() { "$KAST" "$@" --json; }
 
 usage() {
     cat >&2 <<'EOF'
-Usage:
+Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
   kast-recipe find NAME [--in DIR] [--kind KIND] [--max-declarations N] [--max-sites N|all]
                    [--fields text,ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
       Find every declaration named NAME and its compiler-resolved uses, each as "file:line". Then list the

@@ -115,7 +115,8 @@ internal class ManagementRoot : ManagementNode("kast") {
     override fun help(context: Context) = "Query Kotlin and manage agent integrations."
 
     // The Go Control serves these commands before this parser starts.
-    override fun helpEpilog(context: Context) = "Run kast agent install to connect a coding agent."
+    override fun helpEpilog(context: Context) =
+        "Run kast find NAME to list each declaration of a symbol and its uses. Run kast agent install to connect a coding agent."
 
     override fun selection() = if (currentContext.invokedSubcommand == null) ManagementCommand.Status(false) else null
 }

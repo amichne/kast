@@ -148,16 +148,19 @@ private fun sessionContext(preparation: HookEagerPreparation): String =
  * The session hook is the only Kast text that is always in an agent's context in a Gradle project. An earlier version
  * routed only explicit usage questions; in the December 2, 2026 natural-task smoke, repair episodes then looked up
  * symbols with rg and never queried Kast. This version routes every symbol lookup, including those inside a repair, to
- * `kast-recipe find`, which also returns the text matches. Its effect on agents is not yet measured.
+ * `kast find`, which also returns the text matches. The command is on PATH, so a lookup needs neither the skill nor its
+ * directory; the December 3 smoke showed each agent reading the whole skill first. Its effect is not yet measured.
  */
 internal const val SESSION_ROUTING =
     "Kast answers Kotlin and Java questions in this Gradle project from the compiler. " +
         "Use Kast for every search, trace, or lookup of a specific Kotlin or Java symbol: its declaration, " +
         "references, callers, overrides, implementations, and the impact of changing it. " +
         "This includes the lookups inside a bug fix or an edit, such as finding where a method you change is called. " +
-        "Load the kast skill and run its `kast-recipe find NAME` wherever you would grep or rg for a symbol name. " +
-        "One call returns the compiler-resolved uses of each same-named declaration and the text matches it did " +
-        "not resolve. Use grep or rg for strings, log messages, comments, docs, and build files."
+        "Run `kast find NAME` wherever you would grep or rg for a symbol name. " +
+        "One call returns the `file:line` of each compiler-resolved use of every same-named declaration, and the " +
+        "text matches it did not resolve. Add `--fields text` for the source lines. " +
+        "Load the kast skill for call sites, implementations, and the files an edit affects. " +
+        "Use grep or rg for strings, log messages, comments, docs, and build files."
 
 private val hookHelpCommands =
     listOf(
