@@ -59,21 +59,21 @@ class ClusterPlanTests(unittest.TestCase):
                     "--log-effect-var", "0.04", "--log-within-var", "0.32")
 
     def test_three_runs_match_hand_computed_task_counts(self) -> None:
-        # Guardrail: (1.959964 + 0.841621)^2 * (0.04 + 0.355 / 3) / 0.10^2 = 124.27, so 125.
+        # Guardrail at the default margin 0.15: (1.959964 + 0.841621)^2 * (0.04 + 0.355 / 3) / 0.15^2 = 55.23, so 56.
         # Tokens at alpha 0.025: (2.241403 + 0.841621)^2 * (0.04 + 0.32 / 3) / ln(0.8)^2 = 28.00, so 28.
         plan = _plan(*self.ILLUSTRATIVE, "--runs", "3")
-        self.assertEqual(125, plan["guardrail"]["tasks"])
+        self.assertEqual(56, plan["guardrail"]["tasks"])
         self.assertEqual(28, plan["tokens"]["tasks"])
-        self.assertEqual(125, plan["tasks_required"])
-        self.assertEqual(1500, plan["episodes_all_models"])
+        self.assertEqual(56, plan["tasks_required"])
+        self.assertEqual(672, plan["episodes_all_models"])
 
     def test_one_run_needs_the_most_tasks(self) -> None:
         # 7.848880 * 0.395 / 0.01 = 310.03, so 311.
-        self.assertEqual(311, _plan(*self.ILLUSTRATIVE, "--runs", "1")["tasks_required"])
+        self.assertEqual(311, _plan(*self.ILLUSTRATIVE, "--runs", "1", "--margin", "0.10")["tasks_required"])
 
-    def test_a_wider_margin_needs_fewer_tasks(self) -> None:
-        # 7.848880 * 0.158333 / 0.15^2 = 55.23, so 56.
-        self.assertEqual(56, _plan(*self.ILLUSTRATIVE, "--runs", "3", "--margin", "0.15")["tasks_required"])
+    def test_a_narrower_margin_needs_more_tasks(self) -> None:
+        # 7.848880 * 0.158333 / 0.10^2 = 124.27, so 125.
+        self.assertEqual(125, _plan(*self.ILLUSTRATIVE, "--runs", "3", "--margin", "0.10")["tasks_required"])
 
     def test_a_ratio_that_is_not_a_reduction_is_rejected(self) -> None:
         with contextlib.redirect_stderr(io.StringIO()) as error:
@@ -100,10 +100,20 @@ class ProtocolTests(unittest.TestCase):
         profiles = {profile["id"]: profile for profile in self.protocol["profiles"]}
         self.assertEqual(8 * 2 * 1, profiles["development_smoke"]["episodes"])
         self.assertEqual(24 * 2 * 3 * 2, profiles["qualification_pilot"]["episodes"])
-        self.assertEqual(125 * 2 * 3 * 2, profiles["confirmation"]["illustrative_episodes"])
+        self.assertEqual(56 * 2 * 3 * 2, profiles["confirmation"]["illustrative_episodes"])
         for row in self.protocol["statistics"]["sample_size"]["illustrative_results"]:
             with self.subTest(row=row):
                 self.assertEqual(row["tasks"] * 2 * row["runs_per_arm"] * 2, row["episodes_both_models"])
+        for step in profiles["verification_ladder"]["steps"]:
+            with self.subTest(step=step["id"]):
+                expected = step["tasks"] * step["arms"] * step["repetitions_per_arm"] * len(step["models"])
+                self.assertEqual(expected, step["episodes"])
+
+    def test_planner_defaults_follow_the_settled_decisions(self) -> None:
+        decisions = {decision["id"]: decision for decision in self.protocol["decisions"]}
+        plan = _plan(*ClusterPlanTests.ILLUSTRATIVE)
+        self.assertEqual(decisions["D2"]["decision"], plan["guardrail"]["margin"])
+        self.assertTrue(decisions["D3"]["decision"].startswith(f"ratio {plan['tokens']['ratio']:.2f}"))
 
     def test_selectors_name_every_candidate_exactly_once(self) -> None:
         ids = [candidate["id"] for candidate in self.candidates["candidates"]]

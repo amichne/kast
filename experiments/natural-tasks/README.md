@@ -19,10 +19,11 @@ Only the bytecode call-site oracle moved here, because this design needs it.
 [`protocol.json`](protocol.json) is the preregistration draft. In short:
 
 - **Unit.** One historical issue and its repair, at the fix's real parent commit, in the full upstream repository with ordinary tools.
-- **Arms.** Source tools only, against source tools plus Kast as `kast agent install` delivers it. Kast use stays optional. Each episode gets its own home directory and Codex configuration. A trace check invalidates any source-arm episode that saw Kast.
-- **Models.** `gpt-6.1-terra` and `gpt-6.2-sol`, both at low effort, analysed separately and never pooled.
+- **Harness.** Every episode runs in the Pi coding agent, served by the owner's Codex subscription through Pi's `openai-codex` provider. Reports name the harness, the Pi version and the provider.
+- **Arms.** Source tools only, against source tools plus Kast as `kast agent install` delivers it to Pi. Kast use stays optional. Each episode gets its own home directory and Pi agent directory. A trace check invalidates any source-arm episode that saw Kast.
+- **Models.** `openai-codex/gpt-6.1-terra` and `openai-codex/gpt-6.2-sol`, both at thinking level low, analysed separately and never pooled.
 - **Primary measure.** Total billed tokens per task, as the task-level mean log ratio, Kast against source. Holm across the two models.
-- **Guardrail.** Verified completion must be non-inferior within a 10-point margin, or no token claim stands.
+- **Guardrail.** Verified completion must be non-inferior within a 15-point margin, or no token claim stands.
 - **Repeats.** Three runs per arm, averaged within each task. Runs are never counted as separate tasks.
 - **Sample size.** A required 24-task pilot measures the variance components. [`cluster_plan.py`](cluster_plan.py) turns them into the confirmation size. A bootstrap over pilot tasks checks that size before it is frozen.
 - **Navigation stratum.** Tasks whose reference fix changes a declaration that compiled code in another file references. The tag comes from [`callsite_oracle.py`](callsite_oracle.py) or `javap` on the base build, never from Kast. It is reported as a secondary result, not a quota.
@@ -33,13 +34,24 @@ They were chosen by mechanism, so they qualify the harness and never count towar
 [`power-scenarios.json`](power-scenarios.json) is exact single-run McNemar power for nine planning scenarios, reproduced by [`mcnemar_power.py`](mcnemar_power.py).
 It now serves only the completion-superiority secondary analysis.
 
-## Open decisions
+## Decisions
 
-These need an owner's choice before the pilot is drawn:
+The owner settled these on December 2, 2026:
 
-- The non-inferiority margin for completion. The default is 0.10.
-- The smallest token reduction worth detecting. The default ratio is 0.80.
-- The Codex episode budget, which is set after the pilot.
+- The non-inferiority margin for completion is 0.15. With the illustrative variances, confirmation needs about 56 tasks at three runs per arm.
+- The smallest token reduction worth detecting is 20%, a ratio of 0.80.
+- The episode budget is set after the pilot.
+
+## Order of runs
+
+Small verification runs come first, and each must pass before the next starts:
+
+1. One task in both arms on Terra: two episodes that prove the harness, the subscription credential, arm isolation and token receipts.
+2. Two tasks in both arms on both models: eight episodes.
+3. The 16-episode development smoke on Terra.
+4. The 24-task pilot, then the frozen confirmation run.
+
+The first two steps are harness evidence only and never enter an analysis.
 
 ## Checks
 

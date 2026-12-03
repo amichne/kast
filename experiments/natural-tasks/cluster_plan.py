@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Task counts for the repeated-run paired design in kast-eval-protocol.json v2.
+"""Task counts for the repeated-run paired design in protocol.json v2.
 
 A planning helper, not evaluation evidence. It uses the normal approximation
 for task-level paired differences, with R runs per arm nested in each task:
@@ -51,7 +51,7 @@ def main(argv: list[str]) -> int:
                    help="between-task variance of the true completion difference")
     g.add_argument("--within-var", type=float, required=True,
                    help="mean over tasks of pK(1-pK) + pB(1-pB), from pilot repeats")
-    g.add_argument("--margin", type=float, default=0.10, help="non-inferiority margin")
+    g.add_argument("--margin", type=float, default=0.15, help="non-inferiority margin (protocol decision D2)")
     g.add_argument("--true-diff", type=float, default=0.0,
                    help="assumed true completion difference (Kast - source)")
     t = p.add_argument_group("token primary")
