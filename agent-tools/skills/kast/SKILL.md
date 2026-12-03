@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Kotlin and Java call sites, callers, implementations, absence proofs, and edit impact from the compiler in a Gradle workspace. A plain symbol lookup needs only `kast find NAME`, in place of grep or rg.
+description: Kotlin and Java callers, implementations, absence proofs, and edit impact from the compiler in a Gradle workspace. A symbol lookup needs only `kast find NAME` in place of grep or rg, without reading this skill; read it for those relations or after a rejected call.
 ---
 
 # Kast
