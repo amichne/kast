@@ -100,7 +100,7 @@ internal class NativePacketQueryServices(
             else -> SemanticReadValidation.CURRENT
         }
     }
-    private val admission = IntellijSemanticSourceFileAdmission { path, sourceSets ->
+    private val admission = IntellijSemanticSourceFileAdmission { path, sourceSets, _ ->
         model.sourceRoots.any { owner ->
             path.startsWith(Path.of(owner.sourceRoot.value)) &&
                 when (sourceSets) {

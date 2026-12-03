@@ -52,11 +52,14 @@ internal enum class RelationProviderScopeAdmission {
 }
 
 /**
- * [fileAdmission] receives the source sets of the scope being compiled. A subject scope and its destination domain are
- * compiled separately, so one request's destination source sets must never restrict its subject's file.
+ * [fileAdmission] receives the source sets and generated-source policy of the scope being compiled. A subject scope and
+ * its destination domain are compiled separately, so one request's destination policy must never restrict its subject's
+ * file.
  */
 internal class IntellijRelationScopeCompiler(
-    private val fileAdmission: (Path, SymbolDiscoverySourceSets) -> Boolean = { _, _ -> true }
+    private val fileAdmission: (Path, SymbolDiscoverySourceSets, SymbolGeneratedSourcePolicy) -> Boolean = { _, _, _ ->
+        true
+    }
 ) {
     /**
      * Proof transition: `(Project, RelationRequest, WorkspaceSearchScopeModelCompilation) ->
@@ -166,7 +169,7 @@ internal class IntellijRelationScopeCompiler(
                     observation = observation,
                     fileAdmission = { path ->
                         matchesDirectory(path, request.subject.lease.workspaceRoot.value, constraints) &&
-                            fileAdmission(path, constraints.sourceSets)
+                            fileAdmission(path, constraints.sourceSets, selectedScope.generatedSources)
                     },
                 ),
                 RelationSourceDomainMembership(
@@ -187,7 +190,7 @@ internal class IntellijRelationScopeCompiler(
                     constraints,
                     admitsPath = { path ->
                         pathPolicy.contains(path, observation) &&
-                            fileAdmission(path, constraints.sourceSets) &&
+                            fileAdmission(path, constraints.sourceSets, selectedScope.generatedSources) &&
                             matchesDirectory(path, model.workspaceRoot.value, constraints)
                     },
                 ),

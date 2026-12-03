@@ -1,8 +1,10 @@
 package io.github.amichne.kast.workspace.intellij.read
 
 import com.intellij.openapi.externalSystem.model.DataNode
+import com.intellij.openapi.externalSystem.model.project.ExternalSystemSourceType
 import com.intellij.openapi.externalSystem.model.project.IExternalSystemSourceType
 import com.intellij.openapi.externalSystem.model.project.ModuleData
+import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.roots.SourceFolder
@@ -15,6 +17,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import java.net.URI
 import java.nio.file.FileSystemNotFoundException
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.jps.model.java.JavaResourceRootType
@@ -24,6 +27,8 @@ import org.jetbrains.kotlin.config.KotlinResourceRootType
 import org.jetbrains.kotlin.config.KotlinSourceRootType
 import org.jetbrains.plugins.gradle.model.ExternalProject
 import org.jetbrains.plugins.gradle.model.ExternalSourceSet
+import org.jetbrains.plugins.gradle.model.data.AnnotationProcessingData
+import org.jetbrains.plugins.gradle.model.data.GradleSourceSetData
 
 internal data class CapturedSelectedGradleModuleRoots(
     val entries: List<WorkspaceSourceRootBoundary>,
@@ -58,12 +63,13 @@ internal class LiveSelectedGradleModuleRoots(
         }
         if (ideRoots.isEmpty() && absentRoots.isEmpty()) return completed()
         val owner = admitted.owner.project
+        val node = kotlinSourceSetNode()
         val sourceSets =
             when (
                 val captured =
                     CachedGradleSourceSets.capture(
                         admitted,
-                        kotlinSourceSetNode(),
+                        node,
                         { sourceSetsFor(admitted.module) },
                         observation,
                         limits,
@@ -76,12 +82,62 @@ internal class LiveSelectedGradleModuleRoots(
             is Refinement.Rejected -> return captured
             is Refinement.Refined -> Unit
         }
+        when (val attributed = attributeAnnotationProcessorOutputs(owner, node, sourceSets.keys)) {
+            is Refinement.Rejected -> return attributed
+            is Refinement.Refined -> Unit
+        }
         when (val checked = verifyAbsentRoots()) {
             is Refinement.Rejected -> return checked
             is Refinement.Refined -> Unit
         }
         return completed()
     }
+
+    // IDEA's Gradle import adds each source set's annotation-processor output as a generated root. It takes that
+    // directory from the imported annotation-processing model, not from the source set's directories, so the source
+    // set's own node supplies the ownership. Only this module's node counts, and only for a present IDE code root that
+    // no source set declares; the scope then checks the root's kind and generated provenance against the IDE.
+    private fun attributeAnnotationProcessorOutputs(
+        owner: ExternalProject,
+        node: DataNode<out ModuleData>?,
+        sourceSetNames: Set<String>,
+    ): Refinement<Unit, NamedGradleSourceScopeFailure> {
+        if (node == null) return Refinement.Refined(Unit)
+        val sourceSet = ownSourceSet(owner, node, sourceSetNames) ?: return Refinement.Refined(Unit)
+        val present = ideRoots.mapTo(HashSet()) { it.path }
+        val outputs =
+            ExternalSystemApiUtil.getChildren(node, AnnotationProcessingData.KEY)
+                .flatMap { ExternalSystemApiUtil.getChildren(it, AnnotationProcessingData.OUTPUT_KEY) }
+                .mapNotNull { output -> outputRoot(output.data.outputPath)?.let { it to output.data.isTestSources } }
+                .filter { (path, _) -> path in present && path !in declaredRoots }
+                .distinctBy { (path, _) -> path }
+        for ((path, test) in outputs) {
+            ProgressManager.checkCanceled()
+            val type = if (test) ExternalSystemSourceType.TEST_GENERATED else ExternalSystemSourceType.SOURCE_GENERATED
+            when (val captured = captureRoot(owner, sourceSet, type, path)) {
+                is Refinement.Rejected -> return captured
+                is Refinement.Refined -> observation.count(IntellijReadCounter.SOURCE_ROOTS_ANNOTATION_PROCESSOR)
+            }
+        }
+        return Refinement.Refined(Unit)
+    }
+
+    private fun ownSourceSet(owner: ExternalProject, node: DataNode<out ModuleData>, names: Set<String>): String? {
+        val data = node.data as? GradleSourceSetData ?: return null
+        val own =
+            node.key == GradleSourceSetData.KEY &&
+                data.id == ExternalSystemApiUtil.getExternalProjectId(admitted.module) &&
+                data.linkedExternalProjectPath == owner.projectDir.path &&
+                data.moduleName in names
+        return if (own) data.moduleName else null
+    }
+
+    private fun outputRoot(raw: String): Path? =
+        try {
+            Path.of(raw).takeIf { it.isAbsolute && it.normalize() == it }
+        } catch (_: InvalidPathException) {
+            null
+        }
 
     private fun verifyAbsentRoots(): Refinement<Unit, NamedGradleSourceScopeFailure> {
         for (absent in absentRoots) {
@@ -196,7 +252,8 @@ internal class LiveSelectedGradleModuleRoots(
         for ((type, directories) in sourceSet.sources) {
             for (path in directories.srcDirs) {
                 when (
-                    val captured = captureRoot(owner = owner, sourceSet = sourceSet, type = type, path = path.toPath())
+                    val captured =
+                        captureRoot(owner = owner, sourceSet = sourceSet.name, type = type, path = path.toPath())
                 ) {
                     is Refinement.Rejected -> return captured
                     is Refinement.Refined -> Unit
@@ -208,7 +265,7 @@ internal class LiveSelectedGradleModuleRoots(
 
     private fun captureRoot(
         owner: ExternalProject,
-        sourceSet: ExternalSourceSet,
+        sourceSet: String,
         type: IExternalSystemSourceType,
         path: Path,
     ): Refinement<Unit, NamedGradleSourceScopeFailure> {
@@ -222,7 +279,7 @@ internal class LiveSelectedGradleModuleRoots(
                     ideaModuleName = admitted.identity.value,
                     linkedBuildRoot = admitted.ownership.build.path,
                     gradleProjectPath = owner.path,
-                    sourceSetName = sourceSet.name,
+                    sourceSetName = sourceSet,
                     sourceRoot = path,
                     sourceKind = if (type.isTest) WorkspaceSourceRootKind.TEST else WorkspaceSourceRootKind.PRODUCTION,
                     provenance =

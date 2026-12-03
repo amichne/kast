@@ -1,15 +1,23 @@
 package io.github.amichne.kast.workspace.intellij.read
 
+import com.intellij.openapi.externalSystem.model.DataNode
+import com.intellij.openapi.externalSystem.model.ProjectKeys
+import com.intellij.openapi.externalSystem.model.ProjectSystemId
 import com.intellij.openapi.externalSystem.model.project.ExternalSystemSourceType
+import com.intellij.openapi.externalSystem.model.project.ModuleData
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import java.nio.file.Path
 import org.jetbrains.jps.model.java.JavaSourceRootType
 import org.jetbrains.plugins.gradle.model.DefaultExternalProject
 import org.jetbrains.plugins.gradle.model.DefaultExternalSourceDirectorySet
 import org.jetbrains.plugins.gradle.model.DefaultExternalSourceSet
+import org.jetbrains.plugins.gradle.model.data.AnnotationProcessingData
+import org.jetbrains.plugins.gradle.model.data.GradleSourceSetData
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -18,14 +26,15 @@ import org.junit.jupiter.api.Test
 
 /**
  * IDEA's Gradle import adds a `JavaCompile` annotation-processor output folder to the module as a generated source
- * root, while no Gradle source set declares it. Module capture records it outside the named scope.
+ * root, while no Gradle source set declares it among its directories. The imported annotation-processing model on the
+ * module's own source-set node assigns it to that source set; absent generated roots stay recorded exclusions.
  */
 class UnownedGeneratedIdeRootCaptureTest {
     private val root = (CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")) as Refinement.Refined).value
     private val code = Path.of("/workspace/app/src/main/java")
     private val processor = Path.of("/workspace/app/build/generated/sources/annotationProcessor/java/main")
     private val processorTest = Path.of("/workspace/app/build/generated/sources/annotationProcessor/java/test")
-    private val main = gradleModule("app.main", "/workspace", "/workspace/app")
+    private val main = gradleModule("app.main", "/workspace", "/workspace/app", externalId = ":app:main")
     private val model =
         DefaultExternalProject().apply {
             projectDir = Path.of("/workspace/app").toFile()
@@ -39,9 +48,16 @@ class UnownedGeneratedIdeRootCaptureTest {
                 DefaultExternalSourceDirectorySet().apply { srcDirs = setOf(code.toFile()) },
             )
         }
+    private val folders = {
+        listOf(
+            sourceFolder(code),
+            sourceFolder(processor, generated = true),
+            sourceFolder(processorTest, available = false, rootType = JavaSourceRootType.TEST_SOURCE, generated = true),
+        )
+    }
 
     @Test
-    fun `present and absent annotation processor output is recorded and excluded`() {
+    fun `annotation processor output is owned by its source set and reached only by generated-source reads`() {
         val counts = mutableMapOf<IntellijReadCounter, Int>()
         val observation =
             object : IntellijReadObservation by IntellijReadObservation.None {
@@ -49,36 +65,50 @@ class UnownedGeneratedIdeRootCaptureTest {
                     counts[counter] = counts.getOrDefault(counter, 0) + amount
                 }
             }
-        val result =
-            NamedGradleModuleScopeCapture(gradleProjectIndex(root, listOf(model)), observation)
-                .capture(
-                    listOf(main),
-                    { mapOf("main" to sources) },
-                    {
-                        listOf(
-                            sourceFolder(code),
-                            sourceFolder(processor, generated = true),
-                            sourceFolder(
-                                processorTest,
-                                available = false,
-                                rootType = JavaSourceRootType.TEST_SOURCE,
-                                generated = true,
-                            ),
-                        )
-                    },
-                )
-        val scope = assertInstanceOf(Refinement.Refined::class.java, result).value as NamedGradleSourceScope
+        val scope = capture(sourceSetNode(output(processor), output(processorTest, test = true)), observation).value()
+        val owned = scope.model.sourceRoots.associate { it.sourceRoot.value to (it.sourceSet.value to it.provenance) }
         assertEquals(
-            listOf(
-                UnownedGeneratedIdeRoot(evidence(processorTest), WorkspaceSourceRootKind.TEST),
-                UnownedGeneratedIdeRoot(evidence(processor), WorkspaceSourceRootKind.PRODUCTION),
+            mapOf(
+                code.toString() to ("main" to WorkspaceSourceRootProvenance.AUTHORED),
+                processor.toString() to ("main" to WorkspaceSourceRootProvenance.GENERATED),
             ),
+            owned,
+        )
+        assertEquals(
+            listOf(UnownedGeneratedIdeRoot(evidence(processorTest), WorkspaceSourceRootKind.TEST)),
             scope.unownedGeneratedRoots,
         )
-        assertEquals(2, counts[IntellijReadCounter.SOURCE_ROOTS_UNOWNED_GENERATED])
-        assertEquals(listOf(code.toString()), scope.model.sourceRoots.map { it.sourceRoot.value })
-        assertTrue(scope.contains(code.resolve("Known.java"), SymbolDiscoverySourceSets.All))
-        assertFalse(scope.contains(processor.resolve("\$Known\$Definition.java"), SymbolDiscoverySourceSets.All))
+        assertEquals(1, counts[IntellijReadCounter.SOURCE_ROOTS_ANNOTATION_PROCESSOR])
+        assertEquals(1, counts[IntellijReadCounter.SOURCE_ROOTS_UNOWNED_GENERATED])
+        val generated = processor.resolve("\$Known\$Definition.java")
+        val all = SymbolDiscoverySourceSets.All
+        assertFalse(scope.contains(generated, all))
+        assertTrue(scope.contains(generated, all, generatedSources = SymbolGeneratedSourcePolicy.INCLUDE))
+        assertTrue(scope.contains(code.resolve("Known.java"), all))
+        assertTrue(
+            scope.contains(code.resolve("Known.java"), all, generatedSources = SymbolGeneratedSourcePolicy.INCLUDE)
+        )
+    }
+
+    @Test
+    fun `a present generated root without annotation processor evidence from the module's own node rejects`() {
+        val foreign = sourceSetNode(output(processor), id = ":other:main")
+        for (node in listOf(null, sourceSetNode(), foreign)) {
+            assertEquals(
+                NamedGradleSourceScopeFailure.RootMapping(
+                    IdeRootMappingFailure.GradleOwnerMissing(evidence(processor))
+                ),
+                capture(node).failure(),
+            )
+        }
+    }
+
+    @Test
+    fun `annotation processor output of the other source kind rejects as a classification mismatch`() {
+        val failure = capture(sourceSetNode(output(processor, test = true))).failure()
+        val mapping = assertInstanceOf(NamedGradleSourceScopeFailure.RootMapping::class.java, failure)
+        val mismatch = assertInstanceOf(IdeRootMappingFailure.RootClassificationMismatch::class.java, mapping.cause)
+        assertEquals(evidence(processor), mismatch.evidence)
     }
 
     @Test
@@ -101,6 +131,55 @@ class UnownedGeneratedIdeRootCaptureTest {
         }
     }
 
+    private fun capture(
+        node: DataNode<out ModuleData>?,
+        observation: IntellijReadObservation = IntellijReadObservation.None,
+    ) =
+        NamedGradleModuleScopeCapture(gradleProjectIndex(root, listOf(model)), observation)
+            .capture(listOf(main), { mapOf("main" to sources) }, { folders() }, { node })
+
+    private fun output(path: Path, test: Boolean = false) =
+        AnnotationProcessingData.AnnotationProcessorOutput(path.toString(), test)
+
+    private fun sourceSetNode(
+        vararg outputs: AnnotationProcessingData.AnnotationProcessorOutput,
+        id: String = ":app:main",
+    ): DataNode<GradleSourceSetData> {
+        val module =
+            DataNode(
+                ProjectKeys.MODULE,
+                ModuleData(":app", ProjectSystemId("GRADLE"), "JAVA_MODULE", "app", "/workspace/app", "/workspace/app"),
+                null,
+            )
+        return module
+            .createChild(
+                GradleSourceSetData.KEY,
+                GradleSourceSetData(id, "JAVA_MODULE", id, "app.main", "/workspace/app", "/workspace/app"),
+            )
+            .apply {
+                if (outputs.isNotEmpty()) {
+                    val processing =
+                        createChild(
+                            AnnotationProcessingData.KEY,
+                            AnnotationProcessingData.create(emptyList(), emptyList()),
+                        )
+                    for (output in outputs) processing.createChild(AnnotationProcessingData.OUTPUT_KEY, output)
+                }
+            }
+    }
+
     private fun evidence(path: Path) =
         IdeSourceRootEvidence(BoundedModuleName.observe("app.main"), BoundedSourceRootIdentity.observe("file://$path"))
+
+    private fun <V, F> Refinement<V, F>.value(): V =
+        when (this) {
+            is Refinement.Refined -> value
+            is Refinement.Rejected -> error("Expected refinement: $failure")
+        }
+
+    private fun <V, F> Refinement<V, F>.failure(): F =
+        when (this) {
+            is Refinement.Refined -> error("Expected rejection")
+            is Refinement.Rejected -> failure
+        }
 }

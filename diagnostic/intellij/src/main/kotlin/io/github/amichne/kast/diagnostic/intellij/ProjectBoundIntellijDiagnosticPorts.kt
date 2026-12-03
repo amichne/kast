@@ -11,6 +11,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeResolver
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.intellij.read.IntellijProjectSourceFiles
@@ -41,7 +42,8 @@ private constructor(
             fun admits(path: Path): Boolean =
                 model.workspaceRoot == authority.workspaceRoot &&
                     model.sourceRoots.any { path.startsWith(Path.of(it.sourceRoot.value)) } &&
-                    fileAdmission.admits(path, SymbolDiscoverySourceSets.All)
+                    // Diagnostics report on authored sources only; generated output is not a change target.
+                    fileAdmission.admits(path, SymbolDiscoverySourceSets.All, SymbolGeneratedSourcePolicy.EXCLUDE)
             val adapter =
                 IntellijDiagnosticCompilerAdapter(
                     IntellijDiagnosticCompilerQuery(::admits, observation),

@@ -23,7 +23,7 @@ class HostedReadPublicationFixture(limits: ReadLimits = ReadLimits.Default) {
         HostedSemanticReadContext(
             authority,
             model,
-            IntellijSemanticSourceFileAdmission { _, _ -> error("Publication cannot inspect native source files") },
+            IntellijSemanticSourceFileAdmission { _, _, _ -> error("Publication cannot inspect native source files") },
             limits = limits,
             timeAllowance = HostedSemanticTimeAllowance.admit(limits, 1_000).refined(),
             freshness = HostedReadFreshness(::current, { current() }),
