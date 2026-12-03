@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -296,6 +297,32 @@ class EpisodeTest(unittest.TestCase):
         entries = json.loads((record / "manifest.json").read_text())["entries"]
         self.assertEqual(sorted(entries), ["bin/git", "bin/pi", "bin/python3"])
         self.assertEqual(runner.summarize_trace((record / "events.jsonl").read_text(), "source")["total_tokens"], 4)
+
+
+class KastLogTest(unittest.TestCase):
+    def test_logs_written_during_the_episode_are_copied_as_bounded_tails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home, record = Path(directory) / "home", Path(directory) / "record"
+            broker = home / ".local/share/kast/installation/state/broker/abc"
+            broker.mkdir(parents=True)
+            record.mkdir()
+            old = broker / "old.log"
+            old.write_text("before\n")
+            os.utime(old, (1_000, 1_000))
+            current = broker / "semantic-service.log"
+            current.write_bytes(b"x" * runner.KAST_LOG_TAIL_BYTES + b'{"component":"kast-container"}\n')
+            (broker / "service.lock").write_text("not a log")
+
+            copied = runner.kast_logs(home, record, 2_000)
+
+            self.assertEqual(copied, ["kast-log-broker-abc-semantic-service.log"])
+            tail = (record / copied[0]).read_bytes()
+            self.assertEqual(len(tail), runner.KAST_LOG_TAIL_BYTES)
+            self.assertTrue(tail.endswith(b'{"component":"kast-container"}\n'))
+
+    def test_a_home_without_kast_state_copies_nothing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.assertEqual(runner.kast_logs(Path(directory), Path(directory), 0), [])
 
 
 class TraceSummaryTest(unittest.TestCase):
