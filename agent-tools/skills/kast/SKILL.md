@@ -1,17 +1,40 @@
 ---
 name: kast
-description: Use Kast to prove claims about Kotlin or Java code in a Gradle workspace from the compiler model. Use it to prove that something is absent ("nothing in module A uses B", "no test calls this"), to combine exact sets of declarations (callers of both X and Y, public API without callers), to measure the blast radius before an edit and compile-check the affected files after it without a build, and to trace where a produced value flows. For callers, call sites, or which declaration an expression resolves to, query Kast first, even when the request names the declaration file or the files to search. Read known source directly for questions about its contents.
+description: Use Kast for every search, trace, or lookup of a specific Kotlin or Java symbol in a Gradle workspace, including the lookups inside a bug fix or an edit. Run `kast-recipe find NAME` wherever you would grep or rg for a symbol name; it returns the compiler-resolved uses of each same-named declaration and the text matches it did not resolve. Use Kast to find a symbol's declaration, references, callers, overrides, and implementations, and the impact of changing it. Use it to prove that something is absent ("nothing in module A uses B"), to combine exact sets of declarations, to compile-check the affected files after an edit without a build, and to trace where a produced value flows. Use grep or rg for strings, log messages, comments, docs, and build files.
 ---
 
 # Kast
 
-Text search finds text. It cannot select between overloads, and it cannot prove that something is absent.
-Kast answers from the IntelliJ compiler model of one Gradle workspace.
+Text search finds text. It matches every same-named declaration, misses implicit and operator calls, and cannot prove
+that something is absent. Kast answers from the IntelliJ compiler model of one Gradle workspace.
 It labels every answer as complete or qualified. A complete answer is a proof within the static compiler model.
-Use Kast for claims that text search cannot prove. A file read stays cheaper for everything else.
 
-The first query trusts the workspace build code and prepares a private Host. Preparation can take minutes.
-Later calls reuse that Host. Use Kast only in a workspace whose build code the user trusts.
+The first query of a session trusts the workspace build code and prepares a private Host, which can take minutes.
+Every later call reuses the warm Host and skips that preparation.
+Use Kast only in a workspace whose build code the user trusts.
+
+## Find a symbol
+
+Run `find` in place of `grep` or `rg` whenever you search for a class, function, or property name:
+
+```sh
+scripts/kast-recipe find deleteByPrefix
+```
+
+Each same-named declaration comes back with its compiler-resolved uses, as `file:line: text` lines.
+`text_only` then lists the word matches that no declaration or resolved use accounts for:
+comments, strings, reflection, and declarations of kinds that Kast does not select, such as Java fields.
+It shows the first 20 and counts all of them in `text_only_total`.
+The text search never narrows the compiler search, so implicit uses, such as a Java getter of a Kotlin property, stay in.
+
+- `--in DIR` and `--kind KIND` select among same-named declarations.
+- `--relation-in DIR`, `--relation-source-set NAME`, `--relation-production-only`, and `--relation-exclude-generated`
+  scope the uses and the text search.
+- More than 10 declarations is refused with every candidate. Select with `--in` or `--kind`, or raise
+  `--max-declarations N`.
+
+`complete` is `true` only when the declaration search and every use list are complete.
+A name with text matches and no declaration is never complete. It can be a Java field, a local, or a library symbol.
 
 ## What only Kast can do
 
@@ -28,7 +51,8 @@ Choose the strongest capability that answers the task:
 
 ## Decide first
 
-Use Kast when the claim depends on resolution or on completeness:
+Use Kast for any lookup of a specific symbol, with `find` as the default. Reach for the other recipes when the claim
+depends on resolution or on completeness:
 
 - which overload or same-named declaration a name or call selects
 - callers, callees, implementations, overrides, or references outside one file
@@ -39,7 +63,7 @@ Use Kast when the claim depends on resolution or on completeness:
 
 Source text alone cannot decide that last kind of question. Query Kast before you report that the evidence is insufficient.
 
-Skip Kast for file content, a literal, or an edit in a known file. A Kast call costs more tokens than a read.
+Read a file directly for its content. Search strings, log messages, comments, docs, and build files with `grep` or `rg`.
 
 ## Run queries through `kast-recipe`
 

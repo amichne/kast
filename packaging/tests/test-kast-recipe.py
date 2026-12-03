@@ -433,6 +433,96 @@ class DeclarationSelectorTest(KastRecipeCase):
         self.assertEqual("SELECTION_INCOMPLETE", json.loads(result.stdout)["reason"])
 
 
+FIND_FIELDS = ["--fields", "name,signature,location", "--retain"]
+
+
+class SiteLineTest(KastRecipeCase):
+    def test_an_ascii_prefix_maps_the_offset_without_a_kast_call(self) -> None:
+        (self.directory / "a.kt").write_text("fun a() = Unit\n\ncall()\n")
+        rows = "a.kt|candidate:v5:x|CODE|16"
+        plan = [{"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}]
+        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([{"file": "a.kt", "line": 3, "context": "CODE"}], json.loads(result.stdout)["sites"])
+
+    def test_a_non_ascii_prefix_or_a_short_file_asks_kast_for_the_line(self) -> None:
+        # "é" is two UTF-8 bytes and one UTF-16 unit, so byte arithmetic would misplace the offset.
+        (self.directory / "a.kt").write_text("val s = \"é\"\ncall()\n")
+        rows = "a.kt|candidate:v5:x|CODE|12;a.kt|candidate:v5:y|CODE|400"
+        plan = [
+            {"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:x"], "stdout": "2"},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:y"], "stdout": "2"},
+        ]
+        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(2, len(json.loads(result.stdout)["sites"]))
+
+
+class FindTest(KastRecipeCase):
+    def declarations(self, *rows: str) -> dict:
+        items = ",".join(f'"{row}"' for row in rows)
+        return {"prefix": ["query", "--name", "value", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[{items}]]'}
+
+    def test_resolved_uses_come_first_and_text_lists_only_what_kast_did_not_resolve(self) -> None:
+        (self.directory / "a.kt").write_text("package demo\nfun value() = 1\n")
+        (self.directory / "b.kt").write_text('val x = value()\n// value is documented here\nval s = "value"\n')
+        (self.directory / "notes.md").write_text("value\n")
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
+                "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:c|CODE|8"]'}
+        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|13"), uses], "find", "value")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertTrue(document["complete"])
+        self.assertEqual("demo.value", document["declarations"][0]["declaration"])
+        self.assertEqual("a.kt:2", document["declarations"][0]["at"])
+        self.assertEqual(["b.kt:1: val x = value()"], document["declarations"][0]["uses"]["sites"])
+        self.assertEqual(['b.kt:2: // value is documented here', 'b.kt:3: val s = "value"'],
+                         sorted(document["text_only"]))
+        self.assertEqual(2, document["text_only_total"])
+        self.assertIn(document["text_search"], ("rg", "grep"))
+
+    def test_relation_scope_reaches_kast_and_the_text_search(self) -> None:
+        (self.directory / "src").mkdir()
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (self.directory / "src" / "b.kt").write_text("val x = value\n")
+        (self.directory / "c.kt").write_text("val y = value\n")
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences",
+                           "--relation-in", "src"], "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        result, calls = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
+                                        "find", "value", "--relation-in", "src")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["src/b.kt:1: val x = value"], json.loads(result.stdout)["text_only"])
+
+    def test_too_many_declarations_returns_every_candidate_without_relation_calls(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\nval value = 2\n")
+        plan = [self.declarations("exact:v5:A|demo.value|a.kt|4", "exact:v5:B|demo.Other.value|a.kt|20")]
+        result, calls = self.run_recipe(plan, "find", "value", "--max-declarations", "1")
+        self.assertEqual(64, result.returncode)
+        rejection = json.loads(result.stdout)
+        self.assertEqual(("TOO_MANY_DECLARATIONS", 2), (rejection["reason"], rejection["total"]))
+        self.assertEqual(["a.kt:1", "a.kt:2"], [candidate["at"] for candidate in rejection["candidates"]])
+        self.assertEqual(1, len(calls))
+
+    def test_no_declaration_with_text_matches_is_not_complete(self) -> None:
+        (self.directory / "A.java").write_text("class A { int value; }\n")
+        result, _ = self.run_recipe([self.declarations()], "find", "value")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertFalse(document["complete"])
+        self.assertEqual(["A.java:1: class A { int value; }"], document["text_only"])
+
+    def test_an_incomplete_selection_and_invalid_input_are_refused(self) -> None:
+        incomplete = self.declarations("exact:v5:A|demo.value|a.kt|4")
+        incomplete["stdout"] = incomplete["stdout"].replace('"exhaustive":true', '"exhaustive":false')
+        result, _ = self.run_recipe([incomplete], "find", "value")
+        self.assertEqual("SELECTION_INCOMPLETE", json.loads(result.stdout)["reason"])
+        for arguments, reason in ((("a.b",), "NAME_INVALID"), (("value", "--max-declarations", "0"),
+                                                               "MAX_DECLARATIONS_INVALID")):
+            result, _ = self.run_recipe([], "find", *arguments)
+            self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
+
+
 class ImpactTest(KastRecipeCase):
     def test_issued_seed_is_copied_unchanged_and_a_qualified_run_reports_its_frontiers(self) -> None:
         seed = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'

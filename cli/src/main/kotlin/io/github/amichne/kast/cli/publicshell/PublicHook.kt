@@ -145,21 +145,19 @@ private fun sessionContext(preparation: HookEagerPreparation): String =
     } + "\n\n" + SESSION_ROUTING
 
 /**
- * The session hook is the only Kast text that is always in an agent's context in a Gradle project. Measured on December
- * 2, 2026 (the retired adoption suite, last at revision 9fb3cc0a48), routing text here raised Kast moves on questions
- * that need Kast from 5/30 to 24/30 for Claude Code Sonnet and from 16/30 to 30/30 for Codex gpt-6-luna, without a Kast
- * move on requests that need no Kotlin analysis.
+ * The session hook is the only Kast text that is always in an agent's context in a Gradle project. An earlier version
+ * routed only explicit usage questions; in the December 2, 2026 natural-task smoke, repair episodes then looked up
+ * symbols with rg and never queried Kast. This version routes every symbol lookup, including those inside a repair, to
+ * `kast-recipe find`, which also returns the text matches. Its effect on agents is not yet measured.
  */
 internal const val SESSION_ROUTING =
     "Kast answers Kotlin and Java questions in this Gradle project from the compiler. " +
-        "When a request asks who calls something, where a symbol is used, what implements or overrides it, " +
-        "which overload a call selects, or whether code is unused or safe to rename, delete, or change, " +
-        "load the kast skill before you search with grep or rg. " +
-        "This includes those steps inside an edit, such as updating every caller. " +
-        "Text search matches every same-named declaration, misses operator and implicit calls, " +
-        "and cannot prove that nothing uses a declaration. " +
-        "For reading code, editing a known location, or searching strings, comments, docs, and build files, " +
-        "use your usual tools."
+        "Use Kast for every search, trace, or lookup of a specific Kotlin or Java symbol: its declaration, " +
+        "references, callers, overrides, implementations, and the impact of changing it. " +
+        "This includes the lookups inside a bug fix or an edit, such as finding where a method you change is called. " +
+        "Load the kast skill and run its `kast-recipe find NAME` wherever you would grep or rg for a symbol name. " +
+        "One call returns the compiler-resolved uses of each same-named declaration and the text matches it did " +
+        "not resolve. Use grep or rg for strings, log messages, comments, docs, and build files."
 
 private val hookHelpCommands =
     listOf(
