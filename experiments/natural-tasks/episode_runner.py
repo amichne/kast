@@ -265,6 +265,25 @@ def manifest(root: Path, episode_path: str) -> dict:
     return {"PATH": episode_path, "entries": entries, "agent": agent}
 
 
+KAST_LOG_FILES = 8
+KAST_LOG_TAIL_BYTES = 65_536
+
+
+def kast_logs(real_home: Path, record: Path, since: float) -> list[str]:
+    """Copies the tails of Kast service logs written during the episode, which hold its typed stage observations."""
+    state = real_home / ".local" / "share" / "kast" / "installation" / "state"
+    logs = sorted((path for path in state.rglob("*.log") if path.is_file() and path.stat().st_mtime >= since),
+                  key=lambda path: path.stat().st_mtime, reverse=True)[:KAST_LOG_FILES] if state.is_dir() else []
+    copied = []
+    for path in logs:
+        name = "kast-log-" + "-".join(path.relative_to(state).parts)
+        with path.open("rb") as source:
+            source.seek(max(0, path.stat().st_size - KAST_LOG_TAIL_BYTES))
+            (record / name).write_bytes(source.read(KAST_LOG_TAIL_BYTES))
+        copied.append(name)
+    return copied
+
+
 def host_facts() -> dict:
     memory = None
     if hasattr(os, "sysconf") and "SC_PHYS_PAGES" in os.sysconf_names:
@@ -320,6 +339,7 @@ def episode(args: argparse.Namespace) -> dict:
     record.mkdir(parents=True, exist_ok=True)
     phases = {}
     started = time.monotonic()
+    wall_started = time.time()
     root = Path(tempfile.mkdtemp(prefix="ep-", dir=args.root_parent))
     for area in ("home", "agent", "sessions", "bin"):
         (root / area).mkdir()
@@ -384,6 +404,7 @@ def episode(args: argparse.Namespace) -> dict:
         if kast is not None:
             subprocess.run([kast, "stop", "--workspace", str(workspace)], capture_output=True,
                            env={"HOME": str(real_home), "PATH": episode_path})
+            phases["kast_logs"] = kast_logs(real_home, record, wall_started - 1)
 
     diff, stat = participant_patch(workspace, task["base"])
     (record / "patch.diff").write_bytes(diff)
