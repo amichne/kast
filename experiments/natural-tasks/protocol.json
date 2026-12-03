@@ -545,8 +545,39 @@
         "totals": {"kast": 1647822, "source": 1092253},
         "kast_use": "24 kast find calls in 5 of 6 Kast-arm episodes. Of 117 KB of find output, 12 KB were TOO_MANY_DECLARATIONS refusals listing every candidate with its ref (one listed 21.6 KB), 21 KB were text-only lines, and Kast rejection documents of about 2 KB replaced whole answers."
       },
+      "smoke6": {
+        "kast": "Local product 0.0.484672 (main 17efb1e97f plus the smoke record): text matches beside a declaration show per-file counts, a TOO_MANY_DECLARATIONS refusal lists the first 20 candidates by file, and a rejection names its reason without replacing the answer.",
+        "verified": "Kast arm 6 of 6; source arm 4 of 6 (kestra and t800x failed).",
+        "total_tokens": {
+          "http4k-http-body-roundtrip": {"kast": 187924, "source": 123113},
+          "javalin-etag-response-semantics": {"kast": 31550, "source": 20509},
+          "kestra-webhook-part-ownership": {"kast": 736946, "source": 394875},
+          "spring-direct-field-collection-limit": {"kast": 72142, "source": 41855},
+          "traccar-gl200-partial-frame": {"kast": 80109, "source": 66862},
+          "traccar-t800x-cell-payload": {"kast": 403094, "source": 193541}
+        },
+        "totals": {"kast": 1511765, "source": 840755},
+        "cost_usd": {"kast": 0.302, "source": 0.213},
+        "kast_use": "find output fell to 60 KB from 117 KB in smoke5; it was 16 percent of the Kast arm's tool output."
+      },
+      "smoke7": {
+        "kast": "Local product 0.0.484724 (6a5ae25d2f): find prints each declaration's line span and counts its uses per file; --fields lines lists them.",
+        "verified": "Kast arm 5 of 6 (kestra failed); source arm 4 of 6 (javalin and t800x failed). The first attempt filled the disk and was discarded.",
+        "total_tokens": {
+          "http4k-http-body-roundtrip": {"kast": 174489, "source": 132945},
+          "javalin-etag-response-semantics": {"kast": 32019, "source": 44907},
+          "kestra-webhook-part-ownership": {"kast": 625805, "source": 470155},
+          "spring-direct-field-collection-limit": {"kast": 75522, "source": 47509},
+          "traccar-gl200-partial-frame": {"kast": 79098, "source": 42385},
+          "traccar-t800x-cell-payload": {"kast": 311132, "source": 69361}
+        },
+        "totals": {"kast": 1298065, "source": 807262},
+        "cost_usd": {"kast": 0.265, "source": 0.200},
+        "kast_use": "find output was 51 KB. File reads grew to 215 KB against the source arm's 122 KB; 24 of 40 reads used a line range, but a class's span is often its whole file."
+      },
+      "cost_basis": "From smoke6, cost is the measure: gpt-6.1-terra list prices of $1 per million uncached input tokens, $0.05 per million cached input tokens and $5 per million output tokens, as aggregators report them. Pi records zero cost on the subscription. Cached reads are 85 to 89 percent of tokens but about a quarter of cost; uncached input, the text an agent reads once, is over half. Earlier runs priced the same way: smoke4 1.46, smoke5 1.35 times the source arm.",
       "receipts": "Every episode exited 0 with a usage receipt on every model call. No source-arm trace names Kast. No Host was left running.",
-      "reading": "Development evidence only, one run per cell. The source arm's total varies from 573k to 1.09M tokens across runs, so one run cannot rank a change. The Kast arm fell from 1.9 to 1.5 times the source arm's tokens with equal verification; it still takes more turns and loads larger lookup answers early."
+      "reading": "Development evidence only, one run per cell. The source arm's total varies from 573k to 1.09M tokens across runs, so one run cannot rank a change. By cost the Kast arm fell from 1.46 to 1.32 times the source arm, with equal or better verification; it reads more files and keeps working on tasks the source arm abandons."
     },
     "candidate_builds": "Qualification builds ran for 8 tasks; 6 qualified (see qualification_2026_12_02).",
     "kast_imports": "NOT RUN",
