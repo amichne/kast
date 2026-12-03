@@ -594,6 +594,26 @@
       "warm_start": "Answered only for the two traccar tasks (4 of 12 Kast episodes). spring and kestra exceeded the 1,020-second default preparation wait on the 2-CPU runner (DEADLINE_EXCEEDED); http4k failed LAUNCH_FAILED with no Host log captured; javalin is a Maven build and was rejected OUT_OF_SCOPE, outside the Gradle-only claim. dcedcdf4d9 gives the warm start an hour and keeps the Host's own logs.",
       "reading": "Partly invalid for Kast. Where Kast answered, traccar-gl200 cost the same as source once caching noise is removed; traccar-t800x cost 1.77 with 22 model calls against 8 and 16, unverified in both arms. Where Kast did not start, the arm read more: spring r2 read DataBinder and AbstractNestablePropertyAccessor whole (91 KB) after kast find timed out."
     },
+    "github_campaign_c5151": {
+      "run": "amichne/natural-task-runs Actions run 47183710226, harness dcedcdf4d9, Kast developer 0.0.5150 (6a5ae25d2f), six tasks, both arms, two runs, Terra low.",
+      "verified": "Kast arm 8 of 12, source arm 8 of 12.",
+      "cost_usd": {"kast": 0.479, "source": 0.360, "both_verified_kast": 0.289, "both_verified_source": 0.263},
+      "warm_start": "Answered for the traccar tasks only (4 of 12). KAST_WORKSPACE_PREPARATION_WAIT bounds only the client's wait: the Host abandons an import after the fixed 17-minute WorkspacePreparationBudget, so spring and kestra still failed DEADLINE_EXCEEDED, and three warm starts ended daemon-operation-outcome-unobserved. The runner scanned only ~/.local/share/kast, while the Host logs are under ~/.local/share/kast-workspaces. 39dbb40d30 retries a failed warm start and keeps those logs.",
+      "reading": "Invalid for Kast in the same way as c5150b."
+    },
+    "local_rounds_2026_12_03": {
+      "run": "Local Mac, Kast 0.0.484724 (6a5ae25d2f), five Gradle tasks (traccar gl200 and t800x, http4k, spring, kestra), Terra low, Pi 1.7.0. Rounds h1 and h2 ran source, kast and hook; o1 and o2 ran source and outline. Every warm start answered.",
+      "arms": {
+        "kast": "Kast with the skill and the session hook.",
+        "hook": "Kast with Pi's skills disabled (--no-skills): the session hook is the only guidance.",
+        "outline": "hook plus a development kast outline FILE (classes and functions with line spans) and one hook sentence naming it."
+      },
+      "cost_per_episode_usd": {"source": 0.0382, "kast": 0.0413, "hook": 0.0398, "outline": 0.0471},
+      "ratio_to_source": {"kast": 1.08, "hook": 1.04, "outline": 1.23},
+      "verified": {"source": "16 of 20", "kast": "8 of 10", "hook": "7 of 10", "outline": "8 of 10"},
+      "ingested_bytes_h1": "source read 128 KB, rg 66 KB, Gradle 60 KB; kast read 164 KB, kast find 60 KB, Gradle 80 KB; hook read 167 KB, kast find 81 KB, Gradle 29 KB. A kast find answer averages about 4 KB against 2.6 KB for an rg call, and text matches beside resolved declarations are 23% of its bytes.",
+      "reading": "No Kast arm costs less than source on these tasks. The hook arm removes the skill read but stays within noise of source. Agents called kast outline 23 times in 10 episodes and still read the files, so outline added cost and was not shipped."
+    },
     "candidate_builds": "Qualification builds ran for 8 tasks; 6 qualified (see qualification_2026_12_02).",
     "kast_imports": "NOT RUN",
     "candidate_runtime_oracles": "Hidden tests and wrong repairs checked for 6 tasks (see qualification_2026_12_02).",
