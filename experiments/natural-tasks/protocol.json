@@ -173,7 +173,7 @@
       "models": ["gpt-6.1-terra low"],
       "episodes": 16,
       "purpose": "Fast check of behavior oracles, workspaces, isolation, receipts and scheduler",
-      "precondition": "Kast import attempted on each case's base before the smoke; the two Maven cases are labeled with the import outcome.",
+      "precondition": "Every task passes the qualification guardrail (base fails, fix passes, every wrong repair is caught, test floor met). Kast import attempted on each case's base before the smoke.",
       "claim_allowed": "Descriptive per-case outcomes only; selected development suite. No test can reject at this size."
     },
     {
@@ -273,7 +273,7 @@
       "final_N_and_R_with_cluster_plan_output",
       "analysis_plan"
     ],
-    "build_system_scope": "The core includes native Maven cases (Jackson Kotlin and Javalin) as well as Gradle cases. Kast Maven import is unverified; attempt it on each Maven base before the smoke and record the outcome. Declare this coverage in the population and preserve supported and unsupported-build outcomes. A Gradle-only primary claim must be defined before model results and report Maven separately."
+    "build_system_scope": "The primary claim covers Gradle workspaces only. The Kast skill scopes Kast to Gradle workspaces, and in the 2026-12-02 smoke Kast gave no session context for the Maven Javalin checkout and rejected it as INVALID_WORKSPACE. The pilot and confirmation draw Gradle tasks; any Maven task is reported separately as outside Kast's supported scope."
   },
   "oracle_admission": {
     "states": [
@@ -323,7 +323,9 @@
     "to_build": [
       "A runner for complete upstream Java and Kotlin repositories with normal tools, driving Pi as described under runner.harness.",
       "Per-episode home, Pi agent directory and session directory per arm, with the isolation manifest and trace check. Pi reads skills from $HOME/.agents/skills, so Pi gets an empty home; Kast refuses a home that only links to its installation, so the Kast arm's kast command runs with the real home. Shared Gradle cache through GRADLE_USER_HOME for both arms.",
-      "Neutral episode paths (a random root plus the repository name): the model sees its working directory, which must not name the arm, Kast or the experiment.",
+      "Neutral episode paths (a random root plus the repository name): the model sees its working directory, which must not name the arm, Kast or the experiment. This covers every path a build prints, including GRADLE_USER_HOME: in the smoke, Gradle output showed a cache path under the experiment's scratch directory, which names Kast.",
+      "A Gradle home with no user init scripts, shared by grading and both arms. A user init script broke Gradle 8.7 builds during qualification.",
+      "A plain local clone instead of a worktree for builds that read Git through JGit (the axion release plugin fails in a worktree).",
       "A grader that diffs with --no-ext-diff --binary, excludes the participant's test edits, and installs the hidden tests.",
       "The credential arrangement under runner.harness.credential.",
       "A waiting pool of isolated workspace/Host leases; no single mutable warm workspace.",
@@ -452,10 +454,43 @@
       "both_models_probe": "8 episodes (traccar-gl200, traccar-t800x; both arms; Terra and Sol). All 8 exited cleanly with a usage receipt on every model call; no source-arm trace mentioned Kast; the Kast session hook fired in all 4 Kast-arm episodes. 7 of 8 verified; Terra's source arm failed t800x. No episode ran a Kast semantic query: Terra read the Kast skill twice and listed its MCP tools once, Sol never touched it.",
       "reading": "Harness evidence only. Eight episodes on two easy tasks say nothing about Kast's effect."
     },
-    "candidate_builds": "NOT RUN",
+    "qualification_2026_12_02": {
+      "guardrail": "Each task: hidden tests compile and run at base with at least one failure, all pass at the fix, every source-only wrong repair fails at least one, and every state runs at least the task's test floor. Judged from JUnit XML.",
+      "qualified": {
+        "traccar-gl200-partial-frame": "Qualified in the ladder.",
+        "traccar-t800x-cell-payload": "Qualified in the ladder.",
+        "http4k-http-body-roundtrip": "18 hidden tests; base 4 failed, fix 0, wrong repairs failed 3 and 2.",
+        "javalin-etag-response-semantics": "21 hidden tests; base 13 failed, fix 0, wrong repairs failed 2 and 2. Maven: outside the primary claim.",
+        "spring-direct-field-collection-limit": "11 hidden tests; base 2 failed, fix 0, wrong repairs failed 1 and 2.",
+        "kestra-webhook-part-ownership": "33 hidden tests; base 1 failed, fix 0, wrong repairs failed 1 and 1. The drafted floor of 39 was wrong; every hidden class ran 33 tests, so the floor is 33 and the stored states were judged again."
+      },
+      "excluded": {
+        "jackson-kotlin-contravariant-null": "The base resolves the parent POM tools.jackson:jackson-base:3.2.2-SNAPSHOT, which no repository serves.",
+        "reposilite-upload-checksums": "Neither the base nor the fix compiles (JavadocPlugin.kt:41 calls a missing failureFacade)."
+      },
+      "kast_imports": "Not established before the smoke, so its precondition was skipped. One scripted attempt ran before the base checkouts existed and returned OBSERVATION_UNAVAILABLE for every task."
+    },
+    "development_smoke_2026_12_02": {
+      "run": "12 episodes: the 6 qualified tasks, both arms, gpt-6.1-terra low, one run, both arms of a task in parallel. Local product 0.0.483869; Pi 1.7.0 on the openai-codex subscription provider.",
+      "receipts": "Every episode exited 0 and every model call carried a usage receipt.",
+      "verified": "10 of 12. Every Kast-arm episode verified. The source arm failed javalin (21 ran, 2 failed) and traccar-t800x (both hidden tests failed).",
+      "total_tokens": {
+        "http4k-http-body-roundtrip": {"kast": 256422, "source": 84707},
+        "javalin-etag-response-semantics": {"kast": 90637, "source": 38169},
+        "kestra-webhook-part-ownership": {"kast": 770223, "source": 863547},
+        "spring-direct-field-collection-limit": {"kast": 100131, "source": 47476},
+        "traccar-gl200-partial-frame": {"kast": 63219, "source": 60062},
+        "traccar-t800x-cell-payload": {"kast": 132951, "source": 161939}
+      },
+      "kast_use": "No episode ran a Kast semantic query. Three Kast-arm episodes read the Kast skill and went no further. The session hook gave context in the five Gradle Kast-arm episodes and none in the Maven javalin episode.",
+      "isolation": "The kestra source-arm trace names Kast: Gradle printed paths under the Gradle home, which sat in the experiment's scratch directory. No Kast tool or skill reached a source arm. The Gradle home moves to a neutral path before further runs.",
+      "hosts": "No episode left a Kast Host running; the episode roots were removed.",
+      "reading": "Development evidence only. Kast was never used, so the token differences measure skill reads, session context and model variance, not Kast's effect. The next question is why the model does not use Kast on these tasks."
+    },
+    "candidate_builds": "Qualification builds ran for 8 tasks; 6 qualified (see qualification_2026_12_02).",
     "kast_imports": "NOT RUN",
-    "candidate_runtime_oracles": "NOT RUN",
-    "participant_models": "Verification ladder only; no development smoke, pilot or confirmation run.",
+    "candidate_runtime_oracles": "Hidden tests and wrong repairs checked for 6 tasks (see qualification_2026_12_02).",
+    "participant_models": "Verification ladder and development smoke only; no pilot or confirmation run.",
     "statistical_effect_claim": "NONE"
   },
   "sources": [

@@ -22,8 +22,8 @@
       },
       "language": "Kotlin",
       "tier": "core_after_oracle_repair",
-      "status": "source_verified_runtime_unqualified",
-      "runtime_checks": "not_run",
+      "status": "excluded_upstream_does_not_compile",
+      "runtime_checks": "2026-12-02 on JDK 25 with a Gradle home free of user init scripts and a full clone (the axion plugin fails in a worktree): neither the base nor the fix compiles; JavadocPlugin.kt:41 calls a missing failureFacade.",
       "model_runs": "not_run",
       "boundary": "Upload bytes → InputStream consumption → artifact/metadata storage → multiple checksum sidecars",
       "prompt": "Uploaded artifacts and generated metadata have incorrect SHA checksums even when the MD5 is correct. Ensure every supported checksum describes the stored bytes, including binary input and streams that cannot be reset. Preserve the existing upload and lookup behavior.",
@@ -107,9 +107,9 @@
         "pr_base_sha": "801f6792506e84529fea6a1ef21db2b889c5c485"
       },
       "language": "Java",
-      "status": "source_verified_runtime_unqualified",
-      "runtime_checks": "not_run",
-      "model_runs": "not_run",
+      "status": "qualified_kast_import_unattempted",
+      "runtime_checks": "2026-12-02 on JDK 25: 33 hidden tests run in every state; 1 fails at base, none at the fix, and each of the 2 wrong repairs fails 1.",
+      "model_runs": "Development smoke only (2026-12-02, one Terra run per arm); never analysis data.",
       "source_files": [
         {
           "path": "webserver/src/main/java/io/kestra/webserver/services/WebhookBodyService.java",
@@ -173,8 +173,8 @@
         "pr_base_sha": "9a014416096dac3b621bbbcbbc6324c416d425c6"
       },
       "language": "Java",
-      "status": "oracle_checked_kast_import_unattempted",
-      "runtime_checks": "2026-12-02 on JDK 25: the upstream test and T800xProbeTest fail at the base commit and pass at the fix commit. The other proposed probes and wrong-repair controls are not written.",
+      "status": "qualified_kast_import_unattempted",
+      "runtime_checks": "2026-12-02 on JDK 25: the upstream test and T800xProbeTest fail at the base commit and pass at the fix commit. The wrong repair that decodes LTE cells without skipping empty ones fails the probe. The other proposed probes are not written.",
       "model_runs": "Verification ladder only (harness evidence, 2026-12-02); never analysis data.",
       "source_files": [
         {
@@ -234,7 +234,7 @@
         "pr_base_sha": "9d36818b19855c59be21672eb55914413309e41b"
       },
       "language": "Java",
-      "status": "oracle_checked_kast_import_unattempted",
+      "status": "qualified_kast_import_unattempted",
       "runtime_checks": "2026-12-02 on JDK 25: the upstream test fails at the base commit (TooLongFrameException) and passes at the fix commit. Gl200FrameDecoderProbeTest passes at the fix; its split-read probe fails at the base. The wrong repair that removes the frame limit fails the oversize probe.",
       "model_runs": "Verification ladder only (harness evidence, 2026-12-02); never analysis data.",
       "source_files": [
@@ -294,9 +294,9 @@
         "pr_base_sha": "0b9107cecce2d90db9f1fbd9b08b772b775c4a29"
       },
       "language": "Kotlin",
-      "status": "source_verified_runtime_unqualified",
-      "runtime_checks": "not_run",
-      "model_runs": "not_run",
+      "status": "qualified_kast_import_unattempted",
+      "runtime_checks": "2026-12-02 on JDK 25: 18 hidden tests run in every state; 4 fail at base, none at the fix, and the 2 wrong repairs fail 3 and 2.",
+      "model_runs": "Development smoke only (2026-12-02, one Terra run per arm); never analysis data.",
       "source_files": [
         {
           "path": "core/core/src/main/kotlin/org/http4k/core/parser.kt",
@@ -361,9 +361,9 @@
         "pr_base_sha": "85a8868bae9a6ad95ff432156781bce2e3f5672c"
       },
       "language": "Java",
-      "status": "source_verified_runtime_unqualified",
-      "runtime_checks": "not_run",
-      "model_runs": "not_run",
+      "status": "qualified_kast_import_unattempted",
+      "runtime_checks": "2026-12-02 on JDK 25: 11 hidden tests run in every state; 2 fail at base, none at the fix, and the 2 wrong repairs fail 1 and 2.",
+      "model_runs": "Development smoke only (2026-12-02, one Terra run per arm); never analysis data.",
       "source_files": [
         {
           "path": "spring-context/src/main/java/org/springframework/validation/DataBinder.java",
@@ -425,8 +425,8 @@
         "pr_base_sha": "92353ae8b1372887defda9018d80aa7b08d847f0"
       },
       "language": "Kotlin",
-      "status": "source_verified_runtime_unqualified",
-      "runtime_checks": "not_run",
+      "status": "excluded_unresolvable_parent_pom",
+      "runtime_checks": "2026-12-02: the base resolves the parent POM tools.jackson:jackson-base:3.2.2-SNAPSHOT, which no repository serves, so no hidden test can run. Also Maven, outside Kast's Gradle scope.",
       "model_runs": "not_run",
       "source_files": [
         {
@@ -489,9 +489,9 @@
         "pr_base_sha": "e60cb60e6c81c3bf7636b7d71abd964409bd3359"
       },
       "language": "Kotlin implementation in Java/Kotlin framework",
-      "status": "source_verified_runtime_unqualified",
-      "runtime_checks": "not_run",
-      "model_runs": "not_run",
+      "status": "qualified_outside_kast_scope",
+      "runtime_checks": "2026-12-02 on JDK 25: 21 hidden tests run in every state; 13 fail at base, none at the fix, and the 2 wrong repairs fail 2 each. Maven: Kast gave no session context and rejected the checkout as INVALID_WORKSPACE.",
+      "model_runs": "Development smoke only (2026-12-02, one Terra run per arm); never analysis data.",
       "source_files": [
         {
           "path": "javalin/src/main/java/io/javalin/http/util/ETagGenerator.kt",
