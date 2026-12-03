@@ -41,6 +41,8 @@ An activation writes the layout the Python engine wrote: the same records, runti
 The outgoing build stops its own workspace Hosts through `--internal-install managed-retire`.
 The installed Python engine only finishes an upgrade that it recorded in `recovery/replacement`.
 It connects Claude Code, Codex, GitHub Copilot, and Pi to the installed plugin for `kast agent`, through each agent's own commands.
+`kast find` and `kast recipe` replace the process with the plugin's shipped `kast-recipe` script, so agents need no skill path.
+The script runs each query through this same executable.
 Every other invocation replaces the process with `KastControlMain` on the Host's Java runtime, from the installation's `lib` class path.
 The coordinator and the JVM entry own lowering, defaults, workspace decisions, semantic admission, and presentation.
 Read the [tracer evidence](../docs/reviews/go-frontend-tracer.md) for the measured baseline.

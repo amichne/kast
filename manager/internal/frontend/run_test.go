@@ -592,6 +592,69 @@ func TestAnAgentCommandRunsHereAndMapsItsFailuresToPublishedStatuses(t *testing.
 	}
 }
 
+func TestFindAndRecipeReplaceTheProcessWithTheShippedRecipeCommand(t *testing.T) {
+	f := newFixture(t)
+	touchFrontend(t, f)
+	recipe := filepath.Join(f.root, filepath.FromSlash(recipePath))
+	if err := os.MkdirAll(filepath.Dir(recipe), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(recipe, []byte("#!/bin/sh\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	executable := filepath.Join(f.root, payloadPath)
+	for _, tc := range []struct {
+		arguments []string
+		forwarded []string
+	}{
+		{[]string{"find", "deleteByPrefix", "--fields", "ref"}, []string{"find", "deleteByPrefix", "--fields", "ref"}},
+		{[]string{"recipe", "call-sites", "--ref", "exact:v5:A"}, []string{"call-sites", "--ref", "exact:v5:A"}},
+	} {
+		var path string
+		var argv, variables []string
+		process := Process{
+			Executable: executable,
+			Arguments:  tc.arguments,
+			// A caller's own recipe command is replaced, so every query reaches this installation.
+			Environment: []string{"HOME=" + f.root, "KAST_RECIPE_KAST=/elsewhere/kast", "KAST_FIXTURE=caller"},
+			Stdout:      io.Discard,
+			Stderr:      io.Discard,
+			Signals:     make(chan os.Signal),
+			Exec: func(gotPath string, gotArgv []string, gotVariables []string) error {
+				path, argv, variables = gotPath, gotArgv, gotVariables
+				return errors.New("exec is recorded by the test")
+			},
+		}
+		if status := Run(process); status != bootstrapStatus {
+			t.Errorf("%v: status %d after a failed exec, want %d", tc.arguments, status, bootstrapStatus)
+		}
+		if path != "/bin/sh" || !slices.Equal(argv, append([]string{"sh", recipe}, tc.forwarded...)) {
+			t.Errorf("%v: exec %q %v", tc.arguments, path, argv)
+		}
+		want := []string{"HOME=" + f.root, "KAST_FIXTURE=caller", "KAST_RECIPE_KAST=" + executable}
+		if !slices.Equal(variables, want) {
+			t.Errorf("%v: environment %v, want %v", tc.arguments, variables, want)
+		}
+	}
+}
+
+func TestFindWithoutTheShippedRecipeIsABootstrapFailureBeforeAnyExec(t *testing.T) {
+	f := newFixture(t)
+	touchFrontend(t, f)
+	var stderr bytes.Buffer
+	process := Process{
+		Executable: filepath.Join(f.root, payloadPath), Arguments: []string{"find", "value"},
+		Environment: []string{"HOME=" + f.root}, Stdout: io.Discard, Stderr: &stderr, Signals: make(chan os.Signal),
+		Exec: func(string, []string, []string) error {
+			t.Error("find must not start a process without the recipe command")
+			return errors.New("unexpected exec")
+		},
+	}
+	if status := Run(process); status != bootstrapStatus || !strings.Contains(stderr.String(), "no recipe command") {
+		t.Errorf("status %d: %s", status, stderr.String())
+	}
+}
+
 func TestASignalEndsAnAgentCommand(t *testing.T) {
 	for signal, want := range map[os.Signal]int{syscall.SIGINT: 130, syscall.SIGTERM: 143} {
 		signals := make(chan os.Signal, 1)

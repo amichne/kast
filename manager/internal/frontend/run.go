@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -70,6 +71,8 @@ func Run(process Process) int {
 			return runUpgrade(process, "install", process.Activate, environment["HOME"], parsed.arguments[1:])
 		case installs(parsed.arguments):
 			return runInstall(process, environment["HOME"], parsed.arguments[1:])
+		case parsed.arguments[0] == "find" || parsed.arguments[0] == "recipe":
+			return runRecipe(process, environment, parsed.arguments)
 		case parsed.arguments[0] == "agent":
 			// A removal needs no installation, so its absence is the agent command's to judge.
 			installation, _ := locateInstallation(process.Executable, environment)
@@ -116,6 +119,41 @@ func Run(process Process) int {
 		}
 		return owner.finish(status)
 	}
+}
+
+// recipePath is the shipped kast-recipe command inside an installation, in the default agent composition.
+const recipePath = "share/kast/agent-tools/plugins/kast/skills/kast/scripts/kast-recipe"
+
+// recipeCommandVariable names the kast command that the recipe runs for each query.
+const recipeCommandVariable = "KAST_RECIPE_KAST"
+
+// runRecipe replaces this process with the shipped kast-recipe command, so an agent needs no skill path:
+// `kast find NAME` runs its find, and `kast recipe COMMAND` runs any of its commands. The recipe runs every query
+// through this same executable.
+func runRecipe(process Process, environment map[string]string, arguments []string) int {
+	installation, err := locateInstallation(process.Executable, environment)
+	if err != nil {
+		diagnose(process.Stderr, "the Kast installation is unavailable. Reinstall Kast.")
+		return bootstrapStatus
+	}
+	recipe := filepath.Join(installation, filepath.FromSlash(recipePath))
+	if !regularFile(recipe) {
+		diagnose(process.Stderr, "the Kast installation has no recipe command. Reinstall Kast.")
+		return bootstrapStatus
+	}
+	if arguments[0] == "recipe" {
+		arguments = arguments[1:]
+	}
+	argv := append([]string{"sh", recipe}, arguments...)
+	variables := slices.DeleteFunc(slices.Clone(process.Environment), func(variable string) bool {
+		return strings.HasPrefix(variable, recipeCommandVariable+"=")
+	})
+	if process.Executable != "" {
+		variables = append(variables, recipeCommandVariable+"="+process.Executable)
+	}
+	err = process.Exec("/bin/sh", argv, variables)
+	diagnose(process.Stderr, "the recipe command could not start: "+err.Error())
+	return bootstrapStatus
 }
 
 // runReset performs a reset or an uninstall beside the signal wait. A signal ends it between or inside deletions; a

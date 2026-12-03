@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Use Kast for every search, trace, or lookup of a specific Kotlin or Java symbol in a Gradle workspace, including the lookups inside a bug fix or an edit. Run `kast-recipe find NAME` wherever you would grep or rg for a symbol name. Kast also lists callers, overrides, and implementations, proves absence, and compile-checks edited files without a build. Use grep or rg for strings, log messages, comments, docs, and build files.
+description: Use Kast for every search, trace, or lookup of a specific Kotlin or Java symbol in a Gradle workspace, including the lookups inside a bug fix or an edit. Run `kast find NAME` wherever you would grep or rg for a symbol name. Kast also lists callers, overrides, and implementations, proves absence, and compile-checks edited files without a build. Use grep or rg for strings, log messages, comments, docs, and build files.
 ---
 
 # Kast
@@ -12,11 +12,11 @@ Use Kast only in a workspace whose build code the user trusts.
 
 ## Find a symbol
 
-Run `find` in place of `grep` or `rg` whenever you search for a class, function, or property name.
-Run it from the workspace root. `scripts/kast-recipe` is in this skill's directory.
+Run `kast find` in place of `grep` or `rg` whenever you search for a class, function, or property name.
+Run it from the workspace root.
 
 ```sh
-scripts/kast-recipe find deleteByPrefix
+kast find deleteByPrefix
 ```
 
 The default answer is short:
@@ -58,13 +58,13 @@ A name with text matches and no declaration is never complete. It can be a Java 
 
 ## Go further
 
-Get a declaration's ref with `find NAME --fields ref`, then run the command that answers the question:
+Get a declaration's ref with `kast find NAME --fields ref`, then run the command that answers the question:
 
 ```sh
-scripts/kast-recipe call-sites --ref "$ref"
-scripts/kast-recipe verdict --ref "$ref" --relation callers
-scripts/kast-recipe verdict --ref "$ref" --relation implementations
-scripts/kast-recipe verdict --ref "$ref" --terminal trace
+kast recipe call-sites --ref "$ref"
+kast recipe verdict --ref "$ref" --relation callers
+kast recipe verdict --ref "$ref" --relation implementations
+kast recipe verdict --ref "$ref" --terminal trace
 kast diagnostic check --path src/main/kotlin --max-diagnostics 50
 ```
 

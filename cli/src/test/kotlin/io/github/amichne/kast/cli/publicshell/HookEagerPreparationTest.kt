@@ -76,7 +76,7 @@ class HookEagerPreparationTest {
         for ((outcome, context) in contexts) {
             assertTrue(context.endsWith("\n\n$SESSION_ROUTING"), "$outcome keeps the routing paragraph")
         }
-        assertTrue(SESSION_ROUTING.contains("run its `kast-recipe find NAME` wherever you would grep or rg"))
+        assertTrue(SESSION_ROUTING.contains("Run `kast find NAME` wherever you would grep or rg"))
         assertTrue(SESSION_ROUTING.contains("inside a bug fix or an edit"))
     }
 

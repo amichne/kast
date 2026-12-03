@@ -92,20 +92,21 @@ class PublicSkillCommandDriftTest {
             .toList()
 
     /**
-     * The arguments that reach the shipped CLI. `kast-recipe verdict` forwards its flags to `kast query`; `kast-recipe
-     * call-sites --ref R` runs a references query with the forwarded relation scope.
+     * The arguments that reach the shipped CLI. `kast recipe verdict` forwards its flags to `kast query`; `kast recipe
+     * call-sites --ref R` runs a references query with the forwarded relation scope. Other recipes, such as `kast find`,
+     * are not CLI parser commands.
      */
     private fun kastArguments(line: String): List<String>? =
         when {
-            line.startsWith("kast ") -> shellWords(line).drop(1)
-            line.startsWith("$RECIPE verdict ") -> listOf("query") + shellWords(line).drop(2)
+            line.startsWith("$RECIPE verdict ") -> listOf("query") + shellWords(line).drop(3)
             line.startsWith("$RECIPE call-sites ") -> {
-                val forwarded = shellWords(line).drop(2)
+                val forwarded = shellWords(line).drop(3)
                 listOf("query") +
                     forwarded.take(2) +
                     listOf("--relation", "references", "--output", "occurrences") +
                     forwarded.drop(2)
             }
+            line.startsWith("kast ") -> shellWords(line).drop(1)
             else -> null
         }
 
@@ -153,6 +154,6 @@ class PublicSkillCommandDriftTest {
         }
 
     private companion object {
-        const val RECIPE = "scripts/kast-recipe"
+        const val RECIPE = "kast recipe"
     }
 }
