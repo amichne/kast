@@ -1,7 +1,7 @@
 {
   "schema": "kast.eval.protocol-review.v2",
   "as_of": "2026-12-02",
-  "status": "proposed_not_executed",
+  "status": "decisions_settled_not_executed",
   "supersedes": {
     "schema": "kast.eval.protocol-review.v1",
     "sha256": "014cc80d737ecfb84a7e860e9b5d327533bd4df8260edf300f662891dfbe5996",
@@ -11,12 +11,13 @@
   "owner_decisions_applied": {
     "recorded": "2026-12-02 broad-evaluation decisions",
     "primary_measure": "Paired token use per task, Kast installed versus source; verified completion is a guardrail.",
-    "panel": "Codex only: gpt-6.1-terra low and gpt-6.2-sol low. gpt-6-luna only where a stated question needs it.",
+    "panel": "Codex models only: gpt-6.1-terra low and gpt-6.2-sol low. gpt-6-luna only where a stated question needs it.",
+    "harness": "Every episode runs in the Pi coding agent, served by the owner's Codex (ChatGPT) subscription through Pi's openai-codex provider: openai-codex/gpt-6.1-terra and openai-codex/gpt-6.2-sol at thinking level low. No API-key billing and no Codex CLI participant. Every report names this harness, the Pi version and the provider.",
     "pooling": "Each model is analysed separately. Rows are never pooled across models.",
     "weighting": "No population weighting. Report per stratum, unweighted.",
     "android": "Excluded."
   },
-  "open_decisions": [
+  "decisions": [
     {
       "id": "D1",
       "question": "Does this natural-task design replace frame C (commits) of experiments/host-observation/promptfoo/broad-evaluation.md, or run beside it?",
@@ -25,18 +26,21 @@
     {
       "id": "D2",
       "question": "Non-inferiority margin for verified completion.",
-      "proposed_default": 0.10,
-      "consequence": "With the illustrative pilot variances in statistics.sample_size, 0.10 needs about 125 tasks and 0.15 about 56."
+      "decision": 0.15,
+      "decided": "2026-12-02 by the owner, replacing the proposed 0.10.",
+      "consequence": "With the illustrative pilot variances in statistics.sample_size, 0.15 needs about 56 tasks at three runs per arm, against about 125 at 0.10. Kast may then lose up to 15 points of verified completion before a token claim falls."
     },
     {
       "id": "D3",
       "question": "Smallest token reduction worth detecting.",
-      "proposed_default": "ratio 0.80 (Kast uses 20% fewer billed tokens)"
+      "decision": "ratio 0.80 (Kast uses 20% fewer billed tokens)",
+      "decided": "2026-12-02 by the owner."
     },
     {
       "id": "D4",
-      "question": "Total Codex episode budget for pilot plus confirmation.",
-      "proposed_default": "Set after the pilot; the illustrative confirmation is about 1,500 episodes across both models."
+      "question": "Total episode budget for pilot plus confirmation.",
+      "decision": "Set after the pilot from its measured variances. The illustrative confirmation at margin 0.15 is about 672 episodes across both models.",
+      "decided": "2026-12-02 by the owner, with small verification runs before any full run (profiles.verification_ladder)."
     }
   ],
   "source_snapshots": {
@@ -139,15 +143,27 @@
   "arm_isolation": {
     "reason": "The Kast plugin injects routing context at session start. A source arm that inherits it is not a source arm.",
     "requirements": [
-      "Each episode runs with its own home directory and Codex configuration created for that arm.",
+      "Each episode runs with its own home directory and its own Pi agent directory (`pi --agent-dir`) and session directory, created for that arm. The user's ~/.pi/agent is never read.",
+      "Repository context files (AGENTS.md, CLAUDE.md) load in both arms as part of the natural repository; only Kast-specific guidance differs.",
       "The source arm has no Kast binary on PATH, no Kast plugin or marketplace entry, no Kast skill, hook or MCP server, and no repository or user guidance that names Kast.",
-      "The Kast arm receives exactly what `kast agent install` delivers for the pinned Kast build, and nothing else Kast-specific.",
+      "The Kast arm receives exactly what `kast agent install` delivers to Pi for the pinned Kast build, and nothing else Kast-specific.",
       "Record a manifest of each arm's configuration files, plugin list and PATH entries, hashed, before the first episode.",
       "Fail the episode as an infrastructure invalidation if its trace shows Kast context or a Kast call in the source arm.",
       "The verifier receives only the patch. Strip Kast state directories and caches so the grader cannot see the arm."
     ]
   },
   "profiles": [
+    {
+      "id": "verification_ladder",
+      "steps": [
+        {"id": "harness_probe", "tasks": 1, "arms": 2, "repetitions_per_arm": 1, "models": ["gpt-6.1-terra low"], "episodes": 2,
+         "checks": "Pi starts in each arm's own agent directory on the subscription credential; the isolation manifest and trace check pass; token receipts are complete; the verifier grades the patch."},
+        {"id": "both_models_probe", "tasks": 2, "arms": 2, "repetitions_per_arm": 1, "models": ["gpt-6.1-terra low", "gpt-6.2-sol low"], "episodes": 8,
+         "checks": "Both models run end to end; workspace and Host leases are reused cleanly; subscription rate limits are recorded."}
+      ],
+      "rule": "Each step must pass before the next starts. Any failure is fixed and the step repeated. Outcomes are harness evidence only and never enter an analysis.",
+      "purpose": "Small verification runs before the development smoke and any full run."
+    },
     {
       "id": "development_smoke",
       "candidate_selector": "development_core_ids",
@@ -184,11 +200,11 @@
     {
       "id": "confirmation",
       "distinct_tasks": "set from the pilot by cluster_plan.py, confirmed by resampling pilot tasks, then frozen",
-      "illustrative_distinct_tasks": 125,
+      "illustrative_distinct_tasks": 56,
       "arms": 2,
       "repetitions_per_arm": 3,
       "models": ["gpt-6.1-terra low", "gpt-6.2-sol low"],
-      "illustrative_episodes": 1500,
+      "illustrative_episodes": 672,
       "catalog_state": "not_curated",
       "replaces": "v1 confirmation_large_effect_alternative (120 tasks, R=1) and confirmation_moderate_effect_recommendation (250 tasks, R=1)"
     }
@@ -297,33 +313,23 @@
     "kept": [
       "callsite_oracle.py and its compiled sample, for the navigation stratum"
     ],
-    "retired": "The Promptfoo providers, Pi accounting, participant-surface blinding, graders and comparators were deleted with experiments/host-observation on 2026-12-02. Port a piece from 9fb3cc0a48 only when a qualified check needs it, with its tests.",
+    "retired": "The Promptfoo providers, Pi accounting, participant-surface blinding, graders and comparators were deleted with experiments/host-observation on 2026-12-02. Port a piece from 9fb3cc0a48 only when a qualified check needs it, with its tests. No Promptfoo scheduler is used.",
+    "harness": {
+      "agent": "Pi coding agent, run non-interactively (`pi --print --mode json`), one process per episode. Pin the Pi version for the campaign and record it in every receipt.",
+      "provider": "openai-codex, the owner's Codex (ChatGPT) subscription, signed in with OAuth. Models openai-codex/gpt-6.1-terra and openai-codex/gpt-6.2-sol, `--thinking low`.",
+      "credential": "One runner-owned agent directory holds the subscription login and is the only place it refreshes. Copies of a refresh token in many episode directories can rotate it out from under each other. Each episode receives only what it needs to call the provider, and its trace must show the openai-codex provider. Not yet verified: which form of that credential Pi accepts in an episode directory; the harness_probe step settles it.",
+      "quota": "A subscription has usage windows instead of per-call billing. The runner records provider rate-limit and retry signals per call, pauses admission when they fire, and never turns a quota stop into a task failure."
+    },
     "to_build": [
-      "A runner for complete upstream Java and Kotlin repositories with normal tools.",
-      "Per-episode home and Codex configuration per arm, with the isolation manifest and trace check.",
+      "A runner for complete upstream Java and Kotlin repositories with normal tools, driving Pi as described under runner.harness.",
+      "Per-episode home, Pi agent directory and session directory per arm, with the isolation manifest and trace check.",
+      "The credential arrangement under runner.harness.credential.",
       "A waiting pool of isolated workspace/Host leases; no single mutable warm workspace.",
       "Phase limits for imports, builds and grading.",
-      "Typed transport errors and retry headers from the model provider.",
-      "Token capture from Codex turn.completed and token_count events, proven against real event shapes.",
+      "Typed transport errors and retry signals from the openai-codex provider; no whole-episode replay on a transport error.",
+      "Token capture from Pi's JSON event stream and session file (input, cache read, cache write, output, reasoning where reported), proven against real event shapes.",
       "Planned-run completeness and an explicit required repository/stratum check before any report."
     ],
-    "promptfoo_options_fragment": {
-      "evaluateOptions": {
-        "cache": false,
-        "maxConcurrency": 1,
-        "repeat": 1
-      }
-    },
-    "fragment_status": "Verified option names, conservative initial cap. Repeats are scheduled as distinct planned rows with their own run index, not by Promptfoo repeat, so each run keeps its own workspace lease and receipt. Not a complete executable config.",
-    "adaptive_rate_policy": {
-      "implementation": "Promptfoo 0.126.0 native scheduler",
-      "behavior": "Starts at configured ceiling; halves on rate limits; pinned source recovers by ceil(current*1.5) after five successes, capped at initial maximum.",
-      "source": "https://github.com/promptfoo/promptfoo/blob/0.126.0/src/scheduler/adaptiveConcurrency.ts",
-      "headers": "Forward actual provider retry/rate-limit headers through the custom-provider metadata contract.",
-      "limitation": "Nested per-turn Pi RPCs are invisible unless the adapter exports their signals; final episode feedback is delayed. Separate Promptfoo processes do not automatically coordinate shared quotas.",
-      "retry_ownership": "Retain handlesOwnRetries=true to prevent whole-episode replay. If adding bounded per-RPC retries, use the existing Pi transport owner, preserve deadline and record all attempts/cost.",
-      "metadata_source": "https://github.com/promptfoo/promptfoo/blob/0.126.0/src/scheduler/types.ts"
-    },
     "local_capacity_policy": {
       "calibration": "On development fixtures, measure one slot, then two, then four; stop growth when measured memory/CPU/headroom or throughput no longer supports it. Each Kast-arm slot includes its IDE host. Do not calibrate by crashing production trials.",
       "cap": "Minimum of measured memory capacity, CPU/build capacity, independent Host/workspace slots and provider constraints.",
@@ -332,7 +338,7 @@
       "fairness": "Freeze resource policy before confirmation. Run both arms of a task run index adjacently in time, in counterbalanced order, so model-service drift affects both arms alike. Resource signals may adjust admissions, correctness may not.",
       "queue_policy": "Wait for a lease before starting participant task budget. Record queue time separately and include it in total campaign wall time.",
       "cleanup": "Reap owned processes, verify restored workspace and fresh semantic state before lease reuse; no concurrent mutations in one Host/workspace.",
-      "queue_timeout": "Promptfoo's default scheduler queue timeout can be shorter than an episode. Choose a bounded campaign/queue policy explicitly; do not let unfinished scheduled rows disappear."
+      "queue_timeout": "Choose a bounded campaign and queue policy explicitly, longer than an episode; do not let unfinished planned rows disappear."
     },
     "times_to_record": [
       "queue",
@@ -366,7 +372,7 @@
     "guardrail_endpoint": {
       "name": "Single-attempt independently verified task completion within the predeclared budget",
       "estimand": "Mean over tasks of D_i = mean_r Y_kast_i,r - mean_r Y_source_i,r",
-      "test": "Non-inferiority: the lower bound of the two-sided 95% task-level interval for mean D must exceed -margin (open decision D2, default 0.10).",
+      "test": "Non-inferiority: the lower bound of the two-sided 95% task-level interval for mean D must exceed -margin (decision D2: 0.15).",
       "interval": "Paired t interval on D_i, with a task-resampling bootstrap interval as sensitivity.",
       "multiplicity": "Both models must pass (intersection-union test), so each is tested at the full level.",
       "reading": "A token reduction is claimed only for a model whose guardrail also passes. Failing the guardrail is reported as a finding, not hidden."
@@ -402,15 +408,15 @@
     "stopping": "One fixed confirmation sample size chosen before outcomes. No repeated ordinary-p-value peeking or sample expansion until significance.",
     "alternative_design": "A preplanned group-sequential or confidence-sequence design can permit statistical early stopping, but is optional later work; adaptive throughput does not require it.",
     "repeats": "Averaging repeated attempts estimates pass@1 and mean cost. Any-of-k success is pass@k and is a different budgeted workflow.",
-    "claim_template": "For the preregistered task population [frame], using [model, harness, budget], Kast installed changed total billed tokens per task by a factor of [ratio; 95% CI] across [N] distinct tasks with [R] runs per arm (prespecified Holm-adjusted p=[p]), while verified completion changed by [delta; 95% CI] percentage points, within the [margin] non-inferiority margin."
+    "claim_template": "For the preregistered task population [frame], using [model] in Pi [version] on the openai-codex subscription provider with [budget], Kast installed changed total billed tokens per task by a factor of [ratio; 95% CI] across [N] distinct tasks with [R] runs per arm (prespecified Holm-adjusted p=[p]), while verified completion changed by [delta; 95% CI] percentage points, within the [margin] non-inferiority margin."
   },
   "failure_and_accounting": {
     "product_failure": "A failed Kast call/import remains recorded. Ordinary-tool fallback may still yield a passing terminal task; retain tool cost/time and failure receipt.",
     "infrastructure_failure": "Only predeclared arm-blind shared-infrastructure invalidation can rerun a run index for both arms. Retain original attempts; never silently retry to correctness.",
     "isolation_failure": "A source-arm episode with Kast context or a Kast call is an infrastructure invalidation of that run index for both arms, recorded with its trace.",
     "incomplete_campaign": "Do not report only whichever rows finished; verify planned task/arm/run-index/model completeness.",
-    "cost": "Reuse Pi native usage/cost receipts and identified pricing versions; include prompt/cache reads/cache writes/output/reasoning where billed, retries and all model assistants. Unknown cost is incomplete, not zero.",
-    "caching": "Disable Promptfoo/provider response reuse for fresh trials. Model prompt-cache billing and build/index caching are separate; record their policy and costs.",
+    "cost": "Reuse Pi native usage receipts; include prompt/cache reads/cache writes/output/reasoning where reported, retries and all model assistants. The subscription is not billed per call, so dollars are an API-price equivalent under a recorded pricing version, a sensitivity only. Unknown usage is incomplete, not zero.",
+    "caching": "Disable provider response reuse for fresh trials. Model prompt-cache billing and build/index caching are separate; record their policy and costs.",
     "priorities": [
       "total billed tokens, with verified completion as guardrail",
       "observable comprehension separately",
@@ -423,10 +429,11 @@
     "no_composite_score": true
   },
   "execution_sequence": [
-    "Settle open decisions D1 to D4.",
+    "Done 2026-12-02: decisions D1 to D4 settled.",
     "Qualify the eight source-inspected core candidates using native targeted checks and independent wrong/valid controls; attempt Kast import on each base; record all exclusions and curation hours.",
     "Build the runner listed under runner.to_build, including arm isolation and its manifest check; qualify deterministic capacity.",
-    "Run the 16-episode development smoke on Terra when live evaluation is authorized.",
+    "Run profiles.verification_ladder step by step when live evaluation is authorized.",
+    "Run the 16-episode development smoke on Terra.",
     "Apply the feasibility gate; build the census frame; tag the navigation stratum and cutoff labels; draw pilot and confirmation tasks from one seed.",
     "Run the 24-task pilot at R=3 on both models; compute variance components; run cluster_plan.py and confirm N by resampling pilot tasks.",
     "Freeze the confirmation catalog, N, R and analysis; run it once.",
@@ -435,6 +442,7 @@
   "observed_verification": {
     "source_review": "v1: 11 pinned development/stress candidates inspected; current Kast and Promptfoo scheduling source inspected. v2: broad-evaluation.md and the 2026-12-02 owner decisions read.",
     "arithmetic": "v1 power table independently recomputed in the v2 audit (maximum difference 4e-13). cluster_plan.py checked against a direct simulation of the same task mixture (313, 125 and 87 tasks at R=1, 3 and 5).",
+    "harness_availability": "2026-12-02: Pi 1.7.0 lists openai-codex/gpt-6.1-terra and openai-codex/gpt-6.2-sol, and `pi auth check --provider openai-codex` reports ready with OAuth. No episode has run.",
     "candidate_builds": "NOT RUN",
     "kast_imports": "NOT RUN",
     "candidate_runtime_oracles": "NOT RUN",
@@ -446,8 +454,6 @@
     "https://github.com/Kotlin/kotlin-swe-bench",
     "https://huggingface.co/datasets/SWE-bench/SWE-bench_Multilingual",
     "https://www.swebench.com/multilingual",
-    "https://www.promptfoo.dev/docs/configuration/rate-limits/",
-    "https://www.promptfoo.dev/docs/configuration/reference/",
     "https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html",
     "https://cran.r-project.org/web/packages/exact2x2/refman/exact2x2.html",
     "https://aclanthology.org/2020.emnlp-main.745/",
