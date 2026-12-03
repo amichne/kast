@@ -347,12 +347,23 @@ def episode(args: argparse.Namespace) -> dict:
     try:
         if kast is not None:
             mark = time.monotonic()
-            install = subprocess.run([kast, "agent", "install", "pi"], capture_output=True, text=True,
+            # Without MCP the arms differ only by the kast command: no MCP server and no codemode tool.
+            install = subprocess.run([kast, "agent", "install", "pi", "--without-mcp"], capture_output=True, text=True,
                                      env={"HOME": str(real_home), "PATH": episode_path, "PI_CODING_AGENT_DIR": str(root / "agent")})
             (record / "kast-agent-install.log").write_text(install.stdout + "\n--- stderr ---\n" + install.stderr)
             phases["kast_agent_install_seconds"] = round(time.monotonic() - mark, 1)
             if install.returncode != 0:
                 raise RunnerError(Failure.KAST_AGENT_INSTALL_FAILED, exit=install.returncode)
+            # Warm start: one query trusts and prepares the Host before the agent starts, as a developer's IDE already
+            # has. Its time is recorded apart from the episode and costs the agent no tokens; its outcome is recorded.
+            mark = time.monotonic()
+            warm = subprocess.run([kast, "query", "--name", "WarmStartProbe", "--kind", "class", "--fields", "name",
+                                   "--json"], cwd=workspace, capture_output=True, text=True,
+                                  env={"HOME": str(real_home), "PATH": episode_path, "JAVA_HOME": str(java_home),
+                                       "GRADLE_USER_HOME": gradle_home})
+            (record / "kast-prewarm.json").write_text(warm.stdout + "\n--- stderr ---\n" + warm.stderr)
+            phases["kast_prewarm_seconds"] = round(time.monotonic() - mark, 1)
+            phases["kast_prewarm_exit"] = warm.returncode
         listing = subprocess.run([pi, "--agent-dir", str(root / "agent"), "list"], capture_output=True, text=True,
                                  env={"HOME": str(root / "home"), "PATH": episode_path})
         (record / "pi-list.txt").write_text(listing.stdout + listing.stderr)
@@ -461,7 +472,8 @@ def grade(args: argparse.Namespace) -> dict:
 
 # Summary --------------------------------------------------------------------------------------------------
 
-KAST_SEMANTIC = re.compile(r"\bkast (query|symbols|callers|references|diagnostics|call-sites|dispatch-sites)\b")
+KAST_SEMANTIC = re.compile(
+    r"\bkast (find|recipe|query|diagnostic|source|symbols|callers|references|diagnostics|call-sites|dispatch-sites)\b")
 
 
 def summarize_trace(trace: str, arm: str) -> dict:

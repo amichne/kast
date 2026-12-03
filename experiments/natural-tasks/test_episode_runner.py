@@ -318,6 +318,14 @@ class TraceSummaryTest(unittest.TestCase):
         self.assertEqual((summary["calls"], summary["total_tokens"], summary["input_plus_output"], summary["cache_read"]),
                          (2, 185, 135, 50))
         self.assertEqual((summary["tool_calls"], summary["kast_tool_calls"], summary["kast_semantic_calls"]), (2, 1, 1))
+
+    def test_find_and_recipe_commands_are_semantic_calls(self):
+        trace = self.trace(self.assistant({"totalTokens": 1}, [
+            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast find deleteByPrefix"}},
+            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast recipe call-sites --ref R"}},
+            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast stop --workspace ."}}]))
+        summary = runner.summarize_trace(trace, "kast")
+        self.assertEqual((summary["kast_tool_calls"], summary["kast_semantic_calls"]), (3, 2))
         self.assertTrue(summary["provider_ok"])
         self.assertFalse(summary["source_leak"])
 
