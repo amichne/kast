@@ -579,6 +579,13 @@
       "receipts": "Every episode exited 0 with a usage receipt on every model call. No source-arm trace names Kast. No Host was left running.",
       "reading": "Development evidence only, one run per cell. The source arm's total varies from 573k to 1.09M tokens across runs, so one run cannot rank a change. By cost the Kast arm fell from 1.46 to 1.32 times the source arm, with equal or better verification; it reads more files and keeps working on tasks the source arm abandons."
     },
+    "github_campaign_c5149b": {
+      "run": "amichne/natural-task-runs Actions run 47140336570, harness 17efb1e, Kast developer 0.0.5149 (17efb1e), six tasks, both arms, two runs, Terra low.",
+      "verified": "Kast arm 9 of 12, source arm 6 of 12.",
+      "cost_usd": {"kast": 0.501, "source": 0.350, "both_verified_kast": 0.141, "both_verified_source": 0.120},
+      "invalid_for_kast": "The warm-start query and 23 of 24 kast find calls failed with FILESYSTEM_UNAVAILABLE. The runner passed GRADLE_USER_HOME=~/.gradle, which a fresh VM lacks until the first Gradle run, and Kast resolved its real path before admitting it. The one answered query came after the agent's ./gradlew had created it. A local probe (kast-probe.yml) without that setting answered. Fixed in 24c35445bd: Kast rejects it as INVALID_GRADLE_HOME with a recovery, and the runner creates the Gradle home.",
+      "reading": "Not evidence about Kast: its arm paid for the skill and the failed calls and then worked from source. It shows the source-only cost of the Kast arm's habits: 16.8 model calls an episode against 10.7, and twice the Gradle runs."
+    },
     "candidate_builds": "Qualification builds ran for 8 tasks; 6 qualified (see qualification_2026_12_02).",
     "kast_imports": "NOT RUN",
     "candidate_runtime_oracles": "Hidden tests and wrong repairs checked for 6 tasks (see qualification_2026_12_02).",
