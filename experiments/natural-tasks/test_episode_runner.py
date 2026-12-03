@@ -313,9 +313,18 @@ class KastLogTest(unittest.TestCase):
             current.write_bytes(b"x" * runner.KAST_LOG_TAIL_BYTES + b'{"component":"kast-container"}\n')
             (broker / "service.lock").write_text("not a log")
 
+            host = home / ".local/share/kast/containers/c1/generations/g1/state/log"
+            host.mkdir(parents=True)
+            (host / "idea.log").write_text("ERROR - launch failed\n")
+            os.utime(host / "idea.log", (3_000, 3_000))
+            index = home / ".local/share/kast/containers/c1/generations/g1/state/system/index"
+            index.mkdir(parents=True)
+            (index / "huge.log").write_text("an index, not a log\n")
+
             copied = runner.kast_logs(home, record, 2_000)
 
-            self.assertEqual(copied, ["kast-log-broker-abc-semantic-service.log"])
+            self.assertEqual(copied, ["kast-log-installation-state-broker-abc-semantic-service.log",
+                                      "kast-log-containers-c1-generations-g1-state-log-idea.log"])
             tail = (record / copied[0]).read_bytes()
             self.assertEqual(len(tail), runner.KAST_LOG_TAIL_BYTES)
             self.assertTrue(tail.endswith(b'{"component":"kast-container"}\n'))
