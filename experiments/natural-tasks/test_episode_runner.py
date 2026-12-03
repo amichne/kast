@@ -107,6 +107,13 @@ class CredentialTest(unittest.TestCase):
         self.assertEqual(caught.exception.failure, runner.Failure.CREDENTIAL_EXPIRES_TOO_SOON)
         self.assertEqual(caught.exception.detail["remaining_seconds"], 1_000)
 
+    def test_other_auth_file_names_its_keys_but_no_values(self):
+        codex_cli = {"auth_mode": "chatgpt", "tokens": {"access_token": "secret-value"}, "last_refresh": "x"}
+        with self.assertRaises(runner.RunnerError) as caught:
+            runner.project_credential(codex_cli, now_seconds=0, margin_seconds=0)
+        self.assertEqual(caught.exception.detail["top_level_keys"], ["auth_mode", "last_refresh", "tokens"])
+        self.assertNotIn("secret-value", caught.exception.as_json())
+
     def test_missing_provider_or_field_is_malformed(self):
         for document in ({}, {"openai-codex": {**self.ENTRY, "access": ""}}, {"openai-codex": {**self.ENTRY, "expires": "soon"}}):
             with self.subTest(document=document), self.assertRaises(runner.RunnerError) as caught:
