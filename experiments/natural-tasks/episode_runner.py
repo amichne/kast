@@ -265,18 +265,28 @@ def manifest(root: Path, episode_path: str) -> dict:
     return {"PATH": episode_path, "entries": entries, "agent": agent}
 
 
+WARM_START_WAIT_MS = 3_600_000
 KAST_LOG_FILES = 8
 KAST_LOG_TAIL_BYTES = 65_536
 
 
+# Directories under the Kast root that hold caches, indexes and runtimes rather than logs.
+KAST_LOG_PRUNED = frozenset({"shared", "runtimes", "system", "tmp", "jbr", "lib", "plugins", "share"})
+
+
 def kast_logs(real_home: Path, record: Path, since: float) -> list[str]:
-    """Copies the tails of Kast service logs written during the episode, which hold its typed stage observations."""
-    state = real_home / ".local" / "share" / "kast" / "installation" / "state"
-    logs = sorted((path for path in state.rglob("*.log") if path.is_file() and path.stat().st_mtime >= since),
-                  key=lambda path: path.stat().st_mtime, reverse=True)[:KAST_LOG_FILES] if state.is_dir() else []
+    """Copies the tails of Kast logs written during the episode: the service's typed stage observations and the
+    Host's own logs in each container, which say why a launch or an import failed."""
+    root = real_home / ".local" / "share" / "kast"
+    found = []
+    for directory, children, files in os.walk(root):
+        children[:] = [child for child in children if child not in KAST_LOG_PRUNED]
+        found += [Path(directory) / file for file in files if file.endswith(".log")]
+    logs = sorted((path for path in found if path.is_file() and path.stat().st_mtime >= since),
+                  key=lambda path: path.stat().st_mtime, reverse=True)[:KAST_LOG_FILES]
     copied = []
     for path in logs:
-        name = "kast-log-" + "-".join(path.relative_to(state).parts)
+        name = "kast-log-" + "-".join(path.relative_to(root).parts)
         with path.open("rb") as source:
             source.seek(max(0, path.stat().st_size - KAST_LOG_TAIL_BYTES))
             (record / name).write_bytes(source.read(KAST_LOG_TAIL_BYTES))
@@ -379,11 +389,14 @@ def episode(args: argparse.Namespace) -> dict:
                 raise RunnerError(Failure.KAST_AGENT_INSTALL_FAILED, exit=install.returncode)
             # Warm start: one query trusts and prepares the Host before the agent starts, as a developer's IDE already
             # has. Its time is recorded apart from the episode and costs the agent no tokens; its outcome is recorded.
+            # A large build imports for longer than the default 17-minute preparation wait on a 2-CPU runner (spring
+            # and kestra in c5150b), so the warm start waits up to WARM_START_WAIT_MS.
             mark = time.monotonic()
             warm = subprocess.run([kast, "query", "--name", "WarmStartProbe", "--kind", "class", "--fields", "name",
                                    "--json"], cwd=workspace, capture_output=True, text=True,
                                   env={"HOME": str(real_home), "PATH": episode_path, "JAVA_HOME": str(java_home),
-                                       "GRADLE_USER_HOME": gradle_home})
+                                       "GRADLE_USER_HOME": gradle_home,
+                                       "KAST_WORKSPACE_PREPARATION_WAIT": str(WARM_START_WAIT_MS)})
             (record / "kast-prewarm.json").write_text(warm.stdout + "\n--- stderr ---\n" + warm.stderr)
             phases["kast_prewarm_seconds"] = round(time.monotonic() - mark, 1)
             phases["kast_prewarm_exit"] = warm.returncode
