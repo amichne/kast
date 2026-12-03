@@ -24,13 +24,14 @@ usage() {
     cat >&2 <<'EOF'
 Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
   kast-recipe find NAME [NAME...] [--in DIR] [--kind KIND] [--max-declarations N] [--max-sites N|all]
-                   [--fields ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
+                   [--fields ref,tests,verdict,counts] [RELATION_SCOPE_FLAGS...]
       Find every declaration named NAME and its compiler-resolved uses, grouped by file as "line: text". Then
       list the ripgrep word matches of NAME that no declaration or resolved use accounts for, such as comments,
-      strings and reflection. Each list shows its first --max-sites entries (default 10) and counts all of them.
+      strings and reflection. A file under src/test*/ or src/*Test/ shows only its count of lines. Each list
+      shows its first --max-sites entries (default 10) and counts all of them.
       Several names print one JSON line each, in order.
-      --fields adds each declaration's ref, its full verdict, or its counts of documentation links, imports
-      and callable references. --in and --kind select the declarations;
+      --fields adds each declaration's ref, the lines of test files, its full verdict, or its counts of
+      documentation links, imports and callable references. --in and --kind select the declarations;
       RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with every candidate when more than
       --max-declarations (default 10) declarations match.
   kast-recipe verdict QUERY_FLAGS...
@@ -345,8 +346,9 @@ cmd_call_sites() {
         if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
     fi
     verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
-    # find sets SITE_LIMIT to list only the first N sites; every site still counts in sites_total.
+    # find sets SITE_LIMIT to list only the first N entries; every site still counts in sites_total.
     sites="" documentation=0 imports=0 references=0 listed=0
+    entries="" shown=0 test_files="" limit=${SITE_LIMIT:-999999999}
     remaining=$rows
     while [ -n "$remaining" ]; do
         row=${remaining%%;*}
@@ -383,13 +385,16 @@ cmd_call_sites() {
             '*'*|'/*'*|'//'*) documentation=$((documentation + 1)) ;;
             *)
                 listed=$((listed + 1))
-                if [ -n "${SITE_LIMIT:-}" ] && [ "$listed" -gt "$SITE_LIMIT" ]; then continue; fi
                 case "${SITE_FORMAT:-}" in
                     grouped)
-                        site=$(printf '%s\t%s: %s' "$file" "$line" "$(json_text "$trimmed")")
-                        sites=${sites:+$sites$NEWLINE}$site
+                        if [ -z "${SITE_TESTS:-}" ] && is_test_path "$file"; then
+                            add_entry "$file" "" true
+                        else
+                            add_entry "$file" "$line: $(json_text "$trimmed")" false
+                        fi
                         ;;
                     *)
+                        if [ -n "${SITE_LIMIT:-}" ] && [ "$listed" -gt "$SITE_LIMIT" ]; then continue; fi
                         site=$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context")
                         sites=${sites:+$sites,}$site
                         ;;
@@ -398,7 +403,7 @@ cmd_call_sites() {
         esac
     done
     if [ "${SITE_FORMAT:-}" = grouped ]; then
-        sites=$(printf '%s' "$sites" | group_by_file)
+        sites=$(printf '%s' "$entries" | group_by_file)
     else
         sites="[$sites]"
     fi
@@ -408,18 +413,50 @@ cmd_call_sites() {
 
 NEWLINE='
 '
+TAB='	'
+
+# True for a file in a Gradle test source set by the src/SET/ path convention: test, testFixtures, integrationTest,
+# jvmTest and the like. A file outside the convention counts as production, so its lines stay listed.
+is_test_path() {
+    case "/$1" in */src/test/*|*/src/test[A-Z]*/*|*/src/*Test/*|*/src/*Tests/*) return 0 ;; esac
+    return 1
+}
+
+# Add one entry to $entries for group_by_file while fewer than $limit are shown. $1 is the escaped file and $2 the
+# escaped "line: text". With $3 true, the file is one entry that counts its lines: a test file listed line by line
+# costs a reader more than it tells them about a fix. Callers own entries, shown, test_files and limit.
+add_entry() {
+    if "$3"; then
+        case "$NEWLINE$test_files$NEWLINE" in
+            *"$NEWLINE$1$NEWLINE"*) entries=$entries$NEWLINE$1$TAB'#'; return 0 ;;
+        esac
+        [ "$shown" -lt "$limit" ] || return 0
+        test_files=${test_files:+$test_files$NEWLINE}$1
+        entries=${entries:+$entries$NEWLINE}$1$TAB'#'
+    else
+        [ "$shown" -lt "$limit" ] || return 0
+        entries=${entries:+$entries$NEWLINE}$1$TAB$2
+    fi
+    shown=$((shown + 1))
+}
 
 # Rows "file<TAB>line: escaped text" as one JSON object from each file to its lines, files in first-seen order. A long
-# path then appears once, not on every line. File paths reach here without quotes or backslashes.
+# path then appears once, not on every line. A row "file<TAB>#" counts one line of a file that shows only its count.
+# File paths reach here without quotes or backslashes.
 group_by_file() {
     awk -F '\t' '
         NF >= 2 {
-            if (!($1 in body)) { order[++count] = $1; body[$1] = "" }
-            body[$1] = body[$1] (body[$1] == "" ? "" : ",") "\"" $2 "\""
+            if (!($1 in body)) { order[++count] = $1; body[$1] = ""; lines[$1] = 0 }
+            if ($2 == "#") lines[$1]++
+            else body[$1] = body[$1] (body[$1] == "" ? "" : ",") "\"" $2 "\""
         }
         END {
             printf "{"
-            for (i = 1; i <= count; i++) printf "%s\"%s\":[%s]", (i > 1 ? "," : ""), order[i], body[order[i]]
+            for (i = 1; i <= count; i++) {
+                file = order[i]
+                printf "%s\"%s\":", (i > 1 ? "," : ""), file
+                if (lines[file] > 0) printf "%d", lines[file]; else printf "[%s]", body[file]
+            }
             printf "}"
         }'
 }
@@ -652,13 +689,14 @@ find_one() {
     done
     case "$max" in ''|0*|*[!0-9]*) refuse MAX_DECLARATIONS_INVALID ;; esac
     case "$max_sites" in all) max_sites=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_SITES_INVALID ;; esac
-    # The default answer is short: each list as "file:line: text", capped. --fields adds what the caller asks for.
-    with_ref=false with_verdict=false with_counts=false
+    # The default answer is short: each list grouped by file, test files as counts, capped. --fields adds the rest.
+    with_ref=false with_verdict=false with_counts=false tests=""
     for field in $(printf '%s' "$fields" | tr ',' ' '); do
         case "$field" in
             ref) with_ref=true ;;
             verdict) with_verdict=true ;;
             counts) with_counts=true ;;
+            tests) tests=list ;;
             *) refuse FIELD_UNKNOWN ;;
         esac
     done
@@ -694,7 +732,8 @@ find_one() {
             continue
         fi
         printf '%s:%s\n' "$file" "$line" >> "$keys"
-        uses=$(SITE_FORMAT=$site_format SITE_LIMIT=$max_sites SITE_KEYS=$keys cmd_call_sites --ref "$ref" "$@") ||
+        uses=$(SITE_FORMAT=$site_format SITE_LIMIT=$max_sites SITE_TESTS=$tests SITE_KEYS=$keys \
+            cmd_call_sites --ref "$ref" "$@") ||
             pass_through "$uses" $?
         verdict=$(verdict_of "$uses")
         if is_complete "$verdict"; then listed_complete=true; else listed_complete=false complete=false; fi
@@ -733,20 +772,23 @@ find_one() {
     total=$(printf '%s' "$unaccounted" | grep -c .) || true
     # No declaration of a supported kind, yet the word occurs: a Java field, a local, or a library symbol.
     if [ -z "$declarations" ] && [ "$total" -gt 0 ]; then complete=false; fi
-    text_only="" shown=0
+    entries="" shown=0 test_files="" limit=$max_sites
     while IFS= read -r hit; do
         [ -n "$hit" ] || continue
-        shown=$((shown + 1))
-        [ "$shown" -le "$max_sites" ] || break
-        location=${hit%%:*} rest=${hit#*:}
+        location=${hit%%:*}
+        if [ -z "$tests" ] && is_test_path "$location"; then
+            add_entry "$(json_text "$location")" "" true
+            continue
+        fi
+        [ "$shown" -lt "$limit" ] || continue
+        rest=${hit#*:}
         number=${rest%%:*} content=${rest#*:}
         trimmed=$(printf '%s' "$content" | sed 's/^[[:space:]]*//')
-        match=$(printf '%s\t%s: %s' "$(json_text "$location")" "$number" "$(json_text "$trimmed")")
-        text_only=${text_only:+$text_only$NEWLINE}$match
+        add_entry "$(json_text "$location")" "$number: $(json_text "$trimmed")" false
     done <<EOF
 $unaccounted
 EOF
-    text_only=$(printf '%s' "$text_only" | group_by_file)
+    text_only=$(printf '%s' "$entries" | group_by_file)
     printf '{"name":"%s","complete":%s,"declarations":[%s],"text_only_total":%s,"text_only":%s}\n' \
         "$name" "$complete" "$declarations" "$total" "$text_only"
 }

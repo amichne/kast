@@ -34,7 +34,7 @@ The default skill links only to resources within its own directory.
 Do not publish a separate skill archive.
 
 `skills/kast/SKILL.md` stays short because agents keep it in context: it teaches `find` and routes to the rest.
-`skills/kast/recipes.md` owns the other recipes, selection, working sets, Host settings, failures, and pitfalls.
+`skills/kast/recipes.md` owns the find options, the other recipes, selection, working sets, Host settings, failures, and pitfalls.
 `skills/kast/public-cli.md` owns authored guidance for public shell reads.
 The bundled `skills/kast/SKILL.md` links to both.
 Edit that guide directly. Keep query references under their existing generator owner.
