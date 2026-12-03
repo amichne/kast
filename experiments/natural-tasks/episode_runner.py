@@ -266,6 +266,7 @@ def manifest(root: Path, episode_path: str) -> dict:
 
 
 WARM_START_WAIT_MS = 3_600_000
+WARM_START_ATTEMPTS = 3
 KAST_LOG_FILES = 8
 KAST_LOG_TAIL_BYTES = 65_536
 
@@ -276,17 +277,19 @@ KAST_LOG_PRUNED = frozenset({"shared", "runtimes", "system", "tmp", "jbr", "lib"
 
 def kast_logs(real_home: Path, record: Path, since: float) -> list[str]:
     """Copies the tails of Kast logs written during the episode: the service's typed stage observations and the
-    Host's own logs in each container, which say why a launch or an import failed."""
-    root = real_home / ".local" / "share" / "kast"
+    Host's own logs in each container, which say why a launch or an import failed. The installation keeps its state
+    under kast/ and the workspace containers under kast-workspaces/."""
+    share = real_home / ".local" / "share"
     found = []
-    for directory, children, files in os.walk(root):
-        children[:] = [child for child in children if child not in KAST_LOG_PRUNED]
-        found += [Path(directory) / file for file in files if file.endswith(".log")]
+    for root in (share / "kast", share / "kast-workspaces"):
+        for directory, children, files in os.walk(root):
+            children[:] = [child for child in children if child not in KAST_LOG_PRUNED]
+            found += [Path(directory) / file for file in files if file.endswith(".log")]
     logs = sorted((path for path in found if path.is_file() and path.stat().st_mtime >= since),
                   key=lambda path: path.stat().st_mtime, reverse=True)[:KAST_LOG_FILES]
     copied = []
     for path in logs:
-        name = "kast-log-" + "-".join(path.relative_to(root).parts)
+        name = "kast-log-" + "-".join(path.relative_to(share).parts)
         with path.open("rb") as source:
             source.seek(max(0, path.stat().st_size - KAST_LOG_TAIL_BYTES))
             (record / name).write_bytes(source.read(KAST_LOG_TAIL_BYTES))
@@ -389,17 +392,25 @@ def episode(args: argparse.Namespace) -> dict:
                 raise RunnerError(Failure.KAST_AGENT_INSTALL_FAILED, exit=install.returncode)
             # Warm start: one query trusts and prepares the Host before the agent starts, as a developer's IDE already
             # has. Its time is recorded apart from the episode and costs the agent no tokens; its outcome is recorded.
-            # A large build imports for longer than the default 17-minute preparation wait on a 2-CPU runner (spring
-            # and kestra in c5150b), so the warm start waits up to WARM_START_WAIT_MS.
+            # The Host abandons an import after a fixed 17 minutes, which spring and kestra exceed on a 2-CPU runner
+            # (c5150b, c5151). A failed attempt is retried: the dependencies it downloaded stay in the Gradle home.
+            # Exit 3 is a typed refusal, such as a Maven build out of scope, so it is not retried.
             mark = time.monotonic()
-            warm = subprocess.run([kast, "query", "--name", "WarmStartProbe", "--kind", "class", "--fields", "name",
-                                   "--json"], cwd=workspace, capture_output=True, text=True,
-                                  env={"HOME": str(real_home), "PATH": episode_path, "JAVA_HOME": str(java_home),
-                                       "GRADLE_USER_HOME": gradle_home,
-                                       "KAST_WORKSPACE_PREPARATION_WAIT": str(WARM_START_WAIT_MS)})
-            (record / "kast-prewarm.json").write_text(warm.stdout + "\n--- stderr ---\n" + warm.stderr)
+            attempts = []
+            for _ in range(WARM_START_ATTEMPTS):
+                warm = subprocess.run([kast, "query", "--name", "WarmStartProbe", "--kind", "class", "--fields",
+                                       "name", "--json"], cwd=workspace, capture_output=True, text=True,
+                                      env={"HOME": str(real_home), "PATH": episode_path, "JAVA_HOME": str(java_home),
+                                           "GRADLE_USER_HOME": gradle_home,
+                                           "KAST_WORKSPACE_PREPARATION_WAIT": str(WARM_START_WAIT_MS)})
+                attempts.append(warm.returncode)
+                with (record / "kast-prewarm.json").open("a") as log:
+                    log.write(warm.stdout + "\n--- stderr ---\n" + warm.stderr + "\n")
+                if warm.returncode in (0, 3):
+                    break
             phases["kast_prewarm_seconds"] = round(time.monotonic() - mark, 1)
             phases["kast_prewarm_exit"] = warm.returncode
+            phases["kast_prewarm_attempts"] = attempts
         listing = subprocess.run([pi, "--agent-dir", str(root / "agent"), "list"], capture_output=True, text=True,
                                  env={"HOME": str(root / "home"), "PATH": episode_path})
         (record / "pi-list.txt").write_text(listing.stdout + listing.stderr)
