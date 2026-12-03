@@ -122,13 +122,22 @@ internal fun managedWorkspaceRejected(rejection: DaemonOperationFailure.ManagedW
         managedWorkspaceRejection.create(
             ManagedWorkspaceRejection(
                 rejection.reason,
-                rejection.conflict?.recovery()
-                    ?: if (rejection.reason == ContainerFailure.RUNTIME_UNAVAILABLE) "kast upgrade --repair" else null,
+                rejection.conflict?.recovery() ?: containerRecovery(rejection.reason),
                 rejection.conflict,
             )
         ),
         CliFailureCause.Runtime(DaemonOperationClientRejection.Server(rejection)),
     )
+
+internal const val MISSING_GRADLE_HOME_RECOVERY =
+    "Create the directory GRADLE_USER_HOME names, or unset GRADLE_USER_HOME."
+
+private fun containerRecovery(reason: ContainerFailure): String? =
+    when (reason) {
+        ContainerFailure.RUNTIME_UNAVAILABLE -> "kast upgrade --repair"
+        ContainerFailure.INVALID_GRADLE_HOME -> MISSING_GRADLE_HOME_RECOVERY
+        else -> null
+    }
 
 internal fun managedPreparationRejected(failure: DaemonOperationFailure): CliExit.BoundaryRejected =
     CliExit.BoundaryRejected(

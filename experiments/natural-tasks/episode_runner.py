@@ -359,6 +359,9 @@ def episode(args: argparse.Namespace) -> dict:
         wrapper.chmod(0o755)
     episode_path = os.pathsep.join([str(root / "bin"), str(java_home / "bin"), "/usr/bin", "/bin", "/usr/sbin", "/sbin"])
     gradle_home = args.gradle_user_home or os.environ.get("GRADLE_USER_HOME") or str(real_home / ".gradle")
+    # A developer's machine already has its Gradle home; a fresh VM gets it only from the first Gradle run, and Kast
+    # rejects a configured Gradle home that does not exist (c5149b lost every query to that).
+    Path(gradle_home).mkdir(parents=True, exist_ok=True)
     auth = root / "agent" / "auth.json"
     write_private(auth, json.dumps(credential))
     phases["preparation_seconds"] = round(time.monotonic() - started, 1)

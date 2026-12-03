@@ -305,6 +305,19 @@ class ContainerStoreTest {
     }
 
     @Test
+    fun `an explicit Gradle home that does not exist yet rejects as an invalid Gradle home`() {
+        val platform = (ContainerPlatform.current() as Refinement.Refined).value
+        val store = ContainerStore(temporary.toRealPath().resolve("manager"), platform)
+        val workspace = Files.createDirectory(temporary.resolve("workspace")).toRealPath()
+        val gradle = temporary.toRealPath().resolve("fresh-machine/.gradle")
+
+        val admitted = store.admitCreation(ContainerCommand.Create(null, null, gradle.toString(), false), workspace)
+
+        assertEquals(Refinement.Rejected(ContainerFailure.INVALID_GRADLE_HOME), admitted)
+        assertFalse(Files.exists(gradle))
+    }
+
+    @Test
     fun `malformed identity and foreign registry entries cannot become routed containers`() {
         val platform = (ContainerPlatform.current() as Refinement.Refined).value
         val store = ContainerStore(temporary.toRealPath().resolve("manager"), platform)

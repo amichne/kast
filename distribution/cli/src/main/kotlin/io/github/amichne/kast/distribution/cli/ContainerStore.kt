@@ -334,9 +334,12 @@ private fun ContainerStore.parseCreation(
             is Refinement.Refined -> parsed.value
         }
     val destination = containers.resolve(id.text)
+    // A configured Gradle home that does not exist yet, as on a fresh machine, is a typed rejection.
     val gradle =
         if (request.gradleHome == null) defaultGradleHome(destination, dependencySharing)
-        else Path.of(request.gradleHome).toRealPath()
+        else
+            Path.of(request.gradleHome).takeIf { Files.isDirectory(it) }?.toRealPath()
+                ?: return Refinement.Rejected(ContainerFailure.INVALID_GRADLE_HOME)
     if (request.gradleHome != null && !validExternalGradle(gradle))
         return Refinement.Rejected(ContainerFailure.INVALID_GRADLE_HOME)
     val creation = AdmittedContainerCreation(id, name, workspace, destination, gradle, dependencySharing)
