@@ -224,7 +224,7 @@ class NativeReferenceDestinationTest : HeavyPlatformTestCase() {
         }
 
         /** The imported owner gate: a path is admitted only under a root of a requested source set. */
-        private fun admission() = IntellijSemanticSourceFileAdmission { path, sets ->
+        private fun admission() = IntellijSemanticSourceFileAdmission { path, sets, _ ->
             val owner = roots.entries.singleOrNull { path.startsWith(it.value) }?.key
             owner != null &&
                 when (sets) {

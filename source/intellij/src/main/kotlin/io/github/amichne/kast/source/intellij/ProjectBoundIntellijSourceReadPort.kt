@@ -51,8 +51,16 @@ object ProjectBoundIntellijSourceReadPort {
                                 SourceReadScope.ExactFile -> SymbolDiscoverySourceSets.All
                                 is SourceReadScope.Constrained -> scope.constraints.sourceSets
                             }
+                        // A constrained scope that includes generated sources was rejected above; an exact-file read
+                        // carries no policy, so it stays on authored sources.
+                        val generatedSources =
+                            when (val scope = readScope) {
+                                SourceReadScope.ExactFile -> SymbolGeneratedSourcePolicy.EXCLUDE
+                                is SourceReadScope.Constrained -> scope.scope.generatedSources
+                            }
                         LiveIntellijSourceRegionAccess(project, limits, observation) { path ->
-                                admitsSourceReadScope(model, readScope, path) && fileAdmission.admits(path, sourceSets)
+                                admitsSourceReadScope(model, readScope, path) &&
+                                    fileAdmission.admits(path, sourceSets, generatedSources)
                             }
                             .select(context, request, cursor)
                     }

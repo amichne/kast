@@ -84,7 +84,7 @@ class ProjectBoundExactRevalidationPort(
         val scope =
             IntellijSearchScopeQueryAdapter(
                 IntellijSearchScopeCompiler(locator.constraints) { path ->
-                    files.admits(path, locator.constraints.sourceSets)
+                    files.admits(path, locator.constraints.sourceSets, locator.scope.generatedSources)
                 }
             )
         return when (

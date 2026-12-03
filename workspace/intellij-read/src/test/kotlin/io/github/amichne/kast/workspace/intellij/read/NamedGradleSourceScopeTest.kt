@@ -2,6 +2,7 @@ package io.github.amichne.kast.workspace.intellij.read
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.workspace.contract.*
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -63,32 +64,21 @@ class NamedGradleSourceScopeTest {
     }
 
     @Test
-    fun `generated IDE root without a Gradle owner is a recorded exclusion outside the scope`() {
-        val processor = Path.of("/workspace/build/generated/sources/annotationProcessor/java/main")
-        val generated = ideRoot(processor, WorkspaceSourceRootProvenance.GENERATED)
-        val counts = mutableMapOf<IntellijReadCounter, Int>()
-        val diagnostics =
-            object : IntellijReadObservation by IntellijReadObservation.None {
-                override fun count(counter: IntellijReadCounter, contributor: IntellijReadContributor, amount: Int) {
-                    counts[counter] = counts.getOrDefault(counter, 0) + amount
-                }
-            }
-        val scope =
-            NamedGradleSourceScope.admit(
-                    root,
-                    NamedGradleModelObservation.Captured(listOf(main)),
-                    listOf(ide(main), generated),
-                    diagnostics,
-                )
-                .value()
-        assertEquals(
-            listOf(UnownedGeneratedIdeRoot(evidence(processor), WorkspaceSourceRootKind.PRODUCTION)),
-            scope.unownedGeneratedRoots,
+    fun `a generated owner admits its files only to reads that include generated sources`() {
+        val generated = entry("main", "build/generated", provenance = WorkspaceSourceRootProvenance.GENERATED)
+        val scope = scope(listOf(main, generated))
+        val include = SymbolGeneratedSourcePolicy.INCLUDE
+        val file = Path.of("/workspace/build/generated/Gen.java")
+        assertFalse(scope.contains(file, SymbolDiscoverySourceSets.All))
+        assertFalse(
+            scope.contains(file, SymbolDiscoverySourceSets.All, generatedSources = SymbolGeneratedSourcePolicy.EXCLUDE)
         )
-        assertEquals(1, counts[IntellijReadCounter.SOURCE_ROOTS_UNOWNED_GENERATED])
-        assertEquals(listOf("/workspace/code"), scope.model.sourceRoots.map { it.sourceRoot.value })
-        assertFalse(scope.contains(processor.resolve("Bean\$Definition.java"), SymbolDiscoverySourceSets.All))
-        assertTrue(scope.contains(Path.of("/workspace/code/Main.kt"), SymbolDiscoverySourceSets.All))
+        assertTrue(scope.contains(file, SymbolDiscoverySourceSets.All, generatedSources = include))
+        assertTrue(scope.contains(file, names("main"), generatedSources = include))
+        assertFalse(scope.contains(file, names("test"), generatedSources = include))
+        for (policy in SymbolGeneratedSourcePolicy.entries) assertTrue(
+            scope.contains(Path.of("/workspace/code/Main.kt"), names("main"), generatedSources = policy)
+        )
     }
 
     @Test
@@ -109,10 +99,14 @@ class NamedGradleSourceScopeTest {
     }
 
     @Test
-    fun `unowned authored roots and unowned generated roots inside an owner still reject`() {
+    fun `present IDE roots without a Gradle owner reject whatever their provenance`() {
         for (unowned in
             listOf(
                 ideRoot(Path.of("/workspace/elsewhere"), WorkspaceSourceRootProvenance.AUTHORED),
+                ideRoot(
+                    Path.of("/workspace/build/generated/sources/annotationProcessor/java/main"),
+                    WorkspaceSourceRootProvenance.GENERATED,
+                ),
                 ideRoot(Path.of("/workspace/code/generated"), WorkspaceSourceRootProvenance.GENERATED),
                 ideRoot(Path.of("/workspace/code/deep/generated"), WorkspaceSourceRootProvenance.GENERATED),
             )) {

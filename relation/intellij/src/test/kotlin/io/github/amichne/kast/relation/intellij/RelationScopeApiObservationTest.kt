@@ -204,7 +204,7 @@ class RelationScopeApiObservationTest {
                     )
             )
         val scope =
-            compiled(sdk, workspace(), observed, constraints) { path, _ ->
+            compiled(sdk, workspace(), observed, constraints) { path, _, _ ->
                     admittedPaths.add(path)
                     true
                 }
@@ -248,7 +248,7 @@ class RelationScopeApiObservationTest {
         selected: SymbolSearchScope,
         observation: IntellijReadObservation,
         constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
-        fileAdmission: (Path, SymbolDiscoverySourceSets) -> Boolean = { _, _ -> true },
+        fileAdmission: (Path, SymbolDiscoverySourceSets, SymbolGeneratedSourcePolicy) -> Boolean = { _, _, _ -> true },
     ): CompiledRelationScope =
         (IntellijRelationScopeCompiler(fileAdmission)
                 .compile(

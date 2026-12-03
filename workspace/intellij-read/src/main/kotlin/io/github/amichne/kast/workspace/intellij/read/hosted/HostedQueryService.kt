@@ -178,8 +178,8 @@ private constructor(
                                 authority = authority,
                                 model = sourceScope.model,
                                 sourceFiles =
-                                    IntellijSemanticSourceFileAdmission { path, sourceSets ->
-                                        sourceScope.contains(path, sourceSets, progress.observation)
+                                    IntellijSemanticSourceFileAdmission { path, sourceSets, generatedSources ->
+                                        sourceScope.contains(path, sourceSets, progress.observation, generatedSources)
                                     },
                                 observation = progress.observation,
                                 limits = progress.limits,

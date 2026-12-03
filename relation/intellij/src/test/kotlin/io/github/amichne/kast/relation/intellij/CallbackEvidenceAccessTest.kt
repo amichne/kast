@@ -71,26 +71,28 @@ class CallbackEvidenceAccessTest {
             ),
         )
 
+    private fun explicit(generated: SymbolGeneratedSourcePolicy) =
+        RelationRequest.start(
+            base.subject,
+            RelationMeaning.Callers,
+            base.budget,
+            RelationSearchBoundary.Explicit(
+                SymbolSearchScope.Workspace(
+                    SymbolSourceKindPolicy.PRODUCTION_ONLY,
+                    generated,
+                    SymbolLibraryPolicy.EXCLUDE,
+                ),
+                SymbolDiscoveryDirectoryConstraint(
+                    SymbolDiscoveryDirectory.parse("client").refined(),
+                    SymbolDiscoveryContainment.DESCENDANTS,
+                ),
+            ),
+        )
+
     @Test
     fun `owned test and generated evidence do not broaden selected production results`() {
         val sdk = RelationScopeSdkFixture(sourceContains = { true })
-        val selected =
-            RelationRequest.start(
-                base.subject,
-                RelationMeaning.Callers,
-                base.budget,
-                RelationSearchBoundary.Explicit(
-                    SymbolSearchScope.Workspace(
-                        SymbolSourceKindPolicy.PRODUCTION_ONLY,
-                        SymbolGeneratedSourcePolicy.EXCLUDE,
-                        SymbolLibraryPolicy.EXCLUDE,
-                    ),
-                    SymbolDiscoveryDirectoryConstraint(
-                        SymbolDiscoveryDirectory.parse("client").refined(),
-                        SymbolDiscoveryContainment.DESCENDANTS,
-                    ),
-                ),
-            )
+        val selected = explicit(SymbolGeneratedSourcePolicy.EXCLUDE)
         val compiler = IntellijRelationScopeCompiler()
         val result = compile(sdk, selected, compiler)
         val evidence = evidence(sdk, result, compiler).sources
@@ -106,9 +108,29 @@ class CallbackEvidenceAccessTest {
     }
 
     @Test
+    fun `source admission receives the generated-source policy of the scope being compiled`() {
+        val sdk = RelationScopeSdkFixture(sourceContains = { true })
+        val policies = mutableListOf<SymbolGeneratedSourcePolicy>()
+        val compiler = IntellijRelationScopeCompiler { _, _, policy ->
+            policies += policy
+            true
+        }
+        val selected = compile(sdk, explicit(SymbolGeneratedSourcePolicy.EXCLUDE), compiler)
+        val client = EnumerationTestFile(root.resolve("client/Client.kt"), 0)
+        assertEquals(RelationProviderScopeAdmission.ADMITTED, selected.admitProviderSite(client))
+        assertEquals(setOf(SymbolGeneratedSourcePolicy.EXCLUDE), policies.toSet())
+        policies.clear()
+        val generated = EnumerationTestFile(root.resolve("receiver/generated/Receiver.kt"), 1)
+        val evidence = evidence(sdk, selected, compiler).sources
+        assertEquals(RelationProviderScopeAdmission.ADMITTED, evidence.admitProviderSite(generated))
+        assertEquals(setOf(SymbolGeneratedSourcePolicy.INCLUDE), policies.toSet())
+        sdk.assertConsumed()
+    }
+
+    @Test
     fun `callback evidence rejects unowned files and preserves injected source admission`() {
         val sdk = RelationScopeSdkFixture(sourceContains = { true })
-        val compiler = IntellijRelationScopeCompiler { path, _ -> path.fileName.toString() != "Denied.kt" }
+        val compiler = IntellijRelationScopeCompiler { path, _, _ -> path.fileName.toString() != "Denied.kt" }
         val evidence = evidence(sdk, compile(sdk, base, compiler), compiler).sources
         for ((index, path) in listOf("unowned/Other.kt", "client/Denied.kt").withIndex()) {
             assertEquals(

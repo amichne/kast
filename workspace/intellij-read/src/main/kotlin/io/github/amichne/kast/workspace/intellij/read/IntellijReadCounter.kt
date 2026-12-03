@@ -65,8 +65,10 @@ enum class IntellijReadCounter {
     FOREIGN_GRADLE_MODULES,
     SOURCE_ROOTS,
     SOURCE_ROOTS_ABSENT,
-    /** Generated IDE code roots that no declared Gradle source set owns, recorded outside the named scope. */
+    /** Absent generated IDE code roots that no Gradle source set owns, recorded outside the named scope. */
     SOURCE_ROOTS_UNOWNED_GENERATED,
+    /** Annotation-processor output roots the imported Gradle model assigns to a source set. */
+    SOURCE_ROOTS_ANNOTATION_PROCESSOR,
     /** Cached model selection outcomes; never evidence of semantic search completion. */
     KOTLIN_GRADLE_SOURCE_SETS,
     LEGACY_GRADLE_SOURCE_SETS,

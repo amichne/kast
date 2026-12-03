@@ -56,10 +56,18 @@ private constructor(
                                             request.constraints,
                                             observation = observation,
                                             sourceRootAdmission = { path ->
-                                                fileAdmission.admits(path, request.constraints.sourceSets)
+                                                fileAdmission.admits(
+                                                    path,
+                                                    request.constraints.sourceSets,
+                                                    request.scope.scope.generatedSources,
+                                                )
                                             },
                                         ) { path ->
-                                            fileAdmission.admits(path, request.constraints.sourceSets)
+                                            fileAdmission.admits(
+                                                path,
+                                                request.constraints.sourceSets,
+                                                request.scope.scope.generatedSources,
+                                            )
                                         }
                                     ),
                                     observation,
@@ -69,7 +77,7 @@ private constructor(
                             .compile(project, request, compiledModel)
                 },
                 object : SymbolExactCompilerPort {
-                    private fun exact(constraints: SymbolDiscoveryConstraints) =
+                    private fun exact(scope: SymbolSearchScope, constraints: SymbolDiscoveryConstraints) =
                         IntellijSymbolExactCompilerAdapter(
                             IntellijSymbolSelectorResolver(
                                 IntellijSearchScopeQueryAdapter(
@@ -77,10 +85,10 @@ private constructor(
                                         constraints,
                                         observation = observation,
                                         sourceRootAdmission = { path ->
-                                            fileAdmission.admits(path, constraints.sourceSets)
+                                            fileAdmission.admits(path, constraints.sourceSets, scope.generatedSources)
                                         },
                                     ) { path ->
-                                        fileAdmission.admits(path, constraints.sourceSets)
+                                        fileAdmission.admits(path, constraints.sourceSets, scope.generatedSources)
                                     }
                                 ),
                                 observation,
@@ -92,12 +100,16 @@ private constructor(
                     override suspend fun resolve(request: SymbolResolutionRequest): SymbolResolutionCompilation =
                         if (request.selection.scope.unsupportedByBoundHost(request.selection.constraints)) {
                             SymbolResolutionCompilation.Rejected(SymbolExactCompilerRejection.SCOPE_REJECTED)
-                        } else exact(request.selection.constraints).resolve(project, authority, request, compiledModel)
+                        } else
+                            exact(request.selection.scope, request.selection.constraints)
+                                .resolve(project, authority, request, compiledModel)
 
                     override suspend fun describe(request: ExactSymbolRequest): SymbolDescriptionCompilation =
                         if (request.selector.scope.unsupportedByBoundHost(request.selector.constraints)) {
                             SymbolDescriptionCompilation.Rejected(SymbolExactCompilerRejection.SCOPE_REJECTED)
-                        } else exact(request.selector.constraints).describe(project, authority, request, compiledModel)
+                        } else
+                            exact(request.selector.scope, request.selector.constraints)
+                                .describe(project, authority, request, compiledModel)
                 },
             )
         }
