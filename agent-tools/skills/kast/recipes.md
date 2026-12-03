@@ -13,24 +13,28 @@ Run every command from the workspace root.
    "complete":true,"sites_total":3,
    "sites":{"src/main/kotlin/demo/Cleanup.kt":["40: store.deleteByPrefix(prefix)"],
             "src/test/kotlin/demo/StoreTest.kt":2}}],
- "text_only_total":1,"text_only":{"src/main/kotlin/demo/Admin.kt":["7: // deleteByPrefix runs nightly"]}}
+ "text_only_total":1,"text_only":{"src/main/kotlin/demo/Admin.kt":1}}
 ```
 
 - Name several symbols in one call, such as `kast find save load`. Each name prints its own JSON line.
 - `sites` lists the compiler-resolved uses of each same-named declaration.
   It leaves out imports, documentation links, and callable references such as `::deleteByPrefix`.
-- `text_only` lists the word matches that no declaration or resolved use accounts for,
+- `text_only` counts, per file, the word matches that no declaration or resolved use accounts for,
   such as comments, strings, reflection, and Java fields.
+  When no declaration matches, the text is the answer, so `text_only` lists the lines.
 - A file under a Gradle test source set, such as `src/test/` or `src/integrationTest/`, shows only its count of lines.
+- A rejected or incomplete search sets `complete` to `false` and names its reason in `rejected`,
+  on the answer or on one declaration.
 - Each list shows its first 10 entries. `sites_total` and `text_only_total` count all of them.
   Pass `--max-sites N` or `--max-sites all` for more.
 - `--fields` adds data only when you ask for it. Pass a comma-separated list:
   - `ref`: each declaration's exact ref, for `kast recipe call-sites` and `kast recipe verdict`
   - `tests`: the lines of test files, in place of their counts
+  - `text`: the lines of `text_only`, in place of their counts
   - `verdict`: the full verdict of each use list
   - `counts`: the documentation links, imports, and callable references left out of `sites`
 - `--in DIR` and `--kind KIND` select among same-named declarations.
-  More than 10 is refused with every candidate and its ref. Select one, or raise `--max-declarations N`.
+  More than 10 is refused with the total and the first 20 candidates by file. Select one, or raise `--max-declarations N`.
 - `--relation-in DIR`, `--relation-source-set NAME`, `--relation-production-only`, and `--relation-exclude-generated`
   scope the uses. `--relation-in DIR` also scopes the text search.
 

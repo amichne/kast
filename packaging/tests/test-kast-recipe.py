@@ -473,13 +473,14 @@ class FindTest(KastRecipeCase):
         result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|13"), uses], "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
-        # The default answer is short: source lines grouped by file, without refs, verdicts or counts.
+        # The default answer is short: source lines grouped by file, without refs, verdicts or counts. Beside a
+        # declaration, each file of text matches shows only its count.
         self.assertEqual(
             {"name": "value", "complete": True,
              "declarations": [{"declaration": "demo.value", "at": "a.kt:2", "complete": True, "sites_total": 1,
                                "sites": {"b.kt": ["1: val x = value()"]}}],
              "text_only_total": 2,
-             "text_only": {"b.kt": ["2: // value is documented here", '3: val s = "value"']}},
+             "text_only": {"b.kt": 2}},
             document,
         )
 
@@ -496,13 +497,13 @@ class FindTest(KastRecipeCase):
         self.assertEqual("NAME_INVALID", lines[1]["reason"])
         self.assertEqual((True, []), (lines[2]["complete"], lines[2]["declarations"]))
 
-    def test_requested_fields_add_ref_verdict_and_counts(self) -> None:
+    def test_requested_fields_add_ref_verdict_counts_and_text(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text("import demo.value\nval x = value()\n// value here\n")
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:i|IMPORT|7;b.kt|candidate:v5:c|CODE|26"]'}
         result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
-                                    "find", "value", "--fields", "ref,verdict,counts")
+                                    "find", "value", "--fields", "ref,verdict,counts,text")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
         declaration = document["declarations"][0]
@@ -521,7 +522,7 @@ class FindTest(KastRecipeCase):
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}
         result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
-                                    "find", "value", "--max-sites", "1")
+                                    "find", "value", "--max-sites", "1", "--fields", "text")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
         self.assertEqual((3, {"b.kt": ["1: value()"]}), (document["declarations"][0]["sites_total"],
@@ -548,8 +549,9 @@ class FindTest(KastRecipeCase):
         # The test file is one entry under the cap; each of its lines still counts.
         self.assertEqual((3, {test_file: 2, "b.kt": ["1: value()"]}),
                          (document["declarations"][0]["sites_total"], document["declarations"][0]["sites"]))
-        self.assertEqual((2, {test_file: 1, "test/c.kt": ["1: // value"]}),
-                         (document["text_only_total"], document["text_only"]))
+        self.assertEqual((2, {test_file: 1, "test/c.kt": 1}), (document["text_only_total"], document["text_only"]))
+        result, _ = self.run_recipe(plan, "find", "value", "--max-sites", "2", "--fields", "text")
+        self.assertEqual({test_file: 1, "test/c.kt": ["1: // value"]}, json.loads(result.stdout)["text_only"])
         result, _ = self.run_recipe(plan, "find", "value", "--fields", "tests")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
@@ -567,16 +569,21 @@ class FindTest(KastRecipeCase):
         result, calls = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
                                         "find", "value", "--relation-in", "src")
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual({"src/b.kt": ["1: val x = value"]}, json.loads(result.stdout)["text_only"])
+        self.assertEqual({"src/b.kt": 1}, json.loads(result.stdout)["text_only"])
 
-    def test_too_many_declarations_returns_every_candidate_without_relation_calls(self) -> None:
+    def test_too_many_declarations_lists_the_first_candidates_by_file_without_relation_calls(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\nval value = 2\n")
-        plan = [self.declarations("exact:v5:A|demo.value|a.kt|4", "exact:v5:B|demo.Other.value|a.kt|20")]
-        result, calls = self.run_recipe(plan, "find", "value", "--max-declarations", "1")
+        (self.directory / "b.kt").write_text("fun value() = 3\n")
+        rows = ["exact:v5:A|demo.value|a.kt|4", "exact:v5:B|demo.Other.value|a.kt|20"]
+        rows += [f"exact:v5:C{index}|demo.C{index}.value|b.kt|4" for index in range(25)]
+        result, calls = self.run_recipe([self.declarations(*rows)], "find", "value", "--max-declarations", "1")
         self.assertEqual(64, result.returncode)
         rejection = json.loads(result.stdout)
-        self.assertEqual(("TOO_MANY_DECLARATIONS", 2), (rejection["reason"], rejection["total"]))
-        self.assertEqual(["a.kt:1", "a.kt:2"], [candidate["at"] for candidate in rejection["candidates"]])
+        self.assertEqual(("TOO_MANY_DECLARATIONS", "value", 27),
+                         (rejection["reason"], rejection["name"], rejection["total"]))
+        # Twenty candidates show; the total counts all 27.
+        self.assertEqual(["1: demo.value", "2: demo.Other.value"], rejection["candidates"]["a.kt"])
+        self.assertEqual(18, len(rejection["candidates"]["b.kt"]))
         self.assertEqual(1, len(calls))
 
     def test_no_declaration_with_text_matches_is_not_complete(self) -> None:
@@ -587,15 +594,45 @@ class FindTest(KastRecipeCase):
         self.assertFalse(document["complete"])
         self.assertEqual({"A.java": ["1: class A { int value; }"]}, document["text_only"])
 
-    def test_an_incomplete_selection_and_invalid_input_are_refused(self) -> None:
+    def test_a_rejected_or_incomplete_search_names_its_reason_and_lists_the_text(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (self.directory / "b.kt").write_text("val x = value()\n")
         incomplete = self.declarations("exact:v5:A|demo.value|a.kt|4")
         incomplete["stdout"] = incomplete["stdout"].replace('"exhaustive":true', '"exhaustive":false')
-        result, _ = self.run_recipe([incomplete], "find", "value")
-        self.assertEqual("SELECTION_INCOMPLETE", json.loads(result.stdout)["reason"])
+        kast_rejection = (
+            '{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"COMPLETION_UNPROVEN",'
+            '"detail":{"originalCoverage":{"limitations":["DISCOVERY_INCOMPLETE","SCOPE_PARTIAL"]}}}}}'
+        )
+        rejected = {"prefix": ["query", "--name", "value"], "stdout": kast_rejection, "status": 1}
+        for plan, reason in (([incomplete], "SELECTION_INCOMPLETE"),
+                             ([rejected], "COMPLETION_UNPROVEN:DISCOVERY_INCOMPLETE+SCOPE_PARTIAL")):
+            result, _ = self.run_recipe(plan, "find", "value")
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual(
+                {"name": "value", "complete": False, "rejected": reason, "declarations": [], "text_only_total": 2,
+                 "text_only": {"a.kt": ["1: fun value() = 1"], "b.kt": ["1: val x = value()"]}},
+                json.loads(result.stdout),
+            )
+        # A rejected use list marks its declaration and leaves the text lines of that use unresolved.
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"], "stdout": kast_rejection,
+                "status": 1}
+        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses], "find", "value")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual((False, [{"declaration": "demo.value", "at": "a.kt:1", "complete": False,
+                                   "rejected": "COMPLETION_UNPROVEN:DISCOVERY_INCOMPLETE+SCOPE_PARTIAL"}]),
+                         (document["complete"], document["declarations"]))
+        self.assertEqual({"b.kt": 1}, document["text_only"])
+        # A document that names no rejection prints whole with its status.
+        unknown = {"prefix": ["query", "--name", "value"], "stdout": '{"type":"other"}', "status": 3}
+        result, _ = self.run_recipe([unknown], "find", "value")
+        self.assertEqual((3, '{"type":"other"}'), (result.returncode, result.stdout.strip()))
+
+    def test_invalid_input_is_refused(self) -> None:
         for arguments, reason in ((("a.b",), "NAME_INVALID"),
                                   (("value", "--max-declarations", "0"), "MAX_DECLARATIONS_INVALID"),
                                   (("value", "--max-sites", "none"), "MAX_SITES_INVALID"),
-                                  (("value", "--fields", "ref,text"), "FIELD_UNKNOWN")):
+                                  (("value", "--fields", "ref,lines"), "FIELD_UNKNOWN")):
             result, _ = self.run_recipe([], "find", *arguments)
             self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
 

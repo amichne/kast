@@ -17,6 +17,8 @@ set -eu
 KAST=${KAST_RECIPE_KAST:-kast}
 # Large enough that evidence is inlined instead of deferred; a deferred entry is reported, never guessed.
 BUDGET=16000000
+# find's refusal for too many declarations lists this many candidates; its total counts them all.
+CANDIDATES_SHOWN=20
 
 kast_json() { "$KAST" "$@" --json; }
 
@@ -24,16 +26,17 @@ usage() {
     cat >&2 <<'EOF'
 Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
   kast-recipe find NAME [NAME...] [--in DIR] [--kind KIND] [--max-declarations N] [--max-sites N|all]
-                   [--fields ref,tests,verdict,counts] [RELATION_SCOPE_FLAGS...]
+                   [--fields ref,tests,text,verdict,counts] [RELATION_SCOPE_FLAGS...]
       Find every declaration named NAME and its compiler-resolved uses, grouped by file as "line: text". Then
-      list the ripgrep word matches of NAME that no declaration or resolved use accounts for, such as comments,
-      strings and reflection. A file under src/test*/ or src/*Test/ shows only its count of lines. Each list
-      shows its first --max-sites entries (default 10) and counts all of them.
+      count per file the ripgrep word matches of NAME that no declaration or resolved use accounts for, such as
+      comments, strings and reflection; with no declaration, list their lines. A file under src/test*/ or
+      src/*Test/ shows only its count of lines. Each list shows its first --max-sites entries (default 10) and
+      counts all of them. A rejection marks the answer or one declaration incomplete and names its reason.
       Several names print one JSON line each, in order.
-      --fields adds each declaration's ref, the lines of test files, its full verdict, or its counts of
-      documentation links, imports and callable references. --in and --kind select the declarations;
-      RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with every candidate when more than
-      --max-declarations (default 10) declarations match.
+      --fields adds each declaration's ref, the lines of test files and text matches, its full verdict, or its
+      counts of documentation links, imports and callable references. --in and --kind select the declarations;
+      RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with the first 20 candidates when more
+      than --max-declarations (default 10) declarations match.
   kast-recipe verdict QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print one verdict with all rows.
   kast-recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
@@ -690,13 +693,14 @@ find_one() {
     case "$max" in ''|0*|*[!0-9]*) refuse MAX_DECLARATIONS_INVALID ;; esac
     case "$max_sites" in all) max_sites=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_SITES_INVALID ;; esac
     # The default answer is short: each list grouped by file, test files as counts, capped. --fields adds the rest.
-    with_ref=false with_verdict=false with_counts=false tests=""
+    with_ref=false with_verdict=false with_counts=false tests="" text_lines=false
     for field in $(printf '%s' "$fields" | tr ',' ' '); do
         case "$field" in
             ref) with_ref=true ;;
             verdict) with_verdict=true ;;
             counts) with_counts=true ;;
             tests) tests=list ;;
+            text) text_lines=true ;;
             *) refuse FIELD_UNKNOWN ;;
         esac
     done
@@ -704,10 +708,15 @@ find_one() {
 
     row='(.ref + "|" + .signature.qualifiedIdentity + "|" + .location.file + "|"
       + ((.location.range.startInclusive // "") | tostring))'
-    found=$(SYMBOL=$row cmd_verdict --name "$name" ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} \
-        --fields name,signature,location) || pass_through "$found" $?
-    is_complete "$(verdict_of "$found")" || refuse SELECTION_INCOMPLETE
-    rows=$(items_of "$found")
+    # A rejected or incomplete declaration search names its reason and still lists the text matches, never complete.
+    rejected="" rows=""
+    if found=$(SYMBOL=$row cmd_verdict --name "$name" ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} \
+        --fields name,signature,location); then
+        if is_complete "$(verdict_of "$found")"; then rows=$(items_of "$found"); else rejected=SELECTION_INCOMPLETE; fi
+    else
+        status=$?
+        rejected=$(rejection_reason "$found") || pass_through "$found" "$status"
+    fi
     count=0 probe=$rows
     while [ -n "$probe" ]; do
         count=$((count + 1))
@@ -716,6 +725,9 @@ find_one() {
     keys=$(mktemp "${TMPDIR:-/tmp}/kast-find.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
     trap 'rm -f "$keys"' EXIT
     declarations="" complete=true
+    if [ -n "$rejected" ]; then complete=false; fi
+    # A refusal for too many declarations shows the first CANDIDATES_SHOWN, grouped by file, and counts them all.
+    entries="" shown=0 test_files="" limit=$CANDIDATES_SHOWN
     while [ -n "$rows" ]; do
         entry=${rows%%;*}
         case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
@@ -724,17 +736,26 @@ find_one() {
         file=${tail%%|*} start=${tail#*|}
         case "$ref" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
         case "$qualified$file" in *'\'*|*'"'*|'') refuse NAME_NOT_REPRESENTABLE ;; esac
+        if [ "$count" -gt "$max" ] && [ "$shown" -ge "$limit" ]; then continue; fi
         line=$(site_line "$file" "$start" "$ref") || pass_through "$line" $?
         case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
         if [ "$count" -gt "$max" ]; then
-            declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","ref":"%s"}' \
-                "$qualified" "$file" "$line" "$ref")
+            add_entry "$file" "$line: ${qualified:-local}" false
             continue
         fi
         printf '%s:%s\n' "$file" "$line" >> "$keys"
-        uses=$(SITE_FORMAT=$site_format SITE_LIMIT=$max_sites SITE_TESTS=$tests SITE_KEYS=$keys \
-            cmd_call_sites --ref "$ref" "$@") ||
-            pass_through "$uses" $?
+        extra=""
+        if "$with_ref"; then extra="$extra,\"ref\":\"$ref\""; fi
+        # A rejected use list names its reason; the other declarations still answer.
+        if ! uses=$(SITE_FORMAT=$site_format SITE_LIMIT=$max_sites SITE_TESTS=$tests SITE_KEYS=$keys \
+            cmd_call_sites --ref "$ref" "$@"); then
+            status=$?
+            reason=$(rejection_reason "$uses") || pass_through "$uses" "$status"
+            complete=false
+            declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":false,"rejected":"%s"%s}' \
+                "$qualified" "$file" "$line" "$reason" "$extra")
+            continue
+        fi
         verdict=$(verdict_of "$uses")
         if is_complete "$verdict"; then listed_complete=true; else listed_complete=false complete=false; fi
         # Escaped source text cannot contain an unescaped quote, so the last },"documentation_links" ends the sites.
@@ -743,16 +764,14 @@ find_one() {
             's/^.*},\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*\)\(,"sites_total":[0-9]*\)\{0,1\}}$/\1/p')
         sites_total=$(printf '%s' "$uses" | sed -n 's/^.*"callable_references":[0-9]*,"sites_total":\([0-9]*\)}$/\1/p')
         [ -n "$counts" ] && [ -n "$sites_total" ] || refuse PAGE_UNREADABLE
-        extra=""
-        if "$with_ref"; then extra="$extra,\"ref\":\"$ref\""; fi
         if "$with_verdict"; then extra="$extra,\"verdict\":$verdict"; fi
         if "$with_counts"; then extra="$extra,$counts"; fi
         declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":%s,"sites_total":%s,"sites":%s%s}' \
             "$qualified" "$file" "$line" "$listed_complete" "$sites_total" "$sites" "$extra")
     done
     if [ "$count" -gt "$max" ]; then
-        printf '{"type":"recipe_rejected","reason":"TOO_MANY_DECLARATIONS","total":%s,"candidates":[%s],"recovery":"Select with --in DIR or --kind KIND, or run call-sites --ref REF on one candidate."}\n' \
-            "$count" "$declarations"
+        printf '{"type":"recipe_rejected","reason":"TOO_MANY_DECLARATIONS","name":"%s","total":%s,"candidates":%s,"recovery":"Select with --in DIR or --kind KIND, or raise --max-declarations N."}\n' \
+            "$name" "$count" "$(printf '%s' "$entries" | group_by_file)"
         exit 64
     fi
 
@@ -772,11 +791,14 @@ find_one() {
     total=$(printf '%s' "$unaccounted" | grep -c .) || true
     # No declaration of a supported kind, yet the word occurs: a Java field, a local, or a library symbol.
     if [ -z "$declarations" ] && [ "$total" -gt 0 ]; then complete=false; fi
+    # Beside a declaration, text matches are leads, so each file shows its count. Without one, the lines are the answer.
+    counted_text=false
+    if [ -n "$declarations" ] && ! "$text_lines"; then counted_text=true; fi
     entries="" shown=0 test_files="" limit=$max_sites
     while IFS= read -r hit; do
         [ -n "$hit" ] || continue
         location=${hit%%:*}
-        if [ -z "$tests" ] && is_test_path "$location"; then
+        if "$counted_text" || { [ -z "$tests" ] && is_test_path "$location"; }; then
             add_entry "$(json_text "$location")" "" true
             continue
         fi
@@ -789,8 +811,23 @@ find_one() {
 $unaccounted
 EOF
     text_only=$(printf '%s' "$entries" | group_by_file)
-    printf '{"name":"%s","complete":%s,"declarations":[%s],"text_only_total":%s,"text_only":%s}\n' \
-        "$name" "$complete" "$declarations" "$total" "$text_only"
+    if [ -n "$rejected" ]; then rejected=",\"rejected\":\"$rejected\""; fi
+    printf '{"name":"%s","complete":%s%s,"declarations":[%s],"text_only_total":%s,"text_only":%s}\n' \
+        "$name" "$complete" "$rejected" "$declarations" "$total" "$text_only"
+}
+
+# A rejection as one short reason: a recipe refusal's reason, or Kast's rejection type with its limitations joined
+# by "+", such as COMPLETION_UNPROVEN:DISCOVERY_INCOMPLETE. Fails for any other document, which the caller then
+# prints whole.
+rejection_reason() {
+    reason=$(printf '%s' "$1" | head -n 1 | sed -n 's/^{"type":"recipe_rejected","reason":"\([A-Z_]*\)".*$/\1/p')
+    if [ -z "$reason" ]; then
+        reason=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Z_]*\)".*$/\1/p')
+        limits=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"limitations":\[\([A-Z_",]*\)\].*$/\1/p' | tr -d '"' | tr ',' '+')
+        if [ -n "$reason" ] && [ -n "$limits" ]; then reason="$reason:$limits"; fi
+    fi
+    case "$reason" in ''|*[!A-Z_:+]*) return 1 ;; esac
+    printf '%s' "$reason"
 }
 
 # Several names in one call, as one rg pattern with alternatives would search them: one JSON line per name, in the

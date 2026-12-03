@@ -8,9 +8,9 @@ description: Kotlin and Java call sites, callers, implementations, absence proof
 Run `kast find NAME...` from the workspace root in place of `grep` or `rg` for a class, function, or property name.
 Its output names each declaration and lists its resolved uses by file as `line: text`.
 A test file shows only its count of uses.
-`text_only` lists the word matches that Kast did not resolve.
+`text_only` counts, per file, the word matches that Kast did not resolve. With no declaration, it lists their lines.
 Each list shows 10 entries, and the totals count every entry.
-[Find options](recipes.md#find-options) cover `--max-sites`, `--fields ref,tests`, and scope flags.
+[Find options](recipes.md#find-options) cover `--max-sites`, `--fields ref,tests,text`, and scope flags.
 
 A complete answer means "exactly these, in this scope". An empty complete answer proves absence.
 An incomplete answer means "at least these".
