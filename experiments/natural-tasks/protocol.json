@@ -487,6 +487,39 @@
       "hosts": "No episode left a Kast Host running; the episode roots were removed.",
       "reading": "Development evidence only. Kast was never used, so the token differences measure skill reads, session context and model variance, not Kast's effect. The next question is why the model does not use Kast on these tasks."
     },
+    "development_smokes_2026_12_03": {
+      "setup": "Same 6 tasks, both arms, gpt-6.1-terra low, one run, Pi 1.7.0. The Kast arm prepares its Host with one query before the agent starts; that time is recorded apart and costs no tokens. Grading and both arms share a neutral Gradle home with no user init scripts.",
+      "smoke2": {
+        "kast": "Local product 0.0.484176 (main 08466a650e): the session hook routes every symbol lookup to kast-recipe find; SKILL.md is 23.6 KB.",
+        "verified": "Kast arm 5 of 6 (t800x returned no patch); source arm 4 of 6 (http4k and t800x failed).",
+        "total_tokens": {
+          "http4k-http-body-roundtrip": {"kast": 387878, "source": 59426},
+          "javalin-etag-response-semantics": {"kast": 105800, "source": 19160},
+          "kestra-webhook-part-ownership": {"kast": 880601, "source": 448622},
+          "spring-direct-field-collection-limit": {"kast": 158701, "source": 56852},
+          "traccar-gl200-partial-frame": {"kast": 188032, "source": 49202},
+          "traccar-t800x-cell-payload": {"kast": 134702, "source": 243981}
+        },
+        "totals": {"kast": 1855714, "source": 877243},
+        "kast_use": "16 Kast commands in 5 of 6 Kast-arm episodes. Every Kast-arm episode read the whole skill first, and the skill then stayed in context on every later turn. Common names returned up to 76 KB of find output."
+      },
+      "smoke3": {
+        "kast": "Local product 0.0.484560 (3cb7fbfb04): kast find on PATH, thin file:line output with opt-in --fields, a 4.6 KB SKILL.md, and the hook naming kast find directly.",
+        "verified": "Kast arm 5 of 6; source arm 5 of 6. Both arms failed t800x (both hidden tests).",
+        "total_tokens": {
+          "http4k-http-body-roundtrip": {"kast": 321885, "source": 99360},
+          "javalin-etag-response-semantics": {"kast": 49660, "source": 39226},
+          "kestra-webhook-part-ownership": {"kast": 750087, "source": 530094},
+          "spring-direct-field-collection-limit": {"kast": 126088, "source": 54369},
+          "traccar-gl200-partial-frame": {"kast": 113134, "source": 44005},
+          "traccar-t800x-cell-payload": {"kast": 245012, "source": 60029}
+        },
+        "totals": {"kast": 1605866, "source": 827083},
+        "kast_use": "47 Kast commands, at least one in every Kast-arm episode, mostly kast find. Every Kast-arm episode still read SKILL.md once. Agents asked for --fields text on nearly every find and sometimes --max-sites all; one such call returned 51 KB. Kast-arm episodes took more turns than source-arm episodes (93 against 72 model calls)."
+      },
+      "receipts": "Every episode exited 0 with a usage receipt on every model call. No source-arm trace names Kast. No Host was left running.",
+      "reading": "Development evidence only, one run per cell. Agents now use Kast on every task, and the shorter skill and output cut the Kast arm's tokens by 13 percent, but the Kast arm still used 1.9 times the source arm's tokens with equal verification."
+    },
     "candidate_builds": "Qualification builds ran for 8 tasks; 6 qualified (see qualification_2026_12_02).",
     "kast_imports": "NOT RUN",
     "candidate_runtime_oracles": "Hidden tests and wrong repairs checked for 6 tasks (see qualification_2026_12_02).",
