@@ -23,6 +23,12 @@ kast_json() { "$KAST" "$@" --json; }
 usage() {
     cat >&2 <<'EOF'
 Usage:
+  kast-recipe find NAME [--in DIR] [--kind KIND] [--max-declarations N] [RELATION_SCOPE_FLAGS...]
+      Find every declaration named NAME and its compiler-resolved uses, each as "file:line: text". Then list
+      the ripgrep word matches of NAME that no declaration or resolved use accounts for, such as comments,
+      strings and reflection; it shows the first 20 and counts all. --in and --kind select the declarations;
+      RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with every candidate when more than N
+      (default 10) declarations match.
   kast-recipe verdict QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print one verdict with all rows.
   kast-recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
@@ -81,9 +87,35 @@ SYMBOL='if .type == "exact-symbol" then {name, signature, ref, file: .location.f
   else . end'
 OCCURRENCE='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
   + (.occurrence.occurrence.candidateSelector // .relation.occurrence.candidateSelector) + "|"
-  + (.occurrence.context // "CODE")'
+  + (.occurrence.context // "CODE") + "|"
+  + ((.occurrence.occurrence.range.startInclusive // .relation.occurrence.range.startInclusive // "") | tostring)'
 
 meta_of() { printf '%s' "$1" | sed -n 's/^\["\([^"]*\)",.*$/\1/p'; }
+
+# The 1-based line of the UTF-16 offset $2 in file $1. In an all-ASCII prefix each byte is one UTF-16 unit, so
+# counting its newlines is exact. Any other prefix, a short file or a missing offset asks Kast to map the selector $3.
+site_line() {
+    case "$2" in
+        ''|*[!0-9]*) ;;
+        *)
+            size=0
+            if [ -f "$1" ]; then size=$(wc -c < "$1"); fi
+            if [ "$((size))" -ge "$2" ] &&
+                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\177' | wc -c)" -eq 0 ]; then
+                newlines=$(head -c "$2" "$1" | tr -cd '\n' | wc -c)
+                printf '%s' "$((newlines + 1))"
+                return 0
+            fi
+            ;;
+    esac
+    kast_json source read --ref "$3" --jq '.document.text.lines.startInclusive'
+}
+
+# A source line as JSON string content: control characters other than tab are dropped.
+json_text() {
+    printf '%s' "$1" | LC_ALL=C tr -d '\000-\010\013-\037' |
+        sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g"
+}
 
 # A first page presents only the evidence that fits beside its rows, so its evidence_window can say MORE. Read a
 # retained result's evidence from position 0, after its last row, and settle evidence_complete on all of it. Evidence
@@ -317,7 +349,9 @@ cmd_call_sites() {
         file=${row%%|*}
         tail=${row#*|}
         candidate=${tail%%|*}
-        context=${tail#*|}
+        tail=${tail#*|}
+        context=${tail%%|*}
+        case "$tail" in *'|'*) start=${tail#*|} ;; *) start="" ;; esac
         case "$context" in
             IMPORT|ALIASED_IMPORT)
                 imports=$((imports + 1))
@@ -332,14 +366,22 @@ cmd_call_sites() {
         case "$file" in *'"'*|*'\'*|'') refuse PATH_NOT_REPRESENTABLE ;; esac
         case "$candidate" in candidate:*) ;; *) refuse CANDIDATE_MISSING ;; esac
         case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
-        # Kast maps the UTF-16 occurrence to its line; no offset arithmetic happens here.
-        line=$(kast_json source read --ref "$candidate" --jq '.document.text.lines.startInclusive') ||
-            pass_through "$line" $?
+        line=$(site_line "$file" "$start" "$candidate") || pass_through "$line" $?
         case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
         text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
-        case "$(printf '%s' "$text" | sed 's/^[[:space:]]*//')" in
+        # find records each accounted line, so its text search can list only what Kast did not resolve.
+        if [ -n "${SITE_KEYS:-}" ]; then printf '%s:%s\n' "$file" "$line" >> "$SITE_KEYS"; fi
+        trimmed=$(printf '%s' "$text" | sed 's/^[[:space:]]*//')
+        case "$trimmed" in
             '*'*|'/*'*|'//'*) documentation=$((documentation + 1)) ;;
-            *) sites=${sites:+$sites,}$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context") ;;
+            *)
+                if [ "${SITE_FORMAT:-}" = text ]; then
+                    site=$(printf '"%s:%s: %s"' "$file" "$line" "$(json_text "$trimmed")")
+                else
+                    site=$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context")
+                fi
+                sites=${sites:+$sites,}$site
+                ;;
         esac
     done
     printf '{"verdict":%s,"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s}\n' "$verdict" "$sites" "$documentation" "$imports" "$references"
@@ -485,7 +527,8 @@ cmd_dispatch_sites() {
     site='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
       + (.occurrence.occurrence.candidateSelector // .relation.occurrence.candidateSelector) + "|"
       + (.occurrence.context // "CODE") + "|" + (.occurrence.target.qualifiedIdentity // "") + "|"
-      + (.occurrence.ownership.declaration.qualifiedIdentity // "")'
+      + (.occurrence.ownership.declaration.qualifiedIdentity // "") + "|"
+      + ((.occurrence.occurrence.range.startInclusive // "") | tostring)'
     printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":[%s]},"steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"%s}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"OCCURRENCES"}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
         "$refs" "$(expansion_scope "$site_in" "$site_sets" "$site_policy" "$site_generated" "$site_package")" "$BUDGET" > "$request"
     first=$(kast_json query --request "$request" --jq "[$META, $VERDICT, ([.document.items[]? | $site] | join(\";\"))]") ||
@@ -509,7 +552,9 @@ cmd_dispatch_sites() {
         file=${entry%%|*} tail=${entry#*|}
         candidate=${tail%%|*} tail=${tail#*|}
         context=${tail%%|*} tail=${tail#*|}
-        target=${tail%%|*} caller=${tail#*|}
+        target=${tail%%|*} tail=${tail#*|}
+        caller=${tail%%|*}
+        case "$tail" in *'|'*) start=${tail#*|} ;; *) start="" ;; esac
         case "$context" in
             IMPORT|ALIASED_IMPORT) imports=$((imports + 1)); continue ;;
             CALLABLE_REFERENCE) references=$((references + 1)); continue ;;
@@ -520,8 +565,7 @@ cmd_dispatch_sites() {
         case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
         case "$roles" in *";$target="*) ;; *) refuse TARGET_UNRECOGNIZED ;; esac
         role=${roles#*;"$target"=} role=${role%%;*}
-        line=$(kast_json source read --ref "$candidate" --jq '.document.text.lines.startInclusive') ||
-            pass_through "$line" $?
+        line=$(site_line "$file" "$start" "$candidate") || pass_through "$line" $?
         case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
         text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
         case "$(printf '%s' "$text" | sed 's/^[[:space:]]*//')" in
@@ -536,6 +580,113 @@ cmd_dispatch_sites() {
     printf '{"complete":%s,"verdicts":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s}\n' \
         "$complete" "$supers_verdict" "$overrides_verdict" "$verdict" "$subject_name" "$targets" "$excluded" "$sites" \
         "$documentation" "$imports" "$references"
+}
+
+# Compiler answer first, text second. Kast selects every declaration named NAME and lists each one's resolved uses.
+# ripgrep then lists the word matches that no declaration or resolved use accounts for. The text search never narrows
+# the compiler search: an implicit use, such as a Java getter of a Kotlin property, need not contain the name.
+cmd_find() {
+    [ "$#" -ge 1 ] || usage
+    name=$1
+    shift
+    # An identifier, so the text search receives a literal word and no pattern syntax.
+    case "$name" in ''|[0-9]*|*[!A-Za-z0-9_]*) refuse NAME_INVALID ;; esac
+    declaration_in="" kind="" max=10 text_in="" remaining=$#
+    while [ "$remaining" -gt 0 ]; do
+        flag=$1
+        shift
+        remaining=$((remaining - 1))
+        case "$flag" in
+            --in|--kind|--max-declarations|--relation-in)
+                [ "$remaining" -gt 0 ] && [ -n "$1" ] || usage
+                case "$1" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
+                case "$flag" in
+                    --in) [ -z "$declaration_in" ] || usage; declaration_in=$1 ;;
+                    --kind) [ -z "$kind" ] || usage; kind=$1 ;;
+                    --max-declarations) max=$1 ;;
+                    --relation-in) [ -z "$text_in" ] || usage; text_in=$1; set -- "$@" "$flag" "$1" ;;
+                esac
+                shift
+                remaining=$((remaining - 1))
+                ;;
+            *) set -- "$@" "$flag" ;;
+        esac
+    done
+    case "$max" in ''|0*|*[!0-9]*) refuse MAX_DECLARATIONS_INVALID ;; esac
+
+    row='(.ref + "|" + .signature.qualifiedIdentity + "|" + .location.file + "|"
+      + ((.location.range.startInclusive // "") | tostring))'
+    found=$(SYMBOL=$row cmd_verdict --name "$name" ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} \
+        --fields name,signature,location) || pass_through "$found" $?
+    is_complete "$(verdict_of "$found")" || refuse SELECTION_INCOMPLETE
+    rows=$(items_of "$found")
+    count=0 probe=$rows
+    while [ -n "$probe" ]; do
+        count=$((count + 1))
+        case "$probe" in *';'*) probe=${probe#*;} ;; *) probe="" ;; esac
+    done
+    keys=$(mktemp "${TMPDIR:-/tmp}/kast-find.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
+    trap 'rm -f "$keys"' EXIT
+    declarations="" complete=true
+    while [ -n "$rows" ]; do
+        entry=${rows%%;*}
+        case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
+        ref=${entry%%|*} tail=${entry#*|}
+        qualified=${tail%%|*} tail=${tail#*|}
+        file=${tail%%|*} start=${tail#*|}
+        case "$ref" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
+        case "$qualified$file" in *'\'*|*'"'*|'') refuse NAME_NOT_REPRESENTABLE ;; esac
+        line=$(site_line "$file" "$start" "$ref") || pass_through "$line" $?
+        case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+        if [ "$count" -gt "$max" ]; then
+            declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","ref":"%s"}' \
+                "$qualified" "$file" "$line" "$ref")
+            continue
+        fi
+        printf '%s:%s\n' "$file" "$line" >> "$keys"
+        uses=$(SITE_FORMAT=text SITE_KEYS=$keys cmd_call_sites --ref "$ref" "$@") || pass_through "$uses" $?
+        is_complete "$(verdict_of "$uses")" || complete=false
+        declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","uses":%s}' \
+            "$qualified" "$file" "$line" "$uses")
+    done
+    if [ "$count" -gt "$max" ]; then
+        printf '{"type":"recipe_rejected","reason":"TOO_MANY_DECLARATIONS","total":%s,"candidates":[%s],"recovery":"Select with --in DIR or --kind KIND, or run call-sites --ref REF on one candidate."}\n' \
+            "$count" "$declarations"
+        exit 64
+    fi
+
+    if command -v rg > /dev/null 2>&1; then
+        tool=rg
+        set -- rg --no-config --no-heading --color never -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$name"
+    else
+        tool=grep
+        set -- grep -rnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$name"
+    fi
+    # Always name a path: without one, rg searches stdin whenever stdin is not a terminal.
+    set -- "$@" "${text_in:-.}"
+    status=0
+    hits=$("$@" 2> /dev/null) || status=$?
+    [ "$status" -le 1 ] || refuse TEXT_SEARCH_FAILED
+    unaccounted=$(printf '%s\n' "$hits" | sed 's|^\./||' | awk -v keys="$keys" '
+        BEGIN { while ((getline key < keys) > 0) seen[key] = 1 }
+        NF { split($0, part, ":"); if (!((part[1] ":" part[2]) in seen)) print }')
+    total=$(printf '%s' "$unaccounted" | grep -c .) || true
+    # No declaration of a supported kind, yet the word occurs: a Java field, a local, or a library symbol.
+    if [ -z "$declarations" ] && [ "$total" -gt 0 ]; then complete=false; fi
+    text_only="" shown=0
+    while IFS= read -r hit; do
+        [ -n "$hit" ] || continue
+        shown=$((shown + 1))
+        [ "$shown" -le 20 ] || break
+        location=${hit%%:*} rest=${hit#*:}
+        number=${rest%%:*} content=${rest#*:}
+        trimmed=$(printf '%s' "$content" | sed 's/^[[:space:]]*//')
+        text_only=${text_only:+$text_only,}$(printf '"%s:%s: %s"' "$(json_text "$location")" "$number" "$(json_text "$trimmed")")
+    done <<EOF
+$unaccounted
+EOF
+    printf '{"complete":%s,"name":"%s","declarations":[%s],"text_only":[%s],"text_only_total":%s,"text_search":"%s"}\n' \
+        "$complete" "$name" "$declarations" "$text_only" "$total" "$tool"
 }
 
 cmd_impact() {
@@ -608,5 +759,6 @@ case "$command" in
     call-sites) cmd_call_sites "$@" ;;
     dispatch-sites) cmd_dispatch_sites "$@" ;;
     impact) cmd_impact "$@" ;;
+    find) cmd_find "$@" ;;
     *) usage ;;
 esac
