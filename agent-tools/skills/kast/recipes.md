@@ -3,6 +3,40 @@
 Read the section that a question needs. The [skill](SKILL.md) covers `kast find`, the default lookup.
 Run every command from the workspace root.
 
+## Find options
+
+`kast find deleteByPrefix` prints one JSON line:
+
+```json
+{"name":"deleteByPrefix","complete":true,
+ "declarations":[{"declaration":"demo.Store.deleteByPrefix","at":"src/main/kotlin/demo/Store.kt:12",
+   "complete":true,"sites_total":3,
+   "sites":{"src/main/kotlin/demo/Cleanup.kt":["40: store.deleteByPrefix(prefix)"],
+            "src/test/kotlin/demo/StoreTest.kt":2}}],
+ "text_only_total":1,"text_only":{"src/main/kotlin/demo/Admin.kt":["7: // deleteByPrefix runs nightly"]}}
+```
+
+- Name several symbols in one call, such as `kast find save load`. Each name prints its own JSON line.
+- `sites` lists the compiler-resolved uses of each same-named declaration.
+  It leaves out imports, documentation links, and callable references such as `::deleteByPrefix`.
+- `text_only` lists the word matches that no declaration or resolved use accounts for,
+  such as comments, strings, reflection, and Java fields.
+- A file under a Gradle test source set, such as `src/test/` or `src/integrationTest/`, shows only its count of lines.
+- Each list shows its first 10 entries. `sites_total` and `text_only_total` count all of them.
+  Pass `--max-sites N` or `--max-sites all` for more.
+- `--fields` adds data only when you ask for it. Pass a comma-separated list:
+  - `ref`: each declaration's exact ref, for `kast recipe call-sites` and `kast recipe verdict`
+  - `tests`: the lines of test files, in place of their counts
+  - `verdict`: the full verdict of each use list
+  - `counts`: the documentation links, imports, and callable references left out of `sites`
+- `--in DIR` and `--kind KIND` select among same-named declarations.
+  More than 10 is refused with every candidate and its ref. Select one, or raise `--max-declarations N`.
+- `--relation-in DIR`, `--relation-source-set NAME`, `--relation-production-only`, and `--relation-exclude-generated`
+  scope the uses. `--relation-in DIR` also scopes the text search.
+
+`complete` is `true` only when the declaration search and every use list are complete.
+A name with text matches and no declaration is never complete. It can be a Java field, a local, or a library symbol.
+
 ## What only Kast can do
 
 Choose the strongest capability that answers the task:
@@ -332,6 +366,7 @@ Keep the first value that works. Do not lower it to search for a minimum.
 ## Failures
 
 A rejection prints its document without the `--jq` projection and exits with a nonzero status.
+A refusal by `kast recipe` or `kast find` prints `recipe_rejected` and its reason instead.
 Read `.document.rejection`, `.document.failure`, and `.document.next_action`, then use the [failure guide](public-cli.md#failures).
 Never repeat an identical failed call. Change an input or a prerequisite first.
 Exit `4` with `GRADLE_DISTRIBUTION_UNAVAILABLE` or `GRADLE_JVM_UNAVAILABLE` names a build setup problem for the user.

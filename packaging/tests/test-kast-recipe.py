@@ -528,6 +528,35 @@ class FindTest(KastRecipeCase):
                                                          document["declarations"][0]["sites"]))
         self.assertEqual((2, {"c.kt": ["1: // value"]}), (document["text_only_total"], document["text_only"]))
 
+    def test_a_test_source_file_shows_only_its_count_unless_tests_are_requested(self) -> None:
+        test_dir = self.directory / "m" / "src" / "integrationTest" / "kotlin"
+        test_dir.mkdir(parents=True)
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (test_dir / "T.kt").write_text("value()\nvalue()\n// value\n")
+        (self.directory / "b.kt").write_text("value()\n")
+        # A directory named like a source set outside src/ is production code.
+        (self.directory / "test").mkdir()
+        (self.directory / "test" / "c.kt").write_text("// value\n")
+        test_file = "m/src/integrationTest/kotlin/T.kt"
+        rows = f"{test_file}|candidate:v5:0|CODE|0;b.kt|candidate:v5:1|CODE|0;{test_file}|candidate:v5:2|CODE|8"
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
+                "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}
+        plan = [self.declarations("exact:v5:A|demo.value|a.kt|4"), uses]
+        result, _ = self.run_recipe(plan, "find", "value", "--max-sites", "2")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        # The test file is one entry under the cap; each of its lines still counts.
+        self.assertEqual((3, {test_file: 2, "b.kt": ["1: value()"]}),
+                         (document["declarations"][0]["sites_total"], document["declarations"][0]["sites"]))
+        self.assertEqual((2, {test_file: 1, "test/c.kt": ["1: // value"]}),
+                         (document["text_only_total"], document["text_only"]))
+        result, _ = self.run_recipe(plan, "find", "value", "--fields", "tests")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual({test_file: ["1: value()", "2: value()"], "b.kt": ["1: value()"]},
+                         document["declarations"][0]["sites"])
+        self.assertEqual([test_file, "test/c.kt"], sorted(document["text_only"]))
+
     def test_relation_scope_reaches_kast_and_the_text_search(self) -> None:
         (self.directory / "src").mkdir()
         (self.directory / "a.kt").write_text("fun value() = 1\n")
