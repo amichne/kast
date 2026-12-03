@@ -173,9 +173,9 @@
         "pr_base_sha": "9a014416096dac3b621bbbcbbc6324c416d425c6"
       },
       "language": "Java",
-      "status": "source_verified_runtime_unqualified",
-      "runtime_checks": "not_run",
-      "model_runs": "not_run",
+      "status": "oracle_checked_kast_import_unattempted",
+      "runtime_checks": "2026-12-02 on JDK 25: the upstream test and T800xProbeTest fail at the base commit and pass at the fix commit. The other proposed probes and wrong-repair controls are not written.",
+      "model_runs": "Verification ladder only (harness evidence, 2026-12-02); never analysis data.",
       "source_files": [
         {
           "path": "src/main/java/org/traccar/protocol/T800xProtocolDecoder.java",
@@ -194,7 +194,9 @@
       ],
       "tier": "core_after_qualification",
       "boundary": "Device binary packet → protocol branch and byte order → typed Position/Network and adjacent sensor attributes",
-      "prompt": "Location messages without GPS coordinates produce incorrect cellular identifiers or battery readings. Decode the supported LTE and empty-cell formats while preserving other protocol headers and GPS paths.",
+      "prompt": "T800x devices: location messages without GPS coordinates produce incorrect cellular identifiers or battery readings. Decode the supported LTE and empty-cell formats while preserving other protocol headers and GPS paths.",
+      "prompt_revision": "2026-12-02: names the device. The earlier wording fit several decoders.",
+      "hidden_probe_files": ["hidden-probes/traccar/T800xProbeTest.java"],
       "existing_oracle": [
         "T800xProtocolDecoderTest.testDecode; two added real-device packets"
       ],
@@ -232,9 +234,9 @@
         "pr_base_sha": "9d36818b19855c59be21672eb55914413309e41b"
       },
       "language": "Java",
-      "status": "source_verified_runtime_unqualified",
-      "runtime_checks": "not_run",
-      "model_runs": "not_run",
+      "status": "oracle_checked_kast_import_unattempted",
+      "runtime_checks": "2026-12-02 on JDK 25: the upstream test fails at the base commit (TooLongFrameException) and passes at the fix commit. Gl200FrameDecoderProbeTest passes at the fix; its split-read probe fails at the base. The wrong repair that removes the frame limit fails the oversize probe.",
+      "model_runs": "Verification ladder only (harness evidence, 2026-12-02); never analysis data.",
       "source_files": [
         {
           "path": "src/main/java/org/traccar/protocol/Gl200FrameDecoder.java",
@@ -253,7 +255,9 @@
       ],
       "tier": "core_control_after_qualification",
       "boundary": "Segmented TCP ByteBuf → bounded frame decoder → one complete device message",
-      "prompt": "A valid large location report is rejected when it arrives across multiple reads. Accept reports within the existing large-frame budget, preserve framing across split reads, and retain rejection of oversized input.",
+      "prompt": "Queclink devices on the GL200 protocol: a valid large buffered location report is rejected when it arrives across multiple reads. Accept reports within the existing large-frame budget, preserve framing across split reads, and retain rejection of oversized input.",
+      "prompt_revision": "2026-12-02: names the device and protocol. With the earlier wording a probe episode repaired the Cityeasy decoder instead.",
+      "hidden_probe_files": ["hidden-probes/traccar/Gl200FrameDecoderProbeTest.java"],
       "existing_oracle": [
         "Gl200FrameDecoderTest.testDecode; added large report submitted in two fragments"
       ],

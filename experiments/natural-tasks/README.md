@@ -4,8 +4,9 @@ This is Kast's only agent evaluation.
 It asks whether a coding agent with Kast installed the ordinary way uses fewer tokens on real repair tasks.
 The tasks run in full Java and Kotlin repositories, and the agent must not finish fewer of them.
 
-Nothing here has run against a model.
-Every candidate task is source-inspected only: no build, Kast import, hidden test or participant run has happened.
+Only the verification ladder has run, and its episodes are harness evidence, never analysis data.
+On December 2, 2026 it ran 10 episodes on two tasks from an open-source GPS tracking server, recorded under `observed_verification` in the protocol.
+Those two tasks have checked oracles and [hidden probes](hidden-probes/traccar); every other candidate is source-inspected only.
 
 ## What replaced what
 
