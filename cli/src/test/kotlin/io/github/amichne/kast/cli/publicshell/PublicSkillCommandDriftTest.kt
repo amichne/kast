@@ -93,8 +93,8 @@ class PublicSkillCommandDriftTest {
 
     /**
      * The arguments that reach the shipped CLI. `kast recipe verdict` forwards its flags to `kast query`; `kast recipe
-     * call-sites --ref R` runs a references query with the forwarded relation scope. Other recipes, such as
-     * `kast find`, are not CLI parser commands.
+     * call-sites --ref R` runs a references query with the forwarded relation scope. Other recipes, such as `kast
+     * find`, are not CLI parser commands.
      */
     private fun kastArguments(line: String): List<String>? =
         when {
