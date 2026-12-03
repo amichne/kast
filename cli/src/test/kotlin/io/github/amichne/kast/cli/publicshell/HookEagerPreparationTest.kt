@@ -76,8 +76,10 @@ class HookEagerPreparationTest {
         for ((outcome, context) in contexts) {
             assertTrue(context.endsWith("\n\n$SESSION_ROUTING"), "$outcome keeps the routing paragraph")
         }
-        assertTrue(SESSION_ROUTING.contains("Run `kast find NAME` wherever you would grep or rg"))
-        assertTrue(SESSION_ROUTING.contains("inside a bug fix or an edit"))
+        assertTrue(SESSION_ROUTING.contains("Run `kast find NAME` instead of grep or rg"))
+        assertTrue(SESSION_ROUTING.contains("inside a bug fix"))
+        // Re-sent on every model turn: a longer paragraph costs every turn of every session.
+        assertTrue(SESSION_ROUTING.length <= 420, "routing paragraph is ${SESSION_ROUTING.length} characters")
     }
 
     @Test

@@ -24,12 +24,12 @@ usage() {
     cat >&2 <<'EOF'
 Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
   kast-recipe find NAME [--in DIR] [--kind KIND] [--max-declarations N] [--max-sites N|all]
-                   [--fields text,ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
-      Find every declaration named NAME and its compiler-resolved uses, each as "file:line". Then list the
+                   [--fields ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
+      Find every declaration named NAME and its compiler-resolved uses, each as "file:line: text". Then list the
       ripgrep word matches of NAME that no declaration or resolved use accounts for, such as comments, strings
       and reflection. Each list shows its first --max-sites entries (default 10) and counts all of them.
-      --fields adds the source text of each line, each declaration's ref, its full verdict, or its counts of
-      documentation links, imports and callable references. --in and --kind select the declarations;
+      --fields adds each declaration's ref, its full verdict, or its counts of documentation links, imports
+      and callable references. --in and --kind select the declarations;
       RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with every candidate when more than
       --max-declarations (default 10) declarations match.
   kast-recipe verdict QUERY_FLAGS...
@@ -384,7 +384,6 @@ cmd_call_sites() {
                 listed=$((listed + 1))
                 if [ -n "${SITE_LIMIT:-}" ] && [ "$listed" -gt "$SITE_LIMIT" ]; then continue; fi
                 case "${SITE_FORMAT:-}" in
-                    key) site=$(printf '"%s:%s"' "$file" "$line") ;;
                     text) site=$(printf '"%s:%s: %s"' "$file" "$line" "$(json_text "$trimmed")") ;;
                     *) site=$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context") ;;
                 esac
@@ -625,18 +624,17 @@ cmd_find() {
     done
     case "$max" in ''|0*|*[!0-9]*) refuse MAX_DECLARATIONS_INVALID ;; esac
     case "$max_sites" in all) max_sites=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_SITES_INVALID ;; esac
-    # The default answer is thin: each list as file:line, capped. --fields adds what the caller asks for.
-    with_text=false with_ref=false with_verdict=false with_counts=false
+    # The default answer is short: each list as "file:line: text", capped. --fields adds what the caller asks for.
+    with_ref=false with_verdict=false with_counts=false
     for field in $(printf '%s' "$fields" | tr ',' ' '); do
         case "$field" in
-            text) with_text=true ;;
             ref) with_ref=true ;;
             verdict) with_verdict=true ;;
             counts) with_counts=true ;;
             *) refuse FIELD_UNKNOWN ;;
         esac
     done
-    if "$with_text"; then site_format=text; else site_format=key; fi
+    site_format=text
 
     row='(.ref + "|" + .signature.qualifiedIdentity + "|" + .location.file + "|"
       + ((.location.range.startInclusive // "") | tostring))'
@@ -714,12 +712,8 @@ cmd_find() {
         [ "$shown" -le "$max_sites" ] || break
         location=${hit%%:*} rest=${hit#*:}
         number=${rest%%:*} content=${rest#*:}
-        if "$with_text"; then
-            trimmed=$(printf '%s' "$content" | sed 's/^[[:space:]]*//')
-            match=$(printf '"%s:%s: %s"' "$(json_text "$location")" "$number" "$(json_text "$trimmed")")
-        else
-            match=$(printf '"%s:%s"' "$(json_text "$location")" "$number")
-        fi
+        trimmed=$(printf '%s' "$content" | sed 's/^[[:space:]]*//')
+        match=$(printf '"%s:%s: %s"' "$(json_text "$location")" "$number" "$(json_text "$trimmed")")
         text_only=${text_only:+$text_only,}$match
     done <<EOF
 $unaccounted

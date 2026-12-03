@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Use Kast for every search, trace, or lookup of a specific Kotlin or Java symbol in a Gradle workspace, including the lookups inside a bug fix or an edit. Run `kast find NAME` wherever you would grep or rg for a symbol name. Kast also lists callers, overrides, and implementations, proves absence, and compile-checks edited files without a build. Use grep or rg for strings, log messages, comments, docs, and build files.
+description: Kotlin and Java call sites, callers, implementations, absence proofs, and edit impact from the compiler in a Gradle workspace. A plain symbol lookup needs only `kast find NAME`, in place of grep or rg.
 ---
 
 # Kast
@@ -25,18 +25,18 @@ The default answer is short:
 {"complete":true,
  "declarations":[{"declaration":"demo.Store.deleteByPrefix","at":"src/main/kotlin/demo/Store.kt:12",
    "complete":true,"sites_total":2,
-   "sites":["src/main/kotlin/demo/Cleanup.kt:40","src/test/kotlin/demo/StoreTest.kt:18"]}],
- "text_only_total":1,"text_only":["src/main/kotlin/demo/Admin.kt:7"]}
+   "sites":["src/main/kotlin/demo/Cleanup.kt:40: store.deleteByPrefix(prefix)",
+            "src/test/kotlin/demo/StoreTest.kt:18: store.deleteByPrefix(\"a\")"]}],
+ "text_only_total":1,"text_only":["src/main/kotlin/demo/Admin.kt:7: // deleteByPrefix runs nightly"]}
 ```
 
-- `sites` lists the compiler-resolved uses of each same-named declaration as `file:line`.
+- `sites` lists the compiler-resolved uses of each same-named declaration as `file:line: text`.
   It leaves out imports, documentation links, and callable references such as `::deleteByPrefix`.
 - `text_only` lists the word matches that no declaration or resolved use accounts for,
   such as comments, strings, reflection, and Java fields.
 - Each list shows its first 10 entries. `sites_total` and `text_only_total` count all of them.
   Pass `--max-sites N` or `--max-sites all` for more.
 - `--fields` adds data only when you ask for it. Pass a comma-separated list:
-  - `text`: the source line, as `file:line: text`
   - `ref`: each declaration's exact ref, for the commands under [Go further](#go-further)
   - `verdict`: the full verdict of each use list
   - `counts`: the documentation links, imports, and callable references left out of `sites`
