@@ -586,6 +586,14 @@
       "invalid_for_kast": "The warm-start query and 23 of 24 kast find calls failed with FILESYSTEM_UNAVAILABLE. The runner passed GRADLE_USER_HOME=~/.gradle, which a fresh VM lacks until the first Gradle run, and Kast resolved its real path before admitting it. The one answered query came after the agent's ./gradlew had created it. A local probe (kast-probe.yml) without that setting answered. Fixed in 24c35445bd: Kast rejects it as INVALID_GRADLE_HOME with a recovery, and the runner creates the Gradle home.",
       "reading": "Not evidence about Kast: its arm paid for the skill and the failed calls and then worked from source. It shows the source-only cost of the Kast arm's habits: 16.8 model calls an episode against 10.7, and twice the Gradle runs."
     },
+    "github_campaign_c5150b": {
+      "run": "amichne/natural-task-runs Actions run 47164887764, harness 24c35445bd, Kast developer 0.0.5150 (6a5ae25d2f), six tasks, both arms, two runs, Terra low.",
+      "verified": "Kast arm 8 of 12, source arm 8 of 12.",
+      "cost_usd": {"kast": 0.543, "source": 0.402, "both_verified_kast": 0.311, "both_verified_source": 0.281},
+      "cost_with_perfect_caching": "Kast/source 1.29 against 1.35 billed; cache misses are 12% of the Kast arm's cost and 8% of the source arm's. traccar-gl200 is 1.38 billed and 1.04 with perfect caching.",
+      "warm_start": "Answered only for the two traccar tasks (4 of 12 Kast episodes). spring and kestra exceeded the 1,020-second default preparation wait on the 2-CPU runner (DEADLINE_EXCEEDED); http4k failed LAUNCH_FAILED with no Host log captured; javalin is a Maven build and was rejected OUT_OF_SCOPE, outside the Gradle-only claim. dcedcdf4d9 gives the warm start an hour and keeps the Host's own logs.",
+      "reading": "Partly invalid for Kast. Where Kast answered, traccar-gl200 cost the same as source once caching noise is removed; traccar-t800x cost 1.77 with 22 model calls against 8 and 16, unverified in both arms. Where Kast did not start, the arm read more: spring r2 read DataBinder and AbstractNestablePropertyAccessor whole (91 KB) after kast find timed out."
+    },
     "candidate_builds": "Qualification builds ran for 8 tasks; 6 qualified (see qualification_2026_12_02).",
     "kast_imports": "NOT RUN",
     "candidate_runtime_oracles": "Hidden tests and wrong repairs checked for 6 tasks (see qualification_2026_12_02).",
