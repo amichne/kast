@@ -9,6 +9,7 @@ source_revision: 75f3c85bbe6faf8a953cf4717461c4eebec5e452
 code_sources:
   - path: agent-tools/mcp.json
   - path: agent-tools/skills/kast/SKILL.md
+  - path: agent-tools/skills/kast/recipes.md
   - path: agent-tools/skills/kast/public-cli.md
   - path: agent-tools/onboarding.template.md
   - path: agent-tools/README.md
@@ -32,8 +33,10 @@ Ship `skills/kast/SKILL.md` inside both compositions.
 The default skill links only to resources within its own directory.
 Do not publish a separate skill archive.
 
+`skills/kast/SKILL.md` stays short because agents keep it in context: it teaches `find` and routes to the rest.
+`skills/kast/recipes.md` owns the other recipes, selection, working sets, Host settings, failures, and pitfalls.
 `skills/kast/public-cli.md` owns authored guidance for public shell reads.
-The bundled `skills/kast/SKILL.md` links to it.
+The bundled `skills/kast/SKILL.md` links to both.
 Edit that guide directly. Keep query references under their existing generator owner.
 
 `hooks/session_start.py` owns context assembly and the Codex envelope.

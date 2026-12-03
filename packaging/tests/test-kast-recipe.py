@@ -473,14 +473,47 @@ class FindTest(KastRecipeCase):
         result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|13"), uses], "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
-        self.assertTrue(document["complete"])
-        self.assertEqual("demo.value", document["declarations"][0]["declaration"])
-        self.assertEqual("a.kt:2", document["declarations"][0]["at"])
-        self.assertEqual(["b.kt:1: val x = value()"], document["declarations"][0]["uses"]["sites"])
-        self.assertEqual(['b.kt:2: // value is documented here', 'b.kt:3: val s = "value"'],
-                         sorted(document["text_only"]))
-        self.assertEqual(2, document["text_only_total"])
-        self.assertIn(document["text_search"], ("rg", "grep"))
+        # The default answer is thin: no source text, refs, verdicts or counts.
+        self.assertEqual(
+            {"complete": True,
+             "declarations": [{"declaration": "demo.value", "at": "a.kt:2", "complete": True, "sites_total": 1,
+                               "sites": ["b.kt:1"]}],
+             "text_only_total": 2},
+            {key: value for key, value in document.items() if key != "text_only"},
+        )
+        self.assertEqual(["b.kt:2", "b.kt:3"], sorted(document["text_only"]))
+
+    def test_requested_fields_add_text_ref_verdict_and_counts(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (self.directory / "b.kt").write_text("import demo.value\nval x = value()\n// value here\n")
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
+                "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:i|IMPORT|7;b.kt|candidate:v5:c|CODE|26"]'}
+        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
+                                    "find", "value", "--fields", "text,ref,verdict,counts")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        declaration = document["declarations"][0]
+        self.assertEqual(["b.kt:2: val x = value()"], declaration["sites"])
+        self.assertEqual("exact:v5:A", declaration["ref"])
+        self.assertEqual("complete", declaration["verdict"]["status"])
+        self.assertEqual((0, 1, 0), (declaration["documentation_links"], declaration["import_lines"],
+                                     declaration["callable_references"]))
+        self.assertEqual(["b.kt:3: // value here"], document["text_only"])
+
+    def test_max_sites_caps_each_list_and_counts_every_entry(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (self.directory / "b.kt").write_text("value()\nvalue()\nvalue()\n")
+        (self.directory / "c.kt").write_text("// value\n// value\n")
+        rows = ";".join(f"b.kt|candidate:v5:{index}|CODE|{index * 8}" for index in range(3))
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
+                "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}
+        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
+                                    "find", "value", "--max-sites", "1")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual((3, ["b.kt:1"]), (document["declarations"][0]["sites_total"],
+                                           document["declarations"][0]["sites"]))
+        self.assertEqual((2, 1), (document["text_only_total"], len(document["text_only"])))
 
     def test_relation_scope_reaches_kast_and_the_text_search(self) -> None:
         (self.directory / "src").mkdir()
@@ -492,7 +525,7 @@ class FindTest(KastRecipeCase):
         result, calls = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
                                         "find", "value", "--relation-in", "src")
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(["src/b.kt:1: val x = value"], json.loads(result.stdout)["text_only"])
+        self.assertEqual(["src/b.kt:1"], json.loads(result.stdout)["text_only"])
 
     def test_too_many_declarations_returns_every_candidate_without_relation_calls(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\nval value = 2\n")
@@ -510,15 +543,17 @@ class FindTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
         self.assertFalse(document["complete"])
-        self.assertEqual(["A.java:1: class A { int value; }"], document["text_only"])
+        self.assertEqual(["A.java:1"], document["text_only"])
 
     def test_an_incomplete_selection_and_invalid_input_are_refused(self) -> None:
         incomplete = self.declarations("exact:v5:A|demo.value|a.kt|4")
         incomplete["stdout"] = incomplete["stdout"].replace('"exhaustive":true', '"exhaustive":false')
         result, _ = self.run_recipe([incomplete], "find", "value")
         self.assertEqual("SELECTION_INCOMPLETE", json.loads(result.stdout)["reason"])
-        for arguments, reason in ((("a.b",), "NAME_INVALID"), (("value", "--max-declarations", "0"),
-                                                               "MAX_DECLARATIONS_INVALID")):
+        for arguments, reason in ((("a.b",), "NAME_INVALID"),
+                                  (("value", "--max-declarations", "0"), "MAX_DECLARATIONS_INVALID"),
+                                  (("value", "--max-sites", "none"), "MAX_SITES_INVALID"),
+                                  (("value", "--fields", "text,body"), "FIELD_UNKNOWN")):
             result, _ = self.run_recipe([], "find", *arguments)
             self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
 

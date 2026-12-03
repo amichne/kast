@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 /** Every command and code the bundled guidance teaches must exist in the shipped CLI and protocol owners. */
 class PublicSkillCommandDriftTest {
     private val guidance =
-        listOf("SKILL.md", "public-cli.md").associateWith {
+        listOf("SKILL.md", "recipes.md", "public-cli.md").associateWith {
             Files.readString(Path.of("../agent-tools/skills/kast/$it"))
         }
 

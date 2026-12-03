@@ -382,7 +382,7 @@
         },
         {
             "path": "cli/build.gradle.kts",
-            "sha256": "ecfd4cf294d9722d8397aff030b697160dae40dbcab1923b05bec1e69967fa41"
+            "sha256": "53a75ca72cc98dadac3ae221020325efe86c3b918bb69ca7d5f8733d57063963"
         },
         {
             "path": "diagnostic/contract/build.gradle.kts",

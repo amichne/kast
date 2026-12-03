@@ -79,7 +79,8 @@ Normal commands keep these diagnostics silent. Library logs report errors only.
 ## Contract and recovery
 
 Use `kast describe` for the installed CLI contract.
-The [canonical skill](skills/kast/SKILL.md) owns scope, issued references, qualifications, cancellation, and recovery guidance.
+The [canonical skill](skills/kast/SKILL.md) owns scope, the default `find` lookup, and claim strength.
+Its [recipes](skills/kast/recipes.md) own issued references, qualifications, cancellation, and recovery guidance.
 The [public CLI guide](skills/kast/public-cli.md) supplies shell examples.
 
 ## Development evidence
