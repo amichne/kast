@@ -4,9 +4,13 @@ This is Kast's only agent evaluation.
 It asks whether a coding agent with Kast installed the ordinary way uses fewer tokens on real repair tasks.
 The tasks run in full Java and Kotlin repositories, and the agent must not finish fewer of them.
 
-Only the verification ladder has run, and its episodes are harness evidence, never analysis data.
-On December 2, 2026 it ran 10 episodes on two tasks from an open-source GPS tracking server, recorded under `observed_verification` in the protocol.
-Those two tasks have checked oracles and [hidden probes](hidden-probes/traccar); every other candidate is source-inspected only.
+Only the verification ladder and the development smoke have run, and their episodes are development evidence, never analysis data.
+On December 2, 2026 the ladder ran 10 episodes on two tasks from an open-source GPS tracking server.
+Six tasks then passed qualification, and the smoke ran each once per arm on one model.
+No smoke episode ran a Kast query, so the smoke says nothing about Kast's effect.
+The protocol records both runs under `observed_verification`.
+The two ladder tasks keep their [hidden probes](hidden-probes/traccar) in this directory.
+The primary claim covers Gradle workspaces only, because Kast supports only Gradle workspaces.
 
 ## What replaced what
 
