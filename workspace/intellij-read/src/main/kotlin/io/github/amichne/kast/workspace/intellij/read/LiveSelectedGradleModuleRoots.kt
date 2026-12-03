@@ -29,6 +29,7 @@ internal data class CapturedSelectedGradleModuleRoots(
     val entries: List<WorkspaceSourceRootBoundary>,
     val ideRoots: List<IdeCodeSourceRoot>,
     val excludedRoots: Set<Path>,
+    val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot>,
 )
 
 /** Source observation is inaccessible until the module carries proof of selected-build ownership. */
@@ -41,7 +42,8 @@ internal class LiveSelectedGradleModuleRoots(
     private val entries = ArrayList<WorkspaceSourceRootBoundary>()
     private val ideRoots = ArrayList<IdeCodeSourceRoot>()
     private val excludedRoots = linkedSetOf<Path>()
-    private val absentRoots = ArrayList<IdeSourceRootEvidence>()
+    private val absentRoots = ArrayList<CapturedIdeFolder.Absent>()
+    private val unownedGeneratedRoots = ArrayList<UnownedGeneratedIdeRoot>()
     private val declaredRoots = linkedSetOf<Path>()
     private var moduleRoots = 0
 
@@ -82,24 +84,49 @@ internal class LiveSelectedGradleModuleRoots(
     }
 
     private fun verifyAbsentRoots(): Refinement<Unit, NamedGradleSourceScopeFailure> {
-        for (evidence in absentRoots) {
+        for (absent in absentRoots) {
+            val evidence = absent.evidence
             val path =
                 when (val parsed = absentRootPath(evidence)) {
                     is Refinement.Rejected -> return parsed
                     is Refinement.Refined -> parsed.value
                 }
-            if (path !in declaredRoots) return rejected(IdeRootMappingFailure.GradleOwnerMissing(evidence))
-            val absent =
-                try {
-                    Files.notExists(path)
-                } catch (_: SecurityException) {
-                    false
-                }
-            if (!absent) return rejected(IdeRootMappingFailure.SourceFolderUnavailable(evidence))
-            observation.count(IntellijReadCounter.SOURCE_ROOTS_ABSENT)
+            val verified =
+                if (path in declaredRoots) verifyDeclaredAbsent(path, evidence) else excludeUndeclared(absent)
+            if (verified is Refinement.Rejected) return verified
         }
         return Refinement.Refined(Unit)
     }
+
+    private fun verifyDeclaredAbsent(
+        path: Path,
+        evidence: IdeSourceRootEvidence,
+    ): Refinement<Unit, NamedGradleSourceScopeFailure> {
+        val absent =
+            try {
+                Files.notExists(path)
+            } catch (_: SecurityException) {
+                false
+            }
+        if (!absent) return rejected(IdeRootMappingFailure.SourceFolderUnavailable(evidence))
+        observation.count(IntellijReadCounter.SOURCE_ROOTS_ABSENT)
+        return Refinement.Refined(Unit)
+    }
+
+    // The twin of NamedGradleSourceScope's ownership rule for roots IDEA has no file for. An undeclared absent root is
+    // admitted only as a recorded generated exclusion; it has no files, so no owner can contain any of them.
+    private fun excludeUndeclared(absent: CapturedIdeFolder.Absent): Refinement<Unit, NamedGradleSourceScopeFailure> =
+        when (val content = translated(absent.evidence) { Refinement.Refined(absentContent(absent.folder)) }) {
+            is Refinement.Rejected -> content
+            is Refinement.Refined ->
+                when (val classified = content.value) {
+                    AbsentRootContent.Unproven -> rejected(IdeRootMappingFailure.GradleOwnerMissing(absent.evidence))
+                    is AbsentRootContent.GeneratedCode -> {
+                        unownedGeneratedRoots += UnownedGeneratedIdeRoot(absent.evidence, classified.kind)
+                        Refinement.Refined(Unit)
+                    }
+                }
+        }
 
     private fun absentRootPath(evidence: IdeSourceRootEvidence): Refinement<Path, NamedGradleSourceScopeFailure> =
         try {
@@ -114,7 +141,12 @@ internal class LiveSelectedGradleModuleRoots(
 
     private fun completed() =
         Refinement.Refined(
-            CapturedSelectedGradleModuleRoots(entries.toList(), ideRoots.toList(), excludedRoots.toSet())
+            CapturedSelectedGradleModuleRoots(
+                entries.toList(),
+                ideRoots.toList(),
+                excludedRoots.toSet(),
+                unownedGeneratedRoots.toList(),
+            )
         )
 
     private fun captureIdeRoots(folders: List<SourceFolder>): Refinement<Unit, NamedGradleSourceScopeFailure> {
@@ -133,9 +165,7 @@ internal class LiveSelectedGradleModuleRoots(
             when (captured) {
                 is CapturedIdeFolder.Code -> ideRoots += captured.root
                 is CapturedIdeFolder.Resource -> excludedRoots.add(captured.path)
-                is CapturedIdeFolder.Absent -> {
-                    absentRoots += captured.evidence
-                }
+                is CapturedIdeFolder.Absent -> absentRoots += captured
             }
         }
         return Refinement.Refined(Unit)
@@ -204,13 +234,19 @@ internal class LiveSelectedGradleModuleRoots(
 
     // Platform root getters may throw unchecked failures. Translate them here while identity is still available;
     // cancellation is control flow and must leave this boundary unchanged.
-    @Suppress("TooGenericExceptionCaught")
     private fun captureFolder(
         folder: SourceFolder,
         evidence: IdeSourceRootEvidence,
     ): Refinement<CapturedIdeFolder, NamedGradleSourceScopeFailure> =
+        translated(evidence) { observeFolder(folder, evidence) }
+
+    @Suppress("TooGenericExceptionCaught")
+    private inline fun <T> translated(
+        evidence: IdeSourceRootEvidence,
+        observe: () -> Refinement<T, NamedGradleSourceScopeFailure>,
+    ): Refinement<T, NamedGradleSourceScopeFailure> =
         try {
-            observeFolder(folder, evidence)
+            observe()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: RuntimeException) {
@@ -234,7 +270,7 @@ internal class LiveSelectedGradleModuleRoots(
         }
         // Gradle permits declared source directories that do not exist on disk. IDEA has no file
         // to classify or search in that case; retain the observation and admit the remaining roots.
-        val file = folder.file ?: return Refinement.Refined(CapturedIdeFolder.Absent(evidence))
+        val file = folder.file ?: return Refinement.Refined(CapturedIdeFolder.Absent(evidence, folder))
         if (type is JavaResourceRootType || type is KotlinResourceRootType)
             return Refinement.Refined(CapturedIdeFolder.Resource(file.toNioPath()))
         val properties =
@@ -254,12 +290,31 @@ internal class LiveSelectedGradleModuleRoots(
         )
     }
 
+    // Read only for an undeclared absent root, so a declared one keeps needing no source properties.
+    private fun absentContent(folder: SourceFolder): AbsentRootContent {
+        val type = folder.rootType
+        if (type is JavaResourceRootType || type is KotlinResourceRootType) return AbsentRootContent.Unproven
+        val properties = folder.jpsElement.properties as? JavaSourceRootProperties ?: return AbsentRootContent.Unproven
+        if (!properties.isForGeneratedSources) return AbsentRootContent.Unproven
+        return AbsentRootContent.GeneratedCode(
+            if (type.isForTests) WorkspaceSourceRootKind.TEST else WorkspaceSourceRootKind.PRODUCTION
+        )
+    }
+
     private fun rejected(cause: IdeRootMappingFailure) =
         Refinement.Rejected(NamedGradleSourceScopeFailure.RootMapping(cause))
 }
 
+/** Whether an absent IDE root is proven to be generated code. Anything unproven keeps the ownership rejection. */
+private sealed interface AbsentRootContent {
+    data object Unproven : AbsentRootContent
+
+    data class GeneratedCode(val kind: WorkspaceSourceRootKind) : AbsentRootContent
+}
+
 private sealed interface CapturedIdeFolder {
-    data class Absent(val evidence: IdeSourceRootEvidence) : CapturedIdeFolder
+    /** The folder is retained only for the read action that captured it, to classify an undeclared absent root. */
+    class Absent(val evidence: IdeSourceRootEvidence, val folder: SourceFolder) : CapturedIdeFolder
 
     data class Code(val root: IdeCodeSourceRoot) : CapturedIdeFolder
 

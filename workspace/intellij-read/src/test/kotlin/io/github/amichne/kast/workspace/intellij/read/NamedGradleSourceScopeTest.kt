@@ -63,6 +63,72 @@ class NamedGradleSourceScopeTest {
     }
 
     @Test
+    fun `generated IDE root without a Gradle owner is a recorded exclusion outside the scope`() {
+        val processor = Path.of("/workspace/build/generated/sources/annotationProcessor/java/main")
+        val generated = ideRoot(processor, WorkspaceSourceRootProvenance.GENERATED)
+        val counts = mutableMapOf<IntellijReadCounter, Int>()
+        val diagnostics =
+            object : IntellijReadObservation by IntellijReadObservation.None {
+                override fun count(counter: IntellijReadCounter, contributor: IntellijReadContributor, amount: Int) {
+                    counts[counter] = counts.getOrDefault(counter, 0) + amount
+                }
+            }
+        val scope =
+            NamedGradleSourceScope.admit(
+                    root,
+                    NamedGradleModelObservation.Captured(listOf(main)),
+                    listOf(ide(main), generated),
+                    diagnostics,
+                )
+                .value()
+        assertEquals(
+            listOf(UnownedGeneratedIdeRoot(evidence(processor), WorkspaceSourceRootKind.PRODUCTION)),
+            scope.unownedGeneratedRoots,
+        )
+        assertEquals(1, counts[IntellijReadCounter.SOURCE_ROOTS_UNOWNED_GENERATED])
+        assertEquals(listOf("/workspace/code"), scope.model.sourceRoots.map { it.sourceRoot.value })
+        assertFalse(scope.contains(processor.resolve("Bean\$Definition.java"), SymbolDiscoverySourceSets.All))
+        assertTrue(scope.contains(Path.of("/workspace/code/Main.kt"), SymbolDiscoverySourceSets.All))
+    }
+
+    @Test
+    fun `absent generated roots recorded at module capture join the scope's exclusions`() {
+        val absent =
+            UnownedGeneratedIdeRoot(
+                evidence(Path.of("/workspace/build/generated/absent")),
+                WorkspaceSourceRootKind.TEST,
+            )
+        val scope =
+            NamedGradleSourceScope.admit(
+                    root,
+                    NamedGradleModelObservation.Captured(listOf(main), unownedGeneratedRoots = listOf(absent)),
+                    listOf(ide(main)),
+                )
+                .value()
+        assertEquals(listOf(absent), scope.unownedGeneratedRoots)
+    }
+
+    @Test
+    fun `unowned authored roots and unowned generated roots inside an owner still reject`() {
+        for (unowned in
+            listOf(
+                ideRoot(Path.of("/workspace/elsewhere"), WorkspaceSourceRootProvenance.AUTHORED),
+                ideRoot(Path.of("/workspace/code/generated"), WorkspaceSourceRootProvenance.GENERATED),
+                ideRoot(Path.of("/workspace/code/deep/generated"), WorkspaceSourceRootProvenance.GENERATED),
+            )) {
+            assertEquals(
+                NamedGradleSourceScopeFailure.RootMapping(IdeRootMappingFailure.GradleOwnerMissing(unowned.evidence)),
+                NamedGradleSourceScope.admit(
+                        root,
+                        NamedGradleModelObservation.Captured(listOf(main)),
+                        listOf(ide(main), unowned),
+                    )
+                    .failure(),
+            )
+        }
+    }
+
+    @Test
     fun `most specific owner wins before source set and generated exclusions`() {
         val nested = entry("integrationTest", "code/nested", WorkspaceSourceRootKind.TEST)
         val generated = entry("main", "code/generated", provenance = WorkspaceSourceRootProvenance.GENERATED)
@@ -145,6 +211,9 @@ class NamedGradleSourceScopeTest {
             provenance = entry.provenance,
             evidence = evidence(entry.sourceRoot),
         )
+
+    private fun ideRoot(path: Path, provenance: WorkspaceSourceRootProvenance) =
+        IdeCodeSourceRoot(path, WorkspaceSourceRootKind.PRODUCTION, provenance, evidence(path))
 
     private fun evidence(path: Path) =
         IdeSourceRootEvidence(BoundedModuleName.observe("module"), BoundedSourceRootIdentity.observe("file://$path"))
