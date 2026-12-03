@@ -80,6 +80,7 @@ tasks.named<Test>("test") {
     inputs
         .files(
             File(repositoryRoot.asFile, "agent-tools/skills/kast/SKILL.md"),
+            File(repositoryRoot.asFile, "agent-tools/skills/kast/recipes.md"),
             File(repositoryRoot.asFile, "agent-tools/skills/kast/public-cli.md"),
         )
         .withPathSensitivity(PathSensitivity.RELATIVE)

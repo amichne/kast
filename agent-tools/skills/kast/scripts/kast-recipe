@@ -23,12 +23,15 @@ kast_json() { "$KAST" "$@" --json; }
 usage() {
     cat >&2 <<'EOF'
 Usage:
-  kast-recipe find NAME [--in DIR] [--kind KIND] [--max-declarations N] [RELATION_SCOPE_FLAGS...]
-      Find every declaration named NAME and its compiler-resolved uses, each as "file:line: text". Then list
-      the ripgrep word matches of NAME that no declaration or resolved use accounts for, such as comments,
-      strings and reflection; it shows the first 20 and counts all. --in and --kind select the declarations;
-      RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with every candidate when more than N
-      (default 10) declarations match.
+  kast-recipe find NAME [--in DIR] [--kind KIND] [--max-declarations N] [--max-sites N|all]
+                   [--fields text,ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
+      Find every declaration named NAME and its compiler-resolved uses, each as "file:line". Then list the
+      ripgrep word matches of NAME that no declaration or resolved use accounts for, such as comments, strings
+      and reflection. Each list shows its first --max-sites entries (default 10) and counts all of them.
+      --fields adds the source text of each line, each declaration's ref, its full verdict, or its counts of
+      documentation links, imports and callable references. --in and --kind select the declarations;
+      RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with every candidate when more than
+      --max-declarations (default 10) declarations match.
   kast-recipe verdict QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print one verdict with all rows.
   kast-recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
@@ -341,7 +344,8 @@ cmd_call_sites() {
         if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
     fi
     verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
-    sites="" documentation=0 imports=0 references=0
+    # find sets SITE_LIMIT to list only the first N sites; every site still counts in sites_total.
+    sites="" documentation=0 imports=0 references=0 listed=0
     remaining=$rows
     while [ -n "$remaining" ]; do
         row=${remaining%%;*}
@@ -353,13 +357,15 @@ cmd_call_sites() {
         context=${tail%%|*}
         case "$tail" in *'|'*) start=${tail#*|} ;; *) start="" ;; esac
         case "$context" in
-            IMPORT|ALIASED_IMPORT)
-                imports=$((imports + 1))
-                continue
-                ;;
-            # A callable reference such as ::f names f as a value; it is not a call of f.
-            CALLABLE_REFERENCE)
-                references=$((references + 1))
+            IMPORT|ALIASED_IMPORT|CALLABLE_REFERENCE)
+                # Kast resolved these too, so find's text search must not list their lines as unresolved.
+                if [ -n "${SITE_KEYS:-}" ]; then
+                    line=$(site_line "$file" "$start" "$candidate") || pass_through "$line" $?
+                    case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+                    printf '%s:%s\n' "$file" "$line" >> "$SITE_KEYS"
+                fi
+                # A callable reference such as ::f names f as a value; it is not a call of f.
+                case "$context" in CALLABLE_REFERENCE) references=$((references + 1)) ;; *) imports=$((imports + 1)) ;; esac
                 continue
                 ;;
         esac
@@ -375,16 +381,19 @@ cmd_call_sites() {
         case "$trimmed" in
             '*'*|'/*'*|'//'*) documentation=$((documentation + 1)) ;;
             *)
-                if [ "${SITE_FORMAT:-}" = text ]; then
-                    site=$(printf '"%s:%s: %s"' "$file" "$line" "$(json_text "$trimmed")")
-                else
-                    site=$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context")
-                fi
+                listed=$((listed + 1))
+                if [ -n "${SITE_LIMIT:-}" ] && [ "$listed" -gt "$SITE_LIMIT" ]; then continue; fi
+                case "${SITE_FORMAT:-}" in
+                    key) site=$(printf '"%s:%s"' "$file" "$line") ;;
+                    text) site=$(printf '"%s:%s: %s"' "$file" "$line" "$(json_text "$trimmed")") ;;
+                    *) site=$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context") ;;
+                esac
                 sites=${sites:+$sites,}$site
                 ;;
         esac
     done
-    printf '{"verdict":%s,"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s}\n' "$verdict" "$sites" "$documentation" "$imports" "$references"
+    if [ -n "${SITE_LIMIT:-}" ]; then counted=",\"sites_total\":$listed"; else counted=""; fi
+    printf '{"verdict":%s,"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s%s}\n' "$verdict" "$sites" "$documentation" "$imports" "$references" "$counted"
 }
 
 # True for a verdict object that proves a complete answer.
@@ -591,13 +600,13 @@ cmd_find() {
     shift
     # An identifier, so the text search receives a literal word and no pattern syntax.
     case "$name" in ''|[0-9]*|*[!A-Za-z0-9_]*) refuse NAME_INVALID ;; esac
-    declaration_in="" kind="" max=10 text_in="" remaining=$#
+    declaration_in="" kind="" max=10 text_in="" fields="" max_sites=10 remaining=$#
     while [ "$remaining" -gt 0 ]; do
         flag=$1
         shift
         remaining=$((remaining - 1))
         case "$flag" in
-            --in|--kind|--max-declarations|--relation-in)
+            --in|--kind|--max-declarations|--relation-in|--fields|--max-sites)
                 [ "$remaining" -gt 0 ] && [ -n "$1" ] || usage
                 case "$1" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
                 case "$flag" in
@@ -605,6 +614,8 @@ cmd_find() {
                     --kind) [ -z "$kind" ] || usage; kind=$1 ;;
                     --max-declarations) max=$1 ;;
                     --relation-in) [ -z "$text_in" ] || usage; text_in=$1; set -- "$@" "$flag" "$1" ;;
+                    --fields) [ -z "$fields" ] || usage; fields=$1 ;;
+                    --max-sites) max_sites=$1 ;;
                 esac
                 shift
                 remaining=$((remaining - 1))
@@ -613,6 +624,19 @@ cmd_find() {
         esac
     done
     case "$max" in ''|0*|*[!0-9]*) refuse MAX_DECLARATIONS_INVALID ;; esac
+    case "$max_sites" in all) max_sites=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_SITES_INVALID ;; esac
+    # The default answer is thin: each list as file:line, capped. --fields adds what the caller asks for.
+    with_text=false with_ref=false with_verdict=false with_counts=false
+    for field in $(printf '%s' "$fields" | tr ',' ' '); do
+        case "$field" in
+            text) with_text=true ;;
+            ref) with_ref=true ;;
+            verdict) with_verdict=true ;;
+            counts) with_counts=true ;;
+            *) refuse FIELD_UNKNOWN ;;
+        esac
+    done
+    if "$with_text"; then site_format=text; else site_format=key; fi
 
     row='(.ref + "|" + .signature.qualifiedIdentity + "|" + .location.file + "|"
       + ((.location.range.startInclusive // "") | tostring))'
@@ -644,10 +668,22 @@ cmd_find() {
             continue
         fi
         printf '%s:%s\n' "$file" "$line" >> "$keys"
-        uses=$(SITE_FORMAT=text SITE_KEYS=$keys cmd_call_sites --ref "$ref" "$@") || pass_through "$uses" $?
-        is_complete "$(verdict_of "$uses")" || complete=false
-        declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","uses":%s}' \
-            "$qualified" "$file" "$line" "$uses")
+        uses=$(SITE_FORMAT=$site_format SITE_LIMIT=$max_sites SITE_KEYS=$keys cmd_call_sites --ref "$ref" "$@") ||
+            pass_through "$uses" $?
+        verdict=$(verdict_of "$uses")
+        if is_complete "$verdict"; then listed_complete=true; else listed_complete=false complete=false; fi
+        # Escaped source text cannot contain an unescaped quote, so the last ],"documentation_links" ends the sites.
+        sites=$(printf '%s' "$uses" | sed 's/^.*,"sites":\[\(.*\)\],"documentation_links".*$/\1/')
+        counts=$(printf '%s' "$uses" | sed -n \
+            's/^.*\],\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*\)\(,"sites_total":[0-9]*\)\{0,1\}}$/\1/p')
+        sites_total=$(printf '%s' "$uses" | sed -n 's/^.*"callable_references":[0-9]*,"sites_total":\([0-9]*\)}$/\1/p')
+        [ -n "$counts" ] && [ -n "$sites_total" ] || refuse PAGE_UNREADABLE
+        extra=""
+        if "$with_ref"; then extra="$extra,\"ref\":\"$ref\""; fi
+        if "$with_verdict"; then extra="$extra,\"verdict\":$verdict"; fi
+        if "$with_counts"; then extra="$extra,$counts"; fi
+        declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":%s,"sites_total":%s,"sites":[%s]%s}' \
+            "$qualified" "$file" "$line" "$listed_complete" "$sites_total" "$sites" "$extra")
     done
     if [ "$count" -gt "$max" ]; then
         printf '{"type":"recipe_rejected","reason":"TOO_MANY_DECLARATIONS","total":%s,"candidates":[%s],"recovery":"Select with --in DIR or --kind KIND, or run call-sites --ref REF on one candidate."}\n' \
@@ -656,10 +692,8 @@ cmd_find() {
     fi
 
     if command -v rg > /dev/null 2>&1; then
-        tool=rg
         set -- rg --no-config --no-heading --color never -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$name"
     else
-        tool=grep
         set -- grep -rnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$name"
     fi
     # Always name a path: without one, rg searches stdin whenever stdin is not a terminal.
@@ -677,16 +711,21 @@ cmd_find() {
     while IFS= read -r hit; do
         [ -n "$hit" ] || continue
         shown=$((shown + 1))
-        [ "$shown" -le 20 ] || break
+        [ "$shown" -le "$max_sites" ] || break
         location=${hit%%:*} rest=${hit#*:}
         number=${rest%%:*} content=${rest#*:}
-        trimmed=$(printf '%s' "$content" | sed 's/^[[:space:]]*//')
-        text_only=${text_only:+$text_only,}$(printf '"%s:%s: %s"' "$(json_text "$location")" "$number" "$(json_text "$trimmed")")
+        if "$with_text"; then
+            trimmed=$(printf '%s' "$content" | sed 's/^[[:space:]]*//')
+            match=$(printf '"%s:%s: %s"' "$(json_text "$location")" "$number" "$(json_text "$trimmed")")
+        else
+            match=$(printf '"%s:%s"' "$(json_text "$location")" "$number")
+        fi
+        text_only=${text_only:+$text_only,}$match
     done <<EOF
 $unaccounted
 EOF
-    printf '{"complete":%s,"name":"%s","declarations":[%s],"text_only":[%s],"text_only_total":%s,"text_search":"%s"}\n' \
-        "$complete" "$name" "$declarations" "$text_only" "$total" "$tool"
+    printf '{"complete":%s,"declarations":[%s],"text_only_total":%s,"text_only":[%s]}\n' \
+        "$complete" "$declarations" "$total" "$text_only"
 }
 
 cmd_impact() {
