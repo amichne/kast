@@ -54,6 +54,18 @@ Small verification runs come first, and each must pass before the next starts:
 
 The first two steps are harness evidence only and never enter an analysis.
 
+## Runner
+
+[`episode_runner.py`](episode_runner.py) plans a campaign, runs one Pi episode, grades one patch and summarizes the records.
+It names no machine. Tools come from `PATH`, and the Java home, credential and directories come from arguments. A missing one stops the command with a typed failure.
+
+- An episode checks out the base commit alone, with no remote, so the fix commit is not on disk.
+- The episode's Pi receives an access token without its refresh token, and the token file is deleted when the episode ends.
+- The grader receives only the patch. It excludes the participant's test edits and installs the hidden tests on a clean base checkout.
+
+A private repository holds the hidden tests, the qualification receipts and the subscription credential.
+Its GitHub Actions workflow runs each episode and each grade on its own fresh Linux VM.
+
 ## Checks
 
 The `naturalTaskTest` Gradle task runs the unit tests in this directory with the repository's pinned Python test environment:
@@ -62,11 +74,12 @@ The `naturalTaskTest` Gradle task runs the unit tests in this directory with the
 mise run gradle naturalTaskTest
 ```
 
-The tests cover three things:
+The tests cover four things:
 
 - The oracle against a compiled Kotlin sample with call sites derived by hand from its source.
 - The planning helper against hand-computed task counts.
 - The power table against an independent log-space recomputation.
+- The episode runner against local Git repositories, a stand-in Pi and a real grade command. They check the checkout, the credential, the patch, the grade and the trace summary.
 
 The oracle reads `javap -c -l -p -s` output and source line counts only:
 
