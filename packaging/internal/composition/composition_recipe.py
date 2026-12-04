@@ -76,6 +76,10 @@ PROVIDERS = (
         "intellij.platform.testRunner.plugin",
     ),
     ("com.intellij.todo", "platform-todo-plugin", "intellij.platform.todo.plugin"),
+    # 263 moved these core modules into their own plugins: XML parsing and PSI, VCS and JNA.
+    ("com.intellij.xml", "xml-plugin", "intellij.xml.plugin"),
+    ("com.intellij.platform.vcs", "platform-vcs-plugin", "intellij.platform.vcs.plugin"),
+    ("com.intellij.modules.jna", "jna-plugin", "intellij.jna.plugin"),
     ("org.jetbrains.kotlin", "Kotlin", "intellij.kotlin.plugin"),
     ("org.jetbrains.plugins.gradle", "gradle-java-plugin", "intellij.gradle.java.plugin"),
 )

@@ -29,6 +29,7 @@ class DescriptorFailure(StrEnum):
     UNKNOWN_PROVIDER = "UNKNOWN_PROVIDER"
     AMBIGUOUS_MODULE = "AMBIGUOUS_MODULE"
     UNKNOWN_MODULE = "UNKNOWN_MODULE"
+    UNPROVIDED_MODULE = "UNPROVIDED_MODULE"
     UNREVIEWED_INCLUDE = "UNREVIEWED_INCLUDE"
     INVALID_REPOSITORY = "INVALID_REPOSITORY"
     LIMIT_EXCEEDED = "LIMIT_EXCEEDED"
@@ -306,6 +307,12 @@ def select_descriptors(
             selected_plugins.update(required[1])
             registration = by_module.get(identity)
             if registration is None:
+                # The loader resolves a jetbrains module only as some plugin's content. With no
+                # candidate provider the composed Host would exclude every dependent at startup.
+                if identity.namespace == "jetbrains":
+                    return DescriptorRejected(
+                        DescriptorFailure.UNPROVIDED_MODULE, identity.descriptor
+                    )
                 continue
             selected_plugins.add(registration.owner)
             if registration.body is not None:

@@ -16,11 +16,16 @@ from composition_descriptors import (
 from composition_graph import ModuleId
 
 
-def provider(descriptor: bytes) -> Provider:
+LEGACY = "$legacy_jps_module"
+
+
+def provider(descriptor: bytes, *, legacy_root: bool = False) -> Provider:
+    # A 263 plugin's own descriptor module is a legacy JPS module, which no plugin content registers.
+    namespace = b' namespace="' + LEGACY.encode() + b'"' if legacy_root else b""
     return Provider(
         "p",
         "p",
-        b'<plugin id="p"><plugin-descriptor-module name="root"/>'
+        b'<plugin id="p"><plugin-descriptor-module name="root"' + namespace + b"/>"
         b'<module name="packed" loading="embedded"/></plugin>',
         descriptor,
         ("lib/root.jar",),
@@ -84,28 +89,30 @@ def test_compiled_plugin_namespace_dependency_selects_its_provider(tmp_path: Pat
     repository = tmp_path / "modules.jar"
     with zipfile.ZipFile(repository, "w") as archive:
         archive.writestr(
-            "start.xml",
-            '<module name="start"><dependencies>'
+            f"start_{LEGACY}.xml",
+            f'<module name="start" namespace="{LEGACY}"><dependencies>'
             '<module name="p.alias" namespace="$plugin_descriptor_module"/>'
             "</dependencies></module>",
         )
-        archive.writestr("root.xml", '<module name="root"/>')
+        archive.writestr(f"root_{LEGACY}.xml", f'<module name="root" namespace="{LEGACY}"/>')
         archive.writestr("packed.xml", '<module name="packed"/>')
-    available = frozenset(ModuleId(name) for name in ("start", "root", "packed"))
+    available = frozenset(
+        (ModuleId("start", LEGACY), ModuleId("root", LEGACY), ModuleId("packed"))
+    )
     descriptor = b'<idea-plugin><id>p</id><module value="p.alias"/></idea-plugin>'
     selected = select_descriptors(
         repository,
         available,
-        (provider(descriptor),),
-        (ModuleId("start"),),
+        (provider(descriptor, legacy_root=True),),
+        (ModuleId("start", LEGACY),),
         (),
         b"<idea-plugin><id>com.intellij</id></idea-plugin>",
     )
     assert isinstance(selected, DescriptorSelection)
     assert selected.plugins == ("p",)
     assert {member.module.identity for member in selected.closure.members} == {
-        ModuleId("start"),
-        ModuleId("root"),
+        ModuleId("start", LEGACY),
+        ModuleId("root", LEGACY),
     }
     assert selected.support == (ModuleId("packed"),)
 
@@ -133,21 +140,46 @@ def test_unknown_compiled_plugin_dependency_rejects_with_its_name(tmp_path: Path
 def test_provider_descriptor_include_fails_closed(tmp_path: Path) -> None:
     repository = tmp_path / "modules.jar"
     with zipfile.ZipFile(repository, "w") as archive:
-        for name in ("root", "packed"):
-            archive.writestr(name + ".xml", '<module name="' + name + '"/>')
+        archive.writestr(f"root_{LEGACY}.xml", f'<module name="root" namespace="{LEGACY}"/>')
+        archive.writestr("packed.xml", '<module name="packed"/>')
     descriptor = (
         b'<idea-plugin xmlns:xi="http://www.w3.org/2001/XInclude"><id>p</id>'
         b'<xi:include href="unreviewed.xml"/></idea-plugin>'
     )
     selected = select_descriptors(
         repository,
-        frozenset({ModuleId("root"), ModuleId("packed")}),
+        frozenset({ModuleId("root", LEGACY), ModuleId("packed")}),
+        (provider(descriptor, legacy_root=True),),
+        (ModuleId("root", LEGACY),),
+        ("p",),
+        b"<idea-plugin><id>com.intellij</id></idea-plugin>",
+    )
+    assert selected == DescriptorRejected(DescriptorFailure.UNREVIEWED_INCLUDE, "p")
+
+
+def test_closure_module_without_a_candidate_provider_rejects(tmp_path: Path) -> None:
+    """263 moved XML parsing into its own plugin; an unoffered owner must not compose a Host."""
+    repository = tmp_path / "modules.jar"
+    with zipfile.ZipFile(repository, "w") as archive:
+        archive.writestr(
+            "root.xml",
+            '<module name="root"><dependencies><module name="parser"/></dependencies></module>',
+        )
+        archive.writestr("parser.xml", '<module name="parser"/>')
+        archive.writestr("packed.xml", '<module name="packed"/>')
+    descriptor = (
+        b'<idea-plugin><id>p</id><content namespace="jetbrains">'
+        b'<module name="root" loading="embedded"/></content></idea-plugin>'
+    )
+    selected = select_descriptors(
+        repository,
+        frozenset(ModuleId(name) for name in ("root", "parser", "packed")),
         (provider(descriptor),),
         (ModuleId("root"),),
         ("p",),
         b"<idea-plugin><id>com.intellij</id></idea-plugin>",
     )
-    assert selected == DescriptorRejected(DescriptorFailure.UNREVIEWED_INCLUDE, "p")
+    assert selected == DescriptorRejected(DescriptorFailure.UNPROVIDED_MODULE, "parser.xml")
 
 
 def test_ambiguous_namespace_never_selects_the_first_name_match() -> None:
