@@ -1,5 +1,6 @@
 # Keep immutable evidence bytes and upstream source bytes unchanged.
-evidence/** -text -whitespace linguist-generated=true
+# Recorded evidence was captured from a run; no generator reproduces it, and no edit may change it.
+evidence/** -text -whitespace linguist-generated=true generator=recorded
 upstream/** -text -whitespace linguist-vendored=true
 # Empty final TSV cells preserve the absent executable evidence disposition.
 classifications.tsv -whitespace

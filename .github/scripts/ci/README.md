@@ -6,7 +6,7 @@ Run `mise run ship` to land the commits on `HEAD` without a pull request.
 It replays them on the latest `origin/main` in a dedicated detached worktree under `~/.cache/kast/ship/`.
 Uncommitted, untracked, and ignored files in your checkout therefore cannot change the result.
 `ci:scope` then selects the checks from the replayed diff, as it does for a pull request.
-The script first runs `mise run generated`, which compares each checked-in generated artifact with its source in seconds.
+The script first runs `mise run generated`, which proves in under a minute that every generated file is current and correctly attributed.
 It then runs the jobs that `Source feedback` requires: `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `ci:portable`, and `ci:source --affected`, each only when selected.
 After every selected check passes, the script pushes that exact commit to `main`.
 If `main` moved meanwhile, it replays the commits again and reruns the checks, up to three attempts.
@@ -29,9 +29,24 @@ When you find the fix for a recurring failure, add it to `KnownFailure`. The tes
 
 ### Regenerate generated artifacts
 
-Generated artifacts carry a marker that names their source, such as `# Generated from packaging/internal/bootstrap/bootstrap.sh.in.`.
-Edit the source, never the output. `mise run generated` checks the installer, the query projections, the OKF pages, and the callable pages.
-`mise run generated --write` regenerates them. To select artifacts, name them, for example `mise run generated --write okf-pages`.
+`.gitattributes` is the only record of generated files.
+Each generated file carries `linguist-generated generator=<artifact>`, which names one artifact of `mise run generated`.
+GitHub collapses these files in pull request diffs.
+Edit the source of the artifact, never the output, and then run `mise run generated --write <artifact>`.
+
+`mise run generated` proves each artifact in a disposable worktree of the current tree.
+That tree includes every change to tracked files, staged or not, but no untracked file.
+It deletes the files attributed to the artifact and stamps the time of every other tracked file.
+Then it runs the generator.
+The artifact passes only if the generator writes back exactly its attributed files, with the committed bytes, and writes, deletes, or creates no other file.
+A file that the generator writes without an attribute fails as `WROTE_UNATTRIBUTED`.
+An attributed file that it does not write fails as `NOT_WRITTEN`.
+An output with different bytes fails as `STALE`.
+
+The artifacts are `installer`, `query-projections`, `okf-pages`, `callable-pages`, `glossary`, `diagrams`, and `value-journey`.
+Recorded evidence that no generator reproduces carries `generator=recorded`, as in `config/kotlin-semantic-coverage/.gitattributes`.
+To add a generator, add its artifact to `generated.py`, then run `mise run generated <artifact>` with no attributes.
+Each file that it writes appears as `WROTE_UNATTRIBUTED`. Attribute those files.
 
 The `.githooks/pre-push` hook rejects any other push to `main`. Pushes to other branches run no local checks.
 Repository administrators bypass the GitHub branch rules for `main`, so those rules accept the direct push.

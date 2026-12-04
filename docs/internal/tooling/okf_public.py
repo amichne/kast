@@ -825,8 +825,8 @@ def run(root: Path, write: bool, *, current: bool = False) -> ProjectionAssessme
             )
     for item, current_content in zip(projection.artifacts, current_outputs, strict=True):
         if write:
-            if current_content == item.text:
-                continue
+            # Write every output, even an unchanged one: the generated-artifact proof observes
+            # writes to show which files this generator owns.
             try:
                 destination = root / item.path
                 destination.parent.mkdir(parents=True, exist_ok=True)
