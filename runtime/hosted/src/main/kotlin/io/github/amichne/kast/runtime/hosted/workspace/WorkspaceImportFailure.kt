@@ -1,14 +1,24 @@
 package io.github.amichne.kast.runtime.hosted.workspace
 
+import com.intellij.openapi.externalSystem.model.ExternalSystemException
 import com.intellij.openapi.externalSystem.model.LocationAwareExternalSystemException
 import com.intellij.openapi.externalSystem.service.internal.ExternalSystemPartialResolutionException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLKeyException
+import javax.net.ssl.SSLPeerUnverifiedException
+import javax.net.ssl.SSLProtocolException
 import kotlinx.serialization.Serializable
 
 /**
  * Why IntelliJ rejected a Gradle import, as the Host log keeps it. The public failure stays `IMPORT_FAILED`; this
- * record tells a reader whether the build script, the IDE's model builders or an empty model stopped it.
+ * record tells a reader whether the build script, the IDE's model builders, the network or an empty model stopped it.
  */
 @Serializable
 internal data class WorkspaceImportFailureObservation(
@@ -18,6 +28,8 @@ internal data class WorkspaceImportFailureObservation(
     /** Error messages the sync reported. Only the first is kept, bounded and without URL credentials. */
     val syncErrors: Int,
     val firstSyncError: String? = null,
+    /** The innermost exception's class and first message line, bounded and without URL credentials. */
+    val rootFailure: String? = null,
 )
 
 @Serializable
@@ -28,6 +40,13 @@ internal enum class WorkspaceImportFailureCause {
     PARTIAL_MODEL,
     /** The import finished without an error and without any module. */
     NO_MODULE,
+    /**
+     * A connection failed before Gradle had what it needed, such as its own distribution through the wrapper or a
+     * dependency: the host was unknown, refused the connection or did not answer.
+     */
+    NETWORK_UNREACHABLE,
+    /** A TLS handshake failed, for example when a proxy's certificate is not in the trust store Gradle uses. */
+    TLS_REJECTED,
     /** The import ended with another exception. */
     IMPORT_EXCEPTION,
 }
@@ -60,15 +79,81 @@ internal fun importFailureObservation(
     val (count, first) = syncErrors.snapshot()
     val chain = generateSequence(failure) { it.cause }.take(MAXIMUM_CAUSES).toList()
     val located = chain.firstNotNullOfOrNull { it as? LocationAwareExternalSystemException }
+    val reported = chain.flatMap(::reportedFailures)
     val cause =
         when {
             failure == null -> WorkspaceImportFailureCause.NO_MODULE
             chain.any { it is ExternalSystemPartialResolutionException } -> WorkspaceImportFailureCause.PARTIAL_MODEL
             located != null -> WorkspaceImportFailureCause.BUILD_FAILED
+            reported.any { it.isOneOf(TLS_FAILURES) } -> WorkspaceImportFailureCause.TLS_REJECTED
+            reported.any { it.isOneOf(UNREACHABLE_FAILURES) } -> WorkspaceImportFailureCause.NETWORK_UNREACHABLE
             else -> WorkspaceImportFailureCause.IMPORT_EXCEPTION
         }
-    return WorkspaceImportFailureObservation(cause, located?.let { location(it, root) }, count, first)
+    return WorkspaceImportFailureObservation(
+        cause,
+        located?.let { location(it, root) },
+        count,
+        first,
+        reported.lastOrNull()?.let { boundedSyncMessage(it.line) },
+    )
 }
+
+/** One exception as IntelliJ reported it: its class and the names of its supertypes, and its first line. */
+private class ReportedFailure(val classNames: List<String>, val line: String) {
+    fun isOneOf(names: Set<String>): Boolean = classNames.any(names::contains)
+}
+
+/**
+ * A live exception reports its own class hierarchy. An [ExternalSystemException] does not chain its cause: it keeps the
+ * cause's printed stack trace, so its first line and each `Caused by:` line report a class by name alone.
+ */
+private fun reportedFailures(failure: Throwable): List<ReportedFailure> {
+    val name = failure.javaClass.name
+    val live =
+        ReportedFailure(
+            generateSequence<Class<*>>(failure.javaClass) { it.superclass }.map(Class<*>::getName).toList(),
+            failure.message?.takeIf(String::isNotBlank)?.let { "$name: $it" } ?: name,
+        )
+    val recorded =
+        (failure as? ExternalSystemException)
+            ?.originalReason
+            .orEmpty()
+            .lineSequence()
+            .withIndex()
+            .mapNotNull { (index, line) ->
+                when {
+                    index == 0 -> line
+                    line.startsWith(CAUSED_BY) -> line.removePrefix(CAUSED_BY)
+                    else -> null
+                }
+            }
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .take(MAXIMUM_CAUSES)
+            .map { ReportedFailure(listOf(it.substringBefore(':').trim()), it) }
+            .toList()
+    return listOf(live) + recorded
+}
+
+private const val CAUSED_BY = "Caused by: "
+
+/** Recorded causes carry no hierarchy, so the TLS subclasses are named as well as their supertype. */
+private val TLS_FAILURES =
+    setOf(
+        SSLException::class.java.name,
+        SSLHandshakeException::class.java.name,
+        SSLPeerUnverifiedException::class.java.name,
+        SSLProtocolException::class.java.name,
+        SSLKeyException::class.java.name,
+    )
+
+private val UNREACHABLE_FAILURES =
+    setOf(
+        ConnectException::class.java.name,
+        NoRouteToHostException::class.java.name,
+        UnknownHostException::class.java.name,
+        SocketTimeoutException::class.java.name,
+    )
 
 private fun location(failure: LocationAwareExternalSystemException, root: Path): WorkspaceImportFailureLocation? {
     val line = failure.line ?: return null

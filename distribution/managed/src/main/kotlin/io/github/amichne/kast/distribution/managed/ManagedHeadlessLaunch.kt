@@ -22,6 +22,7 @@ private constructor(
     internal val heap: ManagedHeadlessHeap,
     private val executablePath: ManagedHeadlessExecutablePath,
     private val gradleEnvironment: GradleImportEnvironment,
+    internal val linuxSupport: ManagedLinuxSupport,
 ) {
     val arguments: List<String>
         get() = listOf(installation.launch.executable, "kast-headless")
@@ -46,24 +47,20 @@ private constructor(
                     "XDG_RUNTIME_DIR" to state.resolve("tmp").toString(),
                     "TMPDIR" to state.resolve("tmp").toString(),
                 ) +
-                linuxSupport(runtime)
+                when (val support = linuxSupport) {
+                    ManagedLinuxSupport.Absent -> emptyMap()
+                    is ManagedLinuxSupport.Bundled ->
+                        mapOf(
+                            "LD_LIBRARY_PATH" to support.libraries.toString(),
+                            "FONTCONFIG_FILE" to support.fontConfiguration.toString(),
+                            "XDG_CACHE_HOME" to runtime.userHome.resolve(".cache").toString(),
+                        )
+                }
         }
 
     companion object {
         private const val MAXIMUM_OPTIONS_BYTES = 65_536
         private const val MAXIMUM_PRODUCT_BYTES = 1_048_576
-
-        private fun linuxSupport(runtime: ManagedHeadlessInstallation): Map<String, String> {
-            if (runtime.launch.layout != SelectedIdeLayout.LINUX_DIRECTORY) return emptyMap()
-            val support = Path.of(runtime.launch.home).resolve("lib/kast-linux-support")
-            if (!Files.isDirectory(support)) return emptyMap()
-            return mapOf(
-                "LD_LIBRARY_PATH" to support.resolve("lib").toString(),
-                "FONTCONFIG_FILE" to support.resolve("fonts.conf").toString(),
-                "FONTCONFIG_PATH" to support.toString(),
-                "XDG_CACHE_HOME" to runtime.userHome.resolve(".cache").toString(),
-            )
-        }
 
         fun prepare(
             runtime: ManagedHeadlessInstallation,
@@ -107,7 +104,14 @@ private constructor(
                     is Refinement.Rejected -> options
                     is Refinement.Refined ->
                         Refinement.Refined(
-                            ManagedHeadlessLaunch(runtime, options.value, heap, search, gradleEnvironment)
+                            ManagedHeadlessLaunch(
+                                runtime,
+                                options.value,
+                                heap,
+                                search,
+                                gradleEnvironment,
+                                ManagedLinuxSupport.select(runtime),
+                            )
                         )
                 }
             } catch (_: java.io.IOException) {
@@ -241,6 +245,18 @@ object ManagedHeadlessLaunchFiles {
                 java.nio.file.StandardOpenOption.TRUNCATE_EXISTING,
                 java.nio.file.LinkOption.NOFOLLOW_LINKS,
             )
+            when (val support = specification.linuxSupport) {
+                ManagedLinuxSupport.Absent -> Unit
+                is ManagedLinuxSupport.Bundled ->
+                    Files.writeString(
+                        support.fontConfiguration,
+                        support.fontConfigurationContent,
+                        java.nio.file.StandardOpenOption.CREATE,
+                        java.nio.file.StandardOpenOption.WRITE,
+                        java.nio.file.StandardOpenOption.TRUNCATE_EXISTING,
+                        NOFOLLOW_LINKS,
+                    )
+            }
             Files.deleteIfExists(HostExitRecord.path(specification.installation.state))
             Files.writeString(
                 specification.launcherLog,

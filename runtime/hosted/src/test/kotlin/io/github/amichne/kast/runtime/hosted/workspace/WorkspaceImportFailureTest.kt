@@ -6,8 +6,14 @@ import com.intellij.openapi.externalSystem.model.LocationAwareExternalSystemExce
 import com.intellij.openapi.externalSystem.model.ProjectKeys
 import com.intellij.openapi.externalSystem.model.project.ProjectData
 import com.intellij.openapi.externalSystem.service.internal.ExternalSystemPartialResolutionException
+import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.nio.file.Path
 import java.util.concurrent.CompletionException
+import javax.net.ssl.SSLHandshakeException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -26,6 +32,9 @@ class WorkspaceImportFailureTest {
                 WorkspaceImportFailureCause.BUILD_FAILED,
                 WorkspaceImportFailureLocation("benchmarks/build.gradle.kts", 6),
                 syncErrors = 0,
+                rootFailure =
+                    "com.intellij.openapi.externalSystem.model.LocationAwareExternalSystemException: " +
+                        "Plugin was not found",
             ),
             importFailureObservation(CompletionException(failure), root, WorkspaceImportSyncErrors()),
         )
@@ -64,12 +73,14 @@ class WorkspaceImportFailureTest {
                 WorkspaceImportFailureCause.PARTIAL_MODEL,
                 syncErrors = 2,
                 firstSyncError = "No matching toolchains found for requested specification: {languageVersion=11}.",
+                // Its message is empty, so the class alone names it.
+                rootFailure = "com.intellij.openapi.externalSystem.service.internal.ExternalSystemPartialResolutionException",
             ),
             observation,
         )
         // An absent location is omitted from the Host log line, not written as null.
         assertEquals(
-            setOf("cause", "syncErrors", "firstSyncError"),
+            setOf("cause", "syncErrors", "firstSyncError", "rootFailure"),
             Json.parseToJsonElement(Json.encodeToString(observation)).jsonObject.keys,
         )
     }
@@ -87,6 +98,77 @@ class WorkspaceImportFailureTest {
     }
 
     @Test
+    fun `a refused wrapper download names the network and keeps the innermost exception`() {
+        // The chain IntelliJ reported when the Gradle wrapper could not reach its distribution host.
+        val refused = ConnectException("Connection refused (connect failed)")
+        val failure = ExternalSystemException("Connection refused (connect failed)", refused)
+        assertEquals(
+            WorkspaceImportFailureObservation(
+                WorkspaceImportFailureCause.NETWORK_UNREACHABLE,
+                syncErrors = 0,
+                rootFailure = "java.net.ConnectException: Connection refused (connect failed)",
+            ),
+            importFailureObservation(CompletionException(failure), root, WorkspaceImportSyncErrors()),
+        )
+        for (unreachable in
+            listOf(
+                UnknownHostException("services.gradle.org"),
+                NoRouteToHostException("No route to host"),
+                SocketTimeoutException("Connect timed out"),
+            )) {
+            assertEquals(
+                WorkspaceImportFailureCause.NETWORK_UNREACHABLE,
+                importFailureObservation(ExternalSystemException("sync", unreachable), root, WorkspaceImportSyncErrors())
+                    .cause,
+                unreachable.javaClass.name,
+            )
+        }
+    }
+
+    @Test
+    fun `a rejected certificate is distinct from an unreachable host`() {
+        // ExternalSystemException keeps its cause as text, so the handshake is found on a recorded `Caused by:` line.
+        val download = IOException("Could not download", SSLHandshakeException("PKIX path building failed"))
+        val observation =
+            importFailureObservation(ExternalSystemException("sync", download), root, WorkspaceImportSyncErrors())
+        assertEquals(WorkspaceImportFailureCause.TLS_REJECTED, observation.cause)
+        assertEquals("javax.net.ssl.SSLHandshakeException: PKIX path building failed", observation.rootFailure)
+        // A live chain reports the class hierarchy, so an SSLException subclass needs no name of its own.
+        assertEquals(
+            WorkspaceImportFailureCause.TLS_REJECTED,
+            importFailureObservation(IOException("sync", NarrowTlsFailure()), root, WorkspaceImportSyncErrors()).cause,
+        )
+    }
+
+    @Test
+    fun `a located build failure keeps its location when the network caused it`() {
+        val failure =
+            LocationAwareExternalSystemException("Plugin was not found", "$root/build.gradle.kts", 2)
+        failure.initCause(UnknownHostException("plugins.gradle.org"))
+        val observation = importFailureObservation(failure, root, WorkspaceImportSyncErrors())
+        assertEquals(WorkspaceImportFailureCause.BUILD_FAILED, observation.cause)
+        assertEquals(WorkspaceImportFailureLocation("build.gradle.kts", 2), observation.location)
+        assertEquals("java.net.UnknownHostException: plugins.gradle.org", observation.rootFailure)
+    }
+
+    @Test
+    fun `a root failure without a message keeps its class and drops URL credentials`() {
+        assertEquals(
+            "java.lang.IllegalStateException",
+            importFailureObservation(IllegalStateException(), root, WorkspaceImportSyncErrors()).rootFailure,
+        )
+        assertEquals(
+            "java.net.UnknownHostException: https://repo.example/maven",
+            importFailureObservation(
+                    UnknownHostException("https://user:token@repo.example/maven\nsecond"),
+                    root,
+                    WorkspaceImportSyncErrors(),
+                )
+                .rootFailure,
+        )
+    }
+
+    @Test
     fun `a kept sync error has no URL credentials and a fixed length`() {
         assertEquals(
             "Could not GET https://repo.example/maven/a.pom",
@@ -94,4 +176,6 @@ class WorkspaceImportFailureTest {
         )
         assertEquals(WorkspaceImportSyncErrors.LIMIT, boundedSyncMessage("x".repeat(1_000)).length)
     }
+
+    private class NarrowTlsFailure : SSLHandshakeException("narrow")
 }

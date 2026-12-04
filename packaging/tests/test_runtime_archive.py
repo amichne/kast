@@ -55,7 +55,7 @@ def runtime_fixture(
     support: Path | None = None
     if target.is_linux:
         support = tmp_path / "linux-support"
-        for name in ("lib/font.so", "fonts/font.ttf", "licenses/copyright", "fonts.conf"):
+        for name in ("lib/font.so", "fonts/font.ttf", "licenses/copyright"):
             path = support / name
             path.parent.mkdir(parents=True, exist_ok=True)
             _ = path.write_bytes(b"support")
