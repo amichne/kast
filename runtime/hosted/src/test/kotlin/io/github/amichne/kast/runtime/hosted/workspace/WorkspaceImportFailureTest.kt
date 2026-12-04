@@ -74,7 +74,7 @@ class WorkspaceImportFailureTest {
                 syncErrors = 2,
                 firstSyncError = "No matching toolchains found for requested specification: {languageVersion=11}.",
                 // Its message is empty, so the class alone names it.
-                rootFailure = "com.intellij.openapi.externalSystem.service.internal.ExternalSystemPartialResolutionException",
+                rootFailure = ExternalSystemPartialResolutionException::class.java.name,
             ),
             observation,
         )
@@ -118,7 +118,11 @@ class WorkspaceImportFailureTest {
             )) {
             assertEquals(
                 WorkspaceImportFailureCause.NETWORK_UNREACHABLE,
-                importFailureObservation(ExternalSystemException("sync", unreachable), root, WorkspaceImportSyncErrors())
+                importFailureObservation(
+                        ExternalSystemException("sync", unreachable),
+                        root,
+                        WorkspaceImportSyncErrors(),
+                    )
                     .cause,
                 unreachable.javaClass.name,
             )

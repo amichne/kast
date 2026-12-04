@@ -22,8 +22,9 @@ private constructor(
     internal val heap: ManagedHeadlessHeap,
     private val executablePath: ManagedHeadlessExecutablePath,
     private val gradleEnvironment: GradleImportEnvironment,
-    internal val linuxSupport: ManagedLinuxSupport,
 ) {
+    internal val linuxSupport: ManagedLinuxSupport = ManagedLinuxSupport.select(installation)
+
     val arguments: List<String>
         get() = listOf(installation.launch.executable, "kast-headless")
 
@@ -104,14 +105,7 @@ private constructor(
                     is Refinement.Rejected -> options
                     is Refinement.Refined ->
                         Refinement.Refined(
-                            ManagedHeadlessLaunch(
-                                runtime,
-                                options.value,
-                                heap,
-                                search,
-                                gradleEnvironment,
-                                ManagedLinuxSupport.select(runtime),
-                            )
+                            ManagedHeadlessLaunch(runtime, options.value, heap, search, gradleEnvironment)
                         )
                 }
             } catch (_: java.io.IOException) {
