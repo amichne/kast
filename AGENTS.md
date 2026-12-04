@@ -83,6 +83,7 @@ Go is only in `manager/`. A new top-level directory needs a declaration.
 - The opt-in CI rollout compares frozen changes before affected selection becomes the default. Read `.github/scripts/ci/README.md` for its evidence limits.
 - Cross-platform CI handoff: `.github/scripts/ci/release_handoff.py` binds the assembled release to source identity and digest. Linux assembles it; the Mac product job exercises that exact Control product.
 - For agent evaluations, use the [natural-task evaluation](experiments/natural-tasks/README.md).
+- Try committed work as an installed product now. Do not wait for `main` CI, a developer release, or `kast upgrade`. On macOS ARM64, `mise run local-product install --root ~/.local/share/kast-local/<name> --source <clean checkout>` installs an isolated product beside the user's own. To replace the user's installation, run `mise run local-product build --source <clean checkout> --output <dir>`, then `install.sh --local-artifact <dir>`. See [Install a checkout as an isolated managed product](docs/development.md#install-a-checkout-as-an-isolated-managed-product). A local product is not release qualification.
 - Candidate qualification: `mise run product`. Source success grants no publication authority.
 - Release assembly: `mise run gradle assembleRelease`.
 - Product installation: use the [managed installer](docs/public/reference/installation.mdx). Desktop IDEA, user Python, and uv are not product prerequisites.
@@ -134,7 +135,7 @@ OpenWiki keeps its native root and lifecycle. Do not move its store through a re
 
 ## Generation Contract
 
-- Keep root and nested `AGENTS.md` files in Git. Keep only `OUTDATED.local.md` and runtime caches local.
+- Keep root and nested `AGENTS.md` files in Git. Keep only runtime caches local.
 - Never add agent-file exclusions.
 - Use [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) metadata at the start of each guide.
 - Include `type`, `title`, `description`, `resource`, `tags`, and `timestamp`. Keep repository-relative source paths in `code_sources`.
@@ -145,9 +146,7 @@ OpenWiki keeps its native root and lifecycle. Do not move its store through a re
 - Hash input uses sorted immediate child names and regular-file sizes. Exclude directory sizes, mtimes, caches, and guide files.
 - Exclude VCS metadata, build outputs, virtual environments, IDE metadata, staleness markers, and binary caches.
 - Keep source modules named `build` when they contain `build.gradle.kts`. A matching shallow hash does not prove unchanged nested content.
-- Examine each queued directory against current source. Truncate `OUTDATED.local.md` only after every queued review succeeds.
-- The advisory post-commit hook queues the nearest existing guide for each changed source path, including the repository root.
-- Navigation-only commits do not queue another refresh. Hook delivery and a matching hash do not prove semantic accuracy.
+- Refresh a guide when a change to its source makes the guide wrong; no hook queues refreshes. A matching hash does not prove semantic accuracy.
 - During refresh, preserve OKF metadata and authored rules. Do not replace reviewed maps with filename-only summaries.
 - Read [.agents/marketplaces.md](.agents/marketplaces.md) for marketplace setup context. Examine current source paths before reuse of its setup commands.
 
