@@ -54,8 +54,9 @@ LINUX_CORE_LIBRARIES = frozenset(
         "libz.so.1",
     }
 )
-# 263's LinuxFileSystem reads ext4 case folding through fgetflags in the distribution's libe2p.so.2; without it
-# the platform logs and reports the case sensitivity as unknown, so the runtime does not ship it.
+# 263's LinuxFileSystem reads ext4 case folding through fgetflags in the distribution's
+# libe2p.so.2; without it the platform logs and reports the case sensitivity as unknown, so
+# the runtime does not ship it.
 LINUX_OPTIONAL_LIBRARY = re.compile(r"libe2p\.so\.2(?:\.[0-9]+)*")
 LINUX_CORE_LIBRARY_DIRECTORIES = frozenset(
     {
