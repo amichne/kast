@@ -21,6 +21,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -144,15 +145,20 @@ class WorkspaceSeedingTest {
                     as Refinement.Refined)
                 .value
         assertEquals(1, probes)
-        if (store.platform.publicName.startsWith("macos")) {
-            val copied = recipient.state.resolve("system/index/library-index")
-            assertEquals("original", Files.readString(copied))
-            Files.writeString(copied, "recipient")
-            assertEquals("original", Files.readString(donor.state.resolve("system/index/library-index")))
-            assertFalse(Files.exists(recipient.state.resolve("system/donor-model")))
-        } else {
-            Files.list(recipient.state.resolve("system")).use { assertEquals(0, it.count()) }
+        // The filesystem, not the platform, decides: Linux reflinks on btrfs and XFS, and macOS clones only on APFS.
+        when (nativeCloneExpectation(temporary)) {
+            WorkspaceSeedClone.Completed -> {
+                val copied = recipient.state.resolve("system/index/library-index")
+                assertEquals("original", Files.readString(copied))
+                Files.writeString(copied, "recipient")
+                assertEquals("original", Files.readString(donor.state.resolve("system/index/library-index")))
+                assertFalse(Files.exists(recipient.state.resolve("system/donor-model")))
+            }
+            is WorkspaceSeedClone.Unsupported ->
+                Files.list(recipient.state.resolve("system")).use { assertEquals(0, it.count()) }
+            is WorkspaceSeedClone.Failed -> fail("the native clone probe reports only completion or refusal")
         }
+        assertEquals(nativeSeedExpectation(temporary, WorkspaceSeedResult.Seeded(donor.id.text)), seedResult(recipient))
         assertFalse(Files.exists(HostExitRecord.path(recipient.state)))
         assertTrue(Files.isRegularFile(recipient.state.resolve("workspace-seed.json")))
         (ContainerQueryLease.acquire(donor) as Refinement.Refined).value.close()
