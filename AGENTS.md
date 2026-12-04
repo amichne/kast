@@ -40,6 +40,7 @@ This guide owns repository rules and routes source investigation.
 - `build.gradle.kts` - root build configuration and shared task wiring.
 - `gradle/libs.versions.toml` - dependency and plugin versions.
 - `install.sh` - public local and persistent installation entry point.
+- `.gitattributes` - the only record of generated files. `linguist-generated generator=<artifact>` marks each one; edit its source and run `mise run generated --write <artifact>`.
 
 ## Subdirectories
 
