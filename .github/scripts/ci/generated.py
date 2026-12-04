@@ -79,13 +79,9 @@ def generator(artifact: Artifact) -> Generator:
             return Generator(("docs/public/reference/callables.openapi.json",), (),
                              (("python3", "docs/internal/tooling/callables/build.py"),))
         case Artifact.GLOSSARY:
-            # The exporter writes Vale rules only into a new directory; the proof shows that
-            # directory holds nothing but this artifact's files.
             return Generator(("docs/glossary.json",), (), (
-                ("rm", "-rf", "config/vale/styles/Kast"),
                 (*DOCS_PYTHON, "docs/internal/tooling/check_glossary.py", "docs/glossary.json",
-                 "--render", "docs/GLOSSARY.md", "--public-render", "docs/public/glossary.mdx",
-                 "--vale-dir", "config/vale/styles/Kast"),
+                 "--render", "docs/GLOSSARY.md", "--public-render", "docs/public/glossary.mdx"),
             ))
         case Artifact.DIAGRAMS:
             return Generator(("docs/internal/tooling/diagrams/diagrams.json", "docs/public/images/architecture/*.mmd"),

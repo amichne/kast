@@ -96,12 +96,6 @@ class ReceiptFixture:
     schemaVersion: int = 1
 
 
-@dataclass(frozen=True)
-class ProseDispositionsFixture:
-    schemaVersion: int = 1
-    dispositions: tuple[str, ...] = ()
-
-
 def wire(value: ManifestFixture | NativeFixture | ReceiptFixture) -> object:
     result: object = json.loads(json.dumps(asdict(value)))
     return result
@@ -522,23 +516,18 @@ def test_malformed_receipt_state_preserves_a_typed_failure(invalid: object) -> N
     assert isinstance(parse_receipt(raw), Failure)
 
 
-def test_snapshot_binds_current_prose_dispositions_while_excluding_report_artifacts(
-    root: Path,
-) -> None:
+def test_snapshot_excludes_report_artifacts(root: Path) -> None:
+    first = current(root)
     directory = root / "docs/reviews/documentation-migration"
     directory.mkdir()
-    path = directory / "prose-dispositions.json"
-    _ = path.write_text(json.dumps(asdict(ProseDispositionsFixture()), separators=(",", ":")))
-    first = current(root)
-    assert any(
-        item.path == "docs/reviews/documentation-migration/prose-dispositions.json"
-        for item in first.inputs
-    )
-    _ = path.write_text(json.dumps(asdict(ProseDispositionsFixture()), indent=2))
-    second = current(root)
-    assert second.inputsDigest != first.inputsDigest
+    _ = (directory / "prose-dispositions.json").write_text("{}\n")
     _ = (root / "docs/reviews/proof.txt").write_text("The report artifact changed.\n")
-    assert current(root).inputsDigest == second.inputsDigest
+    second = current(root)
+    assert second.inputsDigest == first.inputsDigest
+    assert not {
+        "docs/reviews/documentation-migration/prose-dispositions.json",
+        "docs/reviews/proof.txt",
+    } & {item.path for item in second.inputs}
 
 
 def test_source_qualification_keeps_rendering_unassessed() -> None:

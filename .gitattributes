@@ -42,7 +42,6 @@
 /docs/public/images/architecture/trace-reuse.light.svg linguist-generated generator=diagrams
 
 # glossary
-/config/vale/styles/Kast/Terminology.yml linguist-generated generator=glossary
 /docs/GLOSSARY.md linguist-generated generator=glossary
 /docs/public/glossary.mdx linguist-generated generator=glossary
 

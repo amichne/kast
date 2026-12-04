@@ -976,36 +976,3 @@ def render_markdown(glossary: Glossary) -> str:
             lines.append(f"- `{form.form}`: {action}. {form.reason}")
         lines.append("")
     return "\n".join(lines)
-
-
-def vale_rules(glossary: Glossary) -> tuple[tuple[str, str], ...]:
-    """Generate literal findings. Review targets never receive a replace action."""
-    swaps: dict[str, str] = {}
-    reviews: list[str] = []
-    for entry in glossary.entries:
-        for form in entry.rejected_forms:
-            match form:
-                case _Replacement():
-                    swaps[re.escape(form.form)] = entry.term
-                case _Review():
-                    reviews.append(re.escape(form.form))
-    rules: list[tuple[str, str]] = []
-    if swaps:
-        rules.append(
-            (
-                "Terminology.yml",
-                "extends: substitution\nlevel: error\nignorecase: true\naction:\n  name: replace\nmessage: \"Use '%s' instead of the recorded incorrect form '%s'. Examine its scope.\"\nswap: "
-                + json.dumps(swaps, ensure_ascii=True)
-                + "\n",
-            )
-        )
-    if reviews:
-        rules.append(
-            (
-                "TerminologyReview.yml",
-                "extends: existence\nlevel: warning\nignorecase: true\nmessage: \"Examine '%s' against its glossary definition. No automatic replacement is established.\"\ntokens: "
-                + json.dumps(reviews, ensure_ascii=True)
-                + "\n",
-            )
-        )
-    return tuple(rules)

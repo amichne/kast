@@ -338,7 +338,7 @@
         },
         {
             "path": "build.gradle.kts",
-            "sha256": "439c827242e2bc4960ec3567913ba4aabc280268a6730ff60e11fcc3f169b3ee"
+            "sha256": "54cefda6db355fb844ce0ccdf33b70c9e5552f1b1fea1ee19bae5b32624a256b"
         },
         {
             "path": "buildSrc/build.gradle.kts",
@@ -434,7 +434,7 @@
         },
         {
             "path": "mise.toml",
-            "sha256": "8ff6ada89b9d3e26d31ea729c6378403c49ddfe5a9d4143833b31790eb424c26"
+            "sha256": "8567b4a25e811077d299c015db8d31d0711cfe9707ade4caa7b13e3548a183c3"
         },
         {
             "path": "protocol/contract/build.gradle.kts",

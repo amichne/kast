@@ -37,7 +37,7 @@ This directory owns the Mintlify site, contributor guides, and glossary rules. R
 ## Key Files
 
 - [docs.json](public/docs.json) - site navigation and reader tracks.
-- [documentation-structure.md](internal/documentation-structure.md) - doc types, source owners, routes, and Vale commands.
+- [documentation-structure.md](internal/documentation-structure.md) - doc types, source owners, routes, and acceptance steps.
 - [glossary.json](glossary.json) - terms, their source evidence, and the pages they govern.
 - [GLOSSARY.md](GLOSSARY.md) - generated view of the terms.
 - [development.md](development.md) - commands to change code and select a focused test.
@@ -54,7 +54,7 @@ This directory owns the Mintlify site, contributor guides, and glossary rules. R
 - [public/reference/](public/reference/AGENTS.md) - contracts, models, and authored generation rules.
 - [public/explanation/](public/explanation/) - how Kast works and why.
 - [reviews/](reviews/) - reports with the scope of each result.
-- [internal/](internal/AGENTS.md) - tools that turn glossary terms into pages and Vale rules.
+- [internal/](internal/AGENTS.md) - tools that turn glossary terms into pages.
 
 ## Entry Points
 
@@ -69,7 +69,6 @@ This directory owns the Mintlify site, contributor guides, and glossary rules. R
 - Keep intended product behavior separate from source checks, native acceptance, and publication. Do not require a user desktop IDEA installation, archive import, Python, or uv for product setup.
 - Use `snippets/deeper-reading.mdx` for bottom links from core pages. `sidebar-toggle.js` owns the desktop toggle for Maple.
 - After a navigation edit, examine group controls, sidebar state, keyboard access, and the native mobile menu.
-- Use the pinned Vale command and checked-in rules from the root guide.
 - Run `mise run gradle verifyDocumentationGlossary` to examine terms and generated files.
 - Run `mise run docs:contracts` for parser, glossary, example, and knowledge integrity obligations.
 - `code_kb.py check-source-integrity` rejects malformed metadata and reports current declaration drift. Publication qualification needs current evidence.

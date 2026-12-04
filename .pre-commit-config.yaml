@@ -20,7 +20,7 @@ repos:
         name: Documentation parser, glossary, and knowledge contracts
         language: system
         entry: mise run docs:contracts
-        files: ^(docs/|openwiki/|config/vale/|README\.md$|.*AGENTS\.md$|\.github/scripts/ci/verify_documentation\.py$)
+        files: ^(docs/|openwiki/|README\.md$|.*AGENTS\.md$|\.github/scripts/ci/verify_documentation\.py$)
         pass_filenames: false
         stages: [pre-push]
 

@@ -235,13 +235,6 @@ class ValidationScopeTest(unittest.TestCase):
             "docs/public/reference/AGENTS.md", "docs/public/start.mdx",
             "docs/public/reference/installation.mdx", "docs/public/reference/compatibility.mdx",
             "docs/public/explanation/value-journey-evidence.mdx",
-            "config/vale/readability/audit.py", "config/vale/readability/audit.py.lock",
-            "config/vale/readability/test_audit.py", "config/vale/readability/pytest.ini",
-            "config/vale/readability/pyrightconfig.json", "config/vale/readability/prose.ini",
-            "config/vale/readability/styles/Prose/Complexity.yml",
-            "config/vale/readability/starter-compatibility/styles/config/vocabularies/Docs/accept.txt",
-            "config/vale/styles/config/vocabularies/Kast/accept.txt",
-            "config/vale/styles/config/vocabularies/KastNames/accept.txt",
             "docs/reviews/readability-audit/README.md",
             "docs/reviews/readability-audit/after/prose.json",
             "docs/reviews/readability-audit/after/prose.stderr.txt",
@@ -255,10 +248,8 @@ class ValidationScopeTest(unittest.TestCase):
     def test_documentation_neighbors_cannot_inherit_reviewed_ownership(self):
         for path in (
             ".github/scripts/ci/new.py", "docs/internal/tooling/new.py",
-            "config/vale/readability/new.py", "config/vale/readability/src/main/kotlin/Probe.kt",
             "docs/reviews/readability-audit/build.gradle.kts",
             "experiments/natural-tasks/cluster_plan.py", "experiments/natural-tasks/README.md",
-            "config/vale/styles/Kast/Terminology.yml",
         ):
             with self.subTest(path=path):
                 self.assertEqual(ALL_CHECKS, classify_paths((path,)))
@@ -469,7 +460,6 @@ class ExactDiffTest(unittest.TestCase):
     def test_readme_and_documentation_tooling_bypass_module_planning_for_prs_and_pushes(self):
         self.write("README.md", "# Reader journey\n")
         self.write("docs/internal/tooling/okf_public.py", "# documentation projector\n")
-        self.write("config/vale/readability/test_audit.py", "# audit contract\n")
         head = self.commit("documentation consumers")
         for event in ("pull_request", "push"):
             with self.subTest(event=event):

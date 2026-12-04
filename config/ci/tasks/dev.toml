@@ -18,17 +18,8 @@ os.execv("./gradlew", ["./gradlew", "--continue", *tasks])
 '''
 
 [prose]
-description = "Check the glossary and run Vale for FILE [FILE ...]"
-run = '''
-#!/usr/bin/env python3
-import os
-import sys
-
-if len(sys.argv) == 1:
-    sys.exit("Pass at least one prose file")
-os.execv("./gradlew", ["./gradlew", "verifyDocumentationGlossary", "verifyScopedProse",
-                       "-PkastProsePaths=" + ",".join(sys.argv[1:])])
-'''
+description = "Check glossary terms and projections in the repository prose"
+run = "./gradlew verifyDocumentationGlossary"
 
 [json]
 extends = "fixed"
@@ -92,10 +83,6 @@ run = [{ task = "fast" }, { task = "product" }]
 [gradle]
 description = "Run the Gradle wrapper with the supplied tasks and options"
 run = "./gradlew"
-
-[vale]
-description = "Assess the named prose files with the pinned repository Vale rules"
-run = "vale --no-global --config=.vale.ini --output=JSON"
 
 [hooks]
 extends = "fixed"

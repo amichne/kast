@@ -544,7 +544,6 @@ val documentationToolingTest = tasks.register<VerificationReportTask>("documenta
     inputs.files(fileTree("docs/internal") { exclude("**/.venv/**", "**/__pycache__/**", "**/.pytest_cache/**", "**/.ruff_cache/**", "**/node_modules/**") })
     inputs.files("docs/glossary.json", "docs/GLOSSARY.md", "docs/public/glossary.mdx",
         ".agents/repository-surfaces.json", "bin/kast-repo")
-    inputs.dir("config/vale/styles/Kast")
     executableFile.set(validationExecutable("uv"))
     arguments.set(listOf("run", "--locked", "--project", "docs/internal/tooling", "pytest", "-c", "docs/internal/tooling/pyproject.toml", "docs/internal/tooling", "docs/internal/tests"))
 }
@@ -577,14 +576,13 @@ val verifyDocumentationGlossary = tasks.register<VerificationReportTask>("verify
     inputs.files(fileTree("docs/internal") { exclude("**/.venv/**", "**/__pycache__/**", "**/.pytest_cache/**", "**/.ruff_cache/**", "**/node_modules/**") })
     inputs.files("docs/glossary.json", "docs/GLOSSARY.md", "README.md", "AGENTS.md")
     inputs.files(fileTree("docs") { include("**/*.md", "**/*.mdx", "**/*.txt"); exclude("**/.venv/**", "**/build/**", "**/node_modules/**") })
-    inputs.dir("config/vale/styles/Kast")
     val scopedGuides = fileTree(rootDir) { include("**/AGENTS.md"); exclude("**/build/**", "**/.gradle/**", "**/.venv/**", "**/node_modules/**") }
     inputs.files(scopedGuides)
     executableFile.set(validationExecutable("uv"))
     arguments.set(listOf("run", "--locked", "--project", "docs/internal/tooling", "python", "docs/internal/tooling/check_glossary.py",
         "docs/glossary.json", "README.md", "docs"))
     arguments.addAll(scopedGuides.files.map { it.relativeTo(rootDir).path }.sorted())
-    arguments.addAll("--check-render", "docs/GLOSSARY.md", "--check-public-render", "docs/public/glossary.mdx", "--check-vale", "config/vale/styles/Kast")
+    arguments.addAll("--check-render", "docs/GLOSSARY.md", "--check-public-render", "docs/public/glossary.mdx")
 }
 
 tasks.withType<VerificationReportTask>().configureEach {
@@ -596,28 +594,6 @@ tasks.withType<VerificationReportTask>().configureEach {
             environmentVariables.put("UV_PROJECT_ENVIRONMENT", documentationEnvironment.get().asFile.absolutePath)
         }
     }
-}
-
-val selectedProse = providers.gradleProperty("kastProsePaths").map { raw ->
-    val paths = raw.split(',')
-    require(paths.isNotEmpty() && paths.none(String::isBlank) && paths.distinct().size == paths.size) {
-        "kastProsePaths needs distinct repository-relative files separated by commas."
-    }
-    paths.forEach { value ->
-        val path = java.nio.file.Path.of(value)
-        require(!path.isAbsolute && path.none { it.toString() == ".." } && value.substringAfterLast('.') in setOf("md", "mdx", "txt")) {
-            "kastProsePaths rejects this path: $value"
-        }
-    }
-    paths
-}
-
-tasks.register<VerificationReportTask>("verifyScopedProse") {
-    group = "verification"
-    description = "Examines explicitly selected repository prose with the pinned Vale policy."
-    executableFile.set(validationExecutable("vale"))
-    arguments.set(selectedProse.map { listOf("--no-global", "--config=.vale.ini", "--output=JSON") + it })
-    sourceFiles.from(selectedProse, ".vale.ini", "config/vale")
 }
 
 tasks.named("check") { dependsOn(verifyDocumentationGlossary, documentationToolingTest, verifyPublicKnowledge, verifyKnowledgeClaims) }

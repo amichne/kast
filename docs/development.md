@@ -157,15 +157,11 @@ CI runs the same suites, as the [native compiler fixture gate](../.github/script
 Use fully qualified module paths, and name several to run them together.
 Repeat the same command after each source change.
 
-For a change to prose, run the glossary task and Vale for the changed files:
+For a change to prose, run the glossary task:
 
 ```shell
-mise run prose docs/development.md docs/internal/tooling/README.md
+mise run prose
 ```
-
-The task accepts distinct repository-relative `.md`, `.mdx`, and `.txt` paths.
-Absolute paths, parent traversal, empty entries, and duplicate entries reject before Vale starts.
-The pinned prose assessment remains a separate necessary step for changed prose.
 
 The glossary task examines current prose and generated views without the tooling tests.
 The full `check` and `productBuildGate` tasks still include `documentationToolingTest`.

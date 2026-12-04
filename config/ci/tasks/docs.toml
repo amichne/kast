@@ -41,11 +41,8 @@ run = "docs/internal/tooling/rendered/reader-journey.sh"
 
 ["docs:prose"]
 extends = "fixed"
-description = "Assess prose and contract evidence with Vale 3.24.0 and reader Vale 3.25.1"
-run = '''
-vale="$(mise where vale@3.24.0)"
-reader_vale="$(mise where vale@3.25.1)"
-uv run --locked --project docs/internal/tooling python docs/internal/tooling/prose_assessment.py --vale-bin "$vale/vale" --reader-vale-bin "$reader_vale/vale" --dispositions docs/reviews/documentation-migration/prose-dispositions.json --report build/reports/documentation/prose/receipt.json'''
+description = "Assess documentation contract evidence"
+run = "uv run --locked --project docs/internal/tooling python docs/internal/tooling/prose_assessment.py --report build/reports/documentation/prose/receipt.json"
 
 # Local aggregate. The reader-path selector only schedules CI work; with no base it always selects
 # the journey, so the aggregate runs the journey directly.
