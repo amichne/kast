@@ -130,6 +130,48 @@ public final class p.EditorConfigResolverTest {
             [method.identity.name for method in methods],
         )
 
+    def test_a_generic_class_header_keeps_its_own_owner_source_and_parents(self) -> None:
+        # Real javap headers: type parameters hold spaces, so the class name is not one token.
+        text = """Compiled from "Delete.java"
+public class a.delete.Delete {
+  public void run();
+    descriptor: ()V
+    Code:
+       0: return
+    LineNumberTable:
+      line 3: 0
+}
+Compiled from "From.java"
+public abstract class a.domain.From<O, T> extends a.domain.Path<T> implements a.domain.Join<O, T>, a.domain.Named {
+  public a.domain.Path<T> resolve(a.domain.Path<T>);
+    descriptor: (La/domain/Path;)La/domain/Path;
+    Code:
+       0: aload_0
+       1: invokevirtual #1                  // Method a/domain/Path.name:()V
+       4: areturn
+    LineNumberTable:
+      line 7: 0
+}
+public final class a.domain.NoSource {
+  public void lost();
+    descriptor: ()V
+    Code:
+       0: return
+}
+"""
+        methods = parse_javap(text, "", lambda _: 20)
+        self.assertEqual(
+            [(method.identity.owner, method.identity.name, method.path) for method in methods],
+            [("a/delete/Delete", "run", "a/delete/Delete.java"),
+             ("a/domain/From", "resolve", "a/domain/From.java")],
+        )
+
+    def test_a_generic_class_header_names_each_parent_once(self) -> None:
+        from callsite_oracle import _read
+        text = ("Compiled from \"From.java\"\n"
+                "public abstract class a.From<O, T> extends a.Path<T> implements a.Join<O, T>, a.Named {\n}\n")
+        self.assertEqual(_read(text)[1], {"a/From": ["a/Path", "a/Join", "a/Named"]})
+
     def test_a_property_without_its_kind_is_not_located(self) -> None:
         # Without the kind the oracle looks for a method named `unitSize` and finds none.
         declaration = Declaration("unitSize", "src/sample/Shapes.kt", 31, 31)
