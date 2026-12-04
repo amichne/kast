@@ -177,6 +177,17 @@ class SelectedIdeInstallationTest {
     }
 
     @Test
+    fun `a recorded 262 runtime resolves and older lines fail closed`(@TempDir root: Path) {
+        val recorded = fixture(root.resolve("recorded"), "262.10315.125", listOf("../MacOS/real-idea"))
+        org.junit.jupiter.api.assertInstanceOf<SelectedIdeLaunch.Resolved>(SelectedIdeInstallation.resolve(recorded))
+        val older = fixture(root.resolve("older"), "261.22158.277", listOf("../MacOS/real-idea"))
+        assertEquals(
+            SelectedIdeLaunch.Unavailable(IdeLaunchFailure.UNSUPPORTED_PLATFORM_LINE),
+            SelectedIdeInstallation.resolve(older),
+        )
+    }
+
+    @Test
     fun `missing and escaping executables cannot be launched`(@TempDir root: Path) {
         val home = fixture(root, "263.1", listOf("../../outside"))
         assertEquals(
