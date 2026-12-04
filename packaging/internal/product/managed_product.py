@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import stat
 import sys
@@ -21,6 +22,9 @@ from runtime_archive import RuntimeFile, RuntimeLink, RuntimeManifest
 
 MAXIMUM_RUNTIME_BYTES = 8_589_934_592
 MAXIMUM_MANIFEST_BYTES = 16_777_216
+# Builds of qualified, published runtimes. The composition donor pins the line a new product is built on;
+# a recorded 262 runtime stays readable so its upgrade, baseline admission and retirement still work.
+RECORDED_PLATFORM_BUILD = re.compile(r"(?:262|263)\.[0-9]+(?:\.[0-9]+)*")
 
 
 @dataclass(frozen=True)
@@ -117,7 +121,7 @@ def runtime_manifest(raw: bytes, version: str, target: HostPlatform) -> RuntimeM
     )
     if (
         not isinstance(build, str)
-        or not build.startswith("263.")
+        or not RECORDED_PLATFORM_BUILD.fullmatch(build)
         or not isinstance(donor, str)
         or not release.DIGEST.fullmatch(donor)
         or not isinstance(bootstrap, str)
