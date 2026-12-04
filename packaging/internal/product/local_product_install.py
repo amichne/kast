@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 
 MARKER = "local-product.json"
 SCHEMA_VERSION = 1
-DONOR = "idea-2026.2.2-aarch64.dmg"
+DONOR = "idea-2026.3.1-aarch64.dmg"
 EPOCH = 1_767_225_600  # 2026-01-01T00:00:00Z; versions count minutes after it.
 GRADLE_TASKS = (
     "assembleRelease",
@@ -372,7 +372,7 @@ def build_product(arguments: argparse.Namespace) -> BuiltProduct:
             str(
                 checkout
                 / "runtime/hosted/build/distributions"
-                / f"kast-managed-headless-v{version}-idea-262.zip"
+                / f"kast-managed-headless-v{version}-idea-263.zip"
             ),
             "--assets",
             str(checkout / f"build/release/v{version}"),

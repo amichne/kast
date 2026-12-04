@@ -28,20 +28,12 @@ class GenerateComponentReleaseTaskTest {
         assertRecord(ReleaseComponent.HOST, "HOST_RELEASE", "hostedPluginVersion", "providedHostedContract")
     }
 
-    @Test
-    fun `263 host record has a distinct immutable asset name`() {
-        assertRecord(
-            ReleaseComponent.HOST, "HOST_RELEASE", "hostedPluginVersion", "providedHostedContract",
-            line = "263", expectedFile = "kast-host-release-v2.1.0-idea-263.json",
-        )
-    }
-
     private fun assertRecord(
         component: ReleaseComponent,
         type: String,
         versionField: String,
         contractField: String,
-        line: String = "262",
+        line: String = "263",
         expectedFile: String = "${component.recordName}-v2.1.0.json",
     ) {
         val root = directory.toFile()

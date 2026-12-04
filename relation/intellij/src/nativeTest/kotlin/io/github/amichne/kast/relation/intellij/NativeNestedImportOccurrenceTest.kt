@@ -111,15 +111,26 @@ class NativeNestedImportOccurrenceTest : HeavyPlatformTestCase() {
                             listOf(consumerText.indexOf("Nested"), consumerText.indexOf("Nested as"))
                         else emptyList()
                 assertEquals(starts.toSet(), occurrences.map { it.occurrence.range.startInclusive }.toSet())
-                assertEquals(1, observation.counts[IntellijReadCounter.NATIVE_RELATION_INVENTORIES_PREPARED])
-                assertEquals(
-                    "retained reference locators do not require another whole-source inventory",
-                    1,
-                    observation.counts[IntellijReadCounter.RELATION_FILE_ENUMERATION_COMPLETE],
-                )
+                assertSingleInventory(observation, "($meaning, limit $limit, counters ${observation.counts})")
                 assertEquals(expectedSize, observation.counts[IntellijReadCounter.RELATION_K2_CONFIRMED_TARGETS])
             }
         }
+    }
+
+    /** A background write may interrupt the initial read; its restart is not a successor rebuild. */
+    private fun assertSingleInventory(observation: PreparationObservation, context: String) {
+        assertEquals(1, observation.counts[IntellijReadCounter.NATIVE_RELATION_INVENTORIES_PREPARED])
+        val restarts = observation.counts[IntellijReadCounter.NATIVE_RELATION_INVENTORIES_INTERRUPTED] ?: 0
+        assertEquals(
+            "only the initial inventory and its restarts start $context",
+            1 + restarts,
+            observation.counts[IntellijReadCounter.NATIVE_RELATION_INVENTORIES_STARTED],
+        )
+        val enumerations = observation.counts[IntellijReadCounter.RELATION_FILE_ENUMERATION_COMPLETE] ?: 0
+        assertTrue(
+            "retained reference locators do not require another whole-source inventory $context",
+            enumerations in 1..1 + restarts,
+        )
     }
 
     private fun drain(

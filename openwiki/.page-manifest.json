@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/functional-packages.md": {
-      "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
-      "sourceFingerprint": "sha256:3776af5fa9c2493d80ccef44b8c8c4e76bcd53bb15d831b1650109ee446ee207",
-      "pageVersion": "sha256:3a7ae2d3cddd837154940bddc24c37fe1f2eb7646284af0dc4266f22fa8f6628",
+      "pageVersion": "sha256:97d7fe8fe0d9d0e35fbd38563429319a58b24a4cc563b658ac6fd944589b30d3",
       "completedBy": "codex",
-      "completedRunId": "0bce3dd5-04f2-4318-9b68-1aa8a006cb93"
+      "completedRunId": "e50161d5-bac7-48d3-bec1-843a106ab62e",
+      "gitHead": "b762650dd40c74b4e19fb17c6bba7f0a6ffd5bb3",
+      "sourceFingerprint": "sha256:00501da54967ef4c483198d0311bd9f325ce000daef1260f6915d99b955d3b06"
     },
     "/openwiki/changes/planning-and-write-admission.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
@@ -100,11 +100,11 @@
       "completedRunId": "ee509710-7181-4f5b-ae9d-87a82dbc14b0"
     },
     "/openwiki/distribution/installation-and-managed-files.md": {
+      "gitHead": "2deba73b5f0b377006000457aee7bf1f37d0b634",
+      "sourceFingerprint": "sha256:7b587892e24287ff406efb68ef5e8d81c3ee2f55b036c67c5d00e41233e8f98c",
       "pageVersion": "sha256:30eef30ac0d22e0d1cce4f0add61a1810981de155cc33a506fa6dae6670bc572",
       "completedBy": "codex",
-      "completedRunId": "c3f87c2d-b279-4345-bfe7-0fc598ad983c",
-      "gitHead": "2deba73b5f0b377006000457aee7bf1f37d0b634",
-      "sourceFingerprint": "sha256:7b587892e24287ff406efb68ef5e8d81c3ee2f55b036c67c5d00e41233e8f98c"
+      "completedRunId": "c3f87c2d-b279-4345-bfe7-0fc598ad983c"
     },
     "/openwiki/distribution/management-and-connections.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",

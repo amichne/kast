@@ -7,10 +7,10 @@ import org.junit.jupiter.api.assertInstanceOf
 
 class HostedCompatibilityRequirementsTest {
     @Test
-    fun `reviewed platform lines preserve actual identities`() {
+    fun `reviewed platform line preserves actual identities`() {
         val contract = contract()
         val required = required(contract)
-        for (build in listOf("262.11879.100", "263.7307.200")) {
+        for (build in listOf("263.7307.200", "263.8311.190")) {
             val document = HostedCompatibilityDocument(build, "$build-IJ", "1.2.3", contract)
             val actual =
                 assertInstanceOf<IdeHostCompatibilityAdmission.Admitted>(required.admit(document)).compatibility
@@ -24,7 +24,7 @@ class HostedCompatibilityRequirementsTest {
     fun `reviewed platform admission preserves exact contract rejection`() {
         val contract = contract()
         val required = required(contract)
-        for (build in listOf("262.11879.100", "263.7307.200")) {
+        for (build in listOf("263.7307.200", "263.8311.190")) {
             val changed = contract.copy(wireSchemaDigest = "sha256:" + "c".repeat(64))
             val document = HostedCompatibilityDocument(build, "$build-IJ", "1.2.3", changed)
             val failure = assertInstanceOf<IdeHostCompatibilityAdmission.Rejected>(required.admit(document)).failure
@@ -39,14 +39,14 @@ class HostedCompatibilityRequirementsTest {
     fun `unreviewed platforms reject with their actual identities`() {
         val contract = contract()
         val required = required(contract)
-        for (line in listOf("261", "264")) {
+        for (line in listOf("261", "262", "264")) {
             val document = HostedCompatibilityDocument("$line.1.1", "$line.1.1-IJ", "1.2.3", contract)
             val failure = assertInstanceOf<IdeHostCompatibilityAdmission.Rejected>(required.admit(document)).failure
             val mismatch =
                 assertInstanceOf<IdeHostCompatibilityMismatch.IdeBuild>(
                     assertInstanceOf<IdeHostCompatibilityFailure.Mismatch>(failure).mismatch
                 )
-            assertEquals("262.10315.125", mismatch.expected.value)
+            assertEquals("263.8311.190", mismatch.expected.value)
             assertEquals("$line.1.1", mismatch.observed.value)
         }
     }
@@ -68,7 +68,7 @@ class HostedCompatibilityRequirementsTest {
     fun `different expected IDEA and Kotlin lines reject the malformed requirements`() {
         val contract = contract()
         val required = required(contract)
-        for (line in listOf("261", "263", "264")) {
+        for (line in listOf("261", "262", "264")) {
             val invalidRequired =
                 required.copy(
                     kotlinPluginBuild =
@@ -79,23 +79,23 @@ class HostedCompatibilityRequirementsTest {
                 )
             val invalid =
                 assertInstanceOf<IdeHostCompatibilityAdmission.Rejected>(
-                        invalidRequired.admit(HostedCompatibilityDocument("262.1.1", "262.1.1-IJ", "1.2.3", contract))
+                        invalidRequired.admit(HostedCompatibilityDocument("263.1.1", "263.1.1-IJ", "1.2.3", contract))
                     )
                     .failure
             val mismatch =
                 assertInstanceOf<IdeHostCompatibilityMismatch.KotlinPluginBuild>(
                     assertInstanceOf<IdeHostCompatibilityFailure.Mismatch>(invalid).mismatch
                 )
-            assertEquals("262.10315.125-IJ", mismatch.expected.value)
+            assertEquals("263.8311.190-IJ", mismatch.expected.value)
             assertEquals("$line.1.1-IJ", mismatch.observed.value)
         }
     }
 
     private fun required(contract: HostedContractDocument): HostedCompatibilityRequirements =
         HostedCompatibilityRequirements(
-            assertInstanceOf<Refinement.Refined<IdeBuildIdentity>>(IdeBuildIdentity.parse("262.10315.125")).value,
+            assertInstanceOf<Refinement.Refined<IdeBuildIdentity>>(IdeBuildIdentity.parse("263.8311.190")).value,
             assertInstanceOf<Refinement.Refined<KotlinPluginBuildIdentity>>(
-                    KotlinPluginBuildIdentity.parse("262.10315.125-IJ")
+                    KotlinPluginBuildIdentity.parse("263.8311.190-IJ")
                 )
                 .value,
             assertInstanceOf<Refinement.Refined<HostedContract>>(contract.admit()).value,

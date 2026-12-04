@@ -1,7 +1,8 @@
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 reviewed-scope-stdlib = "2.3.0"
 reviewed-array-stdlib = "2.4.10"
+reviewed-value-stdlib = "2.4.21"
 clikt = "5.2.1"
 shadow = "9.6.1"
 coroutines = "1.11.0"
@@ -11,9 +12,9 @@ junit = "6.1.3"
 jimfs = "1.3.2"
 slf4j = "2.0.20"
 logback = "1.6.8"
-idea-platform-build = "262.9437.185"
-ide-host-build = "262.10315.125"
-ide-kotlin-plugin-build = "262.10315.125-IJ"
+idea-platform-build = "263.8311.190"
+# The bundled Kotlin plugin compiler of idea-platform-build; 263 no longer ships its K1 frontend jar.
+idea-kotlin-compiler = "2.5.0-ij263-59"
 sqlite-jdbc = "3.54.1.0"
 json-schema-validator = "3.0.9"
 ktor = "3.6.1"
@@ -26,8 +27,11 @@ asm = "9.11.1"
 
 [libraries]
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
+# Test-only: KotlinCoreEnvironment fixtures still link K1 classes absent from the 263 plugin jars.
+idea-kotlin-compiler-fe10 = { module = "org.jetbrains.kotlin:kotlin-compiler-fe10-for-ide", version.ref = "idea-kotlin-compiler" }
 reviewed-array-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "reviewed-array-stdlib" }
 reviewed-scope-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "reviewed-scope-stdlib" }
+reviewed-value-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "reviewed-value-stdlib" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 clikt-core = { module = "com.github.ajalt.clikt:clikt-core", version.ref = "clikt" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

@@ -1760,9 +1760,8 @@ def admit_main_records(
         for name in inventory
         if re.fullmatch(rf"kast-ide-hosted-v{re.escape(version)}-idea-[0-9]{{3}}\.zip", name)
     ]
-    primary = f"kast-ide-hosted-v{version}-idea-262.zip"
-    variant = f"kast-ide-hosted-v{version}-idea-263.zip"
-    if set(hosts) not in ({primary}, {primary, variant}):
+    primary = f"kast-ide-hosted-v{version}-idea-263.zip"
+    if set(hosts) != {primary}:
         return Failure.ARTIFACT_INVALID
     bases = {
         f"kast-control-v{version}-{PLATFORM}.tar.gz",
@@ -1775,8 +1774,6 @@ def admit_main_records(
         f"kast-module-knowledge-v{version}.json",
         f"kast-sbom-v{version}.cdx.json",
     }
-    if variant in hosts:
-        bases |= {variant, f"kast-host-release-v{version}-idea-263.json"}
     if set(inventory) != bases | {name + ".sha256" for name in bases}:
         return Failure.ARTIFACT_INVALID
     return (
@@ -1878,7 +1875,7 @@ def stage_component_archives(
     assert requested is not None
     if (
         target not in PRODUCT_TARGETS
-        or idea_line not in ("262", "263")
+        or idea_line != "263"
         or (
             isinstance(selection, MainSelection)
             and target not in selection.catalogEntry.platformTargets
@@ -1903,8 +1900,6 @@ def stage_component_archives(
             ("host", host_name, idea_line),
         ):
             name = f"kast-{component}-release-v{selection.version}.json"
-            if component == "host" and line == "263":
-                name = f"kast-host-release-v{selection.version}-idea-263.json"
             raw = checked_record(selection, name, downloads, source)
             if isinstance(raw, Failure):
                 return Rejected(raw, Stage.RECORDS, requested)

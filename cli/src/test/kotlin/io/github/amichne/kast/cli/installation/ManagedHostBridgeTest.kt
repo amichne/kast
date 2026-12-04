@@ -121,7 +121,7 @@ class ManagedHostBridgeTest {
         Files.createDirectories(idea.resolve("Resources"))
         Files.writeString(
             idea.resolve("Resources/product-info.json"),
-            Json.encodeToString(Product("262.1.1", listOf(Launch("macOS", "aarch64", "../MacOS/idea")))),
+            Json.encodeToString(Product("263.1.1", listOf(Launch("macOS", "aarch64", "../MacOS/idea")))),
         )
         val home = Files.createDirectories(root.resolve("user"))
         val profile = Files.createDirectories(home.resolve("Library/Application Support/JetBrains/IntelliJIdea2026.2"))
@@ -139,11 +139,11 @@ class ManagedHostBridgeTest {
             IdeLifecycleResult.Inspected(
                 "host",
                 idea.toString(),
-                "262.1.1",
+                "263.1.1",
                 emptyList(),
                 HostedCompatibilityDocument(
-                    "262.1.1",
-                    "262.1.1-IJ",
+                    "263.1.1",
+                    "263.1.1-IJ",
                     "1.2.3",
                     HostedContractDocument(
                         runtimeProtocolIdentity = "test",

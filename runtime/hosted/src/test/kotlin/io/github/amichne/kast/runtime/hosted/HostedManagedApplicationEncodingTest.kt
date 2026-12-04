@@ -59,8 +59,8 @@ class HostedManagedApplicationEncodingTest {
             IdeHostApplicationAdvertisement(
                 identity,
                 HostedCompatibilityDocument(
-                    "262.10315.125",
-                    "262.10315.125-IJ",
+                    "263.8311.190",
+                    "263.8311.190-IJ",
                     "0.0.0",
                     CanonicalHostedContract.document,
                 ),

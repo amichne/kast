@@ -144,13 +144,13 @@ class ClasslikeAstK2ParserTest {
             val baseObservation = RecordingDiscoveryObservation { 0L }
             val base = owner.acquire({ true }, baseObservation)
             assertTrue(base is IntellijClasslikeAstBinding.Supported)
-            assertEquals(169_937, baseObservation.counters[IntellijReadCounter.DECLARATION_AST_BINDING_BYTES_READ])
+            assertEquals(118_308, baseObservation.counters[IntellijReadCounter.DECLARATION_AST_BINDING_BYTES_READ])
             withParserDefinition(ClasslikeAstK2ParserFixture.definition()) {
                 val first = RecordingDiscoveryObservation { 0L }
                 val k2 = owner.acquire({ true }, first)
                 assertTrue(k2 is IntellijClasslikeAstBinding.Supported)
-                assertEquals(173_712, first.counters[IntellijReadCounter.DECLARATION_AST_BINDING_BYTES_READ])
-                assertEquals(116, first.counters[IntellijReadCounter.DECLARATION_AST_MAPPING_PSI_PROBES])
+                assertEquals(122_083, first.counters[IntellijReadCounter.DECLARATION_AST_BINDING_BYTES_READ])
+                assertEquals(118, first.counters[IntellijReadCounter.DECLARATION_AST_MAPPING_PSI_PROBES])
                 val memo = RecordingDiscoveryObservation { 0L }
                 assertSame(k2, owner.acquire({ true }, memo))
                 assertEquals(0, memo.counters[IntellijReadCounter.DECLARATION_AST_BINDING_BYTES_READ] ?: 0)

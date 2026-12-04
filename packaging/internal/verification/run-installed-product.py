@@ -22,7 +22,7 @@ def verify_plugin_archive(
     plugin: Path,
     host_version: str,
     provided_contract: dict[str, object],
-    idea_release_line: str = "262",
+    idea_release_line: str = "263",
 ) -> None:
     """Keep independent component artifact checks separate from native acceptance."""
     with zipfile.ZipFile(plugin) as archive:

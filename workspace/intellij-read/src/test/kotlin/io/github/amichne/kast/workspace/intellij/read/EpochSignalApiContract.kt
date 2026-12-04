@@ -203,7 +203,7 @@ internal object EpochSignalLedgerContract {
         IdeEpochSignalLedgerDocument(
             schemaVersion = 1,
             authority = EpochReportAuthority.READ_EPOCH,
-            ideBuild = "262.9437.185",
+            ideBuild = "263.8311.190",
             signals = canonicalEpochSignals(),
             rejectedConstantZeroAuthorities =
                 listOf(

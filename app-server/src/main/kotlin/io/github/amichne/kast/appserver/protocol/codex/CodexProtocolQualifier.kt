@@ -22,6 +22,7 @@ import java.security.MessageDigest
 import java.util.ArrayDeque
 import java.util.HexFormat
 import java.util.UUID
+import java.util.function.Consumer
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 
@@ -366,7 +367,7 @@ internal object CodexProtocolQualifier {
     private fun retireTemporaryTree(root: Path): Boolean =
         try {
             Files.walk(root).use { paths ->
-                paths.sorted(Comparator.reverseOrder()).forEach(Files::delete)
+                paths.sorted(Comparator.reverseOrder()).forEach(TemporaryTreeEntryDeletion)
             }
             true
         } catch (_: IOException) {
@@ -401,4 +402,9 @@ private sealed interface BoundedCodexExecution {
     data object Rejected : BoundedCodexExecution
 
     data object TimedOut : BoundedCodexExecution
+}
+
+/** The single named owner of qualification-tree deletion; its JVM class stays stable across lambda strategies. */
+private object TemporaryTreeEntryDeletion : Consumer<Path> {
+    override fun accept(entry: Path) = Files.delete(entry)
 }

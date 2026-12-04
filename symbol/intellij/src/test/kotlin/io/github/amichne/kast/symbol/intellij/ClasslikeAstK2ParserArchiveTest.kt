@@ -129,8 +129,8 @@ object ClasslikeAstK2ParserArchiveWitness {
             assertEquals(0, observation.counters[IntellijReadCounter.DECLARATION_AST_MAPPING_PSI_PROBES] ?: 0)
         } else {
             assertTrue(binding is IntellijClasslikeAstBinding.Supported)
-            assertEquals(116, observation.counters[IntellijReadCounter.DECLARATION_AST_MAPPING_PSI_PROBES])
+            assertEquals(118, observation.counters[IntellijReadCounter.DECLARATION_AST_MAPPING_PSI_PROBES])
         }
-        assertEquals(173_712, observation.counters[IntellijReadCounter.DECLARATION_AST_BINDING_BYTES_READ])
+        assertEquals(122_083, observation.counters[IntellijReadCounter.DECLARATION_AST_BINDING_BYTES_READ])
     }
 }

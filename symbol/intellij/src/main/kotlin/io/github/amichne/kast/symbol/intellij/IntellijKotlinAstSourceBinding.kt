@@ -16,7 +16,6 @@ import org.jetbrains.kotlin.KtNodeType
 import org.jetbrains.kotlin.KtNodeTypes
 import org.jetbrains.kotlin.parsing.KotlinCommonParserDefinition
 import org.jetbrains.kotlin.parsing.KotlinParserDefinition
-import org.jetbrains.kotlin.psi.stubs.elements.KtStubElementType
 
 internal enum class KotlinAstSourceBinding {
     SUPPORTED,
@@ -37,12 +36,12 @@ internal object IntellijKotlinAstSourceBinding {
     private val loaderHashes =
         mapOf(
             "com.intellij.util.lang.UrlClassLoader" to
-                "37269a386f2eacf9cffe7d53b76100ec529f1931b809e1873c65a0f64dc5f97c",
+                "f6e0b96bc31f99ca9da28512d3535d662750e25dd599c4f8dd234b5a46f2de23",
             "com.intellij.util.lang.ClassPath" to "247e4ab0d9b34f486a2e9972660d87a6a851e5954612f6426836bb0ed34521d9",
             "com.intellij.util.lang.PathClassLoader" to
                 "bc1ec6c7aa0ee2f36dbfc384a27bb5a8bdc1d1b73dd3aea4ba944f7f4bacfd84",
             "com.intellij.ide.plugins.cl.PluginClassLoader" to
-                "2c46bd00993d842eddaac025d223b21f28608a4cd5e89f6032883ed2944a4508",
+                "0b6feafce2bb773e403e0d306922e6cd6e04311b4ba047d856ccddb3bda32680",
         )
 
     private data class Witness(val owner: Class<*>, val sha256: String)
@@ -184,31 +183,30 @@ internal object IntellijKotlinAstSourceBinding {
     private fun witnesses(): List<Witness> {
         val loader = KtNodeTypes::class.java.classLoader
         return listOf(
-            Witness(KtNodeTypes::class.java, "7bba19a4a06f917e76a30dc9370dd93728cd75c6107ff243fe1561a2b4798000"),
-            Witness(KtNodeType::class.java, "dff9c81c446d33814cbf8594eb0b48434cf7ffa7269516295cb2cf506275c621"),
+            Witness(KtNodeTypes::class.java, "efc83d1d99803e4988cebf32ededa4c8a8333f54fee58ba212e0033f6f474118"),
+            Witness(KtNodeType::class.java, "1dfc0d7127426601487a943a8d7410cd0ee1d84bb47c38c605fb99c1e8f259ec"),
             Witness(
                 Class.forName("org.jetbrains.kotlin.KtStubBasedElementTypes", false, loader),
-                "03a527dc9e26c4a2bd55ea5a32476f40142cd2de2ed3a3d8677621039ebc595c",
+                "28e98ef48c73464e521dd16d8ed62ffcb32bb91b3bfdd27a3fc30dcd0cf533ef",
             ),
             Witness(
                 KotlinCommonParserDefinition::class.java,
-                "13dde298362b2581bdede3595fbce1ab933e5d5758a94f75fa180a1b5e096b1c",
+                "23c268404e6f1861b22b2fbd5d4b50e3223835e60c5353eec36e25e66ff3e7ab",
             ),
             Witness(
                 KotlinParserDefinition::class.java,
-                "cf21b1aa31cc5c4860ca9e35c5cf640d426ad896a37e57b8c0a09c0ce2ae22b1",
+                "16d2a497eaecbbabc79b738e23693c154ac17bea787e0bebea1dec0009987d92",
             ),
-            Witness(KtStubElementType::class.java, "14f62ea11505cea137f65cae7fac04bab9fcaa1e6e7e520700576845d708b6cb"),
             Witness(
                 Class.forName("org.jetbrains.kotlin.psi.impl.KotlinElementTypeProviderImpl", false, loader),
-                "ca571266ecd2395a52bc6582b7d44589c7b57cfc713925dae9d44caffcf41106",
+                "4b3c7ef6d4caba1c97ce1c4bf4c2ed97b118e2b38ed53b86ff8b026cb154ce26",
             ),
             Witness(
                 Class.forName("org.jetbrains.kotlin.KotlinElementTypeProvider\$Companion", false, loader),
-                "9b4e07d3a2e8b652c5633b42ecef5003e99ee3e720db79608c40839580e81dce",
+                "49146a2b20848991178857162e230833b09f5fd2801615df35d4c8d91e5a715e",
             ),
-            Witness(CompositeElement::class.java, "53813013fcff59743a3b99e957edd24413463b37b813871efb467432221e3d45"),
-            Witness(LeafPsiElement::class.java, "7f2fe7eb0566ef51223e774f209b9110b57f4cdf75993b67d3ec36f32e81e1bd"),
+            Witness(CompositeElement::class.java, "380afc6a48d1417e61a9cd417c4aded2bf96bac8c99950550aaf1215a41cbede"),
+            Witness(LeafPsiElement::class.java, "2cbb0c3c5bfec122bc92fa8664c9ec02fbfdab4044c4a779031ec649cc6ea19a"),
         )
     }
 }

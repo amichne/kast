@@ -127,23 +127,15 @@ def validate(directory: Path, version: str, revision: str) -> None:
     if not directory.is_dir() or directory.is_symlink():
         raise CandidateError("candidate directory is missing or not regular")
     plugins = tuple(sorted(directory.glob(f"kast-ide-hosted-v{version}-idea-*.zip")))
-    if (len(plugins) not in (1, 2)
-            or any(re.fullmatch(rf"kast-ide-hosted-v{re.escape(version)}-idea-[0-9]{{3}}\.zip", path.name) is None for path in plugins)
-            or len(plugins) == 2 and {path.name for path in plugins} != {
-                f"kast-ide-hosted-v{version}-idea-262.zip", f"kast-ide-hosted-v{version}-idea-263.zip"}):
-        raise CandidateError("candidate must contain a selected Host or the reviewed 262 and 263 pair")
+    if [path.name for path in plugins] != [f"kast-ide-hosted-v{version}-idea-263.zip"]:
+        raise CandidateError("candidate must contain exactly the IDEA 263 Host")
     archives = (
         f"kast-control-v{version}-macos-aarch64.tar.gz",
         *(path.name for path in plugins),
         f"kast-plugin-v{version}.zip",
         f"kast-marketplace-v{version}.zip",
     )
-    host_records = tuple(
-        f"kast-host-release-v{version}"
-        + ("-idea-263" if path.name == f"kast-ide-hosted-v{version}-idea-263.zip" else "")
-        + ".json"
-        for path in plugins
-    )
+    host_records = (f"kast-host-release-v{version}.json",)
     base_names = archives + (
         f"kast-control-release-v{version}.json",
         *host_records,

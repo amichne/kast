@@ -56,6 +56,10 @@ def module_id(name: str, namespace: str = "jetbrains") -> ModuleId | GraphReject
     return ModuleId(name, namespace)
 
 
+# A 263 dependency in this namespace names a plugin or plugin alias, never a module descriptor.
+PLUGIN_NAMESPACE = "$plugin_descriptor_module"
+
+
 @dataclass(frozen=True, slots=True, order=True)
 class ModuleResource:
     path: str
@@ -81,6 +85,7 @@ class RuntimeModule:
     dependencies: tuple[ModuleId, ...]
     resources: tuple[ModuleResource, ...]
     descriptor_sha256: str
+    plugin_dependencies: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,11 +118,15 @@ def parse_module(data: bytes, expected: ModuleId) -> RuntimeModule | GraphReject
     if root.tag != "module" or identity != expected:
         return GraphRejected(GraphFailure.IDENTITY_MISMATCH, expected.descriptor)
     dependencies: list[ModuleId] = []
+    plugins: list[str] = []
     for node in root.findall("./dependencies/module"):
         dependency = module_id(node.get("name", ""), node.get("namespace", "jetbrains"))
         if isinstance(dependency, GraphRejected):
             return dependency
-        dependencies.append(dependency)
+        if dependency.namespace == PLUGIN_NAMESPACE:
+            plugins.append(dependency.name)
+        else:
+            dependencies.append(dependency)
     resources: list[ModuleResource] = []
     for node in root.findall("./resources/resource-root"):
         raw = node.get("path", "")
@@ -125,12 +134,20 @@ def parse_module(data: bytes, expected: ModuleId) -> RuntimeModule | GraphReject
             return GraphRejected(GraphFailure.UNSAFE_RESOURCE, raw)
         # The repository lives under modules/. Resources start at the installation root.
         resources.append(ModuleResource(raw[3:]))
-    if len(dependencies) > 1024 or len(resources) > 1024:
+    if len(dependencies) + len(plugins) > 1024 or len(resources) > 1024:
         return GraphRejected(GraphFailure.LIMIT_EXCEEDED, expected.descriptor)
-    if len(set(dependencies)) != len(dependencies) or len(set(resources)) != len(resources):
+    if (
+        len(set(dependencies)) != len(dependencies)
+        or len(set(plugins)) != len(plugins)
+        or len(set(resources)) != len(resources)
+    ):
         return GraphRejected(GraphFailure.INVALID_MODULE, expected.descriptor)
     return RuntimeModule(
-        identity, tuple(dependencies), tuple(resources), hashlib.sha256(data).hexdigest()
+        identity,
+        tuple(dependencies),
+        tuple(resources),
+        hashlib.sha256(data).hexdigest(),
+        tuple(plugins),
     )
 
 

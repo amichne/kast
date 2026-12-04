@@ -70,6 +70,24 @@ def test_identity_cannot_change_while_a_descriptor_is_loaded() -> None:
     )
 
 
+def test_plugin_namespace_dependency_names_a_plugin_without_reading_a_module(
+    tmp_path: Path,
+) -> None:
+    repository = tmp_path / "repository.jar"
+    with zipfile.ZipFile(repository, "w") as jar:
+        jar.writestr(
+            "root.xml",
+            '<module name="root"><dependencies>'
+            '<module name="org.example.plugin" namespace="$plugin_descriptor_module"/>'
+            "</dependencies></module>",
+        )
+    result = read_closure(repository, (ModuleId("root"),))
+    assert isinstance(result, ModuleClosure)
+    assert [m.module.identity for m in result.members] == [ModuleId("root")]
+    assert result.members[0].module.dependencies == ()
+    assert result.members[0].module.plugin_dependencies == ("org.example.plugin",)
+
+
 def test_missing_dependency_keeps_its_exact_identity(tmp_path: Path) -> None:
     repository = tmp_path / "repository.jar"
     with zipfile.ZipFile(repository, "w") as jar:

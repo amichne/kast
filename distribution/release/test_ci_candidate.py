@@ -47,28 +47,12 @@ class CandidateSbom:
 
 
 class SelectedHostInventoryTest(unittest.TestCase):
-    # These literal names are the producer's independent 262/263 record contract.
+    # These literal names are the producer's independent single-line record contract.
     INVENTORIES = (
-        (
-            "262",
-            (f"kast-ide-hosted-v{VERSION}-idea-262.zip",),
-            (f"kast-host-release-v{VERSION}.json",),
-        ),
         (
             "263",
             (f"kast-ide-hosted-v{VERSION}-idea-263.zip",),
-            (f"kast-host-release-v{VERSION}-idea-263.json",),
-        ),
-        (
-            "paired",
-            (
-                f"kast-ide-hosted-v{VERSION}-idea-262.zip",
-                f"kast-ide-hosted-v{VERSION}-idea-263.zip",
-            ),
-            (
-                f"kast-host-release-v{VERSION}.json",
-                f"kast-host-release-v{VERSION}-idea-263.json",
-            ),
+            (f"kast-host-release-v{VERSION}.json",),
         ),
     )
 
@@ -109,16 +93,25 @@ class SelectedHostInventoryTest(unittest.TestCase):
                 self.materialize(directory, plugins, records)
                 candidate.validate(directory, VERSION, REVISION)
 
-    def test_263_cannot_substitute_a_checksummed_generic_262_record(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            self.materialize(
-                directory,
-                (f"kast-ide-hosted-v{VERSION}-idea-263.zip",),
+    def test_retired_hosts_and_line_records_cannot_join_the_candidate(self) -> None:
+        for label, plugins, records in (
+            ("262 Host", (f"kast-ide-hosted-v{VERSION}-idea-262.zip",), (f"kast-host-release-v{VERSION}.json",)),
+            (
+                "paired Hosts",
+                (f"kast-ide-hosted-v{VERSION}-idea-262.zip", f"kast-ide-hosted-v{VERSION}-idea-263.zip"),
                 (f"kast-host-release-v{VERSION}.json",),
-            )
-            with self.assertRaisesRegex(candidate.CandidateError, "inventory"):
-                candidate.validate(directory, VERSION, REVISION)
+            ),
+            (
+                "line record",
+                (f"kast-ide-hosted-v{VERSION}-idea-263.zip",),
+                (f"kast-host-release-v{VERSION}.json", f"kast-host-release-v{VERSION}-idea-263.json"),
+            ),
+        ):
+            with self.subTest(candidate=label), tempfile.TemporaryDirectory() as temporary:
+                directory = Path(temporary)
+                self.materialize(directory, plugins, records)
+                with self.assertRaises(candidate.CandidateError):
+                    candidate.validate(directory, VERSION, REVISION)
 
     def test_each_selected_record_is_required_and_its_checksum_remains_binding(self) -> None:
         for label, plugins, records in self.INVENTORIES:
@@ -186,7 +179,7 @@ class CiCandidateTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             control = f"kast-control-v{VERSION}-macos-aarch64.tar.gz"
-            plugin = f"kast-ide-hosted-v{VERSION}-idea-262.zip"
+            plugin = f"kast-ide-hosted-v{VERSION}-idea-263.zip"
             names = (
                 control,
                 plugin,
@@ -216,27 +209,6 @@ class CiCandidateTest(unittest.TestCase):
             for name in names:
                 (directory / f"{name}.sha256").write_text(f"{candidate.digest(directory / name)}  {name}\n")
             candidate.validate(directory, VERSION, REVISION)
-
-            # The same immutable candidate also authenticates the second line.
-            variant = f"kast-ide-hosted-v{VERSION}-idea-263.zip"
-            variant_record = f"kast-host-release-v{VERSION}-idea-263.json"
-            (directory / variant).write_bytes(b"263 Host")
-            (directory / variant_record).write_bytes(b"263 record")
-            sbom["metadata"]["properties"].append(
-                asdict(ArchiveProperty(f"kast:archive:{variant}", f"sha256:{candidate.digest(directory / variant)}"))
-            )
-            (directory / names[-1]).write_text(json.dumps(sbom))
-            for name in (variant, variant_record, names[-1]):
-                (directory / f"{name}.sha256").write_text(f"{candidate.digest(directory / name)}  {name}\n")
-            candidate.validate(directory, VERSION, REVISION)
-            (directory / variant_record).unlink()
-            with self.assertRaisesRegex(candidate.CandidateError, "inventory"):
-                candidate.validate(directory, VERSION, REVISION)
-            for name in (variant, variant + ".sha256", variant_record + ".sha256"):
-                (directory / name).unlink()
-            sbom["metadata"]["properties"].pop()
-            (directory / names[-1]).write_text(json.dumps(sbom))
-            (directory / f"{names[-1]}.sha256").write_text(f"{candidate.digest(directory / names[-1])}  {names[-1]}\n")
 
             for name in names[2:6]:
                 with self.subTest(agent_archive=name):
@@ -362,7 +334,7 @@ class PendingCandidateTest(unittest.TestCase):
             def download(command, **kwargs):
                 self.assertEqual(["gh", "run", "download", "20", "--repo", REPOSITORY,
                                   "-n", artifact["name"], "-D", str(directory)], command)
-                archives = (f"kast-control-v{VERSION}-macos-aarch64.tar.gz", f"kast-ide-hosted-v{VERSION}-idea-262.zip",
+                archives = (f"kast-control-v{VERSION}-macos-aarch64.tar.gz", f"kast-ide-hosted-v{VERSION}-idea-263.zip",
                             f"kast-plugin-v{VERSION}.zip", f"kast-marketplace-v{VERSION}.zip")
                 for name in (*archives, f"kast-control-release-v{VERSION}.json", f"kast-host-release-v{VERSION}.json", f"kast-hosted-catalog-v{VERSION}.json", f"kast-module-knowledge-v{VERSION}.json"):
                     (directory / name).write_bytes(name.encode())

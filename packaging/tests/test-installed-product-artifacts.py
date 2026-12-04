@@ -32,7 +32,7 @@ class InstalledProductArtifactTest(unittest.TestCase):
         self.archive = Path(self.temporary.name) / 'host.zip'
         self.contract = json.loads(json.dumps(asdict(ContractFixture())))
 
-    def write_archive(self, main='kast-ide-hosted.jar', duplicate=False, version='1.2.3', contract=None, line='262'):
+    def write_archive(self, main='kast-ide-hosted.jar', duplicate=False, version='1.2.3', contract=None, line='263'):
         jar = io.BytesIO()
         with zipfile.ZipFile(jar, 'w') as nested:
             nested.writestr('META-INF/plugin.xml', f'<idea-plugin><version>{version}</version>'
@@ -61,7 +61,7 @@ class InstalledProductArtifactTest(unittest.TestCase):
                 product.verify_plugin_archive(self.archive, '1.2.3', self.contract)
 
     def test_selected_263_descriptor_admits_and_another_line_rejects(self):
-        self.write_archive(line='263')
+        self.write_archive()
         before = self.archive.read_bytes()
         product.verify_plugin_archive(self.archive, '1.2.3', self.contract, '263')
         self.assertEqual(before, self.archive.read_bytes())

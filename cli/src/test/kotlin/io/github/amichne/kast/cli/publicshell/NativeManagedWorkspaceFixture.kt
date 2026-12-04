@@ -65,8 +65,8 @@ internal class NativeManagedWorkspaceFixture(
                     idea.toString(),
                     "a".repeat(64),
                     nativeDigest(bootstrap),
-                    "262.10315.125",
-                    "262.10315.125-IJ",
+                    "263.8311.190",
+                    "263.8311.190-IJ",
                 )
             ),
         )
@@ -207,7 +207,7 @@ private data class NativeRuntimeManifest(
     val schemaVersion: Int = 1,
     val kind: String = "KAST_RUNTIME_V1",
     val version: String = "0.0.1",
-    val platformBuild: String = "262.10315.125",
+    val platformBuild: String = "263.8311.190",
     val distributionSha256: String = "a".repeat(64),
 )
 
@@ -230,7 +230,7 @@ private data class NativeRuntimeReceipt(
 @Serializable
 private data class NativeVendorProduct(
     val launch: List<NativeVendorLaunch>,
-    val buildNumber: String = "262.10315.125",
+    val buildNumber: String = "263.8311.190",
     val dataDirectoryName: String = "KastNativeTest",
 )
 

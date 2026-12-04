@@ -11,12 +11,13 @@ import java.util.jar.Manifest
 import java.util.zip.ZipFile
 
 /**
- * IDEA IU-262.10968.63 Kotlin 2.4.20-ij262-52 KtCompilerPluginsCache.computeExtensionStorage loads registrars and
+ * IDEA IU-263.8311.190 Kotlin 2.5.0-ij263-59 KtCompilerPluginsCache.computeExtensionStorage loads registrars and
  * processors via ServiceLoaderLite from substituted module plugin paths. Its main bundled provider substitutes
  * registrar metadata; the fallback substitutes unreadable dist paths. The caller checks that exact provider set and
  * unchanged readable paths. These archive checks therefore establish no native plugin registration; filenames never
- * establish that proof. Provider archives are rejected. Evidence: that distribution's Kotlin/lib/kotlin-plugin.jar,
- * KtCompilerPluginsCache and its Companion, MainByRegistrarContentBundledFirCompilerPluginProvider and
+ * establish that proof. Provider archives are rejected. Evidence: that distribution's Kotlin/lib/kotlin.fir.jar and
+ * Kotlin/lib/modules/intellij.kotlin.compilerPlugins.support.bundled.jar, KtCompilerPluginsCache and its Companion,
+ * MainByRegistrarContentBundledFirCompilerPluginProvider and
  * FromKotlinDistForIdeByNameFallbackBundledFirCompilerPluginProvider. The caller hashes the complete ordered raw
  * archive bytes before this bounded metadata observation.
  */

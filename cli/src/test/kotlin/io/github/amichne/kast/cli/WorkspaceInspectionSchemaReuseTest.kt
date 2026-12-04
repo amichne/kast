@@ -160,7 +160,7 @@ class WorkspaceInspectionSchemaReuseTest {
         IdeLifecycleResult.Inspected(
             host = "host",
             home = "/idea",
-            build = "IU-262.99.1",
+            build = "IU-263.99.1",
             projects =
                 listOf(
                     IdeProjectDescription(
@@ -173,8 +173,8 @@ class WorkspaceInspectionSchemaReuseTest {
                 ),
             compatibility =
                 HostedCompatibilityDocument(
-                    "262.1.1",
-                    "262.1.1-IJ",
+                    "263.1.1",
+                    "263.1.1-IJ",
                     "0.49.0",
                     CanonicalHostedContract.document,
                 ),

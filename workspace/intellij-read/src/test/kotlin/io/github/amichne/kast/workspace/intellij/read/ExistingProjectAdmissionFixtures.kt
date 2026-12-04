@@ -15,8 +15,8 @@ internal val FIXTURE_ROOT = fixtureRoot("/workspace/kast")
 internal val OTHER_FIXTURE_ROOT = fixtureRoot("/workspace/other")
 internal val FIXTURE_COMPATIBILITY =
     IdeHostCompatibilityCandidate(
-        ideBuild = "262.9437.185",
-        kotlinPluginBuild = "262.9437.185-IJ",
+        ideBuild = "263.8311.190",
+        kotlinPluginBuild = "263.8311.190-IJ",
         kastPluginVersion = "1.2.3",
         runtimeProtocolIdentity = "kast.ide-hosted.runtime.v1",
         operationRegistryDigest = "sha256:" + "1".repeat(64),
@@ -42,30 +42,6 @@ internal val FIXTURE_COMPATIBILITY_POLICY =
 internal val FIXTURE_EPOCH_SOURCE_FACTORY = ExistingProjectReadEpochSourceFactory { _, _ ->
     Refinement.Refined(ProjectReadEpoch.Source.create { ProjectReadEpochState.admit(stableFixtureEpochBoundary()) })
 }
-
-internal val EXPECTED_PROJECT_ADMISSION_REPORT =
-    """
-    {
-        "schemaVersion": 1,
-        "authority": "EXISTING_IDE_PROJECT",
-        "canonicalRoot": "/workspace/kast",
-        "projectLifecycle": "OPEN_INITIALIZED",
-        "gradleModel": "COMPLETE",
-        "indexingState": "SMART",
-        "kotlinMode": "K2",
-        "hostCompatibility": "EXACT",
-        "ideBuild": "262.9437.185",
-        "kotlinPluginBuild": "262.9437.185-IJ",
-        "projectOpenCount": 0,
-        "gradleLinkCount": 0,
-        "gradleImportCount": 0,
-        "vfsRefreshCount": 0,
-        "indexingWaitCount": 0,
-        "repositoryWalkCount": 0,
-        "sourceHashCount": 0
-    }
-    """
-        .trimIndent() + "\n"
 
 internal class RecordingProjectObservation(
     var disposed: Boolean = false,

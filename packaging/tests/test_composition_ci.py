@@ -81,11 +81,11 @@ def test_linux_support_is_rejected_for_macos_and_prepares_its_parent() -> None:
 
 
 def test_assembly_downloads_the_donor_and_adds_linux_support_only_on_linux() -> None:
-    donor = "idea-2026.2.2.tar.gz"
+    donor = "idea-2026.3.1.tar.gz"
     linux = planned(ci.assembly_plan(Target.LINUX_X86_64, donor, RELEASE, REPOSITORY, SCRATCH))
     mac = planned(
         ci.assembly_plan(
-            Target.MACOS_AARCH64, "idea-2026.2.2-aarch64.dmg", RELEASE, REPOSITORY, SCRATCH
+            Target.MACOS_AARCH64, "idea-2026.3.1-aarch64.dmg", RELEASE, REPOSITORY, SCRATCH
         )
     )
     download, assemble = linux.commands
@@ -96,9 +96,9 @@ def test_assembly_downloads_the_donor_and_adds_linux_support_only_on_linux() -> 
         "--location",
         "--retry",
         "3",
-        "https://download.jetbrains.com/idea/idea-2026.2.2.tar.gz",
+        "https://download.jetbrains.com/idea/idea-2026.3.1.tar.gz",
         "--output",
-        "build/cloud-input/idea-2026.2.2.tar.gz",
+        "build/cloud-input/idea-2026.3.1.tar.gz",
     )
     assert assemble.argv == (
         "uv",
@@ -110,9 +110,9 @@ def test_assembly_downloads_the_donor_and_adds_linux_support_only_on_linux() -> 
         "packaging/internal/composition/composed_release.py",
         "assemble",
         "--archive",
-        "/work/kast/build/cloud-input/idea-2026.2.2.tar.gz",
+        "/work/kast/build/cloud-input/idea-2026.3.1.tar.gz",
         "--bootstrap",
-        "/work/kast/runtime/hosted/build/distributions/kast-managed-headless-v1.2.3-idea-262.zip",
+        "/work/kast/runtime/hosted/build/distributions/kast-managed-headless-v1.2.3-idea-263.zip",
         "--assets",
         "/work/kast/build/release/v1.2.3",
         "--root",
@@ -127,7 +127,7 @@ def test_assembly_downloads_the_donor_and_adds_linux_support_only_on_linux() -> 
         "/work/kast/build/cloud-input/linux-support",
     )
     assert "--linux-support" not in mac.commands[1].argv
-    assert mac.commands[0].argv[5].endswith("/idea-2026.2.2-aarch64.dmg")
+    assert mac.commands[0].argv[5].endswith("/idea-2026.3.1-aarch64.dmg")
 
 
 @pytest.mark.parametrize("donor", ["../idea.tar.gz", "idea-1/x.dmg", "idea-1.zip", ""])

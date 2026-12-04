@@ -1,6 +1,12 @@
 # Kotlin semantic coverage inventory
 
-The live inventory gate passes for 164 declared FIR identities. The separate strict gate passes with published `ij262-34` FIR source evidence.
+> [!WARNING]
+> The product now builds against IntelliJ `263.8311.190` with Kotlin plugin compiler `2.5.0-ij263-59`.
+> This pin still records the `262` evidence below.
+> The opt-in inventory and coverage gates reject the `263` JARs with `DISTRIBUTION_CHANGED` until the pin, upstream FIR tree, and published FIR archives are refreshed for `ij263`.
+> The default build skips these gates; see `config/ci/semantic-fixture-tasks.txt`.
+
+The live inventory gate passed for 164 declared FIR identities. The separate strict gate passes with published `ij262-34` FIR source evidence.
 
 The adapter uses the Kotlin plugin from `ideaIC:262.9437.185`. Its Analysis API and FIR classes reside in `kotlin-plugin.jar`. Its compiler resource reports `2.4.20-ij262-34`.
 

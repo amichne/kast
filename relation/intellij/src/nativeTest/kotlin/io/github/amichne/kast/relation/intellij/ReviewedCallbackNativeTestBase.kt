@@ -186,9 +186,7 @@ internal abstract class ReviewedCallbackNativeTestBase : HeavyPlatformTestCase()
             JavaSdk.getInstance().createJdk("reviewed-callback-return-jdk", System.getProperty("java.home"), false)
         registerTestProjectJdk(sdk)
         val library =
-            System.getProperty("java.class.path").split(java.io.File.pathSeparator).map(Path::of).single {
-                it.fileName.toString() == "kotlin-stdlib-2.4.21.jar"
-            }
+            Path.of(checkNotNull(javaClass.getResource("/reviewed-libraries/kotlin-stdlib-2.4.21.jar")).toURI())
         val digest =
             java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(library)))
         assertEquals("bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3", digest)

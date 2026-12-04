@@ -11,8 +11,8 @@ dependencies {
 tasks.processResources {
     val values =
         mapOf(
-            "ideBuild" to libs.versions.ide.host.build.get(),
-            "kotlinPluginBuild" to libs.versions.ide.kotlin.plugin.build.get(),
+            "ideBuild" to libs.versions.idea.platform.build.get(),
+            "kotlinPluginBuild" to libs.versions.idea.platform.build.get() + "-IJ",
         )
     inputs.properties(values)
     filesMatching("kast-hosted-platform.properties") { expand(values) }

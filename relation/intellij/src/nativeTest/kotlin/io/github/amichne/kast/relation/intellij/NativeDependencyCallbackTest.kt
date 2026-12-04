@@ -62,10 +62,7 @@ class NativeDependencyCallbackTest : NativeDependencyCallbackFixture() {
     fun testLazyInitializerWithSources() = assertDeferred("kotlin.lazy { proof.target() }", true, 0)
 
     fun testBuildRuntimeStdlibKeepsADeferredSupply() {
-        val jar =
-            System.getProperty("java.class.path").split(java.io.File.pathSeparator).map(Path::of).single {
-                it.fileName.toString() == "kotlin-stdlib-2.4.21.jar"
-            }
+        val jar = Path.of(checkNotNull(javaClass.getResource("/reviewed-libraries/kotlin-stdlib-2.4.21.jar")).toURI())
         assertDeferred(
             expression = "kotlin.lazy { proof.target() }",
             sources = false,

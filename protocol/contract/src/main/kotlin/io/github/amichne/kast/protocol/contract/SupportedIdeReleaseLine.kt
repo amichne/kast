@@ -4,13 +4,11 @@ import io.github.amichne.kast.kernel.Refinement
 
 /** Reviewed platform admission stays separate from exact hosted-contract equality. */
 enum class SupportedIdeReleaseLine {
-    IDEA_262,
     IDEA_263;
 
     companion object {
         fun parse(raw: String): Refinement<SupportedIdeReleaseLine, IdeReleaseLineFailure> =
             when (raw) {
-                "262" -> Refinement.Refined(IDEA_262)
                 "263" -> Refinement.Refined(IDEA_263)
                 else -> Refinement.Rejected(IdeReleaseLineFailure.UNSUPPORTED)
             }

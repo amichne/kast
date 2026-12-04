@@ -301,7 +301,7 @@ def assemble(identity: Identity, destination: Path) -> None:
 
 
 def bootstrap_path(identity: Identity) -> Path:
-    return ROOT / "runtime/hosted/build/distributions" / f"kast-managed-headless-v{identity.version}-idea-262.zip"
+    return ROOT / "runtime/hosted/build/distributions" / f"kast-managed-headless-v{identity.version}-idea-263.zip"
 
 
 def restore_bootstrap(directory: Path, identity: Identity) -> None:

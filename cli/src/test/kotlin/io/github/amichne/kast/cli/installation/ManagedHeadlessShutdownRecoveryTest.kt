@@ -294,11 +294,11 @@ class ManagedHeadlessShutdownRecoveryTest {
             IdeLifecycleResult.Inspected(
                 "host",
                 "/idea",
-                "262.1.1",
+                "263.1.1",
                 emptyList(),
                 HostedCompatibilityDocument(
-                    "262.1.1",
-                    "262.1.1-IJ",
+                    "263.1.1",
+                    "263.1.1-IJ",
                     "1.2.3",
                     HostedContractDocument(
                         runtimeProtocolIdentity = "test",

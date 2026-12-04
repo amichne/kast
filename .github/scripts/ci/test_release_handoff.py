@@ -165,7 +165,7 @@ class ReleaseHandoffTest(unittest.TestCase):
                 release = root / f"build/release/v{IDENTITY.version}"
                 release.mkdir(parents=True)
                 (release / "asset").write_bytes(b"assembled")
-                bootstrap = root / "runtime/hosted/build/distributions/kast-managed-headless-v0.0.7-idea-262.zip"
+                bootstrap = root / "runtime/hosted/build/distributions/kast-managed-headless-v0.0.7-idea-263.zip"
                 bootstrap.parent.mkdir(parents=True)
                 bootstrap.write_bytes(b"exact bootstrap")
                 effects.append("gradle")
@@ -186,7 +186,7 @@ class ReleaseHandoffTest(unittest.TestCase):
             assert isinstance(accepted, Admitted)
             self.assertEqual(Extraction.COMPLETE, unpack(accepted, root / "extracted"))
             self.assertEqual(b"assembled", (root / "extracted/asset").read_bytes())
-            bootstrap = root / "runtime/hosted/build/distributions/kast-managed-headless-v0.0.7-idea-262.zip"
+            bootstrap = root / "runtime/hosted/build/distributions/kast-managed-headless-v0.0.7-idea-263.zip"
             bootstrap.unlink()
             with patch.object(release_handoff, "ROOT", root):
                 release_handoff.restore_bootstrap(root / "output", IDENTITY)

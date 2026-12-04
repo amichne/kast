@@ -61,10 +61,6 @@ def admit(directory: Path, component: Component, version: str, revision: str) ->
     hosted_schema = json.loads((source / "protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json").read_text())
     registry = Registry().with_resource(hosted_schema["$id"], Resource.from_contents(hosted_schema))
     record_paths = [directory / f"{component.record_prefix}-v{version}.json"]
-    if component is Component.HOST:
-        variant = directory / f"kast-host-release-v{version}-idea-263.json"
-        if variant.exists():
-            record_paths = [path for path in record_paths if path.exists()] + [variant]
     records = []
     for record_path in record_paths:
         try:
@@ -78,18 +74,11 @@ def admit(directory: Path, component: Component, version: str, revision: str) ->
             raise ReleaseRejected(ReleaseFailure.WRONG_OWNER)
         if record[version_field] != version or record["sourceRevision"] != revision:
             raise ReleaseRejected(ReleaseFailure.WRONG_IDENTITY)
-        if record_path.name.endswith("-idea-263.json") and record["supportedIntellijReleaseLine"] != "263":
-            raise ReleaseRejected(ReleaseFailure.WRONG_IDENTITY)
         records.append((record_path, record))
     if component is Component.CONTROL:
         companion_names = {f"kast-{name}-v{version}.zip" for name in ("plugin", "marketplace")}
     else:
         companion_names: set[str] = set()
-        if len(records) == 2 and (
-            records[0][1]["supportedIntellijReleaseLine"] != "262"
-            or records[0][1]["providedHostedContract"] != records[1][1]["providedHostedContract"]
-        ):
-            raise ReleaseRejected(ReleaseFailure.WRONG_IDENTITY)
     names = companion_names.copy()
     for record_path, record in records:
         archive_name = record["artifact"]["fileName"]

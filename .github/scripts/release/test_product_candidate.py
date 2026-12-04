@@ -257,7 +257,7 @@ def split_fixture(directory: Path) -> product.ProductRecord:
             False,
         )
         manifest = FullRuntimeManifest(
-            "0.0.123", platform, "262.1", "4" * 64, boot.sha256, (vendor, boot, host)
+            "0.0.123", platform, "263.1", "4" * 64, boot.sha256, (vendor, boot, host)
         )
         with zipfile.ZipFile(payload / target.runtime.name, "w") as archive:
             archive.writestr("manifest.json", json.dumps(asdict(manifest)))

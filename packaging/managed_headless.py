@@ -138,7 +138,6 @@ class Assembled:
 
 
 class SupportedIdeReleaseLine(StrEnum):
-    IDEA_262 = "262"
     IDEA_263 = "263"
 
     @classmethod
@@ -371,7 +370,7 @@ def included_descriptor_resources(
 def host_dependency_roots(
     assets: Path,
     version: str,
-    release_line: SupportedIdeReleaseLine = SupportedIdeReleaseLine.IDEA_262,
+    release_line: SupportedIdeReleaseLine = SupportedIdeReleaseLine.IDEA_263,
 ) -> tuple[str, ...]:
     artifact = assets / f"kast-ide-hosted-v{version}-idea-{release_line.value}.zip"
     roots: list[tuple[str, ...]] = []

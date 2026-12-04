@@ -16,7 +16,8 @@ from composed_host import (
     product,
     source_inventory,
 )
-from composition_recipe import ARCHIVE_SHA256, BUILD
+from composition_descriptors import DescriptorFailure, DescriptorRejected
+from composition_recipe import ARCHIVE_SHA256, BUILD, platform_base
 from managed_headless import AssemblyEntryKind, AssemblyFile, object_fields
 
 
@@ -30,12 +31,12 @@ class SourceManifest:
 @dataclass(frozen=True)
 class VendorMetadata:
     name: str = "IntelliJ IDEA"
-    version: str = "2026.2.2"
+    version: str = "2026.3.1"
     buildNumber: str = BUILD
     productCode: str = "IU"
     productVendor: str = "JetBrains"
     envVarBaseName: str = "IDEA"
-    dataDirectoryName: str = "IntelliJIdea2026.2"
+    dataDirectoryName: str = "IntelliJIdea2026.3"
     launch: tuple[Launch, ...] = (
         Launch(
             "macOS",
@@ -154,3 +155,35 @@ def test_malformed_product_is_a_typed_rejection() -> None:
         CompositionFailure.INVALID_PRODUCT,
         "product-info",
     )
+
+
+XI = 'xmlns:xi="http://www.w3.org/2001/XInclude"'
+
+
+def test_platform_base_keeps_identity_and_aliases_and_drops_content() -> None:
+    core = (
+        f"<idea-plugin {XI}><id>com.intellij</id>"
+        '<module value="com.intellij.modules.platform"/>'
+        '<xi:include href="/META-INF/DesignerCorePlugin.xml"/>'
+        '<content namespace="jetbrains"><module name="unselected"/></content>'
+        "</idea-plugin>"
+    ).encode()
+    base = platform_base(core)
+    assert isinstance(base, bytes)
+    assert b"unselected" not in base
+    assert b"DesignerCorePlugin" not in base
+    assert b"com.intellij.modules.platform" in base
+
+
+@pytest.mark.parametrize(
+    "child",
+    [
+        '<xi:include href="/META-INF/Unreviewed.xml"/>',
+        '<extensions defaultExtensionNs="com.intellij"/>',
+    ],
+)
+def test_platform_base_rejects_unreviewed_core_children(child: str) -> None:
+    core = f"<idea-plugin {XI}><id>com.intellij</id>{child}</idea-plugin>".encode()
+    result = platform_base(core)
+    assert isinstance(result, DescriptorRejected)
+    assert result.reason == DescriptorFailure.UNREVIEWED_INCLUDE

@@ -354,10 +354,10 @@ private class RetryCase {
         IdeLifecycleResult.Inspected(
             host = observed.host,
             home = "/idea",
-            build = "IU-262.1",
+            build = "IU-263.1",
             projects = listOf(IdeProjectDescription(observed, IdeProjectOwnership.MANAGED, 1)),
             compatibility =
-                HostedCompatibilityDocument("262.1.1", "262.1.1-IJ", "0.49.0", CanonicalHostedContract.document),
+                HostedCompatibilityDocument("263.1.1", "263.1.1-IJ", "0.49.0", CanonicalHostedContract.document),
         )
 
     inline fun <reified Document> decode(

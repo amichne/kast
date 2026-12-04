@@ -20,13 +20,13 @@ class ManagedDeploymentAdmissionTest {
         val fixture = ManagedDeploymentFixture(root.toRealPath())
         val identity = fixture.identity(UUID(0, 3).toString())
         val compatibility =
-            HostedCompatibilityDocument("262.1.1", "262.1.1-IJ", "1.2.3", CanonicalHostedContract.document)
+            HostedCompatibilityDocument("263.1.1", "263.1.1-IJ", "1.2.3", CanonicalHostedContract.document)
         val application = IdeHostApplicationAdvertisement(identity, compatibility, "a".repeat(64))
         val inspected =
             IdeLifecycleResult.Inspected(
                 identity.hostLifetime,
                 identity.ideaHome,
-                "262.1.1",
+                "263.1.1",
                 emptyList(),
                 compatibility,
                 runtimeIdentity = identity,
@@ -67,7 +67,7 @@ class ManagedDeploymentAdmissionTest {
         val identity = fixture.identity()
         val owner = (HostedEndpointOwnerPid.parse(identity.pid.toString()) as Refinement.Refined).value
         val compatibility =
-            HostedCompatibilityDocument("262.1.1", "262.1.1-IJ", "1.2.3", CanonicalHostedContract.document)
+            HostedCompatibilityDocument("263.1.1", "263.1.1-IJ", "1.2.3", CanonicalHostedContract.document)
         val descriptor =
             ExistingIdeDescriptor(owner, UUID(0, 2), IdeHostApplicationAdvertisement(identity, compatibility))
         assertEquals(Refinement.Refined(descriptor), admitSemanticDeployment(fixture.selected, descriptor))

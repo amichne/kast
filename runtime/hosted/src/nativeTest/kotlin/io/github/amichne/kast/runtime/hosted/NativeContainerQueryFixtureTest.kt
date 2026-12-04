@@ -115,9 +115,7 @@ abstract class NativeContainerQueryFixtureTest : NativeSmartModeFixtureTest() {
 
     private fun reviewedStdlib(root: Path): Pair<Path, Path> {
         val binary =
-            System.getProperty("java.class.path").split(java.io.File.pathSeparator).map(Path::of).single {
-                it.fileName.toString() == "kotlin-stdlib-2.4.21.jar"
-            }
+            Path.of(checkNotNull(javaClass.getResource("/reviewed-libraries/kotlin-stdlib-2.4.21.jar")).toURI())
         val sources = root.resolve("kotlin-stdlib-2.4.21-sources.jar")
         val resource = checkNotNull(javaClass.getResourceAsStream("/reviewed-libraries/${sources.fileName}"))
         resource.use { Files.copy(it, sources) }

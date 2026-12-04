@@ -46,7 +46,7 @@ def verify_idea(target: Path, build: str) -> None:
         raise SystemExit("Bundled Kotlin plugin build mismatch")
 
 
-def provision(root: Path, with_idea: bool, with_fixture: bool, with_control: bool, cache: Path | None) -> None:
+def provision(root: Path, with_idea: bool, with_control: bool, cache: Path | None) -> None:
     if platform.system() != "Linux" or platform.machine() != "x86_64":
         raise SystemExit("This profile requires Linux x86_64")
     if root.exists() and not (root / ".kast-cloud-owned").is_file():
@@ -64,8 +64,6 @@ def provision(root: Path, with_idea: bool, with_fixture: bool, with_control: boo
     pins = json.loads((HERE / "pins.json").read_text())
     for name, spec in pins["artifacts"].items():
         if name == "idea" and not with_idea:
-            continue
-        if name == "fixture_idea" and not with_fixture:
             continue
         if name == "go" and not with_control:
             continue
@@ -145,8 +143,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--with-idea", action="store_true", help="Unpack vendor archive; accept no license")
-    parser.add_argument("--with-native-fixture", action="store_true", help="Also unpack the separately pinned native test IDE")
     parser.add_argument("--with-control", action="store_true", help="Also unpack Go for Control executable builds")
     parser.add_argument("--download-cache", type=Path, help="Optional read-only public archive cache; all digests are still verified")
     args = parser.parse_args()
-    provision(args.root.resolve(), args.with_idea, args.with_native_fixture, args.with_control, args.download_cache)
+    provision(args.root.resolve(), args.with_idea, args.with_control, args.download_cache)

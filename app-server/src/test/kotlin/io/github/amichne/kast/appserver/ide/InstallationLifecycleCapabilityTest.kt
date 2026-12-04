@@ -63,8 +63,8 @@ class InstallationLifecycleCapabilityTest {
                     .copy(
                         compatibility =
                             HostedCompatibilityDocument(
-                                "262.10315.125",
-                                "262.10315.125-IJ",
+                                "263.10315.125",
+                                "263.10315.125-IJ",
                                 "0.0.0",
                                 io.github.amichne.kast.protocol.wire.CanonicalHostedContract.document,
                             ),
@@ -158,8 +158,8 @@ class InstallationLifecycleCapabilityTest {
     ): IdeLifecycleResult.Inspected {
         val compatibility =
             HostedCompatibilityDocument(
-                "262.1",
-                "262.1-IJ",
+                "263.1",
+                "263.1-IJ",
                 "1.2.3",
                 HostedContractDocument(
                     runtimeProtocolIdentity = "prior-contract",
@@ -171,7 +171,7 @@ class InstallationLifecycleCapabilityTest {
         return IdeLifecycleResult.Inspected(
             "host",
             home.toString(),
-            "IU-262.1",
+            "IU-263.1",
             emptyList(),
             compatibility,
             capabilities = capabilities,

@@ -56,12 +56,12 @@ class PreparedWorkspaceDemandTest {
                     IdeLifecycleResult.Inspected(
                         host = target.host,
                         home = "/idea",
-                        build = "IU-262.1",
+                        build = "IU-263.1",
                         projects = listOf(IdeProjectDescription(target, IdeProjectOwnership.MANAGED, 1)),
                         compatibility =
                             io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument(
-                                ideBuild = "262.1.1",
-                                kotlinPluginBuild = "262.1.1-IJ",
+                                ideBuild = "263.1.1",
+                                kotlinPluginBuild = "263.1.1-IJ",
                                 hostedPluginVersion = "0.49.0",
                                 hostedContract = io.github.amichne.kast.protocol.wire.CanonicalHostedContract.document,
                             ),
@@ -335,12 +335,12 @@ class PreparedWorkspaceDemandTest {
         IdeLifecycleResult.Inspected(
             host = value.host,
             home = "/idea",
-            build = "IU-262.1",
+            build = "IU-263.1",
             projects = listOf(IdeProjectDescription(value, IdeProjectOwnership.MANAGED, 1)),
             compatibility =
                 io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument(
-                    ideBuild = "262.1.1",
-                    kotlinPluginBuild = "262.1.1-IJ",
+                    ideBuild = "263.1.1",
+                    kotlinPluginBuild = "263.1.1-IJ",
                     hostedPluginVersion = "0.49.0",
                     hostedContract = io.github.amichne.kast.protocol.wire.CanonicalHostedContract.document,
                 ),

@@ -30,16 +30,10 @@
       "directory": "jdk-25.0.4+7"
     },
     "idea": {
-      "url": "https://download.jetbrains.com/idea/idea-2026.2.2.tar.gz",
-      "sha256": "f1cc5329a7adf3ab3bd8886744103f7d3bcf1ca12e699762ecd9bffe57335f8b",
-      "directory": "idea-2026.2.2",
-      "build": "262.10315.125"
-    },
-    "fixture_idea": {
-      "url": "https://download.jetbrains.com/idea/idea-2026.2.1.tar.gz",
-      "sha256": "dac2021204c8bf3bd8d66567a1ae36a341da0050b6006c32d42006c6577eb29a",
-      "directory": "idea-2026.2.1",
-      "build": "262.9437.185"
+      "url": "https://download.jetbrains.com/idea/idea-2026.3.1.tar.gz",
+      "sha256": "4c7d26bd9241e188f6a419c22d22ce08510fd0a769489573626987bed15ea4f5",
+      "directory": "idea-2026.3.1",
+      "build": "263.8311.190"
     }
   }
 }

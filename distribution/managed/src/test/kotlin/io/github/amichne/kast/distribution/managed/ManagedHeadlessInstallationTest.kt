@@ -308,5 +308,5 @@ class ManagedHeadlessInstallationTest {
         org.junit.jupiter.api.Assertions.assertTrue(Files.isDirectory(previousExit.resolve("held")))
     }
 
-    private fun fixture(directory: Path, build: String = "262.10315.125") = managedHeadlessFixture(directory, build)
+    private fun fixture(directory: Path, build: String = "263.8311.190") = managedHeadlessFixture(directory, build)
 }

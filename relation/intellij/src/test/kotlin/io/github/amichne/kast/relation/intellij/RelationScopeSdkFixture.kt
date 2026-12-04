@@ -81,6 +81,8 @@ internal class RelationScopeSdkFixture(
                 override fun buildProjectScope(): GlobalSearchScope = error("Unexpected project scope")
 
                 override fun buildContentScope(): GlobalSearchScope = error("Unexpected content scope")
+
+                override fun buildLibraryClassesScope(): GlobalSearchScope = error("Unexpected library classes scope")
             }
     }
 

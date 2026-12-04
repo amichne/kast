@@ -79,10 +79,10 @@ class ClasslikeAstBindingCancellationTest {
         val result = owner.acquire({ true }, retry)
         assertTrue(result is IntellijClasslikeAstBinding.Supported)
         assertEquals(
-            if (variant == KotlinAstParserVariant.BASE) 169_937 else 173_712,
+            if (variant == KotlinAstParserVariant.BASE) 118_308 else 122_083,
             retry.counters[IntellijReadCounter.DECLARATION_AST_BINDING_BYTES_READ],
         )
-        assertEquals(116, retry.counters[IntellijReadCounter.DECLARATION_AST_MAPPING_PSI_PROBES])
+        assertEquals(118, retry.counters[IntellijReadCounter.DECLARATION_AST_MAPPING_PSI_PROBES])
         val memo = RecordingDiscoveryObservation { 0L }
         assertSame(result, owner.acquire({ true }, memo))
         assertEquals(0, memo.counters[IntellijReadCounter.DECLARATION_AST_BINDING_BYTES_READ] ?: 0)

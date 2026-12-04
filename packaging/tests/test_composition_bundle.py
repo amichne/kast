@@ -36,7 +36,7 @@ def manifest_bytes() -> bytes:
         asdict(
             BundleManifest(
                 "0.0.0",
-                "262.10315.125",
+                "263.8311.190",
                 "a" * 64,
                 "b" * 64,
                 "c" * 64,
@@ -156,7 +156,7 @@ def test_bundle_round_trip_keeps_each_native_layout_without_an_alternate_install
         home = producer / target.layout.home
         product = home / target.layout.product
         product.parent.mkdir(parents=True)
-        _ = product.write_text(json.dumps(asdict(BundleProduct("262.10315.125"))))
+        _ = product.write_text(json.dumps(asdict(BundleProduct("263.8311.190"))))
         for relative in ("lib/kast-product.jar", "plugins/plugin-classpath.txt"):
             item = home / relative
             item.parent.mkdir(parents=True, exist_ok=True)

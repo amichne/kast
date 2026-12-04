@@ -38,7 +38,7 @@ class PreparedIdeBindingTest {
                     home,
                     IdeHostApplicationAdvertisement(
                         fixture.identity(host = "00000000-0000-0000-0000-000000000001", pid = 123),
-                        HostedCompatibilityDocument("262.1.1", "262.1.1-IJ", "1.2.3", CanonicalHostedContract.document),
+                        HostedCompatibilityDocument("263.1.1", "263.1.1-IJ", "1.2.3", CanonicalHostedContract.document),
                     ),
                 )
             assertTrue(

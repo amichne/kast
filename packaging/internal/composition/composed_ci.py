@@ -165,7 +165,7 @@ def assembly_plan(
         )
     )
     distributions = repository / "runtime/hosted/build/distributions"
-    bootstrap = distributions / f"kast-managed-headless-v{release.version}-idea-262.zip"
+    bootstrap = distributions / f"kast-managed-headless-v{release.version}-idea-263.zip"
     support = ("--linux-support", str(inputs / "linux-support")) if target.is_linux else ()
     assemble = Command(
         (

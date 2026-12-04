@@ -29,7 +29,7 @@ internal fun containerRuntimeFixture(
     val product =
         containerJson.encodeToString(
             Product(
-                "262.10315.125",
+                "263.8311.190",
                 "KastTest2026.2",
                 listOf(Launch(if (mac) "macOS" else "Linux", cpu, if (mac) "../MacOS/idea" else "bin/idea")),
             )
@@ -71,7 +71,7 @@ internal fun containerRuntimeManifestFixture(
     RuntimeArchiveManifest(
         "1.2.3",
         platform,
-        "262.10315.125",
+        "263.8311.190",
         "a".repeat(64),
         digest("bootstrap".toByteArray()),
         files,

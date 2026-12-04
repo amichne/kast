@@ -2,7 +2,6 @@ import java.security.MessageDigest
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import support.tasks.idea.selectedIdeaProductInfo
 
 plugins {
     `java-test-fixtures`
@@ -20,18 +19,7 @@ base {
 }
 
 private val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
-private val hostedIdeaHome = providers.gradleProperty("hostedIdeaHome")
-private val ideHostBuild =
-    if (hostedIdeaHome.isPresent) {
-        val metadata =
-            providers
-                .fileContents(
-                    layout.projectDirectory.file(selectedIdeaProductInfo(file(hostedIdeaHome.get())).absolutePath)
-                )
-                .asText
-                .get()
-        checkNotNull((groovy.json.JsonSlurper().parseText(metadata) as Map<*, *>)["buildNumber"]) as String
-    } else catalog.findVersion("ide-host-build").get().requiredVersion
+private val ideHostBuild = catalog.findVersion("idea-platform-build").get().requiredVersion
 
 val workspaceReadIdeaDistribution =
     configurations.create("workspaceReadIdeaDistribution") {
@@ -39,30 +27,15 @@ val workspaceReadIdeaDistribution =
         isCanBeResolved = true
     }
 
-private fun ideaFamily(family: IdeaLibraryFamily, configure: ConfigurableFileTree.() -> Unit): FileCollection =
-    if (hostedIdeaHome.isPresent) files(fileTree(hostedIdeaHome.get()) { configure() })
-    else ideaLibraries(workspaceReadIdeaDistribution, family)
+private fun ideaFamily(family: IdeaLibraryFamily): FileCollection = ideaLibraries(workspaceReadIdeaDistribution, family)
 
-private val ideaLibraries: FileCollection =
-    ideaFamily(IdeaLibraryFamily.PLATFORM) {
-        include("**/lib/**/*.jar")
-        exclude("**/plugins/**")
-        exclude("**/lib/intellij.libraries.kotlinx.serialization.*.jar")
-        exclude("**/lib/intellij.libraries.ktor.utils.jar")
-    }
+private val ideaLibraries: FileCollection = ideaFamily(IdeaLibraryFamily.PLATFORM)
 
-private val kotlinPluginLibraries: FileCollection =
-    ideaFamily(IdeaLibraryFamily.KOTLIN) {
-        include("**/plugins/Kotlin/lib/**/*.jar")
-        exclude("**/plugins/Kotlin/lib/jps/**")
-        exclude("**/plugins/Kotlin/lib/kotlinc/lib/kotlin-compiler.jar")
-    }
+private val kotlinPluginLibraries: FileCollection = ideaFamily(IdeaLibraryFamily.KOTLIN)
 
-private val javaPluginLibraries: FileCollection =
-    ideaFamily(IdeaLibraryFamily.JAVA) { include("**/plugins/java/lib/**/*.jar") }
+private val javaPluginLibraries: FileCollection = ideaFamily(IdeaLibraryFamily.JAVA)
 
-private val gradlePluginLibraries: FileCollection =
-    ideaFamily(IdeaLibraryFamily.GRADLE) { include("**/plugins/gradle*/lib/**/*.jar") }
+private val gradlePluginLibraries: FileCollection = ideaFamily(IdeaLibraryFamily.GRADLE)
 
 dependencies {
     implementation(project(":protocol:contract"))

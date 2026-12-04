@@ -238,7 +238,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
-            "sha256": "6702612077d6d05b0796e758ffcebfc44723809a83b4c1c879e947b3778b7233"
+            "sha256": "e9dddd658de2d1eb7c795384ccca37584693e350a4c014e94ff2095e64169d6f"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/KastQueryModules.kt",
@@ -290,7 +290,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/tasks/control/GenerateComponentReleaseTask.kt",
-            "sha256": "91dc7954fbb0e71d38b6c849f56736cbd8eea6f7e656b44c4e35d471f0faf9db"
+            "sha256": "fd0ea341735fcdd03694f2f99de732432e643ed45f25ebb9cc761aebe29edf09"
         },
         {
             "path": "build-logic/src/main/kotlin/support/tasks/control/GenerateControlMetadataTask.kt",
@@ -311,10 +311,6 @@
         {
             "path": "build-logic/src/main/kotlin/support/tasks/control/WriteSourceIndexSchemaVersionTask.kt",
             "sha256": "641def515127f2d4d9b1ea446a195ec86253673517bf2449717f6c733ab4700a"
-        },
-        {
-            "path": "build-logic/src/main/kotlin/support/tasks/idea/SelectedIdeaProductInfo.kt",
-            "sha256": "69340353d73bcfdcef2d6ec843bdc132191c424934dd9a9ff0a59a6928d6c3d5"
         },
         {
             "path": "build-logic/src/main/kotlin/support/tasks/nativefixtures/CompileDependencyFixture.kt",
@@ -342,7 +338,7 @@
         },
         {
             "path": "build.gradle.kts",
-            "sha256": "80c64de320bd3bf0c507f096bd0faf3b7a461155e481db243ec054f7f5e9016e"
+            "sha256": "439c827242e2bc4960ec3567913ba4aabc280268a6730ff60e11fcc3f169b3ee"
         },
         {
             "path": "buildSrc/build.gradle.kts",
@@ -430,7 +426,7 @@
         },
         {
             "path": "gradle/libs.versions.toml",
-            "sha256": "723d5046537f702bd40d70ca8e9349b74d6a43bb8d0016d6826962dba80d462d"
+            "sha256": "a2307fc761c415212aa684e5bb8ad4e2246a2b6a91d46bc2fb9e31bd74cb9ea8"
         },
         {
             "path": "kernel/build.gradle.kts",
@@ -442,7 +438,7 @@
         },
         {
             "path": "protocol/contract/build.gradle.kts",
-            "sha256": "39e852f47392255d9f4e4cb121530eb39194f2a5f2dc07399d0b36eb3ed58510"
+            "sha256": "fb0b2d00b97203a4bf7839b03076370ded9d18146a75bb9bb1553826634e3423"
         },
         {
             "path": "protocol/registry/build.gradle.kts",
@@ -470,7 +466,7 @@
         },
         {
             "path": "relation/intellij/build.gradle.kts",
-            "sha256": "42bd2d9d33e3bfba508877b6f5274a4d4a81b22e7e67673d7ed23e84c30e3f1e"
+            "sha256": "843a0d57e1be50427d724655bd4ca92ade861aec0c2e5bce97f78273504001ef"
         },
         {
             "path": "relation/service/build.gradle.kts",
@@ -478,7 +474,7 @@
         },
         {
             "path": "runtime/hosted/build.gradle.kts",
-            "sha256": "d48776384da4b7244250be16b5762d963660bec90e3db340cc65d0f5fab6d8c6"
+            "sha256": "5718433d9afe7f1acd67762ef606570455508f01b588707ee1e5ef5d49f15a0e"
         },
         {
             "path": "settings.gradle.kts",
@@ -490,7 +486,7 @@
         },
         {
             "path": "source/intellij/build.gradle.kts",
-            "sha256": "c9c47ed74ef18c0e72a787f8340735d9af291487c08664b2ae12ec553b9d090f"
+            "sha256": "fe15a6cad5709202ecc06269ace45a341eb1636037c7acce21fb8622c7fe3286"
         },
         {
             "path": "source/service/build.gradle.kts",
@@ -502,7 +498,7 @@
         },
         {
             "path": "symbol/intellij/build.gradle.kts",
-            "sha256": "eead5be6937b3d520544eedf263982d28ae0731713cddb90d1f51b8fa1574eea"
+            "sha256": "57886af06c6482b4f5647f65ac317b3775b30ebc15dd6a90ce4aaec5c843a7a9"
         },
         {
             "path": "symbol/service/build.gradle.kts",
@@ -538,7 +534,7 @@
         },
         {
             "path": "workspace/intellij-read/build.gradle.kts",
-            "sha256": "d61ae4c145ab6402916a45cbb4e091de35b64d193c0e1fb61151a1960e20d8ea"
+            "sha256": "e3c946147086d36b5aeffdb21faa90d51b849e9652a0fde08e2dde09e3f8da44"
         }
     ],
     "consumers": [

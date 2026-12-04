@@ -43,11 +43,11 @@ internal class WorkspaceRecoveryNativeFixture {
         IdeLifecycleResult.Inspected(
             target.host,
             "/idea",
-            "IU-262.1",
+            "IU-263.1",
             listOf(IdeProjectDescription(target, IdeProjectOwnership.MANAGED, 1)),
             HostedCompatibilityDocument(
-                "262.1.1",
-                "262.1.1-IJ",
+                "263.1.1",
+                "263.1.1-IJ",
                 "0.50.0",
                 HostedContractDocument(
                     runtimeProtocolIdentity = "kast.ide-hosted.runtime.v3",

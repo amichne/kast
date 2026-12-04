@@ -41,7 +41,7 @@ def inputs(root: Path) -> Input:
         hashlib.sha256(bootstrap.read_bytes()).hexdigest(),
         root,
         "0.0.0",
-        "262.10315.125",
+        "263.8311.190",
     )
 
 
@@ -80,7 +80,7 @@ class ManagedHeadlessTest(unittest.TestCase):
     def test_reviewed_full_vendor_builds_preserve_identity_and_reject_the_next_line(self) -> None:
         with tempfile.TemporaryDirectory(prefix="h", dir="/tmp") as temporary:
             candidate = inputs(Path(temporary).resolve())
-            for build in ("262.10315.125", "263.7307.200"):
+            for build in ("263.8311.190", "263.7307.200"):
                 with self.subTest(build=build):
                     selected = replace(candidate, build=build)
                     result = admit(selected)
@@ -88,56 +88,52 @@ class ManagedHeadlessTest(unittest.TestCase):
                     assert result.inputs == selected
                     assert result.release_line.value == build.split(".")[0]
                     assert not selected.root.exists()
-            for build in ("264.1.1", "263/../../other", "263.*", "263.bad.1", "2630.1.1"):
+            for build in (
+                "262.10315.125",
+                "264.1.1",
+                "263/../../other",
+                "263.*",
+                "263.bad.1",
+                "2630.1.1",
+            ):
                 assert admit(replace(candidate, build=build)) == Rejected(Failure.INVALID_INPUT)
             assert not candidate.root.exists()
 
-    def test_component_archive_roots_follow_the_selected_build_line(self) -> None:
-        for line in ("262", "263"):
-            with (
-                self.subTest(line=line),
-                tempfile.TemporaryDirectory(prefix="h", dir="/tmp") as temporary,
-            ):
-                root = Path(temporary).resolve()
-                candidate = replace(inputs(root), build=f"{line}.1.2")
-                home = root / "idea"
-                required = home / "plugins/required/lib/required.jar"
-                required.parent.mkdir(parents=True)
-                with zipfile.ZipFile(required, "w") as jar:
-                    jar.writestr(
-                        "META-INF/plugin.xml", "<idea-plugin><id>required</id></idea-plugin>"
-                    )
-                for archive_line in ("262", "263"):
-                    host = io.BytesIO()
-                    with zipfile.ZipFile(host, "w") as jar:
-                        jar.writestr(
-                            "META-INF/plugin.xml",
-                            "<idea-plugin><id>io.github.amichne.kast.ide-hosted</id>"
-                            f"<depends>dependency.{archive_line}</depends></idea-plugin>",
-                        )
-                    with zipfile.ZipFile(
-                        root / f"kast-ide-hosted-v0.0.0-idea-{archive_line}.zip", "w"
-                    ) as archive:
-                        archive.writestr("kast/lib/host.jar", host.getvalue())
-                installer = root / "installer"
-                _ = installer.write_bytes(b"installer input")
-                admitted = admit(candidate)
-                assert not isinstance(admitted, Rejected)
-                result = select_assembly_components(home, admitted, installer)
-                assert not isinstance(result, Rejected)
-                assert result.hostRoots == (f"dependency.{line}",)
-                assert host_dependency_roots(root, "0.0.0") == ("dependency.262",)
-                assert host_dependency_roots(root, "0.0.0", SupportedIdeReleaseLine.IDEA_263) == (
-                    "dependency.263",
+    def test_component_archive_roots_come_from_the_single_263_host(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="h", dir="/tmp") as temporary:
+            root = Path(temporary).resolve()
+            candidate = replace(inputs(root), build="263.1.2")
+            home = root / "idea"
+            required = home / "plugins/required/lib/required.jar"
+            required.parent.mkdir(parents=True)
+            with zipfile.ZipFile(required, "w") as jar:
+                jar.writestr("META-INF/plugin.xml", "<idea-plugin><id>required</id></idea-plugin>")
+            host = io.BytesIO()
+            with zipfile.ZipFile(host, "w") as jar:
+                jar.writestr(
+                    "META-INF/plugin.xml",
+                    "<idea-plugin><id>io.github.amichne.kast.ide-hosted</id>"
+                    "<depends>dependency.263</depends></idea-plugin>",
                 )
-                assert required.is_file()
-                if line == "263":
-                    (root / "kast-ide-hosted-v0.0.0-idea-263.zip").unlink()
-                    assert select_assembly_components(home, admitted, installer) == Rejected(
-                        Failure.INVALID_COMPONENT
-                    )
-                    assert required.is_file()
-                    assert host_dependency_roots(root, "0.0.0") == ("dependency.262",)
+            with zipfile.ZipFile(root / "kast-ide-hosted-v0.0.0-idea-263.zip", "w") as archive:
+                archive.writestr("kast/lib/host.jar", host.getvalue())
+            installer = root / "installer"
+            _ = installer.write_bytes(b"installer input")
+            admitted = admit(candidate)
+            assert not isinstance(admitted, Rejected)
+            result = select_assembly_components(home, admitted, installer)
+            assert not isinstance(result, Rejected)
+            assert result.hostRoots == ("dependency.263",)
+            assert host_dependency_roots(root, "0.0.0") == ("dependency.263",)
+            assert host_dependency_roots(root, "0.0.0", SupportedIdeReleaseLine.IDEA_263) == (
+                "dependency.263",
+            )
+            assert required.is_file()
+            (root / "kast-ide-hosted-v0.0.0-idea-263.zip").unlink()
+            assert select_assembly_components(home, admitted, installer) == Rejected(
+                Failure.INVALID_COMPONENT
+            )
+            assert required.is_file()
 
     def test_component_archive_adapter_keeps_vendor_bytes_and_records_exact_removed_inputs(
         self,
@@ -166,7 +162,7 @@ class ManagedHeadlessTest(unittest.TestCase):
                     "META-INF/plugin.xml",
                     "<idea-plugin><id>io.github.amichne.kast.ide-hosted</id><depends>required.alias</depends></idea-plugin>",
                 )
-            with zipfile.ZipFile(root / "kast-ide-hosted-v0.0.0-idea-262.zip", "w") as archive:
+            with zipfile.ZipFile(root / "kast-ide-hosted-v0.0.0-idea-263.zip", "w") as archive:
                 archive.writestr("kast/lib/host.jar", host.getvalue())
             installer = root / "installer"
             _ = installer.write_bytes(b"installer input")
@@ -280,7 +276,7 @@ class ManagedHeadlessTest(unittest.TestCase):
             )
             assert vendor.read_bytes() == b"vendor"
             assert add_bootstrap(home, candidate.bootstrap) == Rejected(Failure.EXISTING_TARGET)
-            record = asdict(AssemblyRecord(1, str(home), "a" * 64, "b" * 64, "262.1", "262.1-IJ"))
+            record = asdict(AssemblyRecord(1, str(home), "a" * 64, "b" * 64, "263.1", "263.1-IJ"))
             assert set(record) == {
                 "schemaVersion",
                 "installation",

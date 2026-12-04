@@ -43,7 +43,7 @@ class ClasslikeAstArchiveOriginTest {
         val loader = owner.classLoader.javaClass
         println("SDK_DEFINING_LOADER type=${loader.name}")
         val origin = requireNotNull(IntellijClassArchiveOrigin.resolve(owner))
-        assertEquals("kotlinc.kotlin-compiler-common.jar", origin.archive.fileName.toString())
+        assertEquals("intellij.libraries.kotlinc.kotlin.compiler.common.jar", origin.archive.fileName.toString())
     }
 
     @Test

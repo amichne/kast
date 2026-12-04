@@ -142,12 +142,12 @@ internal class WorkspaceAvailabilityRecoveryTest {
             IdeLifecycleResult.Inspected(
                 host = target.host,
                 home = "/idea",
-                build = "IU-262.1",
+                build = "IU-263.1",
                 projects = listOf(IdeProjectDescription(target, IdeProjectOwnership.MANAGED, 1)),
                 compatibility =
                     HostedCompatibilityDocument(
-                        ideBuild = "262.1.1",
-                        kotlinPluginBuild = "262.1.1-IJ",
+                        ideBuild = "263.1.1",
+                        kotlinPluginBuild = "263.1.1-IJ",
                         hostedPluginVersion = "0.50.0",
                         hostedContract = CanonicalHostedContract.document,
                     ),

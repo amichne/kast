@@ -24,7 +24,7 @@ internal data class ManagedHeadlessInstallationFixture(
 /** One case-owned installation and private state under the case's temporary directory. */
 internal fun managedHeadlessFixture(
     directory: Path,
-    build: String = "262.10315.125",
+    build: String = "263.8311.190",
 ): ManagedHeadlessInstallationFixture {
     val root = directory.toRealPath()
     val installation = Files.createDirectory(root.resolve("owned idea"))

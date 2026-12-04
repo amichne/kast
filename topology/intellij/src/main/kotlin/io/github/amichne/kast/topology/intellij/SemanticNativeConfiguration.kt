@@ -33,9 +33,7 @@ internal class SemanticNativeConfiguration(
                 ?: return configurationUnavailable()
         if (settings.useProjectSettings || settings.isHmppEnabled) return configurationUnavailable()
         val arguments = settings.mergedCompilerArguments as? K2JVMCompilerArguments ?: return configurationUnavailable()
-        when (
-            val distribution = admitSemanticCompilerDistribution(arguments.kotlinHome, arguments.intellijPluginRoot)
-        ) {
+        when (val distribution = admitSemanticCompilerDistribution(arguments.kotlinHome)) {
             is Refinement.Rejected -> return distribution
             is Refinement.Refined -> Unit
         }
@@ -81,7 +79,6 @@ internal class SemanticNativeConfiguration(
         arguments.multiPlatform ||
             arguments.script ||
             arguments.freeArgs.isNotEmpty() ||
-            !arguments.klibLibraries.isNullOrBlank() ||
             !arguments.buildFile.isNullOrBlank() ||
             unmodeledSourceArrays(arguments)
 
@@ -92,7 +89,6 @@ internal class SemanticNativeConfiguration(
                 arguments.fragmentSources,
                 arguments.fragmentDependencies,
                 arguments.fragmentFriendDependencies,
-                arguments.fragmentIncrementalClasspath,
                 arguments.fragmentRefines,
                 arguments.scriptTemplates,
                 arguments.scriptResolverEnvironment,
@@ -177,8 +173,8 @@ internal class SemanticNativeConfiguration(
 private fun configurationUnavailable() =
     captureRejected(SemanticDependencyCaptureFailure.COMPILER_CONFIGURATION_UNAVAILABLE)
 
-private const val QUALIFIED_KOTLIN_COMPILER = "2.4.20-ij262-52"
-private const val QUALIFIED_IDEA_BUILD = "IU-262.10968.63"
+private const val QUALIFIED_KOTLIN_COMPILER = "2.5.0-ij263-59"
+private const val QUALIFIED_IDEA_BUILD = "IU-263.8311.190"
 private val QUALIFIED_PLUGIN_PROVIDERS =
     setOf(
         "org.jetbrains.kotlin.idea.fir.extensions.MainByRegistrarContentBundledFirCompilerPluginProvider",

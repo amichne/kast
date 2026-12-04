@@ -318,8 +318,8 @@ class DetachedModelTest {
                 root = "/workspace/kast",
                 compatibility =
                     CompatibilitySnapshot(
-                        ideBuild = "262.9437.185",
-                        kotlinPluginBuild = "262.9437.185-IJ",
+                        ideBuild = "263.8311.190",
+                        kotlinPluginBuild = "263.8311.190-IJ",
                         kastPluginVersion = "1.2.3",
                         runtimeProtocolIdentity = "kast.ide-hosted.runtime.v1",
                         operationRegistryDigest = "sha256:" + "1".repeat(64),

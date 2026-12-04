@@ -349,11 +349,11 @@ class HostIncarnationObservationTest {
             IdeLifecycleResult.Inspected(
                 HOST,
                 fixture.deployment.idea.toString(),
-                "IU-262.1",
+                "IU-263.1",
                 projects,
                 HostedCompatibilityDocument(
-                    "262.10315.125",
-                    "262.10315.125-IJ",
+                    "263.10315.125",
+                    "263.10315.125-IJ",
                     "0.0.0",
                     CanonicalHostedContract.document,
                 ),

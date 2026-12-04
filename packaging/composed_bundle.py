@@ -127,7 +127,7 @@ def read_manifest(data: bytes) -> BundleManifest | BundleRejected:
         not isinstance(version, str)
         or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
         or not isinstance(build, str)
-        or not re.fullmatch(r"262\.[0-9]+(?:\.[0-9]+)*", build)
+        or not re.fullmatch(r"263\.[0-9]+(?:\.[0-9]+)*", build)
     ):
         return BundleRejected(BundleFailure.INVALID_MANIFEST, "version")
     digests: list[str] = []

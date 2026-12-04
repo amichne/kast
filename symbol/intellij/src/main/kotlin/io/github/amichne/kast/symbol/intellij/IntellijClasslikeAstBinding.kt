@@ -18,7 +18,6 @@ import org.jetbrains.kotlin.KtNodeTypes
 import org.jetbrains.kotlin.idea.KotlinLanguage
 import org.jetbrains.kotlin.parsing.KotlinParserDefinition
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
-import org.jetbrains.kotlin.psi.stubs.elements.KtStubElementType
 
 internal enum class ClasslikeAstPsiAdmission {
     REQUIRED,
@@ -114,9 +113,6 @@ internal sealed interface IntellijClasslikeAstBinding {
 
             private fun fixedFactory(type: IElementType): Boolean =
                 when (type) {
-                    is KtStubElementType<*, *> ->
-                        type.javaClass.getMethod("createPsiFromAst", ASTNode::class.java).declaringClass ==
-                            KtStubElementType::class.java
                     is KtNodeType ->
                         type.javaClass.getMethod("createPsi", ASTNode::class.java).declaringClass ==
                             KtNodeType::class.java

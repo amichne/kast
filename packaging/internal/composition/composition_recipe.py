@@ -8,14 +8,16 @@ from composition_descriptors import (
     DescriptorRejected,
     DescriptorSelection,
     Provider,
+    parse_xml,
     repository_identities,
     select_descriptors,
+    xml_bytes,
 )
 from composition_graph import GraphRejected, ModuleId, ModuleResource, parse_module
 from composition_index import IndexRejected, parse_plugin_index
 from composition_platform import HostPlatform
 
-BUILD = "262.10315.125"
+BUILD = "263.8311.190"
 ARCHIVE_SHA256 = HostPlatform.MACOS_ARM64.layout.archive_sha256
 
 # Roots name semantic, project, index, and backend service owners. Dependencies stay source-owned.
@@ -43,11 +45,9 @@ ROOTS = tuple(
         "intellij.platform.lang.impl.backend",
         "intellij.platform.editor.backend",
         "intellij.kotlin.codeInsight.base",
+        "intellij.platform.indexing.impl",
     )
-) + (
-    ModuleId("intellij.platform.indexing.impl", "$legacy_jps_module"),
-    ModuleId("intellij.platform.starter", "$legacy_jps_module"),
-)
+) + (ModuleId("intellij.platform.starter", "$legacy_jps_module"),)
 
 # These are provider candidates, not unconditional roots. The descriptor closure selects them.
 PROVIDERS = (
@@ -60,26 +60,47 @@ PROVIDERS = (
         "java-aetherDependencyResolver-plugin",
         "intellij.java.aetherDependencyResolver.plugin",
     ),
-    ("intellij.libraries.misc.plugin", "libraries-misc-plugin", "intellij.libraries.misc.plugin"),
     (
-        "intellij.structuralSearch.plugin",
+        "com.intellij.structuralSearch",
         "platform-structuralSearch-plugin",
         "intellij.platform.structuralSearch.plugin",
     ),
     (
-        "intellij.structureView.plugin",
+        "com.intellij.structureView",
         "platform-structureView-plugin",
         "intellij.platform.structureView.plugin",
     ),
     (
-        "intellij.testRunner.plugin",
+        "com.intellij.platform.testRunner",
         "platform-testRunner-plugin",
         "intellij.platform.testRunner.plugin",
     ),
-    ("intellij.todo.plugin", "platform-todo-plugin", "intellij.platform.todo.plugin"),
-    ("org.jetbrains.kotlin", "Kotlin", "kotlin.plugin"),
+    ("com.intellij.todo", "platform-todo-plugin", "intellij.platform.todo.plugin"),
+    ("org.jetbrains.kotlin", "Kotlin", "intellij.kotlin.plugin"),
     ("org.jetbrains.plugins.gradle", "gradle-java-plugin", "intellij.gradle.java.plugin"),
 )
+
+
+XINCLUDE = "{http://www.w3.org/2001/XInclude}include"
+# The 263 core descriptor carries only aliases, this UI designer include and content modules.
+REVIEWED_CORE_INCLUDES = frozenset({"/META-INF/DesignerCorePlugin.xml"})
+
+
+def platform_base(core: bytes) -> bytes | DescriptorRejected:
+    """The core identity and aliases; selection appends only the content modules it admits."""
+    root = parse_xml(core, "com.intellij")
+    if isinstance(root, DescriptorRejected):
+        return root
+    for child in list(root):
+        if child.tag == "content":
+            root.remove(child)
+        elif child.tag == XINCLUDE and child.get("href") in REVIEWED_CORE_INCLUDES:
+            root.remove(child)
+        elif child.tag not in ("id", "module"):
+            return DescriptorRejected(
+                DescriptorFailure.UNREVIEWED_INCLUDE, f"com.intellij {child.tag}"
+            )
+    return xml_bytes(root)
 
 
 def plan(home: Path) -> DescriptorSelection | DescriptorRejected | GraphRejected | IndexRejected:
@@ -105,8 +126,9 @@ def plan(home: Path) -> DescriptorSelection | DescriptorRejected | GraphRejected
                         return DescriptorRejected(DescriptorFailure.UNKNOWN_PROVIDER, identity)
                     descriptor, files = plugin.descriptor, plugin.files
                 providers.append(Provider(identity, directory, header, descriptor, files))
-        with zipfile.ZipFile(home / "lib/intellij.platform.ide.impl.jar") as archive:
-            base = archive.read("META-INF/PlatformLangPlugin.xml")
+        base = platform_base(index.core_descriptor)
+        if isinstance(base, DescriptorRejected):
+            return base
         return select_descriptors(
             repository,
             available,

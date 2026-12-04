@@ -55,11 +55,7 @@ abstract class NativeReviewedValueFixture : NativePacketValueFixtureTest() {
         )
 
     private fun reviewedLibraryPath(name: String): Path =
-        if (name == "kotlin-stdlib-2.4.21.jar")
-            System.getProperty("java.class.path").split(java.io.File.pathSeparator).map(Path::of).single {
-                it.fileName.toString() == name
-            }
-        else Path.of(checkNotNull(javaClass.getResource("/reviewed-libraries/$name")).toURI())
+        Path.of(checkNotNull(javaClass.getResource("/reviewed-libraries/$name")).toURI())
 
     protected fun trace(
         fixture: NativePacketValueFixture,

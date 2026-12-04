@@ -13,7 +13,14 @@ from xml.sax.saxutils import escape
 from defusedxml import ElementTree as XML
 from defusedxml.common import DefusedXmlException
 
-from composition_graph import GraphRejected, ModuleClosure, ModuleId, module_id, read_closure
+from composition_graph import (
+    PLUGIN_NAMESPACE,
+    GraphRejected,
+    ModuleClosure,
+    ModuleId,
+    module_id,
+    read_closure,
+)
 from composition_index import PluginClasspath
 
 
@@ -162,21 +169,33 @@ def _dependencies(
     root: Element, available: frozenset[ModuleId], aliases: dict[str, str | ModuleId]
 ) -> tuple[tuple[ModuleId, ...], tuple[str, ...]] | DescriptorRejected:
     modules: list[ModuleId] = []
-    plugins: list[str] = []
+    names = [node.get("id", "") for node in root.findall("./dependencies/plugin")]
     for node in root.findall("./dependencies/module"):
         identity = _identity(node)
         if isinstance(identity, DescriptorRejected):
             return identity
+        if identity.namespace == PLUGIN_NAMESPACE:
+            names.append(identity.name)
+            continue
         resolved = resolve_module(identity, available)
         if isinstance(resolved, DescriptorRejected):
             return resolved
         modules.append(resolved)
-    names = [node.get("id", "") for node in root.findall("./dependencies/plugin")]
     names.extend(
         (node.text or "").strip()
         for node in root.findall("depends")
         if node.get("optional") != "true"
     )
+    return _resolve_plugins(tuple(names), tuple(modules), aliases)
+
+
+def _resolve_plugins(
+    names: tuple[str, ...],
+    resolved_modules: tuple[ModuleId, ...],
+    aliases: dict[str, str | ModuleId],
+) -> tuple[tuple[ModuleId, ...], tuple[str, ...]] | DescriptorRejected:
+    modules = list(resolved_modules)
+    plugins: list[str] = []
     for name in names:
         provider = aliases.get(name)
         if provider is None:
@@ -277,8 +296,14 @@ def select_descriptors(
         if isinstance(closure, GraphRejected):
             return closure
         identities = {member.module.identity for member in closure.members}
+        members = {member.module.identity: member.module for member in closure.members}
         for identity in sorted(identities - processed):
             processed.add(identity)
+            required = _resolve_plugins(members[identity].plugin_dependencies, (), aliases)
+            if isinstance(required, DescriptorRejected):
+                return required
+            selected_roots.update(required[0])
+            selected_plugins.update(required[1])
             registration = by_module.get(identity)
             if registration is None:
                 continue
@@ -293,8 +318,10 @@ def select_descriptors(
             break
     else:
         return DescriptorRejected(DescriptorFailure.LIMIT_EXCEEDED, "closure")
+    declared = {node.get("value") for node in core.findall("module")}
     for name in ("com.intellij.modules.java-capable", "com.intellij.modules.xml"):
-        _ = SubElement(core, "module", {"value": name})
+        if name not in declared:
+            _ = SubElement(core, "module", {"value": name})
     _append_content(
         core,
         tuple(
@@ -318,15 +345,9 @@ def select_descriptors(
                 if item.owner == identity and item.module in identities
             ),
         )
-        if identity == "org.jetbrains.kotlin":
-            includes = root.findall("{http://www.w3.org/2001/XInclude}include")
-            if {node.get("href") for node in includes} != {
-                "ultimate-plugin.k2.xml",
-                "command-completion-k2.xml",
-            }:
-                return DescriptorRejected(DescriptorFailure.UNREVIEWED_INCLUDE, identity)
-            for node in includes:
-                root.remove(node)
+        # The reviewed 263 provider descriptors carry no XInclude; an unreviewed one fails closed.
+        if root.findall("{http://www.w3.org/2001/XInclude}include"):
+            return DescriptorRejected(DescriptorFailure.UNREVIEWED_INCLUDE, identity)
         header = headers[identity]
         for node in header.findall("module"):
             if node.get("loading") == "embedded":
