@@ -177,7 +177,11 @@ Its Host exit record must have the supported schema, `SMART` index state, and a 
 The record's private location binds it to the generation and runtime; those are not extra record fields.
 Endpoint unavailability alone is not exit proof. The lock-removal/flush ordering experiment covered one macOS/IntelliJ build, not every platform or release.
 
-Cloning uses native `clonefile` for each regular file, only on macOS APFS within one filesystem.
+Cloning shares the donor's disk blocks with the recipient for each regular file, within one filesystem.
+On macOS it uses `clonefile`, only on APFS.
+On Linux it uses `ioctl(FICLONE)`, which btrfs, XFS formatted with reflink, and overlayfs over either support.
+Linux decides from the kernel's answer to the first file, not from the filesystem name, because XFS can lack reflink.
+ext4, tmpfs, XFS without reflink, and overlayfs over them refuse the clone, and seeding is skipped.
 No project model, JDK, or profile path is cloned. The new Host imports its own Gradle model.
 Source admission rejects links, foreign owners, special files, and storage exceeding 250,000 entries.
 The sibling `state/host-exit.json` is not cloned. The recipient never inherits donor exit eligibility.
@@ -200,7 +204,8 @@ A snapshot of the same Host lifetime is not taken again.
 Each capture clones into a staging directory, writes `seed.json` last, and replaces the old snapshot by atomic renames.
 A directory without `seed.json` is never read.
 Capture and seeding take a non-blocking lock per snapshot; contention skips the capture or the snapshot instead of waiting.
-Progress reports each capture with `event: kast_workspace_seed_snapshot`.
+Progress reports each capture with `event: kast_workspace_seed_snapshot` and a `result` discriminated by `type`.
+An `UNSUPPORTED_FILESYSTEM` capture result carries the same `cause` as a seed receipt.
 
 Creation tries stopped donors first. When none qualifies, it clones the matching snapshot and records `SNAPSHOT_SEEDED`.
 A snapshot can be older than its donor's current storage. The recipient Host indexes the files that changed since, as after any seed.
@@ -218,10 +223,22 @@ Progress emits the same result with `event: kast_workspace_seed`. Status exposes
 | `SNAPSHOT_SEEDED` | No stopped donor qualified; the clone came from the [index snapshot](#index-snapshots). `donor` identifies the container whose stopped Host saved it. |
 | `NO_ELIGIBLE_DONOR` | No donor passed selection and no complete snapshot was available. Creation continues empty. |
 | `DONORS_BUSY` | Selection encountered donor query-lease contention and found no usable donor. Creation continues empty. |
-| `UNSUPPORTED_FILESYSTEM` | The platform or clone filesystem is unsupported. Creation continues empty after cleanup. |
+| `UNSUPPORTED_FILESYSTEM` | No clone was made; `cause` names why. Creation continues empty after cleanup. |
 | `CLONE_FAILED` | Source admission or cloning failed; `stage` is `SOURCE_ADMISSION` or `CLONE`. Creation continues empty only after cleanup succeeds. |
 | `SELECTION_REJECTED` | Selection failed with a finite `ContainerFailure` in `failure`. Creation continues empty. |
 | `CLEANUP_REJECTED` | Cleanup failed with `failure`. Creation rejects without publishing a profile; only progress records this outcome. |
+
+An `UNSUPPORTED_FILESYSTEM` `cause` is one of these values:
+
+| Cause | Meaning |
+| --- | --- |
+| `PLATFORM` | The operating system or processor has no qualified clone call. |
+| `FILESYSTEM` | On macOS, the storage is not on APFS. |
+| `SEPARATE_FILESYSTEMS` | The donor and recipient storage are on different filesystems, or the kernel reported `EXDEV`. |
+| `CLONE_CALL_ABSENT` | The C library exports no clone call. |
+| `REFLINK_REFUSED` | The filesystem refused to share blocks: Linux `EOPNOTSUPP`, `EINVAL`, or `ENOTTY`, or macOS `ENOTSUP`. |
+
+Any other error number from the clone call is `CLONE_FAILED` with stage `CLONE`.
 
 Receipt writing must also succeed before publication. Missing or invalid receipt evidence remains unavailable, not a fabricated `NOT_REQUESTED`.
 Phase 1 native qualification remains pending. Historical speedups and lock-order observations do not qualify this implementation.

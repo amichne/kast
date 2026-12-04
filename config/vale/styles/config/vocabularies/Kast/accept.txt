@@ -145,3 +145,7 @@ subprocess
 Temurin
 [Dd]otagents
 Mergify
+btrfs
+overlayfs
+reflink
+tmpfs

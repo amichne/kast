@@ -56,6 +56,21 @@ not retry native work. Version output and installation receipts do not satisfy t
 handoff check. Publish the reusable environment only after validating this sequence
 from a fresh task instance.
 
+### Index seeding across worktrees
+
+A new worktree can start from the indexes of a stopped sibling workspace instead of
+indexing every library again. On Linux this needs a filesystem that shares blocks
+through `ioctl(FICLONE)`: btrfs, XFS formatted with reflink (`mkfs.xfs -m reflink=1`),
+or overlayfs over either. Keep the whole Kast data directory, which holds
+`kast-workspaces`, on one such filesystem. On ext4, tmpfs, XFS without reflink, or
+overlayfs over them, Kast records `UNSUPPORTED_FILESYSTEM` with cause
+`REFLINK_REFUSED` and the new Host indexes from empty. Kast never falls back to a
+byte copy or a hard link. Read the workspace seed result in `kast status` to confirm
+which case applies. The
+[seeding rules](../../docs/public/reference/lifecycles.mdx#workspace-index-seeding)
+still require a settled donor stop and the same IDE distribution. No native Linux
+measurement of the startup saving exists yet.
+
 The product gate supplies validation version `0.0.0`. For direct Gradle module
 checks, set `version`, `controlVersion`, and `hostedPluginVersion` to `0.0.0` so
 packaging tests receive valid version metadata.

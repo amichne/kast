@@ -115,7 +115,7 @@ private fun seedText(result: WorkspaceSeedResult): String =
         is WorkspaceSeedResult.SnapshotSeeded -> "from the saved snapshot of workspace ${result.donor}"
         WorkspaceSeedResult.NoEligibleDonor -> "no eligible donor"
         WorkspaceSeedResult.DonorsBusy -> "donors busy"
-        WorkspaceSeedResult.UnsupportedFilesystem -> "unsupported filesystem"
+        is WorkspaceSeedResult.UnsupportedFilesystem -> "unsupported filesystem (${words(result.cause.name)})"
         is WorkspaceSeedResult.CloneFailed -> "clone failed (${words(result.stage.name)})"
         is WorkspaceSeedResult.SelectionRejected -> "selection rejected (${words(result.failure.name)})"
         is WorkspaceSeedResult.CleanupRejected -> "cleanup rejected (${words(result.failure.name)})"

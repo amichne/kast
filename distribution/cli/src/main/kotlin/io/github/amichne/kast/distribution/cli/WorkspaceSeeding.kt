@@ -87,7 +87,7 @@ internal fun captureStoppedHostSnapshot(
 private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Refinement<Unit, ContainerFailure> {
     when (result) {
         is WorkspaceSeedResult.CloneFailed,
-        WorkspaceSeedResult.UnsupportedFilesystem -> {
+        is WorkspaceSeedResult.UnsupportedFilesystem -> {
             val cleanup = containerFiles { discardWorkspaceSeed(staging.resolve("state/system")) }
             when (cleanup) {
                 is Refinement.Rejected -> {
@@ -128,7 +128,10 @@ internal sealed interface WorkspaceSeedResult {
 
     @Serializable @SerialName("DONORS_BUSY") data object DonorsBusy : WorkspaceSeedResult
 
-    @Serializable @SerialName("UNSUPPORTED_FILESYSTEM") data object UnsupportedFilesystem : WorkspaceSeedResult
+    /** No clone was made; `cause` names why. */
+    @Serializable
+    @SerialName("UNSUPPORTED_FILESYSTEM")
+    data class UnsupportedFilesystem(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedResult
 
     @Serializable
     @SerialName("CLONE_FAILED")
@@ -227,7 +230,7 @@ private fun cloneSeed(
 ): WorkspaceSeedResult =
     when (val copied = clone(donor.state.resolve("system"), staging.resolve("state/system"))) {
         WorkspaceSeedClone.Completed -> WorkspaceSeedResult.Seeded(donor.id.text)
-        WorkspaceSeedClone.Unsupported -> WorkspaceSeedResult.UnsupportedFilesystem
+        is WorkspaceSeedClone.Unsupported -> WorkspaceSeedResult.UnsupportedFilesystem(copied.cause)
         is WorkspaceSeedClone.Failed -> WorkspaceSeedResult.CloneFailed(copied.stage)
     }
 
