@@ -609,7 +609,8 @@ def prepare_linux_support(output: Path) -> LinuxSupportPrepared | ReleaseRejecte
             return packages
         if sorted(record.package for record in packages) != sorted(LINUX_PACKAGES):
             return ReleaseRejected(ReleaseFailure.INVALID_IDENTITY, "Linux support packages")
-        # The Host launch writes the font configuration: fontconfig 2.13.1 needs the installed absolute path.
+        # The Host launch writes the font configuration:
+        # fontconfig 2.13.1 needs the installed absolute path.
         result = LinuxSupportPrepared(str(output), "ubuntu-jammy", packages)
         _ = (files / "licenses/packages.json").write_text(
             json.dumps(asdict(LinuxSupportManifest(result.sourceSuite, packages)), indent=2) + "\n"
