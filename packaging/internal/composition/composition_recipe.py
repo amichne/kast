@@ -46,6 +46,9 @@ ROOTS = tuple(
         "intellij.platform.editor.backend",
         "intellij.kotlin.codeInsight.base",
         "intellij.platform.indexing.impl",
+        # 263 declares the idePlatformKind extension point and its JVM, JS, Wasm, Native and
+        # common kinds here; Gradle import fails with an empty platform kind list without it.
+        "intellij.kotlin.base.jps",
     )
 ) + (ModuleId("intellij.platform.starter", "$legacy_jps_module"),)
 

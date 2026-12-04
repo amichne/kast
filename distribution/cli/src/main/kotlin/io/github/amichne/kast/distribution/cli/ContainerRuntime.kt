@@ -130,8 +130,7 @@ private constructor(val root: Path, val manifest: RuntimeArchiveManifest, val ar
 
 internal const val MAXIMUM_RUNTIME_MANIFEST_BYTES = 16_777_216
 internal val runtimeDigest = Regex("[a-f0-9]{64}")
-private const val MAXIMUM_RUNTIME_BYTES = 8_589_934_592L
-private const val MAXIMUM_RUNTIME_ENTRIES = 100_000
+internal const val MAXIMUM_RUNTIME_ENTRIES = 100_000
 private const val MAXIMUM_LINK_BYTES = 4096
 private const val COPY_BUFFER_BYTES = 65_536
 
@@ -331,67 +330,6 @@ private fun sealRuntime(staging: Path) {
             }
     }
 }
-
-internal fun admitRuntimeManifest(
-    manifest: RuntimeArchiveManifest,
-    version: String,
-    platform: ContainerPlatform,
-): Refinement<Unit, ContainerFailure> {
-    if (!runtimeIdentityMatches(manifest, version, platform))
-        return Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH)
-    val files = manifest.files
-    if (files.isEmpty() || files.size > MAXIMUM_RUNTIME_ENTRIES || files.map { it.path }.toSet().size != files.size)
-        return Refinement.Rejected(ContainerFailure.INVALID_ARCHIVE)
-    val names = files.mapTo(hashSetOf()) { it.path }
-    if (files.any { !safeRuntimeEntry(it, names) }) return Refinement.Rejected(ContainerFailure.INVALID_ARCHIVE)
-    val regular = files.filterIsInstance<RuntimeArchiveEntry.File>()
-    val bootstrap = regular.singleOrNull {
-        it.path == "${platform.host}/third-party-plugins/kast-managed-headless/lib/kast-managed-headless.jar"
-    }
-    val bootstrapMatches = bootstrap?.sha256 == manifest.bootstrapSha256
-    val hostPresent = regular.any { it.path.startsWith("components/plugins/kast-ide-hosted/lib/") }
-    return if (regular.sumOf { it.bytes } <= MAXIMUM_RUNTIME_BYTES && bootstrapMatches && hostPresent)
-        Refinement.Refined(Unit)
-    else Refinement.Rejected(ContainerFailure.INVALID_ARCHIVE)
-}
-
-private fun runtimeIdentityMatches(
-    manifest: RuntimeArchiveManifest,
-    version: String,
-    platform: ContainerPlatform,
-): Boolean {
-    val schema = manifest.schemaVersion == 1 && manifest.kind == "KAST_RUNTIME_V1"
-    val target = manifest.version == version && manifest.platform == platform
-    val syntax =
-        Regex("[0-9]+\\.[0-9]+\\.[0-9]+").matches(version) &&
-            Regex("263\\.[0-9]+(?:\\.[0-9]+)*").matches(manifest.platformBuild)
-    val digests = runtimeDigest.matches(manifest.distributionSha256) && runtimeDigest.matches(manifest.bootstrapSha256)
-    return schema && target && syntax && digests
-}
-
-private fun safeRuntimeEntry(entry: RuntimeArchiveEntry, names: Set<String>): Boolean {
-    if (!safeRuntimePath(entry.path)) return false
-    if (!(entry.path.startsWith("host/") || entry.path.startsWith("components/plugins/"))) return false
-    // Ancestor membership is checked before extraction, without an O(n²) descendant scan.
-    var ancestor = Path.of(entry.path).parent
-    while (ancestor != null) {
-        if (ancestor.toString() in names) return false
-        ancestor = ancestor.parent
-    }
-    return when (entry) {
-        is RuntimeArchiveEntry.File -> entry.bytes in 0..MAXIMUM_RUNTIME_BYTES && runtimeDigest.matches(entry.sha256)
-        is RuntimeArchiveEntry.Link -> {
-            val target = Path.of(entry.target)
-            val location = Path.of(entry.path).parent.resolve(target).normalize()
-            !target.isAbsolute && location.startsWith("host") && entry.target.none { it in "\u0000\r\n\\:" }
-        }
-    }
-}
-
-private fun safeRuntimePath(raw: String): Boolean =
-    raw.isNotEmpty() &&
-        raw.none { it in "\u0000\r\n\\:" } &&
-        raw.split('/').all { it.isNotEmpty() && it != "." && it != ".." }
 
 /** Each platform's Host Java home relative to the runtime root, for the Control executable's JVM entry. */
 fun controlJavaHomes(): Map<String, String> = ContainerPlatform.entries.associate { it.publicName to it.javaHome }
