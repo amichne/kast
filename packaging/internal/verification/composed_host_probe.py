@@ -54,6 +54,9 @@ LINUX_CORE_LIBRARIES = frozenset(
         "libz.so.1",
     }
 )
+# 263's LinuxFileSystem reads ext4 case folding through fgetflags in the distribution's libe2p.so.2; without it
+# the platform logs and reports the case sensitivity as unknown, so the runtime does not ship it.
+LINUX_OPTIONAL_LIBRARY = re.compile(r"libe2p\.so\.2(?:\.[0-9]+)*")
 LINUX_CORE_LIBRARY_DIRECTORIES = frozenset(
     {
         Path("/lib/x86_64-linux-gnu"),
@@ -174,6 +177,7 @@ def linux_core_library(path: Path) -> bool:
     return path.parent in LINUX_CORE_LIBRARY_DIRECTORIES and (
         path.name in LINUX_CORE_LIBRARIES
         or re.fullmatch(r"libz\.so\.1(?:\.[0-9]+)+", path.name) is not None
+        or LINUX_OPTIONAL_LIBRARY.fullmatch(path.name) is not None
     )
 
 
