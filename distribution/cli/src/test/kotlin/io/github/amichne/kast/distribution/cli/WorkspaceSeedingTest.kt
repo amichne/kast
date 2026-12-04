@@ -191,6 +191,8 @@ class WorkspaceSeedingTest {
                     as Refinement.Refined)
                 .value
         replaceExit(eligible, exitRecord())
+        // A regular file makes the clone call the kernel; storage with only directories seeds on any filesystem.
+        Files.writeString(eligible.state.resolve("system/index/library-index"), "eligible")
         val recipient =
             (store.create(creation(store, temporary, "recipient", gradle, WorkspaceDependencySharing.SHARED), runtime)
                     as Refinement.Refined)
