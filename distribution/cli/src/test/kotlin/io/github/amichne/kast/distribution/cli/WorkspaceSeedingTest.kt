@@ -197,11 +197,7 @@ class WorkspaceSeedingTest {
                 .value
         assertEquals(1, probes)
         val result = seedResult(recipient)
-        assertEquals(
-            if (platform().publicName.startsWith("macos")) WorkspaceSeedResult.Seeded(eligible.id.text)
-            else WorkspaceSeedResult.UnsupportedFilesystem,
-            result,
-        )
+        assertEquals(nativeSeedExpectation(temporary, WorkspaceSeedResult.Seeded(eligible.id.text)), result)
     }
 
     @Test
@@ -323,10 +319,8 @@ class WorkspaceSeedFallbackTest {
         val source = (privateContainerDirectory(temporary.toRealPath().resolve("source")) as Refinement.Refined).value
         val destination =
             (privateContainerDirectory(temporary.toRealPath().resolve("destination")) as Refinement.Refined).value
-        val rejected =
-            if (platform().publicName.startsWith("macos"))
-                WorkspaceSeedClone.Failed(WorkspaceSeedCloneStage.SOURCE_ADMISSION)
-            else WorkspaceSeedClone.Unsupported
+        // Both macOS and Linux admit the source before they make any native call.
+        val rejected = WorkspaceSeedClone.Failed(WorkspaceSeedCloneStage.SOURCE_ADMISSION)
         Files.setPosixFilePermissions(source, java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x"))
         assertEquals(rejected, cloneWorkspaceSystem(source, destination))
         Files.setPosixFilePermissions(source, containerDirectoryMode)
@@ -343,7 +337,7 @@ class WorkspaceSeedFallbackTest {
         for ((name, cloneResult) in
             listOf(
                 "failed" to WorkspaceSeedClone.Failed(WorkspaceSeedCloneStage.CLONE),
-                "unsupported" to WorkspaceSeedClone.Unsupported,
+                "unsupported" to WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
             )) {
             var clones = 0
             val root = Files.createDirectory(temporary.resolve(name)).toRealPath()
@@ -376,7 +370,7 @@ class WorkspaceSeedFallbackTest {
             Files.list(recipient.state.resolve("system")).use { assertEquals(0, it.count()) }
             assertEquals(
                 if (name == "failed") WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.CLONE)
-                else WorkspaceSeedResult.UnsupportedFilesystem,
+                else WorkspaceSeedResult.UnsupportedFilesystem(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
                 seedResult(recipient),
             )
         }
@@ -422,7 +416,8 @@ class WorkspaceSeedFallbackTest {
                 WorkspaceSeedResult.SnapshotSeeded("a".repeat(64)) to "SNAPSHOT_SEEDED",
                 WorkspaceSeedResult.NoEligibleDonor to "NO_ELIGIBLE_DONOR",
                 WorkspaceSeedResult.DonorsBusy to "DONORS_BUSY",
-                WorkspaceSeedResult.UnsupportedFilesystem to "UNSUPPORTED_FILESYSTEM",
+                WorkspaceSeedResult.UnsupportedFilesystem(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED) to
+                    "UNSUPPORTED_FILESYSTEM",
                 WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.CLONE) to "CLONE_FAILED",
                 WorkspaceSeedResult.SelectionRejected(ContainerFailure.FOREIGN_STATE) to "SELECTION_REJECTED",
                 WorkspaceSeedResult.CleanupRejected(ContainerFailure.FILESYSTEM_UNAVAILABLE) to "CLEANUP_REJECTED",
@@ -438,6 +433,10 @@ class WorkspaceSeedFallbackTest {
                 "SEEDED",
                 "SNAPSHOT_SEEDED" -> assertEquals("a".repeat(64), payload.getValue("donor").jsonPrimitive.content)
                 "CLONE_FAILED" -> assertEquals("CLONE", payload.getValue("stage").jsonPrimitive.content)
+                "UNSUPPORTED_FILESYSTEM" -> {
+                    assertEquals(setOf("type", "cause"), payload.keys)
+                    assertEquals("REFLINK_REFUSED", payload.getValue("cause").jsonPrimitive.content)
+                }
                 "SELECTION_REJECTED" -> assertEquals("FOREIGN_STATE", payload.getValue("failure").jsonPrimitive.content)
                 "CLEANUP_REJECTED" ->
                     assertEquals("FILESYSTEM_UNAVAILABLE", payload.getValue("failure").jsonPrimitive.content)
