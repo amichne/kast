@@ -28,6 +28,7 @@ class DescriptorFailure(StrEnum):
     INVALID_XML = "INVALID_XML"
     UNKNOWN_PROVIDER = "UNKNOWN_PROVIDER"
     AMBIGUOUS_MODULE = "AMBIGUOUS_MODULE"
+    AMBIGUOUS_ALIAS = "AMBIGUOUS_ALIAS"
     UNKNOWN_MODULE = "UNKNOWN_MODULE"
     UNPROVIDED_MODULE = "UNPROVIDED_MODULE"
     UNREVIEWED_INCLUDE = "UNREVIEWED_INCLUDE"
@@ -233,7 +234,6 @@ def select_descriptors(
                 "com.intellij.modules.externalSystem",
                 "com.intellij.modules.xdebugger",
                 "com.intellij.modules.java-capable",
-                "com.intellij.modules.xml",
             )
         }
     )
@@ -325,10 +325,11 @@ def select_descriptors(
             break
     else:
         return DescriptorRejected(DescriptorFailure.LIMIT_EXCEEDED, "closure")
-    declared = {node.get("value") for node in core.findall("module")}
-    for name in ("com.intellij.modules.java-capable", "com.intellij.modules.xml"):
-        if name not in declared:
-            _ = SubElement(core, "module", {"value": name})
+    # 263's XML plugin owns com.intellij.modules.xml; the core keeps only its own capability alias.
+    declared = {node.get("value", "") for node in core.findall("module")}
+    if "com.intellij.modules.java-capable" not in declared:
+        _ = SubElement(core, "module", {"value": "com.intellij.modules.java-capable"})
+        declared.add("com.intellij.modules.java-capable")
     _append_content(
         core,
         tuple(
@@ -355,6 +356,12 @@ def select_descriptors(
         # The reviewed 263 provider descriptors carry no XInclude; an unreviewed one fails closed.
         if root.findall("{http://www.w3.org/2001/XInclude}include"):
             return DescriptorRejected(DescriptorFailure.UNREVIEWED_INCLUDE, identity)
+        # The loader drops a plugin whose alias another loaded descriptor already declares.
+        for node in root.findall("module"):
+            alias = node.get("value", "")
+            if alias in declared:
+                return DescriptorRejected(DescriptorFailure.AMBIGUOUS_ALIAS, f"{identity} {alias}")
+            declared.add(alias)
         header = headers[identity]
         for node in header.findall("module"):
             if node.get("loading") == "embedded":

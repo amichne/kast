@@ -157,6 +157,54 @@ def test_provider_descriptor_include_fails_closed(tmp_path: Path) -> None:
     assert selected == DescriptorRejected(DescriptorFailure.UNREVIEWED_INCLUDE, "p")
 
 
+def test_core_leaves_the_xml_alias_to_the_263_xml_plugin(tmp_path: Path) -> None:
+    repository = tmp_path / "modules.jar"
+    with zipfile.ZipFile(repository, "w") as archive:
+        archive.writestr(f"root_{LEGACY}.xml", f'<module name="root" namespace="{LEGACY}"/>')
+        archive.writestr("packed.xml", '<module name="packed"/>')
+    selected = select_descriptors(
+        repository,
+        frozenset({ModuleId("root", LEGACY), ModuleId("packed")}),
+        (
+            provider(
+                b'<idea-plugin><id>p</id><module value="com.intellij.modules.xml"/></idea-plugin>',
+                legacy_root=True,
+            ),
+        ),
+        (ModuleId("root", LEGACY),),
+        ("p",),
+        b"<idea-plugin><id>com.intellij</id></idea-plugin>",
+    )
+    assert isinstance(selected, DescriptorSelection)
+    core = parse_xml(selected.core, "core")
+    assert not isinstance(core, DescriptorRejected)
+    assert [node.get("value") for node in core.findall("module")] == [
+        "com.intellij.modules.java-capable"
+    ]
+
+
+def test_alias_declared_by_two_loaded_descriptors_rejects(tmp_path: Path) -> None:
+    """The loader drops the second claimant, and with it every module only that plugin provides."""
+    repository = tmp_path / "modules.jar"
+    with zipfile.ZipFile(repository, "w") as archive:
+        archive.writestr(f"root_{LEGACY}.xml", f'<module name="root" namespace="{LEGACY}"/>')
+        archive.writestr("packed.xml", '<module name="packed"/>')
+    selected = select_descriptors(
+        repository,
+        frozenset({ModuleId("root", LEGACY), ModuleId("packed")}),
+        (
+            provider(
+                b'<idea-plugin><id>p</id><module value="shared.alias"/></idea-plugin>',
+                legacy_root=True,
+            ),
+        ),
+        (ModuleId("root", LEGACY),),
+        ("p",),
+        b'<idea-plugin><id>com.intellij</id><module value="shared.alias"/></idea-plugin>',
+    )
+    assert selected == DescriptorRejected(DescriptorFailure.AMBIGUOUS_ALIAS, "p shared.alias")
+
+
 def test_closure_module_without_a_candidate_provider_rejects(tmp_path: Path) -> None:
     """263 moved XML parsing into its own plugin; an unoffered owner must not compose a Host."""
     repository = tmp_path / "modules.jar"
