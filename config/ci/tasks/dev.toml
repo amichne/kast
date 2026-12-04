@@ -102,6 +102,10 @@ extends = "fixed"
 description = "Install the repository's pre-commit and pre-push hooks"
 run = "uvx pre-commit@4.7.0 install --hook-type pre-commit --hook-type pre-push"
 
+[generated]
+description = "Check every generated artifact against its source; --write regenerates; name artifacts to select them"
+run = "python3 .github/scripts/ci/generated.py"
+
 [bootstrap-generate]
 description = "Regenerate the public installer or check its contents"
 run = "uv run --locked --project packaging python packaging/internal/bootstrap/generate_bootstrap.py"

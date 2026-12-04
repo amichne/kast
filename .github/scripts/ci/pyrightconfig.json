@@ -8,6 +8,8 @@
     "test_push_policy.py",
     "ship.py",
     "test_ship.py",
+    "generated.py",
+    "test_generated.py",
     "gradle_graph.py",
     "gradle_diagnostics.py",
     "macos_reset_checks.py",

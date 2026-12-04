@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import errno
+import fcntl
 import json
 import os
 import shutil
@@ -11,7 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ship import Failure, Health, MainState, Rejected, Step, main_state, plan, selected_checks
+from ship import (Failure, Health, KnownFailure, MainState, Rejected, Step, default_worktree, diagnose, main_state, plan,
+                  selected_checks, signature)
 from validation_scope import Check
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -53,18 +56,39 @@ class PlanTest(unittest.TestCase):
 
     def test_plan_mirrors_source_feedback_and_leaves_the_product_to_main(self) -> None:
         source = ("mise", "run", "ci:source", "--affected", "--base", BASE, "--event", "pull_request")
+        generated = Step("Generated artifacts", ("mise", "run", "generated"))
         self.assertEqual(
-            (Step("CI decisions", ("mise", "run", "ci:decisions")),
+            (generated,
+             Step("CI decisions", ("mise", "run", "ci:decisions")),
              Step("Go advisories", ("mise", "run", "ci:frontend-vulnerabilities")),
              Step("Offline packaging", ("mise", "run", "ci:portable")),
              Step("Source obligations", source)),
             plan(frozenset({Check.SOURCE, Check.PORTABLE, Check.PRODUCT}), BASE),
         )
         self.assertEqual(
-            (Step("CI decisions", ("mise", "run", "ci:decisions")),
+            (generated,
+             Step("CI decisions", ("mise", "run", "ci:decisions")),
              Step("Documentation", ("mise", "run", "docs:all"))),
             plan(frozenset({Check.DOCUMENTATION}), BASE),
         )
+
+
+class KnownFailureTest(unittest.TestCase):
+    def test_every_signature_is_text_its_emitter_still_prints(self) -> None:
+        for known in KnownFailure:
+            with self.subTest(known=known):
+                expected = signature(known)
+                if expected.emitter is None:
+                    self.assertEqual(os.strerror(errno.ENOSPC), expected.literal)
+                else:
+                    self.assertIn(expected.literal, (ROOT / expected.emitter).read_text())
+                self.assertTrue(expected.fix)
+
+    def test_diagnosis_names_each_matching_failure_and_nothing_for_unknown_output(self) -> None:
+        output = ("Stale generated public tool artifacts:\nfoo.kt\n"
+                  "frontend-check: THIRD_PARTY is not current; run manager/check notices\n")
+        self.assertEqual((KnownFailure.QUERY_PROJECTIONS_STALE, KnownFailure.GO_NOTICES_STALE), diagnose(output))
+        self.assertEqual((), diagnose("BUILD FAILED in 3m\n"))
 
 
 FAKE_MISE = """#!/bin/sh
@@ -82,7 +106,10 @@ if [ "$2" = ci:decisions ] && [ -n "${RACE:-}" ] && [ ! -e "$RACE.done" ]; then
   touch "$RACE.done"
   sh "$RACE" || exit 98
 fi
-[ "$2" = "${FAIL_TASK:-}" ] && exit 1
+if [ "$2" = "${FAIL_TASK:-}" ]; then
+  [ -n "${FAIL_OUTPUT:-}" ] && printf 'noise\\n%s\\n' "$FAIL_OUTPUT"
+  exit 1
+fi
 exit 0
 """
 
@@ -190,7 +217,7 @@ class ShipTest(unittest.TestCase):
         self.assertEqual(head, self.head(self.checkout))
         tasks = self.tasks()
         self.assertEqual(
-            ["trust --quiet", "run ci:scope", "run ci:decisions", "run ci:frontend-vulnerabilities", "run ci:portable", "run ci:source"],
+            ["trust --quiet", "run ci:scope", "run generated", "run ci:decisions", "run ci:frontend-vulnerabilities", "run ci:portable", "run ci:source"],
             [" ".join(task.split()[:2]) for _, task, _ in tasks],
         )
         worktree = {directory for directory, task, _ in tasks if task.startswith("run ")}
@@ -231,6 +258,55 @@ class ShipTest(unittest.TestCase):
         self.assertIn(f"{Failure.CHECK_FAILED.value}: Offline packaging", failed.stdout)
         self.assertEqual(before, self.main_head())
         self.assertNotIn("run ci:source", " ".join(task for _, task, _ in self.tasks()))
+
+    def test_a_stale_generated_artifact_fails_first_and_names_its_fix(self) -> None:
+        before = self.main_head()
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+        failed = self.ship(extra={"FAIL_TASK": "generated",
+                                  "FAIL_OUTPUT": "generated: GENERATED_REJECTED okf-pages: exited 1"})
+        self.assertEqual(1, failed.returncode)
+        self.assertIn(f"{Failure.CHECK_FAILED.value}: Generated artifacts exited 1", failed.stdout)
+        self.assertIn(f"{KnownFailure.GENERATED_ARTIFACT.value}: {signature(KnownFailure.GENERATED_ARTIFACT).fix}", failed.stdout)
+        self.assertEqual(["trust --quiet", "run ci:scope", "run generated"],
+                         [" ".join(task.split()[:2]) for _, task, _ in self.tasks()])
+        self.assertEqual(before, self.main_head())
+        common = Path(self.git(self.checkout, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+        worktree = default_worktree(common, self.environment)
+        log = worktree.with_name(worktree.name + ".logs") / "generated-artifacts.log"
+        self.assertIn("GENERATED_REJECTED okf-pages", log.read_text())
+        self.assertIn(str(log), failed.stdout)
+
+    def test_an_unmatched_failure_says_so_instead_of_guessing(self) -> None:
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+        failed = self.ship(extra={"FAIL_TASK": "ci:source", "FAIL_OUTPUT": "BUILD FAILED"})
+        self.assertEqual(1, failed.returncode)
+        self.assertIn("no known failure matched", failed.stdout)
+
+    def test_a_second_ship_is_refused_while_one_holds_the_worktree(self) -> None:
+        before = self.main_head()
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+        common = Path(self.git(self.checkout, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+        worktree = default_worktree(common, self.environment)
+        lock = worktree.with_name(worktree.name + ".lock")
+        lock.parent.mkdir(parents=True)
+        with lock.open("w") as held:
+            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            _ = held.write("4242")
+            held.flush()
+            refused = self.ship()
+        self.assertEqual(1, refused.returncode)
+        self.assertIn(f"{Failure.SHIP_RUNNING.value}: ship pid 4242", refused.stdout)
+        self.assertEqual([], self.tasks())
+        self.assertEqual(before, self.main_head())
+        released = self.ship()
+        self.assertEqual(0, released.returncode, released.stdout + released.stderr)
+
+    def test_too_little_free_space_fails_before_the_worktree_is_touched(self) -> None:
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+        refused = self.ship("--minimum-free-gib", str(1 << 40))
+        self.assertEqual(1, refused.returncode)
+        self.assertIn(Failure.LOW_DISK.value, refused.stdout)
+        self.assertEqual([], self.tasks())
 
     def test_a_portable_selection_without_a_container_runtime_fails_before_any_check(self) -> None:
         docker = self.owned / "bin/docker"
