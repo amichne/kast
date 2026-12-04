@@ -56,14 +56,28 @@ class WorkspaceSeedSnapshotTest {
         val donor = create(store, temporary, "donor", runtime)
         recordExit(donor, LIFETIME)
         val snapshots = WorkspaceSeedSnapshots(store)
-        assertEquals(WorkspaceSeedSnapshotOutcome.CAPTURED, snapshots.capture(donor, ::copyStorage))
-        assertEquals(WorkspaceSeedSnapshotOutcome.UNCHANGED, snapshots.capture(donor, ::copyStorage))
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(donor, ::copyStorage))
+        assertEquals(WorkspaceSeedSnapshotOutcome.Unchanged, snapshots.capture(donor, ::copyStorage))
         recordExit(donor, "223e4567-e89b-12d3-a456-426614174000")
-        assertEquals(WorkspaceSeedSnapshotOutcome.CAPTURED, snapshots.capture(donor, ::copyStorage))
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(donor, ::copyStorage))
         val snapshot =
             store.root.resolve("shared/seeds").resolve(WorkspaceSeedSnapshots.snapshotKey(runtime, donor.gradleHome))
         Files.delete(snapshot.resolve("seed.json"))
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seedResult(create(store, temporary, "incomplete", runtime)))
+    }
+
+    @Test
+    fun `a filesystem that refuses to clone leaves no snapshot and names its cause`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
+        val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
+        recordExit(donor, LIFETIME)
+        val refused = WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED)
+        assertEquals(
+            WorkspaceSeedSnapshotOutcome.UnsupportedFilesystem(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
+            WorkspaceSeedSnapshots(store).capture(donor) { _, _ -> refused },
+        )
+        val left = Files.list(store.root.resolve("shared/seeds")).use { entries -> entries.toList() }
+        assertEquals(emptyList<String>(), left.map { it.fileName.toString() }.filter { !it.endsWith(".lock") })
     }
 
     @Test
@@ -80,12 +94,12 @@ class WorkspaceSeedSnapshotTest {
         val private = (store.create(creation, runtime) as Refinement.Refined).value
         recordExit(private, LIFETIME)
         assertEquals(
-            WorkspaceSeedSnapshotOutcome.NOT_SHARED,
+            WorkspaceSeedSnapshotOutcome.NotShared,
             WorkspaceSeedSnapshots(store).capture(private, ::copyStorage),
         )
         val donor = create(store, temporary, "donor", runtime)
         recordExit(donor, LIFETIME)
-        assertEquals(WorkspaceSeedSnapshotOutcome.CAPTURED, WorkspaceSeedSnapshots(store).capture(donor, ::copyStorage))
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, WorkspaceSeedSnapshots(store).capture(donor, ::copyStorage))
         val other = containerRuntimeFixture(store, "other Host", distribution = "b".repeat(64))
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seedResult(create(store, temporary, "other", other)))
     }
@@ -101,7 +115,7 @@ private fun snapshotStore(temporary: Path, endpoint: WorkspaceSeedEndpoint): Con
         ::copyStorage,
     )
 
-/** Stands in for APFS clonefile with a real copy, so the recipient's bytes prove where its storage came from. */
+/** Stands in for a filesystem clone with a real copy, so the recipient's bytes prove where its storage came from. */
 private fun copyStorage(source: Path, destination: Path): WorkspaceSeedClone {
     val paths = WORKSPACE_SEED_STORAGE.flatMap { storage -> Files.walk(source.resolve(storage)).use { it.toList() } }
     for (path in paths) {

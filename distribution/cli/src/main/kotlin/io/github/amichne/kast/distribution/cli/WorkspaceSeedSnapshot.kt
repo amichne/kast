@@ -13,13 +13,15 @@ import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.UUID
 import kotlinx.serialization.Required
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
 /**
  * The saved index storage of the last stopped Host for one IDE distribution and Gradle home. A running Host cannot
- * donate its storage, so a workspace created while every Host runs seeds from this snapshot instead. Each snapshot is
- * an APFS clone, so it holds its own disk blocks only where its donor has since changed.
+ * donate its storage, so a workspace created while every Host runs seeds from this snapshot instead. Each snapshot is a
+ * filesystem clone (APFS `clonefile` or Linux `FICLONE`), so it holds its own disk blocks only where its donor has
+ * since changed.
  */
 internal class WorkspaceSeedSnapshots(store: ContainerStore) {
     private val root: Path = store.root.resolve("shared/seeds")
@@ -27,7 +29,7 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
     /** Refreshes the snapshot from a donor whose stop is already proven. A busy snapshot is left as it is. */
     fun capture(donor: AdmittedContainer, clone: (Path, Path) -> WorkspaceSeedClone): WorkspaceSeedSnapshotOutcome {
         if (donor.owned.dependencySharing != WorkspaceDependencySharing.SHARED)
-            return WorkspaceSeedSnapshotOutcome.NOT_SHARED
+            return WorkspaceSeedSnapshotOutcome.NotShared
         val key = snapshotKey(donor.runtime, donor.gradleHome)
         val captured = containerFiles {
             when (val exit = readContainerRecord<HostExitRecord>(HostExitRecord.path(donor.state))) {
@@ -41,8 +43,8 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
         }
         val outcome =
             when (captured) {
-                is Refinement.Rejected -> WorkspaceSeedSnapshotOutcome.CAPTURE_FAILED
-                is Refinement.Refined -> captured.value ?: WorkspaceSeedSnapshotOutcome.BUSY
+                is Refinement.Rejected -> WorkspaceSeedSnapshotOutcome.CaptureFailed
+                is Refinement.Refined -> captured.value ?: WorkspaceSeedSnapshotOutcome.Busy
             }
         System.err.println(containerJson.encodeToString(WorkspaceSeedSnapshotProgress(outcome)))
         return outcome
@@ -59,7 +61,7 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
                 Refinement.Refined(
                     when (val copied = clone(snapshot.resolve("system"), target)) {
                         WorkspaceSeedClone.Completed -> WorkspaceSeedResult.SnapshotSeeded(record.donor)
-                        WorkspaceSeedClone.Unsupported -> WorkspaceSeedResult.UnsupportedFilesystem
+                        is WorkspaceSeedClone.Unsupported -> WorkspaceSeedResult.UnsupportedFilesystem(copied.cause)
                         is WorkspaceSeedClone.Failed -> WorkspaceSeedResult.CloneFailed(copied.stage)
                     }
                 )
@@ -79,18 +81,18 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
     ): WorkspaceSeedSnapshotOutcome {
         val current = root.resolve(key)
         discardLeftovers(key)
-        if (readSnapshot(current) == source) return WorkspaceSeedSnapshotOutcome.UNCHANGED
+        if (readSnapshot(current) == source) return WorkspaceSeedSnapshotOutcome.Unchanged
         val staging = root.resolve(".staging-$key-${UUID.randomUUID()}")
         val system = Files.createDirectories(staging.resolve("system"), privateMode)
         when (val copied = clone(donor.state.resolve("system"), system)) {
             WorkspaceSeedClone.Completed -> Unit
-            WorkspaceSeedClone.Unsupported -> {
+            is WorkspaceSeedClone.Unsupported -> {
                 discard(staging)
-                return WorkspaceSeedSnapshotOutcome.UNSUPPORTED_FILESYSTEM
+                return WorkspaceSeedSnapshotOutcome.UnsupportedFilesystem(copied.cause)
             }
             is WorkspaceSeedClone.Failed -> {
                 discard(staging)
-                return WorkspaceSeedSnapshotOutcome.CAPTURE_FAILED
+                return WorkspaceSeedSnapshotOutcome.CaptureFailed
             }
         }
         // The record is written last, so a directory without one never held a complete snapshot.
@@ -100,7 +102,7 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
         if (Files.exists(current, NOFOLLOW_LINKS)) Files.move(current, retired, StandardCopyOption.ATOMIC_MOVE)
         Files.move(staging, current, StandardCopyOption.ATOMIC_MOVE)
         discard(retired)
-        return WorkspaceSeedSnapshotOutcome.CAPTURED
+        return WorkspaceSeedSnapshotOutcome.Captured
     }
 
     private fun readSnapshot(snapshot: Path): WorkspaceSeedSnapshotRecord? {
@@ -174,13 +176,20 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
 }
 
 @Serializable
-internal enum class WorkspaceSeedSnapshotOutcome {
-    CAPTURED,
-    UNCHANGED,
-    BUSY,
-    NOT_SHARED,
-    UNSUPPORTED_FILESYSTEM,
-    CAPTURE_FAILED,
+internal sealed interface WorkspaceSeedSnapshotOutcome {
+    @Serializable @SerialName("CAPTURED") data object Captured : WorkspaceSeedSnapshotOutcome
+
+    @Serializable @SerialName("UNCHANGED") data object Unchanged : WorkspaceSeedSnapshotOutcome
+
+    @Serializable @SerialName("BUSY") data object Busy : WorkspaceSeedSnapshotOutcome
+
+    @Serializable @SerialName("NOT_SHARED") data object NotShared : WorkspaceSeedSnapshotOutcome
+
+    @Serializable
+    @SerialName("UNSUPPORTED_FILESYSTEM")
+    data class UnsupportedFilesystem(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedSnapshotOutcome
+
+    @Serializable @SerialName("CAPTURE_FAILED") data object CaptureFailed : WorkspaceSeedSnapshotOutcome
 }
 
 @Serializable

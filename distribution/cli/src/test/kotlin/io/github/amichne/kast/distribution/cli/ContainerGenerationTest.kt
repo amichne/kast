@@ -84,11 +84,10 @@ class ContainerGenerationTest {
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seedResult(other))
 
         val current = rebuilt(Files.createDirectory(temporary.resolve("same-ide")))
-        if (!current.runtime.manifest.platform.publicName.startsWith("macos")) {
-            assertEquals(WorkspaceSeedResult.UnsupportedFilesystem, seedResult(current))
-            return
-        }
-        assertEquals(WorkspaceSeedResult.Seeded(current.id.text), seedResult(current))
+        val seeded = WorkspaceSeedResult.Seeded(current.id.text)
+        val expected = nativeSeedExpectation(temporary, seeded)
+        assertEquals(expected, seedResult(current))
+        if (expected != seeded) return
         val system = current.state.resolve("system")
         assertEquals("index", Files.readString(system.resolve("index/idindex/data")))
         assertEquals("caches", Files.readString(system.resolve("caches/records.dat")))
