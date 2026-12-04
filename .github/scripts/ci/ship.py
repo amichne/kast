@@ -6,18 +6,24 @@ they are the checks `Source feedback` requires. They run in a dedicated detached
 uncommitted, untracked, and ignored files in the caller's checkout cannot change the result.
 Product qualification stays on main: the push starts the complete CI run there, and while main's
 latest completed run is not green, only a `--repair` ship may land.
+
+Ships share one worktree, so a lock admits one at a time. Each step's output also goes to a log
+beside the worktree; a failed step is matched against the known failures below to name its fix.
 """
 
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -31,6 +37,8 @@ WORKFLOW = "ci.yml"
 ATTEMPTS = 3
 # .githooks/pre-push admits a push to main only for the commit named here.
 SHIP_COMMIT = "KAST_SHIP_COMMIT"
+# The same floor as `mise run ci:storage`; a Gradle build below it can fill the disk mid-check.
+MINIMUM_FREE_GIB = 8
 
 
 class Health(str, Enum):
@@ -52,6 +60,58 @@ class Failure(str, Enum):
     PUSH_REJECTED = "PUSH_REJECTED"
     MAIN_KEPT_MOVING = "MAIN_KEPT_MOVING"
     GIT_FAILED = "GIT_FAILED"
+    SHIP_RUNNING = "SHIP_RUNNING"
+    LOW_DISK = "LOW_DISK"
+
+
+class KnownFailure(Enum):
+    """A recurring check failure with a known fix. Add one per newly seen failure, with its test."""
+
+    GENERATED_ARTIFACT = "GENERATED_ARTIFACT"
+    QUERY_PROJECTIONS_STALE = "QUERY_PROJECTIONS_STALE"
+    CALLABLE_PAGES_STALE = "CALLABLE_PAGES_STALE"
+    OKF_PAGES_STALE = "OKF_PAGES_STALE"
+    GO_NOTICES_STALE = "GO_NOTICES_STALE"
+    DISK_FULL = "DISK_FULL"
+
+
+@dataclass(frozen=True)
+class Signature:
+    """`literal` is what `emitter` prints, or the operating system's message when it is None.
+
+    The test reads each emitter, so a reworded message fails it instead of going unmatched.
+    """
+
+    emitter: str | None
+    literal: str
+    fix: str
+
+
+def signature(known: KnownFailure) -> Signature:
+    match known:
+        case KnownFailure.GENERATED_ARTIFACT:
+            return Signature(".github/scripts/ci/generated.py", "GENERATED_REJECTED",
+                             "edit the source it names, run `mise run generated --write`, commit, and ship again")
+        case KnownFailure.QUERY_PROJECTIONS_STALE:
+            return Signature("packaging/internal/query/generate-public-query.py", "Stale generated public tool artifacts:",
+                             "edit tools.schema.json, run `mise run generated --write query-projections`, and commit")
+        case KnownFailure.CALLABLE_PAGES_STALE:
+            return Signature("docs/internal/tooling/callables/build.py", "CALLABLE_VIEW_DRIFT",
+                             "run `mise run generated --write callable-pages` and commit")
+        case KnownFailure.OKF_PAGES_STALE:
+            return Signature("docs/internal/tooling/okf_public.py", "OKF_PROJECTION_DRIFT",
+                             "edit docs/okf-public.json or the OpenWiki page, never docs/public/snippets/okf; "
+                             "run `mise run generated --write okf-pages` and commit")
+        case KnownFailure.GO_NOTICES_STALE:
+            return Signature("manager/check", "is not current; run manager/check notices",
+                             "run `mise run frontend-notices` and commit")
+        case KnownFailure.DISK_FULL:
+            return Signature(None, "No space left on device",
+                             "free disk space: `mise run gradle --stop`, then remove old worktrees and build outputs")
+
+
+def diagnose(output: str) -> tuple[KnownFailure, ...]:
+    return tuple(known for known in KnownFailure if signature(known).literal in output)
 
 
 @dataclass(frozen=True)
@@ -102,7 +162,7 @@ def selected_checks(outputs: str) -> frozenset[Check] | Rejected:
 
 def plan(selected: frozenset[Check], base: str) -> tuple[Step, ...]:
     """The `Source feedback` jobs for this selection, cheapest first. Product checks run on main."""
-    steps = [Step("CI decisions", ("mise", "run", "ci:decisions"))]
+    steps = [Step("Generated artifacts", ("mise", "run", "generated")), Step("CI decisions", ("mise", "run", "ci:decisions"))]
     if Check.DOCUMENTATION in selected:
         steps.append(Step("Documentation", ("mise", "run", "docs:all")))
     if Check.SOURCE in selected:
@@ -226,18 +286,91 @@ def container_ready(environment: Mapping[str, str]) -> bool:
     return probe.returncode == 0
 
 
-def verify(worktree: Git, steps: Sequence[Step]) -> Rejected | None:
+@contextmanager
+def exclusive(path: Path) -> Iterator[Rejected | None]:
+    """Hold the ship lock for the block; the operating system releases it if the process dies."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            _ = handle.seek(0)
+            holder = handle.read().strip() or "unknown"
+            yield Rejected(Failure.SHIP_RUNNING,
+                           f"ship pid {holder} holds {path}; ships share one worktree, so run them one at a time")
+            return
+        _ = handle.seek(0)
+        _ = handle.truncate()
+        _ = handle.write(str(os.getpid()))
+        handle.flush()
+        yield None
+
+
+def free_space(path: Path, minimum_gib: int) -> Rejected | None:
+    free = shutil.disk_usage(path).free
+    if free < minimum_gib << 30:
+        return Rejected(Failure.LOW_DISK, f"{free >> 30} GiB free at {path}; a ship needs {minimum_gib} GiB. "
+                                          f"{signature(KnownFailure.DISK_FULL).fix}")
+    return None
+
+
+def step_log(logs: Path, step: Step) -> Path:
+    return logs / ("-".join(step.name.lower().split()) + ".log")
+
+
+def run_logged(step: Step, worktree: Git, log: Path) -> int:
+    """Stream the step's output to the terminal as it arrives, and keep a copy in its log."""
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("wb") as sink:
+        try:
+            process = subprocess.Popen(step.command, cwd=worktree.directory, env=worktree.environment,
+                                       stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        except OSError as error:
+            _ = sink.write(f"cannot start {step.command[0]}: {error}\n".encode())
+            return 127
+        assert process.stdout is not None
+        for line in process.stdout:
+            _ = sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+            _ = sink.write(line)
+        return process.wait()
+
+
+def remedies(output: str) -> str:
+    known = diagnose(output)
+    if not known:
+        return ("\n  no known failure matched; once its fix is clear, add it to KnownFailure in "
+                ".github/scripts/ci/ship.py with a test")
+    return "".join(f"\n  {failure.value}: {signature(failure).fix}" for failure in known)
+
+
+def verify(worktree: Git, steps: Sequence[Step], logs: Path) -> Rejected | None:
     for step in steps:
         report(f"running {step.name}: {' '.join(step.command)}")
-        result = subprocess.run(step.command, cwd=worktree.directory, env=worktree.environment, check=False)
-        if result.returncode:
-            return Rejected(Failure.CHECK_FAILED, f"{step.name} exited {result.returncode}")
+        log = step_log(logs, step)
+        code = run_logged(step, worktree, log)
+        if code:
+            output = log.read_text(errors="replace")
+            return Rejected(Failure.CHECK_FAILED, f"{step.name} exited {code}; its log is {log}{remedies(output)}")
     return None
 
 
 def ship(root: Path, worktree_path: Path | None, repair: bool, check_only: bool,
-         environment: Mapping[str, str]) -> str | Rejected:
+         environment: Mapping[str, str], minimum_free_gib: int = MINIMUM_FREE_GIB) -> str | Rejected:
     git = Git(root, environment)
+    common = git.value("rev-parse", "--path-format=absolute", "--git-common-dir")
+    if isinstance(common, Rejected):
+        return common
+    path = worktree_path or default_worktree(Path(common), environment)
+    with exclusive(path.with_name(path.name + ".lock")) as held:
+        if held is not None:
+            return held
+        return ship_locked(git, path, repair, check_only, environment, minimum_free_gib)
+
+
+def ship_locked(git: Git, path: Path, repair: bool, check_only: bool,
+                environment: Mapping[str, str], minimum_free_gib: int) -> str | Rejected:
+    root = git.directory
     dirty = git.value("status", "--porcelain", "--untracked-files=no")
     if isinstance(dirty, Rejected):
         return dirty
@@ -261,12 +394,13 @@ def ship(root: Path, worktree_path: Path | None, repair: bool, check_only: bool,
         if state.health is Health.RED and not repair:
             return Rejected(Failure.MAIN_RED, f"main is red ({state.run}); ship its fix with --repair")
         report(f"main is {state.health.value.lower()}")
-    common = git.value("rev-parse", "--path-format=absolute", "--git-common-dir")
-    if isinstance(common, Rejected):
-        return common
-    worktree = prepare_worktree(git, worktree_path or default_worktree(Path(common), environment), start)
+    low = free_space(path.parent, minimum_free_gib)
+    if low is not None:
+        return low
+    worktree = prepare_worktree(git, path, start)
     if isinstance(worktree, Rejected):
         return worktree
+    logs = path.with_name(path.name + ".logs")
     for attempt in range(1, ATTEMPTS + 1):
         head = rebase(worktree, start, base)
         if isinstance(head, Rejected):
@@ -280,7 +414,7 @@ def ship(root: Path, worktree_path: Path | None, repair: bool, check_only: bool,
         steps = plan(selected, base)
         if Check.PORTABLE in selected and not container_ready(environment):
             return Rejected(Failure.CONTAINER_UNAVAILABLE, "ci:portable needs a running container runtime, such as `colima start`")
-        failed = verify(worktree, steps)
+        failed = verify(worktree, steps, logs)
         if failed is not None:
             return failed
         if check_only:
@@ -305,13 +439,16 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument("--repair", action="store_true", help="land a fix while main's latest completed CI run is not green")
     parser.add_argument("--check-only", action="store_true", help="run the checks on the rebased commit without pushing")
     parser.add_argument("--worktree", type=Path, help="worktree for the checks; defaults to a per-repository cache path")
+    parser.add_argument("--minimum-free-gib", type=int, default=MINIMUM_FREE_GIB,
+                        help=f"free space the worktree's volume needs before the checks start; default {MINIMUM_FREE_GIB}")
     args = parser.parse_args(arguments)
     environment = dict(os.environ)
     top = subprocess.run(("git", "rev-parse", "--show-toplevel"), capture_output=True, text=True, check=False)
     if top.returncode:
         report(f"{Failure.GIT_FAILED.value}: not inside a Git checkout")
         return 1
-    outcome = ship(Path(top.stdout.strip()), args.worktree, args.repair, args.check_only, environment)
+    outcome = ship(Path(top.stdout.strip()), args.worktree, args.repair, args.check_only, environment,
+                   args.minimum_free_gib)
     if isinstance(outcome, Rejected):
         report(f"{outcome.failure.value}: {outcome.detail}")
         return 1

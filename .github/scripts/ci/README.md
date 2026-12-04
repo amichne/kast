@@ -6,7 +6,8 @@ Run `mise run ship` to land the commits on `HEAD` without a pull request.
 It replays them on the latest `origin/main` in a dedicated detached worktree under `~/.cache/kast/ship/`.
 Uncommitted, untracked, and ignored files in your checkout therefore cannot change the result.
 `ci:scope` then selects the checks from the replayed diff, as it does for a pull request.
-The script runs the jobs that `Source feedback` requires: `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `ci:portable`, and `ci:source --affected`, each only when selected.
+The script first runs `mise run generated`, which compares each checked-in generated artifact with its source in seconds.
+It then runs the jobs that `Source feedback` requires: `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `ci:portable`, and `ci:source --affected`, each only when selected.
 After every selected check passes, the script pushes that exact commit to `main`.
 If `main` moved meanwhile, it replays the commits again and reruns the checks, up to three attempts.
 
@@ -16,6 +17,21 @@ If that run did not succeed, the script refuses to ship. Until `main` is green a
 If `gh` cannot read a completed run, the script refuses every ship, including a repair.
 `mise run ship --check-only` runs the same checks on the replayed commit and pushes nothing.
 A selected `ci:portable` needs a running container runtime, such as `colima start`. The script checks for one before it runs anything.
+
+Every ship uses the same worktree, so a lock beside it admits one ship at a time.
+A second ship fails at once with `SHIP_RUNNING` and the process ID of the running one.
+The script also requires 8 GiB of free space on the volume of the worktree; `--minimum-free-gib` changes that amount.
+
+Each step writes its output to the terminal and to a log beside the worktree.
+When a step fails, the script compares the log with the known failures in `KnownFailure` in `ship.py` and prints the fix for each match.
+For an unmatched failure, it reports that no known failure matched.
+When you find the fix for a recurring failure, add it to `KnownFailure`. The test reads the file that prints the failure message, so a changed message fails the test.
+
+### Regenerate generated artifacts
+
+Generated artifacts carry a marker that names their source, such as `# Generated from packaging/internal/bootstrap/bootstrap.sh.in.`.
+Edit the source, never the output. `mise run generated` checks the installer, the query projections, the OKF pages, and the callable pages.
+`mise run generated --write` regenerates them. To select artifacts, name them, for example `mise run generated --write okf-pages`.
 
 The `.githooks/pre-push` hook rejects any other push to `main`. Pushes to other branches run no local checks.
 Repository administrators bypass the GitHub branch rules for `main`, so those rules accept the direct push.
