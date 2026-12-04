@@ -200,7 +200,6 @@ def test_bundle_round_trip_keeps_each_native_layout_without_an_alternate_install
                 "lib/libfontconfig.so.1",
                 "fonts/font.ttf",
                 "licenses/copyright",
-                "fonts.conf",
             ):
                 item = support / name
                 item.parent.mkdir(exist_ok=True, parents=True)

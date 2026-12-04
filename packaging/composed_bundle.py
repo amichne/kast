@@ -334,7 +334,6 @@ def native_support_files(
     if (
         any(path.is_symlink() for path in paths)
         or not all((linux_support / name).is_dir() for name in ("lib", "fonts", "licenses"))
-        or not (linux_support / "fonts.conf").is_file()
     ):
         return BundleRejected(BundleFailure.INVALID_MANIFEST, "Linux support")
     return tuple(

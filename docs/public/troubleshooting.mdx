@@ -68,6 +68,8 @@ The query output names the failed preparation stage.
 - **Gradle import:** fix the build or credentials in that workspace. For new workspaces, Kast uses its shared Gradle home unless you select another home or the `PRIVATE` policy.
   For `IMPORT_FAILED`, the Host log records one `kast_workspace_import_failure` entry with a `cause`.
   `BUILD_FAILED` gives the build file and line, `PARTIAL_MODEL` gives the first sync error, and `NO_MODULE` means the import produced no module.
+  `NETWORK_UNREACHABLE` means a connection failed, for example when the Gradle wrapper downloads its distribution. `TLS_REJECTED` means a certificate was not trusted, which often points to a proxy.
+  For these two causes, set the proxy and trust store for Gradle in the workspace Gradle home. The `rootFailure` field names the innermost exception.
   The Host log is `state/log/idea.log` in the workspace container, and Gradle output is in `state/log/gradle-import.log`. `kast status --json` names the container in each `profile` path.
 - **Build adjustments:** Gradle reads init scripts from `init.d` and toolchain paths from `gradle.properties` in the workspace Gradle home. `kast status --json` names that home as `gradleHome`.
   Use them when a build lists a retired repository or needs a JDK that Gradle cannot find. These files apply to every build that uses the home.
