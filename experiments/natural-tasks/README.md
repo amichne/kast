@@ -58,6 +58,18 @@ Small verification runs come first, and each must pass before the next starts:
 
 The first two steps are harness evidence only and never enter an analysis.
 
+## Run a campaign
+
+Earlier campaigns lost hours to slow, opaque runs. Follow these rules for every screening, qualification, or episode run:
+
+- **Cheapest rejection first.** Before a clone or a build, reject what a text check can reject, such as a `git grep` count of a pivot's references outside its file. A candidate that fails a cheap check never pays for a Gradle build.
+- **Smallest run first.** Start with one candidate or one episode, then widen. Put the slowest builds last, never in a small first batch.
+- **Estimate, then hold to it.** State the expected duration before you start. When a step runs past twice that, stop it and report why; do not wait silently or restart.
+- **Fix in place.** A restart repeats every finished screen and build. Before you restart, record what the restart repeats and why a fix in place is not possible.
+- **Try unreleased work locally.** Install the commit as a local product (see the root `AGENTS.md`), instead of waiting for `main` CI or a release.
+- **Report without being asked.** Keep a progress log with the newest entry first. Update it when each batch finishes, and report the update.
+- **Report in plain language with sources.** Give each result as a count with its source file, for example "Luna used Kast on 3 of 5 requests (p = 0.125), from `sign-tests.md`". Say what has not been measured yet. Never call an effect significant without its test.
+
 ## Runner
 
 [`episode_runner.py`](episode_runner.py) plans a campaign, runs one Pi episode, grades one patch and summarizes the records.

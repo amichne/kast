@@ -61,6 +61,7 @@ class PlanTest(unittest.TestCase):
             (generated,
              Step("CI decisions", ("mise", "run", "ci:decisions")),
              Step("Go advisories", ("mise", "run", "ci:frontend-vulnerabilities")),
+             Step("Composition lint", ("mise", "run", "composed:lint")),
              Step("Offline packaging", ("mise", "run", "ci:portable")),
              Step("Source obligations", source)),
             plan(frozenset({Check.SOURCE, Check.PORTABLE, Check.PRODUCT}), BASE),
@@ -217,7 +218,7 @@ class ShipTest(unittest.TestCase):
         self.assertEqual(head, self.head(self.checkout))
         tasks = self.tasks()
         self.assertEqual(
-            ["trust --quiet", "run ci:scope", "run generated", "run ci:decisions", "run ci:frontend-vulnerabilities", "run ci:portable", "run ci:source"],
+            ["trust --quiet", "run ci:scope", "run generated", "run ci:decisions", "run ci:frontend-vulnerabilities", "run composed:lint", "run ci:portable", "run ci:source"],
             [" ".join(task.split()[:2]) for _, task, _ in tasks],
         )
         worktree = {directory for directory, task, _ in tasks if task.startswith("run ")}
@@ -306,6 +307,28 @@ class ShipTest(unittest.TestCase):
         refused = self.ship("--minimum-free-gib", str(1 << 40))
         self.assertEqual(1, refused.returncode)
         self.assertIn(Failure.LOW_DISK.value, refused.stdout)
+        self.assertEqual([], self.tasks())
+        common = Path(self.git(self.checkout, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+        self.assertFalse(default_worktree(common, self.environment).exists())
+
+    def test_the_space_check_counts_space_held_by_an_earlier_ships_outputs_as_free(self) -> None:
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+        self.assertEqual(0, self.ship("--check-only").returncode)
+        common = Path(self.git(self.checkout, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+        worktree = default_worktree(common, self.environment)
+        (worktree / "ignored").mkdir()
+        _ = (worktree / "ignored/output.bin").write_bytes(b"x" * 4096)
+        _ = (worktree / "untracked").write_text("left behind\n")
+        _ = self.log.unlink()
+
+        refused = self.ship("--minimum-free-gib", str(1 << 40))
+
+        self.assertEqual(1, refused.returncode)
+        self.assertIn(f"{Failure.LOW_DISK.value}:", refused.stdout)
+        self.assertIn("after removing ship's own build outputs", refused.stdout)
+        self.assertFalse((worktree / "ignored").exists())
+        self.assertFalse((worktree / "untracked").exists())
+        self.assertTrue((worktree / "README").exists())
         self.assertEqual([], self.tasks())
 
     def test_a_portable_selection_without_a_container_runtime_fails_before_any_check(self) -> None:

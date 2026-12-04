@@ -167,6 +167,7 @@ def plan(selected: frozenset[Check], base: str) -> tuple[Step, ...]:
         steps.append(Step("Documentation", ("mise", "run", "docs:all")))
     if Check.SOURCE in selected:
         steps.append(Step("Go advisories", ("mise", "run", "ci:frontend-vulnerabilities")))
+        steps.append(Step("Composition lint", ("mise", "run", "composed:lint")))
     if Check.PORTABLE in selected:
         steps.append(Step("Offline packaging", ("mise", "run", "ci:portable")))
     if Check.SOURCE in selected:
@@ -306,11 +307,28 @@ def exclusive(path: Path) -> Iterator[Rejected | None]:
         yield None
 
 
+def reclaim(git: Git, path: Path, start: str) -> Rejected | None:
+    """Remove the build outputs an earlier ship left in its own worktree before the space check.
+
+    Each attempt cleans the worktree anyway, so these gigabytes would otherwise refuse a ship
+    with LOW_DISK only to be deleted moments later (#1564). A new worktree is not created here.
+    """
+    if not path.exists():
+        return None
+    previous = prepare_worktree(git, path, start)
+    if isinstance(previous, Rejected):
+        return previous
+    cleaned = previous.run("clean", "-q", "-ffdx")
+    if cleaned.returncode:
+        return Rejected(Failure.GIT_FAILED, f"git clean -ffdx in {path}: {cleaned.stderr.strip()}")
+    return None
+
+
 def free_space(path: Path, minimum_gib: int) -> Rejected | None:
     free = shutil.disk_usage(path).free
     if free < minimum_gib << 30:
-        return Rejected(Failure.LOW_DISK, f"{free >> 30} GiB free at {path}; a ship needs {minimum_gib} GiB. "
-                                          f"{signature(KnownFailure.DISK_FULL).fix}")
+        return Rejected(Failure.LOW_DISK, f"{free >> 30} GiB free at {path}, after removing ship's own build outputs; "
+                                          f"a ship needs {minimum_gib} GiB. {signature(KnownFailure.DISK_FULL).fix}")
     return None
 
 
@@ -394,6 +412,9 @@ def ship_locked(git: Git, path: Path, repair: bool, check_only: bool,
         if state.health is Health.RED and not repair:
             return Rejected(Failure.MAIN_RED, f"main is red ({state.run}); ship its fix with --repair")
         report(f"main is {state.health.value.lower()}")
+    reclaimed = reclaim(git, path, start)
+    if reclaimed is not None:
+        return reclaimed
     low = free_space(path.parent, minimum_free_gib)
     if low is not None:
         return low

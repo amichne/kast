@@ -7,7 +7,8 @@ It replays them on the latest `origin/main` in a dedicated detached worktree und
 Uncommitted, untracked, and ignored files in your checkout therefore cannot change the result.
 `ci:scope` then selects the checks from the replayed diff, as it does for a pull request.
 The script first runs `mise run generated`, which proves in under a minute that every generated file is current and correctly attributed.
-It then runs the jobs that `Source feedback` requires: `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `ci:portable`, and `ci:source --affected`, each only when selected.
+It then runs the jobs that `Source feedback` requires: `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `composed:lint`, `ci:portable`, and `ci:source --affected`, each only when selected.
+`composed:lint` runs with every source selection. It takes seconds, and before it ran here, a lint error first failed in complete-product qualification on `main`.
 After every selected check passes, the script pushes that exact commit to `main`.
 If `main` moved meanwhile, it replays the commits again and reruns the checks, up to three attempts.
 
@@ -21,6 +22,7 @@ A selected `ci:portable` needs a running container runtime, such as `colima star
 Every ship uses the same worktree, so a lock beside it admits one ship at a time.
 A second ship fails at once with `SHIP_RUNNING` and the process ID of the running one.
 The script also requires 8 GiB of free space on the volume of the worktree; `--minimum-free-gib` changes that amount.
+Before it measures, it removes the untracked and ignored files that an earlier ship left in that worktree. Each attempt removes them anyway, so they never count against a ship.
 
 Each step writes its output to the terminal and to a log beside the worktree.
 When a step fails, the script compares the log with the known failures in `KnownFailure` in `ship.py` and prints the fix for each match.
