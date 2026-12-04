@@ -383,6 +383,37 @@ class ContainerStoreTest {
     }
 
     @Test
+    fun `a recorded 262 runtime stays readable and other lines reject`() {
+        val platform = (ContainerPlatform.current() as Refinement.Refined).value
+        val bootstrap = "${platform.host}/third-party-plugins/kast-managed-headless/lib/kast-managed-headless.jar"
+        val files =
+            listOf(
+                RuntimeArchiveEntry.File(
+                    bootstrap,
+                    9,
+                    containerRuntimeManifestFixture(platform, emptyList()).bootstrapSha256,
+                    false,
+                ),
+                RuntimeArchiveEntry.File("components/plugins/kast-ide-hosted/lib/host.jar", 1, "b".repeat(64), false),
+            )
+        val manifest = containerRuntimeManifestFixture(platform, files)
+        for (build in listOf("263.8311.190", "262.9437.186")) {
+            assertEquals(
+                Refinement.Refined(Unit),
+                admitRuntimeManifest(manifest.copy(platformBuild = build), "1.2.3", platform),
+                build,
+            )
+        }
+        for (build in listOf("261.22158.277", "264.1", "262", "2633.1")) {
+            assertEquals(
+                Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH),
+                admitRuntimeManifest(manifest.copy(platformBuild = build), "1.2.3", platform),
+                build,
+            )
+        }
+    }
+
+    @Test
     fun `legacy stop records retain their required schema shape`() {
         val stop = containerJson.parseToJsonElement(containerJson.encodeToString(ContainerStopRecord("a"))).jsonObject
         assertEquals(setOf("id", "schemaVersion"), stop.keys)
