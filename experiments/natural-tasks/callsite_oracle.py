@@ -35,11 +35,41 @@ _DESCRIPTOR = re.compile(r"^\s*descriptor: (\S+)")
 _METHOD = re.compile(r"^  \S.*\(.*\).*;$|^  \S.*\);$")
 _METHOD_NAME = re.compile(r"([\w$<>-]+)\(")
 _VOID_METHOD_NAME = re.compile(r"\bvoid (.+)\([^()]*\)(?: throws [^;]+)?;$")
-_CLASS = re.compile(
-    r"^(?:public |private |protected |final |abstract |static |synchronized |"
-    r"native |strictfp |synthetic |bridge |varargs )*(?:class|interface|enum) (\S+)"
-    r"(?: extends ([^{]+?))?(?: implements ([^{]+?))? ?\{"
-)
+# A type header: its text after the keyword is split by `_header_words`, because type parameters hold spaces.
+_CLASS = re.compile(r"^(?:[a-z-]+ )*(?:class|interface|enum|record) (.+?) ?\{$")
+# Any other column-0 block opener is a header this reader does not know: its methods have no known owner.
+_UNKNOWN_HEADER = re.compile(r"^\S.*\{$")
+
+
+def _header_words(text: str) -> list[str]:
+    """Words of a type header split at spaces and commas outside `<...>`: name, then its clauses."""
+    words, word, depth = [], "", 0
+    for character in text:
+        depth += {"<": 1, ">": -1}.get(character, 0)
+        if character in " ," and depth == 0:
+            if word:
+                words.append(word)
+            word = ""
+            continue
+        word += character
+    if word:
+        words.append(word)
+    return words
+
+
+def _class_header(raw: str) -> tuple[str, list[str]] | None:
+    """The owner and the direct supertypes of a javap type header, or None when the line is not one."""
+    header = _CLASS.match(raw)
+    if header is None:
+        return None
+    name, *clauses = _header_words(header.group(1))
+    parents, clause = [], None
+    for word in clauses:
+        if word in ("extends", "implements", "permits"):
+            clause = word
+        elif clause in ("extends", "implements"):
+            parents.append(_class_name(word))
+    return _class_name(name), parents
 
 
 @dataclass(frozen=True, order=True)
@@ -125,21 +155,21 @@ def _read(output: str) -> tuple[list[_Draft], dict[str, list[str]]]:
     drafts: list[_Draft] = []
     parents: dict[str, list[str]] = {}
     source: str | None = None
+    pending_source: str | None = None
     owner: str | None = None
     current: _Draft | None = None
     for raw in output.splitlines():
         if raw.startswith("Compiled from"):
-            source = raw.split('"')[1]
+            pending_source = raw.split('"')[1]
             continue
-        if header := _CLASS.match(raw):
-            owner = _class_name(header.group(1))
-            parents[owner] = [
-                _class_name(part)
-                for group in (header.group(2), header.group(3))
-                if group
-                for part in group.split(",")
-            ]
+        if header := _class_header(raw):
+            # A class without its own "Compiled from" line has no known source: never the previous class's.
+            owner, parents[header[0]] = header
+            source, pending_source = pending_source, None
             current = None
+            continue
+        if _UNKNOWN_HEADER.match(raw):
+            owner, source, pending_source, current = None, None, None, None
             continue
         if owner is not None and _METHOD.match(raw):
             # Kotlin backtick-named JUnit methods may contain spaces and punctuation.
