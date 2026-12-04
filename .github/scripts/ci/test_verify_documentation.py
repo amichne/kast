@@ -22,29 +22,6 @@ class DocumentationProofTest(unittest.TestCase):
             [command for command in commands(()) if "gradlew" in command[0]],
         )
 
-    def test_readability_tooling_keeps_its_tests_when_present(self):
-        from verify_documentation import readability_commands
-
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            self.assertEqual((), readability_commands(root))
-            tooling = root / "config/vale/readability"
-            tooling.mkdir(parents=True)
-            (tooling / "audit.py").write_text("# owned audit runner\n")
-            selected = readability_commands(root)
-            self.assertIn(
-                ("uv", "run", "--locked", "--project", "docs/internal/tooling", "pytest",
-                 "-c", "config/vale/readability/pytest.ini", "config/vale/readability"), selected,
-            )
-            self.assertIn(
-                ("uv", "run", "--locked", "--project", "docs/internal/tooling", "pyright",
-                 "--project", "config/vale/readability/pyrightconfig.json"), selected,
-            )
-            # A surviving test/config must not disappear from the plan when the runner is deleted.
-            (tooling / "audit.py").unlink()
-            (tooling / "test_audit.py").write_text("# runner contract\n")
-            self.assertEqual(selected, readability_commands(root))
-
     def test_documentation_lane_rejects_public_okf_projection_drift(self):
         self.assertIn(
             ("uv", "run", "--locked", "--project", "docs/internal/tooling", "python",
@@ -125,8 +102,6 @@ class DocumentationProofTest(unittest.TestCase):
                 "cli/AGENTS.md",
                 "--check-render",
                 "docs/GLOSSARY.md",
-                "--check-vale",
-                "config/vale/styles/Kast",
             ),
             commands(("AGENTS.md", "cli/AGENTS.md"))[-1],
         )

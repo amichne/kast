@@ -46,7 +46,7 @@ The [navigation record](../reviews/navigation-density/README.md) records page co
 | Runtime explanation | `/reference/internals/architecture`, `/reference/internals/background-startup`. |
 | Source ownership | `/reference/source-map`. |
 
-Some old `/reference/...` URLs teach a task or explain how it works. Their track and Vale rules match that reader need.
+Some old `/reference/...` URLs teach a task or explain how it works. Their track matches that reader need.
 
 The Architecture track covers authority, query lifecycle, query reuse, retention and invalidation, topology and ownership, and change lifecycle. `/explanation` remains its overview route; `/architecture` redirects there. New pages use `/architecture/topology` and `/architecture/change-lifecycle`.
 
@@ -144,93 +144,19 @@ From the repository root, regenerate both reader views:
 uv run --locked --project docs/internal/tooling python docs/internal/tooling/check_glossary.py docs/glossary.json --render docs/GLOSSARY.md --public-render docs/public/glossary.mdx
 ```
 
-Export terminology rules into a new temporary directory:
-
-```shell
-uv run --locked --project docs/internal/tooling python docs/internal/tooling/check_glossary.py docs/glossary.json --vale-dir /tmp/kast-glossary-rules
-```
-
-Copy the generated rules into `config/vale/styles/Kast/`. Remove a generated rule only when the glossary no longer produces it.
-
-Before acceptance, examine the reader view, rule bytes, and current prose:
+Before acceptance, examine the reader views and current prose:
 
 ```shell
 uv run --locked --project docs/internal/tooling python docs/internal/tooling/check_glossary.py \
   docs/glossary.json README.md AGENTS.md docs \
-  --check-render docs/GLOSSARY.md --check-public-render docs/public/glossary.mdx --check-vale config/vale/styles/Kast
+  --check-render docs/GLOSSARY.md --check-public-render docs/public/glossary.mdx
 ```
 
-`verifyDocumentationGlossary` runs this procedure through `check` and `productBuildGate`. It rejects stale views, changed rules, extra rules, and rejected forms.
+`verifyDocumentationGlossary` runs this procedure through `check` and `productBuildGate`. It rejects stale views and rejected forms.
 
 The parser rejects unknown variants and clashing labels. It rejects missing evidence and invalid concept links. It keeps `REVIEW` forms without replacing them.
 
-The root `.vale.ini` applies these rules to the same authored scope. The glossary view shows rejected forms as literals.
-
-## Local Vale integration
-
-### Reader audit: separate prose and terminology
-
-The [reader audit](../reviews/readability-audit/README.md) records the maintained corpus and the supplied Vale starter.
-Its two stages use Vale `3.25.1`, with separate configurations and compatibility tests.
-The prose stage has no vocabulary. The terminology stage uses Kast's glossary and product names.
-Terminology exceptions cannot change prose metrics.
-
-From the repository root, save a new report directory:
-
-```shell
-mise exec vale@3.25.1 -- uv run --locked --script config/vale/readability/audit.py --output build/reports/documentation/reader-audit
-```
-
-The runner rejects an existing output directory. Keep the baseline before edits and the final report after edits.
-Review advisory findings against each page's reader purpose. A lower score does not prove better comprehension.
-
-### Repository policy and shared assessment
-
-Vale `3.24.0` runs locally with checked-in rules and licenses. Normal lint needs no style download, hosted service, or installed plugin.
-
-From the repository root, install the pinned executable:
-
-```shell
-mise install vale
-```
-
-Examine changed prose with the root configuration:
-
-```shell
-mise exec -- vale --no-global --config=.vale.ini --output=JSON README.md AGENTS.md docs/internal/documentation-structure.md
-```
-
-`.vale.ini` assigns rules by reader purpose. It also supports Conventional Commits through Vale's Commit view:
-
-```shell
-mise exec -- vale --no-global --config=.vale.ini --path=COMMIT_EDITMSG < /path/to/message.txt
-```
-
-`config/vale/styles/config/vocabularies/Kast/accept.txt` owns reviewed spellings. `docs/glossary.json` owns domain meaning. [The Vale record](../../config/vale/README.md) lists imported rules and licenses.
-
-Vale reports word and page structure findings. Exit zero can still leave warnings or suggestions.
-
-For the shared prose assessment, set `KAST_WRITING_SKILL` to the installed `skills/controlled-technical-writing` directory. Use its locked procedure:
-
-```shell
-uv run --locked --script "$KAST_WRITING_SKILL/scripts/assess_text.py" \
-  --vale-bin "$(mise which vale)" \
-  --glossary docs/glossary.json \
-  README.md AGENTS.md docs/internal/documentation-structure.md
-```
-
-List each changed prose file. Save JSON reports under `build/reports/documentation/`. Keep engine, policy, and file digests. Keep each finding's source location.
-
-At Slopsentral revision `110e904fd8cf70c27d1f6547e21320dc569a91ea`, the shared procedure emits `schemaVersion: 1`.
-With `--glossary`, it records glossary metadata. Keep shared prose findings separate from the Kast glossary gate.
-
-Past reports keep their recorded schema and glossary fields. Do not claim that they prove the current state.
-
-`ASSESSED` means that the procedure ran. It does not mean that findings are absent. Record each unresolved rule, location, and reason.
-
-The shared procedure has a fixed policy for prose metrics. Root Vale also checks spelling, modal verbs, contractions, and page structure. Report these evidence levels on their own.
-
-Review grade-8 and 25-word advisories. Keep the precision the reader needs. Also check the 20-word limit for task steps and the controlled-English rules.
+The glossary view shows rejected forms as literals.
 
 ## Acceptance procedure
 
@@ -239,8 +165,7 @@ Review grade-8 and 25-word advisories. Keep the precision the reader needs. Also
 3. Compare examples with the generated input schema and the installed catalog when native use matters.
 4. Run `mint validate` and `mint broken-links` from `docs/public`.
 5. Run the callable, installer-entrypoint, JSON, and knowledge guards from the repository root.
-6. Run local Vale and the shared prose assessment.
-7. Read each changed page without conversation context and identify its prerequisites, next action, and completion evidence.
+6. Read each changed page without conversation context and identify its prerequisites, next action, and completion evidence.
 
 An author review simulates a reader review. A prose score and docs build do not prove that readers understand the page. They do not prove native behavior.
 

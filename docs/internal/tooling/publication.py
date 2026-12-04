@@ -26,7 +26,6 @@ MAIN_REF = "refs/remotes/origin/main"
 # Review age requests maintenance. Only current evidence and exact-candidate
 # receipts can establish new qualification. Age never establishes or erases proof.
 MAX_REVIEW_AGE_SECONDS = 5 * 24 * 60 * 60
-PROSE_DISPOSITIONS = "docs/reviews/documentation-migration/prose-dispositions.json"
 INPUT_PATHS = (
     "docs/public",
     "docs/internal/tooling",
@@ -34,8 +33,6 @@ INPUT_PATHS = (
     MANIFEST,
     "docs/glossary.json",
     "docs/internal/documentation-structure.md",
-    ".vale.ini",
-    "config/vale",
     ".github/scripts/ci/verify_documentation.py",
     ".github/workflows/docs.yml",
     "mise.toml",
@@ -43,7 +40,6 @@ INPUT_PATHS = (
     ".github/workflows/openwiki-update.yml",
     "config/ci/tasks/release.toml",
     "docs/reviews/navigation-density",
-    PROSE_DISPOSITIONS,
 )
 REQUIRED_RENDERED = frozenset(
     {
@@ -60,10 +56,8 @@ REQUIRED_RENDERED = frozenset(
 )
 REQUIRED_PROSE = frozenset(
     {
-        "vale",
         "terminology",
         "examples",
-        "reader-audit",
         "mint-validate",
         "broken-links",
         "callable-parity",
@@ -310,7 +304,6 @@ def snapshot(root: Path) -> Snapshot | Failure:
         if path
         and (
             not path.startswith("docs/reviews/")
-            or path == PROSE_DISPOSITIONS
             or (path.startswith("docs/reviews/navigation-density/") and "/evidence/" not in path)
         )
     }

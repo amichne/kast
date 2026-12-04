@@ -32,7 +32,6 @@ from glossary_json import (
     rejected_form_kind,
     render_markdown,
     render_public_mdx,
-    vale_rules,
 )
 from markdown_parser import (
     ParserCode,
@@ -52,7 +51,6 @@ class Failure(StrEnum):
     INPUT = "INPUT"
     IO = "IO"
     STALE_VIEW = "STALE_VIEW"
-    STALE_RULES = "STALE_RULES"
 
 
 @dataclass(frozen=True)
@@ -95,8 +93,6 @@ class Request:
     documents: tuple[Path, ...]
     render: Path | None
     check_render: Path | None
-    vale_dir: Path | None
-    check_vale: Path | None
     public_render: Path | None = None
     check_public_render: Path | None = None
 
@@ -143,8 +139,6 @@ def evaluate(
             and request.public_render.resolve() == request.source.resolve()
         ):
             return RejectionReport(Failure.INPUT, "The public view cannot replace the JSON source")
-        if request.vale_dir is not None and request.vale_dir.exists():
-            return RejectionReport(Failure.INPUT, "Export Vale rules into a new directory")
         scope_root = (request.source.parent / glossary.scope.root).resolve()
         documents: list[DocumentReport] = []
         paths: dict[Path, None] = {}
@@ -211,24 +205,10 @@ def evaluate(
             return RejectionReport(
                 Failure.STALE_VIEW, "Regenerate the reader view from docs/glossary.json"
             )
-        if request.check_vale is not None:
-            expected = dict(vale_rules(glossary))
-            actual = {
-                path.name: path.read_text(encoding="utf-8")
-                for path in request.check_vale.glob("*.yml")
-            }
-            if actual != expected:
-                return RejectionReport(
-                    Failure.STALE_RULES, "Regenerate the complete Kast Vale rule set"
-                )
         if request.render is not None:
             _ = request.render.write_text(markdown, encoding="utf-8")
         if request.public_render is not None:
             _ = request.public_render.write_text(public_mdx, encoding="utf-8")
-        if request.vale_dir is not None:
-            request.vale_dir.mkdir(parents=True)
-            for name, content in vale_rules(glossary):
-                _ = (request.vale_dir / name).write_text(content, encoding="utf-8")
     except (OSError, UnicodeError):
         return RejectionReport(Failure.IO, "A local input or output cannot be read or written")
     return GlossaryReport(glossary.source_sha256, len(glossary.entries), tuple(documents))
@@ -242,8 +222,6 @@ def main() -> int:
     parser.add_argument("--check-render", type=Path)
     parser.add_argument("--public-render", type=Path)
     parser.add_argument("--check-public-render", type=Path)
-    parser.add_argument("--vale-dir", type=Path)
-    parser.add_argument("--check-vale", type=Path)
     args = parser.parse_args()
     result = evaluate(
         Request(
@@ -251,8 +229,6 @@ def main() -> int:
             tuple(args.documents),
             args.render,
             args.check_render,
-            args.vale_dir,
-            args.check_vale,
             args.public_render,
             args.check_public_render,
         )

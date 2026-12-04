@@ -9,9 +9,7 @@ source_revision: e76c008f45cca6193a474aac08684b1f5206a7b3
 code_sources:
   - path: build.gradle.kts
   - path: .github/scripts/ci/fast_checks.py
-  - path: .vale.ini
   - path: docs/glossary.json
-  - path: config/vale/styles/Kast/Terminology.yml
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/mcp/KastMcpMain.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt
@@ -35,7 +33,6 @@ This guide owns repository rules and routes source investigation.
 - `AGENTS.md` - durable engineering rules for every change.
 - `README.md` - product value, one installation path, and links to task guides.
 - [Glossary](docs/GLOSSARY.md) - canonical terms for documentation and agent instructions, with source evidence in `docs/glossary.json`.
-- `.vale.ini` - repository Vale configuration with checked-in rules in `config/vale/`.
 - `settings.gradle.kts` - authoritative included-build and module inventory.
 - `build.gradle.kts` - root build configuration and shared task wiring.
 - `gradle/libs.versions.toml` - dependency and plugin versions.
@@ -73,7 +70,7 @@ Go is only in `manager/`. A new top-level directory needs a declaration.
 - Scoped edit loop: `mise run module :distribution:cli`. Select each module with its fully qualified path.
 - Cheap local checks: `mise run fast`. This task accepts an uncommitted tree.
 - Local CI: `mise run ci:pr` runs the pull-request checks with the exact commands CI uses.
-- Scoped prose: `mise run prose docs/development.md`.
+- Glossary check for prose: `mise run prose`.
 - Affected source gate: `mise run affected`. It compares with `origin/main`; unknown ownership keeps full source validation.
 - Land on `main`: `mise run ship` is the merge path for committed work. It replays the commits on `origin/main`, runs the `Source feedback` checks in a clean worktree, and pushes. It refuses while `main` is red, except with `--repair` for the fix. The [ship guide](.github/scripts/ci/README.md#ship-committed-work-to-main) explains what it leaves to `main` CI. Use a pull request with the `queue` label when a change must qualify the product before landing.
 - Complete source gate: `mise run ci:source`. It needs a clean committed tree and uses stable version `0.0.0`.
@@ -208,12 +205,8 @@ OpenWiki keeps its native root and lifecycle. Do not move its store through a re
 - Use each term for its defined concept. Add a source-backed definition before a new domain term becomes shared vocabulary.
 - Preserve code identifiers, commands, UI labels, generated contracts, and attributed quotations. Do not rename a distinct concept because its wording resembles another term.
 - Keep historical reports tied to their recorded revision. Apply terminology changes to current prose within the glossary's declared scope.
-- Edit the JSON source. Regenerate its reader view and Vale terminology rules through [the documentation policy](docs/internal/documentation-structure.md#glossary-ownership).
+- Edit the JSON source. Regenerate its reader views through [the documentation policy](docs/internal/documentation-structure.md#glossary-ownership).
 - Keep the README focused on reader value and one default installation path. Put options, lifecycle behavior, and runtime detail in reference documentation.
-- Use Vale `3.24.0` from `mise.toml` with `.vale.ini`. Rules and licenses reside in `config/vale/` and need no runtime package download.
-- Run `mise run vale` with each changed prose path. Keep the report.
-- Run the pinned Repository Knowledge assessment for changed prose. Keep unresolved findings with their rule, location, and reason.
-- Report `ASSESSED` separately from a clean report. Prose metrics and lexical rules do not prove source truth or reader comprehension.
 
 ## Repository Knowledge
 

@@ -32,10 +32,10 @@ jobs:
         with:
           python-version-file: .python-version
 
-      - name: Install declared tools and separate reader Vale
+      - name: Install declared tools
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
-          install_args: uv java node vale@3.24.0 vale@3.25.1
+          install_args: uv java node
 
       # The knowledge tasks below run Gradle. Restored plugins and dependencies
       # keep a registry outage from failing an unchanged documentation contract.
@@ -73,7 +73,7 @@ jobs:
         if: steps.reader-path.outputs.run == 'true'
         run: mise run docs:reader-journey
 
-      - name: Assess prose and contract evidence
+      - name: Assess documentation contract evidence
         id: prose
         run: mise run docs:prose
 

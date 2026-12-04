@@ -8,6 +8,6 @@ exec /bin/bash -lc '
     set -euo pipefail
     test "$KAST_ORB_ENV_ACTIVE" = "$PWD"
     test -n "$JAVA_HOME"
-    for tool in java go node npm vale uv python3 mint; do command -v "$tool" >/dev/null; done
+    for tool in java go node npm uv python3 mint; do command -v "$tool" >/dev/null; done
     printf "[orb resume] Toolchain ready.\n"
 '

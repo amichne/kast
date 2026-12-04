@@ -69,11 +69,6 @@ DOCUMENTATION_CONSUMER_PATHS = frozenset({
     "docs/public/reference/responses.mdx", "docs/public/reference/symbols.mdx",
     "docs/public/search.mdx", "docs/public/explanation/value-journey-evidence.mdx",
     "experiments/representation-impact/README.md",
-    "config/vale/styles/config/vocabularies/Kast/accept.txt",
-    "config/vale/styles/config/vocabularies/KastNames/accept.txt",
-    "config/vale/readability/audit.py", "config/vale/readability/audit.py.lock",
-    "config/vale/readability/test_audit.py", "config/vale/readability/pyrightconfig.json",
-    "config/vale/readability/pytest.ini", "config/vale/readability/starter-provenance.json",
 })
 
 
@@ -84,7 +79,6 @@ def documentation_input(path: str) -> bool:
         or path in DOCUMENTATION_CONSUMER_PATHS
         or path.startswith("docs/internal/tooling/value-journey/")
         or (path.startswith("docs/reviews/readability-audit/") and Path(path).suffix in {".md", ".json", ".txt"})
-        or (path.startswith("config/vale/readability/") and Path(path).suffix in {".ini", ".yml", ".txt"})
     )
 
 # Bound to settings.gradle.kts by the source-inventory regression. Unknown modules

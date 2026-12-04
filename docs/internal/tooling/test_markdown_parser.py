@@ -327,8 +327,6 @@ def test_cli_selects_scoped_markdown_before_one_real_parser_batch(tmp_path: Path
         (ROOT / "README.md", ROOT / "AGENTS.md", outside),
         None,
         None,
-        None,
-        None,
     )
     result = evaluate(request, parser)
     assert isinstance(result, GlossaryReport), result
@@ -340,12 +338,12 @@ def test_cli_selects_scoped_markdown_before_one_real_parser_batch(tmp_path: Path
 
 def test_cli_parser_rejection_precedes_outputs(tmp_path: Path) -> None:
     rendered = tmp_path / "reader.md"
-    rules = tmp_path / "rules"
+    public = tmp_path / "glossary.mdx"
     request = Request(
-        ROOT / "docs/glossary.json", (ROOT / "README.md",), rendered, None, rules, None
+        ROOT / "docs/glossary.json", (ROOT / "README.md",), rendered, None, public, None
     )
     result = evaluate(request, lambda _sources: ParserFailure(ParserCode.RUNTIME))
     assert isinstance(result, RejectionReport)
     assert result.code == ParserCode.RUNTIME
     assert not rendered.exists()
-    assert not rules.exists()
+    assert not public.exists()

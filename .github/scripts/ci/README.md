@@ -104,13 +104,11 @@ Pull requests use the merge base. Pushes use the entire before/head range.
 | `FULL` | Every check above | Admitted tested candidate |
 
 The documentation plan admits reviewed pages, navigation, styles, generated views, and their documentation tooling.
-It also admits the reader-journey audit reports and Vale profiles from PR #1130.
+It also admits the reader-journey audit reports from PR #1130.
 The frozen path inventory in `fixtures/pr1130-paths.txt` covers all 113 changed files at `d02373e8`.
 Tests reject broader validation skips when an installer script, Kotlin source, build file, or workflow joins that inventory.
 Before adding a path, inspect its consumers in Gradle, packaging, generators and tests.
-README, start, installation and compatibility examples run `packaging/tests/test-installer-entrypoint.py` without Gradle.
-When the readability runner or its test exists, the documentation job also runs its pytest, Pyright and Ruff checks.
-Most OpenWiki source inputs keep full validation.
+README, start, installation and compatibility examples run `packaging/tests/test-installer-entrypoint.py` without Gradle.Most OpenWiki source inputs keep full validation.
 The documentation job runs `verifyKnowledgeBase` and `verifyKnowledgeClaims` with the isolated Kotlin parser.
 Source integrity rejects malformed references and broken document links.
 It reports current declaration drift as unresolved evidence without rewriting producer metadata.

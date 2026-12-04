@@ -16,7 +16,6 @@ from glossary_json import (
     load_glossary,
     render_markdown,
     render_public_mdx,
-    vale_rules,
 )
 from glossary_json import (
     occurrences as admitted_occurrences,
@@ -43,9 +42,6 @@ def test_existing_projections_remain_byte_identical() -> None:
     glossary = load_glossary(ROOT / "docs/glossary.json")
     assert not isinstance(glossary, Rejected)
     assert render_markdown(glossary) == (ROOT / "docs/GLOSSARY.md").read_text()
-    assert dict(vale_rules(glossary)) == {
-        path.name: path.read_text() for path in (ROOT / "config/vale/styles/Kast").glob("*.yml")
-    }
 
 
 def test_report_serializes_the_independently_expected_shape() -> None:
@@ -62,14 +58,10 @@ def test_report_serializes_the_independently_expected_shape() -> None:
 
 
 def test_cli_exports_the_existing_projections(tmp_path: Path) -> None:
-    view = tmp_path / "reader view.md"
-    rules = tmp_path / "literal rules;$value"
-    result = run(str(ROOT / "docs/glossary.json"), "--render", str(view), "--vale-dir", str(rules))
+    view = tmp_path / "reader view;$value.md"
+    result = run(str(ROOT / "docs/glossary.json"), "--render", str(view))
     assert result.returncode == 0, result.stderr
     assert view.read_bytes() == (ROOT / "docs/GLOSSARY.md").read_bytes()
-    assert {path.name: path.read_bytes() for path in rules.iterdir()} == {
-        path.name: path.read_bytes() for path in (ROOT / "config/vale/styles/Kast").iterdir()
-    }
 
 
 def test_citation_urls_never_open_a_socket(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -82,23 +74,6 @@ def test_citation_urls_never_open_a_socket(monkeypatch: pytest.MonkeyPatch) -> N
     result = load_glossary(ROOT / "docs/glossary.json")
     assert not isinstance(result, Rejected)
     assert render_markdown(result)
-
-
-def test_stale_or_extra_rules_fail_without_mutation(tmp_path: Path) -> None:
-    glossary = load_glossary(ROOT / "docs/glossary.json")
-    assert not isinstance(glossary, Rejected)
-    rules = tmp_path / "rules with spaces;literal"
-    rules.mkdir()
-    for name, content in vale_rules(glossary):
-        (rules / name).write_text(content)
-    args = (str(ROOT / "docs/glossary.json"), "--check-vale", str(rules))
-    assert run(*args).returncode == 0
-    stale = rules / "TerminologyReview.yml"
-    stale.write_text("stale rule\n")
-    result = run(*args)
-    assert result.returncode == 2
-    assert json.loads(result.stdout)["code"] == "STALE_RULES"
-    assert stale.read_text() == "stale rule\n"
 
 
 @pytest.mark.parametrize("damage", ["variant", "collision", "reference", "scope", "date"])
@@ -627,21 +602,6 @@ def test_duplicate_keys_and_nonfinite_numbers_fail(tmp_path: Path, source: str) 
     assert result.code == FailureCode.SYNTAX
 
 
-def test_review_forms_never_generate_replacements(tmp_path: Path) -> None:
-    data = json.loads((ROOT / "docs/glossary.json").read_text())
-    for entry in data["entries"]:
-        for form in entry["rejectedForms"]:
-            form["type"] = "REVIEW"
-    source = tmp_path / "glossary.json"
-    source.write_text(json.dumps(data))
-    result = load_glossary(source)
-    assert not isinstance(result, Rejected)
-    rules = dict(vale_rules(result))
-    assert set(rules) == {"TerminologyReview.yml"}
-    assert "action:" not in rules["TerminologyReview.yml"]
-    assert "swap:" not in rules["TerminologyReview.yml"]
-
-
 def test_unknown_fields_and_missing_evidence_fail(tmp_path: Path) -> None:
     data = json.loads((ROOT / "docs/glossary.json").read_text())
     data["entries"][0]["usage"] = []
@@ -658,15 +618,12 @@ def test_unknown_fields_and_missing_evidence_fail(tmp_path: Path) -> None:
     assert result.code == FailureCode.GRAMMAR
 
 
-def test_missing_input_and_existing_export_fail_before_mutation(tmp_path: Path) -> None:
+def test_missing_input_fails_before_mutation(tmp_path: Path) -> None:
     source = ROOT / "docs/glossary.json"
     result = run(str(source), str(tmp_path / "missing.md"), "--render", str(tmp_path / "view.md"))
     assert result.returncode == 2
     assert json.loads(result.stdout)["code"] == "INPUT"
     assert not (tmp_path / "view.md").exists()
-    result = run(str(source), "--vale-dir", str(tmp_path))
-    assert result.returncode == 2
-    assert json.loads(result.stdout)["code"] == "INPUT"
 
 
 @pytest.mark.parametrize(

@@ -191,7 +191,8 @@ class ShipTest(unittest.TestCase):
         _ = self.runs.write_text(json.dumps([{"status": "completed", "conclusion": conclusion, "url": "run/1", "headSha": BASE}]))
 
     def ship(self, *arguments: str, extra: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-        return subprocess.run((sys.executable, str(SHIP), *arguments), cwd=self.checkout,
+        # The host's free space is not under test; a later --minimum-free-gib overrides this one.
+        return subprocess.run((sys.executable, str(SHIP), "--minimum-free-gib", "0", *arguments), cwd=self.checkout,
                               env={**self.environment, **(extra or {})}, capture_output=True, text=True, check=False)
 
     def tasks(self) -> list[tuple[str, str, str]]:
