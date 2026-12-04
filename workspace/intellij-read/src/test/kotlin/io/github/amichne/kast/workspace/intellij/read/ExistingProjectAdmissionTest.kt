@@ -36,10 +36,10 @@ class ExistingProjectAdmissionTest {
     }
 
     @Test
-    fun `another 262 host retains its observed builds after project admission`() {
+    fun `another 263 host retains its observed builds after project admission`() {
         val observation =
             RecordingProjectObservation().apply {
-                hostIdentity = fixtureHostIdentity("262.20000.200", "262.20001.201-IJ")
+                hostIdentity = fixtureHostIdentity("263.20000.200", "263.20001.201-IJ")
             }
         val admitted =
             when (
@@ -54,10 +54,10 @@ class ExistingProjectAdmissionTest {
                     )
             ) {
                 is ExistingProjectAdmission.Admitted -> result.project
-                is ExistingProjectAdmission.Rejected -> fail("262 host rejected: ${result.failure}")
+                is ExistingProjectAdmission.Rejected -> fail("263 host rejected: ${result.failure}")
             }
-        assertEquals("262.20000.200", admitted.compatibility.ideBuild.value)
-        assertEquals("262.20001.201-IJ", admitted.compatibility.kotlinPluginBuild.value)
+        assertEquals("263.20000.200", admitted.compatibility.ideBuild.value)
+        assertEquals("263.20001.201-IJ", admitted.compatibility.kotlinPluginBuild.value)
     }
 
     @Test

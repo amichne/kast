@@ -198,7 +198,7 @@ class ProductRecordTest(unittest.TestCase):
                 }
             )
             with tempfile.TemporaryDirectory() as temporary:
-                result = release.download_composition(selection, "262", Path(temporary), source)
+                result = release.download_composition(selection, "263", Path(temporary), source)
                 self.assertIsInstance(result, release.Rejected)
                 self.assertEqual([], list(Path(temporary).iterdir()))
 
@@ -316,7 +316,7 @@ class ProductRecordTest(unittest.TestCase):
             patch.object(staging.platform, "machine", return_value="x86_64"),
         ):
             root = Path(temporary)
-            result = release.download_composition(selected, "262", root, source)
+            result = release.download_composition(selected, "263", root, source)
             assert isinstance(result, release.Rejected)
             self.assertEqual(release.Failure.ARTIFACT_INVALID, result.reason)
             self.assertEqual([], list(root.iterdir()))
@@ -328,7 +328,7 @@ class ProductRecordTest(unittest.TestCase):
             root = Path(temporary)
             result = release.download_composition(
                 release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN),
-                "262",
+                "263",
                 root,
                 source,
             )
@@ -430,7 +430,7 @@ class ProductActivationTest(unittest.TestCase):
         target = "macos-aarch64"
         prefix = "host/Kast.app/Contents"
         host_name = "kast-ide-hosted/lib/kast-ide-hosted.jar"
-        with zipfile.ZipFile(io.BytesIO(assets["kast-ide-hosted-v0.0.123-idea-262.zip"])) as host:
+        with zipfile.ZipFile(io.BytesIO(assets["kast-ide-hosted-v0.0.123-idea-263.zip"])) as host:
             host_jar = host.read(host_name)
         bootstrap_name = "/third-party-plugins/kast-managed-headless/lib/kast-managed-headless.jar"
         runtime_files = {
@@ -444,7 +444,7 @@ class ProductActivationTest(unittest.TestCase):
         manifest = RuntimeManifest(
             "0.0.123",
             HostPlatform.MACOS_ARM64,
-            "262.1",
+            "263.1",
             "4" * 64,
             hashlib.sha256(b"bootstrap").hexdigest(),
             tuple(
@@ -474,7 +474,7 @@ class ProductActivationTest(unittest.TestCase):
         )
         metadata = composed_bundle.BundleManifest(
             "0.0.123",
-            "262.1",
+            "263.1",
             "4" * 64,
             hashlib.sha256(composed_files["bootstrap.zip"]).hexdigest(),
             hashlib.sha256(b"composition").hexdigest(),
@@ -542,7 +542,7 @@ class ProductActivationTest(unittest.TestCase):
             patch.object(staging.platform, "system", return_value="Darwin"),
             patch.object(staging.platform, "machine", return_value="arm64"),
         ):
-            result = release.download_composition(self.selected, "262", directory, self.source)
+            result = release.download_composition(self.selected, "263", directory, self.source)
         self.assertIsInstance(result, staging.AdmittedProduct, result)
         assert isinstance(result, staging.AdmittedProduct)
         return result
@@ -566,7 +566,7 @@ class ProductActivationTest(unittest.TestCase):
                     hashlib.sha256(bootstrap.read_bytes()).hexdigest(),
                     assets,
                     "0.0.123",
-                    "262.1",
+                    "263.1",
                 )
                 admitted = headless.admit(inputs)
                 assert not isinstance(admitted, headless.Rejected)
@@ -884,7 +884,7 @@ class ProductActivationTest(unittest.TestCase):
         directory.mkdir()
         observations = io.StringIO()
         with contextlib.redirect_stderr(observations):
-            result = release.download_composition(self.selected, "262", directory, self.source)
+            result = release.download_composition(self.selected, "263", directory, self.source)
         self.assertIsInstance(result, release.Rejected)
         self.assertFalse(self.root.exists())
         self.assertEqual(
@@ -1821,7 +1821,7 @@ class ProductActivationTest(unittest.TestCase):
                 self.source.values[f"{release.RELEASE_URL}/v1.2.3/{receipt.name}"] = raw
                 self.source.values[f"{release.RELEASE_URL}/v1.2.3/build-record.json"] = record_raw
                 directory = Path(tempfile.mkdtemp(dir=self.home))
-                result = release.download_composition(selection, "262", directory, self.source)
+                result = release.download_composition(selection, "263", directory, self.source)
                 if accepted:
                     self.assertIsInstance(result, staging.AdmittedProduct, result)
                     assert isinstance(result, staging.AdmittedProduct)
@@ -1861,7 +1861,7 @@ class ProductActivationTest(unittest.TestCase):
                 self.source.values[f"{release.RELEASE_URL}/v1.2.3/build-record.json"] = record_raw
                 directory = self.home / f"incomplete-{index}"
                 directory.mkdir()
-                result = release.download_composition(selection, "262", directory, self.source)
+                result = release.download_composition(selection, "263", directory, self.source)
                 self.assertIsInstance(result, release.Rejected)
                 assert isinstance(result, release.Rejected)
                 self.assertEqual(release.Stage.RECORDS, result.stage)

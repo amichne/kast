@@ -6213,16 +6213,6 @@
     },
     {
       "fingerprint": {
-        "path": "workspace/intellij-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/ExistingProjectAdmissionFixtures.kt",
-        "scope": "val:EXPECTED_PROJECT_ADMISSION_REPORT",
-        "kind": "JSON_LITERAL",
-        "sha256": "94af2477937d3e8e6aaae4a0e7a2d61c3f7176144b142f2cb84a7002d7566eff"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
         "path": "workspace/intellij-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/detached/DetachedModelFixtures.kt",
         "scope": "val:EXPECTED_DETACHED_MODEL_REPORT",
         "kind": "JSON_LITERAL",

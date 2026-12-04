@@ -5,7 +5,7 @@ It does not install personal shell configuration or change credentials.
 Runtime directories and evaluation receipts belong outside the repository.
 
 ```sh
-python3 packaging/cloud/bootstrap.py --root /workspace/kast-cloud --with-idea --with-native-fixture --with-control
+python3 packaging/cloud/bootstrap.py --root /workspace/kast-cloud --with-idea --with-control
 source /workspace/kast-cloud/activate.sh
 ```
 
@@ -132,9 +132,8 @@ excludes evaluation reports, prior answers, and oracle files. Keep the receipt a
 any evaluation output outside the participant workspace.
 
 Build a Linux Control archive with `assembleKastControlDist` and an explicit numeric
-`-PcontrolVersion`. Build the matching Host release with `generateHostReleaseRecord`
-and `-PhostedIdeaHome` pointing to the pinned IDE. Semantic modules still resolve
-their pinned Platform SDK dependencies. Keep official SDK access and Host artifacts
+`-PcontrolVersion`. Build the matching Host release with `generateHostReleaseRecord`.
+Every module resolves the single pinned Platform SDK. Keep official SDK access and Host artifacts
 as explicit prerequisites; do not substitute an unrelated release or mock plugin.
 
 ## Disposable Linux prerequisites
@@ -161,9 +160,9 @@ A successful graphical startup alone does not prove import or Kast readiness.
 Use the bounded vendor launcher probe in an owned directory outside the checkout:
 
 ```sh
-python3 packaging/cloud/probe-idea.py --idea-home "$DEV_CLOUD_ROOT/idea-2026.2.2" \
+python3 packaging/cloud/probe-idea.py --idea-home "$DEV_CLOUD_ROOT/idea-2026.3.1" \
   --root /workspace/evidence/idea-headless --mode headless
-python3 packaging/cloud/probe-idea.py --idea-home "$DEV_CLOUD_ROOT/idea-2026.2.2" \
+python3 packaging/cloud/probe-idea.py --idea-home "$DEV_CLOUD_ROOT/idea-2026.3.1" \
   --root /workspace/evidence/idea-graphical --mode virtual-display
 ```
 

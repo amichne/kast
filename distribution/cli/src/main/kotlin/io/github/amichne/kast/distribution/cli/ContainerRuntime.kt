@@ -364,7 +364,7 @@ private fun runtimeIdentityMatches(
     val target = manifest.version == version && manifest.platform == platform
     val syntax =
         Regex("[0-9]+\\.[0-9]+\\.[0-9]+").matches(version) &&
-            Regex("(?:262|263)\\.[0-9]+(?:\\.[0-9]+)*").matches(manifest.platformBuild)
+            Regex("263\\.[0-9]+(?:\\.[0-9]+)*").matches(manifest.platformBuild)
     val digests = runtimeDigest.matches(manifest.distributionSha256) && runtimeDigest.matches(manifest.bootstrapSha256)
     return schema && target && syntax && digests
 }

@@ -65,8 +65,8 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(format('[{0}{1}]',
-          (inputs.release_target == 'linux-x86_64' || inputs.linux_only) && '{"target":"linux-x86_64","runner":"ubuntu-24.04","donor":"idea-2026.2.2.tar.gz"}' || '',
-          inputs.release_target != 'linux-x86_64' && !inputs.linux_only && vars.KAST_MACOS_CHECKS == 'true' && '{"target":"macos-aarch64","runner":"macos-15","donor":"idea-2026.2.2-aarch64.dmg"}' || '')) }}
+          (inputs.release_target == 'linux-x86_64' || inputs.linux_only) && '{"target":"linux-x86_64","runner":"ubuntu-24.04","donor":"idea-2026.3.1.tar.gz"}' || '',
+          inputs.release_target != 'linux-x86_64' && !inputs.linux_only && vars.KAST_MACOS_CHECKS == 'true' && '{"target":"macos-aarch64","runner":"macos-15","donor":"idea-2026.3.1-aarch64.dmg"}' || '')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

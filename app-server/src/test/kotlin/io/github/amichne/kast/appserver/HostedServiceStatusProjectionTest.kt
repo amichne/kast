@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Test
 class HostedServiceStatusProjectionTest {
     private val baseline =
         IdeHostCompatibilityCandidate(
-            ideBuild = "262.1.1",
-            kotlinPluginBuild = "262.1.1-IJ",
+            ideBuild = "263.1.1",
+            kotlinPluginBuild = "263.1.1-IJ",
             kastPluginVersion = "0.50.0",
             runtimeProtocolIdentity = "kast.ide-hosted.runtime.v1",
             operationRegistryDigest = "sha256:${"a".repeat(64)}",

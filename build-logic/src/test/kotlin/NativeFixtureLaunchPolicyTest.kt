@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 class NativeFixtureLaunchPolicyTest {
     @Test
     fun `pinned host selects official module access flags without unrelated JVM options`() {
-        val encoded = Json.encodeToString(NativeFixtureProductInfo("262.9437.185", listOf(
+        val encoded = Json.encodeToString(NativeFixtureProductInfo("263.8311.190", listOf(
             NativeFixtureLaunch(NativeFixtureOperatingSystem.MACOS, listOf(
                 "-Xmx2g", "--add-opens=java.base/java.lang=ALL-UNNAMED",
                 "--add-exports=java.base/sun.nio.ch=ALL-UNNAMED", "--add-opens=java.base/java.lang=ALL-UNNAMED",
@@ -16,7 +16,7 @@ class NativeFixtureLaunchPolicyTest {
             NativeFixtureLaunch(NativeFixtureOperatingSystem.LINUX, listOf("--add-opens=other/module=ALL-UNNAMED")),
         )))
 
-        val result = NativeFixtureLaunchPolicy.select(encoded, "262.9437.185", "Mac OS X") as NativeFixtureLaunchDecision.Ready
+        val result = NativeFixtureLaunchPolicy.select(encoded, "263.8311.190", "Mac OS X") as NativeFixtureLaunchDecision.Ready
 
         assertEquals(listOf(
             "--add-opens=java.base/java.lang=ALL-UNNAMED",
@@ -32,39 +32,39 @@ class NativeFixtureLaunchPolicyTest {
 
     @Test
     fun `unknown host cannot inherit Linux permissions`() {
-        assertRejected(valid(), "262.9437.185", "FreeBSD", NativeFixtureLaunchFailure.UNSUPPORTED_HOST_OS)
+        assertRejected(valid(), "263.8311.190", "FreeBSD", NativeFixtureLaunchFailure.UNSUPPORTED_HOST_OS)
     }
 
     @Test
     fun `absent host launch rejects`() {
-        assertRejected(valid(), "262.9437.185", "Windows 11", NativeFixtureLaunchFailure.HOST_LAUNCH_UNAVAILABLE)
+        assertRejected(valid(), "263.8311.190", "Windows 11", NativeFixtureLaunchFailure.HOST_LAUNCH_UNAVAILABLE)
     }
 
     @Test
     fun `unknown metadata platform rejects`() {
-        assertRejected(valid().replace("Linux", "FreeBSD"), "262.9437.185", "Linux", NativeFixtureLaunchFailure.INVALID_PRODUCT_INFO)
+        assertRejected(valid().replace("Linux", "FreeBSD"), "263.8311.190", "Linux", NativeFixtureLaunchFailure.INVALID_PRODUCT_INFO)
     }
 
     @Test
     fun `missing arguments rejects rather than silently opening nothing`() {
         val encoded = Json.encodeToString(IncompatibleProductInfo(
-            "262.9437.185", listOf(LaunchWithoutArguments(NativeFixtureOperatingSystem.LINUX)),
+            "263.8311.190", listOf(LaunchWithoutArguments(NativeFixtureOperatingSystem.LINUX)),
         ))
         assertRejected(encoded,
-            "262.9437.185", "Linux", NativeFixtureLaunchFailure.INVALID_PRODUCT_INFO)
+            "263.8311.190", "Linux", NativeFixtureLaunchFailure.INVALID_PRODUCT_INFO)
     }
 
     @Test
     fun `wrong argument type rejects rather than filtering malformed entries`() {
         val encoded = Json.encodeToString(IncompatibleProductInfo(
-            "262.9437.185", listOf(LaunchWithBooleanArguments(NativeFixtureOperatingSystem.LINUX, listOf(true))),
+            "263.8311.190", listOf(LaunchWithBooleanArguments(NativeFixtureOperatingSystem.LINUX, listOf(true))),
         ))
         assertRejected(encoded,
-            "262.9437.185", "Linux", NativeFixtureLaunchFailure.INVALID_PRODUCT_INFO)
+            "263.8311.190", "Linux", NativeFixtureLaunchFailure.INVALID_PRODUCT_INFO)
     }
 
     private fun valid(): String = Json.encodeToString(NativeFixtureProductInfo(
-        "262.9437.185", listOf(NativeFixtureLaunch(NativeFixtureOperatingSystem.LINUX, emptyList())),
+        "263.8311.190", listOf(NativeFixtureLaunch(NativeFixtureOperatingSystem.LINUX, emptyList())),
     ))
 
     private fun assertRejected(encoded: String, build: String, os: String, failure: NativeFixtureLaunchFailure) {

@@ -169,7 +169,8 @@ internal class NativePacketQuerySource(
     fun invocation(owner: String, method: String, callee: String): ImpactSourceRangeDocument = read {
         val call = call(owner, method, callee)
         val qualified = call.parent as? KtDotQualifiedExpression
-        range(if (qualified?.selectorExpression == call) qualified else call)
+        val selected: PsiElement = if (qualified != null && qualified.selectorExpression == call) qualified else call
+        range(selected)
     }
 
     fun invocationWithArgument(method: String, callee: String, argument: ImpactSourceRangeDocument) = read {

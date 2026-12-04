@@ -69,7 +69,7 @@
           "bytes": 1048576
         },
         {
-          "fileName": "kast-ide-hosted-v0.49.0-idea-262.zip",
+          "fileName": "kast-ide-hosted-v0.49.0-idea-263.zip",
           "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
           "bytes": 1048576
         }
@@ -154,10 +154,7 @@
         },
         "supportedIntellijReleaseLine": {
           "type": "string",
-          "pattern": "^[0-9]{3}$",
-          "examples": [
-            "262"
-          ]
+          "const": "263"
         },
         "sourceRevision": {
           "$ref": "#/$defs/revision"
@@ -176,7 +173,7 @@
           "type": "HOST_RELEASE",
           "hostedPluginVersion": "0.49.0",
           "artifact": {
-            "fileName": "kast-ide-hosted-v0.49.0-idea-262.zip",
+            "fileName": "kast-ide-hosted-v0.49.0-idea-263.zip",
             "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
             "bytes": 1048576
           },
@@ -189,7 +186,7 @@
               "query.run"
             ]
           },
-          "supportedIntellijReleaseLine": "262",
+          "supportedIntellijReleaseLine": "263",
           "sourceRevision": "1111111111111111111111111111111111111111"
         }
       ]
@@ -219,7 +216,7 @@
       "type": "HOST_RELEASE",
       "hostedPluginVersion": "0.49.0",
       "artifact": {
-        "fileName": "kast-ide-hosted-v0.49.0-idea-262.zip",
+        "fileName": "kast-ide-hosted-v0.49.0-idea-263.zip",
         "sha256": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
         "bytes": 1048576
       },
@@ -232,7 +229,7 @@
           "query.run"
         ]
       },
-      "supportedIntellijReleaseLine": "262",
+      "supportedIntellijReleaseLine": "263",
       "sourceRevision": "1111111111111111111111111111111111111111"
     }
   ]

@@ -62,6 +62,7 @@ dependencies {
     testImplementation("com.jetbrains.intellij.platform:util-text-matching:$ideaPlatformBuild")
     testImplementation(javaPluginLibs)
     testImplementation(kotlinPluginLibs)
+    testRuntimeOnly(catalog.findLibrary("idea-kotlin-compiler-fe10").get()) { isTransitive = false }
 }
 
 // Indexed Platform fixtures own a separate process and task; parser/pure tests stay fast.
@@ -84,6 +85,10 @@ val nativeIdeaLibraries =
                 "lib/**/*.jar",
                 "plugins/java/lib/**/*.jar",
                 "plugins/platform-structuralSearch-plugin/lib/**/*.jar",
+                "plugins/platform-structureView-plugin/lib/**/*.jar",
+                "plugins/platform-testRunner-plugin/lib/**/*.jar",
+                "plugins/platform-todo-plugin/lib/**/*.jar",
+                "plugins/xml-plugin/lib/**/*.jar",
                 "plugins/Kotlin/lib/**/*.jar",
                 "plugins/toml/lib/**/*.jar",
             ),

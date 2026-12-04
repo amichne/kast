@@ -1,9 +1,9 @@
-"""The pinned 262 loader's version-2 plugin classpath format, with opaque native XML."""
+"""The pinned 263 loader's version-3 plugin classpath format, with opaque native XML."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import IntEnum, StrEnum
+from enum import StrEnum
 
 
 class IndexFailure(StrEnum):
@@ -19,11 +19,6 @@ class IndexFailure(StrEnum):
 class IndexRejected:
     reason: IndexFailure
     offset: int
-
-
-class ClasspathNormalization(IntEnum):
-    NATIVE = 0
-    NORMALIZED = 1
 
 
 def _path(value: str) -> bool:
@@ -56,7 +51,6 @@ class PluginClasspath:
 class PluginIndex:
     core_descriptor: bytes
     plugins: tuple[PluginClasspath, ...]
-    normalization: ClasspathNormalization = ClasspathNormalization.NORMALIZED
 
     def __post_init__(self) -> None:
         if (
@@ -114,13 +108,8 @@ def parse_plugin_index(data: bytes) -> PluginIndex | IndexRejected:
     version = source.number(1)
     if isinstance(version, IndexRejected):
         return version
-    if version != 2:
+    if version != 3:
         return IndexRejected(IndexFailure.UNSUPPORTED_VERSION, 0)
-    mode = source.number(1)
-    if isinstance(mode, IndexRejected):
-        return mode
-    if mode not in (0, 1):
-        return IndexRejected(IndexFailure.UNSUPPORTED_VERSION, 1)
     core = source.blob()
     if isinstance(core, IndexRejected):
         return core
@@ -157,7 +146,7 @@ def parse_plugin_index(data: bytes) -> PluginIndex | IndexRejected:
         directories.add(directory)
     if source.offset != len(data):
         return IndexRejected(IndexFailure.TRAILING_BYTES, source.offset)
-    return PluginIndex(core, tuple(records), ClasspathNormalization(mode))
+    return PluginIndex(core, tuple(records))
 
 
 def encode_plugin_index(index: PluginIndex) -> bytes:
@@ -168,7 +157,7 @@ def encode_plugin_index(index: PluginIndex) -> bytes:
     def blob(value: bytes) -> bytes:
         return len(value).to_bytes(4, "big") + value
 
-    result = bytearray(bytes((2, index.normalization)) + blob(index.core_descriptor))
+    result = bytearray(bytes((3,)) + blob(index.core_descriptor))
     result.extend(len(index.plugins).to_bytes(2, "big"))
     for plugin in index.plugins:
         result.extend(len(plugin.files).to_bytes(2, "big"))

@@ -31,7 +31,7 @@ class SelectedIdeInstallationTest {
         Files.writeString(
             home.resolve("product-info.json"),
             Json { encodeDefaults = true }
-                .encodeToString(Product("262.1234.99", listOf(Launch("Linux", "amd64", "bin/idea")))),
+                .encodeToString(Product("263.1234.99", listOf(Launch("Linux", "amd64", "bin/idea")))),
         )
         val launch = assertInstanceOf(SelectedIdeLaunch.Resolved::class.java, SelectedIdeInstallation.resolve(home))
         assertEquals(home.toString(), launch.bundle)
@@ -76,11 +76,11 @@ class SelectedIdeInstallationTest {
 
     @Test
     fun `launch target follows metadata across supported patch updates`(@TempDir root: Path) {
-        val home = fixture(root, "262.1234.99", listOf("../MacOS/real-idea"))
+        val home = fixture(root, "263.1234.99", listOf("../MacOS/real-idea"))
         val target = assertInstanceOf(SelectedIdeLaunch.Resolved::class.java, SelectedIdeInstallation.resolve(home))
         assertEquals(home.resolve("MacOS/real-idea").toString(), target.executable)
         assertEquals(home.parent.toString(), target.bundle)
-        fixture(root, "262.9999.1", listOf("../MacOS/real-idea"))
+        fixture(root, "263.9999.1", listOf("../MacOS/real-idea"))
         assertInstanceOf(SelectedIdeLaunch.Resolved::class.java, SelectedIdeInstallation.resolve(home))
     }
 
@@ -109,7 +109,7 @@ class SelectedIdeInstallationTest {
 
     @Test
     fun `plugin profile comes from the exact admitted IDE metadata`(@TempDir root: Path) {
-        val home = fixture(root, "262.1234.99", listOf("../MacOS/real-idea"))
+        val home = fixture(root, "263.1234.99", listOf("../MacOS/real-idea"))
         val user = Files.createDirectory(root.resolve("user")).toRealPath()
         val launch = assertInstanceOf(SelectedIdeLaunch.Resolved::class.java, SelectedIdeInstallation.resolve(home))
         val admitted = SelectedIdeInstallation.pluginRoot(launch, user)
@@ -118,7 +118,7 @@ class SelectedIdeInstallationTest {
         Files.writeString(
             home.resolve("Resources/product-info.json"),
             Json { encodeDefaults = true }
-                .encodeToString(Product("262.1234.99", listOf(Launch(launcherPath = "../MacOS/real-idea")), "..")),
+                .encodeToString(Product("263.1234.99", listOf(Launch(launcherPath = "../MacOS/real-idea")), "..")),
         )
         assertEquals(
             Refinement.Rejected(IdePluginRootFailure.INVALID_METADATA),
@@ -128,7 +128,7 @@ class SelectedIdeInstallationTest {
 
     @Test
     fun `recorded Host target retains its identity independently of current launch metadata`(@TempDir root: Path) {
-        val home = fixture(root, "262.1234.99", listOf("../MacOS/real-idea"))
+        val home = fixture(root, "263.1234.99", listOf("../MacOS/real-idea"))
         val user = Files.createDirectory(root.resolve("user")).toRealPath()
         val target = user.resolve("Library/Application Support/JetBrains/IntelliJIdea2026.2/plugins")
         val admitted =
@@ -147,7 +147,7 @@ class SelectedIdeInstallationTest {
             home.resolve("Resources/product-info.json"),
             Json { encodeDefaults = true }
                 .encodeToString(
-                    Product("262.9999.1", listOf(Launch(launcherPath = "../MacOS/real-idea")), "IntelliJIdeaChanged")
+                    Product("263.9999.1", listOf(Launch(launcherPath = "../MacOS/real-idea")), "IntelliJIdeaChanged")
                 ),
         )
         assertTrue(SelectedIdeInstallation.matchesCurrentLaunch(launch))
@@ -169,7 +169,7 @@ class SelectedIdeInstallationTest {
             SelectedIdeLaunch.Unavailable(IdeLaunchFailure.UNSUPPORTED_PLATFORM_LINE),
             SelectedIdeInstallation.resolve(home),
         )
-        fixture(root, "262.1", listOf("../MacOS/real-idea", "../MacOS/other"))
+        fixture(root, "263.1", listOf("../MacOS/real-idea", "../MacOS/other"))
         assertEquals(
             SelectedIdeLaunch.Unavailable(IdeLaunchFailure.AMBIGUOUS_LAUNCHER),
             SelectedIdeInstallation.resolve(home),
@@ -178,12 +178,12 @@ class SelectedIdeInstallationTest {
 
     @Test
     fun `missing and escaping executables cannot be launched`(@TempDir root: Path) {
-        val home = fixture(root, "262.1", listOf("../../outside"))
+        val home = fixture(root, "263.1", listOf("../../outside"))
         assertEquals(
             SelectedIdeLaunch.Unavailable(IdeLaunchFailure.INVALID_LAUNCHER),
             SelectedIdeInstallation.resolve(home),
         )
-        fixture(root, "262.1", listOf("../MacOS/missing"))
+        fixture(root, "263.1", listOf("../MacOS/missing"))
         assertEquals(
             SelectedIdeLaunch.Unavailable(IdeLaunchFailure.EXECUTABLE_UNAVAILABLE),
             SelectedIdeInstallation.resolve(home),

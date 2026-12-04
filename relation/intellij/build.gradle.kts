@@ -54,6 +54,7 @@ dependencies {
 
     testImplementation("com.jetbrains.intellij.platform:core-impl:$ideaPlatformBuild")
     testImplementation(kotlinPluginLibs)
+    testRuntimeOnly(libs.idea.kotlin.compiler.fe10) { isTransitive = false }
     testImplementation("com.jetbrains.intellij.platform:core:$ideaPlatformBuild")
     testImplementation("com.jetbrains.intellij.platform:analysis:$ideaPlatformBuild")
     testImplementation("com.jetbrains.intellij.platform:indexing:$ideaPlatformBuild")
@@ -140,7 +141,9 @@ val reviewedScopeStdlib =
     }
 
 dependencies {
-    reviewedCallbackSources(variantOf(libs.kotlin.stdlib) { classifier("sources") })
+    // Reviewed callback evidence pins its own stdlib; it does not follow the build compiler's stdlib.
+    reviewedCallbackSources(libs.reviewed.value.stdlib)
+    reviewedCallbackSources(variantOf(libs.reviewed.value.stdlib) { classifier("sources") })
     contractFixtureStdlib(libs.kotlin.stdlib)
     reviewedArrayStdlib(libs.reviewed.array.stdlib)
     reviewedScopeStdlib(libs.reviewed.scope.stdlib)
@@ -181,6 +184,10 @@ val nativeIdeaLibraries =
                 "lib/**/*.jar",
                 "plugins/java/lib/**/*.jar",
                 "plugins/platform-structuralSearch-plugin/lib/**/*.jar",
+                "plugins/platform-structureView-plugin/lib/**/*.jar",
+                "plugins/platform-testRunner-plugin/lib/**/*.jar",
+                "plugins/platform-todo-plugin/lib/**/*.jar",
+                "plugins/xml-plugin/lib/**/*.jar",
                 "plugins/Kotlin/lib/**/*.jar",
                 "plugins/toml/lib/**/*.jar",
             ),

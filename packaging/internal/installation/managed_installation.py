@@ -547,7 +547,7 @@ def main(
                     workspace = Path(temporary).resolve()
                     directory = workspace / "release"
                     directory.mkdir(mode=0o700)
-                    admitted = release.download_composition(selection, "262", directory, provider)
+                    admitted = release.download_composition(selection, "263", directory, provider)
                     if isinstance(admitted, release.Rejected):
                         outcome = SelectionRejected(
                             admitted.reason,

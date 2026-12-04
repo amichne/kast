@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3a7ae2d3cddd837154940bddc24c37fe1f2eb7646284af0dc4266f22fa8f6628",
+  "pageVersion": "sha256:97d7fe8fe0d9d0e35fbd38563429319a58b24a4cc563b658ac6fd944589b30d3",
   "claims": [
     {
       "id": "claim_449573d278134379993a9d52760e0573",
@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
-          "version": "repo-file-v1:sha256:6dd1b9485f82ca441749afab64aab905b44ebfcc13b2a3a4bffaef84877ae92e"
+          "version": "repo-file-v1:sha256:6702612077d6d05b0796e758ffcebfc44723809a83b4c1c879e947b3778b7233"
         },
         {
           "resource": "repo://settings.gradle.kts",
-          "version": "repo-file-v1:sha256:94859686bf715aa3a82bedfcf64778a6beed75840b5c072ac56931f41673b2c8"
+          "version": "repo-file-v1:sha256:c6913b205fece3dadeed86955ee69e897d54a2bd77db8baed74098558bc9df4f"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://runtime/hosted/build.gradle.kts",
-          "version": "repo-file-v1:sha256:0efb3b28b04a3819cbf9f959e1a0420ca45fc81dedc30e553cab65d18a90cfaa"
+          "version": "repo-file-v1:sha256:09e779b281ca0c6101c78a6cd20eeabc3f0bdf39fb61fbca47e94aa6bbc6f389"
         },
         {
           "resource": "repo://topology/service/build.gradle.kts",
@@ -49,14 +49,14 @@
           "version": "repo-file-v1:sha256:88cf4100b9ef11e24962af0599e172239d5caebc9d3027a895c308bd84f32f0a"
         },
         {
-          "resource": "repo://frontend/cmd/kast/main.go",
-          "version": "repo-file-v1:sha256:9cdaa1476a0fa3db0b47c16e45da54d74c32ef0863dcd87823b1acd13f88719a"
+          "resource": "repo://manager/cmd/kast/main.go",
+          "version": "repo-file-v1:sha256:240c1eb15aad93eb8fea991fac86359f02f723db37cabdf70b0cc5e071cdafc6"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-22T20:53:36.158Z"
+    "at": "2026-12-04T16:41:33.212Z"
   }
 }

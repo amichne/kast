@@ -240,7 +240,7 @@ func TestAFirstInstallationWritesTheLayoutTheJvmAdmits(t *testing.T) {
 	if got, want := a.read(filepath.Join(runtime, prefix, "kast-headless.json")),
 		`{"schemaVersion":1,"installation":"`+filepath.Join(runtime, prefix)+`","distributionSha256":"`+
 			digest([]byte("donor"))+`","bootstrapSha256":"`+digest([]byte("boot first"))+
-			`","platformBuild":"262.1.2","kotlinPluginBuild":"262.1.2-IJ"}`+"\n"; got != want {
+			`","platformBuild":"263.1.2","kotlinPluginBuild":"263.1.2-IJ"}`+"\n"; got != want {
 		t.Errorf("assembly record %q want %q", got, want)
 	}
 	if link, err := os.Readlink(filepath.Join(runtime, prefix, "current")); err != nil || link != "lib" {

@@ -1,6 +1,5 @@
 import java.security.MessageDigest
 import support.consumeProjectOutput
-import support.tasks.idea.selectedIdeaProductInfo
 import support.tasks.nativefixtures.DependencyFixtureArguments
 import support.tasks.nativefixtures.NativeFixtureJvmArguments
 import support.tasks.nativefixtures.SharedNativeFixtureIdea
@@ -15,38 +14,17 @@ val repositoryRoot = project.isolated.rootProject.projectDirectory
 
 base { archivesName.set("kast-ide-hosted") }
 
-val hostedIdeaHome = providers.gradleProperty("hostedIdeaHome")
 val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
-val pinnedBuild = catalog.findVersion("ide-host-build").get().requiredVersion
+val ideBuild = catalog.findVersion("idea-platform-build").get().requiredVersion
 val hostedIdeaDistribution =
     configurations.create("hostedIdeaDistribution") {
         isCanBeConsumed = false
         isCanBeResolved = true
     }
 val platform: FileCollection =
-    if (hostedIdeaHome.isPresent)
-        files(
-            fileTree(hostedIdeaHome.get()) {
-                include("lib/**/*.jar", "plugins/gradle*/lib/**/*.jar", "plugins/java/lib/**/*.jar")
-                exclude("lib/intellij.libraries.kotlinx.serialization.*.jar", "lib/intellij.libraries.ktor.utils.jar")
-            }
-        )
-    else
-        listOf(IdeaLibraryFamily.PLATFORM, IdeaLibraryFamily.GRADLE, IdeaLibraryFamily.JAVA)
-            .map { family -> ideaLibraries(hostedIdeaDistribution, family) }
-            .reduce(FileCollection::plus)
-
-val ideBuild =
-    if (hostedIdeaHome.isPresent) {
-        val metadata =
-            providers
-                .fileContents(
-                    layout.projectDirectory.file(selectedIdeaProductInfo(file(hostedIdeaHome.get())).absolutePath)
-                )
-                .asText
-                .get()
-        (groovy.json.JsonSlurper().parseText(metadata) as Map<*, *>)["buildNumber"] as String
-    } else pinnedBuild
+    listOf(IdeaLibraryFamily.PLATFORM, IdeaLibraryFamily.GRADLE, IdeaLibraryFamily.JAVA)
+        .map { family -> ideaLibraries(hostedIdeaDistribution, family) }
+        .reduce(FileCollection::plus)
 val ideReleaseLine = ideBuild.substringBefore('.')
 
 val hostedContractFiles = consumeProjectOutput("hostedContractFiles", ":protocol:wire", "hostedContractElements")
@@ -142,7 +120,7 @@ dependencies {
     implementation(project(":traversal:service"))
     implementation(project(":workspace:contract"))
     implementation(project(":workspace:intellij-read"))
-    hostedIdeaDistribution("com.jetbrains.intellij.idea:ideaIC:$pinnedBuild@zip") { isTransitive = false }
+    hostedIdeaDistribution("com.jetbrains.intellij.idea:ideaIC:$ideBuild@zip") { isTransitive = false }
     compileOnly(platform)
     testImplementation(testFixtures(project(":query:protocol")))
     testImplementation(testFixtures(project(":workspace:contract")))
@@ -157,7 +135,7 @@ val hostedPlugin =
         val componentVersionSuffix = "-${project.version}.jar"
         val externalJarPrefixes = setOf("sqlite-jdbc-", "kotlinx-serialization-")
         group = "distribution"
-        description = "Packages the project-owned existing-IDE index endpoint."
+        description = "Packages the project-owned managed Host index endpoint."
         archiveFileName.set("kast-ide-hosted-v${project.version}-idea-$ideReleaseLine.zip")
         destinationDirectory.set(layout.buildDirectory.dir("distributions"))
         isPreserveFileTimestamps = false
@@ -189,45 +167,7 @@ val hostedPlugin =
         }
     }
 
-// The lowest supported SDK remains the compiler input. Each release line gets
-// its own descriptor, while the implementation and hosted contract stay equal.
-val hosted263Jar =
-    tasks.register<Jar>("hosted263Jar") {
-        archiveFileName.set("kast-ide-hosted.jar")
-        destinationDirectory.set(layout.buildDirectory.dir("hosted-variants/263"))
-        isPreserveFileTimestamps = false
-        isReproducibleFileOrder = true
-        from(sourceSets.main.get().output) { exclude("META-INF/plugin.xml") }
-        from("src/main/resources/META-INF/plugin.xml") {
-            into("META-INF")
-            expand(mapOf("pluginVersion" to project.version.toString(), "ideReleaseLine" to "263"))
-        }
-    }
-
-val hosted263Plugin =
-    tasks.register<Zip>("hosted263Plugin") {
-        group = "distribution"
-        description = "Packages the reviewed IDEA 263 descriptor with the baseline Host implementation."
-        archiveFileName.set("kast-ide-hosted-v${project.version}-idea-263.zip")
-        destinationDirectory.set(layout.buildDirectory.dir("distributions/variants/263"))
-        isPreserveFileTimestamps = false
-        isReproducibleFileOrder = true
-        // Consume the existing artifact's dependency inventory. ArchiveOperations
-        // owns archive traversal instead of a project-capturing task action.
-        val archives = project.objects.newInstance<HostVariantArchives>()
-        from(hostedPlugin.flatMap { it.archiveFile }.map { archives.operations.zipTree(it.asFile) }) {
-            exclude("kast-ide-hosted/lib/kast-ide-hosted.jar")
-        }
-        into("kast-ide-hosted/lib") { from(hosted263Jar.flatMap { it.archiveFile }) }
-        duplicatesStrategy = DuplicatesStrategy.FAIL
-    }
-
-abstract class HostVariantArchives
-@javax.inject.Inject
-constructor(val operations: org.gradle.api.file.ArchiveOperations)
-
 // The Platform admits projectStorePathCustomizer only from a bundled plugin.
-// Keep this descriptor out of the ordinary desktop Host installation.
 val headlessBootstrapJar =
     tasks.register<Jar>("headlessBootstrapJar") {
         archiveFileName.set("kast-managed-headless.jar")
@@ -266,7 +206,9 @@ val reviewedCallbackSources =
     }
 
 dependencies {
-    reviewedCallbackSources(variantOf(libs.kotlin.stdlib) { classifier("sources") })
+    // Reviewed callback evidence pins its own stdlib; it does not follow the build compiler's stdlib.
+    reviewedCallbackSources(libs.reviewed.value.stdlib)
+    reviewedCallbackSources(variantOf(libs.reviewed.value.stdlib) { classifier("sources") })
 }
 
 tasks.named<ProcessResources>(nativeTest.processResourcesTaskName) {
@@ -305,6 +247,10 @@ val nativeIdeaLibraries =
                 "lib/**/*.jar",
                 "plugins/java/lib/**/*.jar",
                 "plugins/platform-structuralSearch-plugin/lib/**/*.jar",
+                "plugins/platform-structureView-plugin/lib/**/*.jar",
+                "plugins/platform-testRunner-plugin/lib/**/*.jar",
+                "plugins/platform-todo-plugin/lib/**/*.jar",
+                "plugins/xml-plugin/lib/**/*.jar",
                 "plugins/Kotlin/lib/**/*.jar",
                 "plugins/toml/lib/**/*.jar",
             ),
@@ -431,8 +377,4 @@ registerHostedNativeFixtures(
 
 configurations.consumable("hostedPluginElements") {
     outgoing.artifact(hostedPlugin.flatMap { it.archiveFile })
-}
-
-configurations.consumable("hosted263PluginElements") {
-    outgoing.artifact(hosted263Plugin.flatMap { it.archiveFile })
 }

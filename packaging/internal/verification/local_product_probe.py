@@ -283,7 +283,7 @@ def activate_local(args: argparse.Namespace) -> int:
 
     with tempfile.TemporaryDirectory(prefix="admission-", dir=work) as temporary:
         admitted = product.download_composition(
-            selection, "262", Path(temporary).resolve(), LocalSource(directory, record)
+            selection, "263", Path(temporary).resolve(), LocalSource(directory, record)
         )
         if isinstance(admitted, product.Rejected):
             raise ValueError(f"native product admission rejected: {admitted}")

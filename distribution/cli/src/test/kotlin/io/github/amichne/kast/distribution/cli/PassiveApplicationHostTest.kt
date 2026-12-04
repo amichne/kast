@@ -27,7 +27,7 @@ class PassiveApplicationHostTest {
                 )
             Files.writeString(fixture.descriptor, managementJson.encodeToString(original.copy(application = loaded)))
             val actual = readApplicationHost(fixture.root, fixture.home) { fixture.process }
-            if (line in setOf("262", "263")) assertEquals(Observation.verified(loaded), actual)
+            if (line == "263") assertEquals(Observation.verified(loaded), actual)
             else assertEquals(ObservationState.UNAVAILABLE, actual.state)
         }
         val mixed =
@@ -181,11 +181,11 @@ class PassiveApplicationHostTest {
         Files.writeString(
             idea.resolve("Resources/product-info.json"),
             managementJson.encodeToString(
-                Product("262.1.1", listOf(Launch("macOS", "aarch64", "../MacOS/idea")), "IntelliJIdea2026.2")
+                Product("263.1.1", listOf(Launch("macOS", "aarch64", "../MacOS/idea")), "IntelliJIdea2026.3")
             ),
         )
         val profile =
-            Files.createDirectories(fixture.home.resolve("Library/Application Support/JetBrains/IntelliJIdea2026.2"))
+            Files.createDirectories(fixture.home.resolve("Library/Application Support/JetBrains/IntelliJIdea2026.3"))
         val host = UUID(0, 1).toString()
         val loaded = loadedHost(idea, profile, host)
         val hash =
@@ -232,8 +232,8 @@ class PassiveApplicationHostTest {
                 ApplicationHostBuild("9.8.7", "a".repeat(40), "b".repeat(40)),
             ),
             ApplicationHostCompatibility(
-                "262.1.1",
-                "262.1.1-IJ",
+                "263.1.1",
+                "263.1.1-IJ",
                 "9.8.7",
                 ApplicationHostedContract(
                     "HOSTED_CONTRACT",

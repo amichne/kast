@@ -6,8 +6,8 @@ Run the native lane explicitly:
 ./gradlew :runtime:hosted:nativeFixtureTest
 ```
 
-The fixture uses the catalog's `idea-platform-build`; production compilation uses
-`ide-host-build`. The task checks the fixture distribution's exact build and uses
+The fixture and production compilation both use the catalog's `idea-platform-build`.
+The task checks the fixture distribution's exact build and uses
 its published JVM arguments. It reuses the relation fixture's owned SDK extraction.
 Runtime config, system and logs belong to `runtime/hosted/build/native-test`.
 No visible IDE launches. Ordinary `:runtime:hosted:test` keeps its existing JVM lane.

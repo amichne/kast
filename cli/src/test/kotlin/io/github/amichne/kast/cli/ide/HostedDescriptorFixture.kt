@@ -24,7 +24,7 @@ internal object HostedDescriptorFixture {
             Operation.CHANGE_RECOVER,
         )
 
-    val compatibility = HostedCompatibilityDocument("262.1.1", "262.1.1-IJ", "0.49.0", CanonicalHostedContract.document)
+    val compatibility = HostedCompatibilityDocument("263.1.1", "263.1.1-IJ", "0.49.0", CanonicalHostedContract.document)
 
     fun status(root: String, host: UUID, hostPid: Long = 123): String =
         json.encodeToString(Status(root = root, host = host.toString(), hostPid = hostPid))

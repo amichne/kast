@@ -102,7 +102,7 @@ func (p *testBuild) assets(t *testing.T) (map[string]any, map[string][]byte) {
 	packed.marker = encodeTest(t, map[string]any{"schemaVersion": 1, "kind": "KAST_RUNTIME_COMPOSITION_V1",
 		"target": p.target, "base": baseAsset})
 	manifest := map[string]any{"schemaVersion": 1, "kind": "KAST_RUNTIME_V1", "version": p.version, "platform": p.target,
-		"platformBuild": "262.1.2", "distributionSha256": digest([]byte("donor")), "bootstrapSha256": bootstrap,
+		"platformBuild": "263.1.2", "distributionSha256": digest([]byte("donor")), "bootstrapSha256": bootstrap,
 		"files": entries}
 	packed.runtime[runtimeManifestName] = encodeTest(t, manifest)
 	packed.runtime[runtimeMarkerName] = packed.marker

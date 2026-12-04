@@ -46,7 +46,7 @@ class HostRelease:
     type: str = "HOST_RELEASE"
     hostedPluginVersion: str = "2.1.0"
     providedHostedContract: Contract = field(default_factory=Contract)
-    supportedIntellijReleaseLine: str = "262"
+    supportedIntellijReleaseLine: str = "263"
     sourceRevision: str = "a" * 40
 
 
@@ -62,7 +62,7 @@ class ComponentReleaseTest(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
 
-    def fixture(self, component: release.Component, main_jar: str = "kast-ide-hosted.jar", duplicate: bool = False, line: str = "262", descriptor_line: str | None = None) -> Path:
+    def fixture(self, component: release.Component, main_jar: str = "kast-ide-hosted.jar", duplicate: bool = False, line: str = "263", descriptor_line: str | None = None) -> Path:
         if component is release.Component.CONTROL:
             archive = self.root / "kast-control-v2.1.0-macos-aarch64.tar.gz"
             with tarfile.open(archive, "w:gz") as stream:
@@ -91,8 +91,7 @@ class ComponentReleaseTest(unittest.TestCase):
                         warnings.simplefilter("ignore", UserWarning)
                         stream.writestr("kast-ide-hosted/lib/" + main_jar, jar.getvalue())
             record = HostRelease(Artifact(archive.name, "sha256:" + release.digest(archive), archive.stat().st_size), supportedIntellijReleaseLine=line)
-        suffix = "-idea-263" if component is release.Component.HOST and line == "263" else ""
-        path = self.root / f"{component.record_prefix}-v2.1.0{suffix}.json"
+        path = self.root / f"{component.record_prefix}-v2.1.0.json"
         path.write_text(json.dumps(asdict(record)))
         self.checksums()
         return path
@@ -137,36 +136,33 @@ class ComponentReleaseTest(unittest.TestCase):
         self.assertEqual(len(admitted.assets), 4)
         self.assertFalse(any("control" in asset.name for asset in admitted.assets))
 
-    def test_host_release_admits_both_independently_qualified_lines(self) -> None:
+    def test_retired_262_archive_cannot_join_the_263_host(self) -> None:
         self.fixture(release.Component.HOST)
-        self.fixture(release.Component.HOST, line="263")
-        admitted = release.admit(self.root, release.Component.HOST, "2.1.0", "a" * 40)
-        self.assertEqual(8, len(admitted.assets))
+        (self.root / "kast-ide-hosted-v2.1.0-idea-262.zip").write_bytes(b"retired line")
+        self.checksums()
+        self.assertRejected(release.Component.HOST, release.ReleaseFailure.INVENTORY_MISMATCH)
 
-    def test_selected_263_local_release_needs_no_262_archive(self) -> None:
-        self.fixture(release.Component.HOST, line="263")
-        admitted = release.admit(self.root, release.Component.HOST, "2.1.0", "a" * 40)
-        self.assertEqual(4, len(admitted.assets))
-
-    def test_variant_descriptor_must_match_its_recorded_line(self) -> None:
-        self.fixture(release.Component.HOST, line="263", descriptor_line="262")
+    def test_descriptor_must_match_the_recorded_line(self) -> None:
+        self.fixture(release.Component.HOST, descriptor_line="262")
         self.assertRejected(release.Component.HOST, release.ReleaseFailure.WRONG_IDENTITY)
 
-    def test_263_variant_rejects_incomplete_or_mixed_evidence(self) -> None:
-        self.fixture(release.Component.HOST)
-        path = self.fixture(release.Component.HOST, line="263")
+    def test_host_record_rejects_another_line_or_revision(self) -> None:
+        path = self.fixture(release.Component.HOST)
         original = path.read_bytes()
-        for field, value in (("sourceRevision", "b" * 40), ("supportedIntellijReleaseLine", "262")):
+        for field, value, failure in (
+            ("sourceRevision", "b" * 40, release.ReleaseFailure.WRONG_IDENTITY),
+            ("supportedIntellijReleaseLine", "262", release.ReleaseFailure.INVALID_RECORD),
+        ):
             with self.subTest(field=field):
                 record = json.loads(original)
                 record[field] = value
                 path.write_text(json.dumps(record))
                 self.checksums()
-                self.assertRejected(release.Component.HOST, release.ReleaseFailure.WRONG_IDENTITY)
+                self.assertRejected(release.Component.HOST, failure)
         path.write_bytes(original)
         self.checksums()
         path.unlink()
-        self.assertRejected(release.Component.HOST, release.ReleaseFailure.INVENTORY_MISMATCH)
+        self.assertRejected(release.Component.HOST, release.ReleaseFailure.INVALID_RECORD)
 
     def test_host_release_rejects_legacy_main_jar_and_duplicate_stable_name(self) -> None:
         for name, duplicate in (("kast-ide-hosted-2.1.0.jar", False), ("kast-ide-hosted.jar", True)):
@@ -191,12 +187,12 @@ class ComponentReleaseTest(unittest.TestCase):
 
     def test_post_checksum_payload_mutation_is_rejected(self) -> None:
         self.fixture(release.Component.HOST)
-        (self.root / "kast-ide-hosted-v2.1.0-idea-262.zip").write_bytes(b"different bytes")
+        (self.root / "kast-ide-hosted-v2.1.0-idea-263.zip").write_bytes(b"different bytes")
         self.assertRejected(release.Component.HOST, release.ReleaseFailure.CHECKSUM_MISMATCH)
 
     def test_unexpected_other_component_artifact_is_rejected(self) -> None:
         self.fixture(release.Component.CONTROL)
-        (self.root / "kast-ide-hosted-v2.1.0-idea-262.zip").write_text("other service")
+        (self.root / "kast-ide-hosted-v2.1.0-idea-263.zip").write_text("other service")
         self.assertRejected(release.Component.CONTROL, release.ReleaseFailure.INVENTORY_MISMATCH)
 
     def test_wrong_source_revision_is_rejected(self) -> None:

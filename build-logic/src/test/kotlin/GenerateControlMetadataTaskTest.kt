@@ -29,8 +29,8 @@ class GenerateControlMetadataTaskTest {
             productVersion.set("1.0.0")
             sourceRevision.set("c".repeat(40))
             sourceTree.set("d".repeat(40))
-            ideaBuild.set("262.9437.185")
-            kotlinPluginBuild.set("262.9437.185-IJ")
+            ideaBuild.set("263.8311.190")
+            kotlinPluginBuild.set("263.8311.190-IJ")
             outputDirectory.set(output.toFile())
         }
         task.generate()

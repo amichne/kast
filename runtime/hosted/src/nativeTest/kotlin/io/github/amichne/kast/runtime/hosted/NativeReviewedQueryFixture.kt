@@ -72,9 +72,7 @@ internal class NativeReviewedQueryFixture(
 
     private fun prepareModule(root: VirtualFile) {
         val binary =
-            System.getProperty("java.class.path").split(java.io.File.pathSeparator).map(Path::of).single {
-                it.fileName.toString() == "kotlin-stdlib-2.4.21.jar"
-            }
+            Path.of(checkNotNull(javaClass.getResource("/reviewed-libraries/kotlin-stdlib-2.4.21.jar")).toURI())
         check(sha256(Files.readAllBytes(binary)) == BINARY_SHA256) { "Reviewed binary artifact changed" }
         val sourceBytes = resource("/reviewed-libraries/kotlin-stdlib-2.4.21-sources.jar")
         check(sha256(sourceBytes) == SOURCES_SHA256) { "Reviewed source artifact changed" }

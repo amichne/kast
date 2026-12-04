@@ -10,13 +10,13 @@ import org.junit.jupiter.api.Test
 
 class IdeEndpointDescriptorTest {
     @Test
-    fun `compatible 262 descriptor round trip retains the observed patch builds`() {
+    fun `compatible 263 descriptor round trip retains the observed patch builds`() {
         val policy = fixtureEndpointPolicy()
         val candidate =
             fixtureEndpointCandidate()
                 .copy(
-                    ideBuild = "262.20000.200",
-                    kotlinPluginBuild = "262.20001.201-IJ",
+                    ideBuild = "263.20000.200",
+                    kotlinPluginBuild = "263.20001.201-IJ",
                 )
         val encoded = IdeEndpointDescriptorV2.create(candidate, policy).admittedDescriptor().encode()
         val decoded = IdeEndpointDescriptorV2.admit(encoded.document, policy).admittedDescriptor()
@@ -82,8 +82,8 @@ class IdeEndpointDescriptorTest {
     }
 }
 
-internal const val FIXTURE_IDE_BUILD = "262.9437.185"
-internal const val FIXTURE_KOTLIN_PLUGIN_BUILD = "262.9437.185-IJ"
+internal const val FIXTURE_IDE_BUILD = "263.9437.185"
+internal const val FIXTURE_KOTLIN_PLUGIN_BUILD = "263.9437.185-IJ"
 internal const val FIXTURE_KAST_PLUGIN_VERSION = "1.2.3"
 internal const val FIXTURE_RUNTIME_PROTOCOL = "kast.ide-hosted.runtime.v1"
 internal const val FIXTURE_REGISTRY_DIGEST = "sha256:1111111111111111111111111111111111111111111111111111111111111111"

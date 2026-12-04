@@ -36,8 +36,8 @@ def runtime_fixture(
                     str(home),
                     target.layout.archive_sha256,
                     hashlib.sha256(b"bootstrap").hexdigest(),
-                    "262.10315.125",
-                    "262.10315.125-IJ",
+                    "263.8311.190",
+                    "263.8311.190-IJ",
                 )
             )
         )

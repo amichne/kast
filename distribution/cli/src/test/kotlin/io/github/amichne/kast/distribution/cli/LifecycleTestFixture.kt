@@ -84,7 +84,7 @@ private fun createSelectedHost(temporary: Path, config: Path) {
     Files.writeString(
         ideHome.resolve("Resources/product-info.json"),
         managementJson.encodeToString(
-            FixtureProduct("262.1", listOf(FixtureLaunch("macOS", "aarch64", "../MacOS/idea")))
+            FixtureProduct("263.1", listOf(FixtureLaunch("macOS", "aarch64", "../MacOS/idea")))
         ),
     )
     Files.writeString(

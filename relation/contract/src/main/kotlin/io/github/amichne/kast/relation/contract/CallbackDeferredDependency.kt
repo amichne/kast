@@ -136,4 +136,14 @@ private val REVIEWED_LAZY_BINARIES =
             "e33934f3107bea95658842c372477374e1e72da60a342d812e33cebc02bc36e2",
             "17a79669895c0e2c06958fc2b144a3f608f3efaeed7d43014d640acbad485d5b",
         ),
+        // Kotlin stdlib 2.4.10, bundled by IntelliJ 263. Five classes equal 2.4.20; the mode switch map differs only
+        // in its kotlin.Metadata extra flags.
+        listOf(
+            "40a68df0fe452df9d7a7360220e498ccf105c369ab3c117edd300003654f3e8f",
+            "47e8208e0dddc260709ec5573405b0a89b7506ffd17da9a4d02d01186aed1a0c",
+            "df1d1ff13a024c4f98158598b98021c1c90ffb8516fb00c41f7315b29de9c33f",
+            "85de91a2748af85549ac08421e7141f0c0434df8f196c66a6fa2c88962a53ae8",
+            "e33934f3107bea95658842c372477374e1e72da60a342d812e33cebc02bc36e2",
+            "fb9e798106688608b11437fbc7fb03c28d807a495b5e12f6fcc86e6aa89d1bb5",
+        ),
     )

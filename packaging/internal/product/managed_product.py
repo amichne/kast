@@ -117,7 +117,7 @@ def runtime_manifest(raw: bytes, version: str, target: HostPlatform) -> RuntimeM
     )
     if (
         not isinstance(build, str)
-        or not build.startswith("262.")
+        or not build.startswith("263.")
         or not isinstance(donor, str)
         or not release.DIGEST.fullmatch(donor)
         or not isinstance(bootstrap, str)

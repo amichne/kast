@@ -50,8 +50,8 @@ class ManagedDeploymentFixture(root: Path) {
                     installation = idea.toString(),
                     distributionSha256 = "a".repeat(SHA256_HEX_LENGTH),
                     bootstrapSha256 = "333c04dd151a2a6831c039cb9a651df29198be8a04e16ce861d4b6a34a11c954",
-                    platformBuild = "262.10315.125",
-                    kotlinPluginBuild = "262.10315.125-IJ",
+                    platformBuild = "263.10315.125",
+                    kotlinPluginBuild = "263.10315.125-IJ",
                 )
             ),
         )
@@ -84,7 +84,7 @@ class ManagedDeploymentFixture(root: Path) {
 
     @Serializable
     private data class Product(
-        val buildNumber: String = "262.10315.125",
+        val buildNumber: String = "263.10315.125",
         val dataDirectoryName: String = "IntelliJIdea2026.2",
         val launch: List<Launch> = listOf(Launch()),
     )

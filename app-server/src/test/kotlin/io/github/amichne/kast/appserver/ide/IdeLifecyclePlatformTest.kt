@@ -35,7 +35,7 @@ class IdeLifecyclePlatformTest {
                     IdeLifecycleCommand.Inspect,
                     fixture.selected,
                 )
-            if (line in setOf("262", "263")) {
+            if (line == "263") {
                 assertEquals(Refinement.Refined(Unit), actual)
                 val changed =
                     host.copy(

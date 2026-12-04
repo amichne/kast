@@ -58,7 +58,6 @@ code_sources:
 - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt
 - path: distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/CliOutput.kt
 - path: build-logic/src/main/kotlin/support/ProjectOutput.kt
-- path: build-logic/src/main/kotlin/support/tasks/idea/SelectedIdeaProductInfo.kt
 - path: diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticEnumeration.kt
 - path: diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/BoundedDiagnosticEnumeration.kt
 - path: diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanService.kt
@@ -110,7 +109,7 @@ code_sources:
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/AdmittedHostedQuery.kt
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T20:53:36.158Z
+    at: 2026-12-04T16:41:33.212Z
 sources:
   - id: openwiki-source-48edfaeb8d917960adc80600
     resource: repo://build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt
@@ -118,15 +117,15 @@ sources:
     resource: repo://cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
   - id: openwiki-source-8f099dc46f272100d18b0f6f
     resource: repo://distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/CanonicalRoot.kt
-  - id: openwiki-source-9ed9cdcd1561e351be092797
-    resource: repo://frontend/cmd/kast/main.go
+  - id: openwiki-source-d72ca244bca927adf0ab3271
+    resource: repo://manager/cmd/kast/main.go
   - id: openwiki-source-7fa48d17b46dccf82f4b3238
     resource: repo://runtime/hosted/build.gradle.kts
   - id: openwiki-source-e620d7484b72a53c7fa812cd
     resource: repo://settings.gradle.kts
   - id: openwiki-source-0d3b3349cf83bfefc48ef336
     resource: repo://topology/service/build.gradle.kts
-generated: { by: "codex", at: "2026-11-21T22:16:17.145Z" }
+generated: { by: "codex", at: "2026-12-04T16:41:33.212Z" }
 ---
 
 # Functional package coverage
@@ -264,7 +263,7 @@ The retired indexer does not become an active semantic host because its director
 
 ## Non-Kotlin functional owners
 
-The [Go frontend](../../frontend/cmd/kast/main.go) is the only user-facing executable; it starts the private JVM entry points.
+The [Go frontend](../../manager/cmd/kast/main.go) is the only user-facing executable; it starts the private JVM entry points.
 The [skill delivery explanation](../transport/harness-delivery.md) covers the exported skill and session context hooks.
 The [installation explanation](../distribution/installation-and-managed-files.md) covers shell entry points and offline Python helpers.
 The [release explanation](../distribution/release-candidates-and-promotion.md) covers CI selection, immutable candidates, and component publication.

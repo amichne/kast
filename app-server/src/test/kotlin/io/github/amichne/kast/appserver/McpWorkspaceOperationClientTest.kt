@@ -103,8 +103,8 @@ class McpWorkspaceOperationClientTest {
                 projects = emptyList(),
                 compatibility =
                     io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument(
-                        ideBuild = "262.1.1",
-                        kotlinPluginBuild = "262.1.1-IJ",
+                        ideBuild = "263.1.1",
+                        kotlinPluginBuild = "263.1.1-IJ",
                         hostedPluginVersion = "0.49.0",
                         hostedContract = io.github.amichne.kast.protocol.wire.CanonicalHostedContract.document,
                     ),

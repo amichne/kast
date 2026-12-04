@@ -46,11 +46,11 @@ class IdeInstallationManagementTest {
         return IdeLifecycleResult.Inspected(
             host,
             idea.toString(),
-            "262.1.1",
+            "263.1.1",
             emptyList(),
             HostedCompatibilityDocument(
-                "262.1.1",
-                "262.1.1-IJ",
+                "263.1.1",
+                "263.1.1-IJ",
                 "1.2.3",
                 HostedContractDocument(
                     runtimeProtocolIdentity = "different.runtime.v1",

@@ -188,7 +188,7 @@ class PayloadAdmissionTest(unittest.TestCase):
         self.bundle = Path(self.temporary.name).resolve() / "candidate"
         payload = self.bundle / "payload"
         payload.mkdir(parents=True)
-        names = (f"kast-control-v{VERSION}-macos-aarch64.tar.gz", f"kast-ide-hosted-v{VERSION}-idea-262.zip",
+        names = (f"kast-control-v{VERSION}-macos-aarch64.tar.gz", f"kast-ide-hosted-v{VERSION}-idea-263.zip",
                  *(f"kast-{name}-v{VERSION}.zip" for name in ("plugin", "marketplace")),
                  f"kast-control-release-v{VERSION}.json", f"kast-host-release-v{VERSION}.json", f"kast-hosted-catalog-v{VERSION}.json",
                  f"kast-module-knowledge-v{VERSION}.json", f"kast-sbom-v{VERSION}.cdx.json")

@@ -25,8 +25,8 @@ class HostedCompatibilityExchangeTest {
     private val fixture = HostedSocketExchangeFixture()
     private val compatibility =
         HostedCompatibilityDocument(
-            ideBuild = "262.1.1",
-            kotlinPluginBuild = "262.1.1-IJ",
+            ideBuild = "263.1.1",
+            kotlinPluginBuild = "263.1.1-IJ",
             hostedPluginVersion = "0.49.0",
             hostedContract = CanonicalHostedContract.document,
         )

@@ -30,9 +30,9 @@ class HostPlatform(StrEnum):
         match self:
             case HostPlatform.MACOS_ARM64 | HostPlatform.MACOS_X86_64:
                 return PlatformLayout(
-                    "f4a45f451008c86ce4e9342d5931fd89c8553f9d3ab6e8012da7533e9fe5c249"
+                    "89d8c21ea4022bb97f491cb8bec23e4df2290bd9cebb41591b2ca6e946f26d30"
                     if self == HostPlatform.MACOS_ARM64
-                    else "d2849855effe178f22d58025165d968179f76bb745a5a71ebf3c29e40510cd3a",
+                    else "652f448ad40200a44246ddb79f37a659858bb0d5334f161970633e0384748947",
                     "Resources/product-info.json",
                     "runtime/Kast Analysis Host.app/Contents",
                     "macOS",
@@ -41,9 +41,9 @@ class HostPlatform(StrEnum):
                 )
             case HostPlatform.LINUX_ARM64 | HostPlatform.LINUX_X86_64:
                 return PlatformLayout(
-                    "f1cc5329a7adf3ab3bd8886744103f7d3bcf1ca12e699762ecd9bffe57335f8b"
+                    "4c7d26bd9241e188f6a419c22d22ce08510fd0a769489573626987bed15ea4f5"
                     if self == HostPlatform.LINUX_X86_64
-                    else "04baba6fb1034aebfbf86e8b55186c818b93dbbbe131012975718ff7f70740f5",
+                    else "bef5dfd232464f0d0a872ce520ec473e8a0b16faa9e6ed231610d73d8f58c538",
                     "product-info.json",
                     "runtime/kast-analysis-host",
                     "Linux",

@@ -1,3 +1,5 @@
+@file:OptIn(org.jetbrains.kotlin.CoreEnvironmentDeprecation::class)
+
 package io.github.amichne.kast.source.intellij
 
 import com.intellij.openapi.application.ApplicationManager

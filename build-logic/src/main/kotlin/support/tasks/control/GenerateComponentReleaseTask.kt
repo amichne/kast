@@ -38,10 +38,7 @@ abstract class GenerateComponentReleaseTask : DefaultTask() {
     @get:Internal
     val releaseRecord: Provider<RegularFile>
         get() = outputDirectory.file(component.flatMap { kind ->
-            releaseVersion.zip(ideaReleaseLine.orElse("")) { version, line ->
-                val suffix = if (kind == ReleaseComponent.HOST && line == "263") "-idea-263" else ""
-                "${kind.recordName}-v$version$suffix.json"
-            }
+            releaseVersion.map { version -> "${kind.recordName}-v$version.json" }
         })
 
     @TaskAction

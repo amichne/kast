@@ -277,7 +277,7 @@ class SharedNativeFixtureIdeaTest {
     private companion object {
         const val PRODUCER = ":relation:intellij:extractNativeTestIdea"
         const val ADMISSION = "admitNativeFixtureIdea"
-        const val PINNED = "262.9437.185"
+        const val PINNED = "263.8311.190"
         const val PRODUCT_INFO = "product-info.json"
     }
 }

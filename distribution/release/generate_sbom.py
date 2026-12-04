@@ -88,10 +88,8 @@ def scanner(root: Path) -> Path:
 
 def generate(root: Path, directory: Path, version: str, sha: str) -> None:
     plugins = tuple(sorted(directory.glob(f"kast-ide-hosted-v{version}-idea-*.zip")))
-    if len(plugins) not in (1, 2) or len(plugins) == 2 and {path.name for path in plugins} != {
-        f"kast-ide-hosted-v{version}-idea-262.zip", f"kast-ide-hosted-v{version}-idea-263.zip"
-    }:
-        raise SbomError("expected a selected Host or the reviewed 262 and 263 pair")
+    if [path.name for path in plugins] != [f"kast-ide-hosted-v{version}-idea-263.zip"]:
+        raise SbomError("expected exactly the IDEA 263 Host")
     names = (
         f"kast-control-v{version}-macos-aarch64.tar.gz",
         *(path.name for path in plugins),

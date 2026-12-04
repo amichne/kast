@@ -1,7 +1,6 @@
 import support.consumeProjectOutput
 import org.gradle.process.CommandLineArgumentProvider
 import org.gradle.api.tasks.testing.Test
-import support.tasks.idea.selectedIdeaProductInfo
 import support.tasks.nativefixtures.SharedNativeFixtureIdea
 import conventions.registerJsonContractVerification
 import conventions.jsoncontracts.JsonContractScanRequest
@@ -49,8 +48,6 @@ extra["hostedPluginVersion"] = hostedPluginVersion.get()
 val modulePaths = subprojects.filter { it.buildFile.isFile }.map { it.path }
 val hostedPluginFiles = consumeProjectOutput("hostedPluginFiles", ":runtime:hosted", "hostedPluginElements")
 val hostedPluginArchive = layout.file(hostedPluginFiles.flatMap { it.elements }.map { it.single().asFile })
-val hosted263PluginFiles = consumeProjectOutput("hosted263PluginFiles", ":runtime:hosted", "hosted263PluginElements")
-val hosted263PluginArchive = layout.file(hosted263PluginFiles.flatMap { it.elements }.map { it.single().asFile })
 val hostedContractFiles = consumeProjectOutput("hostedContractFiles", ":protocol:wire", "hostedContractElements")
 val contractFile = layout.file(hostedContractFiles.flatMap { it.elements }.map { it.single().asFile })
 val registryFiles = consumeProjectOutput("operationRegistryFiles", ":protocol:wire", "operationRegistryElements")
@@ -121,8 +118,8 @@ val generateKastControlMetadata = tasks.register<GenerateControlMetadataTask>("g
     productVersion.set(controlVersion)
     sourceRevision.set(releaseSourceRevision)
     sourceTree.set(releaseSourceTree)
-    ideaBuild.set(libs.versions.ide.host.build)
-    kotlinPluginBuild.set(libs.versions.ide.kotlin.plugin.build)
+    ideaBuild.set(libs.versions.idea.platform.build)
+    kotlinPluginBuild.set(libs.versions.idea.platform.build.map { "$it-IJ" })
     outputDirectory.set(generatedControlMetadata)
 }
 
@@ -275,23 +272,8 @@ tasks.register<GenerateComponentReleaseTask>("generateHostReleaseRecord") {
     sourceRevision.set(releaseSourceRevision)
     archive.set(hostedPluginArchive)
     hostedContractFile.set(contractFile)
-    val metadataBaseDirectory = layout.projectDirectory.asFile
-    ideaReleaseLine.set(providers.gradleProperty("hostedIdeaHome").map { home ->
-        val metadataPath = selectedIdeaProductInfo(java.io.File(home))
-        val metadataFile = if (metadataPath.isAbsolute) metadataPath else java.io.File(metadataBaseDirectory, metadataPath.path)
-        val metadata = groovy.json.JsonSlurper().parse(metadataFile) as Map<*, *>
-        (metadata["buildNumber"] as String).substringBefore('.')
-    }.orElse(libs.versions.ide.host.build.map { it.substringBefore('.') }))
+    ideaReleaseLine.set(libs.versions.idea.platform.build.map { it.substringBefore('.') })
     outputDirectory.set(layout.buildDirectory.dir("generated/host-release"))
-}
-tasks.register<GenerateComponentReleaseTask>("generateHost263ReleaseRecord") {
-    component.set(ReleaseComponent.HOST)
-    releaseVersion.set(hostedPluginVersion)
-    sourceRevision.set(releaseSourceRevision)
-    archive.set(hosted263PluginArchive)
-    hostedContractFile.set(contractFile)
-    ideaReleaseLine.set("263")
-    outputDirectory.set(layout.buildDirectory.dir("generated/host-release-263"))
 }
 
 
@@ -874,7 +856,7 @@ val semanticInventoryGate = tasks.register<Exec>("verifyKotlinSemanticInventory"
     val pluginRoot = nativeFixtureIdea.home.get().asFile.resolve("plugins/Kotlin/lib")
     commandLine("uv", "run", "--locked", "--script", "inventory.py", "audit", "--require-element-correspondence",
         "--plugin-jar", pluginRoot.resolve("kotlin-plugin.jar"),
-        "--compiler-common-jar", pluginRoot.resolve("kotlinc.kotlin-compiler-common.jar"),
+        "--compiler-common-jar", pluginRoot.resolve("intellij.libraries.kotlinc.kotlin.compiler.common.jar"),
         "--javap", java.nio.file.Path.of(System.getProperty("java.home"), "bin", "javap"),
         "--required-cases", semanticCoverageDirectory.file("inventory-evidence-cases.tsv"),
         "--junit", layout.projectDirectory.file("runtime/hosted/build/test-results/semanticCoverageFixtureTest/TEST-io.github.amichne.kast.runtime.hosted.NativeScopedCacheManagerTraceTest.xml"))

@@ -383,7 +383,7 @@ internal object KastCleanSlateModules {
                     JvmClassName("io/github/amichne/kast/appserver/InstalledBrokerServerKt"),
                     JvmClassName("io/github/amichne/kast/appserver/OwnedBrokerServiceReadiness"),
                     JvmClassName(
-                        "io/github/amichne/kast/appserver/protocol/codex/CodexProtocolQualifier\$retireTemporaryTree\$1\$1",
+                        "io/github/amichne/kast/appserver/protocol/codex/TemporaryTreeEntryDeletion",
                     ),
                     JvmClassName("io/github/amichne/kast/appserver/runtime/OwnedUnixSocket"),
                     JvmClassName(

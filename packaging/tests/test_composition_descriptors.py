@@ -80,6 +80,76 @@ def test_unknown_required_plugin_fails_before_a_descriptor_is_emitted(tmp_path: 
     assert selected == DescriptorRejected(DescriptorFailure.UNKNOWN_PROVIDER, "missing")
 
 
+def test_compiled_plugin_namespace_dependency_selects_its_provider(tmp_path: Path) -> None:
+    repository = tmp_path / "modules.jar"
+    with zipfile.ZipFile(repository, "w") as archive:
+        archive.writestr(
+            "start.xml",
+            '<module name="start"><dependencies>'
+            '<module name="p.alias" namespace="$plugin_descriptor_module"/>'
+            "</dependencies></module>",
+        )
+        archive.writestr("root.xml", '<module name="root"/>')
+        archive.writestr("packed.xml", '<module name="packed"/>')
+    available = frozenset(ModuleId(name) for name in ("start", "root", "packed"))
+    descriptor = b'<idea-plugin><id>p</id><module value="p.alias"/></idea-plugin>'
+    selected = select_descriptors(
+        repository,
+        available,
+        (provider(descriptor),),
+        (ModuleId("start"),),
+        (),
+        b"<idea-plugin><id>com.intellij</id></idea-plugin>",
+    )
+    assert isinstance(selected, DescriptorSelection)
+    assert selected.plugins == ("p",)
+    assert {member.module.identity for member in selected.closure.members} == {
+        ModuleId("start"),
+        ModuleId("root"),
+    }
+    assert selected.support == (ModuleId("packed"),)
+
+
+def test_unknown_compiled_plugin_dependency_rejects_with_its_name(tmp_path: Path) -> None:
+    repository = tmp_path / "modules.jar"
+    with zipfile.ZipFile(repository, "w") as archive:
+        archive.writestr(
+            "start.xml",
+            '<module name="start"><dependencies>'
+            '<module name="absent.plugin" namespace="$plugin_descriptor_module"/>'
+            "</dependencies></module>",
+        )
+    selected = select_descriptors(
+        repository,
+        frozenset({ModuleId("start")}),
+        (provider(b"<idea-plugin><id>p</id></idea-plugin>"),),
+        (ModuleId("start"),),
+        (),
+        b"<idea-plugin><id>com.intellij</id></idea-plugin>",
+    )
+    assert selected == DescriptorRejected(DescriptorFailure.UNKNOWN_PROVIDER, "absent.plugin")
+
+
+def test_provider_descriptor_include_fails_closed(tmp_path: Path) -> None:
+    repository = tmp_path / "modules.jar"
+    with zipfile.ZipFile(repository, "w") as archive:
+        for name in ("root", "packed"):
+            archive.writestr(name + ".xml", '<module name="' + name + '"/>')
+    descriptor = (
+        b'<idea-plugin xmlns:xi="http://www.w3.org/2001/XInclude"><id>p</id>'
+        b'<xi:include href="unreviewed.xml"/></idea-plugin>'
+    )
+    selected = select_descriptors(
+        repository,
+        frozenset({ModuleId("root"), ModuleId("packed")}),
+        (provider(descriptor),),
+        (ModuleId("root"),),
+        ("p",),
+        b"<idea-plugin><id>com.intellij</id></idea-plugin>",
+    )
+    assert selected == DescriptorRejected(DescriptorFailure.UNREVIEWED_INCLUDE, "p")
+
+
 def test_ambiguous_namespace_never_selects_the_first_name_match() -> None:
     assert resolve_module(
         ModuleId("same"),
