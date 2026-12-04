@@ -16,7 +16,7 @@ import runtime_base
 from composed_bundle import BundleRejected, PackedBundle
 from composition_platform import HostPlatform
 from managed_headless import AssemblyRecord
-from managed_product import extract_runtime
+from managed_product import extract_runtime, runtime_manifest
 from runtime_archive import pack_runtime
 
 
@@ -151,3 +151,32 @@ def test_host_change_reuses_exact_base_and_composes_owned_bytes(
         assert not (directory / "rejected").exists()
     assert bases[0] == bases[1]
     assert components[0] != components[1]
+
+
+@pytest.mark.parametrize(
+    ("build", "admitted"),
+    (
+        ("263.8311.190", True),
+        # A recorded 262 runtime remains readable for its upgrade, baseline and retirement.
+        ("262.9437.186", True),
+        ("261.22158.277", False),
+        ("264.1", False),
+        ("262", False),
+        ("262.", False),
+        ("2633.1", False),
+    ),
+)
+def test_runtime_manifest_reads_only_qualified_platform_lines(
+    tmp_path: Path, build: str, admitted: bool
+) -> None:
+    target = HostPlatform.LINUX_X86_64
+    _, output = runtime_fixture(tmp_path, target)
+    with zipfile.ZipFile(output) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+    manifest["platformBuild"] = build
+    raw = json.dumps(manifest).encode()
+    if admitted:
+        assert runtime_manifest(raw, "1.2.3", target).platformBuild == build
+    else:
+        with pytest.raises(ValueError, match="runtime inputs"):
+            _ = runtime_manifest(raw, "1.2.3", target)
