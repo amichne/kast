@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from unittest.mock import patch
 
+import composed_host_probe as host_probe
 import local_product_probe as local
 import managed_release as product
 import product_acceptance as acceptance
@@ -1243,6 +1244,22 @@ class StageTimingTest(unittest.TestCase):
         ]
         written = json.loads(probe.write_stage_timings(self.root, stages).read_text())["stages"]
         self.assertEqual(probe.MAXIMUM_STAGE_TIMINGS, len(written))
+
+
+class LinuxCoreLibraryTest(unittest.TestCase):
+    def test_the_optional_e2p_library_is_admitted_only_from_system_directories(self) -> None:
+        for admitted in (
+            "/usr/lib/x86_64-linux-gnu/libe2p.so.2.3",
+            "/lib/aarch64-linux-gnu/libe2p.so.2",
+        ):
+            self.assertTrue(host_probe.linux_core_library(Path(admitted)), admitted)
+        for rejected in (
+            "/opt/e2fsprogs/lib/libe2p.so.2.3",
+            "/usr/lib/x86_64-linux-gnu/libe2p.so.3",
+            "/usr/lib/x86_64-linux-gnu/libe2p.so.2x",
+            "/usr/lib/x86_64-linux-gnu/libext2fs.so.2.4",
+        ):
+            self.assertFalse(host_probe.linux_core_library(Path(rejected)), rejected)
 
 
 if __name__ == "__main__":
