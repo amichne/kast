@@ -146,8 +146,7 @@ class WorkspaceImportFailureTest {
 
     @Test
     fun `a located build failure keeps its location when the network caused it`() {
-        val failure =
-            LocationAwareExternalSystemException("Plugin was not found", "$root/build.gradle.kts", 2)
+        val failure = LocationAwareExternalSystemException("Plugin was not found", "$root/build.gradle.kts", 2)
         failure.initCause(UnknownHostException("plugins.gradle.org"))
         val observation = importFailureObservation(failure, root, WorkspaceImportSyncErrors())
         assertEquals(WorkspaceImportFailureCause.BUILD_FAILED, observation.cause)
