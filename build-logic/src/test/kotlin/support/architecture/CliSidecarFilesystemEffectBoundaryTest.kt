@@ -49,18 +49,21 @@ class CliSidecarFilesystemEffectBoundaryTest {
         effects = setOf(effect),
     )
 
-    private fun filesystemWrite(owner: JvmClassName) = EffectObservation(
-        module = ModuleId.CLI,
-        effect = ForbiddenEffect.FILESYSTEM_WRITE,
-        caller = JvmMember(
-            owner,
-            JvmMemberName("effect"),
-            JvmDescriptor("()V"),
-        ),
-        target = JvmMember.of(
-            "java/nio/file/Files",
-            "createDirectory",
-            "(Ljava/nio/file/Path;[Ljava/nio/file/attribute/FileAttribute;)Ljava/nio/file/Path;",
-        ),
-    )
+    private fun filesystemWrite(owner: JvmClassName) = JvmMember(
+        owner,
+        JvmMemberName("effect"),
+        JvmDescriptor("()V"),
+    ).let { caller ->
+        EffectObservation(
+            module = ModuleId.CLI,
+            effect = ForbiddenEffect.FILESYSTEM_WRITE,
+            caller = caller,
+            target = JvmMember.of(
+                "java/nio/file/Files",
+                "createDirectory",
+                "(Ljava/nio/file/Path;[Ljava/nio/file/attribute/FileAttribute;)Ljava/nio/file/Path;",
+            ),
+            compiledCaller = caller,
+        )
+    }
 }

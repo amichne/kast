@@ -1,13 +1,9 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.recordedPlatformLine
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 
-/**
- * Builds of qualified, published runtimes. Composition pins the line a new product is built on; a container recorded on
- * 262 stays readable so an upgrade can stop and retire it.
- */
-internal val recordedPlatformBuild = Regex("(?:262|263)\\.[0-9]+(?:\\.[0-9]+)*")
 private const val MAXIMUM_RUNTIME_BYTES = 8_589_934_592L
 
 /** Admits a runtime manifest's identity and inventory before any of its bytes are extracted or launched. */
@@ -41,8 +37,10 @@ private fun runtimeIdentityMatches(
 ): Boolean {
     val schema = manifest.schemaVersion == 1 && manifest.kind == "KAST_RUNTIME_V1"
     val target = manifest.version == version && manifest.platform == platform
+    // A runtime manifest is installed state, so every recorded line admits, not only the launch line.
     val syntax =
-        Regex("[0-9]+\\.[0-9]+\\.[0-9]+").matches(version) && recordedPlatformBuild.matches(manifest.platformBuild)
+        Regex("[0-9]+\\.[0-9]+\\.[0-9]+").matches(version) &&
+            recordedPlatformLine(manifest.platformBuild) is Refinement.Refined
     val digests = runtimeDigest.matches(manifest.distributionSha256) && runtimeDigest.matches(manifest.bootstrapSha256)
     return schema && target && syntax && digests
 }

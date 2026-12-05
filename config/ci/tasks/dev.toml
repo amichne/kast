@@ -14,7 +14,8 @@ arguments = sys.argv[1:]
 if not any(arg.startswith(":") for arg in arguments):
     sys.exit("Pass at least one fully qualified Gradle module, such as :cli")
 tasks = [arg + ":scopedCheck" if arg.startswith(":") else arg for arg in arguments]
-os.execv("./gradlew", ["./gradlew", "--continue", *tasks])
+# A module dependency change makes the recorded consumer graph stale; report it in this loop, not in ship.
+os.execv("./gradlew", ["./gradlew", "--continue", ":verifyVerificationGraph", *tasks])
 '''
 
 [prose]
@@ -93,6 +94,10 @@ run = "uvx pre-commit@4.7.0 install --hook-type pre-commit --hook-type pre-push"
 description = "Check every generated artifact against its source; --write regenerates; name artifacts to select them"
 run = "python3 .github/scripts/ci/generated.py"
 
+[semantic-carrier-review]
+description = "Record the digest of each named native fixture carrier after you review its change"
+run = "uv run --locked --script config/kotlin-semantic-coverage/tooling/inventory.py review-carriers"
+
 [bootstrap-generate]
 description = "Regenerate the public installer or check its contents"
 run = "uv run --locked --project packaging python packaging/internal/bootstrap/generate_bootstrap.py"
@@ -117,6 +122,10 @@ run = "uv run --locked --project packaging python packaging/internal/verificatio
 [local-product]
 description = "Manage an isolated installation from a contributor checkout"
 run = "uv run --locked --project packaging python packaging/internal/product/local_product_install.py"
+
+[local-acceptance]
+description = "[network] [github] Run one installed acceptance part (--part fresh|upgrade) on a local-product build (--candidate DIR) against the pinned baseline; a local observation, not CI qualification"
+run = "uv run --locked --project packaging python packaging/internal/verification/local_acceptance.py"
 
 [harness-launchd]
 description = "Exercise the product harness with launchd"

@@ -76,12 +76,13 @@ Go is only in `manager/`. A new top-level directory needs a declaration.
 - Complete source gate: `mise run ci:source`. It needs a clean committed tree and uses stable version `0.0.0`.
 - Build and tests: `mise run build`.
 - Declare each workflow once in the task files included by `mise.toml`. Use its mise task name in guides, hooks, and CI.
-- Consumer graph: run `mise run gradle generateVerificationGraph` after dependency changes. Copy its report to `config/ci/verification-graph.json` and examine the diff.
+- Consumer graph: `config/ci/verification-graph.json` is a generated artifact. After dependency changes, run `mise run generated --write verification-graph` and examine the diff. `mise run module` reports a stale graph.
 - The opt-in CI rollout compares frozen changes before affected selection becomes the default. Read `.github/scripts/ci/README.md` for its evidence limits.
 - Cross-platform CI handoff: `.github/scripts/ci/release_handoff.py` binds the assembled release to source identity and digest. Linux assembles it; the Mac product job exercises that exact Control product.
 - For agent evaluations, use the [natural-task evaluation](experiments/natural-tasks/README.md).
 - Try committed work as an installed product now. Do not wait for `main` CI, a developer release, or `kast upgrade`. On macOS ARM64, `mise run local-product install --root ~/.local/share/kast-local/<name> --source <clean checkout>` installs an isolated product beside the user's own. To replace the user's installation, run `mise run local-product build --source <clean checkout> --output <dir>`, then `install.sh --local-artifact <dir>`. See [Install a checkout as an isolated managed product](docs/development.md#install-a-checkout-as-an-isolated-managed-product). A local product is not release qualification.
 - Candidate qualification: `mise run product`. Source success grants no publication authority.
+- IntelliJ platform upgrade: follow the [platform upgrade runbook](docs/development.md#upgrade-the-intellij-platform). It runs the checks that are off by default locally or that otherwise run only on `main`.
 - Release assembly: `mise run gradle assembleRelease`.
 - Product installation: use the [managed installer](docs/public/reference/installation.mdx). Desktop IDEA, user Python, and uv are not product prerequisites.
 - Contributor assembly and native acceptance use their own toolchains. Do not present source checks as native qualification or publication.

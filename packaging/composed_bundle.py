@@ -15,7 +15,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal, TypeGuard
 
-from composition_platform import HostPlatform
+from composition_platform import HostPlatform, launch_platform_line
 from managed_headless import (
     AssemblyEntryKind,
     AssemblyFile,
@@ -127,7 +127,8 @@ def read_manifest(data: bytes) -> BundleManifest | BundleRejected:
         not isinstance(version, str)
         or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
         or not isinstance(build, str)
-        or not re.fullmatch(r"263\.[0-9]+(?:\.[0-9]+)*", build)
+        # A composed bundle is always a new product, so only the launch line admits.
+        or launch_platform_line(build) is None
     ):
         return BundleRejected(BundleFailure.INVALID_MANIFEST, "version")
     digests: list[str] = []

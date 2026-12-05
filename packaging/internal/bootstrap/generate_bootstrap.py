@@ -29,6 +29,8 @@ SOURCE_PATHS = {
     "composition_index.py": "composition/composition_index.py",
     "composition_platform.py": "composition/composition_platform.py",
     "composition_recipe.py": "composition/composition_recipe.py",
+    "composition_native.py": "composition/composition_native.py",
+    "composed_host_probe.py": "verification/composed_host_probe.py",
     "immutable_store.py": "installation/immutable_store.py",
     "install-candidate.sh": "bootstrap/install-candidate.sh",
     "installation-lifecycle.py": "installation/installation-lifecycle.py",

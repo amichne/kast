@@ -85,7 +85,7 @@ internal class AdmittedProjectReadExecution private constructor(private val proj
      *
      * Establishes background-thread, open, undisposed, smart, write-priority cancellable execution against the exact
      * admitted Project. [AdmittedProjectReadExecutionFailure] closes expected lifecycle rejection. Raw Project
-     * extraction is permitted only for [computation] during this IDEA 262 adapter call. Every platform cancellation
+     * extraction is permitted only for [computation] during this IDEA adapter call. Every platform cancellation
      * propagates unchanged.
      */
     fun <Value : Any> execute(

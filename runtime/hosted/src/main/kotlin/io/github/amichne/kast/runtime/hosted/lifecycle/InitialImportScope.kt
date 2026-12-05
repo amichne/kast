@@ -16,9 +16,9 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * 262 project-scoped import-aware operation: postpone automatic reload while Kast owns initial import. The native 262
- * listener is removed in 263; the plugin's release-line boundary excludes that API change. No IDE setting or registry
- * flag is changed. Existing imported-project state is restored on every exit.
+ * Project-scoped import-aware operation: postpone automatic reload while Kast owns initial import, through the
+ * platform's [ExternalSystemAutoImportAwareListener]. No IDE setting or registry flag is changed. Existing
+ * imported-project state is restored on every exit.
  */
 internal class InitialImportScope(
     private val project: Project,

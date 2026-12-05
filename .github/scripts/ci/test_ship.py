@@ -10,12 +10,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
 from ship import (Failure, Health, KnownFailure, MainState, Rejected, Step, default_worktree, diagnose, main_state, plan,
                   selected_checks, signature)
-from validation_scope import Check
+from validation_scope import Check, classify_paths
 
 ROOT = Path(__file__).resolve().parents[3]
 SHIP = Path(__file__).resolve().parent / "ship.py"
@@ -73,6 +74,23 @@ class PlanTest(unittest.TestCase):
             plan(frozenset({Check.DOCUMENTATION}), BASE),
         )
 
+    def test_a_change_to_a_composition_lint_input_runs_the_lint_before_main(self) -> None:
+        # 2102e28807 shipped an E501 in the probe; only main's product qualification caught it.
+        lint = Step("Composition lint", ("mise", "run", "composed:lint"))
+        for path in ("packaging/internal/verification/composed_host_probe.py",
+                     "packaging/internal/composition/composed_ci.py",
+                     "packaging/tests/test_composition_release.py"):
+            with self.subTest(path=path):
+                self.assertIn(lint, plan(classify_paths((path,)), BASE))
+
+    def test_the_composition_lint_step_names_a_task_that_runs_ruff_and_pyright(self) -> None:
+        tasks = tomllib.loads((ROOT / "config/ci/tasks/composed.toml").read_text())
+        commands = " ".join(tasks["composed:lint"]["run"])
+        for tool in ("ruff check", "ruff format --check", "pyright"):
+            with self.subTest(tool=tool):
+                self.assertIn(tool, commands)
+        self.assertIn("packaging/internal/verification/composed_host_probe.py", commands)
+
 
 class KnownFailureTest(unittest.TestCase):
     def test_every_signature_is_text_its_emitter_still_prints(self) -> None:
@@ -90,6 +108,21 @@ class KnownFailureTest(unittest.TestCase):
                   "frontend-check: THIRD_PARTY is not current; run manager/check notices\n")
         self.assertEqual((KnownFailure.QUERY_PROJECTIONS_STALE, KnownFailure.GO_NOTICES_STALE), diagnose(output))
         self.assertEqual((), diagnose("BUILD FAILED in 3m\n"))
+
+    def test_diagnosis_names_the_refresh_for_each_derived_record_failure(self) -> None:
+        cases = (
+            ("verification-plan: STALE_GRAPH; run `mise run generated --write verification-graph`",
+             KnownFailure.VERIFICATION_GRAPH_STALE, "mise run generated --write verification-graph"),
+            ('{"issues":[{"code":"CARRIER_CHANGED","detail":"relation/intellij/A.kt"}]}',
+             KnownFailure.SEMANTIC_CARRIER_CHANGED, "mise run semantic-carrier-review"),
+            ("native: page-disagreement\n", KnownFailure.KNOWLEDGE_PAGE_EDITED, "bin/kast-knowledge-refresh"),
+            ("Kotlin files exceed the 400-line budget:\n  cli/A.kt: 401 lines (limit 400)\n",
+             KnownFailure.KOTLIN_FILE_TOO_LONG, "mise run module"),
+        )
+        for output, expected, command in cases:
+            with self.subTest(expected=expected):
+                self.assertEqual((expected,), diagnose(output))
+                self.assertIn(command, signature(expected).fix)
 
 
 FAKE_MISE = """#!/bin/sh

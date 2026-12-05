@@ -150,6 +150,7 @@ val nativeFixtureTest = registerSymbolNativeFixtures("nativeFixtureTest", emptyL
 
 tasks.named("check") { dependsOn(nativeFixtureTest) }
 
-tasks.named("scopedCheck") { dependsOn(nativeFixtureTest) }
+// This module owns a reviewed fixture carrier; report a changed carrier in the module loop, not in ship.
+tasks.named("scopedCheck") { dependsOn(nativeFixtureTest, ":verifyKotlinSemanticInputs") }
 
 registerSymbolNativeFixtures("semanticCoverageFixtureTest", listOf("*LocalDeclarationOwnerNativeTest"))

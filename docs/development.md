@@ -8,6 +8,7 @@ Choose the route that matches your change:
 - For code, start with [one behavior](#test-one-behavior-at-a-time), then use [the scoped edit loop](#use-the-scoped-edit-loop).
 - For prose, use [the documentation policy](internal/documentation-structure.md) and its separate prose and terminology procedures.
 - For a local product, read [build and installation](#build-and-install-the-checkout) before changes to your existing installation.
+- For a new IntelliJ platform build or bundled Kotlin compiler, follow [the platform upgrade runbook](#upgrade-the-intellij-platform).
 - For release evidence, read [CI candidates and developer publication](#ci-candidates-and-developer-publication).
 
 ## Prepare the toolchain
@@ -403,6 +404,170 @@ It checks that no such job and no process remains below the isolated HOME, then 
 A failed stop or uninstall still retires those jobs and keeps the root. A failed install keeps its work directory under `/private/tmp`
 and reports the failed stage and its log. The receipt records
 `releaseQualification=NOT_ESTABLISHED`.
+
+## Upgrade the IntelliJ platform
+
+An IntelliJ platform upgrade changes the donor IDE, its bundled Kotlin compiler, and the launch line.
+Some checks that find its defects are off by default locally, and others run only on `main`.
+The 263 move found its defects in ship and in seven failed `main` CI cycles; issue #1567 records them.
+Run the steps below in order before you land the upgrade. Each step names its command and the failure that it catches.
+
+### 1. Move the pins together
+
+Change these declarations in one commit:
+
+- `gradle/libs.versions.toml`: `idea-platform-build` and `idea-kotlin-compiler`.
+- `packaging/internal/composition/composition_recipe.py`: `BUILD`.
+- `packaging/internal/composition/composition_platform.py`: the donor `archive_sha256` of each `HostPlatform` layout, and the platform lines.
+- `packaging/cloud/pins.json`: the `idea` entry.
+- The donor file names: `DONOR` in `packaging/internal/product/local_product_install.py` and the `donor` values in `.github/workflows/composed-linux.yml`.
+
+`composition_platform.py` declares two kinds of platform line.
+`LAUNCH_PLATFORM_LINE` is the line that new products are composed and launched on.
+`RECORDED_PLATFORM_LINES` lists the lines that an installed product may already carry.
+Keep every recorded line readable, so that installed products can still be upgraded, stopped, retired, and uninstalled.
+That list must include the line of `platformBuild` in `config/ci/acceptance-baseline.json`; source tests reject a reader that does not admit it.
+Regenerate the Kotlin `LaunchPlatformLine` and `RecordedPlatformLine` from that declaration:
+
+```shell
+mise run generated --write platform-lines
+```
+
+Some release asset names still spell the line, such as `kast-managed-headless-v<version>-idea-263.zip`.
+Search for the old line and donor release, here for 263 and 2026.3, and update each match:
+
+```shell
+git grep -nE 'idea-263|idea-2026\.3'
+```
+
+For new dependency checksums, follow [build evidence and dependency trust](#build-evidence-and-dependency-trust).
+
+### 2. Run the scoped check of every changed module
+
+Name each module that compiles against the platform, and every other module that the upgrade changes:
+
+```shell
+mise run module :protocol:contract :workspace:intellij-read :symbol:intellij :source:intellij \
+  :relation:intellij :topology:intellij :diagnostic:intellij :change:intellij :runtime:hosted
+```
+
+The task runs file length, Detekt, formatting, and unit tests.
+It runs the native fixture suites of `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted` against the new distribution.
+It also runs the reviewed carrier gate, `verifyKotlinSemanticInputs`, and the verification graph check first.
+
+- A stale graph fails with `STALE_GRAPH`. Run `mise run generated --write verification-graph`, then review the diff of `config/ci/verification-graph.json`.
+- A changed fixture carrier fails with `CARRIER_CHANGED` and prints its reviewed and current digests. Review the change, then run `mise run semantic-carrier-review <artifact>...`.
+
+The scoped check does not run the architecture policy. After a Kotlin compiler change, run it once:
+
+```shell
+mise run gradle verifyKastArchitecture
+```
+
+Effect allowances name source members, so a new compiler's class names alone do not change the result.
+
+### 3. Run the semantic fixtures
+
+The three `semanticCoverageFixtureTest` suites and their report consumers are off by default.
+Enable them for the upgrade:
+
+```shell
+KAST_SEMANTIC_FIXTURES=true mise run gradle verifyKotlinSemanticInventory verifyKotlinSemanticCoverage
+```
+
+The first task audits the bundled Kotlin plugin against the coverage pin in `config/kotlin-semantic-coverage/pin.toml`.
+A new plugin fails with `DISTRIBUTION_CHANGED` until that pin names it.
+The [coverage inventory guide](../config/kotlin-semantic-coverage/README.md) describes the pin and its evidence.
+The second task requires every declared semantic case to pass.
+A run with skipped fixtures supplies no compiler behavior evidence.
+
+### 4. Check generated files and contracts
+
+```shell
+mise run generated
+mise run json
+mise run composed:lint
+mise run composed:tests
+```
+
+`mise run generated` proves every generated file current, including the platform lines and the verification graph.
+The composition suites run on this host's platform.
+They require the recipe `BUILD` and the catalog's `idea-platform-build` to be on the launch line.
+
+### 5. Build a local product and boot its Host
+
+On macOS ARM64, build a candidate from a clean committed checkout.
+Commit the work in progress first: the build rejects staged, uncommitted, and untracked changes.
+Choose a version of the form `0.0.N` and a new output directory:
+
+```shell
+mise run local-product build --output "$CANDIDATE" --version "$VERSION"
+```
+
+Composition reads the donor's descriptors and rejects a defect class before it writes the Host.
+`UNPROVIDED_MODULE` names a required platform module that no donor plugin provides.
+`AMBIGUOUS_ALIAS` names an alias that two selected descriptors declare.
+`UNREVIEWED_NATIVE_LOOKUP` names a native library that step 7 reviews.
+
+Then boot the composed runtime headless and import the static callback fixture:
+
+```shell
+uv run --locked --project packaging python packaging/internal/verification/composed_host_boot.py \
+  --runtime "$CANDIDATE/payload/kast-runtime-v$VERSION-macos-aarch64.zip" \
+  --target macos-aarch64 --version "$VERSION" --evidence "$BOOT_EVIDENCE"
+```
+
+`$BOOT_EVIDENCE` must not exist yet.
+The smoke reads the Host log and writes `host-boot.json` there.
+It rejects a missing essential plugin (`MISSING_ESSENTIAL_PLUGIN`), an unresolved module (`UNRESOLVED_MODULE`), and an empty platform kind list after the Gradle import (`PLATFORM_KIND_LIST_EMPTY`).
+A pass proves that this runtime boots and imports this fixture. It proves no installed lifecycle or semantic read.
+Complete-product qualification runs the same smoke with `mise run composed:boot --target <target>` after `composed:qualify`.
+
+### 6. Run the fresh and upgrade parts locally
+
+Run both installed acceptance parts on the candidate against the pinned baseline:
+
+```shell
+mise run local-acceptance --part fresh --candidate "$CANDIDATE"
+mise run local-acceptance --part upgrade --candidate "$CANDIDATE"
+```
+
+The task downloads the baseline that `config/ci/acceptance-baseline.json` pins, so it needs an authenticated `gh`.
+It admits the baseline's provenance and recorded platform build as CI does.
+The `upgrade` part queries the baseline, upgrades it to the candidate, and removes it.
+The `fresh` part runs every other acceptance case, then removes the product and installs it again.
+A reader that rejects a recorded line fails here, for example with `RUNTIME_MISMATCH`, instead of in `main` CI.
+Each part writes `observation.json` beside its evidence.
+The result is a local single-target observation, not CI qualification.
+
+### 7. Review the Linux native library allowance
+
+Composition scans the selected donor jars for native library lookups by constant name.
+A name outside the probe's allowance fails composition with `UNREVIEWED_NATIVE_LOOKUP`, the library name, and its jar.
+`packaging/internal/verification/composed_host_probe.py` owns the allowance:
+
+- `LINUX_SYSTEM_LOOKUPS` maps each name that a Linux Host may map from the system library directories to its admitted file names.
+- `LINUX_UNADMITTED_LOOKUPS` records each reviewed name that the probe does not admit outside the runtime.
+
+Read the calling class to decide which set the name belongs to, and record the reason in a comment.
+Then run the composition checks again:
+
+```shell
+mise run composed:lint
+mise run composed:tests
+```
+
+The local build scans the macOS donor's jars.
+Complete-product qualification scans the Linux donor in `composed:assemble` on a Linux runner.
+The scan cannot name a computed library name; it counts those calls.
+Only Linux installed acceptance observes the libraries that a running Host actually maps.
+
+### 8. Land the upgrade
+
+A platform upgrade changes the product.
+Land it through a pull request with the `queue` label, so that product qualification runs before it reaches `main`.
+`mise run ship` checks source only, and leaves product qualification to `main` CI.
+When a ship check fails, ship prints the fix of each matching known failure, as the [ship guide](../.github/scripts/ci/README.md#ship-committed-work-to-main) describes.
 
 ## CI candidates and developer publication
 

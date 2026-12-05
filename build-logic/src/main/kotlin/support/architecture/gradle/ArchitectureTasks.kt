@@ -395,6 +395,9 @@ private fun renderViolation(violation: ArchitectureViolation): ArchitectureRepor
             "callerOwner" to caller.owner.internalName,
             "callerName" to caller.name.value,
             "callerDescriptor" to caller.descriptor.value,
+            "compiledCallerOwner" to compiledCaller.owner.internalName,
+            "compiledCallerName" to compiledCaller.name.value,
+            "compiledCallerDescriptor" to compiledCaller.descriptor.value,
             "targetOwner" to target.owner.internalName,
             "targetName" to target.name.value,
             "targetDescriptor" to target.descriptor.value,
@@ -418,6 +421,9 @@ private fun renderScanFailure(failure: BytecodeScanFailure): ArchitectureReportF
         failure.path.toString(),
         "path" to failure.path.toString(),
     )
+    is BytecodeScanFailure.CyclicSourceAttribution -> failure.owners.joinToString(",") { it.internalName }.let { owners ->
+        finding("CYCLIC_SOURCE_ATTRIBUTION", owners, "owners" to owners)
+    }
 }
 
 private fun finding(

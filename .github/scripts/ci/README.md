@@ -90,6 +90,9 @@ It checks task references in workflows, hooks, and guides. GitHub Actions owns j
 
 The installed acceptance baseline is the checked-in pin `config/ci/acceptance-baseline.json`.
 `acceptance_inputs.py` decodes it, so changing the baseline is a reviewed one-file change.
+The pin also names the platform build that the baseline's runtimes record.
+Admission rejects a baseline whose runtimes record any other build.
+Source tests require every recorded-line reader to admit that build.
 
 `validation_scope.py` selects checks from the exact Git diff and the native compilation setting.
 The selector checks the checkout revision before it reads the diff.
@@ -538,6 +541,8 @@ Unknown paths, stale graph inputs, and missing history keep broader validation o
 The existing `ModuleImpact` owner calculates the consumer closure.
 The production-only `topologyImpact` contract stays separate.
 `verifyVerificationGraph` compares the generated report with `config/ci/verification-graph.json`.
+That file is the `verification-graph` generated artifact: `mise run generated --write verification-graph` refreshes it.
+`mise run module` and the first ship step report a stale graph.
 Source admission examines every recorded input digest before it trusts the graph.
 Explicit shared-resource consumers cover the natural-task checks and the delivery schema read by public-query generation.
 Hosted protocol consumers include query protocol and CLI checks.

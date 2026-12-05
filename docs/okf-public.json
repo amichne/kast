@@ -1612,9 +1612,9 @@
     ],
     "firstUse": {
       "startingFacts": [
-        "The reader uses an Apple silicon Mac and IntelliJ IDEA 262 with Java 25 JBR.",
+        "The reader uses an Apple silicon Mac. Kast needs no desktop IDEA, Python, or uv there.",
         "The reader works in a Kotlin Gradle project.",
-        "The reader already uses one supported agent CLI and Python 3.12 or 3.13.",
+        "The reader already uses one supported agent CLI.",
         "The reader starts at Overview without a Kast installation."
       ],
       "outcome": "Install Kast, connect the existing agent, and continue ordinary project work.",

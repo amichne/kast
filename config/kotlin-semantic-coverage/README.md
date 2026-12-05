@@ -139,6 +139,14 @@ uv run --locked --script inventory.py inputs \
 
 That table needs `artifact` and `sha256` columns. Each artifact names a file relative to the repository. A declared carrier must exist and match its reviewed hash. Duplicate or empty carrier tables fail.
 
+A changed carrier fails with `CARRIER_CHANGED`. The report lists its reviewed and current hashes in `changed_carriers` and names the command that records the change. Review the change first. Then record the current hash of each reviewed carrier:
+
+```sh
+mise run semantic-carrier-review relation/intellij/src/nativeTest/kotlin/io/github/amichne/kast/relation/intellij/NativeReviewedValueFixture.kt
+```
+
+The command rewrites only the named rows of `config/kotlin-semantic-coverage/reviewed-fixture-carriers.tsv`. It rejects a name outside the table or a missing file and then writes nothing. `mise run module` runs this gate for each module that owns a carrier.
+
 A carrier hash protects the entire file. It does not isolate semantic values from assertions in the same file. The integrator owns the reviewed carrier selection.
 
 The resource gate proves file identity and population accounting. It does not prove compiler success, fixture consumption, current workspace admission, or trace completion. The exact native case gate supplies separate behavior evidence.

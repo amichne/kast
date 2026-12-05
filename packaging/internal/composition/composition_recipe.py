@@ -87,6 +87,9 @@ PROVIDERS = (
     ("org.jetbrains.plugins.gradle", "gradle-java-plugin", "intellij.gradle.java.plugin"),
 )
 
+# The plugins composition must select; the composed Host boot smoke requires each to load.
+REQUIRED_PLUGINS = ("com.intellij.java", "org.jetbrains.kotlin", "org.jetbrains.plugins.gradle")
+
 
 XINCLUDE = "{http://www.w3.org/2001/XInclude}include"
 # The 263 core descriptor carries only aliases, this UI designer include and content modules.
@@ -141,7 +144,7 @@ def plan(home: Path) -> DescriptorSelection | DescriptorRejected | GraphRejected
             available,
             tuple(providers),
             ROOTS,
-            ("com.intellij.java", "org.jetbrains.kotlin", "org.jetbrains.plugins.gradle"),
+            REQUIRED_PLUGINS,
             base,
         )
     except (OSError, KeyError, zipfile.BadZipFile):

@@ -19,13 +19,16 @@ from xml.etree.ElementTree import tostring
 sys.path.extend(
     [
         str(Path(__file__).resolve().parents[1] / "bootstrap"),
+        str(Path(__file__).resolve().parents[1] / "verification"),
         str(Path(__file__).resolve().parents[2]),
     ]
 )
 
+from composed_host_probe import unreviewed_lookups
 from composition_descriptors import DescriptorRejected, DescriptorSelection, parse_xml
 from composition_graph import GraphRejected, ModuleId
 from composition_index import IndexRejected, PluginIndex, encode_plugin_index
+from composition_native import NativeLookupScan, ScanRejected, scan
 from composition_platform import HostPlatform, UnsupportedHost, host_platform
 from composition_recipe import BUILD, ROOTS, plan, support_resources
 from generate_bootstrap import source_file
@@ -51,6 +54,8 @@ class CompositionFailure(StrEnum):
     UNSAFE_SOURCE = "UNSAFE_SOURCE"
     MISSING_RESOURCE = "MISSING_RESOURCE"
     INVALID_PRODUCT = "INVALID_PRODUCT"
+    NATIVE_SCAN_FAILED = "NATIVE_SCAN_FAILED"
+    UNREVIEWED_NATIVE_LOOKUP = "UNREVIEWED_NATIVE_LOOKUP"
     EFFECT_FAILED = "EFFECT_FAILED"
 
 
@@ -121,6 +126,10 @@ class CompositionReceipt:
     sourceInputs: tuple[AssemblyFile, ...]
     vendorFiles: tuple[AssemblyFile, ...]
     generatedFiles: tuple[AssemblyFile, ...]
+    # Reviewed constant library names in the selected classes, and the lookup calls whose
+    # name the scan cannot read.
+    nativeLookups: tuple[str, ...] = ()
+    computedNativeLookups: int = 0
     acceptance: str = "NOT_RUN"
 
 
@@ -195,6 +204,22 @@ def examine_source(item: InputFile) -> _VerifiedFile | CompositionRejected:
     if file_record(path, item.source) != item.record:
         return CompositionRejected(CompositionFailure.SOURCE_DIGEST_MISMATCH, item.record.path)
     return _VerifiedFile(item.record, item.source)
+
+
+def native_lookups(home: Path, paths: frozenset[str]) -> NativeLookupScan | CompositionRejected:
+    """Reject a constant library lookup in the selected jars that the Host probe has not
+    reviewed, so a new platform lookup fails here instead of in Linux acceptance."""
+    found = scan(home, (path for path in paths if path.endswith(".jar")))
+    if isinstance(found, ScanRejected):
+        return CompositionRejected(CompositionFailure.NATIVE_SCAN_FAILED, found.subject)
+    unreviewed = unreviewed_lookups(found.names)
+    if unreviewed:
+        sites = {lookup.name: lookup.archive for lookup in found.lookups}
+        return CompositionRejected(
+            CompositionFailure.UNREVIEWED_NATIVE_LOOKUP,
+            ", ".join(name + " in " + sites[name] for name in unreviewed),
+        )
+    return found
 
 
 def _strings(value: object) -> tuple[str, ...] | None:
@@ -351,6 +376,9 @@ def compose(
         if isinstance(rejected, CompositionRejected):
             return rejected
         chosen.append(rejected)
+    lookups = native_lookups(source, frozenset(paths))
+    if isinstance(lookups, CompositionRejected):
+        return lookups
     metadata = product((source / shaping[-1]).read_bytes(), frozenset(paths), selection.plugins)
     if isinstance(metadata, CompositionRejected):
         return metadata
@@ -427,6 +455,8 @@ def compose(
                 "composition_descriptors.py",
                 "composition_recipe.py",
                 "composition_platform.py",
+                "composition_native.py",
+                "composed_host_probe.py",
                 "managed_headless.py",
             )
         ),
@@ -444,6 +474,8 @@ def compose(
         tuple(by_path[name].record for name in shaping),
         tuple(item.record for item in chosen),
         generated,
+        tuple(sorted(lookups.names)),
+        lookups.computed,
     )
     _ = (root / "composition-manifest.json").write_text(
         json.dumps(asdict(receipt), indent=2) + "\n"

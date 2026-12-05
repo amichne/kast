@@ -16,9 +16,9 @@ internal interface ScanQueue {
 /**
  * Hold scans only while a resolved Gradle model is applied, so its root changes produce one scan.
  *
- * The IDEA 262 scan executor does not park while its queue is suspended with a pending task: it clears its running flag
- * to `hasQueuedTasks` and retries at once. A hold across Gradle resolution therefore spends processor time that Gradle
- * needs, for as long as resolution runs.
+ * The scan executor, as observed on IDEA 262 and not re-measured since, does not park while its queue is suspended with
+ * a pending task: it clears its running flag to `hasQueuedTasks` and retries at once. A hold across Gradle resolution
+ * therefore spends processor time that Gradle needs, for as long as resolution runs.
  */
 internal class ModelApplicationScanHold(
     private val queue: ScanQueue,

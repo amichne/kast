@@ -1,8 +1,47 @@
-"""Pinned native donor layouts cannot mix archive or CPU identities."""
+"""Pinned native donor layouts cannot mix archive or CPU identities.
 
+This module also declares the IntelliJ platform lines, once for Python and Kotlin.
+`generate_platform_lines.py` projects them into Kotlin; run
+`mise run generated --write platform-lines` after changing them.
+"""
+
+import re
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import assert_never
+from typing import Final, assert_never
+
+
+class PlatformLine(StrEnum):
+    """An IntelliJ platform release line that a Kast product has been composed on."""
+
+    IDEA_262 = "262"
+    IDEA_263 = "263"
+
+
+# The line a new product is composed and launched on.
+LAUNCH_PLATFORM_LINE: Final = PlatformLine.IDEA_263
+# The lines an installed product may already carry. Each stays readable, so that the product can
+# be upgraded, stopped, retired and uninstalled. The launch line is always one of them.
+RECORDED_PLATFORM_LINES: Final = (PlatformLine.IDEA_262, PlatformLine.IDEA_263)
+
+_PLATFORM_BUILD = re.compile(r"([0-9]+)\.[0-9]+(?:\.[0-9]+)*")
+
+
+def _line(build: str, admitted: tuple[PlatformLine, ...]) -> PlatformLine | None:
+    parsed = _PLATFORM_BUILD.fullmatch(build)
+    if parsed is None:
+        return None
+    return next((line for line in admitted if line.value == parsed.group(1)), None)
+
+
+def launch_platform_line(build: str) -> PlatformLine | None:
+    """The launch line of a build that a new product is composed or launched on; None otherwise."""
+    return _line(build, (LAUNCH_PLATFORM_LINE,))
+
+
+def recorded_platform_line(build: str) -> PlatformLine | None:
+    """The line of a build that an installed product records; None for any other build."""
+    return _line(build, RECORDED_PLATFORM_LINES)
 
 
 @dataclass(frozen=True, slots=True)

@@ -100,6 +100,7 @@ class InstallationParentDerivationBoundaryTest {
         effect = ForbiddenEffect.INSTALLATION_PARENT_DERIVATION,
         caller = JvmMember.of(owner, "read", "(Ljava/nio/file/Path;)Ljava/nio/file/Path;"),
         target = JvmMember.of("java/nio/file/Path", "getParent", "()Ljava/nio/file/Path;"),
+        compiledCaller = JvmMember.of(owner, "read", "(Ljava/nio/file/Path;)Ljava/nio/file/Path;"),
     )
 
     private fun copyClassFile(type: Class<*>, temporary: Path): Path {

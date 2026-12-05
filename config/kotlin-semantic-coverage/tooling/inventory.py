@@ -47,6 +47,7 @@ class Record(BaseModel):
 class Code(StrEnum):
     INVALID_INPUT = "INVALID_INPUT"
     UNREADABLE = "UNREADABLE"
+    UNWRITABLE = "UNWRITABLE"
     SOURCE_CHANGED = "SOURCE_CHANGED"
     EXTRACTION_MISMATCH = "EXTRACTION_MISMATCH"
     INVENTORY_MISMATCH = "INVENTORY_MISMATCH"
@@ -80,6 +81,7 @@ class Code(StrEnum):
     CARRIER_MISSING = "CARRIER_MISSING"
     CARRIER_CHANGED = "CARRIER_CHANGED"
     CARRIER_DUPLICATE = "CARRIER_DUPLICATE"
+    CARRIER_UNKNOWN = "CARRIER_UNKNOWN"
     SOURCE_PROVENANCE_REJECTED = "SOURCE_PROVENANCE_REJECTED"
     SOURCE_POPULATION_MISMATCH = "SOURCE_POPULATION_MISMATCH"
     SOURCE_BINARY_MISMATCH = "SOURCE_BINARY_MISMATCH"
@@ -1336,6 +1338,22 @@ class ReviewedCarriers(Record):
 
 type CarrierReview = NoCarrierReview | ReviewedCarriers
 _NO_CARRIER_REVIEW = NoCarrierReview()
+CARRIER_REVIEW_HEADER = "artifact\tsha256\n"
+# The repository task that records a carrier's digest once a reviewer accepts its change.
+CARRIER_REVIEW_TASK = "mise run semantic-carrier-review"
+
+
+class CarrierChange(Record):
+    artifact: Nonempty
+    reviewed_sha256: Sha256
+    current_sha256: Sha256
+
+
+class CarrierRecordReport(Record):
+    gate: Literal["REVIEWED_CARRIER_RECORD"] = "REVIEWED_CARRIER_RECORD"
+    status: Literal["PASS", "FAIL"]
+    recorded: tuple[CarrierChange, ...] = ()
+    issues: tuple[Issue, ...] = ()
 
 
 class R1ResourceCase(Record):
@@ -1356,6 +1374,7 @@ class ResourceInputReport(Record):
     observed_resource_count: int = 0
     reviewed_carrier_count: int = 0
     historical_fact_count: int = 0
+    changed_carriers: tuple[CarrierChange, ...] = ()
     issues: tuple[Issue, ...] = ()
 
 
@@ -1554,6 +1573,75 @@ def read_carrier_review(path: Path) -> Accepted[ReviewedCarriers] | Rejected:
             )
 
 
+def carrier_changes(
+    repository: Path, identities: tuple[CarrierIdentity, ...]
+) -> tuple[CarrierChange, ...]:
+    """Each readable reviewed carrier whose bytes no longer match its recorded digest."""
+    changes: list[CarrierChange] = []
+    for row in identities:
+        match digest(repository / row.artifact):
+            case Accepted(value=actual) if actual != row.sha256:
+                changes.append(
+                    CarrierChange(
+                        artifact=row.artifact, reviewed_sha256=row.sha256, current_sha256=actual
+                    )
+                )
+            case Accepted() | Rejected():
+                pass
+    return tuple(changes)
+
+
+def record_carrier_review(
+    repository: Path, review_path: Path, artifacts: tuple[str, ...]
+) -> CarrierRecordReport:
+    """Record the current digest of each named reviewed carrier; write nothing on any issue."""
+    match read_carrier_review(review_path):
+        case Rejected(issues=issues):
+            return CarrierRecordReport(status="FAIL", issues=issues)
+        case Accepted(value=carriers):
+            pass
+    named = frozenset(artifacts)
+    known = frozenset(row.artifact for row in carriers.identities)
+    issues = [issue(Code.CARRIER_UNKNOWN, artifact) for artifact in sorted(named - known)]
+    current: dict[str, str] = {}
+    for row in carriers.identities:
+        if row.artifact not in named:
+            continue
+        path = repository / row.artifact
+        if not path.resolve().is_relative_to(repository.resolve()):
+            issues.append(
+                issue(Code.INVALID_INPUT, f"Resource escapes the repository: {row.artifact}")
+            )
+            continue
+        match digest(path):
+            case Rejected():
+                issues.append(issue(Code.CARRIER_MISSING, row.artifact))
+            case Accepted(value=actual):
+                current[row.artifact] = actual
+    if issues:
+        return CarrierRecordReport(status="FAIL", issues=tuple(issues))
+    recorded = tuple(
+        CarrierChange(
+            artifact=row.artifact,
+            reviewed_sha256=row.sha256,
+            current_sha256=current[row.artifact],
+        )
+        for row in carriers.identities
+        if row.artifact in current and current[row.artifact] != row.sha256
+    )
+    rows = "".join(
+        f"{row.artifact}\t{current.get(row.artifact, row.sha256)}\n" for row in carriers.identities
+    )
+    try:
+        _ = review_path.write_text(CARRIER_REVIEW_HEADER + rows, encoding="utf-8")
+    except OSError as error:
+        return CarrierRecordReport(
+            status="FAIL",
+            issues=(issue(Code.UNWRITABLE, f"{review_path}: {type(error).__name__}"),),
+        )
+    return CarrierRecordReport(status="PASS", recorded=recorded)
+
+
 def resource_input_guard(
     repository: Path, carriers: CarrierReview = _NO_CARRIER_REVIEW
 ) -> ResourceInputReport:
@@ -1585,8 +1673,10 @@ def resource_input_guard(
         *resource_file_issues(repository, expected),
     )
     carrier_count = 0
+    changed: tuple[CarrierChange, ...] = ()
     if isinstance(carriers, ReviewedCarriers):
         carrier_count = len(carriers.identities)
+        changed = carrier_changes(repository, carriers.identities)
         issues = (
             *issues,
             *duplicate_issues(
@@ -1599,6 +1689,7 @@ def resource_input_guard(
         reviewed_carrier_count=carrier_count,
         required_resource_count=len(expected),
         observed_resource_count=len(actual),
+        changed_carriers=changed,
         issues=issues,
     )
 
@@ -1675,6 +1766,26 @@ def resource_command(repository: Path, review_path: Path | None) -> int:
             "issues": issues,
         }
     )
+    print(report.model_dump_json())
+    if report.changed_carriers:
+        print(carrier_review_guidance(report.changed_carriers), file=sys.stderr)
+    return 0 if report.status == "PASS" else 1
+
+
+def carrier_review_guidance(changes: tuple[CarrierChange, ...]) -> str:
+    """Name each change and the command that records it; a reviewer must accept the change first."""
+    lines = [
+        f"{Code.CARRIER_CHANGED}: {change.artifact} reviewed {change.reviewed_sha256}, "
+        f"current {change.current_sha256}"
+        for change in changes
+    ]
+    artifacts = " ".join(change.artifact for change in changes)
+    lines.append(f"Review each change, then record it: {CARRIER_REVIEW_TASK} {artifacts}")
+    return "\n".join(lines)
+
+
+def record_command(repository: Path, review_path: Path, artifacts: tuple[str, ...]) -> int:
+    report = record_carrier_review(repository, review_path, artifacts)
     print(report.model_dump_json())
     return 0 if report.status == "PASS" else 1
 
@@ -1777,12 +1888,26 @@ def main(arguments: list[str]) -> int:
         "--repository-root", type=Path, default=Path(__file__).resolve().parents[3]
     )
     _ = resource_parser.add_argument("--reviewed-carriers", type=Path)
+    review_parser = commands.add_parser(
+        "review-carriers", help="record the current digest of each named reviewed carrier"
+    )
+    _ = review_parser.add_argument(
+        "--repository-root", type=Path, default=Path(__file__).resolve().parents[3]
+    )
+    _ = review_parser.add_argument(
+        "--reviewed-carriers",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "reviewed-fixture-carriers.tsv",
+    )
+    _ = review_parser.add_argument("artifacts", nargs="+", metavar="ARTIFACT")
     result_parser = commands.add_parser("execution")
     _ = result_parser.add_argument("--required-cases", type=Path, required=True)
     _ = result_parser.add_argument("--junit", type=Path, action="append", required=True)
     args = parser.parse_args(arguments)
     if args.command == "inputs":
         return resource_command(args.repository_root, args.reviewed_carriers)
+    if args.command == "review-carriers":
+        return record_command(args.repository_root, args.reviewed_carriers, tuple(args.artifacts))
     if args.command == "audit":
         return inventory_command(args)
     report = execution(args.required_cases, tuple(args.junit))

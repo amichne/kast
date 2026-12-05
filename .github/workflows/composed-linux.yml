@@ -186,6 +186,14 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: mise run composed:qualify --target "$TARGET"
 
+      # Installed acceptance is the next consumer of this runtime and costs a main CI cycle.
+      # Booting it here rejects a runtime that cannot load its plugins or import Gradle first.
+      - name: Boot the composed Host and import the fixture
+        timeout-minutes: 30
+        env:
+          TARGET: ${{ matrix.target }}
+        run: mise run composed:boot --target "$TARGET"
+
       - name: Exercise the installed Linux coordinator
         if: github.event_name == 'workflow_dispatch' && inputs.linux_only && matrix.target == 'linux-x86_64'
         env:

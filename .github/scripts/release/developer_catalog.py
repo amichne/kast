@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import TypeGuard
 
 if not sys.flags.isolated:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "packaging/internal/installation"))
+    # managed_release names its assets from the launch line in composition_platform.
+    sys.path[:0] = [str(Path(__file__).resolve().parents[3] / "packaging/internal" / family)
+                    for family in ("installation", "composition")]
 import managed_release as product
 
 MAXIMUM_PUBLICATION_TRIES = 4

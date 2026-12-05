@@ -18,6 +18,7 @@ from composition_platform import HostPlatform
 from managed_headless import AssemblyRecord
 from managed_product import extract_runtime, runtime_manifest
 from runtime_archive import pack_runtime
+from test_composition_platform import pinned_baseline_platform_build
 
 
 def runtime_fixture(
@@ -180,3 +181,14 @@ def test_runtime_manifest_reads_only_qualified_platform_lines(
     else:
         with pytest.raises(ValueError, match="runtime inputs"):
             _ = runtime_manifest(raw, "1.2.3", target)
+
+
+def test_runtime_manifest_reads_the_pinned_acceptance_baseline(tmp_path: Path) -> None:
+    # Installed acceptance admits this baseline's runtime before every upgrade case.
+    build = pinned_baseline_platform_build()
+    target = HostPlatform.LINUX_X86_64
+    _, output = runtime_fixture(tmp_path, target)
+    with zipfile.ZipFile(output) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+    manifest["platformBuild"] = build
+    assert runtime_manifest(json.dumps(manifest).encode(), "1.2.3", target).platformBuild == build

@@ -38,6 +38,11 @@ tasks.named<Test>("test") {
         .files(layout.projectDirectory.dir("../../packaging/internal/installation"))
         .withPropertyName("pythonInstallation")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // Recorded-line readers must admit the platform build of the pinned acceptance baseline.
+    inputs
+        .file(layout.projectDirectory.file("../../config/ci/acceptance-baseline.json"))
+        .withPropertyName("acceptanceBaseline")
+        .withPathSensitivity(PathSensitivity.NONE)
 }
 
 val generateVersion =

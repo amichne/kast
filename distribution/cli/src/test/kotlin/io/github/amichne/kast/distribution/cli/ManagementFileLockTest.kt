@@ -39,12 +39,14 @@ class ManagementFileLockTest {
                         "-I",
                         "-B",
                         "-c",
-                        "import sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path; " +
+                        "import sys; sys.path[:0] = [sys.argv[1], sys.argv[3]]; from pathlib import Path; " +
                             "import managed_installation as install\n" +
                             "with install.management_lock(Path(sys.argv[2])):\n" +
                             "    print('locked', flush=True); sys.stdin.read()",
                         installation.toString(),
                         root.toString(),
+                        // managed_release names its assets from the launch line in composition_platform.
+                        installation.resolveSibling("composition").toString(),
                     )
                     .redirectError(ProcessBuilder.Redirect.INHERIT)
                     .start()

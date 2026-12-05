@@ -148,6 +148,9 @@ internal object ModulePolicyValidator {
                 if (effect in module.allowedEffects) {
                     add(ArchitecturePolicyFailure.RedundantScopedEffectAllowance(module.id, effect))
                 }
+                callers.filter(JvmClassName::isCompilerSynthesized).forEach { caller ->
+                    add(ArchitecturePolicyFailure.CompilerSynthesizedScopedEffectCaller(module.id, effect, caller))
+                }
             }
         }
         return if (failures.isEmpty()) {

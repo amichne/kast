@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 import platform
-import re
 import shutil
 import stat
 import sys
@@ -17,14 +16,11 @@ from typing import Literal
 import composed_bundle as bundle
 import managed_release as release
 import runtime_base
-from composition_platform import HostPlatform, host_platform
+from composition_platform import HostPlatform, host_platform, recorded_platform_line
 from runtime_archive import RuntimeFile, RuntimeLink, RuntimeManifest
 
 MAXIMUM_RUNTIME_BYTES = 8_589_934_592
 MAXIMUM_MANIFEST_BYTES = 16_777_216
-# Builds of qualified, published runtimes. The composition donor pins the line a new product is built on;
-# a recorded 262 runtime stays readable so its upgrade, baseline admission and retirement still work.
-RECORDED_PLATFORM_BUILD = re.compile(r"(?:262|263)\.[0-9]+(?:\.[0-9]+)*")
 
 
 @dataclass(frozen=True)
@@ -121,7 +117,8 @@ def runtime_manifest(raw: bytes, version: str, target: HostPlatform) -> RuntimeM
     )
     if (
         not isinstance(build, str)
-        or not RECORDED_PLATFORM_BUILD.fullmatch(build)
+        # A runtime manifest is recorded state: a baseline, an upgrade's predecessor, a retirement.
+        or recorded_platform_line(build) is None
         or not isinstance(donor, str)
         or not release.DIGEST.fullmatch(donor)
         or not isinstance(bootstrap, str)

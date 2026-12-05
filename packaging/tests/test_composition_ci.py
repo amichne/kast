@@ -176,6 +176,32 @@ def test_qualification_uses_the_system_python_on_linux_and_the_candidate_on_maco
     )
 
 
+def test_boot_runs_the_target_runtime_with_fresh_evidence_beside_qualification() -> None:
+    plan = ci.boot_plan(Target.LINUX_X86_64, RELEASE, REPOSITORY)
+    assert plan.directories == ()
+    assert plan.commands == (
+        Command(
+            (
+                "uv",
+                "run",
+                "--locked",
+                "--project",
+                "packaging",
+                "python",
+                "packaging/internal/verification/composed_host_boot.py",
+                "--runtime",
+                "/work/kast/build/composed-release/kast-runtime-v1.2.3-linux-x86_64.zip",
+                "--target",
+                "linux-x86_64",
+                "--version",
+                "1.2.3",
+                "--evidence",
+                "/work/kast/build/composed-evidence/host-boot",
+            )
+        ),
+    )
+
+
 def test_digest_is_the_first_field_of_the_sidecar(tmp_path: Path) -> None:
     archive = tmp_path / "kast-runtime-v1.2.3-linux-x86_64.zip"
     assert rejected(ci.read_digest(archive)) == Failure.MISSING_DIGEST

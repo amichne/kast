@@ -44,6 +44,7 @@ if not sys.dont_write_bytecode:
 import managed_release as release
 import managed_update_contract as contract
 import managed_update_journal as journal_types
+from composition_platform import LAUNCH_PLATFORM_LINE
 
 if TYPE_CHECKING:
     from managed_product_installation import ProductInstalled
@@ -547,7 +548,9 @@ def main(
                     workspace = Path(temporary).resolve()
                     directory = workspace / "release"
                     directory.mkdir(mode=0o700)
-                    admitted = release.download_composition(selection, "263", directory, provider)
+                    admitted = release.download_composition(
+                        selection, LAUNCH_PLATFORM_LINE.value, directory, provider
+                    )
                     if isinstance(admitted, release.Rejected):
                         outcome = SelectionRejected(
                             admitted.reason,

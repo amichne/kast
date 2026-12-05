@@ -45,6 +45,8 @@ class Artifact(StrEnum):
     GLOSSARY = "glossary"
     DIAGRAMS = "diagrams"
     VALUE_JOURNEY = "value-journey"
+    VERIFICATION_GRAPH = "verification-graph"
+    PLATFORM_LINES = "platform-lines"
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +93,17 @@ def generator(artifact: Artifact) -> Generator:
             return Generator(("docs/internal/tooling/value-journey/",),
                              (npm_install("docs/internal/tooling/value-journey"),),
                              (("npm", "run", "build", "--prefix", "docs/internal/tooling/value-journey"),))
+        case Artifact.VERIFICATION_GRAPH:
+            # The Gradle task reads every module build file; the graph records each with its digest.
+            return Generator(("settings.gradle.kts", "build.gradle.kts", "*/*/build.gradle.kts", "gradle/libs.versions.toml",
+                              "build-logic/"), (), (
+                                 ("./gradlew", "--console=plain", "generateVerificationGraph"),
+                                 ("python3", ".github/scripts/ci/verification_plan.py",
+                                  "--write-generated", "build/reports/ci/verification-graph.json"),
+                             ))
+        case Artifact.PLATFORM_LINES:
+            return Generator(("packaging/internal/composition/composition_platform.py",), (),
+                             (("python3", "packaging/internal/composition/generate_platform_lines.py"),))
 
 
 class Executor(Protocol):

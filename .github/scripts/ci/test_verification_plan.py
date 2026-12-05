@@ -188,5 +188,39 @@ class VerificationPlanTest(unittest.TestCase):
             self.assertEqual(selection.Failure.STALE_GRAPH, selection.graph(root, MODULES))
 
 
+class GeneratedGraphTest(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        (self.root / selection.GRAPH).parent.mkdir(parents=True)
+        (self.root / selection.GRAPH).write_bytes(b'{"recorded": 1}\n')
+        self.report = self.root / "report.json"
+
+    def test_a_differing_report_is_stale_and_names_the_regeneration_command(self):
+        self.report.write_bytes(b'{"recorded": 2}\n')
+        with self.assertRaises(SystemExit) as stopped:
+            selection.main(["--check-generated", str(self.report)], self.root)
+        self.assertEqual(
+            "verification-plan: STALE_GRAPH; run `mise run generated --write verification-graph`, "
+            "review the diff, and commit",
+            stopped.exception.code,
+        )
+        self.assertEqual(b'{"recorded": 1}\n', (self.root / selection.GRAPH).read_bytes())
+
+    def test_writing_records_the_report_byte_for_byte_and_then_checks_clean(self):
+        self.report.write_bytes(b'{"recorded": 2}\n')
+        selection.main(["--write-generated", str(self.report)], self.root)
+        self.assertEqual(b'{"recorded": 2}\n', (self.root / selection.GRAPH).read_bytes())
+        selection.main(["--check-generated", str(self.report)], self.root)
+
+    def test_check_and_write_are_exclusive(self):
+        with self.assertRaises(SystemExit):
+            selection.main(["--check-generated", "a", "--write-generated", "b"], self.root)
+        with self.assertRaises(SystemExit):
+            selection.main([], self.root)
+        self.assertEqual(b'{"recorded": 1}\n', (self.root / selection.GRAPH).read_bytes())
+
+
 if __name__ == "__main__":
     unittest.main()

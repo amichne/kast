@@ -31,24 +31,43 @@ product = catalog.product
 type ObserveRun = Callable[[product.ProductProducer], object]
 
 
+_RETAINED = frozenset({"build-record.json", "payload"})
+# `local_product_install.py build` keeps its qualification evidence and logs beside the product.
+LOCAL_EVIDENCE = "evidence"
+_READ_FAILURES = (
+    OSError,
+    ValueError,
+    KeyError,
+    UnicodeError,
+    RecursionError,
+    tarfile.TarError,
+    zipfile.BadZipFile,
+)
+
+
+def _retained_layout(directory: Path, optional: frozenset[str]) -> bool:
+    record_path = directory / "build-record.json"
+    payload = directory / "payload"
+    names = {path.name for path in directory.iterdir()}
+    return not (
+        directory.is_symlink()
+        or record_path.is_symlink()
+        or not record_path.is_file()
+        or record_path.stat().st_size > product.MAXIMUM_RECORD_BYTES
+        or payload.is_symlink()
+        or not payload.is_dir()
+        or not _RETAINED <= names <= _RETAINED | optional
+    )
+
+
 def read(directory: Path, *, accepted: bool = False) -> product.ProductRecord | candidate.Failure:
     try:
-        record_path = directory / "build-record.json"
-        payload = directory / "payload"
-        if (
-            directory.is_symlink()
-            or record_path.is_symlink()
-            or not record_path.is_file()
-            or record_path.stat().st_size > product.MAXIMUM_RECORD_BYTES
-            or payload.is_symlink()
-            or not payload.is_dir()
-            or {path.name for path in directory.iterdir()} != {"build-record.json", "payload"}
-        ):
+        if not _retained_layout(directory, frozenset()):
             return candidate.Failure.INVALID_RECORD
-        record = product.decode_product_record(record_path.read_bytes())
+        record = product.decode_product_record((directory / "build-record.json").read_bytes())
         if isinstance(record, product.Failure):
             return candidate.Failure.INVALID_RECORD
-        names = {path.name for path in payload.iterdir()}
+        names = {path.name for path in (directory / "payload").iterdir()}
         expected = {asset.name for asset in record.assets()}
         detached = {acceptance.filename(item.target) for item in record.targets}
         if names != expected and names != expected | detached:
@@ -58,77 +77,100 @@ def read(directory: Path, *, accepted: bool = False) -> product.ProductRecord | 
                 _ = acceptance.assets(directory, record)
             except (OSError, ValueError):
                 return candidate.Failure.GATE_NOT_COMPLETE
-        for asset in record.assets():
-            path = payload / asset.name
-            if (
-                path.is_symlink()
-                or not path.is_file()
-                or path.stat().st_size != asset.bytes
-                or product.file_digest(path) != asset.sha256
-            ):
-                return candidate.Failure.PAYLOAD_MISMATCH
-        for target in record.targets:
-            receipt_path = payload / target.qualification.receipt.name
-            if receipt_path.stat().st_size > 1_048_576:
-                return candidate.Failure.INVALID_RECORD
-            evidence = product.document(receipt_path.read_bytes())
-            if (
-                not product.mapping(evidence)
-                or evidence.get("qualification") != "COMPLETE"
-                or evidence.get("sourceRevision") != record.sourceRevision
-                or evidence.get("bundleSha256") != target.bundle.sha256
-            ):
-                return candidate.Failure.GATE_NOT_COMPLETE
-            if not product.native_receipt_matches(target, evidence):
-                return candidate.Failure.PAYLOAD_MISMATCH
-            if target.runtimeBase is not None:
-                from runtime_base import admit_archives
-
-                admit_archives(payload, target)
-            with zipfile.ZipFile(payload / target.runtime.name) as archive:
-                manifests = [
-                    item for item in archive.infolist() if item.filename == "manifest.json"
-                ]
-                if len(manifests) != 1 or manifests[0].file_size > 16_777_216:
-                    return candidate.Failure.INVALID_RECORD
-                manifest = product.document(archive.read(manifests[0]))
-            if (
-                not product.mapping(manifest)
-                or manifest.get("schemaVersion") != 1
-                or manifest.get("kind") != "KAST_RUNTIME_V1"
-                or manifest.get("version") != record.version
-                or manifest.get("platform") != target.target
-            ):
-                return candidate.Failure.PAYLOAD_MISMATCH
-            with tarfile.open(payload / target.bundle.name, "r:gz") as archive:
-                matches = [item for item in archive if item.name == "setup-kast/manifest.json"]
-                if len(matches) != 1 or not matches[0].isreg() or matches[0].size > 16_777_216:
-                    return candidate.Failure.INVALID_RECORD
-                stream = archive.extractfile(matches[0])
-                if stream is None:
-                    return candidate.Failure.INVALID_RECORD
-                with stream:
-                    manifest = product.document(stream.read())
-            if (
-                not product.mapping(manifest)
-                or manifest.get("schemaVersion") != 2
-                or manifest.get("kind") != "KAST_COMPOSED_SETUP_V2"
-                or manifest.get("version") != record.version
-                or manifest.get("platform") != target.target
-                or manifest.get("sourceDistributionSha256") != target.inputs.donorSha256
-            ):
-                return candidate.Failure.PAYLOAD_MISMATCH
-        return record
-    except (
-        OSError,
-        ValueError,
-        KeyError,
-        UnicodeError,
-        RecursionError,
-        tarfile.TarError,
-        zipfile.BadZipFile,
-    ):
+        return _retained_bytes(directory, record)
+    except _READ_FAILURES:
         return candidate.Failure.INVALID_RECORD
+
+
+def read_local(directory: Path, target: str) -> product.LocalProductRecord | candidate.Failure:
+    """Admit one locally built product for exactly one target, never a sealed CI candidate.
+
+    The record must name the local producer and only `target`. The payload holds exactly the
+    record's assets, and the retained bytes pass the same checks as a sealed candidate's. No
+    release reader admits this record, so nothing built on it can become CI qualification.
+    """
+    try:
+        if not _retained_layout(directory, frozenset({LOCAL_EVIDENCE})):
+            return candidate.Failure.INVALID_RECORD
+        record = product.decode_installed_product_record(
+            (directory / "build-record.json").read_bytes()
+        )
+        if not isinstance(record, product.LocalProductRecord) or tuple(
+            item.target for item in record.targets
+        ) != (target,):
+            return candidate.Failure.INVALID_RECORD
+        names = {path.name for path in (directory / "payload").iterdir()}
+        if names != {asset.name for asset in record.assets()}:
+            return candidate.Failure.PAYLOAD_MISMATCH
+        return _retained_bytes(directory, record)
+    except _READ_FAILURES:
+        return candidate.Failure.INVALID_RECORD
+
+
+def _retained_bytes[Record: (product.ProductRecord, product.LocalProductRecord)](
+    directory: Path, record: Record
+) -> Record | candidate.Failure:
+    """Bind every retained asset, native receipt, runtime manifest, and bundle manifest."""
+    payload = directory / "payload"
+    for asset in record.assets():
+        path = payload / asset.name
+        if (
+            path.is_symlink()
+            or not path.is_file()
+            or path.stat().st_size != asset.bytes
+            or product.file_digest(path) != asset.sha256
+        ):
+            return candidate.Failure.PAYLOAD_MISMATCH
+    for target in record.targets:
+        receipt_path = payload / target.qualification.receipt.name
+        if receipt_path.stat().st_size > 1_048_576:
+            return candidate.Failure.INVALID_RECORD
+        evidence = product.document(receipt_path.read_bytes())
+        if (
+            not product.mapping(evidence)
+            or evidence.get("qualification") != "COMPLETE"
+            or evidence.get("sourceRevision") != record.sourceRevision
+            or evidence.get("bundleSha256") != target.bundle.sha256
+        ):
+            return candidate.Failure.GATE_NOT_COMPLETE
+        if not product.native_receipt_matches(target, evidence):
+            return candidate.Failure.PAYLOAD_MISMATCH
+        if target.runtimeBase is not None:
+            from runtime_base import admit_archives
+
+            admit_archives(payload, target)
+        with zipfile.ZipFile(payload / target.runtime.name) as archive:
+            manifests = [item for item in archive.infolist() if item.filename == "manifest.json"]
+            if len(manifests) != 1 or manifests[0].file_size > 16_777_216:
+                return candidate.Failure.INVALID_RECORD
+            manifest = product.document(archive.read(manifests[0]))
+        if (
+            not product.mapping(manifest)
+            or manifest.get("schemaVersion") != 1
+            or manifest.get("kind") != "KAST_RUNTIME_V1"
+            or manifest.get("version") != record.version
+            or manifest.get("platform") != target.target
+        ):
+            return candidate.Failure.PAYLOAD_MISMATCH
+        with tarfile.open(payload / target.bundle.name, "r:gz") as archive:
+            matches = [item for item in archive if item.name == "setup-kast/manifest.json"]
+            if len(matches) != 1 or not matches[0].isreg() or matches[0].size > 16_777_216:
+                return candidate.Failure.INVALID_RECORD
+            stream = archive.extractfile(matches[0])
+            if stream is None:
+                return candidate.Failure.INVALID_RECORD
+            with stream:
+                manifest = product.document(stream.read())
+        if (
+            not product.mapping(manifest)
+            or manifest.get("schemaVersion") != 2
+            or manifest.get("kind") != "KAST_COMPOSED_SETUP_V2"
+            or manifest.get("version") != record.version
+            or manifest.get("platform") != target.target
+            or manifest.get("sourceDistributionSha256") != target.inputs.donorSha256
+        ):
+            return candidate.Failure.PAYLOAD_MISMATCH
+    return record
 
 
 def read_baseline(directory: Path) -> product.ProductRecord | candidate.Failure:

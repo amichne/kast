@@ -31,7 +31,7 @@ import org.jetbrains.kotlin.config.SourceKotlinRootType
 import org.jetbrains.kotlin.config.TestResourceKotlinRootType
 import org.jetbrains.kotlin.config.TestSourceKotlinRootType
 
-/** Live IDEA 262 adapter for one bounded detached-model observation. */
+/** Live IDEA adapter for one bounded detached-model observation. */
 internal class LiveDetachedModelCapture private constructor(private val limits: ReadLimits) {
     companion object {
         internal fun observeLocalSourceRootPath(url: String): Refinement<String, DetachedModelCaptureFailure> =
@@ -87,10 +87,10 @@ internal class LiveDetachedModelCapture private constructor(private val limits: 
     /**
      * Proof transition: `(Project, CanonicalWorkspaceRoot) -> DetachedModelObservation`.
      *
-     * Establishes a primitive-only, bounded observation inside one IDEA 262 `ReadAction.computeCancellable`, or a
-     * closed [DetachedModelCaptureFailure]. The live [Project] and every derived platform object remain inside this
-     * adapter boundary. The exact `CannotReadException` preemption subtype becomes finite `READ_PREEMPTED` data; all
-     * other [ProcessCanceledException] instances remain cancellation and are rethrown.
+     * Establishes a primitive-only, bounded observation inside one IDEA `ReadAction.computeCancellable`, or a closed
+     * [DetachedModelCaptureFailure]. The live [Project] and every derived platform object remain inside this adapter
+     * boundary. The exact `CannotReadException` preemption subtype becomes finite `READ_PREEMPTED` data; all other
+     * [ProcessCanceledException] instances remain cancellation and are rethrown.
      */
     @Suppress("IncorrectCancellationExceptionHandling")
     private fun capture(
@@ -117,7 +117,7 @@ internal class LiveDetachedModelCapture private constructor(private val limits: 
      * Proof transition: `(Project, CanonicalWorkspaceRoot) -> DetachedModelObservation` while the cancellable read is
      * held. Establishes current lifecycle, exact root, cached Gradle completeness, and bounded primitive module
      * observations. The closed expected failure is [DetachedModelCaptureFailure]. Raw Project values may be extracted
-     * only inside this live IDEA 262 adapter.
+     * only inside this live IDEA adapter.
      */
     private fun observeInsideRead(
         project: Project,
@@ -319,8 +319,8 @@ internal class LiveDetachedModelCapture private constructor(private val limits: 
     /**
      * Proof transition: `ModuleRootManager -> Refinement<List<DetachedClasspathBoundary>,
      * DetachedModelCaptureFailure>`. Establishes an explicitly bounded primitive classpath-URL list without retaining
-     * order entries or virtual files. IDEA 262 exposes a stoppable order-entry processor but exposes each entry's roots
-     * as one array; this consumes only those per-entry arrays and stops both loops immediately upon observing the 513th
+     * order entries or virtual files. IDEA exposes a stoppable order-entry processor but exposes each entry's roots as
+     * one array; this consumes only those per-entry arrays and stops both loops immediately upon observing the 513th
      * root. [DetachedModelCaptureFailure] is the closed expected failure. Raw order entries and virtual files may be
      * extracted only inside this live adapter.
      */

@@ -164,6 +164,32 @@ def fixture(
     return record
 
 
+def local_fixture(directory: Path, target: str = "macos-aarch64") -> product.LocalProductRecord:
+    """A `local_product_install.py build` export: one target, the local producer, evidence."""
+    sealed = fixture(directory)
+    kept = next(item for item in sealed.targets if item.target == target)
+    for item in sealed.targets:
+        if item is not kept:
+            for asset in item.assets():
+                (directory / "payload" / asset.name).unlink()
+    local = replace(
+        kept,
+        qualification=replace(kept.qualification, producer=product.LocalProductProducer()),
+    )
+    record = product.LocalProductRecord(
+        4,
+        "amichne/kast",
+        sealed.sourceRevision,
+        sealed.sourceTree,
+        sealed.version,
+        product.LocalProductProducer(),
+        (local,),
+    )
+    _ = (directory / "build-record.json").write_text(json.dumps(asdict(record)))
+    (directory / candidate.LOCAL_EVIDENCE / "logs").mkdir(parents=True)
+    return record
+
+
 def accepted_fixture(directory: Path, record: product.ProductRecord) -> None:
     """Scripted receipts exercise admission only, never native qualification."""
     acceptance = candidate.acceptance
@@ -321,6 +347,9 @@ class ProductCandidateTest(unittest.TestCase):
             coordinator = Path(temporary)
             for name in ("managed_release.py", "managed_update_journal.py"):
                 _ = (coordinator / name).write_bytes(owner.with_name(name).read_bytes())
+            # The bootstrap delivers the launch-line declaration flat beside managed_release.
+            platform = repository / "packaging/internal/composition/composition_platform.py"
+            _ = (coordinator / platform.name).write_bytes(platform.read_bytes())
             command = (
                 sys.executable,
                 "-I",
@@ -399,6 +428,52 @@ class ProductCandidateTest(unittest.TestCase):
                 self.assertEqual(
                     candidate.candidate.Failure.WRONG_PRODUCER, candidate.remote_targets(changed)
                 )
+
+    def test_a_local_single_target_build_is_admitted_only_as_a_local_record(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "local"
+            record = local_fixture(directory)
+            self.assertEqual(record, candidate.read_local(directory, "macos-aarch64"))
+            # A sealed-candidate reader never admits it, with or without its local evidence.
+            self.assertEqual(candidate.candidate.Failure.INVALID_RECORD, candidate.read(directory))
+            (directory / candidate.LOCAL_EVIDENCE / "logs").rmdir()
+            (directory / candidate.LOCAL_EVIDENCE).rmdir()
+            self.assertEqual(candidate.candidate.Failure.INVALID_RECORD, candidate.read(directory))
+            self.assertEqual(record, candidate.read_local(directory, "macos-aarch64"))
+            self.assertEqual(
+                candidate.candidate.Failure.INVALID_RECORD,
+                candidate.read_local(directory, "linux-x86_64"),
+            )
+            (directory / "unrelated").mkdir()
+            self.assertEqual(
+                candidate.candidate.Failure.INVALID_RECORD,
+                candidate.read_local(directory, "macos-aarch64"),
+            )
+            (directory / "unrelated").rmdir()
+            extra = directory / "payload" / "acceptance-macos-aarch64.json"
+            _ = extra.write_text("{}")
+            self.assertEqual(
+                candidate.candidate.Failure.PAYLOAD_MISMATCH,
+                candidate.read_local(directory, "macos-aarch64"),
+            )
+            extra.unlink()
+            _ = (directory / "payload" / record.targets[0].runtime.name).write_bytes(b"other")
+            self.assertEqual(
+                candidate.candidate.Failure.PAYLOAD_MISMATCH,
+                candidate.read_local(directory, "macos-aarch64"),
+            )
+
+    def test_a_sealed_candidate_is_not_a_local_single_target_build(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "candidate"
+            record = fixture(directory)
+            self.assertEqual(record, candidate.read(directory))
+            for target in ("macos-aarch64", "linux-x86_64"):
+                with self.subTest(target=target):
+                    self.assertEqual(
+                        candidate.candidate.Failure.INVALID_RECORD,
+                        candidate.read_local(directory, target),
+                    )
 
     def test_component_candidate_cannot_be_promoted_without_installed_acceptance(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

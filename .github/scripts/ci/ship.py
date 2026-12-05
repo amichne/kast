@@ -72,6 +72,10 @@ class KnownFailure(Enum):
     CALLABLE_PAGES_STALE = "CALLABLE_PAGES_STALE"
     OKF_PAGES_STALE = "OKF_PAGES_STALE"
     GO_NOTICES_STALE = "GO_NOTICES_STALE"
+    VERIFICATION_GRAPH_STALE = "VERIFICATION_GRAPH_STALE"
+    SEMANTIC_CARRIER_CHANGED = "SEMANTIC_CARRIER_CHANGED"
+    KNOWLEDGE_PAGE_EDITED = "KNOWLEDGE_PAGE_EDITED"
+    KOTLIN_FILE_TOO_LONG = "KOTLIN_FILE_TOO_LONG"
     DISK_FULL = "DISK_FULL"
 
 
@@ -105,6 +109,19 @@ def signature(known: KnownFailure) -> Signature:
         case KnownFailure.GO_NOTICES_STALE:
             return Signature("manager/check", "is not current; run manager/check notices",
                              "run `mise run frontend-notices` and commit")
+        case KnownFailure.VERIFICATION_GRAPH_STALE:
+            return Signature(".github/scripts/ci/verification_plan.py", "STALE_GRAPH",
+                             "run `mise run generated --write verification-graph`, review the diff, and commit")
+        case KnownFailure.SEMANTIC_CARRIER_CHANGED:
+            return Signature("config/kotlin-semantic-coverage/tooling/inventory.py", "CARRIER_CHANGED",
+                             "review each carrier change the check names, then record it with "
+                             "`mise run semantic-carrier-review <artifact>...` and commit")
+        case KnownFailure.KNOWLEDGE_PAGE_EDITED:
+            return Signature("docs/internal/tooling/knowledge_check.py", "page-disagreement",
+                             "revert hand edits to OpenWiki pages; refresh them through `bin/kast-knowledge-refresh`")
+        case KnownFailure.KOTLIN_FILE_TOO_LONG:
+            return Signature("build-logic/src/main/kotlin/conventions/KotlinFileLengthTask.kt", "Kotlin files exceed the",
+                             "split a real semantic unit, then run `mise run module :<module>` before ship")
         case KnownFailure.DISK_FULL:
             return Signature(None, "No space left on device",
                              "free disk space: `mise run gradle --stop`, then remove old worktrees and build outputs")

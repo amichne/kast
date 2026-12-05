@@ -2,18 +2,13 @@ package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.kernel.Refinement
 
-/** Reviewed platform admission stays separate from exact hosted-contract equality. */
-enum class SupportedIdeReleaseLine {
-    IDEA_263;
-
-    companion object {
-        fun parse(raw: String): Refinement<SupportedIdeReleaseLine, IdeReleaseLineFailure> =
-            when (raw) {
-                "263" -> Refinement.Refined(IDEA_263)
-                else -> Refinement.Rejected(IdeReleaseLineFailure.UNSUPPORTED)
-            }
-    }
-}
+/**
+ * Admits the release line of an IDE that a Host runs in. Only the launch line admits: reviewed platform admission stays
+ * separate from exact hosted-contract equality.
+ */
+fun launchPlatformLine(raw: String): Refinement<LaunchPlatformLine, IdeReleaseLineFailure> =
+    LaunchPlatformLine.entries.firstOrNull { it.line == raw }?.let { Refinement.Refined(it) }
+        ?: Refinement.Rejected(IdeReleaseLineFailure.UNSUPPORTED)
 
 enum class IdeReleaseLineFailure {
     UNSUPPORTED
@@ -26,8 +21,8 @@ internal fun admitIdePlatformPair(
     observedKotlin: KotlinPluginBuildIdentity,
 ): Refinement<Unit, IdeHostCompatibilityMismatch> =
     when {
-        SupportedIdeReleaseLine.parse(expectedIde.releaseLine.value) is Refinement.Rejected ||
-            SupportedIdeReleaseLine.parse(observedIde.releaseLine.value) is Refinement.Rejected ->
+        launchPlatformLine(expectedIde.releaseLine.value) is Refinement.Rejected ||
+            launchPlatformLine(observedIde.releaseLine.value) is Refinement.Rejected ->
             Refinement.Rejected(IdeHostCompatibilityMismatch.IdeBuild(expectedIde, observedIde))
         expectedKotlin.releaseLine != expectedIde.releaseLine ->
             Refinement.Rejected(

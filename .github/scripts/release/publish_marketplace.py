@@ -21,7 +21,9 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "packaging/internal/installation"))
+    # managed_release names its assets from the launch line in composition_platform.
+    sys.path[:0] = [str(Path(__file__).resolve().parents[3] / "packaging/internal" / family)
+                    for family in ("installation", "composition")]
 import managed_release as product
 
 TARGET = "linux-x86_64"

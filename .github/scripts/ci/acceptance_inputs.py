@@ -2,7 +2,7 @@
 
 `baseline` decodes `config/ci/acceptance-baseline.json` and, with `--github-output`, exposes its
 fields to later workflow steps. `admit` checks the downloaded baseline against that pin and the
-producing run's jobs, then downloads and admits the pinned private interpreter for one target.
+producing run's jobs, requires each of its runtimes to record the pinned platform build, then downloads and admits the pinned private interpreter for one target.
 The pin is reviewed in a pull request; changing the baseline is a one-file source change.
 """
 
@@ -13,6 +13,7 @@ import json
 import re
 import subprocess
 import sys
+import zipfile
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -42,6 +43,9 @@ class BaselinePin:
     run_attempt: int
     revision: str
     record_sha256: str
+    # The build every runtime of the baseline records. `admit` proves it against the downloaded
+    # runtimes, and source tests require every recorded-line reader to admit it.
+    platform_build: str
 
     def outputs(self) -> dict[str, str]:
         return {
@@ -52,7 +56,9 @@ class BaselinePin:
         }
 
 
-_FIELDS = {"schemaVersion", "runId", "runAttempt", "revision", "recordSha256"}
+_FIELDS = {"schemaVersion", "runId", "runAttempt", "revision", "recordSha256", "platformBuild"}
+_PLATFORM_BUILD = re.compile(r"[0-9]+\.[0-9]+(?:\.[0-9]+)*")
+_MAXIMUM_RUNTIME_MANIFEST_BYTES = 16_777_216
 
 
 def decode(raw: str) -> BaselinePin:
@@ -70,7 +76,10 @@ def decode(raw: str) -> BaselinePin:
         raise Rejected(Failure.PIN_INVALID, "revision must be a full lowercase commit ID")
     if not isinstance(document["recordSha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", document["recordSha256"]):
         raise Rejected(Failure.PIN_INVALID, "recordSha256 must be a lowercase SHA-256")
-    return BaselinePin(run_id, attempt, document["revision"], document["recordSha256"])
+    build = document["platformBuild"]
+    if not isinstance(build, str) or not _PLATFORM_BUILD.fullmatch(build):
+        raise Rejected(Failure.PIN_INVALID, "platformBuild must be an IntelliJ build number")
+    return BaselinePin(run_id, attempt, document["revision"], document["recordSha256"], build)
 
 
 def read_pin(path: Path = PIN) -> BaselinePin:
@@ -84,6 +93,27 @@ def write_outputs(pin: BaselinePin, destination: Path) -> None:
     with destination.open("a") as output:
         for key, value in pin.outputs().items():
             output.write(f"{key}={value}\n")
+
+
+def admit_platform_build(pin: BaselinePin, payload: Path, runtimes: tuple[str, ...]) -> None:
+    """Require that each admitted baseline runtime records exactly the pinned platform build."""
+    if not runtimes:
+        raise Rejected(Failure.BASELINE_REJECTED, "the baseline names no runtime")
+    for name in runtimes:
+        try:
+            with zipfile.ZipFile(payload / name) as archive:
+                entry = archive.getinfo("manifest.json")
+                if entry.file_size > _MAXIMUM_RUNTIME_MANIFEST_BYTES:
+                    raise Rejected(Failure.BASELINE_REJECTED, f"{name}: runtime manifest is too large")
+                manifest = json.loads(archive.read(entry))
+        except (OSError, KeyError, zipfile.BadZipFile, json.JSONDecodeError, UnicodeDecodeError) as error:
+            raise Rejected(Failure.BASELINE_REJECTED, f"{name}: unreadable runtime manifest: {error}") from error
+        recorded = manifest.get("platformBuild") if isinstance(manifest, dict) else None
+        if recorded != pin.platform_build:
+            raise Rejected(
+                Failure.BASELINE_REJECTED,
+                f"{name} records platform build {recorded!r}; the pin names {pin.platform_build}",
+            )
 
 
 def admit(pin: BaselinePin, target: str, baseline: Path, build: Path) -> None:
@@ -102,6 +132,7 @@ def admit(pin: BaselinePin, target: str, baseline: Path, build: Path) -> None:
     )
     if isinstance(admitted, product_candidate.candidate.Failure):
         raise Rejected(Failure.BASELINE_REJECTED, admitted.value)
+    admit_platform_build(pin, baseline / "payload", tuple(item.runtime.name for item in admitted.targets))
     interpreter = next((item for item in PINS if item.target == target), None)
     if interpreter is None:
         raise Rejected(Failure.UNKNOWN_TARGET, target)

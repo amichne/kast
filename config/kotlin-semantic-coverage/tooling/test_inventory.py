@@ -650,6 +650,98 @@ def test_changed_reviewed_request_carrier_fails(tmp_path: Path) -> None:
     assert code_set(report.issues) == {subject.Code.CARRIER_CHANGED}
 
 
+def test_changed_carrier_reports_both_digests_and_the_record_command(tmp_path: Path) -> None:
+    import hashlib  # noqa: PLC0415 -- independent expected hash for the changed carrier
+
+    repository = owned_resource_inputs(tmp_path)
+    _, carriers = reviewed_carrier(repository)
+    reviewed = carriers.identities[0].sha256
+    _ = (repository / "runtime/hosted/src/nativeTest/kotlin/Requests.kt").write_text(
+        "val fixedLimit = 101\n"
+    )
+    current = hashlib.sha256(b"val fixedLimit = 101\n").hexdigest()
+    report = subject.resource_input_guard(repository, carriers)
+    expected = subject.CarrierChange(
+        artifact="runtime/hosted/src/nativeTest/kotlin/Requests.kt",
+        reviewed_sha256=reviewed,
+        current_sha256=current,
+    )
+    assert report.changed_carriers == (expected,)
+    assert subject.carrier_review_guidance(report.changed_carriers) == (
+        f"CARRIER_CHANGED: runtime/hosted/src/nativeTest/kotlin/Requests.kt reviewed {reviewed}, "
+        f"current {current}\n"
+        "Review each change, then record it: mise run semantic-carrier-review "
+        "runtime/hosted/src/nativeTest/kotlin/Requests.kt"
+    )
+
+
+def test_unchanged_carriers_report_no_change(tmp_path: Path) -> None:
+    repository = owned_resource_inputs(tmp_path)
+    _, carriers = reviewed_carrier(repository)
+    assert subject.resource_input_guard(repository, carriers).changed_carriers == ()
+
+
+def two_reviewed_carriers(repository: Path) -> tuple[Path, str, str]:
+    import hashlib  # noqa: PLC0415 -- independent expected hashes for declared carriers
+
+    first = repository / "relation/intellij/First.kt"
+    second = repository / "relation/intellij/Second.kt"
+    first.parent.mkdir(parents=True)
+    _ = first.write_text("val first = 1\n")
+    _ = second.write_text("val second = 2\n")
+    first_digest = hashlib.sha256(b"val first = 1\n").hexdigest()
+    second_digest = hashlib.sha256(b"val second = 2\n").hexdigest()
+    manifest = repository / "reviewed-carriers.tsv"
+    _ = manifest.write_text(
+        "artifact\tsha256\n"
+        f"relation/intellij/Second.kt\t{second_digest}\n"
+        f"relation/intellij/First.kt\t{first_digest}\n"
+    )
+    return manifest, first_digest, second_digest
+
+
+def test_recording_a_reviewed_carrier_rewrites_only_its_digest_in_place(tmp_path: Path) -> None:
+    import hashlib  # noqa: PLC0415 -- independent expected hash for the reviewed change
+
+    manifest, first_digest, second_digest = two_reviewed_carriers(tmp_path)
+    _ = (tmp_path / "relation/intellij/First.kt").write_text("val first = 10\n")
+    _ = (tmp_path / "relation/intellij/Second.kt").write_text("val second = 20\n")
+    changed = hashlib.sha256(b"val first = 10\n").hexdigest()
+    report = subject.record_carrier_review(tmp_path, manifest, ("relation/intellij/First.kt",))
+    assert report.status == "PASS"
+    assert report.recorded == (
+        subject.CarrierChange(
+            artifact="relation/intellij/First.kt",
+            reviewed_sha256=first_digest,
+            current_sha256=changed,
+        ),
+    )
+    assert manifest.read_text() == (
+        "artifact\tsha256\n"
+        f"relation/intellij/Second.kt\t{second_digest}\n"
+        f"relation/intellij/First.kt\t{changed}\n"
+    )
+
+
+def test_recording_rejects_unknown_and_missing_carriers_without_writing(tmp_path: Path) -> None:
+    manifest, _, _ = two_reviewed_carriers(tmp_path)
+    _ = (tmp_path / "relation/intellij/First.kt").write_text("val first = 10\n")
+    (tmp_path / "relation/intellij/Second.kt").unlink()
+    before = manifest.read_text()
+    report = subject.record_carrier_review(
+        tmp_path,
+        manifest,
+        ("relation/intellij/First.kt", "relation/intellij/Second.kt", "relation/intellij/New.kt"),
+    )
+    assert report.status == "FAIL"
+    assert [(item.code, item.detail) for item in report.issues] == [
+        (subject.Code.CARRIER_UNKNOWN, "relation/intellij/New.kt"),
+        (subject.Code.CARRIER_MISSING, "relation/intellij/Second.kt"),
+    ]
+    assert report.recorded == ()
+    assert manifest.read_text() == before
+
+
 def test_missing_reviewed_carrier_fails(tmp_path: Path) -> None:
     repository = owned_resource_inputs(tmp_path)
     _, carriers = reviewed_carrier(repository)

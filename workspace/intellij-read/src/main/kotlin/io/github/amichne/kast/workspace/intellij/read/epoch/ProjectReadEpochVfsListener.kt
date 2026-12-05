@@ -119,7 +119,7 @@ internal class RootFilteredProjectEpochVfsListener(
         )
 }
 
-/** IDEA 262 project file index ownership; the module is the exclusive `ProjectFileIndex` authority. */
+/** IDEA project file index ownership; the module is the exclusive `ProjectFileIndex` authority. */
 internal class LiveProjectReadEpochOwnership(private val project: Project) : ProjectReadEpochOwnershipPort {
     override fun ownership(file: VirtualFile?): ProjectReadEpochVfsOwnership =
         observe(ProjectReadEpochVfsOwnership.UNKNOWN) {

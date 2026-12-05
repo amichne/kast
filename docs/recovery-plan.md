@@ -72,7 +72,7 @@ steps. Do not erase specific failures into a generic success or retry result.
 - [IDE lifecycle protocol](../protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/IdeLifecycleDocuments.kt)
   has exact host and project identities. Application exit needs a distinct typed
   contract; project close must not be repurposed as whole-application shutdown.
-- The installed IDEA 262 `ApplicationEx` exposes exit and restart methods.
+- The IDEA 263 `ApplicationEx` exposes exit and restart methods.
   Inspection of its `ApplicationImpl.confirmExitIfNeeded` shows that confirmation
   may be skipped. Native acceptance must prove the chosen confirmation path with
   both exit-preference settings; API presence alone is insufficient evidence.

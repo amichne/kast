@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -1244,6 +1245,198 @@ class StageTimingTest(unittest.TestCase):
         ]
         written = json.loads(probe.write_stage_timings(self.root, stages).read_text())["stages"]
         self.assertEqual(probe.MAXIMUM_STAGE_TIMINGS, len(written))
+
+
+class LocalCandidateRunTest(unittest.TestCase):
+    """Scripted boundaries only: no product is installed and no Host starts."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.repository = Path(probe.__file__).resolve().parents[3]
+
+    def observation(self) -> acceptance.LocalPartObservation:
+        return acceptance.LocalPartObservation(
+            acceptance.Part.UPGRADE,
+            "c" * 64,
+            "a" * 40,
+            "macos-aarch64",
+            "8" * 64,
+            "d" * 64,
+            "e" * 40,
+            "1" * 64,
+            "2" * 64,
+            "3" * 64,
+            acceptance.PART_CASES[acceptance.Part.UPGRADE],
+        )
+
+    def test_a_local_observation_has_its_own_shape_and_no_release_reader_admits_it(self) -> None:
+        raw = acceptance.encode(self.observation())
+        self.assertEqual(
+            {
+                "part": "upgrade",
+                "buildRecordSha256": "c" * 64,
+                "sourceRevision": "a" * 40,
+                "target": "macos-aarch64",
+                "controlSha256": "8" * 64,
+                "baselineRecordSha256": "d" * 64,
+                "baselineSourceRevision": "e" * 40,
+                "baselineBundleSha256": "1" * 64,
+                "baselineRuntimeSha256": "2" * 64,
+                "baselineControlSha256": "3" * 64,
+                "completedCases": ["DIFFERENT_BUILD_UPGRADE_QUERY"],
+                "producer": {"kind": "LOCAL"},
+                "gradleUserHome": "CALLER_SHARED",
+                "schemaVersion": 1,
+                "qualificationStage": "LOCAL_SINGLE_TARGET_OBSERVATION",
+                "qualification": "NOT_ESTABLISHED",
+            },
+            json.loads(raw),
+        )
+        selected = record()
+        with self.assertRaises(ValueError):
+            _ = acceptance.decode_part(
+                raw, selected, "c" * 64, "macos-aarch64", acceptance.Part.UPGRADE
+            )
+        with self.assertRaises(ValueError):
+            _ = acceptance.decode(raw, selected, "c" * 64, "macos-aarch64")
+
+    def test_a_rejected_local_candidate_is_never_exercised(self) -> None:
+        with (
+            patch.object(probe, "require_native_target"),
+            patch.object(
+                probe.candidate,
+                "read_local",
+                return_value=probe.candidate.candidate.Failure.INVALID_RECORD,
+            ) as read,
+            patch.object(probe, "exercise", side_effect=AssertionError("exercised")),
+            self.assertRaisesRegex(ValueError, "local single-target candidate rejected: INVALID"),
+        ):
+            _ = probe.execute_local(
+                self.root / "candidate",
+                self.root / "baseline",
+                self.root / "python",
+                self.root / "dependency",
+                self.root / "evidence",
+                "macos-aarch64",
+                acceptance.Part.FRESH,
+                self.root,
+            )
+        read.assert_called_once_with(self.root / "candidate", "macos-aarch64")
+
+    def environment_seen_by_installer(self, run: probe.CandidateRun) -> tuple[str, Path]:
+        """Stop the part at its first effect and report the HOME and Gradle home it was given."""
+        work, evidence = self.root / "work", self.root / "evidence"
+        work.mkdir()
+        evidence.mkdir()
+        seen: list[tuple[str, Path]] = []
+
+        def stop(directory: Path, selected: object, destination: Path) -> Path:
+            seen.append((os.environ["GRADLE_USER_HOME"], work))
+            raise ValueError("installer not provided")
+
+        before = dict(os.environ)
+        with (
+            patch.object(probe, "control_executable", side_effect=stop),
+            self.assertRaisesRegex(ValueError, "installer not provided"),
+        ):
+            _ = probe.exercise_in(
+                work,
+                self.repository,
+                self.root / "candidate",
+                record(),
+                self.root / "baseline",
+                record(),
+                self.root / "python",
+                self.root / "dependency",
+                evidence,
+                "linux-x86_64",
+                acceptance.Part.FRESH,
+                run,
+            )
+        self.assertEqual(before, dict(os.environ))
+        self.assertEqual(1, len(seen))
+        return seen[0]
+
+    def test_a_local_run_gives_the_host_the_caller_gradle_home_and_seeds_no_sentinel_in_it(
+        self,
+    ) -> None:
+        shared = self.root / "caller-gradle"
+        shared.mkdir()
+        gradle, work = self.environment_seen_by_installer(probe.LocalCandidateRun(shared))
+        self.assertEqual(str(shared), gradle)
+        self.assertEqual([], list(shared.iterdir()))
+        self.assertFalse((work / "gradle").exists())
+        self.assertEqual(b"foreign sentinel\n", (work / "preserve").read_bytes())
+
+    def test_a_sealed_run_keeps_its_disposable_gradle_home_and_sentinel(self) -> None:
+        gradle, work = self.environment_seen_by_installer(probe.SealedCandidateRun())
+        self.assertEqual(str(work / "gradle"), gradle)
+        self.assertEqual(b"foreign sentinel\n", (work / "gradle/preserve").read_bytes())
+
+    def fail_part(self, run: probe.CandidateRun, remaining: tuple[str, ...]) -> tuple[Path, str]:
+        work = self.root / "kast-installed-native-test"
+
+        def failing_part(*arguments: object) -> probe.Exercised:
+            sealed = work / "home/.local/share/kast-workspaces/runtimes/sealed"
+            sealed.mkdir(parents=True)
+            _ = (sealed / "runtime").write_bytes(b"sealed\n")
+            sealed.chmod(0o555)
+            raise ValueError("part failed")
+
+        def mkdtemp(prefix: str) -> str:
+            work.mkdir()
+            return str(work)
+
+        with (
+            patch.object(probe.PrivateInterpreter, "admit"),
+            patch.object(probe.tempfile, "mkdtemp", side_effect=mkdtemp),
+            patch.object(probe, "retiring_semantic_jobs", return_value=contextlib.nullcontext()),
+            patch.object(probe, "exercise_in", side_effect=failing_part),
+            patch.object(probe, "processes_under", return_value=remaining) as observed,
+            self.assertRaisesRegex(ValueError, "part failed") as raised,
+        ):
+            _ = probe.exercise(
+                self.root / "candidate",
+                record(),
+                self.root / "baseline",
+                record(),
+                self.root / "python",
+                self.root / "dependency",
+                self.root / "evidence",
+                "linux-x86_64",
+                acceptance.Part.UPGRADE,
+                run,
+            )
+        if isinstance(run, probe.LocalCandidateRun):
+            observed.assert_called_once_with(work)
+        else:
+            observed.assert_not_called()
+        self.addCleanup(self.writable, work)
+        return work, "\n".join(getattr(raised.exception, "__notes__", []))
+
+    @staticmethod
+    def writable(work: Path) -> None:
+        for directory, _, _ in os.walk(work):
+            Path(directory).chmod(0o700)
+
+    def test_a_failed_local_part_removes_its_sealed_root_when_no_process_runs_from_it(
+        self,
+    ) -> None:
+        work, notes = self.fail_part(probe.LocalCandidateRun(self.root), ())
+        self.assertFalse(work.exists())
+        self.assertEqual("", notes)
+
+    def test_a_failed_local_part_keeps_a_root_that_a_process_still_runs_from(self) -> None:
+        work, notes = self.fail_part(probe.LocalCandidateRun(self.root), ("42 java",))
+        self.assertTrue((work / "home").is_dir())
+        self.assertIn(f"retained {work}: 1 processes still run from it", notes)
+
+    def test_a_failed_sealed_part_keeps_its_root_for_investigation(self) -> None:
+        work, notes = self.fail_part(probe.SealedCandidateRun(), ())
+        self.assertTrue((work / "home").is_dir())
+        self.assertEqual("", notes)
 
 
 class LinuxCoreLibraryTest(unittest.TestCase):

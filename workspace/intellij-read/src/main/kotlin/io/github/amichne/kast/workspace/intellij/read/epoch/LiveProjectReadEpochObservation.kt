@@ -8,7 +8,7 @@ import io.github.amichne.kast.workspace.contract.ProjectReadEpoch
 import io.github.amichne.kast.workspace.contract.ProjectReadEpochObservationFailure
 import io.github.amichne.kast.workspace.contract.ProjectReadEpochObservationStage
 
-/** Live IDEA 262 source for one admitted Project/runtime epoch domain. */
+/** Live IDEA source for one admitted Project/runtime epoch domain. */
 internal class LiveProjectReadEpochSource(
     private val platform: ProjectReadEpochPlatformPort,
     private val projectModelCounter: ProjectReadEpochMetadataCounter,
@@ -45,7 +45,7 @@ internal class LiveProjectReadEpochSource(
      * ProjectReadEpochObservationFailure>`.
      *
      * Establishes a smart, lifecycle-current, constant-size sample of every epoch-signal policy authority inside one
-     * cancellable IDEA 262 read. Raw platform extraction remains in the live port. Exact `CannotReadException` becomes
+     * cancellable IDEA read. Raw platform extraction remains in the live port. Exact `CannotReadException` becomes
      * finite [ProjectReadEpochObservationFailure.ReadPreempted] data; all other cancellation propagates.
      */
     @Suppress("IncorrectCancellationExceptionHandling")
