@@ -59,6 +59,9 @@ def composed_ci():
 
     if "composed_ci" not in sys.modules:
         path = Path(__file__).resolve().parents[3] / "packaging/internal/composition/composed_ci.py"
+        # `python3 composed_ci.py` puts its own directory first on the path; its sibling imports need it here too.
+        if str(path.parent) not in sys.path:
+            sys.path.insert(0, str(path.parent))
         spec = importlib.util.spec_from_file_location("composed_ci", path)
         module = importlib.util.module_from_spec(spec)
         sys.modules["composed_ci"] = module
@@ -903,10 +906,23 @@ class SourceInventoryTest(unittest.TestCase):
             "composed:release",
             "composed:assemble",
             "composed:qualify",
+            "composed:boot",
             "composed:coordinator",
         ):
             with self.subTest(task=task):
                 self.assertIn(identity, task_run(task))
+        # Every qualified runtime boots its Host and imports Gradle before it is sealed for
+        # installed acceptance; test_composition_ci.py proves the boot plan.
+        self.assertIn("composed_ci.py boot ", task_run("composed:boot"))
+        boot = 'run: mise run composed:boot --target "$TARGET"'
+        self.assertLess(
+            candidate.index('run: mise run composed:qualify --target "$TARGET"'),
+            candidate.index(boot),
+        )
+        self.assertLess(
+            candidate.index(boot),
+            candidate.index('run: mise run composed:seal-target --target "$TARGET"'),
+        )
         self.assertIn(
             "--receipt build/composed-evidence/qualification.json", task_run("composed:seal-target")
         )

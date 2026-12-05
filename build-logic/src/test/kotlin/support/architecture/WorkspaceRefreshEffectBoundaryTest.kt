@@ -121,7 +121,7 @@ class WorkspaceRefreshEffectBoundaryTest {
         return ArchitectureAdmission.evaluate(architecture, ObservedArchitecture(
             modules = architecture.modules.values.filter { it.lifecycle == ModuleLifecycle.ACTIVE }.mapTo(linkedSetOf(), ValidatedModulePolicy::id),
             projectDependencies = emptySet(),
-            effects = effects.mapTo(linkedSetOf()) { EffectObservation(module, it, caller, target) },
+            effects = effects.mapTo(linkedSetOf()) { EffectObservation(module, it, caller, target, caller) },
         ))
     }
 }

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.managed
 
+import io.github.amichne.kast.distribution.contract.recordedPlatformLine
 import io.github.amichne.kast.kernel.Refinement
 import java.io.IOException
 import java.nio.file.Files
@@ -225,9 +226,9 @@ object SelectedIdeInstallation {
     }
 
     private fun resolve(home: Path, product: Product, layout: SelectedIdeLayout): SelectedIdeLaunch {
-        // A container recorded on a 262 runtime keeps its own matched Host; it stays resolvable so an upgrade can admit
-        // and replace it. Composition builds every new runtime on 263.
-        if (!product.buildNumber.matches(Regex("(?:262|263)\\.[0-9]+(?:\\.[0-9]+)*")))
+        // A container recorded on an older line keeps its own matched Host; it stays resolvable so an upgrade can admit
+        // and replace it. Composition builds every new runtime on the launch line.
+        if (recordedPlatformLine(product.buildNumber) is Refinement.Rejected)
             return unavailable(IdeLaunchFailure.UNSUPPORTED_PLATFORM_LINE)
         val architectures = setOf("aarch64", "arm64", "amd64", "x86_64")
         val candidates = product.launch.filter { it.os == layout.operatingSystem && it.arch in architectures }

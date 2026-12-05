@@ -324,7 +324,7 @@ def build_product(arguments: argparse.Namespace) -> BuiltProduct:
         str(checkout / "packaging"),
         str(checkout / ".github/scripts/release"),
     ]
-    from composition_platform import HostPlatform
+    from composition_platform import LAUNCH_PLATFORM_LINE, HostPlatform
     from private_interpreter import DEPENDENCY_SHA256, DEPENDENCY_URL, PINS
 
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "kast-local-product"
@@ -372,7 +372,7 @@ def build_product(arguments: argparse.Namespace) -> BuiltProduct:
             str(
                 checkout
                 / "runtime/hosted/build/distributions"
-                / f"kast-managed-headless-v{version}-idea-263.zip"
+                / f"kast-managed-headless-v{version}-idea-{LAUNCH_PLATFORM_LINE.value}.zip"
             ),
             "--assets",
             str(checkout / f"build/release/v{version}"),

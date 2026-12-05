@@ -5,6 +5,9 @@ or a same-composition repair. Legacy native receipts qualify old baselines;
 assembly-only baselines require detached installed acceptance. Publication is not required.
 One run exercises one part, so the parts can run in parallel. A part emits no receipt
 unless each of its real lifecycle cases completes. The producer joins both parts.
+
+`execute_local` runs the same cases on a locally built single-target candidate against the
+pinned baseline, for `local_acceptance.py`. Its result is a local observation, never a receipt.
 """
 
 from __future__ import annotations
@@ -1007,7 +1010,9 @@ def retain_host_logs(home: Path, evidence: Path) -> Path:
     return destination
 
 
-def require_baseline(directory: Path, record: product.ProductRecord) -> product.ProductRecord:
+def require_baseline(
+    directory: Path, record: product.ProductRecord | product.LocalProductRecord
+) -> product.ProductRecord:
     baseline = candidate.read_baseline(directory)
     if isinstance(baseline, candidate.candidate.Failure):
         raise ValueError("unmet input: complete qualified baseline product")
@@ -1027,7 +1032,7 @@ class Subject:
     """The admitted product under test and the disposable places that one part may change."""
 
     directory: Path
-    record: product.ProductRecord
+    record: product.ProductRecord | product.LocalProductRecord
     facts: product.ProductTarget
     baseline_directory: Path
     baseline: product.ProductRecord
@@ -1167,6 +1172,45 @@ PARTS: dict[acceptance.Part, Callable[[Probe, Subject], None]] = {
 }
 
 
+@dataclass(frozen=True)
+class SealedCandidateRun:
+    """CI: a sealed candidate, and a Gradle user home inside the disposable root with a sentinel.
+
+    A failed part keeps its disposable root for investigation.
+    """
+
+
+@dataclass(frozen=True)
+class LocalCandidateRun:
+    """A contributor's local single-target candidate, observed against the pinned baseline.
+
+    A fresh Gradle user home lacks the wrapper distribution (GRADLE_DISTRIBUTION_UNAVAILABLE),
+    so the Host uses the caller's own. The probe places no sentinel there. A failed part removes
+    its sealed, read-only disposable root once no process runs from it.
+    """
+
+    gradle_user_home: Path
+
+
+type CandidateRun = SealedCandidateRun | LocalCandidateRun
+
+
+@dataclass(frozen=True)
+class Exercised:
+    """The candidate and baseline targets whose installed part completed every case."""
+
+    facts: product.ProductTarget
+    prior: product.ProductTarget
+
+
+def require_native_target(target: str) -> None:
+    native = {("Darwin", "arm64"): "macos-aarch64", ("Linux", "x86_64"): "linux-x86_64"}.get(
+        (platform.system(), platform.machine())
+    )
+    if target != native:
+        raise ValueError("native target mismatch")
+
+
 def execute(
     directory: Path,
     baseline_directory: Path,
@@ -1176,110 +1220,254 @@ def execute(
     target: str,
     part: acceptance.Part,
 ) -> acceptance.PartReceipt:
-    native = {("Darwin", "arm64"): "macos-aarch64", ("Linux", "x86_64"): "linux-x86_64"}.get(
-        (platform.system(), platform.machine())
-    )
-    if target != native:
-        raise ValueError("native target mismatch")
+    require_native_target(target)
     record = candidate.read(directory)
     if isinstance(record, candidate.candidate.Failure):
         raise ValueError("sealed candidate rejected")
     baseline = require_baseline(baseline_directory, record)
+    exercised = exercise(
+        directory,
+        record,
+        baseline_directory,
+        baseline,
+        python,
+        dependency,
+        evidence,
+        target,
+        part,
+        SealedCandidateRun(),
+    )
+    facts, prior = exercised.facts, exercised.prior
+    return acceptance.PartReceipt(
+        part,
+        product.file_digest(directory / "build-record.json"),
+        record.sourceRevision,
+        target,
+        facts.qualification.controlSha256,
+        record.producer,
+        product.file_digest(baseline_directory / "build-record.json"),
+        baseline.sourceRevision,
+        prior.bundle.sha256,
+        prior.runtime.sha256,
+        prior.qualification.controlSha256,
+        acceptance.PART_CASES[part],
+    )
+
+
+def execute_local(
+    directory: Path,
+    baseline_directory: Path,
+    python: Path,
+    dependency: Path,
+    evidence: Path,
+    target: str,
+    part: acceptance.Part,
+    gradle_user_home: Path,
+) -> acceptance.LocalPartObservation:
+    """Run one part on a local single-target candidate; the result is never CI qualification.
+
+    The caller admits the baseline's CI provenance first. This admits the candidate's local
+    record and retained bytes, then runs the same cases as CI.
+    """
+    require_native_target(target)
+    record = candidate.read_local(directory, target)
+    if isinstance(record, candidate.candidate.Failure):
+        raise ValueError(f"local single-target candidate rejected: {record.value}")
+    if not gradle_user_home.is_dir():
+        raise ValueError("caller Gradle user home is not a directory")
+    baseline = require_baseline(baseline_directory, record)
+    exercised = exercise(
+        directory,
+        record,
+        baseline_directory,
+        baseline,
+        python,
+        dependency,
+        evidence,
+        target,
+        part,
+        LocalCandidateRun(gradle_user_home),
+    )
+    facts, prior = exercised.facts, exercised.prior
+    return acceptance.LocalPartObservation(
+        part,
+        product.file_digest(directory / "build-record.json"),
+        record.sourceRevision,
+        target,
+        facts.qualification.controlSha256,
+        product.file_digest(baseline_directory / "build-record.json"),
+        baseline.sourceRevision,
+        prior.bundle.sha256,
+        prior.runtime.sha256,
+        prior.qualification.controlSha256,
+        acceptance.PART_CASES[part],
+    )
+
+
+def processes_under(root: Path) -> tuple[str, ...]:
+    listing = subprocess.check_output(["/bin/ps", "-axo", "pid=,command="], text=True)
+    return tuple(line.strip() for line in listing.splitlines() if str(root) in line)
+
+
+def discard_failed_root(work: Path, failure: BaseException) -> None:
+    """Remove a failed local part's disposable root, sealed read-only trees included.
+
+    A process that still runs from the root keeps it; the failure names the retained path.
+    """
+    from local_product_install import Rejected, discard_tree
+
+    try:
+        remaining = processes_under(work)
+        if remaining:
+            failure.add_note(f"retained {work}: {len(remaining)} processes still run from it")
+            return
+        discard_tree(work)
+    except (OSError, subprocess.SubprocessError, Rejected) as error:
+        failure.add_note(f"retained {work}: removal failed: {error}")
+
+
+def exercise(
+    directory: Path,
+    record: product.ProductRecord | product.LocalProductRecord,
+    baseline_directory: Path,
+    baseline: product.ProductRecord,
+    python: Path,
+    dependency: Path,
+    evidence: Path,
+    target: str,
+    part: acceptance.Part,
+    run: CandidateRun,
+) -> Exercised:
+    """Install and exercise one part in a fresh disposable HOME; remove it on success."""
     _ = PrivateInterpreter.admit(python, dependency, target)
     if evidence.exists():
         raise ValueError("evidence destination exists")
     evidence.mkdir(parents=True)
     repository = Path(__file__).resolve().parents[3]
-    # Failed native retirement retains its owned tree for investigation. Never
-    # recursively erase a runtime under a Host whose exit was not established.
+    # A failed sealed run retains its owned tree for investigation. Never recursively
+    # erase a runtime under a Host whose exit was not established.
     work = Path(tempfile.mkdtemp(prefix="kast-installed-native-")).resolve()
-    # The overridden HOME still registers coordinators in the user's launchd domain.
-    with retiring_semantic_jobs(work):
-        _ = (evidence / "disposable-root.txt").write_text(str(work) + "\n")
-        home = work / "home"
-        home.mkdir(mode=0o700)
-        root = home / ".local/share/kast"
-        env = {
-            "PATH": os.defpath,
-            "HOME": str(home),
-            "KAST_INSTALL_ROOT": str(root),
-            "XDG_CONFIG_HOME": str(home / ".config"),
-            "XDG_CACHE_HOME": str(home / ".cache"),
-            "XDG_DATA_HOME": str(home / ".local/share"),
-            "XDG_STATE_HOME": str(home / ".local/state"),
-            "TMPDIR": str(work),
-            "GRADLE_USER_HOME": str(work / "gradle"),
-            "KAST_OUTPUT_TOON": "0",
-        }
-        roots = (work / "first", work / "second")
-        for workspace in roots:
-            _ = shutil.copytree(repository / "fixtures/static-callback-fixture", workspace)
-            _ = shutil.copytree(
-                repository / "fixtures/composed-host-fixture-overlay",
-                workspace,
-                dirs_exist_ok=True,
+    try:
+        # The overridden HOME still registers coordinators in the user's launchd domain.
+        with retiring_semantic_jobs(work):
+            exercised = exercise_in(
+                work,
+                repository,
+                directory,
+                record,
+                baseline_directory,
+                baseline,
+                python,
+                dependency,
+                evidence,
+                target,
+                part,
+                run,
             )
-            _ = shutil.copytree(repository / "gradle/wrapper", workspace / "gradle/wrapper")
-            _ = shutil.copy2(repository / "gradlew", workspace / "gradlew")
-        sentinels = (
-            home / "preserve",
-            home / "foreign-idea-profile/preserve",
-            work / "gradle/preserve",
-            work / "preserve",
-            *(path / "preserve" for path in roots),
+    except BaseException as failure:
+        match run:
+            case LocalCandidateRun():
+                # Launchd jobs are retired; the failure-stop already ran inside the part.
+                discard_failed_root(work, failure)
+            case SealedCandidateRun():
+                pass
+        raise
+    shutil.rmtree(work)
+    return exercised
+
+
+def exercise_in(
+    work: Path,
+    repository: Path,
+    directory: Path,
+    record: product.ProductRecord | product.LocalProductRecord,
+    baseline_directory: Path,
+    baseline: product.ProductRecord,
+    python: Path,
+    dependency: Path,
+    evidence: Path,
+    target: str,
+    part: acceptance.Part,
+    run: CandidateRun,
+) -> Exercised:
+    _ = (evidence / "disposable-root.txt").write_text(str(work) + "\n")
+    home = work / "home"
+    home.mkdir(mode=0o700)
+    root = home / ".local/share/kast"
+    match run:
+        case SealedCandidateRun():
+            gradle_home = work / "gradle"
+            gradle_sentinels: tuple[Path, ...] = (gradle_home / "preserve",)
+        case LocalCandidateRun(gradle_user_home=shared):
+            gradle_home = shared
+            gradle_sentinels = ()
+    env = {
+        "PATH": os.defpath,
+        "HOME": str(home),
+        "KAST_INSTALL_ROOT": str(root),
+        "XDG_CONFIG_HOME": str(home / ".config"),
+        "XDG_CACHE_HOME": str(home / ".cache"),
+        "XDG_DATA_HOME": str(home / ".local/share"),
+        "XDG_STATE_HOME": str(home / ".local/state"),
+        "TMPDIR": str(work),
+        "GRADLE_USER_HOME": str(gradle_home),
+        "KAST_OUTPUT_TOON": "0",
+    }
+    roots = (work / "first", work / "second")
+    for workspace in roots:
+        _ = shutil.copytree(repository / "fixtures/static-callback-fixture", workspace)
+        _ = shutil.copytree(
+            repository / "fixtures/composed-host-fixture-overlay",
+            workspace,
+            dirs_exist_ok=True,
         )
-        for sentinel in sentinels:
-            sentinel.parent.mkdir(parents=True, exist_ok=True)
-            _ = sentinel.write_bytes(b"foreign sentinel\n")
-        before = dict(os.environ)
-        os.environ.clear()
-        os.environ.update(env)
-        probe = Probe(root, home, evidence, python, dependency, env)
+        _ = shutil.copytree(repository / "gradle/wrapper", workspace / "gradle/wrapper")
+        _ = shutil.copy2(repository / "gradlew", workspace / "gradlew")
+    sentinels = (
+        home / "preserve",
+        home / "foreign-idea-profile/preserve",
+        *gradle_sentinels,
+        work / "preserve",
+        *(path / "preserve" for path in roots),
+    )
+    for sentinel in sentinels:
+        sentinel.parent.mkdir(parents=True, exist_ok=True)
+        _ = sentinel.write_bytes(b"foreign sentinel\n")
+    before = dict(os.environ)
+    os.environ.clear()
+    os.environ.update(env)
+    probe = Probe(root, home, evidence, python, dependency, env)
+    facts = next(item for item in record.targets if item.target == target)
+    prior = next(item for item in baseline.targets if item.target == target)
+    subject = Subject(
+        directory,
+        record,
+        facts,
+        baseline_directory,
+        baseline,
+        prior,
+        root,
+        home,
+        evidence,
+        roots,
+        sentinels,
+    )
+    try:
         probe.installer = control_executable(directory, record, work / "kast-installer")
-        facts = next(item for item in record.targets if item.target == target)
-        prior = next(item for item in baseline.targets if item.target == target)
-        subject = Subject(
-            directory,
-            record,
-            facts,
-            baseline_directory,
-            baseline,
-            prior,
-            root,
-            home,
-            evidence,
-            roots,
-            sentinels,
-        )
-        try:
-            PARTS[part](probe, subject)
-        finally:
-            if probe.control.exists():
-                with contextlib.suppress(OSError, ValueError, subprocess.SubprocessError):
-                    _ = probe.run("failure-stop", roots[0], ("stop", "--all", "--json"))
-            with contextlib.suppress(OSError):
-                _ = retain_host_logs(home, evidence)
-            with contextlib.suppress(OSError):
-                _ = write_stage_timings(evidence, probe.timings)
-            os.environ.clear()
-            os.environ.update(before)
-        if probe.completed != set(acceptance.PART_CASES[part]):
-            raise ValueError("native cases incomplete")
-        shutil.rmtree(work)
-        return acceptance.PartReceipt(
-            part,
-            product.file_digest(directory / "build-record.json"),
-            record.sourceRevision,
-            target,
-            facts.qualification.controlSha256,
-            record.producer,
-            product.file_digest(baseline_directory / "build-record.json"),
-            baseline.sourceRevision,
-            prior.bundle.sha256,
-            prior.runtime.sha256,
-            prior.qualification.controlSha256,
-            acceptance.PART_CASES[part],
-        )
+        PARTS[part](probe, subject)
+    finally:
+        if probe.control.exists():
+            with contextlib.suppress(OSError, ValueError, subprocess.SubprocessError):
+                _ = probe.run("failure-stop", roots[0], ("stop", "--all", "--json"))
+        with contextlib.suppress(OSError):
+            _ = retain_host_logs(home, evidence)
+        with contextlib.suppress(OSError):
+            _ = write_stage_timings(evidence, probe.timings)
+        os.environ.clear()
+        os.environ.update(before)
+    if probe.completed != set(acceptance.PART_CASES[part]):
+        raise ValueError("native cases incomplete")
+    return Exercised(facts, prior)
 
 
 def main() -> int:

@@ -22,9 +22,12 @@ from dataclasses import asdict, dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from composition_platform import LAUNCH_PLATFORM_LINE
+
 REPOSITORY = Path(__file__).resolve().parents[3]
 COMPOSED_RELEASE = "packaging/internal/composition/composed_release.py"
 COORDINATOR_PROBE = "packaging/internal/verification/linux_coordinator_probe.py"
+HOST_BOOT = "packaging/internal/verification/composed_host_boot.py"
 DONOR_ORIGIN = "https://download.jetbrains.com/idea/"
 CONTROL = "/tmp/kc/components/control/share/kast/libexec/kast-management"
 LINUX_PYTHON = "/usr/bin/python3"
@@ -165,7 +168,10 @@ def assembly_plan(
         )
     )
     distributions = repository / "runtime/hosted/build/distributions"
-    bootstrap = distributions / f"kast-managed-headless-v{release.version}-idea-263.zip"
+    bootstrap = (
+        distributions
+        / f"kast-managed-headless-v{release.version}-idea-{LAUNCH_PLATFORM_LINE.value}.zip"
+    )
     support = ("--linux-support", str(inputs / "linux-support")) if target.is_linux else ()
     assemble = Command(
         (
@@ -268,6 +274,24 @@ def qualification_plan(
         release.revision,
     )
     return Plan((), (Command((python, "--version")), Command(qualify)))
+
+
+def boot_plan(target: Target, release: Release, repository: Path) -> Plan:
+    """Boot the qualified runtime headless and import the fixture before installed acceptance."""
+    _, runtime = product_archives(target, release, repository)
+    command = (
+        *PACKAGING_PYTHON,
+        HOST_BOOT,
+        "--runtime",
+        str(runtime),
+        "--target",
+        target.value,
+        "--version",
+        release.version,
+        "--evidence",
+        str(repository / "build/composed-evidence/host-boot"),
+    )
+    return Plan((), (Command(command),))
 
 
 def coordinator_plan(
@@ -377,6 +401,7 @@ def parser() -> argparse.ArgumentParser:
     coordinator = step("coordinator")
     _ = coordinator.add_argument("--java-release", type=Path, required=True)
     _ = step("retain-receipt", release=False)
+    _ = step("boot")
     return root
 
 
@@ -403,6 +428,8 @@ def run(arguments: argparse.Namespace, repository: Path) -> Completed | Rejected
         return planned if isinstance(planned, Rejected) else execute(step, planned, repository)
     if step == "qualify":
         return qualify(arguments.target, arguments.candidate_python, release, repository)
+    if step == "boot":
+        return execute(step, boot_plan(arguments.target, release, repository), repository)
     java_release: Path = arguments.java_release
     if not java_release.is_file():
         return Rejected(Failure.MISSING_JAVA_RELEASE, str(java_release))

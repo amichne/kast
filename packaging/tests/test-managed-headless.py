@@ -11,13 +11,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import managed_headless
+from composition_platform import PlatformLine
 from managed_headless import (
     AssemblyRecord,
     Component,
     Failure,
     Input,
     Rejected,
-    SupportedIdeReleaseLine,
     add_bootstrap,
     admit,
     host_dependency_roots,
@@ -125,7 +125,7 @@ class ManagedHeadlessTest(unittest.TestCase):
             assert not isinstance(result, Rejected)
             assert result.hostRoots == ("dependency.263",)
             assert host_dependency_roots(root, "0.0.0") == ("dependency.263",)
-            assert host_dependency_roots(root, "0.0.0", SupportedIdeReleaseLine.IDEA_263) == (
+            assert host_dependency_roots(root, "0.0.0", PlatformLine.IDEA_263) == (
                 "dependency.263",
             )
             assert required.is_file()

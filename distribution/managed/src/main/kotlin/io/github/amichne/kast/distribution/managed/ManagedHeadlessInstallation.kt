@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.managed
 
+import io.github.amichne.kast.distribution.contract.recordedPlatformLine
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
@@ -153,8 +154,9 @@ private constructor(
                 return Refinement.Rejected(ManagedHeadlessInstallationFailure.INVALID_ASSEMBLY)
             val record = Json.decodeFromString<ManagedHeadlessAssemblyRecord>(bytes.decodeToString())
             val identityValid = record.schemaVersion == 1 && record.installation == home.toString()
+            // Shutdown reads this record to stop an existing Host, so every recorded line admits.
             val platformValid =
-                Regex("263\\.[0-9]+(?:\\.[0-9]+)*").matches(record.platformBuild) &&
+                recordedPlatformLine(record.platformBuild) is Refinement.Refined &&
                     record.kotlinPluginBuild == record.platformBuild + "-IJ"
             val digest = Regex("[0-9a-f]{64}")
             val digestsValid = digest.matches(record.distributionSha256) && digest.matches(record.bootstrapSha256)

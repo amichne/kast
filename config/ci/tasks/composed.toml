@@ -30,13 +30,17 @@ run = 'python3 .github/scripts/ci/build_storage.py check --minimum-bytes 8589934
 description = "[Linux] [network] Prepare APT-authenticated Linux runtime support in build/cloud-input; pass --target"
 run = "python3 packaging/internal/composition/composed_ci.py linux-support"
 
+# The `Source obligations` job in ci.yml and `mise run ship` also run this task, so a lint
+# failure stops before product qualification on main.
 ["composed:lint"]
 extends = "fixed"
 description = "Ruff and Pyright for the shared composition Python source"
 run = [
-  "uv run --locked --project packaging ruff check packaging/internal/composition/composed_release.py packaging/internal/composition/composed_ci.py packaging/internal/verification/composed_host_probe.py packaging/tests/test_composition_release.py packaging/tests/test_composition_ci.py",
-  "uv run --locked --project packaging ruff format --check packaging/internal/composition/composed_release.py packaging/internal/composition/composed_ci.py packaging/internal/verification/composed_host_probe.py packaging/tests/test_composition_release.py packaging/tests/test_composition_ci.py",
+  "uv run --locked --project packaging ruff check packaging/internal/composition/composed_release.py packaging/internal/composition/composed_ci.py packaging/internal/verification/composed_host_probe.py packaging/tests/test_composition_release.py packaging/tests/test_composition_ci.py packaging/internal/composition/composition_native.py packaging/tests/test_composition_native.py",
+  "uv run --locked --project packaging ruff format --check packaging/internal/composition/composed_release.py packaging/internal/composition/composed_ci.py packaging/internal/verification/composed_host_probe.py packaging/tests/test_composition_release.py packaging/tests/test_composition_ci.py packaging/internal/composition/composition_native.py packaging/tests/test_composition_native.py",
   "uv run --locked --project packaging pyright --project packaging",
+  "uv run --locked --project packaging ruff check packaging/internal/verification/composed_host_boot.py packaging/tests/test_composition_boot.py",
+  "uv run --locked --project packaging ruff format --check packaging/internal/verification/composed_host_boot.py packaging/tests/test_composition_boot.py",
 ]
 
 ["composed:tests"]
@@ -70,6 +74,10 @@ run = "python3 packaging/internal/composition/composed_ci.py discard"
 ["composed:qualify"]
 description = "Qualify the composed archive from composed:assemble in /tmp/kc with the target's interpreter; pass --target"
 run = 'python3 packaging/internal/composition/composed_ci.py qualify --candidate-python "${CANDIDATE_PYTHON-$(command -v python3)}" --version "${BUNDLE_VERSION-0.0.0}" --source-revision "${GITHUB_SHA:-$(git rev-parse HEAD)}"'
+
+["composed:boot"]
+description = "[network] Boot the qualified runtime headless with disposable roots and import the static callback fixture; pass --target"
+run = 'python3 packaging/internal/composition/composed_ci.py boot --version "${BUNDLE_VERSION-0.0.0}" --source-revision "${GITHUB_SHA:-$(git rev-parse HEAD)}"'
 
 ["composed:coordinator"]
 description = "[Linux] Exercise the installed coordinator; needs sudo, loginctl, and systemd user services; pass --target"

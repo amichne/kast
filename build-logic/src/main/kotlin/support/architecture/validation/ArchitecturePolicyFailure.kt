@@ -35,6 +35,13 @@ sealed interface ArchitecturePolicyFailure {
         val effect: ForbiddenEffect,
     ) : ArchitecturePolicyFailure
 
+    /** The scanner attributes compiler-synthesized classes to their source member; allowances name that source. */
+    data class CompilerSynthesizedScopedEffectCaller(
+        val module: ModuleId,
+        val effect: ForbiddenEffect,
+        val caller: JvmClassName,
+    ) : ArchitecturePolicyFailure
+
     data class FeatureContractDependsOnRegistry(val featureContract: ModuleId) : ArchitecturePolicyFailure
 
     data object MissingHostedRuntime : ArchitecturePolicyFailure

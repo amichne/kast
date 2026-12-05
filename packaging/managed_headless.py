@@ -20,7 +20,13 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeGuard
 
-from composition_platform import UnsupportedHost, host_platform
+from composition_platform import (
+    LAUNCH_PLATFORM_LINE,
+    PlatformLine,
+    UnsupportedHost,
+    host_platform,
+    launch_platform_line,
+)
 
 if TYPE_CHECKING:
     import managed_release as release
@@ -137,23 +143,10 @@ class Assembled:
     hostReadiness: str = "NOT_RUN"
 
 
-class SupportedIdeReleaseLine(StrEnum):
-    IDEA_263 = "263"
-
-    @classmethod
-    def from_build(cls, build: str) -> SupportedIdeReleaseLine | Rejected:
-        parsed = re.fullmatch(r"([0-9]{3})\.[0-9]+(?:\.[0-9]+)*", build)
-        if parsed is not None:
-            for line in cls:
-                if line.value == parsed.group(1):
-                    return line
-        return Rejected(Failure.INVALID_INPUT)
-
-
 @dataclass(frozen=True, slots=True)
 class _AdmittedInput:
     inputs: Input
-    release_line: SupportedIdeReleaseLine
+    release_line: PlatformLine
 
 
 def admit_install_root(root: Path) -> Rejected | None:
@@ -174,9 +167,10 @@ def admit(inputs: Input) -> _AdmittedInput | Rejected:
         return rejected
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", inputs.version):
         return Rejected(Failure.INVALID_INPUT)
-    release_line = SupportedIdeReleaseLine.from_build(inputs.build)
-    if isinstance(release_line, Rejected):
-        return release_line
+    # Assembly composes a new Host, so only the launch line admits.
+    release_line = launch_platform_line(inputs.build)
+    if release_line is None:
+        return Rejected(Failure.INVALID_INPUT)
     if not inputs.assets.is_dir():
         return Rejected(Failure.INVALID_INPUT)
     for path, expected in (
@@ -370,7 +364,7 @@ def included_descriptor_resources(
 def host_dependency_roots(
     assets: Path,
     version: str,
-    release_line: SupportedIdeReleaseLine = SupportedIdeReleaseLine.IDEA_263,
+    release_line: PlatformLine = LAUNCH_PLATFORM_LINE,
 ) -> tuple[str, ...]:
     artifact = assets / f"kast-ide-hosted-v{version}-idea-{release_line.value}.zip"
     roots: list[tuple[str, ...]] = []

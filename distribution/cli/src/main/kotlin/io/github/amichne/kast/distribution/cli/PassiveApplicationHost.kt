@@ -1,6 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironmentIdentity
+import io.github.amichne.kast.distribution.contract.recordedPlatformLine
 import io.github.amichne.kast.distribution.managed.InstalledHostPluginTarget
 import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
@@ -315,8 +316,10 @@ private fun validApplicationProvenance(build: ApplicationHostBuild): Boolean =
         Regex("[0-9a-f]{40}").matches(it) && it != "0".repeat(SOURCE_REVISION_LENGTH)
     }
 
+// A running Host belongs to installed state; a workspace on an older recorded runtime keeps reporting its Host.
 private fun validApplicationCompatibility(compatibility: ApplicationHostCompatibility): Boolean =
-    Regex("263\\.[0-9]+\\.[0-9]+").matches(compatibility.ideBuild) &&
+    Regex("[0-9]+\\.[0-9]+\\.[0-9]+").matches(compatibility.ideBuild) &&
+        recordedPlatformLine(compatibility.ideBuild) is Refinement.Refined &&
         compatibility.kotlinPluginBuild == "${compatibility.ideBuild}-IJ" &&
         validApplicationContract(compatibility.hostedContract)
 

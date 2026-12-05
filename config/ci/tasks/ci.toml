@@ -101,7 +101,7 @@ run = "python3 .github/scripts/ci/rollout.py"
 tags = ["local"]
 extends = "fixed"
 description = "Every pull-request check that runs without macOS, a container, or CI artifacts"
-run = [{ task = "ci:decisions" }, { task = "docs:all" }, { task = "ci:source" }]
+run = [{ task = "ci:decisions" }, { task = "docs:all" }, { task = "composed:lint" }, { task = "ci:source" }]
 
 ["ci:pr-full"]
 tags = ["local"]

@@ -54,10 +54,90 @@ LINUX_CORE_LIBRARIES = frozenset(
         "libz.so.1",
     }
 )
-# 263's LinuxFileSystem reads ext4 case folding through fgetflags in the distribution's
-# libe2p.so.2; without it the platform logs and reports the case sensitivity as unknown, so
-# the runtime does not ship it.
-LINUX_OPTIONAL_LIBRARY = re.compile(r"libe2p\.so\.2(?:\.[0-9]+)*")
+# Composition lists the constant library names that the selected donor classes look up
+# (composition_native.py) and rejects any name missing from these two reviewed sets.
+# A system lookup admits the mapped file names below from the core directories.
+LINUX_SYSTEM_LOOKUPS: dict[str, re.Pattern[str]] = {
+    "c": re.compile(r"libc\.so\.6"),
+    "rt": re.compile(r"librt\.so\.1"),
+    # 263's LinuxFileSystem reads ext4 case folding through fgetflags in the distribution's
+    # libe2p.so.2; without it the platform logs and reports the case sensitivity as unknown,
+    # so the runtime does not ship it.
+    "libe2p.so.2": re.compile(r"libe2p\.so\.2(?:\.[0-9]+)*"),
+}
+# Reviewed names the probe does not admit outside the runtime: a Linux Host maps them from
+# its own runtime or not at all, and acceptance rejects any other mapping.
+LINUX_UNADMITTED_LOOKUPS = frozenset(
+    {
+        # Windows, Windows CE, macOS, AIX and Solaris libraries.
+        "Advapi32",
+        "BluetoothApis",
+        "Cfgmgr32",
+        "Crypt32",
+        "Cryptui",
+        "Dxva2",
+        "IPHlpAPI",
+        "Mpr",
+        "Netapi32",
+        "NtDll",
+        "Ole32",
+        "OleAut32",
+        "Pdh",
+        "PowrProf",
+        "Rasapi32",
+        "Secur32",
+        "Shlwapi",
+        "Winspool.drv",
+        "Wtsapi32",
+        "coredll",
+        "gdi32",
+        "kernel32",
+        "msi",
+        "opengl32",
+        "psapi",
+        "setupapi",
+        "shell32",
+        "user32",
+        "version",
+        "wevtapi",
+        "wininet",
+        "wlanapi",
+        "ws2_32",
+        "/System/Library/Frameworks/AppKit.framework/AppKit",
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+        "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
+        "/System/Library/Frameworks/Foundation.framework/Foundation",
+        "/System/Library/Frameworks/IOKit.framework/IOKit",
+        "/usr/lib/libobjc.A.dylib",
+        "Carbon",
+        "CoreFoundation",
+        "CoreGraphics",
+        "CoreServices",
+        "DiskArbitration",
+        "IOKit",
+        "System",
+        "/usr/lib/libperfstat.a(shr.o)",
+        "/usr/lib/libperfstat.a(shr_64.o)",
+        "kstat",
+        "kstat2",
+        # Linux desktop, printing and device bindings that a headless Host does not use.
+        "X11",
+        "Xevie",
+        "Xext",
+        "Xrender",
+        "Xtst",
+        "libX11.so.6",
+        "libXext.so.6",
+        "libXrender.so.1",
+        "libnotify.so.4",
+        "cups",
+        "udev",
+        # lz4-java falls back to a copy extracted from its jar outside the runtime.
+        "lz4-java",
+        # The JBR's jrt-fs.jar loads the runtime's own libjimage.so.
+        "jimage",
+    }
+)
 LINUX_CORE_LIBRARY_DIRECTORIES = frozenset(
     {
         Path("/lib/x86_64-linux-gnu"),
@@ -178,8 +258,13 @@ def linux_core_library(path: Path) -> bool:
     return path.parent in LINUX_CORE_LIBRARY_DIRECTORIES and (
         path.name in LINUX_CORE_LIBRARIES
         or re.fullmatch(r"libz\.so\.1(?:\.[0-9]+)+", path.name) is not None
-        or LINUX_OPTIONAL_LIBRARY.fullmatch(path.name) is not None
+        or any(file.fullmatch(path.name) for file in LINUX_SYSTEM_LOOKUPS.values())
     )
+
+
+def unreviewed_lookups(names: frozenset[str]) -> tuple[str, ...]:
+    """Constant donor lookups that neither set above reviews, in name order."""
+    return tuple(sorted(names - LINUX_SYSTEM_LOOKUPS.keys() - LINUX_UNADMITTED_LOOKUPS))
 
 
 def live_host(

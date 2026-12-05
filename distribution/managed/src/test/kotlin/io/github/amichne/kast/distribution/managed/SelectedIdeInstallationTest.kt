@@ -177,14 +177,22 @@ class SelectedIdeInstallationTest {
     }
 
     @Test
-    fun `a recorded 262 runtime resolves and older lines fail closed`(@TempDir root: Path) {
-        val recorded = fixture(root.resolve("recorded"), "262.10315.125", listOf("../MacOS/real-idea"))
-        org.junit.jupiter.api.assertInstanceOf<SelectedIdeLaunch.Resolved>(SelectedIdeInstallation.resolve(recorded))
-        val older = fixture(root.resolve("older"), "261.22158.277", listOf("../MacOS/real-idea"))
-        assertEquals(
-            SelectedIdeLaunch.Unavailable(IdeLaunchFailure.UNSUPPORTED_PLATFORM_LINE),
-            SelectedIdeInstallation.resolve(older),
-        )
+    fun `recorded runtimes and the pinned baseline resolve while other lines fail closed`(@TempDir root: Path) {
+        for (build in listOf(pinnedBaselinePlatformBuild(), "262.10315.125", "263.8311.190")) {
+            val recorded = fixture(root.resolve("recorded-$build"), build, listOf("../MacOS/real-idea"))
+            org.junit.jupiter.api.assertInstanceOf<SelectedIdeLaunch.Resolved>(
+                SelectedIdeInstallation.resolve(recorded),
+                build,
+            )
+        }
+        for (build in listOf("261.22158.277", "264.1", "262", "2633.1")) {
+            val other = fixture(root.resolve("other-$build"), build, listOf("../MacOS/real-idea"))
+            assertEquals(
+                SelectedIdeLaunch.Unavailable(IdeLaunchFailure.UNSUPPORTED_PLATFORM_LINE),
+                SelectedIdeInstallation.resolve(other),
+                build,
+            )
+        }
     }
 
     @Test

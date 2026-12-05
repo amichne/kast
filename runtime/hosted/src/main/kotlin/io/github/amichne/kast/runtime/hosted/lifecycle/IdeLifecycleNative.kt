@@ -37,7 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-/** Native IDEA 262 effects preserve trust and normal project closure. */
+/** Native IDEA effects preserve trust and normal project closure. */
 @Suppress("LargeClass") // One owner retains the native project and lifecycle effect order.
 internal class IdeLifecycleNative(
     private val state: IdeLifecycleState,

@@ -144,11 +144,16 @@ data class JvmMember(
     }
 }
 
+/**
+ * One effect reference. [caller] is the source member that declares the code, which policy keys on;
+ * [compiledCaller] is the class-file member that holds it, such as a compiler-synthesized lambda.
+ */
 data class EffectObservation(
     val module: ModuleId,
     val effect: ForbiddenEffect,
     val caller: JvmMember,
     val target: JvmMember,
+    val compiledCaller: JvmMember,
 )
 
 data class ProjectDependencyObservation(

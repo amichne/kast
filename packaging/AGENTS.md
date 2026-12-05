@@ -74,6 +74,8 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - Use the [isolated runtime instructions](../docs/public/reference/installation.mdx#isolated-runtime) for archive installation.
 - Read the [composition review](../docs/reviews/composed-analysis-host.md) for donor inputs, assembly commands, and native evidence limits.
 - The Gradle task `installedProductTest` needs complete candidate and different qualified baseline products, pinned interpreter inputs, and new evidence paths.
+- `mise run local-acceptance --part fresh|upgrade --candidate DIR` runs one installed acceptance part on a `local-product build` output against the pinned baseline.
+  Its result is a local single-target observation, not CI qualification.
 - Native reset scripts need the disposable installation setup stated in their own arguments and documentation.
 - [test-installer-entrypoint.py](tests/test-installer-entrypoint.py) - canonical bootstrap ingress and complete-product acceptance input rejection.
 - For hook envelopes and workspace preparation commands, run `mise run packaging-python -m pytest packaging/tests/test-agent-onboarding.py`.

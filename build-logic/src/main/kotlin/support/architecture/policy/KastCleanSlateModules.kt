@@ -60,7 +60,6 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/distribution/cli/AdmittedCliSkill"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ManagedUpgradeKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/SkillExportKt"),
-                JvmClassName("io/github/amichne/kast/distribution/cli/SkillExportKt\$discardSkillStage\$1\$1"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ManagementLifecycleKt"),
                 // Resumable uninstall retains exact ownership before retiring artifacts.
                 JvmClassName("io/github/amichne/kast/distribution/cli/ManagementUninstallKt"),
@@ -481,7 +480,6 @@ internal object KastCleanSlateModules {
                 ForbiddenEffect.PROJECT_OPEN to setOf(
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/HostNativeSettlementKt"),
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleNative"),
-                    JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleNative\$close\$result\$1"),
                 ),
                 ForbiddenEffect.RECURSIVE_VFS_REFRESH to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.bundleOwner),
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to InstallationParentDerivationOwners.hostedEndpoint,

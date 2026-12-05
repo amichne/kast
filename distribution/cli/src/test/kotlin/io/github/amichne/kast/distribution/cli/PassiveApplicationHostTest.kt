@@ -15,20 +15,21 @@ class PassiveApplicationHostTest {
     @TempDir lateinit var temporary: Path
 
     @Test
-    fun `263 passive identity is admitted while unreviewed and mixed lines reject`() {
+    fun `recorded passive identities are admitted while unrecorded and mixed lines reject`() {
         val fixture = fixture()
         val original =
             managementJson.decodeFromString<Advertisement<LoadedApplicationHost>>(Files.readString(fixture.descriptor))
-        for (line in listOf("262", "263", "261", "264")) {
-            val build = "$line.7307.200"
+        // A workspace on the pinned baseline's runtime keeps reporting its running Host.
+        val recorded = listOf("262.7307.200", "263.7307.200", pinnedBaselinePlatformBuild())
+        for (build in recorded + listOf("261.7307.200", "264.7307.200", "263.7307")) {
             val loaded =
                 fixture.loaded.copy(
                     compatibility = fixture.loaded.compatibility.copy(ideBuild = build, kotlinPluginBuild = "$build-IJ")
                 )
             Files.writeString(fixture.descriptor, managementJson.encodeToString(original.copy(application = loaded)))
             val actual = readApplicationHost(fixture.root, fixture.home) { fixture.process }
-            if (line == "263") assertEquals(Observation.verified(loaded), actual)
-            else assertEquals(ObservationState.UNAVAILABLE, actual.state)
+            if (build in recorded) assertEquals(Observation.verified(loaded), actual, build)
+            else assertEquals(ObservationState.UNAVAILABLE, actual.state, build)
         }
         val mixed =
             fixture.loaded.copy(

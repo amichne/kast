@@ -5,7 +5,7 @@
 /topology/build/build/
 !/config/detekt/baselines/**/build/
 .gradle/
-/.kotlin/
+.kotlin/
 .intellijPlatform/
 
 # IntelliJ project-local state

@@ -316,15 +316,22 @@ def admit(document: object, expected: Plan) -> Plan | Failure:
     )
 
 
-def main() -> None:
+# ship.py names this command when a check prints STALE_GRAPH.
+REGENERATE = "mise run generated --write verification-graph"
+
+
+def main(arguments: list[str] | None = None, root: Path = Path(__file__).resolve().parents[3]) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check-generated", type=Path, required=True)
-    args = parser.parse_args()
-    root = Path(__file__).resolve().parents[3]
+    report = parser.add_mutually_exclusive_group(required=True)
+    report.add_argument("--check-generated", type=Path, help="reject a graph that differs from this report")
+    report.add_argument("--write-generated", type=Path, help="record this report as the graph")
+    args = parser.parse_args(arguments)
+    if args.write_generated is not None:
+        (root / GRAPH).write_bytes(args.write_generated.read_bytes())
+        print(f"verification-plan: recorded {GRAPH}")
+        return
     if (root / GRAPH).read_bytes() != args.check_generated.read_bytes():
-        raise SystemExit(
-            "verification-plan: STALE_GRAPH; regenerate config/ci/verification-graph.json with generateVerificationGraph"
-        )
+        raise SystemExit(f"verification-plan: STALE_GRAPH; run `{REGENERATE}`, review the diff, and commit")
     print("verification-plan: generated graph matches authored build inputs")
 
 

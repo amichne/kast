@@ -31,7 +31,7 @@ import managed_installation as installation
 import managed_product_installation as activation
 import managed_release as product
 from composed_host_probe import HostIdentity, live_host
-from composition_platform import HostPlatform
+from composition_platform import LAUNCH_PLATFORM_LINE, HostPlatform
 from harness_launchd import retiring_semantic_jobs
 from private_interpreter import PrivateInterpreter
 from product_lifecycle_probe import INVOCATION_FILE, LocalSource, Probe
@@ -283,7 +283,10 @@ def activate_local(args: argparse.Namespace) -> int:
 
     with tempfile.TemporaryDirectory(prefix="admission-", dir=work) as temporary:
         admitted = product.download_composition(
-            selection, "263", Path(temporary).resolve(), LocalSource(directory, record)
+            selection,
+            LAUNCH_PLATFORM_LINE.value,
+            Path(temporary).resolve(),
+            LocalSource(directory, record),
         )
         if isinstance(admitted, product.Rejected):
             raise ValueError(f"native product admission rejected: {admitted}")

@@ -133,6 +133,18 @@ class ManagedHeadlessInstallationTest {
     }
 
     @Test
+    fun `shutdown reads the assembly of a recorded runtime such as the pinned baseline`(@TempDir directory: Path) {
+        // Shutdown admits this record before it stops an existing Host, so a recorded older line stays readable.
+        for ((index, build) in listOf(pinnedBaselinePlatformBuild(), "262.10315.125").withIndex()) {
+            val fixture = fixture(Files.createDirectory(directory.resolve("r$index")), build)
+            val home = fixture.state.resolve("home")
+            val resolved = ManagedHeadlessInstallation.resolve(fixture.launch, fixture.state, home)
+            val actual = assertInstanceOf<Refinement.Refined<ManagedHeadlessInstallation>>(resolved).value
+            assertEquals(build, actual.assembly.platformBuild)
+        }
+    }
+
+    @Test
     fun `changed bootstrap rejects ownership`(@TempDir directory: Path) {
         val fixture = fixture(directory)
         Files.writeString(fixture.bootstrap, "changed")

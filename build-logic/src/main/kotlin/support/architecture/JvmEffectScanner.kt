@@ -20,6 +20,9 @@ sealed interface BytecodeScanFailure {
     data class InvalidClassIdentity(val relativeName: String) : BytecodeScanFailure
 
     data class MalformedClass(val path: Path) : BytecodeScanFailure
+
+    /** Compiler enclosure links among these classes form a cycle, so no source member declares them. */
+    data class CyclicSourceAttribution(val owners: Set<JvmClassName>) : BytecodeScanFailure
 }
 
 internal class HostedReadClassBytes private constructor(
@@ -98,16 +101,24 @@ object JvmEffectScanner {
      * BytecodeScanOutcome`.
      *
      * Establishes the finite JVM effects of the exact admitted bytes supplied by the caller, so
-     * inventory hashing and scanning can share one immutable observation. Malformed bytes remain
-     * closed [BytecodeScanFailure.MalformedClass] data. Raw ASM extraction is confined here.
+     * inventory hashing and scanning can share one immutable observation. Each effect names the
+     * source member that declares its compiled caller, read from these same classes. Malformed
+     * bytes remain closed [BytecodeScanFailure.MalformedClass] data, and cyclic compiler
+     * enclosure remains [BytecodeScanFailure.CyclicSourceAttribution]. Raw ASM extraction is
+     * confined here.
      */
     internal fun scanBytes(
         module: ValidatedModulePolicy,
         classes: Iterable<HostedReadClassBytes>,
     ): BytecodeScanOutcome {
+        val sorted = classes.sortedBy(HostedReadClassBytes::relativeName)
+        val attribution = when (val attributed = attribute(sorted)) {
+            is SourceAttributionRead.Read -> attributed.attribution
+            is SourceAttributionRead.Failed -> return FailedBytecodeScanOutcome(attributed.failures)
+        }
         val effects = linkedSetOf<EffectObservation>()
         val failures = mutableListOf<BytecodeScanFailure>()
-        classes.sortedBy(HostedReadClassBytes::relativeName).forEach { artifact ->
+        sorted.forEach { artifact ->
             val identity = try {
                 Path.of(artifact.relativeName)
             } catch (_: InvalidPathException) {
@@ -117,7 +128,7 @@ object JvmEffectScanner {
             try {
                 artifact.useBytes { bytes ->
                     ClassReader(bytes).accept(
-                        EffectClassVisitor(module, effects),
+                        EffectClassVisitor(module, attribution, effects),
                         ClassReader.SKIP_FRAMES,
                     )
                 }
@@ -131,6 +142,43 @@ object JvmEffectScanner {
             ScannedBytecodeOutcome(effects)
         } else {
             FailedBytecodeScanOutcome(failures)
+        }
+    }
+
+    private sealed interface SourceAttributionRead {
+        data class Read(val attribution: JvmSourceAttribution) : SourceAttributionRead
+
+        data class Failed(val failures: List<BytecodeScanFailure>) : SourceAttributionRead
+    }
+
+    private fun attribute(classes: List<HostedReadClassBytes>): SourceAttributionRead {
+        val failures = mutableListOf<BytecodeScanFailure>()
+        val enclosures = classes.mapNotNull { artifact ->
+            val identity = try {
+                Path.of(artifact.relativeName)
+            } catch (_: InvalidPathException) {
+                failures += BytecodeScanFailure.InvalidClassIdentity(artifact.relativeName)
+                return@mapNotNull null
+            }
+            try {
+                artifact.useBytes { bytes ->
+                    JvmClassEnclosureVisitor().also { ClassReader(bytes).accept(it, ClassReader.SKIP_FRAMES) }
+                        .enclosure()
+                }
+            } catch (_: IllegalArgumentException) {
+                failures += BytecodeScanFailure.MalformedClass(identity)
+                null
+            } catch (_: IndexOutOfBoundsException) {
+                failures += BytecodeScanFailure.MalformedClass(identity)
+                null
+            }
+        }
+        if (failures.isNotEmpty()) return SourceAttributionRead.Failed(failures)
+        return when (val outcome = JvmSourceAttribution.establish(enclosures)) {
+            is JvmSourceAttributionOutcome.Established -> SourceAttributionRead.Read(outcome.attribution)
+            is JvmSourceAttributionOutcome.Cyclic -> SourceAttributionRead.Failed(
+                listOf(BytecodeScanFailure.CyclicSourceAttribution(outcome.owners)),
+            )
         }
     }
 }
@@ -150,6 +198,7 @@ internal object JvmEffectClassifier {
 
 private class EffectClassVisitor(
     private val module: ValidatedModulePolicy,
+    private val attribution: JvmSourceAttribution,
     private val effects: MutableSet<EffectObservation>,
 ) : ClassVisitor(Opcodes.ASM9) {
     private lateinit var classInternalName: String
@@ -168,8 +217,7 @@ private class EffectClassVisitor(
             access and Opcodes.ACC_INTERFACE == 0 &&
             interfaces.orEmpty().any { it in TOPOLOGY_PUBLISHER_INTERFACES }
         ) {
-            effects += EffectObservation(
-                module.id,
+            observe(
                 ForbiddenEffect.TOPOLOGY_PUBLICATION,
                 caller,
                 typeMember(interfaces.orEmpty().first { it in TOPOLOGY_PUBLISHER_INTERFACES }),
@@ -219,12 +267,12 @@ private class EffectClassVisitor(
                 val target = JvmMember.of(owner, name, descriptor)
                 record(caller, target)
                 if (InstallationPathDerivationRule.derives(target, operand)) {
-                    effects += EffectObservation(module.id, ForbiddenEffect.INSTALLATION_PATH_DERIVATION, caller, target)
+                    observe(ForbiddenEffect.INSTALLATION_PATH_DERIVATION, caller, target)
                 }
                 operand = null
                 parents = InstallationParentDerivationRule.next(parents, target)
                 if (InstallationParentDerivationRule.climbs(parents, target)) {
-                    effects += EffectObservation(module.id, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION, caller, target)
+                    observe(ForbiddenEffect.INSTALLATION_PARENT_DERIVATION, caller, target)
                 }
             }
 
@@ -353,13 +401,28 @@ private class EffectClassVisitor(
             .forEach { record(caller, typeMember(it)) }
     }
 
+    /** Classifies one reference from its compiled caller's declaring source member. */
     private fun record(
         caller: JvmMember,
         target: JvmMember,
     ) {
-        JvmEffectClassifier.classify(module, caller, target).forEach { effect ->
-            effects += EffectObservation(module.id, effect, caller, target)
+        JvmEffectClassifier.classify(module, attribution.declaringMember(caller), target).forEach { effect ->
+            observe(effect, caller, target)
         }
+    }
+
+    private fun observe(
+        effect: ForbiddenEffect,
+        compiledCaller: JvmMember,
+        target: JvmMember,
+    ) {
+        effects += EffectObservation(
+            module.id,
+            effect,
+            attribution.declaringMember(compiledCaller),
+            target,
+            compiledCaller,
+        )
     }
 
     private fun typeMember(internalName: String): JvmMember =

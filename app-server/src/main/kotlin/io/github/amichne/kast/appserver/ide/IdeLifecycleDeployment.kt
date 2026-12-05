@@ -14,7 +14,7 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleCapabilityName
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
-import io.github.amichne.kast.protocol.contract.SupportedIdeReleaseLine
+import io.github.amichne.kast.protocol.contract.launchPlatformLine
 import java.nio.file.Path
 
 sealed interface IdeLifecycleDeployment {
@@ -144,7 +144,7 @@ internal fun admitWorkspaceLifecycleHost(
         return Refinement.Rejected(IdeLifecycleFailure.CAPABILITY_MISMATCH)
     if (command is IdeLifecycleCommand.Present && IdeLifecycleCapabilityName.PRESENT !in host.capabilities)
         return Refinement.Rejected(IdeLifecycleFailure.CAPABILITY_MISMATCH)
-    if (SupportedIdeReleaseLine.parse(host.build.substringAfter('-').substringBefore('.')) is Refinement.Rejected)
+    if (launchPlatformLine(host.build.substringAfter('-').substringBefore('.')) is Refinement.Rejected)
         return Refinement.Rejected(IdeLifecycleFailure.UNSUPPORTED_PLATFORM_LINE)
     val required =
         when (val policy = requiredHostedCompatibilityPolicy()) {

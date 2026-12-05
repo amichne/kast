@@ -6,6 +6,7 @@ import json
 from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
 from pathlib import Path
+from typing import Literal
 
 import managed_release as product
 
@@ -97,7 +98,37 @@ def part_filename(target: str, part: Part) -> str:
     return filename(target).removesuffix(".json") + f"-{part}.part.json"
 
 
-def encode(receipt: Receipt | PartReceipt) -> bytes:
+@dataclass(frozen=True)
+class LocalPartObservation:
+    """One part run on a locally built single-target product: a contributor observation.
+
+    It is not CI qualification. It names the local producer and a different schema, so neither
+    `decode` nor `decode_part` admits it, and `join` cannot take it. The pinned baseline was
+    admitted with its CI provenance; only the candidate is local. The Gradle user home was the
+    caller's own, so the probe placed no deletion sentinel in it.
+    """
+
+    part: Part
+    buildRecordSha256: str
+    sourceRevision: str
+    target: str
+    controlSha256: str
+    baselineRecordSha256: str
+    baselineSourceRevision: str
+    baselineBundleSha256: str
+    baselineRuntimeSha256: str
+    baselineControlSha256: str
+    completedCases: tuple[Case, ...]
+    producer: product.LocalProductProducer = product.LocalProductProducer()
+    gradleUserHome: Literal["CALLER_SHARED"] = "CALLER_SHARED"
+    schemaVersion: int = 1
+    qualificationStage: Literal["LOCAL_SINGLE_TARGET_OBSERVATION"] = (
+        "LOCAL_SINGLE_TARGET_OBSERVATION"
+    )
+    qualification: Literal["NOT_ESTABLISHED"] = "NOT_ESTABLISHED"
+
+
+def encode(receipt: Receipt | PartReceipt | LocalPartObservation) -> bytes:
     return (json.dumps(asdict(receipt), separators=(",", ":")) + "\n").encode()
 
 

@@ -383,7 +383,7 @@ class ContainerStoreTest {
     }
 
     @Test
-    fun `a recorded 262 runtime stays readable and other lines reject`() {
+    fun `recorded runtimes and the pinned baseline stay readable and other lines reject`() {
         val platform = (ContainerPlatform.current() as Refinement.Refined).value
         val bootstrap = "${platform.host}/third-party-plugins/kast-managed-headless/lib/kast-managed-headless.jar"
         val files =
@@ -397,7 +397,7 @@ class ContainerStoreTest {
                 RuntimeArchiveEntry.File("components/plugins/kast-ide-hosted/lib/host.jar", 1, "b".repeat(64), false),
             )
         val manifest = containerRuntimeManifestFixture(platform, files)
-        for (build in listOf("263.8311.190", "262.9437.186")) {
+        for (build in listOf("263.8311.190", "262.9437.186", pinnedBaselinePlatformBuild())) {
             assertEquals(
                 Refinement.Refined(Unit),
                 admitRuntimeManifest(manifest.copy(platformBuild = build), "1.2.3", platform),

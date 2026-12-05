@@ -26,6 +26,7 @@ from http.client import HTTPMessage
 from pathlib import Path, PurePosixPath
 from typing import IO, TYPE_CHECKING, Literal, Protocol, TypeGuard, override
 
+from composition_platform import LAUNCH_PLATFORM_LINE
 from managed_update_journal import BuildIdentity, PinnedBuild, TrackMain, TrackStable
 
 if TYPE_CHECKING:
@@ -1760,7 +1761,7 @@ def admit_main_records(
         for name in inventory
         if re.fullmatch(rf"kast-ide-hosted-v{re.escape(version)}-idea-[0-9]{{3}}\.zip", name)
     ]
-    primary = f"kast-ide-hosted-v{version}-idea-263.zip"
+    primary = f"kast-ide-hosted-v{version}-idea-{LAUNCH_PLATFORM_LINE.value}.zip"
     if set(hosts) != {primary}:
         return Failure.ARTIFACT_INVALID
     bases = {
@@ -1875,7 +1876,7 @@ def stage_component_archives(
     assert requested is not None
     if (
         target not in PRODUCT_TARGETS
-        or idea_line != "263"
+        or idea_line != LAUNCH_PLATFORM_LINE.value
         or (
             isinstance(selection, MainSelection)
             and target not in selection.catalogEntry.platformTargets
