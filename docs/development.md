@@ -36,6 +36,76 @@ Read [AGENTS.md](../AGENTS.md) before making changes. The
 Use the opt-in [topology impact report](topology-impact.md) to find declared production consumers of changed Kast modules.
 Each consumer includes a shortest dependency path for source review and focused tests.
 
+## Build offline in the development image
+
+The development image builds a Kast checkout with Gradle and no network access.
+It is a Linux x86-64 image, published from `main` as `ghcr.io/amichne/kast-dev`.
+Each image has the tag of the commit it was built from, and `latest` names the newest one.
+Use the image with a checkout of its own commit. Other commits can need dependencies that the
+image does not have.
+
+The image contains these parts:
+
+- The Temurin JDK that [`mise.toml`](../mise.toml) pins, in `/opt/jdk`. Gradle may use only this JDK.
+  The image's `~/.gradle/gradle.properties` turns off toolchain detection and download.
+  A build that requests another Java version fails and downloads nothing.
+- The Gradle distribution that `gradle/wrapper/gradle-wrapper.properties` pins, in the wrapper's
+  usual place under `~/.gradle`. The wrapper checks its recorded SHA-256 when the image is built.
+- Every dependency that `./gradlew assemble testClasses` resolves at that commit, and each JVM
+  project's test runtime classpath, in `/opt/gradle-ro-dep-cache`. The image's `kast-dev-build`
+  command runs those tasks; `config/dev-image/test-runtime.init.gradle.kts` adds the
+  classpath task. This directory is Gradle's
+  [read-only dependency cache](https://docs.gradle.org/current/userguide/dependency_caching.html),
+  and `GRADLE_RO_DEP_CACHE` selects it. Gradle marks this feature as incubating.
+  Gradle reads the cache without locks. It puts a dependency that is not in the cache in the
+  writable `~/.gradle`, which needs the network.
+- `git` and `python3`, which the build calls, and the uv that `mise.toml` pins. Gradle configuration
+  requires uv on `PATH`; these tasks do not run it.
+- The non-root user `kast`.
+
+Strict dependency verification stays on. The image checks the same
+`gradle/verification-metadata.xml` as any other build.
+
+Build the image of the committed `HEAD`, then build that commit in it without a network:
+
+```shell
+mise run dev-image:build
+mise run dev-image:check
+```
+
+Both tasks send `git archive HEAD` to Docker, so uncommitted changes are not included.
+The check runs the image with `--network none` and runs `kast-dev-build --offline`, the same
+tasks with `--offline`, on that tree. A dependency that is not in the image stops the build, and
+Gradle's error names it. The
+[development image workflow](../.github/workflows/dev-image.yml) runs both tasks on Linux x86-64
+when a build input changes. On `main` it also publishes the checked image. On another
+platform, such as macOS ARM64, these tasks build and check an image for that platform. That
+result is a local smoke test, not the CI result.
+
+To work in the image, mount a checkout of the image's commit:
+
+```shell
+docker run --rm -it --network none --volume "$PWD:/home/kast/kast" \
+  --workdir /home/kast/kast ghcr.io/amichne/kast-dev:<commit> ./gradlew --offline :kernel:test
+```
+
+The build writes as user `kast`, UID 10001, so the mounted checkout must be writable by that user.
+Gradle configuration calls `git`, so the checkout needs its own `.git` directory. The `.git` file
+of a linked worktree points outside the container; use `mise run dev-image:check` for a worktree.
+
+The image deliberately leaves these out:
+
+- Task outputs, the Gradle build cache, the configuration cache, and transformed artifacts.
+  The first build in a container makes them again.
+- A source checkout. Mount or copy one of the same commit.
+- An IntelliJ IDEA installation, the Host, and indexes. The `ideaIC` archive that the build
+  resolves as a dependency is in the dependency cache.
+- Node, Go, jq, mise, `ps`, and the Python environments that uv provisions. Checks that need
+  them, such as `mise run fast`, `:buildControlExecutable`, the documentation checks, and the
+  `:cli` tests that call `jq` or `ps`, do not pass in the image.
+- Dependencies that only other tasks resolve, such as the Detekt and Spotless tools of `check`.
+- Linux ARM64 and macOS images.
+
 ## Test one behavior at a time
 
 Kast's default testing approach is to virtualize the dependencies of one named
