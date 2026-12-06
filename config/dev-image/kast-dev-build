@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Build the Kast source tree that arrives as a tar archive on standard input.
-# The tree replaces the tracked files of the checkout at $KAST_DEV_CHECKOUT. Ignored build state,
+# The tree replaces the tracked files of the checkout at $DEV_IMAGE_CHECKOUT. Ignored build state,
 # such as build/, .gradle/ and .kotlin/, stays, so Gradle reuses the outputs that the image holds.
 # Kotlin incremental caches and Gradle's configuration cache record absolute paths, so the
 # checkout path never changes. Arguments go to Gradle before the tasks.
 set -euo pipefail
 
-checkout=${KAST_DEV_CHECKOUT:?MISSING_ENV: set KAST_DEV_CHECKOUT to the checkout directory}
+checkout=${DEV_IMAGE_CHECKOUT:?MISSING_ENV: set DEV_IMAGE_CHECKOUT to the checkout directory}
 mkdir -p "$checkout"
 cd "$checkout"
 

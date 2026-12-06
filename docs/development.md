@@ -62,12 +62,19 @@ The image contains these parts:
 - `git` and `python3`, which the build calls, and the uv that `mise.toml` pins. Gradle configuration
   requires uv on `PATH`; these tasks do not run it.
 - The non-root user `kast`.
+- Kast, installed with `install.sh` from the stable release that the Dockerfile's
+  `DEV_IMAGE_KAST_RELEASE` names, with `kast` on `PATH`. Raise that argument to update it.
+  Kast rejects every `KAST_` environment variable that is not one of its settings, so the image's
+  own variables and build arguments start with `DEV_IMAGE_`.
 - A checkout of the image's commit in `/home/kast/kast`, built with those tasks. It keeps its build
   outputs, Kotlin incremental caches, and Gradle configuration cache, and `~/.gradle` keeps the
   transformed artifacts, such as the unpacked IntelliJ platform. Kotlin and the configuration cache
   record absolute paths,
   so the checkout stays at this path. Its `.git` holds one commit with a fixed identity and date,
   so the commit id depends only on the source tree.
+- The Kast Host's index and Gradle model of that checkout. The image build trusts the checkout,
+  starts a Host, waits until it answers a compiler query, and stops it with a settled stop that
+  records a fully indexed (`SMART`) index. A Host in a container starts from that state.
 
 Strict dependency verification stays on. The image checks the same
 `gradle/verification-metadata.xml` as any other build.
@@ -88,6 +95,12 @@ it. The image build rebuilds the unchanged tree a second time and records the ta
 such as tasks that declare no outputs. The check fails with `BUILD_STATE_NOT_REUSED` and names
 each task outside that settled set, so a fresh container redoes no work the image already holds.
 It prints the task counts, whether Gradle reused the configuration cache, and the elapsed seconds.
+The check then starts a Host in a second fresh container without a network and runs
+`kast-dev-index verify`. The Host must answer the same compiler query and the IDE must queue no
+file for indexing; otherwise the check fails with `INDEX_NOT_REUSED` and the number of files.
+It prints the scans, the queued files, and the seconds until the Host answered. On the GitHub
+Linux x86-64 runner, the image build's Host queued 578,279 files and answered after 430 to 911
+seconds; a fresh container's Host queued none and answered after 50 seconds.
 The
 [development image workflow](../.github/workflows/dev-image.yml) runs both tasks on Linux x86-64
 when a build input changes. On `main` it also publishes the checked image. On another
@@ -110,11 +123,10 @@ The image deliberately leaves these out:
 - Task outputs of tasks other than `assemble`, `testClasses`, and the test classpath task, such
   as test results.
 - The Gradle build cache. It would only repeat the checkout's outputs.
-- An IntelliJ IDEA installation, the Host, and indexes. The `ideaIC` archive that the build
-  resolves as a dependency is in the dependency cache.
-- Node, Go, jq, mise, `ps`, and the Python environments that uv provisions. Checks that need
+- An index for any checkout other than `/home/kast/kast`. A Host on another path builds its own.
+- Node, Go, jq, mise, and the Python environments that uv provisions. Checks that need
   them, such as `mise run fast`, `:buildControlExecutable`, the documentation checks, and the
-  `:cli` tests that call `jq` or `ps`, do not pass in the image.
+  `:cli` tests that call `jq`, do not pass in the image.
 - Dependencies that only other tasks resolve, such as the Detekt and Spotless tools of `check`.
 - Linux ARM64 and macOS images.
 
