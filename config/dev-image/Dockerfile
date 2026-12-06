@@ -37,10 +37,10 @@ ENV JAVA_HOME=/opt/jdk \
 COPY --chown=kast:kast config/dev-image/gradle.properties /home/kast/.gradle/gradle.properties
 
 # The installed Kast changes less often than the source, so its layer comes before the build.
-# Raise KAST_VERSION to a newer stable release to update it.
-ARG KAST_VERSION=0.55.2
+# Raise KAST_RELEASE to a newer stable release to update it.
+ARG KAST_RELEASE=0.55.2
 RUN --mount=type=bind,source=install.sh,target=/tmp/install.sh \
-    bash /tmp/install.sh --version "$KAST_VERSION" \
+    bash /tmp/install.sh --version "$KAST_RELEASE" \
     && kast --version
 
 # The wrapper downloads its pinned distribution, checks the recorded SHA-256, and unpacks it.
@@ -76,5 +76,5 @@ RUN tini -s -- kast-dev-index record \
 ARG REVISION
 LABEL org.opencontainers.image.source=https://github.com/amichne/kast \
       org.opencontainers.image.revision=$REVISION \
-      io.github.amichne.kast.version=$KAST_VERSION
+      io.github.amichne.kast.version=$KAST_RELEASE
 WORKDIR /home/kast/kast
