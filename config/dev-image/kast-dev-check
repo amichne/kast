@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Build the archive on standard input offline with kast-dev-build and compare the tasks that run.
+#
+#   kast-dev-check record   The image build runs this after its first build. The tasks that still
+#                           run when nothing changed, such as tasks without declared outputs, become
+#                           the settled set.
+#   kast-dev-check verify   A fresh container must run no task outside the settled set: every other
+#                           task reuses the build outputs that the image holds.
+set -euo pipefail
+
+settled=${KAST_DEV_SETTLED:?MISSING_ENV: set KAST_DEV_SETTLED to the settled task list}
+mode=${1:-}
+case $mode in
+  record | verify) ;;
+  *)
+    echo "USAGE: kast-dev-check record|verify" >&2
+    exit 2
+    ;;
+esac
+
+log=$(mktemp)
+executed=$(mktemp)
+trap 'rm -f "$log" "$executed"' EXIT
+kast-dev-build --offline --console=plain | tee "$log"
+# Plain console output names each task. A task that ran has no outcome label after its path.
+sed -nE 's/^> Task (:[^ ]+)$/\1/p' "$log" | LC_ALL=C sort -u > "$executed"
+tasks=$(grep -cE '^> Task :' "$log" || true)
+ran=$(wc -l < "$executed")
+configuration=stored
+if grep -q '^Reusing configuration cache\.' "$log"; then configuration=reused; fi
+
+case $mode in
+  record)
+    mkdir -p "$(dirname "$settled")"
+    cp "$executed" "$settled"
+    echo "kast-dev-check recorded tasks=$tasks settled=$ran configurationCache=$configuration elapsedSeconds=$SECONDS"
+    ;;
+  verify)
+    extra=$(LC_ALL=C comm -23 "$executed" "$settled")
+    echo "kast-dev-check tasks=$tasks ran=$ran settled=$(wc -l < "$settled") configurationCache=$configuration elapsedSeconds=$SECONDS"
+    if [[ -n $extra ]]; then
+      echo 'BUILD_STATE_NOT_REUSED: these tasks ran but run in no settled build:' >&2
+      echo "$extra" >&2
+      exit 1
+    fi
+    ;;
+esac
