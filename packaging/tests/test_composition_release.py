@@ -50,6 +50,36 @@ def test_linux_support_includes_the_cpp_soname_required_by_the_arm_host() -> Non
     assert composed_release.LINUX_PACKAGES.get("gcc-12-base") == ()
 
 
+def test_a_stalled_apt_download_is_a_named_rejection_without_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    output = tmp_path.resolve() / "linux-support"
+    calls: list[tuple[list[str], float | None]] = []
+
+    def stalled(command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
+        timeout = options.get("timeout")
+        calls.append((command, timeout if isinstance(timeout, float | int) else None))
+        raise subprocess.TimeoutExpired(command, 600)
+
+    def linux(system: str, machine: str) -> composed_release.HostPlatform:
+        del system, machine
+        return composed_release.HostPlatform.LINUX_X86_64
+
+    monkeypatch.setattr(composed_release, "host_platform", linux)
+    monkeypatch.setattr(composed_release.subprocess, "run", stalled)
+
+    result = composed_release.prepare_linux_support(output)
+
+    assert result == ReleaseRejected(
+        ReleaseFailure.LINUX_PACKAGE_DOWNLOAD_TIMEOUT, "apt-get update exceeded 600 seconds"
+    )
+    assert len(calls) == 1
+    assert calls[0][0][0] == "apt-get" and calls[0][0][-1] == "update"
+    assert calls[0][1] == 600
+    assert "Acquire::https::Timeout=30" in calls[0][0]
+    assert not output.exists()
+
+
 @pytest.mark.parametrize(
     ("case", "failure"),
     [
