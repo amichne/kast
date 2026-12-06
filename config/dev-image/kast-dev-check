@@ -8,7 +8,7 @@
 #                           task reuses the build outputs that the image holds.
 set -euo pipefail
 
-settled=${KAST_DEV_SETTLED:?MISSING_ENV: set KAST_DEV_SETTLED to the settled task list}
+settled=${DEV_IMAGE_SETTLED:?MISSING_ENV: set DEV_IMAGE_SETTLED to the settled task list}
 mode=${1:-}
 case $mode in
   record | verify) ;;

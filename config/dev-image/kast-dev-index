@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepare the checkout at $KAST_DEV_CHECKOUT with the installed Kast, answer one compiler query, and
+# Prepare the checkout at $DEV_IMAGE_CHECKOUT with the installed Kast, answer one compiler query, and
 # stop the Host with a settled stop. The IDE writes every scan to its log, so a fresh container shows
 # whether its Host reused the index that the image holds.
 #
@@ -9,7 +9,7 @@
 #                           file for indexing.
 set -euo pipefail
 
-checkout=${KAST_DEV_CHECKOUT:?MISSING_ENV: set KAST_DEV_CHECKOUT to the checkout directory}
+checkout=${DEV_IMAGE_CHECKOUT:?MISSING_ENV: set DEV_IMAGE_CHECKOUT to the checkout directory}
 mode=${1:-}
 case $mode in
   record | verify) ;;

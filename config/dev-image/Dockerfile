@@ -26,12 +26,14 @@ COPY config/dev-image/test-runtime.init.gradle.kts /usr/local/share/kast-dev/tes
 RUN useradd --uid 10001 --create-home kast \
     && mkdir /opt/gradle-ro-dep-cache && chown kast:kast /opt/gradle-ro-dep-cache
 USER kast
+# Kast rejects every KAST_ variable that is not one of its settings, so the image's own variables
+# start with DEV_IMAGE_.
 ENV JAVA_HOME=/opt/jdk \
     PATH=/home/kast/.local/bin:/opt/jdk/bin:$PATH \
     GRADLE_USER_HOME=/home/kast/.gradle \
     GRADLE_RO_DEP_CACHE=/opt/gradle-ro-dep-cache \
-    KAST_DEV_CHECKOUT=/home/kast/kast \
-    KAST_DEV_SETTLED=/home/kast/.local/share/kast-dev/settled-tasks \
+    DEV_IMAGE_CHECKOUT=/home/kast/kast \
+    DEV_IMAGE_SETTLED=/home/kast/.local/share/kast-dev/settled-tasks \
     KAST_GRADLE_IMPORT_VARIABLES=GRADLE_RO_DEP_CACHE \
     KAST_HOST_MAX_HEAP_MIB=4096
 COPY --chown=kast:kast config/dev-image/gradle.properties /home/kast/.gradle/gradle.properties
