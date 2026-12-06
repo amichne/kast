@@ -38,7 +38,11 @@ diagnose() {
   exit "$status"
 }
 
-document=$(kast workspace wait --workspace "$checkout" --wait indefinite) || diagnose
+# Resolve the settings first: a rejected setting is named here, before the Host prepares the
+# workspace. The wait reads the same environment.
+export KAST_WORKSPACE_PREPARATION_WAIT=indefinite
+document=$(kast config show --workspace "$checkout" --json 2>&1) || diagnose
+document=$(kast workspace wait --workspace "$checkout") || diagnose
 prepared=$SECONDS
 document=$(kast query --workspace "$checkout" --name KastDirectToolSession --in cli/src/main --source-set main \
   --fields name,location --max-results 2 --json) || diagnose
