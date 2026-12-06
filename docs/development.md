@@ -127,19 +127,6 @@ pull of the new image downloads only the changed layers. A local build reads tha
 it names `DEV_IMAGE_CACHE_FROM`, and only Docker's containerd image store can read it.
 After each publish, the workflow keeps the 30 newest image versions and deletes older ones.
 
-To measure a Host that starts from an older commit's index, start a container of one commit's
-published image on another commit's tree:
-
-```shell
-mise run dev-image:delta <image commit> <tree commit>
-```
-
-`kast-dev-build checkout` puts the tree in place, and `kast-dev-index measure` reports the files
-that the Host queued for indexing and the seconds until it answered. The container has a network,
-so a tree whose build definition differs can resolve its dependencies. The
-[delta workflow](../.github/workflows/dev-image-delta.yml) runs one job for each tree on the same
-Linux x86-64 runner. Include the image's own commit as a zero-delta control.
-
 To work in the image, start it in its checkout:
 
 ```shell
@@ -163,6 +150,47 @@ The image deliberately leaves these out:
 - Dependencies that no configuration declares, such as tools that a task resolves only when it
   runs.
 - Linux ARM64 and macOS images.
+
+### Start a Host from the nearest published image
+
+On a Linux x86-64 Docker host, start a container on your committed `HEAD`:
+
+```shell
+git fetch origin main
+mise run dev-image:run
+```
+
+The launcher uses `HEAD`'s own image when one is published. Otherwise it takes the newest
+published image of a first-parent `origin/main` commit at or below `HEAD`'s merge base whose
+`gradle/libs.versions.toml` equals `HEAD`'s. That image's Host indexes only the files that differ.
+The container receives `HEAD`'s tree, starts a Host, and waits for a complete compiler query. It
+prints the image's commit, the number of changed files, the files the Host queued for indexing,
+and the seconds until it answered, then runs `bash` in the checkout. Pass another command after
+the task name, such as `mise run dev-image:run ./gradlew --offline :kernel:test`. Set
+`DEV_IMAGE_TREE` to a commit to send its tree in place of `HEAD`'s, and `DEV_IMAGE_BASE` to a
+commit to start from that commit's image.
+
+The launcher sends only committed files. The container's checkout holds `HEAD`'s tree as one
+commit without history. The launcher removes the container when the command ends, so copy out
+any work you want to keep first. The container has a network, so a tree whose build definition
+differs can resolve its new dependencies.
+
+On 2026-12-06, Hosts started from the image of `9a367f91e1` on a GitHub Linux runner:
+
+| Tree | Files changed | Files queued | Seconds until the Host answered |
+| --- | --- | --- | --- |
+| `9a367f91e1`, the image's own commit | 0 | 0 | 57 |
+| `632b7007d3`, same libraries | 15 | 53 | 59 |
+| `2174295515`, same libraries, different build scripts | 113, 38 of them Kotlin or Java | 53 | 84 |
+| `5c2e0d1ef1`, before the IntelliJ 263 move | 341 | 665,184 | 1,121 |
+
+A full index of the checkout took 186 to 212 seconds on the same kind of runner. When the
+libraries differ, the Host indexes them again, so a commit on another IntelliJ platform line
+takes far longer than a full index. The launcher therefore refuses such an image. When no image
+qualifies, it stops with `IMAGE_UNAVAILABLE`. Images of commits before `9a367f91e1` keep
+fractional file times, so their Host indexes every file again, and the launcher skips them.
+The [launch workflow](../.github/workflows/dev-image-run.yml) runs the launcher on chosen commits
+on a GitHub Linux runner.
 
 ## Test one behavior at a time
 

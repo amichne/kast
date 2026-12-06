@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Start a container of the nearest published development image on the committed HEAD.
+
+A Host that starts from an older commit's index indexes only what changed, as long as both commits
+declare the same libraries: in the measured runs, it answered in 59 to 84 seconds. A commit on
+another IntelliJ platform line changes every platform library, and its Host indexed about 665,000
+files in 1,121 seconds. The launcher therefore takes HEAD's own image, or else the newest
+published image of a first-parent `origin/main` commit at or below HEAD's merge base with the same
+`gradle/libs.versions.toml`. When no image qualifies, it stops and names what to do.
+
+The container receives HEAD's tree. `kast-dev-build checkout` puts it in place, and the
+launcher's own `kast-dev-index ready` starts the Host, waits for a complete compiler query, and
+reports the files that the Host queued for indexing. The command then runs in the checkout, `bash` by default. The
+container's checkout has one commit with HEAD's tree and no history, and the launcher removes the
+container when the command ends.
+
+Set DEV_IMAGE_TREE to a commit to send that commit's tree in place of HEAD's, and DEV_IMAGE_BASE to
+a commit to start from that commit's image; empty means unset. The base must meet the same
+conditions.
+"""
+
+from __future__ import annotations
+
+import enum
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+
+REPOSITORY = "amichne/kast-dev"
+LIBRARIES = "gradle/libs.versions.toml"
+# Images of earlier commits keep fractional file times, so their Host indexes every file again,
+# and their kast-dev-build has no checkout mode.
+FLOOR = "9a367f91e1f33ea7c29001cb985668e74cccd50d"
+PLATFORM = "linux/amd64"
+SHA = re.compile(r"[0-9a-f]{40}")
+# The launcher's own kast-dev-index supplies the ready mode, which the image's copy and an older
+# tree's copy may lack.
+INDEX = Path(__file__).resolve().parent / "kast-dev-index"
+# Runs inside the container.
+START = """set -euo pipefail
+kast-dev-build checkout < /tmp/kast-tree.tar
+bash /tmp/kast-dev-index ready
+exec "$@"
+"""
+
+
+@dataclass(frozen=True)
+class Commit:
+    sha: str
+
+
+class Failure(enum.Enum):
+    MAIN_UNKNOWN = "fetch origin main, so the launcher can find the published images below HEAD"
+    BASE_UNKNOWN = "DEV_IMAGE_BASE must name a commit in this repository"
+    TREE_UNKNOWN = "DEV_IMAGE_TREE must name a commit in this repository"
+    REGISTRY_UNAVAILABLE = "the image registry did not list the published images"
+    IMAGE_UNAVAILABLE = (
+        "no published image of the tree's commit, or of a main commit below it with the same " + LIBRARIES
+        + "; the development image workflow publishes an image for each main commit that changes"
+        + " the image's inputs"
+    )
+
+
+@dataclass(frozen=True)
+class Stopped:
+    failure: Failure
+    detail: str
+
+
+class Skip(enum.Enum):
+    UNPUBLISHED = "no published image"
+    BEFORE_FLOOR = "image predates " + FLOOR[:10]
+    LIBRARIES_DIFFER = LIBRARIES + " differs"
+
+
+def git(*arguments: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *arguments], capture_output=True, text=True, check=False)
+
+
+def commit(name: str) -> Commit | None:
+    result = git("rev-parse", "--verify", "--quiet", name + "^{commit}")
+    return Commit(result.stdout.strip()) if result.returncode == 0 else None
+
+
+def published() -> set[Commit] | Stopped:
+    scope = urllib.parse.quote(f"repository:{REPOSITORY}:pull")
+    try:
+        with urllib.request.urlopen(f"https://ghcr.io/token?scope={scope}", timeout=30) as response:
+            token = json.load(response)["token"]
+        request = urllib.request.Request(
+            f"https://ghcr.io/v2/{REPOSITORY}/tags/list?n=1000",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            tags = json.load(response)["tags"]
+    except (urllib.error.URLError, TimeoutError, KeyError, json.JSONDecodeError) as error:
+        return Stopped(Failure.REGISTRY_UNAVAILABLE, repr(error))
+    return {Commit(tag) for tag in tags if SHA.fullmatch(tag)}
+
+
+def candidates(target: Commit) -> list[Commit] | Stopped:
+    forced = os.environ.get("DEV_IMAGE_BASE", "")
+    if forced:
+        base = commit(forced)
+        return [base] if base is not None else Stopped(Failure.BASE_UNKNOWN, forced)
+    main = commit("refs/remotes/origin/main")
+    if main is None:
+        return Stopped(Failure.MAIN_UNKNOWN, "refs/remotes/origin/main is missing")
+    merge_base = git("merge-base", target.sha, main.sha).stdout.strip()
+    history = git("rev-list", "--first-parent", merge_base).stdout.split()
+    return [target, *(Commit(sha) for sha in history if sha != target.sha)]
+
+
+def skip(base: Commit, target: Commit, images: set[Commit]) -> Skip | None:
+    if base not in images:
+        return Skip.UNPUBLISHED
+    if git("merge-base", "--is-ancestor", FLOOR, base.sha).returncode != 0:
+        return Skip.BEFORE_FLOOR
+    if git("diff", "--quiet", base.sha, target.sha, "--", LIBRARIES).returncode != 0:
+        return Skip.LIBRARIES_DIFFER
+    return None
+
+
+def select(target: Commit) -> Commit | Stopped:
+    images = published()
+    if isinstance(images, Stopped):
+        return images
+    bases = candidates(target)
+    if isinstance(bases, Stopped):
+        return bases
+    for base in bases:
+        reason = skip(base, target, images)
+        if reason is None:
+            return base
+        if reason is not Skip.UNPUBLISHED:
+            print(f"dev-image:run skip {base.sha}: {reason.value}", file=sys.stderr)
+    return Stopped(Failure.IMAGE_UNAVAILABLE, f"tree {target.sha}")
+
+
+def run(base: Commit, target: Commit, command: list[str]) -> int:
+    image = f"ghcr.io/{REPOSITORY}:{base.sha}"
+    changed = git("diff", "--name-only", base.sha, target.sha).stdout.split()
+    print(f"dev-image:run image={base.sha} tree={target.sha} changedFiles={len(changed)}", file=sys.stderr)
+    subprocess.run(["docker", "pull", "--quiet", "--platform", PLATFORM, image], check=True)
+    terminal = ["--tty"] if sys.stdin.isatty() and sys.stdout.isatty() else []
+    with tempfile.TemporaryDirectory() as scratch:
+        tree = Path(scratch) / "tree.tar"
+        subprocess.run(["git", "archive", "--format=tar", "--output", str(tree), target.sha], check=True)
+        tree.chmod(0o644)
+        container = subprocess.run(
+            ["docker", "create", "--platform", PLATFORM, "--interactive", *terminal, image,
+             "tini", "-s", "--", "bash", "-c", START, "kast-dev", *command],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        try:
+            subprocess.run(["docker", "cp", "--quiet", str(tree), f"{container}:/tmp/kast-tree.tar"], check=True)
+            subprocess.run(["docker", "cp", "--quiet", str(INDEX), f"{container}:/tmp/kast-dev-index"], check=True)
+            return subprocess.run(["docker", "start", "--attach", "--interactive", container], check=False).returncode
+        finally:
+            subprocess.run(["docker", "rm", "--force", container], capture_output=True, check=False)
+
+
+def tree() -> Commit | Stopped:
+    named = os.environ.get("DEV_IMAGE_TREE", "")
+    target = commit(named or "HEAD")
+    if target is None:
+        return Stopped(Failure.TREE_UNKNOWN, named or "HEAD")
+    if not named and git("status", "--porcelain", "--untracked-files=no").stdout:
+        print("dev-image:run sends the committed HEAD; uncommitted changes stay here", file=sys.stderr)
+    return target
+
+
+def stop(stopped: Stopped) -> int:
+    print(f"{stopped.failure.name}: {stopped.failure.value} ({stopped.detail})", file=sys.stderr)
+    return 1
+
+
+def main(command: list[str]) -> int:
+    target = tree()
+    if isinstance(target, Stopped):
+        return stop(target)
+    base = select(target)
+    if isinstance(base, Stopped):
+        return stop(base)
+    return run(base, target, command or ["bash"])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

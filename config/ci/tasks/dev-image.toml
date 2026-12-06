@@ -1,4 +1,4 @@
-# Development image tasks for .github/workflows/dev-image.yml and dev-image-delta.yml. The contract
+# Development image tasks for .github/workflows/dev-image.yml and dev-image-run.yml. The contract
 # is in config/ci/tasks/ci.toml.
 #
 # Each task works on the committed HEAD: `git archive` sends that tree to Docker, and the image
@@ -83,25 +83,6 @@ docker tag "ghcr.io/amichne/kast-dev:$revision" ghcr.io/amichne/kast-dev:latest
 docker push ghcr.io/amichne/kast-dev:latest
 '''
 
-["dev-image:delta"]
-description = "[container] [network] In a container of one commit's published image, start a Host on another commit's tree and report what it indexes; pass <image commit> <tree commit>"
-run = '''
-#!/usr/bin/env bash
-# Measures a launcher that starts from an older commit's index. The container keeps the image's
-# index, kast-dev-build puts the second commit's tree in place, and kast-dev-index reports the
-# files that the Host queues for indexing and the seconds until it answers. The container has a
-# network, so a tree whose build definition differs can resolve its dependencies.
-set -euo pipefail
-if [[ $# != 2 ]]; then
-  echo 'USAGE: mise run dev-image:delta <image commit> <tree commit>' >&2
-  exit 2
-fi
-image=$(git rev-parse --verify "$1^{commit}")
-tree=$(git rev-parse --verify "$2^{commit}")
-changed=$(git diff --name-only "$image" "$tree" | wc -l | tr -d ' ')
-sources=$(git diff --name-only "$image" "$tree" -- '*.kt' '*.java' | wc -l | tr -d ' ')
-echo "dev-image:delta image=$image tree=$tree changedFiles=$changed changedKotlinJavaFiles=$sources"
-docker pull --quiet --platform linux/amd64 "ghcr.io/amichne/kast-dev:$image"
-git archive --format=tar "$tree" | docker run --rm --interactive --platform linux/amd64 \
-  "ghcr.io/amichne/kast-dev:$image" tini -s -- bash -c 'kast-dev-build checkout && kast-dev-index measure'
-'''
+["dev-image:run"]
+description = "[container] [network] Start a container of the nearest published development image on the committed HEAD and run a command in it, bash by default"
+run = "python3 config/dev-image/launch"
