@@ -78,7 +78,7 @@ The check runs the image with `--network none` and runs `kast-dev-build --offlin
 tasks with `--offline`, on that tree. A dependency that is not in the image stops the build, and
 Gradle's error names it. The
 [development image workflow](../.github/workflows/dev-image.yml) runs both tasks on Linux x86-64
-when a build input changes. On `main` it also publishes the checked image. On another
+for changes to image inputs and every push to `main`. On `main` it also publishes the checked image. On another
 platform, such as macOS ARM64, these tasks build and check an image for that platform. That
 result is a local smoke test, not the CI result.
 
@@ -105,6 +105,59 @@ The image deliberately leaves these out:
   `:cli` tests that call `jq` or `ps`, do not pass in the image.
 - Dependencies that only other tasks resolve, such as the Detekt and Spotless tools of `check`.
 - Linux ARM64 and macOS images.
+
+## Start an indexed cloud workspace
+
+On a Linux x86-64 Docker host, start a shell at a published `main` commit.
+Replace `<commit>` with its full SHA. Use `latest` for the last published checkout.
+
+```shell
+docker run --rm -it --network none ghcr.io/amichne/kast-cloud:<commit>
+```
+
+The image includes a writable Git checkout in `/home/kast/kast`, the offline build tools,
+the Linux tools from [the Nix development shell](https://github.com/amichne/dotfiles/blob/4798e20279dae9fe7ce51c32ec29fd90bf1e7629/nix/shell.nix),
+and the newest published Kast preview on the checkout's main history. The repository's mise pins take precedence.
+The build installs that exact product before indexing. If publication lags, the installed
+product can predate the checkout. The image label `io.github.amichne.kast.product-revision` identifies it.
+The entry point starts the Host and waits for a complete compiler query for `KastDirectToolSession`
+before running your command. It prints both checkout revisions, elapsed seconds and available
+IntelliJ scan counts on stderr.
+Run `mise run fast` or `./gradlew --offline :kernel:test` in the shell.
+
+### Use a newer commit
+
+From a trusted checkout with Docker and mise, run these commands to start at your committed `HEAD`.
+
+```shell
+git fetch origin main
+mise run dev-image:run
+```
+
+The launcher looks for an image of `HEAD`, then tries up to 32 first-parent commits from
+the merge base with `origin/main`, newest first. It checks the image revision and sends a Git
+bundle containing the missing objects. Set `KAST_DEV_OFFLINE=1` to use local images and disable
+container networking. A change to build inputs can require new downloads or a new image.
+The launcher removes the container on exit. Save work you want to keep before exiting.
+
+On a cloud host with registry and Git access, you can supply a full descendant SHA directly.
+Choose a base image on the target's history. Keep the checkout at the image path so Git can
+update changed files in place and the Host can validate the stored project model and indexes.
+
+```shell
+docker run --rm -it -e KAST_DEV_REVISION=<target-sha> ghcr.io/amichne/kast-cloud:<base-sha>
+```
+
+### Build and check the cloud image
+
+Use a full clone. After `mise run dev-image:build` and `mise run dev-image:check`, run
+`mise run dev-image:cloud` and `mise run dev-image:verify-cloud`. Use `mise run dev-image:space`
+to inspect filesystem and Docker usage before and after the build.
+The image workflow runs separately from required CI. It checks the Host's settled stop and
+populated indexes, then starts two fresh containers without network access. One checks the
+original commit. The other adds a Kotlin declaration in a descendant commit and requires
+the compiler to find it. On `main`, the workflow publishes both checked images. A fresh runner
+pulls the cloud image by digest and repeats the offline checks.
 
 ## Test one behavior at a time
 

@@ -1,14 +1,16 @@
 name: Development image
 
 # Builds the Linux x86-64 development image and builds Kast in it with --offline and no network.
-# main also publishes the checked image as ghcr.io/amichne/kast-dev:<commit> and :latest.
-# The image holds what these inputs resolve, so a change to one of them runs this workflow.
+# Publish the offline build and the indexed cloud workspace independently of required CI.
+# Every main push can change the indexed source. PRs exercise the image inputs only.
 on:
   pull_request:
     paths:
       - .github/workflows/dev-image.yml
       - config/ci/tasks/dev-image.toml
       - config/dev-image/**
+      - install.sh
+      - packaging/cloud/verify-kast.py
       - gradle/**
       - gradlew
       - gradle.properties
@@ -19,18 +21,6 @@ on:
   push:
     branches:
       - main
-    # Keep this list equal to the pull_request list.
-    paths:
-      - .github/workflows/dev-image.yml
-      - config/ci/tasks/dev-image.toml
-      - config/dev-image/**
-      - gradle/**
-      - gradlew
-      - gradle.properties
-      - settings.gradle.kts
-      - build-logic/**
-      - "**/build.gradle.kts"
-      - mise.toml
   workflow_dispatch:
 
 permissions:
@@ -53,39 +43,75 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Install the task runner
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install: false
+
+      - name: Record initial disk use
+        run: mise run dev-image:space
 
       - name: Build the image
         run: mise run dev-image:build
 
       - name: Build Kast in the image without a network
         run: mise run dev-image:check
+
+      - name: Record the build image and cache
+        run: mise run dev-image:space
+
+      - name: Prepare the indexed checkout
+        run: mise run dev-image:cloud
+
+      - name: Verify exact and incremental offline starts
+        run: mise run dev-image:verify-cloud
+
+      - name: Record final disk use
+        if: always()
+        run: mise run dev-image:space
 
   publish:
     if: github.ref == 'refs/heads/main'
     name: Build, check offline, and publish (linux-x86_64)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      cloud: ${{ steps.images.outputs.cloud }}
     permissions:
       contents: read
-      packages: write # push the checked image to ghcr.io/amichne/kast-dev
+      packages: write # push both checked images to GHCR
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Install the task runner
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install: false
+
+      - name: Record initial disk use
+        run: mise run dev-image:space
 
       - name: Build the image
         run: mise run dev-image:build
 
       - name: Build Kast in the image without a network
         run: mise run dev-image:check
+
+      - name: Record the build image and cache
+        run: mise run dev-image:space
+
+      - name: Prepare the indexed checkout
+        run: mise run dev-image:cloud
+
+      - name: Verify exact and incremental offline starts
+        run: mise run dev-image:verify-cloud
+
+      - name: Record final disk use
+        if: always()
+        run: mise run dev-image:space
 
       - name: Sign in to the GitHub container registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -94,5 +120,35 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publish the image
+      - name: Publish the checked images
+        id: images
         run: mise run dev-image:publish
+
+  pull:
+    name: Verify the published digest on a fresh runner
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: mise run dev-image:space
+      - run: mise run dev-image:pull
+        env:
+          CLOUD_IMAGE: ${{ needs.publish.outputs.cloud }}
+      - run: mise run dev-image:verify-cloud
+      - if: always()
+        run: mise run dev-image:space

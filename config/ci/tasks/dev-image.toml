@@ -1,7 +1,7 @@
 # Development image tasks for .github/workflows/dev-image.yml. The contract is in
 # config/ci/tasks/ci.toml.
 #
-# Each task works on the committed HEAD: `git archive` sends that tree to Docker, and the image
+# Each task works on the committed HEAD. Git sends an archive or bundle to Docker, and the image
 # tag is its commit. Uncommitted changes do not reach the image or the check.
 # The image targets Linux x86-64. On another host these tasks build and check that host's
 # platform, which is a local smoke test and not the CI result.
@@ -30,12 +30,81 @@ git archive --format=tar "$revision" | docker run --rm --interactive --pull neve
 
 ["dev-image:publish"]
 extends = "fixed"
-description = "[container] [github] Push the checked development image of HEAD with its commit tag and latest"
+description = "[container] [github] Push both checked images with their commit tags and latest"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 revision=$(git rev-parse HEAD)
-docker push "ghcr.io/amichne/kast-dev:$revision"
-docker tag "ghcr.io/amichne/kast-dev:$revision" ghcr.io/amichne/kast-dev:latest
-docker push ghcr.io/amichne/kast-dev:latest
+for image in ghcr.io/amichne/kast-dev ghcr.io/amichne/kast-cloud; do
+  docker push "$image:$revision"
+  docker tag "$image:$revision" "$image:latest"
+  docker push "$image:latest"
+done
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+  docker image inspect "ghcr.io/amichne/kast-cloud:$revision" | jq -er '.[0].RepoDigests[0] | "cloud=\(.)"' >> "$GITHUB_OUTPUT"
+fi
 '''
+
+["dev-image:pull"]
+extends = "fixed"
+description = "[container] [github] Pull the published cloud digest and verify its checkout revision"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $CLOUD_IMAGE =~ ^ghcr\.io/amichne/kast-cloud@sha256:[a-f0-9]{64}$ ]]
+revision=$(git rev-parse HEAD)
+time docker pull "$CLOUD_IMAGE"
+docker image inspect "$CLOUD_IMAGE" | jq -e --arg rev "$revision" '.[0].Config.Labels["org.opencontainers.image.revision"] == $rev'
+docker tag "$CLOUD_IMAGE" "ghcr.io/amichne/kast-cloud:$revision"
+'''
+
+["dev-image:space"]
+extends = "fixed"
+description = "[container] Record filesystem, image, container, volume and builder usage"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+df -k . "${TMPDIR:-/tmp}"
+docker system df -v
+'''
+
+["dev-image:cloud"]
+extends = "fixed"
+description = "[container] [network] Install the Linux shell and warm the managed Host at HEAD"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+revision=$(git rev-parse HEAD)
+context=$(mktemp -d)
+trap 'rm -rf "$context"' EXIT
+git archive "$revision" config/dev-image packaging/cloud/verify-kast.py mise.toml install.sh | tar -x -C "$context"
+git bundle create "$context/source.bundle" HEAD
+main_base=$(git merge-base "$revision" origin/main)
+# A push can outrun native qualification. Only select a published build on this history.
+catalog=$(curl -fsSL --retry 3 https://raw.githubusercontent.com/amichne/kast/developer-latest/builds.json)
+builds=$(jq -er 'select(.schemaVersion == 2) | .builds[].mainRevision' <<<"$catalog")
+product=
+while read -r candidate; do
+  [[ $candidate =~ ^[0-9a-f]{40}$ ]]
+  if git cat-file -e "$candidate^{commit}" 2>/dev/null && git merge-base --is-ancestor "$candidate" "$main_base"; then
+    product=$candidate
+    break
+  fi
+done <<<"$builds"
+[[ -n $product ]] || { echo 'No published Kast build in this main history' >&2; exit 1; }
+echo "checkout=$revision main=$main_base product=$product"
+docker build --platform linux/amd64 --file "$context/config/dev-image/Cloud.Dockerfile" \
+  --build-arg "DEV_IMAGE=ghcr.io/amichne/kast-dev:$revision" --build-arg "REVISION=$revision" \
+  --build-arg "MAIN_BASE=$main_base" --build-arg "PRODUCT=$product" \
+  --tag "ghcr.io/amichne/kast-cloud:$revision" "$context"
+'''
+
+["dev-image:verify-cloud"]
+extends = "fixed"
+description = "[container] Verify isolated offline starts at HEAD and at a new descendant"
+run = "bash config/dev-image/verify-cloud"
+
+["dev-image:run"]
+tags = ["local"]
+description = "[container] Launch committed HEAD from the closest available indexed main image"
+run = "bash config/dev-image/launch"

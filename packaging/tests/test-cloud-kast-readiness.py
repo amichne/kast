@@ -10,12 +10,19 @@ import tempfile
 import unittest
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("cloud_kast_readiness", Path(__file__).parents[1] / "cloud/verify-kast.py")
 assert spec is not None and spec.loader is not None
 readiness = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = readiness
 spec.loader.exec_module(readiness)
+
+
+@dataclass
+class StartupRejected:
+    reason: str = "daemon-operation-startup-ownership-rejected"
+    type: str = "coordinator_startup_rejected"
 
 
 @dataclass
@@ -77,6 +84,13 @@ class Prepared:
 
 
 class CloudKastReadinessTest(unittest.TestCase):
+    def test_only_bounded_coordinator_rejections_reach_diagnostics(self):
+        event = StartupRejected()
+        self.assertEqual(event.reason, readiness.startup_rejection(json.dumps(asdict(event))))
+        for other in (StartupRejected(type="progress"), StartupRejected(reason="x" * 513)):
+            self.assertIsNone(readiness.startup_rejection(json.dumps(asdict(other))))
+        self.assertIsNone(readiness.startup_rejection("arbitrary build output"))
+
     def test_complete_expected_symbol_is_admitted(self):
         self.assertEqual(
             readiness.VerifiedSymbol("fixture.OrderService"),
@@ -191,6 +205,21 @@ class CloudKastReadinessTest(unittest.TestCase):
                 self.invoke(root, workspace, executor),
             )
             self.assertEqual(1, len(calls))
+
+    def test_public_installation_requires_its_own_management_record(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.dict("os.environ", HOME=temporary):
+            home = Path(temporary)
+            root = home / ".local"
+            record = root / "share/kast/management.json"
+            record.parent.mkdir(parents=True)
+            self.assertFalse(readiness.owned_root(root))
+            foreign = home / "foreign"
+            foreign.touch()
+            record.symlink_to(foreign)
+            self.assertFalse(readiness.owned_root(root))
+            record.unlink()
+            record.touch()
+            self.assertTrue(readiness.owned_root(root))
 
     def test_unowned_root_rejects_before_any_child(self):
         with tempfile.TemporaryDirectory() as temporary:

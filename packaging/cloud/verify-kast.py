@@ -6,11 +6,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
+import sys
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import Callable, Literal
+from typing import Literal, TypeGuard
 
 
 class Stage(StrEnum):
@@ -65,40 +68,71 @@ def execute(arguments: tuple[str, ...], workspace: Path, timeout: int) -> Comman
     result = subprocess.run(
         arguments, cwd=workspace, capture_output=True, text=True, timeout=timeout, check=False
     )
+    # A failed wait can report only "unproven" on stdout. Preserve the coordinator's
+    # bounded diagnostic code without forwarding arbitrary child logs or build inputs.
+    if result.returncode:
+        for line in result.stderr.splitlines():
+            if reason := startup_rejection(line):
+                print(reason, file=sys.stderr)
+                break
     return CommandResult(result.returncode, result.stdout)
 
 
+def startup_rejection(line: str) -> str | None:
+    if len(line) > 512:
+        return None
+    try:
+        event: object = json.loads(line)
+    except ValueError:
+        return None
+    if not is_document(event) or event.get("type") != "coordinator_startup_rejected":
+        return None
+    reason = event.get("reason")
+    if isinstance(reason, str) and re.fullmatch("daemon-operation-startup-[a-z-]{1,80}", reason):
+        return reason
+    return None
+
+
+def is_document(value: object) -> TypeGuard[dict[str, object]]:
+    # JSON decoding guarantees string keys. Validate the fields at each use.
+    return isinstance(value, dict)
+
+
+def is_array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
 def complete_symbol(raw: object, expected: str) -> VerifiedSymbol | Failure:
-    if not isinstance(raw, dict) or raw.get("type") != "complete":
+    if not is_document(raw) or raw.get("type") != "complete":
         return Failure.INCOMPLETE
     document = raw.get("document")
-    if not isinstance(document, dict):
+    if not is_document(document):
         return Failure.INVALID_DOCUMENT
     summary, coverage = document.get("original_evidence_summary"), document.get("coverage")
     question = document.get("question")
-    completion = question.get("completion") if isinstance(question, dict) else None
+    completion = question.get("completion") if is_document(question) else None
     if (
         document.get("status") != "complete"
-        or not isinstance(coverage, dict)
+        or not is_document(coverage)
         or coverage.get("exhaustive") is not True
-        or not isinstance(summary, dict)
+        or not is_document(summary)
         or type(summary.get("failure_count")) is not int
         or summary["failure_count"] != 0
         or type(summary.get("omission_count")) is not int
         or summary["omission_count"] != 0
-        or not isinstance(completion, dict)
+        or not is_document(completion)
         or completion.get("type") != "COMPLETE_ONLY"
         or completion.get("model") != "COMPILER_RESOLVED_STATIC_V1"
     ):
         return Failure.INCOMPLETE
     rows = document.get("items")
-    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+    if not is_array(rows) or len(rows) != 1 or not is_document(rows[0]):
         return Failure.UNEXPECTED_SYMBOL
     row = rows[0]
     signature = row.get("signature")
     if (
         row.get("type") != "exact-symbol"
-        or not isinstance(signature, dict)
+        or not is_document(signature)
         or signature.get("qualifiedIdentity") != expected
     ):
         return Failure.UNEXPECTED_SYMBOL
@@ -113,6 +147,20 @@ def rejected_command(stage: Stage, result: CommandResult) -> Rejected:
     if result.code < 0:
         return Rejected(stage, Failure.WORK_UNCERTAIN, 128 - result.code, document)
     return Rejected(stage, Failure.COMMAND_FAILED, result.code, document)
+
+
+def owned_root(root: Path) -> bool:
+    # The public installer puts the Go command in ~/.local/bin. Control admits
+    # its own management record and product before executing either operation.
+    if root == Path.home() / ".local":
+        record = root / "share/kast/management.json"
+        return record.is_file() and record.resolve(strict=True) == record
+    marker = root / ".kast-headless-owned"
+    return (
+        marker.is_file()
+        and not marker.is_symlink()
+        and marker.read_text() == "kast-managed-headless-v1\n"
+    )
 
 
 def verify(
@@ -131,16 +179,18 @@ def verify(
             not root.is_absolute()
             or not root.is_dir()
             or root.resolve(strict=True) != root
-            or (root / ".kast-headless-owned").is_symlink()
-            or not (root / ".kast-headless-owned").is_file()
-            or (root / ".kast-headless-owned").read_text() != "kast-managed-headless-v1\n"
+            or not owned_root(root)
             or (root / "bin/kast").is_symlink()
             or (root / "bin").is_symlink()
             or not (root / "bin/kast").is_file()
             or not os.access(root / "bin/kast", os.X_OK)
         ):
             return Rejected(stage, Failure.INVALID_ROOT)
-        if not workspace.is_absolute() or not workspace.is_dir() or workspace.resolve(strict=True) != workspace:
+        if (
+            not workspace.is_absolute()
+            or not workspace.is_dir()
+            or workspace.resolve(strict=True) != workspace
+        ):
             return Rejected(stage, Failure.INVALID_WORKSPACE)
         command = str(root / "bin/kast")
         stage = Stage.PREPARATION
@@ -152,16 +202,33 @@ def verify(
         if prepared.code != 0:
             return rejected_command(stage, prepared)
         preparation: object = json.loads(prepared.stdout)
-        if not isinstance(preparation, dict) or not isinstance(preparation.get("preparation"), dict):
+        state = preparation.get("preparation") if is_document(preparation) else None
+        if not is_document(state):
             return Rejected(stage, Failure.INVALID_DOCUMENT, nativeDocument=preparation)
-        if preparation["preparation"].get("type") != "ready":
+        if state.get("type") != "ready":
             return Rejected(stage, Failure.INCOMPLETE, nativeDocument=preparation)
         stage = Stage.QUERY
         queried = executor(
             (
-                command, "query", "--workspace", str(workspace), "--name", name,
-                "--in", directory, "--source-set", source_set, "--fields", "name,signature,location",
-                "--max-results", "2", "--max-returned-bytes", "65536", "--max-elapsed-ms", "60000", "--json",
+                command,
+                "query",
+                "--workspace",
+                str(workspace),
+                "--name",
+                name,
+                "--in",
+                directory,
+                "--source-set",
+                source_set,
+                "--fields",
+                "name,signature,location",
+                "--max-results",
+                "2",
+                "--max-returned-bytes",
+                "65536",
+                "--max-elapsed-ms",
+                "60000",
+                "--json",
             ),
             workspace,
             90,
@@ -170,7 +237,11 @@ def verify(
             return rejected_command(stage, queried)
         document: object = json.loads(queried.stdout)
         admitted = complete_symbol(document, expected)
-        return Rejected(stage, admitted, nativeDocument=document) if isinstance(admitted, Failure) else Ready(str(workspace), admitted.qualifiedName)
+        return (
+            Rejected(stage, admitted, nativeDocument=document)
+            if isinstance(admitted, Failure)
+            else Ready(str(workspace), admitted.qualifiedName)
+        )
     except subprocess.TimeoutExpired:
         # Killing a CLI child does not establish settlement of native work. Never retry here.
         return Rejected(stage, Failure.WORK_UNCERTAIN)
@@ -182,19 +253,24 @@ def verify(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", required=True, type=Path)
-    parser.add_argument("--workspace", required=True, type=Path)
-    parser.add_argument("--name", required=True)
-    parser.add_argument("--in", dest="directory", required=True)
-    parser.add_argument("--source-set", default="main")
-    parser.add_argument("--expected-qualified-name", required=True)
-    parser.add_argument("--wait-ms", type=int, default=1_020_000)
+    _ = parser.add_argument("--root", required=True, type=Path)
+    _ = parser.add_argument("--workspace", required=True, type=Path)
+    _ = parser.add_argument("--name", required=True)
+    _ = parser.add_argument("--in", dest="directory", required=True)
+    _ = parser.add_argument("--source-set", default="main")
+    _ = parser.add_argument("--expected-qualified-name", required=True)
+    _ = parser.add_argument("--wait-ms", type=int, default=1_020_000)
     args = parser.parse_args()
     if not 1 <= args.wait_ms <= 3_600_000:
         parser.error("--wait-ms must be in 1..3600000")
     result = verify(
-        args.root, args.workspace, args.name, args.directory, args.source_set,
-        args.expected_qualified_name, args.wait_ms,
+        args.root,
+        args.workspace,
+        args.name,
+        args.directory,
+        args.source_set,
+        args.expected_qualified_name,
+        args.wait_ms,
     )
     print(json.dumps(asdict(result)))
     return 0 if isinstance(result, Ready) else 4

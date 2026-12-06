@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Start a disposable container. Only committed Git objects cross the Docker boundary.
+set -euo pipefail
+target=$(git rev-parse HEAD)
+repository=ghcr.io/amichne/kast-cloud
+network=()
+if [[ ${KAST_DEV_OFFLINE:-0} == 1 ]]; then network=(--network none); fi
+
+candidates() {
+  echo "$target"
+  if git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+    common=$(git merge-base "$target" refs/remotes/origin/main)
+    git rev-list --first-parent --max-count=32 "$common" | grep -v "^$target$" || true
+  fi
+}
+
+image=
+while read -r base; do
+  tag="$repository:$base"
+  if ! docker image inspect "$tag" >/dev/null 2>&1; then
+    if (( ${#network[@]} )); then continue; fi
+    if ! message=$(docker pull --platform linux/amd64 --quiet "$tag" 2>&1); then
+      case "$message" in
+        *"manifest unknown"*|*"not found"*) continue ;;
+        *) echo "$message" >&2; exit 1 ;;
+      esac
+    fi
+  fi
+  image=$(docker image inspect --format '{{.Id}}' "$tag")
+  [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") == "$base" ]]
+  break
+done < <(candidates)
+if [[ -z $image ]]; then
+  echo 'No indexed image for HEAD or its last 32 main ancestors. Fetch origin/main or build the cloud image.' >&2
+  exit 1
+fi
+
+terminal=()
+if [[ -t 0 && -t 1 ]]; then terminal=(--tty); fi
+scratch=$(mktemp -d)
+container=
+cleanup() {
+  rm -rf "$scratch"
+  if [[ -n $container ]]; then docker rm --force "$container" >/dev/null; fi
+}
+trap cleanup EXIT
+container=$(docker create --platform linux/amd64 --interactive "${terminal[@]}" "${network[@]}" \
+  --env "KAST_DEV_REVISION=$target" "$image" "$@")
+if [[ $base != "$target" ]]; then
+  git bundle create "$scratch/delta" HEAD "^$base"
+  chmod 644 "$scratch/delta"
+  docker cp "$scratch/delta" "$container:/run/kast.bundle"
+fi
+docker start --attach --interactive "$container"

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# The IDE stores absolute paths. Apply the delta in place before starting the Host.
+set -euo pipefail
+cd "$HOME/kast"
+base=$(git rev-parse HEAD)
+target=${KAST_DEV_REVISION-$base}
+if [[ ! $target =~ ^[0-9a-f]{40}$ ]]; then
+  echo 'KAST_DEV_REVISION must be a full commit SHA' >&2
+  exit 2
+fi
+if [[ $target != "$base" ]]; then
+  changes=$(git status --porcelain)
+  if [[ -n $changes ]]; then
+    echo 'Cannot switch a modified checkout' >&2
+    exit 1
+  fi
+  if [[ -f /run/kast.bundle ]]; then
+    git fetch --no-tags /run/kast.bundle HEAD
+  else
+    git fetch --no-tags origin "$target"
+  fi
+  if [[ $(git rev-parse FETCH_HEAD) != "$target" ]] || ! git merge-base --is-ancestor "$base" "$target"; then
+    echo 'Expected the requested descendant of the indexed commit' >&2
+    exit 1
+  fi
+  git switch --detach "$target"
+fi
+echo "kast-dev base=$base target=$target" >&2
+python3 /usr/local/share/kast-dev/verify-kast.py --root "$HOME/.local" --workspace "$PWD" \
+  --name KastDirectToolSession --in cli/src/main --source-set main \
+  --expected-qualified-name io.github.amichne.kast.cli.direct.KastDirectToolSession >&2
+echo "kast-dev ready elapsedSeconds=$SECONDS" >&2
+# The image build clears its log after the settled stop, so fresh starts report
+# only their own scan counts. Keep the project paths and source names private.
+for log in "$HOME"/.local/share/kast-workspaces/containers/*/state/log/idea.log; do
+  if [[ -f $log ]]; then
+    sed -nE 's/^.*Number of scanned files: ([0-9]+); number of files for indexing: ([0-9]+).*$/kast-dev scanned=\1 queuedForIndexing=\2/p' "$log" | tail -n 8 >&2
+  fi
+done
+exec "$@"

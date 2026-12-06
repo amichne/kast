@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+revision=$(git rev-parse HEAD)
+image="ghcr.io/amichne/kast-cloud:$revision"
+docker image inspect --format 'image={{.Id}} bytes={{.Size}} product={{index .Config.Labels "io.github.amichne.kast.product-revision"}}' "$image"
+docker run --platform linux/amd64 --rm --pull never --network none "$image" bash -ec '
+  test "$(git rev-parse HEAD)" = "$1"
+  test "$(id -u)" = 10001
+  kast --version
+  for command in rg fd wt gh nvim zsh starship kotlinc; do command -v "$command"; done
+  mise exec -- go version
+  mise exec -- node --version
+  mise run fast
+  ./gradlew --offline --no-daemon --init-script /usr/local/share/kast-dev/test-runtime.init.gradle.kts \
+    assemble testClasses resolveTestRuntimeClasspath :kernel:test
+' check "$revision"
+
+# Exercise the real ancestor selection and bundle handoff with a new, compiler-visible declaration.
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+git clone --quiet --no-checkout --local . "$scratch/task"
+cd "$scratch/task"
+git switch --detach "$revision"
+git update-ref refs/remotes/origin/main "$revision"
+file=cli/src/main/kotlin/io/github/amichne/kast/cli/direct/CloudDeltaProbe.kt
+printf '%s\n' 'package io.github.amichne.kast.cli.direct' 'internal class CloudDeltaProbe' > "$file"
+git add "$file"
+git -c user.name=kast-dev-image -c user.email=kast-dev-image@invalid commit --quiet --no-gpg-sign -m 'Probe delta'
+KAST_DEV_OFFLINE=1 bash config/dev-image/launch python3 /usr/local/share/kast-dev/verify-kast.py \
+  --root /home/kast/.local --workspace /home/kast/kast --name CloudDeltaProbe --in cli/src/main \
+  --expected-qualified-name io.github.amichne.kast.cli.direct.CloudDeltaProbe

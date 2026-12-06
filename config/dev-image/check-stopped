@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Only the single workspace prepared in this build may supply project state.
+set -euo pipefail
+states=("$HOME"/.local/share/kast-workspaces/containers/*/state)
+[[ ${#states[@]} == 1 ]]
+state=${states[0]}
+jq -e '.schemaVersion == 1 and .reason == "SETTLED" and .index == "SMART"
+  and (.hostLifetime | test("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"))' "$state/host-exit.json"
+for storage in caches index; do
+  [[ -n $(find "$state/system/$storage" -type f -size +0c -print -quit) ]]
+done
+[[ -z $(find "$state" \( -type s -o -name .lock \) -print -quit) ]]
+du -sk "$state/system/caches" "$state/system/index" "$HOME/.gradle" "$HOME/kast"
