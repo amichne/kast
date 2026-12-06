@@ -1,12 +1,30 @@
 #!/usr/bin/env bash
-# Build the Kast source tree that arrives as a tar archive on standard input.
-# The tree replaces the tracked files of the checkout at $DEV_IMAGE_CHECKOUT. Ignored build state,
-# such as build/, .gradle/ and .kotlin/, stays, so Gradle reuses the outputs that the image holds.
-# Kotlin incremental caches and Gradle's configuration cache record absolute paths, so the
-# checkout path never changes. Arguments go to Gradle before the tasks.
+# Put the Kast source tree that arrives as a tar archive on standard input in place of the
+# checkout at $DEV_IMAGE_CHECKOUT, then run one Gradle step on it.
+#
+#   kast-dev-build checkout       Replace the checkout only.
+#   kast-dev-build dependencies   Resolve the external dependencies of every configuration. The
+#                                 image sends only the build definition for this step.
+#   kast-dev-build build          Run `assemble testClasses` and resolve each test runtime classpath.
+#
+# The tree replaces the tracked files. Ignored build state, such as build/, .gradle/ and .kotlin/,
+# stays, so Gradle reuses the outputs that the image holds. Kotlin incremental caches and Gradle's
+# configuration cache record absolute paths, so the checkout path never changes. Arguments after
+# the mode go to Gradle before the tasks.
 set -euo pipefail
 
 checkout=${DEV_IMAGE_CHECKOUT:?MISSING_ENV: set DEV_IMAGE_CHECKOUT to the checkout directory}
+mode=${1:-}
+case $mode in
+  checkout) tasks=() ;;
+  dependencies) tasks=(resolveImageDependencies) ;;
+  build) tasks=(assemble testClasses resolveTestRuntimeClasspath) ;;
+  *)
+    echo "USAGE: kast-dev-build checkout|dependencies|build [gradle arguments]" >&2
+    exit 2
+    ;;
+esac
+shift
 mkdir -p "$checkout"
 cd "$checkout"
 
@@ -26,5 +44,6 @@ commit=$(GIT_AUTHOR_NAME=kast-dev-image GIT_AUTHOR_EMAIL=kast-dev-image@invalid 
   git commit-tree "$tree" -m 'Source archive')
 git update-ref HEAD "$commit"
 
-./gradlew --no-daemon --init-script /usr/local/share/kast-dev/test-runtime.init.gradle.kts "$@" \
-  assemble testClasses resolveTestRuntimeClasspath
+if (( ${#tasks[@]} )); then
+  ./gradlew --no-daemon --init-script /usr/local/share/kast-dev/dev-image.init.gradle.kts "$@" "${tasks[@]}"
+fi
