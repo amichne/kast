@@ -36,9 +36,14 @@ FROM mirror.gcr.io/library/debian:13.6-slim@sha256:d7e12182ce18b85b93007c1dedf31
 # The installer downloads with curl, and tini reaps the Host's processes in the index step.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git procps python3 tini xz-utils \
     && rm -rf /var/lib/apt/lists/*
+# An image layer keeps whole-second modification times, and the IDE indexes again any file whose
+# time differs from its index's record. Each layer that writes files the Host can see therefore
+# truncates their times to whole seconds before the Host records its index.
+COPY config/dev-image/kast-dev-seconds /usr/local/bin/
 COPY --from=tools /opt/jdk /opt/jdk
 COPY --from=tools /opt/uv /usr/local/bin/uv
-RUN useradd --uid 10001 --create-home kast \
+RUN kast-dev-seconds /opt/jdk /usr/local/bin/uv \
+    && useradd --uid 10001 --create-home kast \
     && mkdir /opt/gradle-ro-dep-cache && chown kast:kast /opt/gradle-ro-dep-cache
 USER kast
 # Kast rejects every KAST_ variable that is not one of its settings, so the image's own variables
@@ -58,13 +63,15 @@ COPY --chown=kast:kast config/dev-image/gradle.properties /home/kast/.gradle/gra
 ARG DEV_IMAGE_KAST_RELEASE=0.55.2
 RUN --mount=type=bind,source=install.sh,target=/tmp/install.sh \
     bash /tmp/install.sh --version "$DEV_IMAGE_KAST_RELEASE" \
-    && kast --version
+    && kast --version \
+    && kast-dev-seconds /home/kast
 
 # The wrapper downloads its pinned distribution, checks the recorded SHA-256, and unpacks it.
 RUN --mount=type=bind,source=gradlew,target=/tmp/wrapper/gradlew \
     --mount=type=bind,source=gradle/wrapper,target=/tmp/wrapper/gradle/wrapper \
     cd /tmp && /tmp/wrapper/gradlew --version \
-    && find "$GRADLE_USER_HOME" -mindepth 1 -maxdepth 1 ! -name wrapper ! -name gradle.properties -exec rm -rf {} +
+    && find "$GRADLE_USER_HOME" -mindepth 1 -maxdepth 1 ! -name wrapper ! -name gradle.properties -exec rm -rf {} + \
+    && kast-dev-seconds /home/kast
 
 # Each command is copied just before the first layer that runs it, so a change to one command
 # repeats only the layers from its own on.
@@ -83,7 +90,8 @@ RUN --mount=type=bind,from=build-definition,source=/build-definition,target=/mnt
     && chmod -R a-w "$GRADLE_RO_DEP_CACHE" \
     && rm -rf "$GRADLE_USER_HOME"/caches/*/transforms \
     && tar -C /mnt/kast -c . | kast-dev-build dependencies --offline \
-    && rm -rf "$GRADLE_USER_HOME/daemon" "$GRADLE_USER_HOME/caches/build-cache-1"
+    && rm -rf "$GRADLE_USER_HOME/daemon" "$GRADLE_USER_HOME/caches/build-cache-1" \
+    && kast-dev-seconds /home/kast "$GRADLE_RO_DEP_CACHE"
 
 COPY config/dev-image/kast-dev-check /usr/local/bin/
 
@@ -95,7 +103,8 @@ COPY config/dev-image/kast-dev-check /usr/local/bin/
 RUN --mount=type=bind,target=/mnt/kast \
     tar -C /mnt/kast -c . | kast-dev-build build --offline \
     && tar -C /mnt/kast -c . | kast-dev-check record \
-    && rm -rf "$GRADLE_USER_HOME/daemon" "$GRADLE_USER_HOME/caches/build-cache-1"
+    && rm -rf "$GRADLE_USER_HOME/daemon" "$GRADLE_USER_HOME/caches/build-cache-1" \
+    && kast-dev-seconds /home/kast
 
 COPY config/dev-image/kast-dev-index /usr/local/bin/
 
@@ -104,7 +113,8 @@ COPY config/dev-image/kast-dev-index /usr/local/bin/
 # indexing the checkout again. kast-dev-index empties the Host's log and removes the sockets
 # and lock files that outlive its processes.
 RUN tini -s -- kast-dev-index record \
-    && rm -rf "$GRADLE_USER_HOME/daemon" "$GRADLE_USER_HOME/caches/build-cache-1"
+    && rm -rf "$GRADLE_USER_HOME/daemon" "$GRADLE_USER_HOME/caches/build-cache-1" \
+    && kast-dev-seconds /home/kast
 
 ARG REVISION
 LABEL org.opencontainers.image.source=https://github.com/amichne/kast \
