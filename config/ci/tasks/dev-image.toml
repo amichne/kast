@@ -14,7 +14,7 @@ run = '''
 # The containerd image store imports the registry cache and keeps the digests of the layers it
 # reuses, so a push skips them and a pull of the new image downloads only the changed layers.
 set -euo pipefail
-containerd() { docker info --format '{{json .DriverStatus}}' | grep -q io.containerd.snapshotter; }
+containerd() { docker info 2>/dev/null | grep -q 'driver-type: io.containerd.snapshotter'; }
 if containerd; then
   echo 'dev-image:store containerd'
   exit 0
