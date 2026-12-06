@@ -51,10 +51,13 @@ The image contains these parts:
   A build that requests another Java version fails and downloads nothing.
 - The Gradle distribution that `gradle/wrapper/gradle-wrapper.properties` pins, in the wrapper's
   usual place under `~/.gradle`. The wrapper checks its recorded SHA-256 when the image is built.
-- Every dependency that `./gradlew assemble testClasses` resolves at that commit, and each JVM
-  project's test runtime classpath, in `/opt/gradle-ro-dep-cache`. The image's `kast-dev-build`
-  command runs those tasks; `config/dev-image/test-runtime.init.gradle.kts` adds the
-  classpath task. This directory is Gradle's
+- Every external dependency that the build's resolvable configurations declare at that commit,
+  in `/opt/gradle-ro-dep-cache`. The image resolves them from the build definition alone: the
+  Gradle scripts, `gradle/`, `build-logic/`, `buildSrc/`, the wrapper, and the few files that
+  configuration reads. `kast-dev-build dependencies` runs the `resolveImageDependencies` task
+  that `config/dev-image/dev-image.init.gradle.kts` adds. The image build then builds the commit
+  with `--offline`, so a dependency that this step left out stops the image build. This
+  directory is Gradle's
   [read-only dependency cache](https://docs.gradle.org/current/userguide/dependency_caching.html),
   and `GRADLE_RO_DEP_CACHE` selects it. Gradle marks this feature as incubating.
   Gradle reads the cache without locks. It puts a dependency that is not in the cache in the
@@ -66,7 +69,9 @@ The image contains these parts:
   `DEV_IMAGE_KAST_RELEASE` names, with `kast` on `PATH`. Raise that argument to update it.
   Kast rejects every `KAST_` environment variable that is not one of its settings, so the image's
   own variables and build arguments start with `DEV_IMAGE_`.
-- A checkout of the image's commit in `/home/kast/kast`, built with those tasks. It keeps its build
+- A checkout of the image's commit in `/home/kast/kast`, built with `./gradlew assemble
+  testClasses` and a task from the same init script that resolves each JVM project's test runtime
+  classpath (`kast-dev-build build`). It keeps its build
   outputs, Kotlin incremental caches, and Gradle configuration cache, and `~/.gradle` keeps the
   transformed artifacts, such as the unpacked IntelliJ platform. Kotlin and the configuration cache
   record absolute paths,
@@ -89,7 +94,7 @@ mise run dev-image:check
 
 Both tasks send `git archive HEAD` to Docker, so uncommitted changes are not included.
 The check runs the image with `--network none` and runs `kast-dev-check verify`.
-`kast-dev-build` puts that tree in place of the checkout's tracked files and runs the same tasks
+`kast-dev-build build` puts that tree in place of the checkout's tracked files and runs the same tasks
 with `--offline`. A dependency that is not in the image stops the build, and Gradle's error names
 it. The image build rebuilds the unchanged tree a second time and records the tasks that still run,
 such as tasks that declare no outputs. The check fails with `BUILD_STATE_NOT_REUSED` and names
@@ -99,13 +104,41 @@ The check then starts a Host in a second fresh container without a network and r
 `kast-dev-index verify`. The Host must answer the same compiler query and the IDE must queue no
 file for indexing; otherwise the check fails with `INDEX_NOT_REUSED` and the number of files.
 It prints the scans, the queued files, and the seconds until the Host answered. On the GitHub
-Linux x86-64 runner, the image build's Host queued 578,279 files and answered after 430 to 911
-seconds; a fresh container's Host queued none and answered after 50 seconds.
+Linux x86-64 runner, the image build's Host queued about 578,000 files and answered after 186 to
+911 seconds; a fresh container's Host queued none and answered after 71 seconds.
+An image layer keeps only whole-second file modification times, and the IDE indexes again any
+file whose time differs from its index's record. Each layer that writes files the Host can see
+runs `kast-dev-seconds`, which truncates their times to whole seconds before the Host records its
+index. Without it, a Host in a pulled image queued 463,709 files.
 The
 [development image workflow](../.github/workflows/dev-image.yml) runs both tasks on Linux x86-64
 when a build input changes. On `main` it also publishes the checked image. On another
 platform, such as macOS ARM64, these tasks build and check an image for that platform. That
 result is a local smoke test, not the CI result.
+
+The Dockerfile orders the layers by how often their inputs change: system packages, the JDK and
+uv, the installed Kast, the Gradle distribution, the dependencies, the build outputs, and the Host
+index. The dependency layer reads only the build definition, so a commit that changes only source
+repeats the last two layers. The image carries its layer cache inline. The workflow runs
+`mise run dev-image:store`, which switches the runner's Docker to the containerd image store, and
+builds with `DEV_IMAGE_CACHE_FROM=ghcr.io/amichne/kast-dev:latest`. The build reuses each layer of
+the latest image whose inputs did not change, with the same digest, so the push skips it and a
+pull of the new image downloads only the changed layers. A local build reads that cache only when
+it names `DEV_IMAGE_CACHE_FROM`, and only Docker's containerd image store can read it.
+After each publish, the workflow keeps the 30 newest image versions and deletes older ones.
+
+To measure a Host that starts from an older commit's index, start a container of one commit's
+published image on another commit's tree:
+
+```shell
+mise run dev-image:delta <image commit> <tree commit>
+```
+
+`kast-dev-build checkout` puts the tree in place, and `kast-dev-index measure` reports the files
+that the Host queued for indexing and the seconds until it answered. The container has a network,
+so a tree whose build definition differs can resolve its dependencies. The
+[delta workflow](../.github/workflows/dev-image-delta.yml) runs one job for each tree on the same
+Linux x86-64 runner. Include the image's own commit as a zero-delta control.
 
 To work in the image, start it in its checkout:
 
@@ -115,7 +148,7 @@ docker run --rm -it --network none ghcr.io/amichne/kast-dev:<commit> ./gradlew -
 
 A volume mounted at `/home/kast/kast` hides the image's checkout and its build outputs, so the
 first build makes them again. To build other source in place, send its tree to
-`kast-dev-build`, as `mise run dev-image:check` does. Files that the tree no longer contains
+`kast-dev-build build`, as `mise run dev-image:check` does. Files that the tree no longer contains
 are removed. Ignored build state stays.
 
 The image deliberately leaves these out:
@@ -127,7 +160,8 @@ The image deliberately leaves these out:
 - Node, Go, jq, mise, and the Python environments that uv provisions. Checks that need
   them, such as `mise run fast`, `:buildControlExecutable`, the documentation checks, and the
   `:cli` tests that call `jq`, do not pass in the image.
-- Dependencies that only other tasks resolve, such as the Detekt and Spotless tools of `check`.
+- Dependencies that no configuration declares, such as tools that a task resolves only when it
+  runs.
 - Linux ARM64 and macOS images.
 
 ## Test one behavior at a time

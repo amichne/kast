@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Truncate the modification time of every file, directory and link under the roots to whole seconds.
+
+An image layer keeps only whole seconds: Docker's containerd image store and `docker push` both
+drop the fraction. The IDE records each file's modification time with its index, and a file whose
+time differs from that record is indexed again. Each image layer that writes files the Host can
+see runs this at its end, so a Host in a pulled image finds the times that its index recorded.
+Only a time with a fraction changes, so a file in a lower layer that already has whole seconds
+is not copied into the new layer.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+SECOND = 1_000_000_000
+
+
+def truncate(path: str) -> bool:
+    status = os.lstat(path)
+    fraction = status.st_mtime_ns % SECOND
+    if fraction == 0:
+        return False
+    os.utime(path, ns=(status.st_atime_ns, status.st_mtime_ns - fraction), follow_symlinks=False)
+    return True
+
+
+def main(roots: list[str]) -> int:
+    if not roots:
+        print("USAGE: kast-dev-seconds ROOT...", file=sys.stderr)
+        return 2
+    examined = changed = 0
+    for root in roots:
+        if not os.path.lexists(root):
+            print(f"KAST_DEV_ROOT_MISSING: {root}", file=sys.stderr)
+            return 1
+        for directory, directories, files in os.walk(root):
+            for name in (*directories, *files):
+                examined += 1
+                changed += truncate(os.path.join(directory, name))
+            examined += 1
+            changed += truncate(directory)
+    print(f"kast-dev-seconds examined={examined} truncated={changed}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

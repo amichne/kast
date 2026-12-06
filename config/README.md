@@ -50,6 +50,6 @@ Add an owner only with explicit owner review.
 
 ## Development image
 
-`dev-image/` holds the Dockerfile, the `kast-dev-build` command, and the Gradle user properties and
+`dev-image/` holds the Dockerfile, the `kast-dev-*` commands, and the Gradle user properties and
 init script of the offline development image. See
 [Build offline in the development image](../docs/development.md#build-offline-in-the-development-image).

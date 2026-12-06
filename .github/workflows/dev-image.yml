@@ -2,7 +2,11 @@ name: Development image
 
 # Builds the Linux x86-64 development image and builds Kast in it with --offline and no network.
 # main also publishes the checked image as ghcr.io/amichne/kast-dev:<commit> and :latest.
-# The image holds what these inputs resolve, so a change to one of them runs this workflow.
+# The image holds what these inputs resolve, so a change to one of them runs this workflow. The
+# build-definition files among them are the ones that config/dev-image/Dockerfile's
+# build-definition stage selects.
+# Each build reuses the layers of the latest published image whose inputs did not change, so a
+# push uploads, and a pull downloads, only the changed layers.
 on:
   pull_request:
     paths:
@@ -12,9 +16,11 @@ on:
       - gradle/**
       - gradlew
       - gradle.properties
-      - settings.gradle.kts
+      - .python-version
+      - config/ci/semantic-fixture-tasks.txt
       - build-logic/**
-      - "**/build.gradle.kts"
+      - buildSrc/**
+      - "**/*.gradle.kts"
       - mise.toml
   push:
     branches:
@@ -27,9 +33,11 @@ on:
       - gradle/**
       - gradlew
       - gradle.properties
-      - settings.gradle.kts
+      - .python-version
+      - config/ci/semantic-fixture-tasks.txt
       - build-logic/**
-      - "**/build.gradle.kts"
+      - buildSrc/**
+      - "**/*.gradle.kts"
       - mise.toml
   workflow_dispatch:
 
@@ -58,7 +66,12 @@ jobs:
         with:
           install: false
 
+      - name: Use the containerd image store
+        run: mise run dev-image:store
+
       - name: Build the image
+        env:
+          DEV_IMAGE_CACHE_FROM: ghcr.io/amichne/kast-dev:latest
         run: mise run dev-image:build
 
       - name: Build Kast in the image without a network
@@ -71,7 +84,7 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
-      packages: write # push the checked image to ghcr.io/amichne/kast-dev
+      packages: write # push the checked image to ghcr.io/amichne/kast-dev and delete old versions
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,7 +94,12 @@ jobs:
         with:
           install: false
 
+      - name: Use the containerd image store
+        run: mise run dev-image:store
+
       - name: Build the image
+        env:
+          DEV_IMAGE_CACHE_FROM: ghcr.io/amichne/kast-dev:latest
         run: mise run dev-image:build
 
       - name: Build Kast in the image without a network
@@ -96,3 +114,13 @@ jobs:
 
       - name: Publish the image
         run: mise run dev-image:publish
+
+      # Retention: keep the 30 newest image versions, latest among them, and delete the rest.
+      # Each version is one commit's single-platform image, and its layers stay while a kept
+      # version uses them.
+      - name: Delete all but the newest 30 images
+        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
+        with:
+          package-name: kast-dev
+          package-type: container
+          min-versions-to-keep: 30

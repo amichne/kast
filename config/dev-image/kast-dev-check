@@ -21,7 +21,7 @@ esac
 log=$(mktemp)
 executed=$(mktemp)
 trap 'rm -f "$log" "$executed"' EXIT
-kast-dev-build --offline --console=plain | tee "$log"
+kast-dev-build build --offline --console=plain | tee "$log"
 # Plain console output names each task. A task that ran has no outcome label after its path.
 sed -nE 's/^> Task (:[^ ]+)$/\1/p' "$log" | LC_ALL=C sort -u > "$executed"
 tasks=$(grep -cE '^> Task :' "$log" || true)
