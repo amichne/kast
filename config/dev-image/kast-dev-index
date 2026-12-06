@@ -24,10 +24,25 @@ cd "$checkout"
 # Each Host writes its own IDE log, so the scan counts below belong to this Host.
 rm -rf "$workspaces"/*/state/log
 
-kast workspace wait --workspace "$checkout" --wait indefinite > /dev/null
+# A failed step prints its Kast document and the end of each IDE log, so a CI log names the cause.
+diagnose() {
+  local status=$?
+  echo "kast-dev-index failed with exit status $status; Kast document:" >&2
+  printf '%s\n' "${document:-}" >&2
+  for log in "$workspaces"/*/state/log/idea.log; do
+    if [[ -f $log ]]; then
+      echo "--- last 150 lines of $log" >&2
+      tail -n 150 "$log" >&2
+    fi
+  done
+  exit "$status"
+}
+
+document=$(kast workspace wait --workspace "$checkout" --wait indefinite) || diagnose
 prepared=$SECONDS
-result=$(kast query --workspace "$checkout" --name KastDirectToolSession --in cli/src/main --source-set main \
-  --fields name,location --max-results 2 --json)
+document=$(kast query --workspace "$checkout" --name KastDirectToolSession --in cli/src/main --source-set main \
+  --fields name,location --max-results 2 --json) || diagnose
+result=$document
 python3 - "$result" <<'EOF'
 import json, sys
 document = json.loads(sys.argv[1])
@@ -41,7 +56,7 @@ if (document.get("type") != "complete" or body.get("failures") != [] or body.get
     sys.exit(1)
 EOF
 ready=$SECONDS
-kast stop --workspace "$checkout" --json > /dev/null
+document=$(kast stop --workspace "$checkout" --json) || diagnose
 
 states=("$workspaces"/*/state)
 if [[ ${#states[@]} != 1 || ! -d ${states[0]} ]]; then
