@@ -94,6 +94,7 @@ jobs:
 
       - name: Prepare signed Linux support before compilation
         if: startsWith(matrix.target, 'linux-')
+        timeout-minutes: 25
         env:
           TARGET: ${{ matrix.target }}
         run: mise run composed:linux-support --target "$TARGET"

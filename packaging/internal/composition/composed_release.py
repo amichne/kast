@@ -89,6 +89,7 @@ class ReleaseFailure(StrEnum):
     LINUX_PACKAGE_NOTICE = "LINUX_PACKAGE_NOTICE"
     LINUX_PACKAGE_IO = "LINUX_PACKAGE_IO"
     LINUX_PACKAGE_PROCESS = "LINUX_PACKAGE_PROCESS"
+    LINUX_PACKAGE_DOWNLOAD_TIMEOUT = "LINUX_PACKAGE_DOWNLOAD_TIMEOUT"
 
 
 class ReleaseStage(StrEnum):
@@ -549,6 +550,11 @@ def bundle_component_records(
     return tuple(entries[name] for name in releases)
 
 
+# A stalled Ubuntu mirror once held the Linux qualification job for its whole 180-minute limit.
+# APT gives up on a silent connection after its own timeout, and each APT command has a limit.
+APT_COMMAND_TIMEOUT_SECONDS = 600
+
+
 def prepare_linux_support(output: Path) -> LinuxSupportPrepared | ReleaseRejected:
     """Copy named runtime files and notices from APT-authenticated producer inputs."""
     selected = host_platform(platform.system(), platform.machine())
@@ -601,9 +607,27 @@ def prepare_linux_support(output: Path) -> LinuxSupportPrepared | ReleaseRejecte
             "Acquire::Languages=none",
             "-o",
             "APT::Update::Error-Mode=any",
+            "-o",
+            "Acquire::Retries=3",
+            "-o",
+            "Acquire::http::Timeout=30",
+            "-o",
+            "Acquire::https::Timeout=30",
         ]
         for command in (["update"], ["download", *LINUX_PACKAGES]):
-            _ = subprocess.run([*apt, *command], cwd=work, stdout=sys.stderr, check=True)
+            try:
+                _ = subprocess.run(
+                    [*apt, *command],
+                    cwd=work,
+                    stdout=sys.stderr,
+                    check=True,
+                    timeout=APT_COMMAND_TIMEOUT_SECONDS,
+                )
+            except subprocess.TimeoutExpired:
+                return ReleaseRejected(
+                    ReleaseFailure.LINUX_PACKAGE_DOWNLOAD_TIMEOUT,
+                    f"apt-get {command[0]} exceeded {APT_COMMAND_TIMEOUT_SECONDS} seconds",
+                )
         packages = prepare_linux_packages(tuple(sorted(work.glob("*.deb"))), files)
         if isinstance(packages, ReleaseRejected):
             return packages
