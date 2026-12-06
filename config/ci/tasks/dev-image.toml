@@ -1,19 +1,61 @@
-# Development image tasks for .github/workflows/dev-image.yml. The contract is in
-# config/ci/tasks/ci.toml.
+# Development image tasks for .github/workflows/dev-image.yml and dev-image-delta.yml. The contract
+# is in config/ci/tasks/ci.toml.
 #
 # Each task works on the committed HEAD: `git archive` sends that tree to Docker, and the image
 # tag is its commit. Uncommitted changes do not reach the image or the check.
 # The image targets Linux x86-64. On another host these tasks build and check that host's
 # platform, which is a local smoke test and not the CI result.
 
-["dev-image:build"]
+["dev-image:store"]
 extends = "fixed"
-description = "[container] [network] Build the development image of HEAD as ghcr.io/amichne/kast-dev:<commit>"
+description = "[container] Require Docker's containerd image store; on a GitHub runner, switch the daemon to it"
 run = '''
 #!/usr/bin/env bash
+# The containerd image store imports the registry cache and keeps the digests of the layers it
+# reuses, so a push skips them and a pull of the new image downloads only the changed layers.
+set -euo pipefail
+containerd() { docker info --format '{{json .DriverStatus}}' | grep -q io.containerd.snapshotter; }
+if containerd; then
+  echo 'dev-image:store containerd'
+  exit 0
+fi
+if [[ ${GITHUB_ACTIONS:-} != true ]]; then
+  echo 'IMAGE_STORE_UNSUPPORTED: enable the containerd image store in Docker' >&2
+  exit 1
+fi
+sudo python3 - <<'EOF'
+import json
+from pathlib import Path
+
+path = Path("/etc/docker/daemon.json")
+configuration = json.loads(path.read_text()) if path.exists() else {}
+configuration.setdefault("features", {})["containerd-snapshotter"] = True
+path.write_text(json.dumps(configuration, indent=2) + "\n")
+EOF
+sudo systemctl restart docker
+if ! containerd; then
+  echo 'IMAGE_STORE_UNCHANGED: Docker did not start with the containerd image store' >&2
+  exit 1
+fi
+echo 'dev-image:store containerd (switched)'
+'''
+
+["dev-image:build"]
+extends = "fixed"
+description = "[container] [network] Build the development image of HEAD as ghcr.io/amichne/kast-dev:<commit>; DEV_IMAGE_CACHE_FROM names an image whose layers it reuses"
+run = '''
+#!/usr/bin/env bash
+# The image carries its own layer cache. A build that names an earlier image in
+# DEV_IMAGE_CACHE_FROM repeats only the layers whose inputs changed. Reading that cache needs
+# the containerd image store (mise run dev-image:store).
 set -euo pipefail
 revision=$(git rev-parse HEAD)
+cache=()
+if [[ -n ${DEV_IMAGE_CACHE_FROM:-} ]]; then
+  cache=(--cache-from "type=registry,ref=$DEV_IMAGE_CACHE_FROM")
+fi
 git archive --format=tar "$revision" | docker build --file config/dev-image/Dockerfile \
+  --build-arg BUILDKIT_INLINE_CACHE=1 --provenance=false --sbom=false ${cache[@]+"${cache[@]}"} \
   --build-arg "REVISION=$revision" --tag "ghcr.io/amichne/kast-dev:$revision" -
 '''
 
@@ -39,4 +81,27 @@ revision=$(git rev-parse HEAD)
 docker push "ghcr.io/amichne/kast-dev:$revision"
 docker tag "ghcr.io/amichne/kast-dev:$revision" ghcr.io/amichne/kast-dev:latest
 docker push ghcr.io/amichne/kast-dev:latest
+'''
+
+["dev-image:delta"]
+description = "[container] [network] In a container of one commit's published image, start a Host on another commit's tree and report what it indexes; pass <image commit> <tree commit>"
+run = '''
+#!/usr/bin/env bash
+# Measures a launcher that starts from an older commit's index. The container keeps the image's
+# index, kast-dev-build puts the second commit's tree in place, and kast-dev-index reports the
+# files that the Host queues for indexing and the seconds until it answers. The container has a
+# network, so a tree whose build definition differs can resolve its dependencies.
+set -euo pipefail
+if [[ $# != 2 ]]; then
+  echo 'USAGE: mise run dev-image:delta <image commit> <tree commit>' >&2
+  exit 2
+fi
+image=$(git rev-parse --verify "$1^{commit}")
+tree=$(git rev-parse --verify "$2^{commit}")
+changed=$(git diff --name-only "$image" "$tree" | wc -l | tr -d ' ')
+sources=$(git diff --name-only "$image" "$tree" -- '*.kt' '*.java' | wc -l | tr -d ' ')
+echo "dev-image:delta image=$image tree=$tree changedFiles=$changed changedKotlinJavaFiles=$sources"
+docker pull --quiet --platform linux/amd64 "ghcr.io/amichne/kast-dev:$image"
+git archive --format=tar "$tree" | docker run --rm --interactive --platform linux/amd64 \
+  "ghcr.io/amichne/kast-dev:$image" tini -s -- bash -c 'kast-dev-build checkout && kast-dev-index measure'
 '''
