@@ -19,13 +19,14 @@ git archive --format=tar "$revision" | docker build --file config/dev-image/Dock
 
 ["dev-image:check"]
 extends = "fixed"
-description = "[container] Build HEAD offline in a fresh container of its image and require that the image's build outputs are reused"
+description = "[container] In fresh containers of HEAD's image without a network, require that a build reuses the image's outputs and a Host its index"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 revision=$(git rev-parse HEAD)
 git archive --format=tar "$revision" | docker run --rm --interactive --pull never --network none \
   "ghcr.io/amichne/kast-dev:$revision" kast-dev-check verify
+docker run --rm --pull never --network none "ghcr.io/amichne/kast-dev:$revision" tini -s -- kast-dev-index verify
 '''
 
 ["dev-image:publish"]
