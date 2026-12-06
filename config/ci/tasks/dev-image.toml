@@ -1,0 +1,41 @@
+# Development image tasks for .github/workflows/dev-image.yml. The contract is in
+# config/ci/tasks/ci.toml.
+#
+# Each task works on the committed HEAD: `git archive` sends that tree to Docker, and the image
+# tag is its commit. Uncommitted changes do not reach the image or the check.
+# The image targets Linux x86-64. On another host these tasks build and check that host's
+# platform, which is a local smoke test and not the CI result.
+
+["dev-image:build"]
+extends = "fixed"
+description = "[container] [network] Build the development image of HEAD as ghcr.io/amichne/kast-dev:<commit>"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+revision=$(git rev-parse HEAD)
+git archive --format=tar "$revision" | docker build --file config/dev-image/Dockerfile \
+  --build-arg "REVISION=$revision" --tag "ghcr.io/amichne/kast-dev:$revision" -
+'''
+
+["dev-image:check"]
+extends = "fixed"
+description = "[container] Build HEAD with --offline in its development image without a network"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+revision=$(git rev-parse HEAD)
+git archive --format=tar "$revision" | docker run --rm --interactive --pull never --network none \
+  "ghcr.io/amichne/kast-dev:$revision" kast-dev-build --offline
+'''
+
+["dev-image:publish"]
+extends = "fixed"
+description = "[container] [github] Push the checked development image of HEAD with its commit tag and latest"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+revision=$(git rev-parse HEAD)
+docker push "ghcr.io/amichne/kast-dev:$revision"
+docker tag "ghcr.io/amichne/kast-dev:$revision" ghcr.io/amichne/kast-dev:latest
+docker push ghcr.io/amichne/kast-dev:latest
+'''

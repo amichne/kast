@@ -1,0 +1,98 @@
+name: Development image
+
+# Builds the Linux x86-64 development image and builds Kast in it with --offline and no network.
+# main also publishes the checked image as ghcr.io/amichne/kast-dev:<commit> and :latest.
+# The image holds what these inputs resolve, so a change to one of them runs this workflow.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/dev-image.yml
+      - config/ci/tasks/dev-image.toml
+      - config/dev-image/**
+      - gradle/**
+      - gradlew
+      - gradle.properties
+      - settings.gradle.kts
+      - build-logic/**
+      - "**/build.gradle.kts"
+      - mise.toml
+  push:
+    branches:
+      - main
+    # Keep this list equal to the pull_request list.
+    paths:
+      - .github/workflows/dev-image.yml
+      - config/ci/tasks/dev-image.toml
+      - config/dev-image/**
+      - gradle/**
+      - gradlew
+      - gradle.properties
+      - settings.gradle.kts
+      - build-logic/**
+      - "**/build.gradle.kts"
+      - mise.toml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: dev-image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    if: github.ref != 'refs/heads/main'
+    name: Build and check offline (linux-x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the task runner
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install: false
+
+      - name: Build the image
+        run: mise run dev-image:build
+
+      - name: Build Kast in the image without a network
+        run: mise run dev-image:check
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    name: Build, check offline, and publish (linux-x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write # push the checked image to ghcr.io/amichne/kast-dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the task runner
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install: false
+
+      - name: Build the image
+        run: mise run dev-image:build
+
+      - name: Build Kast in the image without a network
+        run: mise run dev-image:check
+
+      - name: Sign in to the GitHub container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the image
+        run: mise run dev-image:publish
