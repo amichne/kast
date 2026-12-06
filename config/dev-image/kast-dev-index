@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Prepare the checkout at $DEV_IMAGE_CHECKOUT with the installed Kast, answer one compiler query, and
+# stop the Host with a settled stop. The IDE writes every scan to its log, so a fresh container shows
+# whether its Host reused the index that the image holds.
+#
+#   kast-dev-index record   The image build runs this once. The Host imports and indexes the checkout,
+#                           and the image keeps its index, Gradle model and exit record.
+#   kast-dev-index verify   A fresh container starts a Host on the same checkout. It must queue no
+#                           file for indexing.
+set -euo pipefail
+
+checkout=${DEV_IMAGE_CHECKOUT:?MISSING_ENV: set DEV_IMAGE_CHECKOUT to the checkout directory}
+mode=${1:-}
+case $mode in
+  record | verify) ;;
+  *)
+    echo "USAGE: kast-dev-index record|verify" >&2
+    exit 2
+    ;;
+esac
+workspaces=$HOME/.local/share/kast-workspaces/containers
+cd "$checkout"
+
+# Each Host writes its own IDE log, so the scan counts below belong to this Host. Kast requires the
+# log directory itself, so only its files go.
+if [[ -d $workspaces ]]; then
+  find "$workspaces" -mindepth 4 -maxdepth 4 -path '*/state/log/*' -exec rm -rf {} +
+fi
+
+# A failed step prints its Kast document and the end of each IDE log, so a CI log names the cause.
+diagnose() {
+  local status=$?
+  echo "kast-dev-index failed with exit status $status; Kast document:" >&2
+  printf '%s\n' "${document:-}" >&2
+  for log in "$workspaces"/*/state/log/idea.log; do
+    if [[ -f $log ]]; then
+      echo "--- last 150 lines of $log" >&2
+      tail -n 150 "$log" >&2
+    fi
+  done
+  exit "$status"
+}
+
+# Resolve the settings first: a rejected setting is named here, before the Host prepares the
+# workspace. The wait reads the same environment.
+export KAST_WORKSPACE_PREPARATION_WAIT=indefinite
+document=$(kast config show --workspace "$checkout" --json 2>&1) || diagnose
+document=$(kast workspace wait --workspace "$checkout") || diagnose
+prepared=$SECONDS
+document=$(kast query --workspace "$checkout" --name KastDirectToolSession --in cli/src/main --source-set main \
+  --fields name,location --max-results 2 --json) || diagnose
+result=$document
+python3 - "$result" <<'EOF'
+import json, sys
+document = json.loads(sys.argv[1])
+body = document.get("document", {})
+files = [item.get("location", {}).get("file") for item in body.get("items", [])]
+expected = "cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"
+if (document.get("type") != "complete" or body.get("failures") != [] or body.get("omissions") != []
+        or files != [expected]):
+    print("KAST_QUERY_INCOMPLETE: expected one complete result in " + expected, file=sys.stderr)
+    print(json.dumps(document), file=sys.stderr)
+    sys.exit(1)
+EOF
+ready=$SECONDS
+document=$(kast stop --workspace "$checkout" --json) || diagnose
+
+states=("$workspaces"/*/state)
+if [[ ${#states[@]} != 1 || ! -d ${states[0]} ]]; then
+  echo "KAST_WORKSPACE_UNEXPECTED: expected one workspace container, found ${#states[@]}" >&2
+  exit 1
+fi
+state=${states[0]}
+# Only a settled stop of a fully indexed Host leaves an index that the next Host reuses.
+python3 - "$state/host-exit.json" <<'EOF'
+import json, sys
+record = json.load(open(sys.argv[1]))
+if record.get("reason") != "SETTLED" or record.get("index") != "SMART":
+    print("KAST_HOST_NOT_SETTLED: " + json.dumps(record), file=sys.stderr)
+    sys.exit(1)
+EOF
+# The settled stop requests exit. The Host's command line names its system directory; wait until
+# no process carries it.
+host="-Didea.system.path=$state/system"
+for _ in $(seq 1 120); do
+  if ! pgrep -f -- "$host" > /dev/null; then break; fi
+  sleep 1
+done
+if pgrep -f -- "$host" > /dev/null; then
+  echo 'KAST_HOST_RUNNING: the Host process remains 120 seconds after the settled stop' >&2
+  pgrep -a java | cut -c1-240 >&2
+  exit 1
+fi
+# A socket file outlives its process. Name and remove what the stopped Host and Control left.
+find "$state" "$HOME/.local/share/kast/installation/state" \( -type s -o -name .lock \) -print -delete |
+  sed 's/^/kast-dev-index removed /'
+
+# IntelliJ logs each scan as "Number of scanned files: N; number of files for indexing: M".
+logs=("$state"/log/idea.log*)
+if [[ ! -f ${logs[0]} ]]; then
+  echo "KAST_LOG_MISSING: no IDE log in $state/log" >&2
+  find "$state" -maxdepth 2 >&2
+  exit 1
+fi
+counts=$(sed -nE 's/^.*number of files for indexing: ([0-9]+).*$/\1/p' "${logs[@]}")
+scans=$(printf '%s\n' "$counts" | grep -c . || true)
+queued=$(printf '%s\n' "$counts" | awk '{ sum += $1 } END { print sum + 0 }')
+echo "kast-dev-index mode=$mode scans=$scans queuedForIndexing=$queued preparedSeconds=$prepared readySeconds=$ready elapsedSeconds=$SECONDS"
+
+case $mode in
+  record)
+    # The log describes this build's Host only. Kast requires the directory itself.
+    find "$state/log" -mindepth 1 -delete
+    du -sk "$state/system/caches" "$state/system/index"
+    ;;
+  verify)
+    if [[ $scans == 0 ]]; then
+      echo 'KAST_SCAN_UNOBSERVED: the IDE log records no scan, so reuse is unproven' >&2
+      exit 1
+    fi
+    if [[ $queued != 0 ]]; then
+      echo "INDEX_NOT_REUSED: the fresh Host queued $queued files for indexing" >&2
+      exit 1
+    fi
+    ;;
+esac
