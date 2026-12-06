@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Build the Kast source tree that arrives as a tar archive on standard input.
+# The image build runs it to fill the dependency cache. The offline check runs it with --offline.
+# Arguments go to Gradle before the tasks.
+set -euo pipefail
+
+source_tree=$(mktemp -d)
+trap 'rm -rf "$source_tree"' EXIT
+tar -x -C "$source_tree"
+cd "$source_tree"
+
+# Kast's Gradle configuration reads the revision with git, and an archive has no repository.
+git init --quiet
+git add --all
+git -c user.name=kast-dev-image -c user.email=kast-dev-image@invalid \
+  commit --quiet --no-verify --no-gpg-sign --message "Source archive"
+
+./gradlew --no-daemon --init-script /usr/local/share/kast-dev/test-runtime.init.gradle.kts "$@" \
+  assemble testClasses resolveTestRuntimeClasspath

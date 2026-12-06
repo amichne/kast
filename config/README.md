@@ -47,3 +47,9 @@ Root `verifyConfigurationIngress` reads `configuration-ingress.json`.
 The policy lists the exact source files permitted to read raw configuration input.
 `packaging/internal/configuration/configuration_ingress.py` rejects undeclared reads outside those owners.
 Add an owner only with explicit owner review.
+
+## Development image
+
+`dev-image/` holds the Dockerfile, the `kast-dev-build` command, and the Gradle user properties and
+init script of the offline development image. See
+[Build offline in the development image](../docs/development.md#build-offline-in-the-development-image).
