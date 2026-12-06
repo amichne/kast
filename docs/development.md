@@ -62,11 +62,18 @@ The image contains these parts:
 - `git` and `python3`, which the build calls, and the uv that `mise.toml` pins. Gradle configuration
   requires uv on `PATH`; these tasks do not run it.
 - The non-root user `kast`.
+- A checkout of the image's commit in `/home/kast/kast`, built with those tasks. It keeps its build
+  outputs, Kotlin incremental caches, and Gradle configuration cache, and `~/.gradle` keeps the
+  transformed artifacts, such as the unpacked IntelliJ platform. Kotlin and the configuration cache
+  record absolute paths,
+  so the checkout stays at this path. Its `.git` holds one commit with a fixed identity and date,
+  so the commit id depends only on the source tree.
 
 Strict dependency verification stays on. The image checks the same
 `gradle/verification-metadata.xml` as any other build.
 
-Build the image of the committed `HEAD`, then build that commit in it without a network:
+Build the image of the committed `HEAD`, then build that commit in a fresh container of it
+without a network:
 
 ```shell
 mise run dev-image:build
@@ -74,30 +81,35 @@ mise run dev-image:check
 ```
 
 Both tasks send `git archive HEAD` to Docker, so uncommitted changes are not included.
-The check runs the image with `--network none` and runs `kast-dev-build --offline`, the same
-tasks with `--offline`, on that tree. A dependency that is not in the image stops the build, and
-Gradle's error names it. The
+The check runs the image with `--network none` and runs `kast-dev-check verify`.
+`kast-dev-build` puts that tree in place of the checkout's tracked files and runs the same tasks
+with `--offline`. A dependency that is not in the image stops the build, and Gradle's error names
+it. The image build rebuilds the unchanged tree a second time and records the tasks that still run,
+such as tasks that declare no outputs. The check fails with `BUILD_STATE_NOT_REUSED` and names
+each task outside that settled set, so a fresh container redoes no work the image already holds.
+It prints the task counts, whether Gradle reused the configuration cache, and the elapsed seconds.
+The
 [development image workflow](../.github/workflows/dev-image.yml) runs both tasks on Linux x86-64
 when a build input changes. On `main` it also publishes the checked image. On another
 platform, such as macOS ARM64, these tasks build and check an image for that platform. That
 result is a local smoke test, not the CI result.
 
-To work in the image, mount a checkout of the image's commit:
+To work in the image, start it in its checkout:
 
 ```shell
-docker run --rm -it --network none --volume "$PWD:/home/kast/kast" \
-  --workdir /home/kast/kast ghcr.io/amichne/kast-dev:<commit> ./gradlew --offline :kernel:test
+docker run --rm -it --network none ghcr.io/amichne/kast-dev:<commit> ./gradlew --offline :kernel:test
 ```
 
-The build writes as user `kast`, UID 10001, so the mounted checkout must be writable by that user.
-Gradle configuration calls `git`, so the checkout needs its own `.git` directory. The `.git` file
-of a linked worktree points outside the container; use `mise run dev-image:check` for a worktree.
+A volume mounted at `/home/kast/kast` hides the image's checkout and its build outputs, so the
+first build makes them again. To build other source in place, send its tree to
+`kast-dev-build`, as `mise run dev-image:check` does. Files that the tree no longer contains
+are removed. Ignored build state stays.
 
 The image deliberately leaves these out:
 
-- Task outputs, the Gradle build cache, the configuration cache, and transformed artifacts.
-  The first build in a container makes them again.
-- A source checkout. Mount or copy one of the same commit.
+- Task outputs of tasks other than `assemble`, `testClasses`, and the test classpath task, such
+  as test results.
+- The Gradle build cache. It would only repeat the checkout's outputs.
 - An IntelliJ IDEA installation, the Host, and indexes. The `ideaIC` archive that the build
   resolves as a dependency is in the dependency cache.
 - Node, Go, jq, mise, `ps`, and the Python environments that uv provisions. Checks that need
