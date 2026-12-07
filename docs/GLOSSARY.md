@@ -39,9 +39,9 @@ Source evidence:
 
 ### idle shutdown
 
-An opt-in managed Host stop after a configured period without admitted requests or observed native work. It uses the existing settlement and normal exit path.
+A managed Host stop after a configured period, 30 minutes by default, without admitted requests or observed native work. It uses the existing settlement and normal exit path.
 
-Example: KAST_HOST_IDLE_SHUTDOWN=30 selects idle shutdown after 30 minutes; the default off leaves it disabled.
+Example: KAST_HOST_IDLE_SHUTDOWN=60 selects idle shutdown after 60 minutes; off disables it.
 Keep distinct: Idle shutdown ends a Host lifetime, not a client session, trust grant, or installation. An explicit stop does not depend on the idle clock.
 
 Source evidence:

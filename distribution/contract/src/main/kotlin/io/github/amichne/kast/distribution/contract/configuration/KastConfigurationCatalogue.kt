@@ -342,7 +342,7 @@ enum class ConfigurationParameter(
         ConfigurationSyntax.OWNER_INPUT,
         ConfigurationScope.WORKSPACE,
         ":app-server",
-        defaultValue = HostIdleShutdown.DISABLED_SETTING,
+        defaultValue = HostIdleShutdown.DEFAULT_SETTING,
         children = setOf(ConfigurationChild.BROKER),
     ),
     HOST_MAX_HEAP_MIB(
