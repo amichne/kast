@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "authority": "Authored from the main and branch trees before any Kast run; never discovered output.",
+  "target": {
+    "file": "ledger/src/main/kotlin/fixture/preparedcheckout/ledger/Ledger.kt",
+    "qualifiedIdentity": "fixture.preparedcheckout.ledger.Ledger.record"
+  },
+  "callers": {
+    "main": [
+      {"file": "callers/src/main/kotlin/fixture/preparedcheckout/callers/Kept.kt", "qualifiedIdentity": "fixture.preparedcheckout.callers.keptDeposit"},
+      {"file": "callers/src/main/kotlin/fixture/preparedcheckout/callers/Removed.kt", "qualifiedIdentity": "fixture.preparedcheckout.callers.removedDeposit"}
+    ],
+    "branch": [
+      {"file": "callers/src/main/kotlin/fixture/preparedcheckout/callers/Added.kt", "qualifiedIdentity": "fixture.preparedcheckout.callers.addedDeposit"},
+      {"file": "callers/src/main/kotlin/fixture/preparedcheckout/callers/Kept.kt", "qualifiedIdentity": "fixture.preparedcheckout.callers.keptDeposit"}
+    ]
+  }
+}
