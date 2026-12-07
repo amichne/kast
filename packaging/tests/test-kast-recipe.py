@@ -681,6 +681,79 @@ class FindTest(KastRecipeCase):
             self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
 
 
+class AffectedTest(KastRecipeCase):
+    """A changed line maps to its declaration, whose uses are split into production and test files."""
+
+    SOURCE = "fun a() {\n    call()\n}\nfun b() = 1\n"
+    CHANGED = SOURCE.replace("call()", "call() // changed")
+    # Kast reports offsets in the changed file.
+    A_END = CHANGED.index("}\n") + 1
+    B_START = CHANGED.index("fun b")
+    LISTED = ('["null RESULT",VERDICT,["exact:v5:A|function|0|' + str(A_END) + '|a",'
+              '"exact:v5:B|function|' + str(B_START) + '|' + str(B_START + len("fun b() = 1")) + '|b"]]')
+
+    def commit_and_change(self) -> None:
+        for path, text in {"src/main/a.kt": self.SOURCE, "src/main/Use.kt": "a()\n",
+                           "src/test/UseTest.kt": "\na()\n"}.items():
+            (self.directory / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.directory / path).write_text(text)
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+        for command in (["init", "-q"], ["add", "src"], ["commit", "-q", "-m", "base"]):
+            subprocess.run([*git, *command], cwd=self.directory, check=True, capture_output=True)
+        (self.directory / "src/main/a.kt").write_text(self.CHANGED)
+
+    def uses(self) -> dict:
+        rows = "src/main/Use.kt|candidate:v5:u|CODE|0;src/test/UseTest.kt|candidate:v5:t|CODE|1"
+        return {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
+                "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}
+
+    maxDiff = None
+
+    def run_affected(self, plan: list[dict]) -> dict:
+        # git is the one real effect here; the scripted kast still rejects any call outside the plan.
+        result, _ = self.run_recipe(plan, "affected", "--base", "HEAD")
+        self.assertEqual(0, result.returncode, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_a_changed_line_lists_the_uses_of_its_declaration(self) -> None:
+        self.commit_and_change()
+        listed = self.LISTED.replace("RESULT", RESULT).replace("VERDICT", VERDICT)
+        document = self.run_affected([{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": listed},
+                                      self.uses()])
+        self.assertEqual(
+            {"type": "affected", "base": "HEAD", "complete": True, "incomplete": [],
+             "changed": [{"name": "a", "kind": "function", "file": "src/main/a.kt", "first": 1, "last": 3,
+                          "complete": True, "production": ["src/main/Use.kt:1"], "tests": ["src/test/UseTest.kt:2"],
+                          "uses_in_diff": 0, "verdict": json.loads(VERDICT), "rejection": None}],
+             "unmapped_lines": 0, "deleted_files": [], "untracked_sources": []},
+            document,
+        )
+
+    def test_a_refused_listing_maps_with_its_proven_rows_and_stays_incomplete(self) -> None:
+        self.commit_and_change()
+        refused = ('{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"COMPLETION_UNPROVEN",'
+                   f'"detail":{{"evidence":{{"type":"RETAINED","result":"{RESULT}","preview":[]}}}}}}}}}}')
+        proven = f'["null {RESULT}",["exact:v5:A|function|0|{self.A_END}|a"]]'
+        document = self.run_affected([
+            {"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused, "status": 10},
+            {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "0", "--output", "symbols",
+                        "--fields", "name,location"], "stdout": proven, "status": 10},
+            self.uses(),
+        ])
+        self.assertFalse(document["complete"])
+        self.assertEqual(["DECLARATIONS_QUALIFIED:src/main/a.kt"], document["incomplete"])
+        [entry] = document["changed"]
+        self.assertEqual(("a", False, ["src/main/Use.kt:1"]), (entry["name"], entry["complete"], entry["production"]))
+
+    def test_a_listing_without_proven_rows_counts_its_lines_unmapped(self) -> None:
+        self.commit_and_change()
+        refused = '{"type":"rejected_document","document":{"status":"rejected"}}'
+        document = self.run_affected([{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused,
+                                       "status": 10}])
+        self.assertEqual((False, ["DECLARATIONS_REJECTED:src/main/a.kt"], [], 1),
+                         (document["complete"], document["incomplete"], document["changed"], document["unmapped_lines"]))
+
+
 class ImpactTest(KastRecipeCase):
     def test_issued_seed_is_copied_unchanged_and_a_qualified_run_reports_its_frontiers(self) -> None:
         seed = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'
