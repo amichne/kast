@@ -55,19 +55,18 @@ internal class WorkspacePermit {
         }
     }
 
-    private suspend fun <T> alone(action: suspend () -> T): T =
-        exclusive.withLock {
-            var held = 0
-            try {
-                while (held < READ_CAPACITY) {
-                    slots.acquire()
-                    held++
-                }
-                action()
-            } finally {
-                withContext(NonCancellable) { repeat(held) { slots.release() } }
+    private suspend fun <T> alone(action: suspend () -> T): T = exclusive.withLock {
+        var held = 0
+        try {
+            while (held < READ_CAPACITY) {
+                slots.acquire()
+                held++
             }
+            action()
+        } finally {
+            withContext(NonCancellable) { repeat(held) { slots.release() } }
         }
+    }
 
     private companion object {
         /** The Host admits 16 connections by default; more reads here would only wait there. */

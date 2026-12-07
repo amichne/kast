@@ -17,16 +17,15 @@ class WorkspacePermitTest {
     fun `an exclusive use waits for every running read`() = runBlocking {
         val readsHeld = List(2) { CompletableDeferred<Unit>() }
         val readsRelease = CompletableDeferred<Unit>()
-        val reads =
-            readsHeld.mapIndexed { index, held ->
-                async {
-                    permit.use(WorkspaceUse.READ) {
-                        held.complete(Unit)
-                        readsRelease.await()
-                        order += "read$index"
-                    }
+        val reads = readsHeld.mapIndexed { index, held ->
+            async {
+                permit.use(WorkspaceUse.READ) {
+                    held.complete(Unit)
+                    readsRelease.await()
+                    order += "read$index"
                 }
             }
+        }
         readsHeld.forEach { it.await() }
         val change = async { permit.use(WorkspaceUse.EXCLUSIVE) { order += "change" } }
         settle()
