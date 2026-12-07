@@ -369,6 +369,10 @@ internal class IntellijWorkspaceRefreshPort(
 internal fun WorkspaceRefreshEffectResult.refreshObservation(): String =
     "kast_vfs_refresh policy=FORCED_RECONCILIATION outcome=$name"
 
+/** Gradle arguments of every managed import; a change to them invalidates a saved imported model. */
+internal const val MANAGED_GRADLE_IMPORT_ARGUMENTS =
+    "-Dorg.gradle.isolated-projects=false -Didea.gradle.download.sources.force=false"
+
 /** One policy for initial linking and subsequent reload; never changes IDE preferences. */
 internal fun quietWorkspaceImport(
     project: Project,
@@ -386,7 +390,7 @@ internal fun quietWorkspaceImport(
             // JetGradlePlugin mutates excluded tasks after settings evaluation during IDE import.
             // Scope compatibility to the managed import; saved Gradle settings stay authoritative elsewhere.
             if (managedHeadless)
-                withArguments("-Dorg.gradle.isolated-projects=false -Didea.gradle.download.sources.force=false")
+                withArguments(MANAGED_GRADLE_IMPORT_ARGUMENTS)
         }
 
 private fun PublicFailure.startResult(): WorkspaceRefreshEffectResult =

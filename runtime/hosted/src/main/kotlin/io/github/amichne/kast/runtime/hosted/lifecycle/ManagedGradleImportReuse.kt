@@ -13,11 +13,23 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
 import io.github.amichne.kast.runtime.hosted.isWithin
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
+import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_ARGUMENTS
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-@Serializable private data class ManagedImportIdentity(val root: String, val timestamp: Long, val environment: String)
+/**
+ * What a saved imported model depends on beyond its build files. A Kast upgrade keeps the model only when its Gradle
+ * arguments and Gradle JVM are unchanged; the store also requires the same IDE build.
+ */
+@Serializable
+private data class ManagedImportIdentity(
+    val root: String,
+    val timestamp: Long,
+    val environment: String,
+    val arguments: String,
+    val gradleJavaHome: String,
+)
 
 private const val LAST_MANAGED_IMPORT = "kast.managed.gradle.import.v1"
 
@@ -29,7 +41,13 @@ private fun managedImportIdentity(project: Project, root: CanonicalWorkspaceRoot
     val stamp = model.lastSuccessfulImportTimestamp
     if (stamp <= 0 || stamp != model.lastImportTimestamp || model.externalProjectStructure == null) return null
     val environment = host.environment.gradleImportEnvironmentIdentity ?: GradleImportEnvironment.Empty.identity.value
-    return ManagedImportIdentity(root.value, stamp, environment)
+    return ManagedImportIdentity(
+        root.value,
+        stamp,
+        environment,
+        MANAGED_GRADLE_IMPORT_ARGUMENTS,
+        host.environment.gradleJavaHome.toString(),
+    )
 }
 
 internal fun recordManagedGradleImport(project: Project, root: CanonicalWorkspaceRoot) {

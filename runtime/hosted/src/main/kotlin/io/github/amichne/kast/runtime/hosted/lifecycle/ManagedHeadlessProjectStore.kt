@@ -21,6 +21,10 @@ class ManagedHeadlessProjectStore : ProjectStorePathCustomizer {
             override val projectIdentityFile: Path = projectRoot
             override val historicalProjectBasePath: Path = projectRoot
             override val projectName: String = projectRoot.fileName.toString()
+
+            // Project caches, the imported Gradle model among them, are keyed by this path. The repository root keeps
+            // the key the same across generations, so a seeded generation finds the model it cloned.
+            override val presentableUrl: Path = projectRoot
         }
     }
 }
