@@ -31,7 +31,7 @@
    "zero": 127
   }
  },
- "digest": "e11a8360ddce18c583b1c2e0d94a699310a21aeb50a4fa54678a8e659638bcaf",
+ "digest": "de6f5cf1188775cba67224339071f5cc5e25267ce1c5e9182ddf43a72ccb17bb",
  "cases": [
   {
    "name": "base64DecodedByteBuffer",
@@ -3340,6 +3340,7 @@
    "owner": "org/http4k/filter/ServerFilters$ApiKeyAuth",
    "bodiless": false,
    "sites": [
+    "core/core/src/main/kotlin/org/http4k/filter/ServerFilters.kt:236",
     "core/core/src/test/kotlin/org/http4k/filter/ApiKeyAuthenticationTest.kt:27",
     "core/core/src/test/kotlin/org/http4k/filter/ApiKeyAuthenticationTest.kt:33"
    ],
@@ -3420,6 +3421,7 @@
    "bodiless": false,
    "sites": [
     "core/core/src/main/kotlin/org/http4k/filter/ClientFilters.kt:50",
+    "core/core/src/main/kotlin/org/http4k/filter/ServerFilters.kt:143",
     "core/core/src/test/kotlin/org/http4k/filter/RequestTracingTest.kt:44",
     "core/core/src/test/kotlin/org/http4k/filter/RequestTracingTest.kt:95",
     "core/core/src/test/kotlin/org/http4k/filter/ServerFiltersTest.kt:124",
