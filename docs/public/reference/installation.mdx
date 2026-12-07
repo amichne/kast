@@ -188,7 +188,7 @@ Each Host keeps its own live IDE indexes.
 
 Index seeding clones the index storage of a stopped, compatible workspace into a new container with copy-on-write storage.
 The donor can belong to another repository or another Kast build. Its IDE distribution, platform, and canonical Gradle home must match.
-After an upgrade, each workspace keeps its own index storage when the IDE distribution is the same. It still imports its Gradle model again.
+After an upgrade, each workspace keeps its own index storage and Gradle model when the IDE distribution is the same. It imports the model again only if a build file, the Gradle arguments, or the Gradle JVM changed.
 Initial clone support is limited to macOS APFS on the same filesystem. There is no full-copy fallback.
 When every compatible Host is running, creation clones the index snapshot that the last stopped Host saved for the same IDE distribution and Gradle home.
 If no donor or snapshot qualifies, or cloning is unsupported, creation continues empty.

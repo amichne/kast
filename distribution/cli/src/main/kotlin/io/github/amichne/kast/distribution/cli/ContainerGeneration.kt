@@ -16,7 +16,7 @@ internal fun prepareContainerGeneration(
     allowance: ElapsedTimeAllowance,
     waiting: ContainerPreparationWait,
     seedHostProbe: WorkspaceSeedHostProbe = WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.UNPROVEN },
-    seedClone: (Path, Path) -> WorkspaceSeedClone = ::cloneWorkspaceSystem,
+    seedClone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone = ::cloneWorkspaceSystem,
 ): Refinement<AdmittedContainer, ContainerFailure> =
     withContainerPreparationLock(lease, allowance, waiting) {
         val store = ContainerStore(lease.workspace.store, runtime.manifest.platform, seedHostProbe, seedClone)

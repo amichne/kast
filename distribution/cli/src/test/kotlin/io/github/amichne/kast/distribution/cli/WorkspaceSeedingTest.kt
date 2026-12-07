@@ -140,6 +140,9 @@ class WorkspaceSeedingTest {
         replaceExit(donor, exitRecord())
         Files.writeString(donor.state.resolve("system/index/library-index"), "original")
         Files.writeString(donor.state.resolve("system/donor-model"), "private")
+        val donorProject = donor.state.resolve("system/projects/donor/external_build_system/project.dat")
+        Files.createDirectories(donorProject.parent)
+        Files.writeString(donorProject, "donor's imported model")
         val recipient =
             (store.create(creation(store, temporary, "recipient", gradle, WorkspaceDependencySharing.SHARED), runtime)
                     as Refinement.Refined)
@@ -153,6 +156,8 @@ class WorkspaceSeedingTest {
                 Files.writeString(copied, "recipient")
                 assertEquals("original", Files.readString(donor.state.resolve("system/index/library-index")))
                 assertFalse(Files.exists(recipient.state.resolve("system/donor-model")))
+                // A project model belongs to its own workspace; another workspace imports its own.
+                assertFalse(Files.exists(recipient.state.resolve("system/projects")))
             }
             is WorkspaceSeedClone.Unsupported ->
                 Files.list(recipient.state.resolve("system")).use { assertEquals(0, it.count()) }
@@ -215,7 +220,7 @@ class WorkspaceSeedingTest {
                 temporary.toRealPath().resolve("store"),
                 platform(),
                 WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.HOST_UNAVAILABLE },
-                { _, _ -> WorkspaceSeedClone.Completed },
+                { _, _, _ -> WorkspaceSeedClone.Completed },
             )
         val gradle = Files.createDirectory(temporary.resolve("gradle")).toRealPath()
         val current = containerRuntimeFixture(store, "current Host")
@@ -291,7 +296,7 @@ class WorkspaceSeedingTest {
                 temporary.toRealPath().resolve("store"),
                 platform(),
                 WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.HOST_UNAVAILABLE },
-                { _, _ -> WorkspaceSeedClone.Completed },
+                { _, _, _ -> WorkspaceSeedClone.Completed },
             )
         val runtime = containerRuntimeFixture(store)
         val gradle = Files.createDirectory(temporary.resolve("gradle")).toRealPath()
@@ -330,12 +335,12 @@ class WorkspaceSeedFallbackTest {
         // Both macOS and Linux admit the source before they make any native call.
         val rejected = WorkspaceSeedClone.Failed(WorkspaceSeedCloneStage.SOURCE_ADMISSION)
         Files.setPosixFilePermissions(source, java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x"))
-        assertEquals(rejected, cloneWorkspaceSystem(source, destination))
+        assertEquals(rejected, cloneWorkspaceSystem(source, destination, WorkspaceSeedScope.INDEX))
         Files.setPosixFilePermissions(source, containerDirectoryMode)
         Files.createDirectory(source.resolve("caches"))
         val index = Files.writeString(Files.createDirectory(source.resolve("index")).resolve("data"), "original")
         Files.createSymbolicLink(source.resolve("index/link"), index)
-        assertEquals(rejected, cloneWorkspaceSystem(source, destination))
+        assertEquals(rejected, cloneWorkspaceSystem(source, destination, WorkspaceSeedScope.INDEX))
         Files.list(destination).use { assertEquals(0, it.count()) }
         assertEquals("original", Files.readString(index))
     }
@@ -354,7 +359,7 @@ class WorkspaceSeedFallbackTest {
                     root.resolve("store"),
                     platform(),
                     WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.HOST_UNAVAILABLE },
-                    { _, destination ->
+                    { _, destination, _ ->
                         clones++
                         Files.writeString(
                             Files.createDirectory(destination.resolve("partial")).resolve("index"),
@@ -394,7 +399,7 @@ class WorkspaceSeedFallbackTest {
                 temporary.toRealPath().resolve("store"),
                 platform(),
                 WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.HOST_UNAVAILABLE },
-                { _, destination ->
+                { _, destination, _ ->
                     clones++
                     Files.delete(destination)
                     Files.createSymbolicLink(destination, external)

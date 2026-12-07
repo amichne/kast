@@ -18,7 +18,7 @@ internal class ContainerStore(
     private val seedHostProbe: WorkspaceSeedHostProbe = WorkspaceSeedHostProbe { _, _, _ ->
         WorkspaceSeedEndpoint.UNPROVEN
     },
-    private val seedClone: (Path, Path) -> WorkspaceSeedClone = ::cloneWorkspaceSystem,
+    private val seedClone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone = ::cloneWorkspaceSystem,
     private val dependencyCacheSeed: Path? = null,
 ) {
     val containers: Path = root.resolve("containers")
@@ -89,7 +89,9 @@ internal class ContainerStore(
                     is Refinement.Refined -> prepared.value
                 }
             val complete = StagedContainerCreation(creation, staged, staging)
-            when (val seeded = seedWorkspace(this, complete, seedHostProbe, seedClone)) {
+            when (
+                val seeded = seedWorkspace(this, complete, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))
+            ) {
                 is Refinement.Rejected -> seeded
                 is Refinement.Refined -> publish(complete)
             }
@@ -232,7 +234,7 @@ internal class ContainerStore(
 
     /** The caller holds the container's preparation lock. */
     fun captureStoppedHostSnapshot(container: AdmittedContainer) =
-        captureStoppedHostSnapshot(this, container, seedHostProbe, seedClone)
+        captureStoppedHostSnapshot(this, container, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))
 
     fun recordRetirement(container: AdmittedContainer): Refinement<Unit, ContainerFailure> = containerFiles {
         val destination = container.directory.resolve("generation-retirement.json")
@@ -359,3 +361,7 @@ internal fun ContainerStore.defaultGradleHome(directory: Path, sharing: Workspac
 
 private const val DEFAULT_NAME_CHARACTERS = 48
 private const val DEFAULT_ID_CHARACTERS = 8
+
+private fun ((Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone).scoped(
+    scope: WorkspaceSeedScope
+): (Path, Path) -> WorkspaceSeedClone = { source, destination -> this(source, destination, scope) }

@@ -17,10 +17,49 @@ class WorkspaceSeedCloneTest {
     fun `a reflink clone makes each directory and clones each file once`(@TempDir temporary: Path) {
         val (source, destination) = seedStorage(temporary)
         val call = ScriptedClone(source, destination, "caches/records.dat" to cloned, "index/data" to cloned)
-        assertEquals(WorkspaceSeedClone.Completed, cloneWorkspaceSystem(source, destination, linux) { bound(call) })
+        assertEquals(
+            WorkspaceSeedClone.Completed,
+            cloneWorkspaceSystem(source, destination, linux, WorkspaceSeedScope.INDEX) { bound(call) },
+        )
         call.assertConsumed()
         assertEquals(setOf("caches", "index"), children(destination))
         assertEquals(containerDirectoryMode, Files.getPosixFilePermissions(destination.resolve("index")))
+    }
+
+    @Test
+    fun `the workspace scope also clones the project storage the donor has`(@TempDir temporary: Path) {
+        val (source, destination) = seedStorage(temporary)
+        Files.writeString(Files.createDirectories(source.resolve("projects/one")).resolve("cache.data"), "model")
+        val call =
+            ScriptedClone(
+                source,
+                destination,
+                "caches/records.dat" to cloned,
+                "index/data" to cloned,
+                "projects/one/cache.data" to cloned,
+            )
+        assertEquals(
+            WorkspaceSeedClone.Completed,
+            cloneWorkspaceSystem(source, destination, linux, WorkspaceSeedScope.WORKSPACE) { bound(call) },
+        )
+        call.assertConsumed()
+        assertEquals(setOf("caches", "index", "projects"), children(destination))
+    }
+
+    @Test
+    fun `the index scope leaves project storage behind`(@TempDir temporary: Path) {
+        val (source, destination) = seedStorage(temporary)
+        Files.writeString(
+            Files.createDirectories(source.resolve("kast-projects/one")).resolve("workspace.xml"),
+            "model",
+        )
+        val call = ScriptedClone(source, destination, "caches/records.dat" to cloned, "index/data" to cloned)
+        assertEquals(
+            WorkspaceSeedClone.Completed,
+            cloneWorkspaceSystem(source, destination, linux, WorkspaceSeedScope.INDEX) { bound(call) },
+        )
+        call.assertConsumed()
+        assertEquals(setOf("caches", "index"), children(destination))
     }
 
     @Test
@@ -62,7 +101,11 @@ class WorkspaceSeedCloneTest {
             // macOS admits only APFS, so the APFS cases run on the filesystem the test runs on, under its own name.
             val type = Files.getFileStore(source).type()
             val admitted = if (mechanism == FileCloneMechanism.ApfsClonefile && type != "apfs") continue else mechanism
-            assertEquals(expected, cloneWorkspaceSystem(source, destination, admitted) { bound(call) }, "$case")
+            assertEquals(
+                expected,
+                cloneWorkspaceSystem(source, destination, admitted, WorkspaceSeedScope.INDEX) { bound(call) },
+                "$case",
+            )
             call.assertConsumed()
             assertFalse(Files.exists(destination.resolve("index"), NOFOLLOW_LINKS), "$case")
         }
@@ -75,7 +118,7 @@ class WorkspaceSeedCloneTest {
             ScriptedClone(source, destination, "caches/records.dat" to FileCloneOutcome.FileUnavailable(Errno(EEXIST)))
         assertEquals(
             WorkspaceSeedClone.Failed(WorkspaceSeedCloneStage.CLONE),
-            cloneWorkspaceSystem(source, destination, linux) { bound(call) },
+            cloneWorkspaceSystem(source, destination, linux, WorkspaceSeedScope.INDEX) { bound(call) },
         )
         call.assertConsumed()
     }
@@ -85,7 +128,7 @@ class WorkspaceSeedCloneTest {
         val (source, destination) = seedStorage(temporary)
         assertEquals(
             unsupported(WorkspaceSeedCloneUnsupported.CLONE_CALL_ABSENT),
-            cloneWorkspaceSystem(source, destination, linux) {
+            cloneWorkspaceSystem(source, destination, linux, WorkspaceSeedScope.INDEX) {
                 Refinement.Rejected(WorkspaceSeedCloneUnsupported.CLONE_CALL_ABSENT)
             },
         )
@@ -122,7 +165,7 @@ class WorkspaceSeedCloneTest {
     fun `the native clone shares blocks or names the refusal, and never copies`(@TempDir temporary: Path) {
         val (source, destination) = seedStorage(temporary)
         val expected = nativeCloneExpectation(temporary)
-        assertEquals(expected, cloneWorkspaceSystem(source, destination))
+        assertEquals(expected, cloneWorkspaceSystem(source, destination, WorkspaceSeedScope.INDEX))
         val clone = destination.resolve("index/data")
         when (expected) {
             WorkspaceSeedClone.Completed -> {

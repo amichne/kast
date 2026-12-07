@@ -31,7 +31,9 @@ internal fun seedWorkspace(
     store: ContainerStore,
     staged: StagedContainerCreation,
     probe: WorkspaceSeedHostProbe,
-    clone: (Path, Path) -> WorkspaceSeedClone = ::cloneWorkspaceSystem,
+    clone: (Path, Path) -> WorkspaceSeedClone = { source, destination ->
+        cloneWorkspaceSystem(source, destination, WorkspaceSeedScope.INDEX)
+    },
 ): Refinement<Unit, ContainerFailure> = containerFiles {
     val result =
         when (staged.creation.dependencySharing) {
@@ -42,15 +44,16 @@ internal fun seedWorkspace(
 }
 
 /**
- * A rebuilt generation starts from the index storage of its own retired one, under any sharing policy. Retirement
- * proves that the exact Host stopped, and the preparation lock excludes another reader.
+ * A rebuilt generation starts from the index and project storage of its own retired one, under any sharing policy, so
+ * it keeps the imported Gradle model when its inputs still match. Retirement proves that the exact Host stopped, and
+ * the preparation lock excludes another reader. The snapshot for other workspaces keeps index storage only.
  */
 internal fun seedGeneration(
     store: ContainerStore,
     previous: AdmittedContainer,
     runtime: AdmittedContainerRuntime,
     staging: Path,
-    clone: (Path, Path) -> WorkspaceSeedClone,
+    clone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone,
 ): Refinement<Unit, ContainerFailure> = containerFiles {
     val donor = containerFiles { admitSeedStorage(previous, runtime) }
     val result =
@@ -58,7 +61,14 @@ internal fun seedGeneration(
             is Refinement.Rejected -> WorkspaceSeedResult.NoEligibleDonor
             is Refinement.Refined ->
                 if (ideStopped(previous))
-                    cloneSeed(previous, staging, clone).also { WorkspaceSeedSnapshots(store).capture(previous, clone) }
+                    cloneSeed(previous, staging) { source, destination ->
+                            clone(source, destination, WorkspaceSeedScope.WORKSPACE)
+                        }
+                        .also {
+                            WorkspaceSeedSnapshots(store).capture(previous) { source, destination ->
+                                clone(source, destination, WorkspaceSeedScope.INDEX)
+                            }
+                        }
                 else WorkspaceSeedResult.NoEligibleDonor
         }
     recordWorkspaceSeed(staging, result)

@@ -56,10 +56,10 @@ class WorkspaceSeedSnapshotTest {
         val donor = create(store, temporary, "donor", runtime)
         recordExit(donor, LIFETIME)
         val snapshots = WorkspaceSeedSnapshots(store)
-        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(donor, ::copyStorage))
-        assertEquals(WorkspaceSeedSnapshotOutcome.Unchanged, snapshots.capture(donor, ::copyStorage))
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(donor, ::copyIndex))
+        assertEquals(WorkspaceSeedSnapshotOutcome.Unchanged, snapshots.capture(donor, ::copyIndex))
         recordExit(donor, "223e4567-e89b-12d3-a456-426614174000")
-        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(donor, ::copyStorage))
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(donor, ::copyIndex))
         val snapshot =
             store.root.resolve("shared/seeds").resolve(WorkspaceSeedSnapshots.snapshotKey(runtime, donor.gradleHome))
         Files.delete(snapshot.resolve("seed.json"))
@@ -95,11 +95,11 @@ class WorkspaceSeedSnapshotTest {
         recordExit(private, LIFETIME)
         assertEquals(
             WorkspaceSeedSnapshotOutcome.NotShared,
-            WorkspaceSeedSnapshots(store).capture(private, ::copyStorage),
+            WorkspaceSeedSnapshots(store).capture(private, ::copyIndex),
         )
         val donor = create(store, temporary, "donor", runtime)
         recordExit(donor, LIFETIME)
-        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, WorkspaceSeedSnapshots(store).capture(donor, ::copyStorage))
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, WorkspaceSeedSnapshots(store).capture(donor, ::copyIndex))
         val other = containerRuntimeFixture(store, "other Host", distribution = "b".repeat(64))
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seedResult(create(store, temporary, "other", other)))
     }
@@ -115,9 +115,19 @@ private fun snapshotStore(temporary: Path, endpoint: WorkspaceSeedEndpoint): Con
         ::copyStorage,
     )
 
+/** A snapshot holds index storage only. */
+private fun copyIndex(source: Path, destination: Path): WorkspaceSeedClone =
+    copyStorage(source, destination, WorkspaceSeedScope.INDEX)
+
 /** Stands in for a filesystem clone with a real copy, so the recipient's bytes prove where its storage came from. */
-private fun copyStorage(source: Path, destination: Path): WorkspaceSeedClone {
-    val paths = WORKSPACE_SEED_STORAGE.flatMap { storage -> Files.walk(source.resolve(storage)).use { it.toList() } }
+private fun copyStorage(source: Path, destination: Path, scope: WorkspaceSeedScope): WorkspaceSeedClone {
+    val storage =
+        when (scope) {
+            WorkspaceSeedScope.INDEX -> WORKSPACE_SEED_STORAGE
+            WorkspaceSeedScope.WORKSPACE ->
+                WORKSPACE_SEED_STORAGE + WORKSPACE_PROJECT_STORAGE.filter { Files.isDirectory(source.resolve(it)) }
+        }
+    val paths = storage.flatMap { directory -> Files.walk(source.resolve(directory)).use { it.toList() } }
     for (path in paths) {
         val target = destination.resolve(source.relativize(path))
         if (Files.isDirectory(path)) Files.createDirectories(target) else Files.copy(path, target)
