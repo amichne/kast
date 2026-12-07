@@ -410,12 +410,13 @@ def _run_recipe(recipe: Path, checkout: Path, arguments: Sequence[str]) -> tuple
     return completed.returncode, completed.stdout, time.monotonic() - started
 
 
-def command_inventory(arguments: argparse.Namespace) -> None:
-    checkout = Path(arguments.checkout).resolve()
-    module_dir = arguments.module_dir.strip("/")
+def module_methods(
+    checkout: Path, module_dir: str, source_sets: Sequence[str]
+) -> tuple[list[JvmMethod], Callable[[str], list[str]]]:
+    """The compiled methods of a module's source sets, and a reader of its source lines."""
     roots: list[str] = []
     outputs: list[tuple[str, str]] = []
-    for source_set in arguments.source_set or SOURCE_SETS:
+    for source_set in source_sets:
         classes = checkout / module_dir / "build/classes/kotlin" / source_set
         if not classes.is_dir():
             raise SystemExit(f"MISSING_CLASSES: build {classes} before the inventory")
@@ -434,9 +435,14 @@ def command_inventory(arguments: argparse.Namespace) -> None:
             files[path] = file.read_text(encoding="utf-8").splitlines() if file.is_file() else []
         return files[path]
 
-    methods = parse_javap_sets(
-        outputs, lambda path: len(source(path)), _source_index(checkout, roots)
-    )
+    methods = parse_javap_sets(outputs, lambda path: len(source(path)), _source_index(checkout, roots))
+    return methods, source
+
+
+def command_inventory(arguments: argparse.Namespace) -> None:
+    checkout = Path(arguments.checkout).resolve()
+    module_dir = arguments.module_dir.strip("/")
+    methods, source = module_methods(checkout, module_dir, arguments.source_set or SOURCE_SETS)
     candidates, excluded, sharing = inventory(
         methods, source, arguments.kotlin_module, line_reader(checkout)
     )
