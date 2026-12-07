@@ -1,7 +1,7 @@
 """Run the shipped kast-recipe command against a strictly scripted kast executable.
 
-The fake replays only the expected calls in order. An unexpected call, an extra call, or an unconsumed
-expectation fails the case. The recipe itself, its paging, parsing and refusals, run unchanged.
+The fake replays only the expected calls in order; a run of entries marked unordered may arrive in any order,
+as concurrent calls do. An unexpected call, an extra call, or an unconsumed expectation fails the case. The recipe itself, its paging, parsing and refusals, run unchanged.
 """
 
 from __future__ import annotations
@@ -19,28 +19,40 @@ RECIPE = ROOT / "agent-tools/skills/kast/scripts/kast-recipe"
 BUDGET = "16000000"
 
 FAKE = """#!{python}
-import json, os, sys
+import fcntl, json, os, sys
 plan_path = os.environ["FAKE_KAST_PLAN"]
 log_path = os.environ["FAKE_KAST_LOG"]
 plan = json.load(open(plan_path))
-with open(log_path) as log:
-    calls = [json.loads(line) for line in log if line.strip()]
 argv = sys.argv[1:]
 stdin = sys.stdin.read() if not sys.stdin.isatty() else ""
 request = ""
 if "--request" in argv and argv.index("--request") + 1 < len(argv) and argv[argv.index("--request") + 1] != "-":
     request = open(argv[argv.index("--request") + 1]).read()
-with open(log_path, "a") as log:
-    log.write(json.dumps({{"argv": argv, "stdin": stdin, "request": request}}) + "\\n")
-if len(calls) >= len(plan):
+# Concurrent calls take turns: each reads what is consumed and records its own choice under one lock.
+with open(log_path, "a+") as log:
+    fcntl.flock(log, fcntl.LOCK_EX)
+    log.seek(0)
+    consumed = {{json.loads(line)["index"] for line in log if line.strip()}}
+    pending = [index for index in range(len(plan)) if index not in consumed]
+    # An ordered entry must be the next call. A run of unordered entries may be consumed in any order.
+    window = []
+    for index in pending:
+        if window and not plan[index].get("unordered"):
+            break
+        window.append(index)
+        if not plan[index].get("unordered"):
+            break
+    chosen = next((i for i in window if argv[:len(plan[i]["prefix"])] == plan[i]["prefix"]), None)
+    log.write(json.dumps({{"argv": argv, "stdin": stdin, "request": request,
+                          "index": -1 - len(consumed) if chosen is None else chosen}}) + "\\n")
+if not pending:
     sys.stderr.write("unexpected kast call: %r\\n" % (argv,))
     sys.exit(97)
-expected = plan[len(calls)]
-if argv[:len(expected["prefix"])] != expected["prefix"]:
-    sys.stderr.write("call %d: expected prefix %r, got %r\\n" % (len(calls), expected["prefix"], argv))
+if chosen is None:
+    sys.stderr.write("call %d: expected prefix %r, got %r\\n" % (len(consumed), plan[pending[0]]["prefix"], argv))
     sys.exit(98)
-sys.stdout.write(expected["stdout"])
-sys.exit(expected.get("status", 0))
+sys.stdout.write(plan[chosen]["stdout"])
+sys.exit(plan[chosen].get("status", 0))
 """
 
 
@@ -755,6 +767,30 @@ class AffectedTest(KastRecipeCase):
         self.assertEqual((False, ["DECLARATIONS_REJECTED:src/main/a.kt"], [], 1),
                          (document["complete"], document["incomplete"], document["changed"], document["unmapped_lines"]))
 
+
+    def test_listings_of_several_files_run_together_and_report_in_file_order(self) -> None:
+        self.commit_and_change()
+        (self.directory / "src/main/Use.kt").write_text("a() // changed\n")
+        refused = ('{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"COMPLETION_UNPROVEN",'
+                   f'"detail":{{"evidence":{{"type":"RETAINED","result":"{RESULT}","preview":[]}}}}}}}}}}')
+        proven = f'["null {RESULT}",["exact:v5:A|function|0|{self.A_END}|a"]]'
+        # git lists src/main/Use.kt before src/main/a.kt; the two listings may reach kast in either order.
+        document = self.run_affected([
+            {"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused, "status": 10,
+             "unordered": True},
+            {"prefix": ["query", "--all", "--in", "src/main/Use.kt"],
+             "stdout": '{"type":"rejected_document","document":{"status":"rejected"}}', "status": 10,
+             "unordered": True},
+            {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "0", "--output", "symbols",
+                        "--fields", "name,location"], "stdout": proven, "status": 10, "unordered": True},
+            self.uses(),
+        ])
+        self.assertEqual(
+            (False, ["DECLARATIONS_REJECTED:src/main/Use.kt", "DECLARATIONS_QUALIFIED:src/main/a.kt"], 1),
+            (document["complete"], document["incomplete"], document["unmapped_lines"]),
+        )
+        [entry] = document["changed"]
+        self.assertEqual(("a", False), (entry["name"], entry["complete"]))
 
 class ImpactTest(KastRecipeCase):
     def test_issued_seed_is_copied_unchanged_and_a_qualified_run_reports_its_frontiers(self) -> None:

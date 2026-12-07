@@ -30,10 +30,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.runInterruptible
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Each root has one retained binding and its own execution permit. Preparation belongs to the coordinator. */
+/**
+ * Each root has one retained binding and its own permit: reads share it, and a change or a close runs alone.
+ * Preparation belongs to the coordinator.
+ */
 internal class ManagedCoordinatorOperations(
     private val environment: Map<String, String>,
     private val acquisition: ManagedWorkspaceAcquisition,
@@ -89,7 +91,7 @@ internal class ManagedCoordinatorOperations(
                 acquisition.existing(root, request, operation, ready?.binding?.identity)
             }
         }
-        return if (slot == null) read() else slot.permit.withLock { read() }
+        return if (slot == null) read() else slot.permit.use(operation.workspaceUse()) { read() }
     }
 
     private suspend fun preparedRead(
@@ -108,7 +110,17 @@ internal class ManagedCoordinatorOperations(
                 is Refinement.Rejected -> return rejectedOperation(selected.failure)
                 is Refinement.Refined -> selected.value
             }
-        return ticket.slot.permit.withLock { read(root, request, operation, ticket.slot, ready) }
+        val slot = ticket.slot
+        val result = slot.permit.use(operation.workspaceUse()) { read(root, request, operation, slot, ready) }
+        val failure = result.workspaceRejection()?.takeIf { it.cause.invalidatesBinding() } ?: return result
+        // The binding closes before this caller returns, and only after every other read of it has finished.
+        if (revoke(slot, ready, failure))
+            withContext(NonCancellable) {
+                slot.permit.use(WorkspaceUse.EXCLUSIVE) {
+                    runInterruptible(Dispatchers.IO) { ready.binding.close() }
+                }
+            }
+        return result
     }
 
     private suspend fun read(
@@ -139,23 +151,15 @@ internal class ManagedCoordinatorOperations(
                     is Refinement.Refined -> leased.value
                 }
             }
-        val failure = result.workspaceRejection() ?: return result
-        if (!failure.cause.invalidatesBinding()) return result
-        if (revoke(slot, ready, failure)) ready.binding.close()
         return result
     }
 
-    private fun revoke(
-        slot: WorkspaceSlot,
-        ready: WorkspaceEntry.Ready,
-        failure: DaemonOperationFailure,
-        onRevoked: () -> Unit = {},
-    ): Boolean =
+    /** Only the first caller to see [ready] fail records the failure; that caller owns closing its binding. */
+    private fun revoke(slot: WorkspaceSlot, ready: WorkspaceEntry.Ready, failure: DaemonOperationFailure): Boolean =
         synchronized(monitor) {
             if (slot.state !== ready) false
             else {
                 slot.state = WorkspaceEntry.Failed(failure)
-                onRevoked()
                 true
             }
         }
@@ -256,11 +260,10 @@ internal class ManagedCoordinatorOperations(
                     authority.preparationId,
                     WorkspaceDemandCause.Lifecycle(IdeLifecycleFailure.HOST_UNAVAILABLE),
                 )
-            revoke(slot, ready, failure) {
+            if (revoke(slot, ready, failure))
                 hostCleanupScope.launch {
-                    slot.permit.withLock { runInterruptible { ready.binding.close() } }
+                    slot.permit.use(WorkspaceUse.EXCLUSIVE) { runInterruptible { ready.binding.close() } }
                 }
-            }
         }
     }
 
@@ -289,7 +292,7 @@ internal class ManagedCoordinatorOperations(
         withContext(NonCancellable) {
             try {
                 val binding = (ticket.state.prior as? WorkspaceEntry.Available)?.await()
-                ticket.slot.permit.withLock {
+                ticket.slot.permit.use(WorkspaceUse.EXCLUSIVE) {
                     if (binding is Refinement.Refined)
                         runInterruptible(Dispatchers.IO) { binding.value.binding.close() }
                 }

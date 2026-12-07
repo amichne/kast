@@ -5,7 +5,6 @@ import io.github.amichne.kast.distribution.cli.ContainerFailure
 import io.github.amichne.kast.kernel.ElapsedTimeAllowance
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class WorkspacePhase {
@@ -21,7 +20,7 @@ internal enum class WorkspaceDrain {
 }
 
 internal class WorkspaceSlot(var state: WorkspaceEntry) {
-    val permit = Mutex()
+    val permit = WorkspacePermit()
 }
 
 internal data class WorkspaceTicket(val slot: WorkspaceSlot, val source: WorkspaceEntry.Available)
