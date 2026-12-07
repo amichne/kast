@@ -6,6 +6,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
 import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
 import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
@@ -30,6 +31,7 @@ internal fun KaSymbol.localRelationCompilerTypeProof(
                     valueParameters.asSequence().map { it.returnType } +
                     typeParameters.asSequence().flatMap { it.upperBounds.asSequence() }
             is KaLocalVariableSymbol -> sequenceOf(returnType)
+            is KaKotlinPropertySymbol -> sequenceOf(returnType)
             is KaAnonymousObjectSymbol -> superTypes.asSequence()
             else -> emptySequence()
         }

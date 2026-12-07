@@ -62,7 +62,11 @@ def _class_header(raw: str) -> tuple[str, list[str]] | None:
     header = _CLASS.match(raw)
     if header is None:
         return None
-    name, *clauses = _header_words(header.group(1))
+    words = _header_words(header.group(1))
+    # A class named after a backticked function, such as a test's local object, has spaces in its name.
+    keywords = [index for index, word in enumerate(words) if word in ("extends", "implements", "permits")]
+    split = keywords[0] if keywords else len(words)
+    name, clauses = " ".join(words[:split]), words[split:]
     parents, clause = [], None
     for word in clauses:
         if word in ("extends", "implements", "permits"):
@@ -171,6 +175,11 @@ def _read(output: str) -> tuple[list[_Draft], dict[str, list[str]]]:
         if _UNKNOWN_HEADER.match(raw):
             owner, source, pending_source, current = None, None, None, None
             continue
+        if owner is not None and raw.strip() == "static {};":
+            # A static initializer runs field initializers, and its invokes are call sites too.
+            current = _Draft(owner, "<clinit>", source)
+            drafts.append(current)
+            continue
         if owner is not None and _METHOD.match(raw):
             # Kotlin backtick-named JUnit methods may contain spaces and punctuation.
             name = _VOID_METHOD_NAME.search(raw) or _METHOD_NAME.search(raw)
@@ -221,22 +230,48 @@ def parse_javap(output: str, source_root: str, line_count: Callable[[str], int])
     `line_count` returns the number of lines of a source path, or 0 when it is absent.
     A mapped line past the end of its file is an SMAP range of an inlined body, not a call site.
     """
-    drafts, parents = _read(output)
+    return parse_javap_sets([(output, source_root)], line_count)
+
+
+def parse_javap_sets(
+    outputs: Sequence[tuple[str, str]],
+    line_count: Callable[[str], int],
+    find_source: Callable[[str, str], str | None] | None = None,
+) -> list[JvmMethod]:
+    """Parse the javap output of several source sets, each with its own source root, as one program.
+
+    A call from one set to a member that another set declares, or inherits there, resolves across
+    the sets, as a test calling production code does. A class's source is `root/package/file`.
+    When no such file exists, `find_source(package, file)` may name the one source file that holds
+    it, because Kotlin does not require a file's directory to match its package.
+    """
+    rooted: list[tuple[_Draft, str]] = []
+    parents: dict[str, list[str]] = {}
+    for output, source_root in outputs:
+        drafts, found = _read(output)
+        rooted.extend((draft, source_root) for draft in drafts)
+        parents.update(found)
     declared = {
         MethodId(draft.owner, draft.name, draft.descriptor)
-        for draft in drafts
+        for draft, _ in rooted
         if draft.descriptor is not None
     }
     resolve = _resolver(declared, parents)
     counts: dict[str, int] = {}
     methods: list[JvmMethod] = []
-    for draft in drafts:
+    for draft, source_root in rooted:
         if draft.name == "?" or draft.descriptor is None or draft.source is None:
             continue
         package = draft.owner.rsplit("/", 1)[0] if "/" in draft.owner else ""
         path = "/".join(part for part in (source_root, package, draft.source) if part)
         if path not in counts:
             counts[path] = line_count(path)
+        if counts[path] == 0 and find_source is not None:
+            found_path = find_source(package, draft.source)
+            if found_path is not None:
+                path = found_path
+                if path not in counts:
+                    counts[path] = line_count(path)
         table = sorted(draft.table)
         calls: list[tuple[MethodId, int]] = []
         for offset, target in draft.invokes:
@@ -299,7 +334,18 @@ def locate(
         )
     ]
     if placed:
-        return LOCATED, placed
+        # A `@JvmStatic` member of an object or companion also compiles to a static method of the same
+        # name and descriptor on the outer class, which Java calls.
+        wrappers = [
+            method
+            for method in in_file
+            for target in placed
+            if "$" in target.identity.owner
+            and method.identity.owner == target.identity.owner.rsplit("$", 1)[0]
+            and method.identity.name == target.identity.name
+            and method.identity.descriptor == target.identity.descriptor
+        ]
+        return LOCATED, placed + [method for method in wrappers if method not in placed]
     bodiless = [
         method
         for method in in_file
@@ -313,12 +359,29 @@ def locate(
     return (LOCATED, bodiless) if bodiless else (NOT_LOCATED, [])
 
 
-def oracle_sites(declaration: Declaration, methods: Sequence[JvmMethod], module: str) -> set[Site]:
+def _base_name(name: str) -> str:
+    """`pad$default`, `audit$main` and `wrap-x1` -> the source name the JVM name was made from."""
+    return name.split("$", 1)[0].split("-", 1)[0]
+
+
+def oracle_sites(
+    declaration: Declaration,
+    methods: Sequence[JvmMethod],
+    module: str,
+    line_text: Callable[[str, int], str] | None = None,
+) -> set[Site]:
     """Call sites of the declaration's JVM methods.
 
-    Calls from its own `$default` bridge, or its synthetic default-argument constructor, forward
-    the call already counted at the caller. Synthetic `access$` accessors carry the class header
-    line, not a source call site, so a call that the compiler routes through one is not credited.
+    Calls from its own `$default` bridge, its synthetic default-argument constructor, or its
+    `@JvmStatic` wrapper forward the call already counted at the caller. A synthetic `access$` accessor that invokes the
+    declaration stands for it: the source call is the invoke of the accessor, at the caller's line.
+
+    With `line_text`, which returns one source line, compiler forwarders are not credited either:
+    a method with the declaration's own name that is not the declaration, such as a generic bridge
+    or a `@JvmStatic` wrapper, whose call carries a line inside the declaration or a line that does
+    not name it, such as a class header; a one-line `@JvmOverloads` overload of the declaration
+    that calls another of its methods; and a line that names the declaration only as a callable
+    reference, `::name`, which is a value rather than a call.
     """
     targets = jvm_methods(declaration, methods, module)
     identities = {method.identity for method in targets}
@@ -327,13 +390,46 @@ def oracle_sites(declaration: Declaration, methods: Sequence[JvmMethod], module:
         for method in targets
         if method.identity.name.endswith("$default")
         or (method.identity.name == "<init>" and _DEFAULT_MARKER in method.identity.descriptor)
+        # A `@JvmStatic` wrapper forwards to the object's own method.
+        or any(
+            other.identity.owner.startswith(method.identity.owner + "$")
+            and (other.identity.name, other.identity.descriptor) == (method.identity.name, method.identity.descriptor)
+            for other in targets
+        )
     }
+    accessors = {
+        method.identity
+        for method in methods
+        if method.identity.name.startswith("access$")
+        and any(target in identities for target, _ in method.calls)
+    }
+    names = set(_jvm_names(declaration))
+    word = re.compile(rf"(?<![\w$])(?:{'|'.join(re.escape(name) for name in names)})(?![\w$])")
+
+    reference = re.compile(rf"::\s*(?:{'|'.join(re.escape(name) for name in names)})(?![\w$])")
+
+    def forwards(caller: JvmMethod, target: MethodId, line: int) -> bool:
+        if line_text is None:
+            return False
+        text = line_text(caller.path, line)
+        # A callable reference such as `Type::name` compiles to an invoke but names the function as a value.
+        if reference.search(text) and not word.search(reference.sub("", text)):
+            return True
+        if _base_name(caller.identity.name) not in names:
+            return False
+        if caller.identity in identities:
+            # A `@JvmOverloads` overload sits on the declaration's line and calls the full method;
+            # a recursive call comes from the method it calls, or from a body of several lines.
+            return caller.identity != target and len(set(caller.lines)) == 1
+        inside = caller.path == declaration.file and declaration.first <= line <= declaration.last
+        return inside or not word.search(text)
+
     return {
         Site(method.path, line)
         for method in methods
         if method.identity not in bridges and not method.identity.name.startswith("access$")
         for target, line in method.calls
-        if target in identities
+        if (target in identities or target in accessors) and not forwards(method, target, line)
     }
 
 
@@ -358,6 +454,20 @@ def _line_counter(checkout: Path) -> Callable[[str], int]:
         return len(source.read_text(encoding="utf-8").splitlines()) if source.is_file() else 0
 
     return count
+
+
+def line_reader(checkout: Path) -> Callable[[str, int], str]:
+    """One source line by checkout-relative path and 1-based number; empty when either is absent."""
+    files: dict[str, list[str]] = {}
+
+    def read(path: str, line: int) -> str:
+        if path not in files:
+            source = checkout / path
+            files[path] = source.read_text(encoding="utf-8").splitlines() if source.is_file() else []
+        lines = files[path]
+        return lines[line - 1] if 0 < line <= len(lines) else ""
+
+    return read
 
 
 def _declarations(path: Path) -> list[Declaration]:
@@ -386,7 +496,7 @@ def main(arguments: Sequence[str]) -> None:
     checkout, module = Path(arguments[1]), arguments[4]
     methods = parse_javap(javap(checkout / arguments[2]), arguments[3], _line_counter(checkout))
     report = [
-        report_row(declaration, methods, module)
+        report_row(declaration, methods, module, line_reader(checkout))
         for declaration in _declarations(Path(arguments[5]))
     ]
     print(json.dumps(report, indent=2))
@@ -396,7 +506,10 @@ def main(arguments: Sequence[str]) -> None:
 
 
 def report_row(
-    declaration: Declaration, methods: Sequence[JvmMethod], module: str
+    declaration: Declaration,
+    methods: Sequence[JvmMethod],
+    module: str,
+    line_text: Callable[[str, int], str] | None = None,
 ) -> dict[str, object]:
     """One declaration's oracle answer. `callSites` is null unless the declaration was LOCATED."""
     status, targets = locate(declaration, methods, module)
@@ -409,7 +522,7 @@ def report_row(
             vars(identity) for identity in sorted({method.identity for method in targets})
         ],
         "callSites": (
-            [str(site) for site in sorted(oracle_sites(declaration, methods, module))]
+            [str(site) for site in sorted(oracle_sites(declaration, methods, module, line_text))]
             if status == LOCATED
             else None
         ),

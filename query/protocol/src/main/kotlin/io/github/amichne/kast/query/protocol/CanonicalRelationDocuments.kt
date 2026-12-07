@@ -123,6 +123,7 @@ private fun RelationReferenceContext.protocolDocument(): RelationReferenceContex
         RelationReferenceContext.TYPE -> RelationReferenceContextDocument.TYPE
         RelationReferenceContext.CODE -> RelationReferenceContextDocument.CODE
         RelationReferenceContext.CALLABLE_REFERENCE -> RelationReferenceContextDocument.CALLABLE_REFERENCE
+        RelationReferenceContext.LABEL -> RelationReferenceContextDocument.LABEL
         RelationReferenceContext.FILE_ANNOTATION -> RelationReferenceContextDocument.FILE_ANNOTATION
     }
 

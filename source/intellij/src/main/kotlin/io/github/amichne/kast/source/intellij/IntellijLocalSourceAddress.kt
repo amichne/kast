@@ -21,6 +21,7 @@ import io.github.amichne.kast.symbol.contract.fromCanonicalSignature
 import io.github.amichne.kast.workspace.intellij.read.namedLocalCompilerOwner
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
@@ -92,7 +93,8 @@ private fun KaSymbol.createLocalSourceAddress(
         when (this) {
             is KaAnonymousObjectSymbol -> LocalDeclarationKind.ANONYMOUS_OBJECT
             is KaNamedFunctionSymbol -> LocalDeclarationKind.FUNCTION
-            is KaLocalVariableSymbol -> LocalDeclarationKind.PROPERTY
+            is KaLocalVariableSymbol,
+            is KaKotlinPropertySymbol -> LocalDeclarationKind.PROPERTY
             else -> return Refinement.Rejected(LocalDeclarationProjectionFailure.CompilerOwnerUnavailable)
         }
     return LocalDeclarationAddress.create(

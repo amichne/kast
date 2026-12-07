@@ -119,6 +119,35 @@ class PublicJqPolicyTest {
     }
 
     @Test
+    fun `a qualified document is projected and keeps its exit status`() {
+        val executor = scripted(listOf(PublicJqCapture(0, ""), PublicJqCapture(0, "[\"a\"]\n")))
+        val original =
+            PublicPreparedOutput(
+                """{"type":"qualified"}""",
+                PublicShellExit.SEMANTIC,
+                qualifiedRows = PublicQualifiedRows.PRESENT,
+            )
+        val prepared = (engine(executor).project(original) as Refinement.Refined).value
+        assertEquals("[\"a\"]", prepared.text)
+        assertEquals(PublicShellExit.SEMANTIC, prepared.exit)
+        assertTrue(prepared.content is PublicOutputContent.Projection)
+        executor.settled()
+    }
+
+    @Test
+    fun `a qualified reply is marked and a rejected document is not`() {
+        val document = Json.parseToJsonElement("""{"operation":"diagnostic","status":"qualified"}""").jsonObject
+        assertEquals(
+            PublicQualifiedRows.PRESENT,
+            preparePublicReply(io.github.amichne.kast.cli.rpc.ToolRpcReply.Qualified(document)).qualifiedRows,
+        )
+        assertEquals(
+            PublicQualifiedRows.ABSENT,
+            preparePublicReply(io.github.amichne.kast.cli.rpc.ToolRpcReply.RejectedDocument(document)).qualifiedRows,
+        )
+    }
+
+    @Test
     fun `final TOON bytes include indentation growth and the trailing newline`() {
         var value = NestedProjection(value = "x")
         repeat(20) { value = NestedProjection(child = value) }

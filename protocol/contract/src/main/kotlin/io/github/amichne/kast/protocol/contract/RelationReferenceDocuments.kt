@@ -7,6 +7,7 @@ enum class RelationReferenceContextDocument {
     TYPE,
     CODE,
     CALLABLE_REFERENCE,
+    LABEL,
     FILE_ANNOTATION,
 }
 

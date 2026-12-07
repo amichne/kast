@@ -8,6 +8,6 @@ The `javap.txt` file contains only `Compiled from` source names, with no absolut
 The file `expected.json` was derived from the Kotlin source independently of the oracle. `javap` was consulted only for descriptors and multi-line call lines.
 Each declaration lists its JVM methods, its call sites as `path:line`, and the trap it covers.
 
-The oracle does not credit a call that the compiler routes through a synthetic `access$` method.
-The call to `secret` from the companion object is such a call, so `secret` expects no call sites.
-E6 counted these synthetic methods among the oracle's attribution limits.
+A call that the compiler routes through a synthetic `access$` method counts at the line that calls the accessor.
+The call to `secret` from the companion object is such a call, so `secret` expects `Formatter.kt:26`.
+E6 counted these accessors among the oracle's attribution limits; the oracle credits them since the answer-truth suite.

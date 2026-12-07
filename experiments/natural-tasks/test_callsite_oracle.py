@@ -19,6 +19,7 @@ from callsite_oracle import (
     locate,
     oracle_sites,
     parse_javap,
+    parse_javap_sets,
     report_row,
 )
 
@@ -253,6 +254,115 @@ class JavapRuleTests(unittest.TestCase):
                 row = report_row(declaration, methods, "m")
                 self.assertEqual(NOT_LOCATED, row["status"])
                 self.assertIsNone(row["callSites"])
+
+    def test_a_call_through_an_accessor_counts_at_the_accessor_call(self) -> None:
+        target = MethodId("p/Owner", "secret", "()I")
+        accessor = MethodId("p/Owner", "access$secret", "(Lp/Owner;)I")
+        methods = [
+            JvmMethod(target, "src/p/Owner.kt", (3,), ()),
+            JvmMethod(accessor, "src/p/Owner.kt", (1,), ((target, 1),)),
+            JvmMethod(MethodId("p/Owner$Companion", "peek", "()I"), "src/p/Owner.kt", (6,), ((accessor, 6),)),
+        ]
+        sites = oracle_sites(Declaration("secret", "src/p/Owner.kt", 3, 3), methods, "m")
+        self.assertEqual({Site("src/p/Owner.kt", 6)}, sites)
+
+    def test_compiler_forwarders_are_not_credited_when_lines_are_readable(self) -> None:
+        target = MethodId("p/A", "foo", "(Ljava/lang/String;I)V")
+        path = "src/p/A.kt"
+        lines = {1: "class A : I {", 5: "    fun foo(a: String, b: Int = 0) {", 8: "    fun foo(a: Int) = foo(a.toString(), a)"}
+        methods = [
+            JvmMethod(target, path, (5, 6), ()),
+            # A generic bridge carries the class header line.
+            JvmMethod(MethodId("p/A", "foo", "(Ljava/lang/Object;I)V"), path, (1,), ((target, 1),)),
+            # A @JvmOverloads overload carries the declaration's own line.
+            JvmMethod(MethodId("p/A", "foo", "(Ljava/lang/String;)V"), path, (5,), ((target, 5),)),
+            # A source overload that delegates is a real call.
+            JvmMethod(MethodId("p/A", "foo", "(I)V"), path, (8,), ((target, 8),)),
+        ]
+        declaration = Declaration("foo", path, 5, 6)
+        self.assertEqual(
+            {Site(path, 1), Site(path, 5), Site(path, 8)}, oracle_sites(declaration, methods, "m")
+        )
+        read = lambda _path, line: lines.get(line, "")  # noqa: E731
+        self.assertEqual({Site(path, 8)}, oracle_sites(declaration, methods, "m", read))
+
+    def test_source_sets_resolve_calls_across_each_other(self) -> None:
+        main = """Compiled from "Parent.kt"
+public class p.Parent {
+  public void greet();
+    descriptor: ()V
+    Code:
+       0: return
+    LineNumberTable:
+      line 2: 0
+}
+Compiled from "Parent.kt"
+public final class p.Child extends p.Parent {
+}
+"""
+        test = """Compiled from "ParentTest.kt"
+public final class p.ParentTest {
+  public final void greets();
+    descriptor: ()V
+    Code:
+       0: aload_0
+       1: invokevirtual #1                  // Method p/Child.greet:()V
+       4: return
+    LineNumberTable:
+      line 5: 0
+}
+"""
+        methods = parse_javap_sets([(main, "src/main"), (test, "src/test")], lambda _: 10)
+        sites = oracle_sites(Declaration("greet", "src/main/p/Parent.kt", 2, 2), methods, "m")
+        self.assertEqual({Site("src/test/p/ParentTest.kt", 5)}, sites)
+
+    def test_a_static_initializer_is_a_caller_and_a_jvm_static_wrapper_is_the_declaration(self) -> None:
+        text = """Compiled from "Holder.kt"
+public final class p.Holder {
+  public static final p.Holder$Companion Companion;
+    descriptor: Lp/Holder$Companion;
+
+  public static final p.Holder of(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lp/Holder;
+    Code:
+       0: getstatic     #1                  // Field Companion:Lp/Holder$Companion;
+       3: aload_0
+       4: invokevirtual #2                  // Method p/Holder$Companion.of:(Ljava/lang/String;)Lp/Holder;
+       7: areturn
+    LineNumberTable:
+      line 9: 0
+}
+Compiled from "Holder.kt"
+public final class p.Holder$Companion {
+  public final p.Holder of(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lp/Holder;
+    Code:
+       0: aconst_null
+       1: areturn
+    LineNumberTable:
+      line 4: 0
+      line 5: 1
+}
+Compiled from "User.java"
+public interface p.User {
+  static {};
+    descriptor: ()V
+    Code:
+       0: ldc           #1                  // String x
+       2: invokestatic  #2                  // Method p/Holder.of:(Ljava/lang/String;)Lp/Holder;
+       5: putstatic     #3                  // Field held:Lp/Holder;
+       8: return
+    LineNumberTable:
+      line 3: 0
+}
+"""
+        methods = parse_javap(text, "src", lambda _: 12)
+        declaration = Declaration("of", "src/p/Holder.kt", 3, 6)
+        self.assertEqual(
+            {"p/Holder$Companion", "p/Holder"},
+            {method.identity.owner for method in jvm_methods(declaration, methods, "m")},
+        )
+        self.assertEqual({Site("src/p/User.java", 3)}, oracle_sites(declaration, methods, "m"))
 
     def test_only_the_named_module_suffix_maps_an_internal_member(self) -> None:
         def method(name: str) -> JvmMethod:

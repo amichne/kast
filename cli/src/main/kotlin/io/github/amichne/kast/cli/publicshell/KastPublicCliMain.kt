@@ -131,11 +131,21 @@ internal sealed interface PublicOutputContent {
     data object HELP : PublicOutputContent
 }
 
+/**
+ * Whether the reply is a qualified document. Its rows are proven and its coverage is not, so `--jq` may project
+ * them while the exit status keeps the qualification.
+ */
+internal enum class PublicQualifiedRows {
+    ABSENT,
+    PRESENT,
+}
+
 internal data class PublicPreparedOutput(
     val text: String,
     val exit: PublicShellExit,
     val content: PublicOutputContent = PublicOutputContent.DOCUMENT,
     val recovery: io.github.amichne.kast.protocol.wire.presentation.QueryCompletionPublicReadQuery? = null,
+    val qualifiedRows: PublicQualifiedRows = PublicQualifiedRows.ABSENT,
 )
 
 internal fun preparePublicCli(
@@ -213,7 +223,14 @@ private fun prepareProjectedPublicCli(
                 }
                 is Refinement.Refined ->
                     when (val projected = engine.value.project(prepare())) {
-                        is Refinement.Refined -> projected.value
+                        is Refinement.Refined -> {
+                            if (projected.value.qualifiedRows == PublicQualifiedRows.PRESENT)
+                                diagnostic(
+                                    "kast: the projection holds the proven rows of a qualified document. " +
+                                        "Its coverage is incomplete; the exit status keeps that."
+                                )
+                            projected.value
+                        }
                         is Refinement.Rejected -> {
                             diagnostic("kast: ${projected.failure.failure}. ${projected.failure.guidance}")
                             projected.failure.prepared()
@@ -369,7 +386,15 @@ internal fun preparePublicReply(
             if (classified == PublicShellExit.COMPLETE && reply is ToolRpcReply.Complete)
                 retainedJqRecovery(reply.document)
             else null
-        PublicPreparedOutput(text, classified, recovery = recovery)
+        val qualifiedRows =
+            when (reply) {
+                is ToolRpcReply.Qualified -> PublicQualifiedRows.PRESENT
+                is ToolRpcReply.Catalog,
+                is ToolRpcReply.Complete,
+                is ToolRpcReply.Rejected,
+                is ToolRpcReply.RejectedDocument -> PublicQualifiedRows.ABSENT
+            }
+        PublicPreparedOutput(text, classified, recovery = recovery, qualifiedRows = qualifiedRows)
     }
 }
 
