@@ -6,15 +6,9 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.search.GlobalSearchScope
-import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.util.Processor
-import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
-import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
-import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
-import io.github.amichne.kast.workspace.intellij.read.search
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitReceiverValue
 import org.jetbrains.kotlin.analysis.api.resolution.KaSingleCall
@@ -96,24 +90,23 @@ private fun IntellijReadObservation.bodyPassesItself(owner: KtObjectDeclaration)
 private fun KaSession.passesImplicitly(call: KaSingleCall<*, *>, self: KaSymbol): Boolean =
     (call.extensionReceiver as? KaImplicitReceiverValue)?.symbol == self
 
+/** Every reference must keep the value at its use; a search that stops early proves nothing and so passes it. */
 private fun IntellijReadObservation.referencesPassValue(project: Project, owner: KtObjectDeclaration): Boolean {
     var examined = 0
     var passes = false
-    search(IntellijReadSearch.REFERENCES) { search ->
-        ReferencesSearch.search(owner, GlobalSearchScope.projectScope(project), false)
-            .forEach(
-                Processor { reference ->
-                    search.callbackEntered()
-                    call(IntellijReadCall.REFERENCE_CALLBACK) {
-                        ProgressManager.checkCanceled()
-                        examined++
-                        passes = examined > MAX_EXAMINED_ELEMENTS || usePasses(reference.element)
-                        !passes
-                    }
-                }
-            )
-    }
-    return passes
+    val admission =
+        NativeRelationScopeAdmission(this) {
+            if (examined > MAX_EXAMINED_ELEMENTS) IntellijRelationProviderEnumerationAdmission.HALTED
+            else IntellijRelationProviderEnumerationAdmission.READY
+        }
+    val exhausted =
+        forEachReference(owner, GlobalSearchScope.projectScope(project), admission) { reference ->
+            ProgressManager.checkCanceled()
+            examined++
+            passes = examined > MAX_EXAMINED_ELEMENTS || usePasses(reference.element)
+            !passes
+        }
+    return passes || !exhausted
 }
 
 private fun IntellijReadObservation.usePasses(element: PsiElement): Boolean =
