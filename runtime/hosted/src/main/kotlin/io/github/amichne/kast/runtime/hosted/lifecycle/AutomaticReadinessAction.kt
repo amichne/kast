@@ -25,12 +25,10 @@ internal class WorkspaceReadinessPreparation {
     fun observe(readiness: WorkspaceCapabilityReadiness): WorkspacePreparationAction =
         when (readiness) {
             is WorkspaceCapabilityReadiness.Ready -> WorkspacePreparationAction.Ready
-            is WorkspaceCapabilityReadiness.Pending ->
-                action(readiness.reason, readiness.nextAction, readiness.detail)
+            is WorkspaceCapabilityReadiness.Pending -> action(readiness.reason, readiness.nextAction, readiness.detail)
             is WorkspaceCapabilityReadiness.Unavailable ->
                 action(readiness.reason, readiness.nextAction, readiness.detail)
-            is WorkspaceCapabilityReadiness.Blocked ->
-                action(readiness.reason, readiness.nextAction, readiness.detail)
+            is WorkspaceCapabilityReadiness.Blocked -> action(readiness.reason, readiness.nextAction, readiness.detail)
         }
 
     private fun action(
@@ -63,7 +61,8 @@ internal class WorkspaceReadinessPreparation {
 }
 
 /** The bounded log record of one requested model reload: the readiness reason and the kind of its evidence. */
-@Serializable internal data class ModelReloadEvidence(val reason: WorkspaceReadinessReason, val detail: ModelReloadDetail)
+@Serializable
+internal data class ModelReloadEvidence(val reason: WorkspaceReadinessReason, val detail: ModelReloadDetail)
 
 @Serializable
 internal enum class ModelReloadDetail {
