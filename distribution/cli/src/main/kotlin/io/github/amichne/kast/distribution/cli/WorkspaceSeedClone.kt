@@ -58,6 +58,30 @@ internal sealed interface WorkspaceSeedClone {
  */
 internal val WORKSPACE_SEED_STORAGE = listOf("caches", "index")
 
+/**
+ * The project store and project caches, the imported Gradle model among them. They name the workspace root and the
+ * container's Gradle and JDK homes, so only a rebuilt generation of the same workspace may start from them. A Host that
+ * never saved its project has none.
+ */
+internal val WORKSPACE_PROJECT_STORAGE = listOf("projects", "kast-projects")
+
+/** Which of a donor's system directories one clone takes. */
+internal enum class WorkspaceSeedScope {
+    /** Index storage, which any workspace on the same IDE distribution may start from. */
+    INDEX,
+
+    /** Index storage and project storage, for a rebuilt generation of the donor's own workspace. */
+    WORKSPACE,
+}
+
+private fun WorkspaceSeedScope.storage(source: Path): List<Path> =
+    when (this) {
+        WorkspaceSeedScope.INDEX -> WORKSPACE_SEED_STORAGE.map(source::resolve)
+        WorkspaceSeedScope.WORKSPACE ->
+            WORKSPACE_SEED_STORAGE.map(source::resolve) +
+                WORKSPACE_PROJECT_STORAGE.map(source::resolve).filter { Files.isDirectory(it, NOFOLLOW_LINKS) }
+    }
+
 /** The native call that makes one file share another's blocks. None falls back to a byte copy or a hard link. */
 internal sealed interface FileCloneMechanism {
     /** `clonefile` on macOS APFS. */
@@ -102,11 +126,11 @@ internal fun interface FileCloneCall {
     fun clone(source: Path, target: Path): FileCloneOutcome
 }
 
-internal fun cloneWorkspaceSystem(source: Path, destination: Path): WorkspaceSeedClone =
+internal fun cloneWorkspaceSystem(source: Path, destination: Path, scope: WorkspaceSeedScope): WorkspaceSeedClone =
     when (val platform = ContainerPlatform.current()) {
         is Refinement.Rejected -> WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.PLATFORM)
         is Refinement.Refined ->
-            cloneWorkspaceSystem(source, destination, FileCloneMechanism.of(platform.value), ::bindFileClone)
+            cloneWorkspaceSystem(source, destination, FileCloneMechanism.of(platform.value), scope, ::bindFileClone)
     }
 
 /**
@@ -117,6 +141,7 @@ internal fun cloneWorkspaceSystem(
     source: Path,
     destination: Path,
     mechanism: FileCloneMechanism,
+    scope: WorkspaceSeedScope,
     bind: (FileCloneMechanism) -> Refinement<FileCloneCall, WorkspaceSeedCloneUnsupported>,
 ): WorkspaceSeedClone {
     var stage = WorkspaceSeedCloneStage.SOURCE_ADMISSION
@@ -135,7 +160,7 @@ internal fun cloneWorkspaceSystem(
                 is Refinement.Refined -> bound.value
             }
         val paths =
-            when (val selected = workspaceSeedFiles(source)) {
+            when (val selected = workspaceSeedFiles(source, scope)) {
                 is Refinement.Rejected -> return WorkspaceSeedClone.Failed(stage)
                 is Refinement.Refined -> selected.value
             }
@@ -186,11 +211,11 @@ internal fun cloneRefusal(mechanism: FileCloneMechanism, errno: Errno): Workspac
             }
     }
 
-private fun workspaceSeedFiles(source: Path): Refinement<List<Path>, ContainerFailure> {
+private fun workspaceSeedFiles(source: Path, scope: WorkspaceSeedScope): Refinement<List<Path>, ContainerFailure> {
     val paths = mutableListOf<Path>()
-    for (storage in WORKSPACE_SEED_STORAGE) {
+    for (storage in scope.storage(source)) {
         val remaining = MAXIMUM_PROFILE_FILES + 1 - paths.size
-        Files.walk(source.resolve(storage)).use { walk -> paths += walk.limit(remaining.toLong()).toList() }
+        Files.walk(storage).use { walk -> paths += walk.limit(remaining.toLong()).toList() }
         if (paths.size > MAXIMUM_PROFILE_FILES) return Refinement.Rejected(ContainerFailure.CAPACITY_EXCEEDED)
     }
     val owner = Files.getOwner(source, NOFOLLOW_LINKS)

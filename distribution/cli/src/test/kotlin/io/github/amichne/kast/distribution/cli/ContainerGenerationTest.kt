@@ -91,10 +91,15 @@ class ContainerGenerationTest {
         val system = current.state.resolve("system")
         assertEquals("index", Files.readString(system.resolve("index/idindex/data")))
         assertEquals("caches", Files.readString(system.resolve("caches/records.dat")))
-        // A project model names the retired runtime's JDK and profile paths, so the new Host imports its own.
+        // The same workspace keeps its project store and imported model; the Host decides whether the model is current.
         Files.list(system).use { children ->
-            assertEquals(setOf("caches", "index"), children.map { it.fileName.toString() }.toList().toSet())
+            assertEquals(
+                setOf("caches", "index", "kast-projects", "projects"),
+                children.map { it.fileName.toString() }.toList().toSet(),
+            )
         }
+        assertEquals("model", Files.readString(system.resolve("kast-projects/one/.idea/workspace.xml")))
+        assertEquals("model", Files.readString(system.resolve("projects/one/project-model-cache/cache.data")))
         assertFalse(Files.exists(HostExitRecord.path(current.state)))
         // The retired storage stays separate from the new Host's writes.
         Files.writeString(system.resolve("index/idindex/data"), "new Host")

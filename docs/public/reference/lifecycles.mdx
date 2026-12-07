@@ -183,7 +183,8 @@ On macOS it uses `clonefile`, only on APFS.
 On Linux it uses `ioctl(FICLONE)`, which btrfs, XFS formatted with reflink, and overlayfs over either support.
 Linux decides from the kernel's answer to the first file, not from the filesystem name, because XFS can lack reflink.
 ext4, tmpfs, XFS without reflink, and overlayfs over them refuse the clone, and seeding is skipped.
-No project model, JDK, or profile path is cloned. The new Host imports its own Gradle model.
+A new workspace receives no project model, JDK, or profile path, and imports its own Gradle model.
+A rebuilt generation of the same workspace also receives its retired generation's project store and project caches. The Host reuses that Gradle model only when its saved import identity, Gradle arguments, Gradle JVM, and build-file checksums still match; otherwise it imports again.
 Source admission rejects links, foreign owners, special files, and storage exceeding 250,000 entries.
 The sibling `state/host-exit.json` is not cloned. The recipient never inherits donor exit eligibility.
 There is no full-copy or hard-link fallback and no sharing between running Hosts' index storage.
