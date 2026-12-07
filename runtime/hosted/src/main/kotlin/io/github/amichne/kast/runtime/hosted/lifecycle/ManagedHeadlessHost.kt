@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.ModernApplicationStarter
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.util.Key
@@ -9,6 +10,8 @@ import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironme
 import io.github.amichne.kast.distribution.contract.gradle.SharedGradleJdk
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @kotlinx.serialization.Serializable
 internal enum class HeadlessHostFailure {
@@ -163,6 +166,7 @@ class KastHeadlessStarter : ModernApplicationStarter() {
             is Refinement.Refined -> {
                 recordManagedHeadless(ManagedHeadlessObservation.StartupAdmitted)
                 admission.value.ignoreDependencyTrees()
+                withContext(Dispatchers.EDT) { admission.value.registerManagedJbr() }
                 ApplicationManager.getApplication().getService(IdeLifecycleApplication::class.java)
             }
         }

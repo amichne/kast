@@ -187,8 +187,7 @@ internal class IdeLifecycleNative(
                 is Refinement.Rejected -> return admitted
             }
         val project = ProjectManagerEx.getInstanceEx().openProjectAsync(Path.of(root.value), task)
-        return if (project == null) Refinement.Rejected(IdeLifecycleFailure.OPEN_FAILED)
-        else Refinement.Refined(project)
+        return if (project == null) Refinement.Rejected(IdeLifecycleFailure.OPEN_FAILED) else managedProjectJbr(project)
     }
 
     private suspend fun openNew(

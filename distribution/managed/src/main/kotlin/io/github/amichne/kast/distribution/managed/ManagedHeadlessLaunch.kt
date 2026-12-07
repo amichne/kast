@@ -194,7 +194,7 @@ private constructor(
                 "-Didea.system.path=${runtime.state}/system",
                 "-Didea.log.path=${runtime.state}/log",
                 "-Didea.plugins.path=${runtime.plugins}",
-            ) + GRADLE_IMPORT_OPTIONS + linuxHeadlessOptions(runtime.launch.layout)
+            ) + GRADLE_IMPORT_OPTIONS + SDK_OPTIONS + linuxHeadlessOptions(runtime.launch.layout)
 
         /**
          * The Host serves no read before the complete model settles. Publish that model once, without the partial phase
@@ -202,6 +202,12 @@ private constructor(
          */
         private val GRADLE_IMPORT_OPTIONS =
             listOf("-Dgradle.phased.sync.enabled=false", "-Dgradle.output.sync.progress.events=false")
+
+        /**
+         * A project SDK name that no longer resolves stays unresolved until the Host assigns the managed JBR. The IDE
+         * would otherwise bind that name to whichever JDK on this machine matches first, and index it.
+         */
+        private val SDK_OPTIONS = listOf("-Dunknown.sdk.auto=false")
 
         private fun linuxHeadlessOptions(layout: SelectedIdeLayout): List<String> =
             if (layout == SelectedIdeLayout.LINUX_DIRECTORY) {
