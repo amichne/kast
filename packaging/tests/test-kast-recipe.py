@@ -472,18 +472,20 @@ class SiteLineTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual([{"file": "a.kt", "line": 3, "context": "CODE"}], json.loads(result.stdout)["sites"])
 
-    def test_a_non_ascii_prefix_or_a_short_file_asks_kast_for_the_line(self) -> None:
-        # "é" is two UTF-8 bytes and one UTF-16 unit, so byte arithmetic would misplace the offset.
-        (self.directory / "a.kt").write_text("val s = \"é\"\ncall()\n")
-        rows = "a.kt|candidate:v5:x|CODE|12;a.kt|candidate:v5:y|CODE|400"
+    def test_a_non_ascii_prefix_maps_by_utf16_units_and_a_short_file_asks_kast(self) -> None:
+        # "é" is two UTF-8 bytes and one UTF-16 unit, and "😀" four bytes and two units: offset 15 starts line 2.
+        (self.directory / "a.kt").write_text("val s = \"é😀\"\ncall()\n")
+        rows = "a.kt|candidate:v5:x|CODE|15;a.kt|candidate:v5:y|CODE|400"
         plan = [
             {"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:x"], "stdout": "2"},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:y"], "stdout": "2"},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:y"], "stdout": "1"},
         ]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(2, len(json.loads(result.stdout)["sites"]))
+        self.assertEqual(
+            [{"file": "a.kt", "line": 2, "context": "CODE"}, {"file": "a.kt", "line": 1, "context": "CODE"}],
+            json.loads(result.stdout)["sites"],
+        )
 
 
 class FindTest(KastRecipeCase):
