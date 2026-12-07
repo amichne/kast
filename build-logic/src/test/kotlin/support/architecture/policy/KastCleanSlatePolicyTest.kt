@@ -177,7 +177,7 @@ class KastCleanSlatePolicyTest {
                 ForbiddenEffect.TOPOLOGY_SOURCE_ROOT_VFS_SYNCHRONIZATION to
                     setOf(ModuleId.TOPOLOGY_INTELLIJ),
                 ForbiddenEffect.INDEXING_CYCLE to emptySet(),
-                ForbiddenEffect.REPOSITORY_TRAVERSAL to emptySet(),
+                ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(ModuleId.RUNTIME_HOSTED),
                 ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(ModuleId.RUNTIME_HOSTED),
                 ForbiddenEffect.SOURCE_CONTENT_HASH to setOf(ModuleId.RUNTIME_HOSTED),
                 ForbiddenEffect.NETWORK_ACCESS to emptySet(),
