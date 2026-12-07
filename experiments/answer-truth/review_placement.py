@@ -3,9 +3,13 @@
 Each case is built mechanically from the bytecode inventory, never from Kast:
 1. a function with at least three call sites in at least two files, whose name at least three
    declarations share, that no other declaration in its file shares, and that cannot be overridden;
-2. the diff adds a last parameter `strict: Boolean = false`, which every existing call still compiles against;
+2. the diff adds a last parameter `strict: Boolean = error("strict is required")`, which every existing call
+   still compiles against, and whose default throws for any call that omits it;
 3. the diff passes `strict = true` at every call site except one in another file.
-The omitted call site is the one correct finding: it compiles, and it silently keeps the old behaviour.
+The omitted call site is the one correct finding: it compiles, and it throws when it runs.
+
+Run `d1` gave the parameter a default of `false` that the body never read. Its reviews reported correctly that
+`strict` changed nothing, so the omitted site was no defect and the run measured nothing.
 
 Too few functions with a name that three declarations share take the edit, so names that two share fill
 the rest, then unshared names; each case records its `sharing_tier`.
@@ -142,7 +146,7 @@ FLAG = "strict"
 
 
 def declaration_edit(lines: Sequence[str], name: str, header: int) -> Edit | None:
-    """The edit that appends `strict: Boolean = false` to a one-line parameter list.
+    """The edit that appends `strict: Boolean = error("strict is required")` to a one-line parameter list.
 
     None when the list spans lines, already names `strict`, or ends with a function type, after which
     a new parameter would break trailing-lambda calls.
@@ -161,7 +165,7 @@ def declaration_edit(lines: Sequence[str], name: str, header: int) -> Edit | Non
         return None
     if found and "->" in found[-1].type:
         return None
-    addition = f"{FLAG}: Boolean = false"
+    addition = f'{FLAG}: Boolean = error("{FLAG} is required")'
     replacement = f"{inner.rstrip()}, {addition}" if inner.strip() else addition
     return Edit("", header, opening + 1, closing, replacement)
 
