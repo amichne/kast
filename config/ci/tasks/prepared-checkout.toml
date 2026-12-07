@@ -2,10 +2,12 @@
 # config/ci/tasks/ci.toml.
 #
 # The seed job runs install and seed; each arm runs install, open, restore (seeded arm only) and
-# answer. Every task reads the same defaults, so a local run uses the same commands:
+# answer. Every job then runs evidence, even after a failure. Every task reads the same defaults,
+# so a local run uses the same commands:
 #   PREPARED_CHECKOUT_BUILD      main commit whose developer build to install; default HEAD.
 #   PREPARED_CHECKOUT_WORKSPACE  the fixture repository; the seed and every arm use one path.
 #   PREPARED_CHECKOUT_SEED       the saved workspace store, a zstd tar.
+#   PREPARED_CHECKOUT_EVIDENCE   the directory that receives copied Host logs.
 # Kast keeps workspace state in $XDG_DATA_HOME/kast-workspaces (default ~/.local/share). restore
 # refuses to replace a store that exists, so a local run never overwrites the user's own.
 
@@ -98,4 +100,46 @@ cat build/prepared-checkout/answer.json
 outcome=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["type"])' build/prepared-checkout/answer.json)
 echo "prepared-checkout:answer arm=$arm outcome=$outcome elapsedMs=$elapsed" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 exit "$status"
+'''
+
+["prepared-checkout:evidence"]
+extends = "fixed"
+description = "Copy every Host log directory in the Kast workspace store to PREPARED_CHECKOUT_EVIDENCE and print its start-stage lines"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+store=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces
+evidence=${PREPARED_CHECKOUT_EVIDENCE:-${RUNNER_TEMP:-$PWD/build/prepared-checkout}/prepared-checkout-evidence}
+summary=${GITHUB_STEP_SUMMARY:-/dev/null}
+stages='IDE STARTED|kast_preparation|kast_managed_import_reuse|kast_vfs_refresh_scope|stage=VFS_REFRESH|Scanning completed|Unindexed files update took|RESOLVE_PROJECT'
+if [[ ! -d $store/containers ]]; then
+  echo "STORE_MISSING: no Kast workspace store at $store" >&2
+  exit 1
+fi
+logs=()
+count=0
+while IFS= read -r -d '' dir; do logs+=("${dir#./}"); count=$((count + 1)); done \
+  < <(cd "$store" && find ./containers -type d -path '*/state/log' -prune -print0 | sort -z)
+if (( count == 0 )); then
+  echo "LOGS_MISSING: no Host log directory under $store/containers" >&2
+  exit 1
+fi
+mkdir -p "$evidence"
+# The seeded arm restores the seed job's logs, so a directory may hold both lifetimes; the last
+# IDE STARTED line begins the current one.
+for log in "${logs[@]}"; do
+  mkdir -p "$evidence/$log"
+  cp -R "$store/$log/." "$evidence/$log/"
+  state=$(dirname "$store/$log")
+  {
+    echo "### Host evidence: $log"
+    echo '```text'
+    # idea.1.log is older than idea.log; the last 400 lines bound the summary and keep the newest.
+    { cat "$store/$log"/idea.1.log "$store/$log"/idea.log 2>/dev/null || true; } \
+      | { grep -aE "$stages" || echo "(no start-stage lines)"; } | tail -n 400
+    if [[ -f $state/workspace-seed.json ]]; then echo "workspace-seed.json: $(tr -d '\n' < "$state/workspace-seed.json")"; fi
+    echo '```'
+  } | tee -a "$summary"
+done
+echo "prepared-checkout:evidence directories=$count kib=$(du -sk "$evidence" | cut -f1)" | tee -a "$summary"
 '''

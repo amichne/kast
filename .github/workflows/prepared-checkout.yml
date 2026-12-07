@@ -5,7 +5,8 @@ name: Prepared checkout
 # stop. Each arm then starts on a fresh runner, opens the branch at the same path, and asks for
 # the callers of Ledger.record, which must match expected.json. The cold arm starts from nothing;
 # the seeded arm first downloads and restores the saved store. An arm's time runs from the
-# branch checkout to the answer and includes the seed transfer. Every job installs one build.
+# branch checkout to the answer and includes the seed transfer. Every job installs one build and,
+# even after a failure, uploads its Host logs for three days.
 # The tasks are in config/ci/tasks/prepared-checkout.toml.
 on:
   workflow_dispatch:
@@ -46,6 +47,15 @@ jobs:
           path: ${{ runner.temp }}/seed.tar.zst
           compression-level: 0
           retention-days: 1
+      - if: always()
+        name: Keep the Host logs
+        run: mise run prepared-checkout:evidence
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prepared-checkout-evidence-seed
+          path: ${{ runner.temp }}/prepared-checkout-evidence
+          retention-days: 3
 
   arm:
     name: Branch answer, ${{ matrix.arm }}
@@ -80,3 +90,12 @@ jobs:
         run: mise run prepared-checkout:restore
       - name: Ask for the branch callers
         run: mise run prepared-checkout:answer
+      - if: always()
+        name: Keep the Host logs
+        run: mise run prepared-checkout:evidence
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prepared-checkout-evidence-${{ matrix.arm }}
+          path: ${{ runner.temp }}/prepared-checkout-evidence
+          retention-days: 3
