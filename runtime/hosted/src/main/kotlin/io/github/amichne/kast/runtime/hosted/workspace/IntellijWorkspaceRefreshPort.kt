@@ -3,7 +3,9 @@ package io.github.amichne.kast.runtime.hosted.workspace
 import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.externalSystem.importing.ImportSpecBuilder
 import com.intellij.openapi.externalSystem.model.ProjectSystemId
+import com.intellij.openapi.externalSystem.service.execution.ProgressExecutionMode
 import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
 import com.intellij.openapi.externalSystem.util.ExternalSystemUtil
 import com.intellij.openapi.progress.ProcessCanceledException
@@ -366,6 +368,25 @@ internal class IntellijWorkspaceRefreshPort(
 
 internal fun WorkspaceRefreshEffectResult.refreshObservation(): String =
     "kast_vfs_refresh policy=FORCED_RECONCILIATION outcome=$name"
+
+/** One policy for initial linking and subsequent reload; never changes IDE preferences. */
+internal fun quietWorkspaceImport(
+    project: Project,
+    completion: java.util.concurrent.CompletableFuture<Void>,
+    managedHeadless: Boolean = false,
+): ImportSpecBuilder =
+    ImportSpecBuilder(project, IntellijWorkspaceRefreshPort.GRADLE)
+        .use(ProgressExecutionMode.IN_BACKGROUND_ASYNC)
+        .withImportProjectData(true)
+        .withActivateToolWindowOnStart(false)
+        .withActivateToolWindowOnFailure(false)
+        .dontNavigateToError()
+        .withCallback(completion)
+        .apply {
+            // JetGradlePlugin mutates excluded tasks after settings evaluation during IDE import.
+            // Scope compatibility to the managed import; saved Gradle settings stay authoritative elsewhere.
+            if (managedHeadless) withArguments(MANAGED_GRADLE_IMPORT_ARGUMENTS)
+        }
 
 private fun PublicFailure.startResult(): WorkspaceRefreshEffectResult =
     when (this) {
