@@ -224,10 +224,16 @@ internal class IdeLifecycleNative(
                 ImportedModelRestore.DISPOSED -> return blocked(IdeLifecycleFailure.DISPOSED)
                 ImportedModelRestore.DEADLINE_EXCEEDED -> return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
             }
+            // Capture before the checksums are read, so a later Gradle input change stays pending.
+            val comparison = endpoint.lifecycleModelInputComparison()
             val reuse = managedGradleImportReuse(project, root)
             com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleNative::class.java)
                 .info("kast_managed_import_reuse outcome=$reuse")
             if (reuse == ManagedImportReuse.CURRENT) {
+                when (comparison) {
+                    is Refinement.Refined -> comparison.value.matched()
+                    is Refinement.Rejected -> Unit
+                }
                 importScopes.forEach(InitialImportScope::resumeScanning)
                 return awaitReady(project, target, operation)
             }

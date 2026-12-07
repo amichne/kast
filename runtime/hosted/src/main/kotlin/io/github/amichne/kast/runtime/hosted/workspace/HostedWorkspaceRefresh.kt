@@ -205,6 +205,9 @@ internal class HostedWorkspaceRefresh(
 
     fun needsModelReload(): Boolean = port.needsModelReload()
 
+    fun beginModelInputComparison(): io.github.amichne.kast.runtime.hosted.HostedGradleRevision.InputComparison =
+        modelInputs.beginInputComparison()
+
     fun readiness(selectedRoot: CanonicalWorkspaceRoot): WorkspaceCapabilityReadiness =
         if (selectedRoot == root) port.readiness()
         else
