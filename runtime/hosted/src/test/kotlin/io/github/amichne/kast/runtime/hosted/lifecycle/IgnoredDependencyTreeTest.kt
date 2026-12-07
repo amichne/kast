@@ -3,7 +3,7 @@ package io.github.amichne.kast.runtime.hosted.lifecycle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-class ManagedIgnoredDependencyTreesTest {
+class IgnoredDependencyTreeTest {
     @Test
     fun `adds each dependency tree after the existing entries`() {
         assertEquals(

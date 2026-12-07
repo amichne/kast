@@ -50,7 +50,10 @@ class AutomaticReadinessTest {
             )
         val reload =
             WorkspacePreparationAction.ReloadModel(
-                ModelReloadEvidence(WorkspaceReadinessReason.MODEL_UNAVAILABLE, ModelReloadDetail.NO_ADDITIONAL_EVIDENCE)
+                ModelReloadEvidence(
+                    WorkspaceReadinessReason.MODEL_UNAVAILABLE,
+                    ModelReloadDetail.NO_ADDITIONAL_EVIDENCE,
+                )
             )
         val preparation = WorkspaceReadinessPreparation()
         assertEquals(reload, preparation.observe(missing))
@@ -96,7 +99,8 @@ class AutomaticReadinessTest {
 
     @Test
     fun `reload evidence names the current rejection behind a previously observed model`() {
-        val pending = WorkspaceReadinessDetail.PendingModelInputs(current = 2, imported = 0, latestOwnedImportCovered = null)
+        val pending =
+            WorkspaceReadinessDetail.PendingModelInputs(current = 2, imported = 0, latestOwnedImportCovered = null)
         assertEquals(ModelReloadDetail.PENDING_MODEL_INPUTS, modelReloadDetail(pending))
         assertEquals(
             ModelReloadDetail.PENDING_MODEL_INPUTS,

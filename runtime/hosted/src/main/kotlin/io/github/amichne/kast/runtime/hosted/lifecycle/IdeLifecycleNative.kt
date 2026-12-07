@@ -224,16 +224,7 @@ internal class IdeLifecycleNative(
                 ImportedModelRestore.DISPOSED -> return blocked(IdeLifecycleFailure.DISPOSED)
                 ImportedModelRestore.DEADLINE_EXCEEDED -> return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
             }
-            // Capture before the checksums are read, so a later Gradle input change stays pending.
-            val comparison = endpoint.lifecycleModelInputComparison()
-            val reuse = managedGradleImportReuse(project, root)
-            com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleNative::class.java)
-                .info("kast_managed_import_reuse outcome=$reuse")
-            if (reuse == ManagedImportReuse.CURRENT) {
-                when (comparison) {
-                    is Refinement.Refined -> comparison.value.matched()
-                    is Refinement.Rejected -> Unit
-                }
+            if (admitManagedImportReuse(project, root, endpoint) == ManagedImportReuse.CURRENT) {
                 importScopes.forEach(InitialImportScope::resumeScanning)
                 return awaitReady(project, target, operation)
             }
@@ -245,6 +236,20 @@ internal class IdeLifecycleNative(
         } finally {
             withContext(NonCancellable + Dispatchers.EDT) { importScopes.forEach(InitialImportScope::close) }
         }
+    }
+
+    /** A current imported model also settles the Gradle input changes observed before its checksums were read. */
+    private suspend fun admitManagedImportReuse(
+        project: Project,
+        root: CanonicalWorkspaceRoot,
+        endpoint: HostedEndpointService,
+    ): ManagedImportReuse {
+        val comparison = endpoint.lifecycleModelInputComparison()
+        val reuse = managedGradleImportReuse(project, root)
+        com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleNative::class.java)
+            .info("kast_managed_import_reuse outcome=$reuse")
+        if (reuse == ManagedImportReuse.CURRENT && comparison is Refinement.Refined) comparison.value.matched()
+        return reuse
     }
 
     private suspend fun awaitReady(

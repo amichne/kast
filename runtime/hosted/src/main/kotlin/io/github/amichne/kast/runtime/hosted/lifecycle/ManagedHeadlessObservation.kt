@@ -29,7 +29,9 @@ internal sealed interface ManagedHeadlessObservation {
 
     @Serializable @SerialName("startup_admitted") data object StartupAdmitted : ManagedHeadlessObservation
 
-    @Serializable @SerialName("dependency_trees_ignored") data object DependencyTreesIgnored : ManagedHeadlessObservation
+    @Serializable
+    @SerialName("dependency_trees_ignored")
+    data object DependencyTreesIgnored : ManagedHeadlessObservation
 
     @Serializable
     @SerialName("dependency_trees_already_ignored")
