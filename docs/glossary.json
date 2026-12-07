@@ -91,11 +91,11 @@
     {
       "id": "idle-shutdown",
       "term": "idle shutdown",
-      "definition": "A managed Host stop after a configured period, 30 minutes by default, without admitted requests or observed native work. It uses the existing settlement and normal exit path.",
+      "definition": "An opt-in managed Host stop after a configured period without admitted requests or observed native work. It uses the existing settlement and normal exit path.",
       "scope": "Current Kast documentation and agent instructions.",
-      "example": "KAST_HOST_IDLE_SHUTDOWN=60 selects idle shutdown after 60 minutes; off disables it.",
+      "example": "KAST_HOST_IDLE_SHUTDOWN=30 selects idle shutdown after 30 minutes; the default off leaves it disabled.",
       "distinction": "Idle shutdown ends a Host lifetime, not a client session, trust grant, or installation. An explicit stop does not depend on the idle clock.",
-      "justification": "The policy parser and Host monitor name and own this lifecycle behavior.",
+      "justification": "The policy parser and Host monitor name and own this opt-in lifecycle behavior.",
       "usage": [
         {
           "url": "https://github.com/amichne/kast/blob/ba7bddc2eb89752d04e532e9aea8eef36ec9b515/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt",
