@@ -131,6 +131,38 @@ class ReviewEditTest(unittest.TestCase):
         self.assertEqual([3, 3, 2, 1, 1], [rp.sharing_tier(n) for n in (5, 3, 2, 1, 0)])
 
 
+def method(owner: str, name: str, calls: tuple[tuple[str, int], ...], path: str = "m/src/test/kotlin/a/T.kt") -> rp.JvmMethod:
+    from callsite_oracle import MethodId
+
+    return rp.JvmMethod(MethodId(owner, name, "()V"), path, tuple(line for _, line in calls),
+                        tuple((MethodId("a/DeclKt", target, "()V"), line) for target, line in calls))
+
+
+class EnclosingTest(unittest.TestCase):
+    def test_the_caller_method_names_the_declaration_that_holds_the_call(self) -> None:
+        omitted = "m/src/test/kotlin/a/T.kt:12"
+        for caller, expected in (
+            (method("a/T", "some test", (("wrap", 12),)), rp.Enclosing("some test", "T")),
+            (method("a/T", "check$lambda$0", (("wrap$default", 12),)), rp.Enclosing("check", "T")),
+            (method("a/T", "text_delegate$lambda$0", (("wrap", 12),)), rp.Enclosing("text", "T")),
+            (method("a/T$some test$1", "invokeSuspend", (("wrap", 12),)), rp.Enclosing("some test", "T")),
+            (method("a/T$Inner", "run-x1Ab3c4", (("wrap", 12),)), rp.Enclosing("run", "T")),
+            (method("a/UtilKt", "helper", (("wrap", 12),)), rp.Enclosing("helper", None)),
+        ):
+            with self.subTest(caller=caller.identity):
+                self.assertEqual(expected, rp.enclosing_of([caller], omitted, "wrap"))
+
+    def test_no_enclosing_declaration_when_the_caller_is_unnamed_ambiguous_or_absent(self) -> None:
+        omitted = "m/src/test/kotlin/a/T.kt:12"
+        self.assertIsNone(rp.enclosing_of([method("a/T", "<init>", (("wrap", 12),))], omitted, "wrap"))
+        self.assertIsNone(rp.enclosing_of([method("a/T", "_init_$lambda$0", (("wrap", 12),))], omitted, "wrap"))
+        # A recursive or overloaded call names the changed function itself.
+        self.assertIsNone(rp.enclosing_of([method("a/T", "wrap", (("wrap", 12),))], omitted, "wrap"))
+        self.assertIsNone(rp.enclosing_of([method("a/T", "a", (("wrap", 12),)), method("a/T", "b", (("wrap", 12),))],
+                                          omitted, "wrap"))
+        self.assertIsNone(rp.enclosing_of([method("a/T", "a", (("other", 12), ("wrap", 13)))], omitted, "wrap"))
+
+
 class ReviewScoreTest(unittest.TestCase):
     def test_a_finding_names_the_site_within_the_line_tolerance(self) -> None:
         omitted = "core/src/main/kotlin/a/Use.kt:40"
@@ -143,6 +175,32 @@ class ReviewScoreTest(unittest.TestCase):
         self.assertTrue(rp.names_omitted([{**anchored, "problem": "see `a/Use.kt:42`"}], omitted))
         self.assertFalse(rp.names_omitted([{**anchored, "problem": "It breaks the call at Use.kt:50."}], omitted))
         self.assertFalse(rp.names_omitted([{**anchored, "problem": "It breaks the call at b/Use.kt:40."}], omitted))
+
+    def test_a_finding_names_the_declaration_that_holds_the_call_with_its_class_or_file(self) -> None:
+        omitted = "core/src/test/kotlin/a/ClientFiltersTest.kt:379"
+        test = {"name": "follows redirects", "owner": "ClientFiltersTest"}
+        anchored = {"file": "core/src/main/kotlin/a/Decl.kt", "line": 3}
+
+        def found(problem: str, enclosing: dict[str, object] = test, **finding: object) -> bool:
+            return rp.names_omitted([{**anchored, **finding, "problem": problem}], omitted, enclosing)
+
+        self.assertTrue(found("The test `Follows redirects` in ClientFiltersTest still omits it."))
+        self.assertTrue(found("follows redirects never passes it", file="a/ClientFiltersTest.kt"))
+        self.assertTrue(found("MemoryBody.text omits it", {"name": "text", "owner": "MemoryBody"}))
+        self.assertTrue(found("text() in ClientFiltersTest.kt omits it", {"name": "text", "owner": None}))
+        # The name alone, or the class alone, is not the call.
+        self.assertFalse(found("follows redirects never passes it"))
+        self.assertFalse(found("ClientFiltersTest has calls that omit it"))
+        self.assertFalse(found("MemoryBody.textual omits it", {"name": "text", "owner": "MemoryBody"}))
+        # Without an enclosing declaration only the location counts.
+        self.assertFalse(rp.names_omitted([{**anchored, "problem": "follows redirects in ClientFiltersTest"}], omitted))
+
+    def test_the_prompt_scopes_the_review_to_the_module(self) -> None:
+        case = {"diff": "+x", "report": {"complete": True, "changed": []}}
+        plain, report = (rp.prompt(case, arm, "core/core") for arm in (rp.Arm.PLAIN, rp.Arm.REPORT))
+        self.assertIn("review only\nfiles under `core/core/`", plain)
+        self.assertNotIn("<affected-report>", plain)
+        self.assertIn("<affected-report>", report)
 
     def test_exact_mcnemar_matches_binomial_tails(self) -> None:
         # 8 discordant pairs all one way: 2 * (1/2)^8.

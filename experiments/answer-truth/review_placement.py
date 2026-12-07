@@ -16,6 +16,14 @@ the rest, then unshared names; each case records its `sharing_tier`.
 
 The plan proposed swapping two parameters of the same type. In http4k core only 2 functions with
 enough call sites have such a pair, so the added parameter replaces the swap; the question is unchanged.
+The throwing default tells a reviewer that every call must pass the argument, which helps the plain arm
+more than the report arm, so it biases the comparison against the hypothesis.
+
+Run `d2` showed two faults that run `d3` corrects, as `gate-d-preregistration.md` records:
+- Calls in other http4k modules also omit the argument. The prompt now confines the review to the
+  inventoried module, which the report also covers, so the omitted call is the one defect in scope.
+- Reviews name a call by the function that makes it. The case now records that declaration, from the
+  bytecode method that makes the omitted call, and naming it with its class or file counts as finding it.
 
 Usage:
   python review_placement.py build --inventory INVENTORY.json --checkout DIR --cases N --seed S \\
@@ -51,6 +59,9 @@ from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
 from typing import cast
+
+from answer_truth import module_methods  # noqa: E402
+from callsite_oracle import JvmMethod  # noqa: E402
 
 RECIPE = Path(__file__).resolve().parents[2] / "agent-tools/skills/kast/scripts/kast-recipe"
 # A cited line within this distance of the omitted call counts as naming it. Fixed before any run.
@@ -194,6 +205,58 @@ class Case:
     edits: tuple[Edit, ...]
 
 
+@dataclass(frozen=True)
+class Enclosing:
+    """The source declaration that holds the omitted call, named from the bytecode method that makes the call.
+
+    `name` is None for a call in a constructor or an initializer; `owner` is None for a top-level function.
+    """
+
+    name: str | None
+    owner: str | None
+
+
+def _source_name(method: JvmMethod) -> str | None:
+    """`run$lambda$0` -> `run`; `text_delegate$lambda$0` -> `text`; `invokeSuspend` in `FooTest$some test$1`
+    -> `some test`; `<init>` -> None."""
+    segments = method.identity.owner.rsplit("/", 1)[-1].split("$")
+    name = method.identity.name
+    if name in ("<init>", "<clinit>") or name.startswith("access$"):
+        return None
+    if name in ("invoke", "invokeSuspend"):
+        # A lambda or continuation class is numbered; the segment before its number is the function.
+        named = [segment for segment in segments[1:-1] if not segment.isdigit()] if segments[-1].isdigit() else []
+        return named[-1] if named else None
+    base = name.split("$", 1)[0]
+    # `val text by lazy { ... }` compiles its lambda as `text_delegate$lambda$0`.
+    base = base.removesuffix("_delegate") if "$lambda" in name else base
+    if base == "_init_":
+        # A lambda in an initializer block: no declaration name holds it.
+        return None
+    # A mangled JVM name ends in `-` and a hash; a test name with spaces keeps its hyphens.
+    return re.sub(r"-[\w]{5,8}$", "", base) if " " not in base else base
+
+
+def enclosing_of(methods: Sequence[JvmMethod], omitted: str, name: str) -> Enclosing | None:
+    """The one declaration whose compiled code calls `name` at the omitted line, or None when that is not unique."""
+    path, line = omitted.rsplit(":", 1)
+    callers = {
+        method
+        for method in methods
+        if method.path == path
+        and any(at == int(line) and target.name.split("$", 1)[0].split("-", 1)[0] == name for target, at in method.calls)
+    }
+    found = set()
+    for method in callers:
+        top = method.identity.owner.rsplit("/", 1)[-1].split("$", 1)[0]
+        source_name = _source_name(method)
+        found.add(Enclosing(None if source_name == name else source_name, None if top.endswith("Kt") else top))
+    if len(found) != 1:
+        return None
+    [enclosing] = found
+    return enclosing if enclosing.name else None
+
+
 def build_case(
     candidate: Mapping[str, object],
     source: Mapping[str, list[str]],
@@ -267,6 +330,7 @@ def command_build(arguments: argparse.Namespace) -> None:
             return value
 
     source = Lines()
+    methods, _ = module_methods(checkout, str(workspace["module_dir"]), cast(list[str], workspace["source_sets"]))
     eligible = [
         row
         for row in cast(list[dict[str, object]], inventory["candidates"])
@@ -316,9 +380,11 @@ def command_build(arguments: argparse.Namespace) -> None:
             for entry in cast(list[dict[str, object]], report.get("changed", []))
             for site in [*cast(list[str], entry["production"]), *cast(list[str], entry["tests"])]
         }
+        enclosing = enclosing_of(methods, case.omitted, case.name)
         rows.append(
             {
                 **asdict(case),
+                "enclosing": None if enclosing is None else asdict(enclosing),
                 "sharing_tier": tier_of[case.id],
                 "eligible_built": len(built),
                 "diff": diff,
@@ -354,6 +420,8 @@ class Arm(Enum):
 
 REVIEW_PROMPT = """You are reviewing an uncommitted change in this repository before it is merged.
 The working tree already contains the change; `git diff` shows it, and it is repeated below.
+The change covers the module `{module}` only. Other modules are updated in separate changes, so review only
+files under `{module}/`.
 Find correctness defects that the change introduces or leaves behind. You may read any file.
 Report each defect with the repository-relative file and the line number where it occurs.
 
@@ -402,8 +470,8 @@ def presented_report(report: Mapping[str, object]) -> str:
     return json.dumps({"complete": report.get("complete"), "changed": changed}, indent=1)
 
 
-def prompt(case: Mapping[str, object], arm: Arm) -> str:
-    text = REVIEW_PROMPT.format(diff=case["diff"])
+def prompt(case: Mapping[str, object], arm: Arm, module: str) -> str:
+    text = REVIEW_PROMPT.format(diff=case["diff"], module=module)
     if arm is Arm.REPORT:
         text += REPORT_SECTION.format(report=presented_report(cast(dict[str, object], case["report"])))
     return text
@@ -412,11 +480,33 @@ def prompt(case: Mapping[str, object], arm: Arm) -> str:
 _CITED_LINE = re.compile(r"([\w./-]+\.(?:kt|kts|java)):(\d+)")
 
 
-def names_omitted(findings: Sequence[Mapping[str, object]], omitted: str) -> bool:
-    """Whether a finding names the omitted call: by its location, or by `File.kt:line` in its text.
+def _names_enclosing(finding: Mapping[str, object], path: str, enclosing: Mapping[str, object]) -> bool:
+    """Whether the finding names the declaration that holds the omitted call, and its class or file."""
+    text = str(finding.get("problem", ""))
+    name, owner = str(enclosing["name"]), enclosing.get("owner")
+
+    def word(term: str) -> bool:
+        return re.search(rf"(?<![\w$]){re.escape(term)}(?![\w$])", text) is not None
+
+    named = name.lower() in text.lower() if " " in name else word(name)
+    basename = path.rsplit("/", 1)[-1]
+    placed = (
+        (isinstance(owner, str) and word(owner))
+        or basename in text
+        or str(finding.get("file", "")).strip().lstrip("./").endswith(basename)
+    )
+    return named and placed
+
+
+def names_omitted(
+    findings: Sequence[Mapping[str, object]], omitted: str, enclosing: Mapping[str, object] | None = None
+) -> bool:
+    """Whether a finding names the omitted call: by its location, by `File.kt:line` in its text, or by the
+    declaration that holds the call together with its class or file.
 
     A review often anchors the defect at the changed declaration and names the call it breaks in
-    the text, as in "this breaks the unchanged call at ClientFiltersTest.kt:379".
+    the text, as in "this breaks the unchanged call at ClientFiltersTest.kt:379", or names the
+    function that makes the call, as in "`MemoryBody.text` still omits it".
     """
     path, line = omitted.rsplit(":", 1)
 
@@ -431,6 +521,8 @@ def names_omitted(findings: Sequence[Mapping[str, object]], omitted: str) -> boo
         for cited, cited_line in _CITED_LINE.findall(str(finding.get("problem", ""))):
             if same(cited, int(cited_line)):
                 return True
+        if enclosing is not None and _names_enclosing(finding, path, enclosing):
+            return True
     return False
 
 
@@ -455,7 +547,7 @@ def _codex_home() -> Path:
 
 
 def episode(
-    case: Mapping[str, object], arm: Arm, checkout: Path, root: Path, model: str, effort: str
+    case: Mapping[str, object], arm: Arm, checkout: Path, root: Path, model: str, effort: str, module: str
 ) -> dict[str, object]:
     slug = hashlib.sha256(f"{case['id']}|{arm.value}".encode()).hexdigest()[:12]
     directory = root / slug
@@ -480,7 +572,7 @@ def episode(
                 "-m", model, "-c", f'model_reasoning_effort="{effort}"', "-c", 'approval_policy="never"',
                 "--output-schema", str(schema), "--json", "-o", str(last), "-",
             ],
-            input=prompt(case, arm),
+            input=prompt(case, arm, module),
             capture_output=True,
             text=True,
             timeout=1800,
@@ -503,7 +595,7 @@ def episode(
     return {
         "case": case["id"],
         "arm": arm.value,
-        "found": names_omitted(findings, str(case["omitted"])),
+        "found": names_omitted(findings, str(case["omitted"]), cast(dict[str, object] | None, case.get("enclosing"))),
         "valid": valid and completed.returncode == 0 and not contaminated,
         "contaminated": contaminated,
         "exit": completed.returncode,
@@ -521,11 +613,12 @@ def command_run(arguments: argparse.Namespace) -> None:
     if hashlib.sha256(json.dumps(cases, sort_keys=True).encode()).hexdigest() != document["digest"]:
         raise SystemExit("CASES_CHANGED: the case file no longer matches its digest")
     checkout, root = Path(arguments.checkout).resolve(), Path(arguments.episodes).resolve()
+    module = str(cast(dict[str, object], document["workspace"])["module_dir"])
     jobs = [(case, arm) for case in cases for arm in Arm]
     random.Random(arguments.seed).shuffle(jobs)
 
     def one(job: tuple[dict[str, object], Arm]) -> dict[str, object]:
-        return episode(job[0], job[1], checkout, root, arguments.model, arguments.effort)
+        return episode(job[0], job[1], checkout, root, arguments.model, arguments.effort, module)
 
     with ThreadPoolExecutor(arguments.jobs) as pool, Path(arguments.out).open("a", encoding="utf-8") as ledger:
         for row in pool.map(one, jobs):
@@ -545,11 +638,14 @@ def exact_mcnemar(b: int, c: int) -> float:
 def command_report(arguments: argparse.Namespace) -> None:
     rows = [json.loads(line) for line in Path(arguments.ledger).read_text(encoding="utf-8").splitlines() if line.strip()]
     # Score from the recorded findings, so every run is judged by the same rule.
-    omitted = {str(case["id"]): str(case["omitted"]) for case in json.loads(Path(arguments.cases).read_text(encoding="utf-8"))["cases"]}
+    cases = {str(case["id"]): case for case in json.loads(Path(arguments.cases).read_text(encoding="utf-8"))["cases"]}
     for row in rows:
         findings = row["findings"]
-        parsed = json.loads(findings) if isinstance(findings, str) else findings
-        row["found"] = names_omitted(cast(list[dict[str, object]], parsed or []), omitted[str(row["case"])])
+        parsed = cast(list[dict[str, object]], (json.loads(findings) if isinstance(findings, str) else findings) or [])
+        case = cases[str(row["case"])]
+        row["found_at_location"] = names_omitted(parsed, str(case["omitted"]))
+        row["found"] = names_omitted(parsed, str(case["omitted"]), case.get("enclosing"))
+        row["finding_count"] = len(parsed)
     by_case: dict[str, dict[str, dict[str, object]]] = {}
     for row in rows:
         by_case.setdefault(str(row["case"]), {})[str(row["arm"])] = row
@@ -561,6 +657,8 @@ def command_report(arguments: argparse.Namespace) -> None:
     n = len(paired)
     difference = (report - plain) / n if n else 0.0
     p_value = exact_mcnemar(b, c)
+    # Pre-registered: a run that loses more than a tenth of its cases to invalid episodes decides nothing.
+    void = len(cases) - n > len(cases) // 10
     print(
         json.dumps(
             {
@@ -570,7 +668,11 @@ def command_report(arguments: argparse.Namespace) -> None:
                 "discordant": {"report_only": b, "plain_only": c},
                 "difference": round(difference, 3),
                 "mcnemar_exact_p": round(p_value, 5),
-                "gate_d": "PASS" if n and difference >= 0.30 and p_value < 0.05 else "FAIL",
+                "found_at_location_only": {
+                    arm.value: sum(bool(arms[arm.value]["found_at_location"]) for arms in paired.values()) for arm in Arm
+                },
+                "findings": {arm.value: sum(int(arms[arm.value]["finding_count"]) for arms in paired.values()) for arm in Arm},
+                "gate_d": "VOID" if void else "PASS" if difference >= 0.30 and p_value < 0.05 else "FAIL",
                 "tokens": {
                     arm.value: sum(int(arms[arm.value]["input_tokens"]) + int(arms[arm.value]["output_tokens"]) for arms in paired.values())
                     for arm in Arm
