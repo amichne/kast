@@ -18,7 +18,7 @@ Run every command from the workspace root.
 - Name several symbols in one call, such as `kast find save load`. Each name prints its own JSON line.
 - `at` is the declaration's file and line span. Read only those lines when that is all you need.
 - `sites` counts the compiler-resolved uses of each same-named declaration in each file.
-  It leaves out imports, documentation links, and callable references such as `::deleteByPrefix`.
+  It leaves out imports, documentation links, callable references such as `::deleteByPrefix`, and labels such as `this@save`.
 - `text_only` counts, per file, the word matches that no declaration or resolved use accounts for,
   such as comments, strings, reflection, and Java fields.
   When no declaration matches, the text is the answer, so `text_only` lists the lines.
@@ -32,7 +32,7 @@ Run every command from the workspace root.
   - `tests`: the lines of test files too
   - `ref`: each declaration's exact ref, for `kast recipe call-sites` and `kast recipe verdict`
   - `verdict`: the full verdict of each use list
-  - `counts`: the documentation links, imports, and callable references left out of `sites`
+  - `counts`: the documentation links, imports, callable references, and labels left out of `sites`
 - `--in DIR` and `--kind KIND` select among same-named declarations.
   More than 10 is refused with the total and the first 20 candidates by file. Select one, or raise `--max-declarations N`.
 - `--relation-in DIR`, `--relation-source-set NAME`, `--relation-production-only`, and `--relation-exclude-generated`
@@ -137,6 +137,7 @@ kast recipe call-sites --ref "$ref" --relation-in core/src/main/kotlin
 
 Each site has its `file`, `line`, and `context`. Kast supplies the line. The command omits documentation links and import occurrences, and reports their counts in `documentation_links` and `import_lines`.
 A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it. The command omits these and reports their count in `callable_references`.
+A label such as `this@build` or `return@build` names the function's scope and does not call it. The command omits these and reports their count in `labels`.
 The scope flags are `--relation-in`, `--relation-source-set`, `--relation-production-only`, and `--relation-exclude-generated`.
 
 ## Build a working set

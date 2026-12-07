@@ -120,10 +120,22 @@ class LocalDeclarationOwnerNativeTest : HeavyPlatformTestCase() {
         assertProperty("fun owner() { val holder = $owner; holder.hashCode() }", owner)
     }
 
-    private fun assertProperty(declaration: String, owner: String = declaration) {
+    fun testAnonymousObjectMemberPropertyIsAddressedByItsObject() {
+        val owner = "object { val item = 1 }"
+        // A member sits directly in its object, so no lexical scope separates them.
+        assertTrue(projectedProperty("fun owner() = $owner", owner).address.lexicalOwners.isEmpty())
+    }
+
+    private fun assertProperty(declaration: String, owner: String = declaration) =
+        assertTrue(projectedProperty(declaration, owner).address.lexicalOwners.isNotEmpty())
+
+    private fun projectedProperty(
+        declaration: String,
+        owner: String = declaration,
+    ): CanonicalCompilerSignature.LocalProperty {
         val source = "package proof\nfun scope(block: () -> Unit) { block() }\n$declaration\n"
         val file = prepare(source)
-        ReadAction.run<RuntimeException> {
+        return ReadAction.compute<CanonicalCompilerSignature.LocalProperty, RuntimeException> {
             val psi = psiManager.findFile(file) as KtFile
             val property = PsiTreeUtil.findChildrenOfType(psi, KtProperty::class.java).single { it.name == "item" }
             val identity = LocalDeclarationAddress.restoreFile("workspace", file.path).refined()
@@ -144,7 +156,7 @@ class LocalDeclarationOwnerNativeTest : HeavyPlatformTestCase() {
             val ownerStart = source.indexOf(owner)
             assertEquals(ownerStart, local.address.ownerRange.startInclusive)
             assertEquals(ownerStart + owner.length, local.address.ownerRange.endExclusive)
-            assertTrue(local.address.lexicalOwners.isNotEmpty())
+            local
         }
     }
 

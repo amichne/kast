@@ -8,12 +8,17 @@ import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtFileAnnotationList
 import org.jetbrains.kotlin.psi.KtImportDirective
+import org.jetbrains.kotlin.psi.KtLabelReferenceExpression
 import org.jetbrains.kotlin.psi.KtTypeReference
 
 /** Context observes syntax only; it grants neither target nor owner identity. */
 internal fun PsiElement.referenceContext(): RelationReferenceContext {
     var context =
-        if (isCallableReferenceName()) RelationReferenceContext.CALLABLE_REFERENCE else RelationReferenceContext.CODE
+        when {
+            isCallableReferenceName() -> RelationReferenceContext.CALLABLE_REFERENCE
+            this is KtLabelReferenceExpression -> RelationReferenceContext.LABEL
+            else -> RelationReferenceContext.CODE
+        }
     for (current in generateSequence(this as PsiElement?) { it.parent }) {
         when (current) {
             is KtImportDirective ->
@@ -42,5 +47,6 @@ internal fun RelationReferenceContext.isFileScoped(): Boolean =
         RelationReferenceContext.FILE_ANNOTATION -> true
         RelationReferenceContext.TYPE,
         RelationReferenceContext.CODE,
-        RelationReferenceContext.CALLABLE_REFERENCE -> false
+        RelationReferenceContext.CALLABLE_REFERENCE,
+        RelationReferenceContext.LABEL -> false
     }

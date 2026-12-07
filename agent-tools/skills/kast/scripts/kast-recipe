@@ -54,6 +54,12 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
       --site-production-only or --site-tests-only, and --site-exclude-generated.
       --site-package selects uses in files that declare PACKAGE or a subpackage, across every source root.
       --site-in selects one directory, so it cannot stand for a package that spans source roots.
+  kast-recipe affected --base REVISION [RELATION_SCOPE_FLAGS...]
+      Read the Kotlin and Java changes between REVISION and the working tree, map each changed line to the smallest
+      non-local declaration that holds it, and list each such declaration's uses outside the diff as file:line,
+      split into production and test files. "complete" is true only when every declaration listing and every use
+      list is complete and no untracked source exists. Changed lines inside no declaration count as unmapped_lines.
+      Run it from the workspace root.
   kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2]
       Follow the value produced by the Nth Kotlin call to REF.
 
@@ -172,12 +178,21 @@ settled_verdict() {
 }
 
 # Items of every page after the first, with the same requested fields as the initial query.
+# QUALIFIED_PAGES=accept admits the proven rows of a qualified page, which Kast projects and exits 10 for.
+# Only a caller that reports the qualification itself may set it.
 remaining_items() {
     ref=$1 cursor=$2 kind=$3 joined=""
     if [ -n "$4" ]; then set -- --fields "$4"; else set --; fi
     while [ "$cursor" != "null" ]; do
+        status=0
         page=$(kast_json result read --ref "$ref" --cursor "$cursor" --output "$kind" "$@" \
-            --max-returned-bytes "$BUDGET" --jq "[$META, [.document.items[]? | $SYMBOL]]") || pass_through "$page" $?
+            --max-returned-bytes "$BUDGET" --jq "[$META, [.document.items[]? | $SYMBOL]]") || status=$?
+        if [ "$status" -ne 0 ]; then
+            case "$status:${QUALIFIED_PAGES:-}:$page" in
+                '10:accept:["'*) ;;
+                *) pass_through "$page" "$status" ;;
+            esac
+        fi
         meta=$(meta_of "$page")
         [ -n "$meta" ] || refuse PAGE_UNREADABLE
         cursor=${meta%% *}
@@ -258,7 +273,8 @@ select_declaration() {
     while [ -n "$refs" ]; do
         entry=${refs%%,*}
         case "$refs" in *,*) refs=${refs#*,} ;; *) refs="" ;; esac
-        ref=$(printf '%s' "$entry" | sed -n 's/^"\(exact:v[0-9][0-9]*:[A-Za-z0-9_-][A-Za-z0-9_-]*\)"$/\1/p')
+        # An issued ref is `exact:vN:PAYLOAD`, and current Kast appends `:DIGEST`.
+        ref=$(printf '%s' "$entry" | sed -n 's/^"\(exact:v[0-9][0-9]*:[A-Za-z0-9_-][A-Za-z0-9_:-]*\)"$/\1/p')
         [ -n "$ref" ] || refuse EXACT_REF_UNAVAILABLE
         if [ -z "$selector_line$choices$refs" ]; then printf '%s' "$ref"; return; fi
         bounds=$(kast_json source read --ref "$ref" --jq '[.document.text.lines.startInclusive,.document.text.lines.endInclusive]') ||
@@ -369,7 +385,7 @@ cmd_call_sites() {
     fi
     verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
     # find sets SITE_LIMIT to list only the first N entries; every site still counts in sites_total.
-    sites="" documentation=0 imports=0 references=0 listed=0
+    sites="" documentation=0 imports=0 references=0 labels=0 listed=0
     entries="" shown=0 test_files="" limit=${SITE_LIMIT:-999999999}
     remaining=$rows
     while [ -n "$remaining" ]; do
@@ -382,15 +398,20 @@ cmd_call_sites() {
         context=${tail%%|*}
         case "$tail" in *'|'*) start=${tail#*|} ;; *) start="" ;; esac
         case "$context" in
-            IMPORT|ALIASED_IMPORT|CALLABLE_REFERENCE)
+            IMPORT|ALIASED_IMPORT|CALLABLE_REFERENCE|LABEL)
                 # Kast resolved these too, so find's text search must not list their lines as unresolved.
                 if [ -n "${SITE_KEYS:-}" ]; then
                     line=$(site_line "$file" "$start" "$candidate") || pass_through "$line" $?
                     case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
                     printf '%s:%s\n' "$file" "$line" >> "$SITE_KEYS"
                 fi
-                # A callable reference such as ::f names f as a value; it is not a call of f.
-                case "$context" in CALLABLE_REFERENCE) references=$((references + 1)) ;; *) imports=$((imports + 1)) ;; esac
+                # A callable reference such as ::f names f as a value, and a label such as this@f names its scope;
+                # neither is a call of f.
+                case "$context" in
+                    CALLABLE_REFERENCE) references=$((references + 1)) ;;
+                    LABEL) labels=$((labels + 1)) ;;
+                    *) imports=$((imports + 1)) ;;
+                esac
                 continue
                 ;;
         esac
@@ -430,7 +451,7 @@ cmd_call_sites() {
         sites="[$sites]"
     fi
     if [ -n "${SITE_LIMIT:-}" ]; then counted=",\"sites_total\":$listed"; else counted=""; fi
-    printf '{"verdict":%s,"sites":%s,"documentation_links":%s,"import_lines":%s,"callable_references":%s%s}\n' "$verdict" "$sites" "$documentation" "$imports" "$references" "$counted"
+    printf '{"verdict":%s,"sites":%s,"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s%s}\n' "$verdict" "$sites" "$documentation" "$imports" "$references" "$labels" "$counted"
 }
 
 NEWLINE='
@@ -641,7 +662,7 @@ cmd_dispatch_sites() {
         if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
     fi
     verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
-    sites="" documentation=0 imports=0 references=0
+    sites="" documentation=0 imports=0 references=0 labels=0
     while [ -n "$rows" ]; do
         entry=${rows%%;*}
         case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
@@ -654,6 +675,7 @@ cmd_dispatch_sites() {
         case "$context" in
             IMPORT|ALIASED_IMPORT) imports=$((imports + 1)); continue ;;
             CALLABLE_REFERENCE) references=$((references + 1)); continue ;;
+            LABEL) labels=$((labels + 1)); continue ;;
         esac
         case "$file$target$caller" in *'"'*|*'\'*) refuse PATH_NOT_REPRESENTABLE ;; esac
         [ -n "$file" ] || refuse PATH_NOT_REPRESENTABLE
@@ -673,9 +695,9 @@ cmd_dispatch_sites() {
     supers_verdict=$(verdict_of "$supers") overrides_verdict=$(verdict_of "$overrides")
     complete=false
     if is_complete "$supers_verdict" && is_complete "$overrides_verdict" && is_complete "$verdict"; then complete=true; fi
-    printf '{"complete":%s,"verdicts":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s}\n' \
+    printf '{"complete":%s,"verdicts":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
         "$complete" "$supers_verdict" "$overrides_verdict" "$verdict" "$subject_name" "$targets" "$excluded" "$sites" \
-        "$documentation" "$imports" "$references"
+        "$documentation" "$imports" "$references" "$labels"
 }
 
 # Compiler answer first, text second. Kast selects every declaration named NAME and lists each one's resolved uses.
@@ -790,8 +812,8 @@ find_one() {
         # Escaped source text cannot contain an unescaped quote, so the last },"documentation_links" ends the sites.
         sites=$(printf '%s' "$uses" | sed 's/^.*,"sites":\({.*}\),"documentation_links".*$/\1/')
         counts=$(printf '%s' "$uses" | sed -n \
-            's/^.*},\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*\)\(,"sites_total":[0-9]*\)\{0,1\}}$/\1/p')
-        sites_total=$(printf '%s' "$uses" | sed -n 's/^.*"callable_references":[0-9]*,"sites_total":\([0-9]*\)}$/\1/p')
+            's/^.*},\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*,"labels":[0-9]*\)\(,"sites_total":[0-9]*\)\{0,1\}}$/\1/p')
+        sites_total=$(printf '%s' "$uses" | sed -n 's/^.*"labels":[0-9]*,"sites_total":\([0-9]*\)}$/\1/p')
         [ -n "$counts" ] && [ -n "$sites_total" ] || refuse PAGE_UNREADABLE
         if "$with_verdict"; then extra="$extra,\"verdict\":$verdict"; fi
         if "$with_counts"; then extra="$extra,$counts"; fi
@@ -930,6 +952,197 @@ cmd_impact() {
     exit "$status"
 }
 
+# Changed line ranges of tracked Kotlin and Java files between $1 and the working tree, as "file<TAB>first<TAB>last"
+# rows, and "deleted<TAB>file" for a removed file. A pure deletion is the line before the removed text, or line 1.
+diff_ranges() {
+    git diff --no-ext-diff --no-color --no-renames --relative -U0 "$1" -- '*.kt' '*.kts' '*.java' |
+        awk '
+            /^--- / { old = substr($0, 5); sub(/^a\//, "", old); next }
+            /^\+\+\+ / {
+                file = substr($0, 5)
+                if (file == "/dev/null") { print "deleted\t" old; file = "" } else sub(/^b\//, "", file)
+                next
+            }
+            /^@@ / && file != "" {
+                split($3, added, ",")
+                first = substr(added[1], 2) + 0
+                count = (2 in added) ? added[2] + 0 : 1
+                if (count == 0) { if (first < 1) first = 1; last = first } else last = first + count - 1
+                print file "\t" first "\t" last
+            }'
+}
+
+# Rows "ref<TAB>kind<TAB>first<TAB>last<TAB>name" of the smallest non-local declaration that holds each changed line of
+# file $1, once per declaration, then "unmapped<TAB>N" for changed lines inside none. $2 holds the file's changed
+# ranges as "first last" lines; stdin holds the file's declarations as "ref|kind|start|end|name" with UTF-16 offsets.
+# A UTF-8 line holds one UTF-16 unit per byte that does not continue a character, and one more per four-byte lead.
+# A declaration inside a function or property is local, so its line maps to the nearest non-local one around it.
+map_declarations() {
+    # BSD awk refuses a newline in a -v value, so the ranges travel in the environment.
+    RANGES=$2 LC_ALL=C awk '
+        FNR == NR {
+            n = split($0, field, "|")
+            if (n < 5) next
+            count++
+            ref[count] = field[1]; kind[count] = field[2]; start[count] = field[3] + 0; end[count] = field[4] + 0
+            name[count] = field[5]
+            for (i = 6; i <= n; i++) name[count] = name[count] "|" field[i]
+            next
+        }
+        {
+            text = $0
+            continuation = gsub(/[\200-\277]/, "", text)
+            text = $0
+            supplementary = gsub(/[\360-\367]/, "", text)
+            offset[FNR] = position
+            position += length($0) - continuation + supplementary + 1
+            lines = FNR
+        }
+        END {
+            for (d = 1; d <= count; d++) {
+                local[d] = 0
+                for (o = 1; o <= count; o++)
+                    if (o != d && (kind[o] == "function" || kind[o] == "property") &&
+                        start[o] <= start[d] && end[d] <= end[o] && (start[o] != start[d] || end[o] != end[d]))
+                        local[d] = 1
+                first[d] = line_of(start[d])
+                last[d] = line_of(end[d] - 1)
+            }
+            n = split(ENVIRON["RANGES"], row, "\n")
+            for (r = 1; r <= n; r++) {
+                if (split(row[r], bound, " ") < 2) continue
+                for (line = bound[1] + 0; line <= bound[2] + 0; line++) {
+                    best = 0
+                    for (d = 1; d <= count; d++)
+                        if (!local[d] && first[d] <= line && line <= last[d] &&
+                            (best == 0 || end[d] - start[d] < end[best] - start[best])) best = d
+                    if (best == 0) unmapped++
+                    else if (!(best in seen)) {
+                        seen[best] = 1
+                        print ref[best] "\t" kind[best] "\t" first[best] "\t" last[best] "\t" name[best]
+                    }
+                }
+            }
+            print "unmapped\t" (unmapped + 0)
+        }
+        function line_of(target,   low, high, middle) {
+            low = 1; high = lines
+            while (low < high) {
+                middle = int((low + high + 1) / 2)
+                if (offset[middle] <= target) low = middle; else high = middle - 1
+            }
+            return low
+        }' - "$1"
+}
+
+cmd_affected() {
+    [ "${1:-}" = "--base" ] && [ -n "${2:-}" ] || usage
+    base=$2
+    shift 2
+    for argument in "$@"; do
+        case "$argument" in
+            --relation-in|--relation-source-set|--relation-production-only|--relation-exclude-generated) ;;
+            --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
+        esac
+    done
+    command -v git >/dev/null 2>&1 || refuse GIT_UNAVAILABLE
+    git rev-parse --verify --quiet "$base^{commit}" >/dev/null 2>&1 || refuse BASE_UNRESOLVED
+    ranges=$(diff_ranges "$base") || refuse DIFF_UNREADABLE
+    case "$ranges" in *'"'*|*'\'*) refuse PATH_NOT_REPRESENTABLE ;; esac
+    work=$(mktemp -d "${TMPDIR:-/tmp}/kast-affected.XXXXXX") || refuse SCRATCH_UNAVAILABLE
+    trap 'rm -rf "$work"' EXIT
+    changed_ranges=$(printf '%s\n' "$ranges" | grep -v "^deleted$TAB" || true)
+    deleted=$(printf '%s\n' "$ranges" | sed -n "s/^deleted$TAB\\(.*\\)\$/\"\\1\"/p" | paste -s -d, -)
+    untracked=$(git ls-files --others --exclude-standard -- '*.kt' '*.kts' '*.java' | sed 's/^\(.*\)$/"\1"/' |
+        paste -s -d, -)
+    unmapped=0 reasons=""
+    : > "$work/declarations"
+    printf '%s\n' "$changed_ranges" | cut -f1 | awk 'NF && !seen[$0]++' > "$work/files"
+    while IFS= read -r file; do
+        file_ranges=$(printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { print $2 " " $3 }')
+        row_symbol='.ref + "|" + .kind + "|" + (.location.range.startInclusive|tostring) + "|"
+            + (.location.range.endExclusive|tostring) + "|" + .name'
+        qualified=false
+        listing=$(SYMBOL=$row_symbol cmd_verdict --all --in "$file" --fields name,location) || {
+            # A refused listing keeps the rows it proved. Map with them, and mark every declaration of the file
+            # incomplete: a declaration missing from the rows could hold a changed line.
+            retained=$(printf '%s' "$listing" |
+                sed -n 's/^.*"evidence":{"type":"RETAINED","result":"\(result:v1:[0-9a-f-]*\)".*$/\1/p')
+            proved=""
+            if [ -n "$retained" ]; then
+                proved=$(SYMBOL=$row_symbol QUALIFIED_PAGES=accept remaining_items "$retained" 0 symbols name,location) ||
+                    proved=""
+            fi
+            if [ -z "$proved" ]; then
+                reasons="${reasons:+$reasons,}\"DECLARATIONS_REJECTED:$(json_text "$file")\""
+                unmapped=$((unmapped + $(printf '%s\n' "$file_ranges" | awk '{ n += $2 - $1 + 1 } END { print n + 0 }')))
+                continue
+            fi
+            listing="{\"verdict\":{\"type\":\"qualified\"},\"result\":null,\"items\":[$proved]}"
+            qualified=true
+        }
+        if "$qualified"; then
+            reasons="${reasons:+$reasons,}\"DECLARATIONS_QUALIFIED:$(json_text "$file")\""
+        elif ! is_complete "$(verdict_of "$listing")"; then
+            qualified=true
+            reasons="${reasons:+$reasons,}\"DECLARATIONS_INCOMPLETE:$(json_text "$file")\""
+        fi
+        rows=$(items_of "$listing" | tr ';' '\n')
+        mapped=$(printf '%s\n' "$rows" | map_declarations "$file" "$file_ranges")
+        unmapped=$((unmapped + $(printf '%s\n' "$mapped" | sed -n "s/^unmapped$TAB//p")))
+        printf '%s\n' "$mapped" | grep -v "^unmapped$TAB" | awk -v file="$file" -v qualified="$qualified" \
+            'NF { print file "\t" qualified "\t" $0 }' >> "$work/declarations" || true
+    done < "$work/files"
+    # Each declaration's uses, eight requests at a time; each keeps its own output and status.
+    count=0
+    while IFS="$TAB" read -r file qualified ref kind first last name; do
+        count=$((count + 1))
+        (
+            # A refusal exits its own subshell, so the status file is always written.
+            status=0
+            ( cmd_call_sites --ref "$ref" "$@" ) > "$work/$count.out" || status=$?
+            echo "$status" > "$work/$count.status"
+        ) &
+        [ $((count % 8)) -ne 0 ] || wait
+    done < "$work/declarations"
+    wait
+    complete=true entries="" index=0
+    [ -z "$reasons" ] || complete=false
+    if [ -n "$untracked" ]; then complete=false reasons="${reasons:+$reasons,}\"UNTRACKED_SOURCES\""; fi
+    while IFS="$TAB" read -r file qualified ref kind first last name; do
+        index=$((index + 1))
+        output=$(cat "$work/$index.out") status=$(cat "$work/$index.status")
+        production="" tests="" within=0 verdict=null rejection=null entry_complete=false
+        if [ "$status" -eq 0 ]; then
+            verdict=$(verdict_of "$output")
+            if is_complete "$verdict" && [ "$qualified" = false ]; then entry_complete=true; fi
+            printf '%s' "$output" | grep -o '{"file":"[^"]*","line":[0-9]*' |
+                sed "s/^{\"file\":\"\\([^\"]*\\)\",\"line\":\\([0-9]*\\)\$/\\1$TAB\\2/" > "$work/sites"
+            # One pass marks each site inside the diff, in a test file, or in a production file.
+            classified=$(printf '%s\n' "$changed_ranges" | awk -F '\t' '
+                FNR == NR { if (NF >= 3) { file[++n] = $1; low[n] = $2 + 0; high[n] = $3 + 0 }; next }
+                NF >= 2 {
+                    for (i = 1; i <= n; i++) if (file[i] == $1 && low[i] <= $2 + 0 && $2 + 0 <= high[i]) { print "diff"; next }
+                    path = "/" $1
+                    if (path ~ /\/src\/test\// || path ~ /\/src\/test[A-Z][^\/]*\// || path ~ /\/src\/[^\/]*Tests?\//) print "test\t" $1 ":" $2
+                    else print "production\t" $1 ":" $2
+                }' - "$work/sites")
+            within=$(printf '%s\n' "$classified" | grep -c '^diff$' || true)
+            tests=$(printf '%s\n' "$classified" | sed -n "s/^test$TAB\\(.*\\)\$/\"\\1\"/p" | paste -s -d, -)
+            production=$(printf '%s\n' "$classified" | sed -n "s/^production$TAB\\(.*\\)\$/\"\\1\"/p" | paste -s -d, -)
+        else
+            [ -z "$output" ] || rejection=$output
+        fi
+        "$entry_complete" || complete=false
+        entry=$(printf '{"name":"%s","kind":"%s","file":"%s","first":%s,"last":%s,"complete":%s,"production":[%s],"tests":[%s],"uses_in_diff":%s,"verdict":%s,"rejection":%s}' \
+            "$(json_text "$name")" "$kind" "$file" "$first" "$last" "$entry_complete" "$production" "$tests" \
+            "$within" "$verdict" "$rejection")
+        entries=${entries:+$entries,}$entry
+    done < "$work/declarations"
+    printf '{"type":"affected","base":"%s","complete":%s,"incomplete":[%s],"changed":[%s],"unmapped_lines":%s,"deleted_files":[%s],"untracked_sources":[%s]}\n' \
+        "$(json_text "$base")" "$complete" "$reasons" "$entries" "$unmapped" "$deleted" "$untracked"
+}
+
 [ "$#" -gt 0 ] || usage
 command=$1
 shift
@@ -953,5 +1166,6 @@ case "$command" in
     dispatch-sites) cmd_dispatch_sites "$@" ;;
     impact) cmd_impact "$@" ;;
     find) cmd_find "$@" ;;
+    affected) cmd_affected "$@" ;;
     *) usage ;;
 esac

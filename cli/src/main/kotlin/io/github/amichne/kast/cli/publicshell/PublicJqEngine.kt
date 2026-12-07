@@ -10,8 +10,12 @@ private constructor(
     private val executor: PublicJqExecutor,
 ) {
     fun project(prepared: PublicPreparedOutput): Refinement<PublicPreparedOutput, PublicJqRejection> {
-        if (prepared.exit != PublicShellExit.COMPLETE || prepared.content != PublicOutputContent.DOCUMENT)
-            return Refinement.Refined(prepared)
+        if (prepared.content != PublicOutputContent.DOCUMENT) return Refinement.Refined(prepared)
+        // A qualified document keeps its own non-zero exit; every other non-zero exit is evidence left whole.
+        when (prepared.qualifiedRows) {
+            PublicQualifiedRows.PRESENT -> Unit
+            PublicQualifiedRows.ABSENT -> if (prepared.exit != PublicShellExit.COMPLETE) return Refinement.Refined(prepared)
+        }
         val request = request(PublicJqStage.FILTER, prepared.text)
         val captured =
             when (val result = executor.execute(request)) {

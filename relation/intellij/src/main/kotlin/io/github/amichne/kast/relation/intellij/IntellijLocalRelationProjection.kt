@@ -17,6 +17,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
@@ -64,6 +65,8 @@ private fun KaSymbol.hasSupportedLocalDeclaration(): Boolean =
         is KaAnonymousObjectSymbol -> (psi as? org.jetbrains.kotlin.psi.KtObjectDeclaration)?.isObjectLiteral() == true
         is KaNamedFunctionSymbol -> psi is KtNamedFunction && (psi as KtNamedFunction).name != null
         is KaLocalVariableSymbol -> psi is KtProperty && (psi as KtProperty).isLocal
+        // Only a member of an anonymous object reaches the local projection as a Kotlin property.
+        is KaKotlinPropertySymbol -> psi is KtProperty && !(psi as KtProperty).isLocal
         else -> false
     }
 
@@ -109,6 +112,16 @@ private fun KaSymbol.localRelationSignature(address: LocalDeclarationAddress): I
                 ),
             )
         is KaLocalVariableSymbol ->
+            projected(
+                CompilerSymbolKind.PROPERTY,
+                null,
+                CanonicalCompilerSignature.localProperty(
+                    address,
+                    returnType.toString(),
+                    if (isVal) LocalPropertyMutability.VAL else LocalPropertyMutability.VAR,
+                ),
+            )
+        is KaKotlinPropertySymbol ->
             projected(
                 CompilerSymbolKind.PROPERTY,
                 null,

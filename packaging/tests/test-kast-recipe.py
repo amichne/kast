@@ -195,7 +195,7 @@ class CallSitesTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             {"verdict": json.loads(VERDICT), "sites": [{"file": "a.kt", "line": 2, "context": "CODE"}],
-             "documentation_links": 1, "import_lines": 0, "callable_references": 0},
+             "documentation_links": 1, "import_lines": 0, "callable_references": 0, "labels": 0},
             json.loads(result.stdout),
         )
 
@@ -213,7 +213,23 @@ class CallSitesTest(KastRecipeCase):
         self.assertEqual(
             {"verdict": json.loads(VERDICT),
              "sites": [{"file": "a.kt", "line": 1, "context": "CODE"}, {"file": "a.kt", "line": 2, "context": "CODE"}],
-             "documentation_links": 0, "import_lines": 0, "callable_references": 1},
+             "documentation_links": 0, "import_lines": 0, "callable_references": 1, "labels": 0},
+            json.loads(result.stdout),
+        )
+
+    def test_labels_are_counted_not_listed(self) -> None:
+        # Kast resolves this@asResult to the function, but the label names a receiver; it does not call it.
+        (self.directory / "a.kt").write_text("this@asResult.invoke(t)\nasResult()\n")
+        rows = "a.kt|candidate:v5:label|LABEL;a.kt|candidate:v5:call|CODE"
+        plan = [
+            {"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:call"], "stdout": "2"},
+        ]
+        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            {"verdict": json.loads(VERDICT), "sites": [{"file": "a.kt", "line": 2, "context": "CODE"}],
+             "documentation_links": 0, "import_lines": 0, "callable_references": 0, "labels": 1},
             json.loads(result.stdout),
         )
 
@@ -232,7 +248,8 @@ class CallSitesTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual(0, result.returncode)
         self.assertEqual({"verdict": json.loads(VERDICT), "documentation_links": 0, "import_lines": 3,
-                          "callable_references": 0, "sites": [{"file": "a.kt", "line": 1, "context": "TYPE"},
+                          "callable_references": 0, "labels": 0,
+                          "sites": [{"file": "a.kt", "line": 1, "context": "TYPE"},
                                     {"file": "a.kt", "line": 2, "context": "CODE"}]}, json.loads(result.stdout))
 
     def test_flags_outside_the_relation_scope_are_refused(self) -> None:
@@ -307,7 +324,7 @@ class DispatchSitesTest(KastRecipeCase):
                        "target_role": "subject", "caller": "demo.viaInterface"},
                       {"file": "src/test/UseTest.kt", "line": 1, "context": "CODE", "target": "demo.DiskStore.save",
                        "target_role": "override", "caller": "demo.testViaDisk"}],
-            "documentation_links": 0, "import_lines": 1, "callable_references": 0,
+            "documentation_links": 0, "import_lines": 1, "callable_references": 0, "labels": 0,
         }, json.loads(result.stdout))
 
     def test_package_flags_scope_each_hop_by_the_destination_package(self) -> None:
@@ -385,6 +402,16 @@ class DeclarationSelectorTest(KastRecipeCase):
         result, _ = self.run_recipe([self.discovery, *self.lines, sites], "call-sites", "--relation-in", "src",
                                     "--file", "A File.kt", "--line", "44", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([], json.loads(result.stdout)["sites"])
+
+    def test_a_ref_with_a_digest_segment_is_selected_unchanged(self) -> None:
+        # Kast 0.0.5209 issues `exact:v3:PAYLOAD:DIGEST`; the selector once refused the second colon.
+        ref = "exact:v3:eyJyb290Ijoi-_x:3fb545b5e546"
+        self.discovery["stdout"] = f'["null {RESULT}",{VERDICT},["{ref}"]]'
+        sites = {"prefix": ["query", "--ref", ref, "--relation", "references"],
+                 "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        result, _ = self.run_recipe([self.discovery, sites], "call-sites", "--file", "A File.kt", "--name", "submit")
+        self.assertEqual(0, result.returncode, result.stdout)
         self.assertEqual([], json.loads(result.stdout)["sites"])
 
     def test_multiple_matches_or_missing_line_returns_every_choice(self) -> None:

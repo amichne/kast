@@ -1,0 +1,586 @@
+"""Step 4: does a code review that receives the affected report find a call site the diff missed?
+
+Each case is built mechanically from the bytecode inventory, never from Kast:
+1. a function with at least three call sites in at least two files, whose name at least three
+   declarations share, that no other declaration in its file shares, and that cannot be overridden;
+2. the diff adds a last parameter `strict: Boolean = false`, which every existing call still compiles against;
+3. the diff passes `strict = true` at every call site except one in another file.
+The omitted call site is the one correct finding: it compiles, and it silently keeps the old behaviour.
+
+Too few functions with a name that three declarations share take the edit, so names that two share fill
+the rest, then unshared names; each case records its `sharing_tier`.
+
+The plan proposed swapping two parameters of the same type. In http4k core only 2 functions with
+enough call sites have such a pair, so the added parameter replaces the swap; the question is unchanged.
+
+Usage:
+  python review_placement.py build --inventory INVENTORY.json --checkout DIR --cases N --seed S \\
+      [--recipe PATH] --out CASES.json
+  python review_placement.py run --cases CASES.json --checkout DIR --model MODEL [--effort low] \\
+      [--jobs N] --episodes DIR --out LEDGER.jsonl
+  python review_placement.py report --ledger LEDGER.jsonl
+
+`build` runs `kast-recipe affected` once per case, so the report is fixed before any review runs.
+`run` gives each episode a fresh worktree with the diff applied, an empty HOME, a Codex home that
+holds only the credential, no user configuration, and a PATH without the directory that holds
+`kast`. The plain arm sees the diff; the report arm sees the diff and the affected report.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass
+from enum import Enum
+from pathlib import Path
+from typing import cast
+
+RECIPE = Path(__file__).resolve().parents[2] / "agent-tools/skills/kast/scripts/kast-recipe"
+# A cited line within this distance of the omitted call counts as naming it. Fixed before any run.
+LINE_TOLERANCE = 2
+
+
+def split_top_level(text: str) -> list[tuple[int, int]]:
+    """Spans of the comma-separated items of an argument or parameter list, outside nested brackets and strings."""
+    spans: list[tuple[int, int]] = []
+    depth, start, quote, index = 0, 0, "", 0
+    while index < len(text):
+        character = text[index]
+        if quote:
+            if character == "\\":
+                index += 1
+            elif text.startswith(quote, index):
+                index += len(quote) - 1
+                quote = ""
+        elif text.startswith('"""', index):
+            quote = '"""'
+            index += 2
+        elif character in "\"'":
+            quote = character
+        elif character in "([{<":
+            depth += 1
+        elif character in ")]}>" and not (character == ">" and index > 0 and text[index - 1] == "-"):
+            depth -= 1
+        elif character == "," and depth == 0:
+            spans.append((start, index))
+            start = index + 1
+        index += 1
+    if text[start:].strip():
+        spans.append((start, len(text)))
+    return spans
+
+
+def closing_paren(text: str, opening: int) -> int | None:
+    """The index of the parenthesis that closes the one at `opening`, skipping strings."""
+    depth, quote, index = 0, "", opening
+    while index < len(text):
+        character = text[index]
+        if quote:
+            if character == "\\":
+                index += 1
+            elif character == quote:
+                quote = ""
+        elif character in "\"'":
+            quote = character
+        elif character == "(":
+            depth += 1
+        elif character == ")":
+            depth -= 1
+            if depth == 0:
+                return index
+        index += 1
+    return None
+
+
+@dataclass(frozen=True)
+class Parameter:
+    name: str
+    type: str
+    has_default: bool
+
+
+_PARAMETER = re.compile(r"^\s*(?:(?:vararg|noinline|crossinline|val|var)\s+)*(\w+)\s*:\s*(.+?)\s*(=.*)?$", re.S)
+
+
+def parameters(text: str) -> list[Parameter] | None:
+    """Parameters of a parameter list's inner text, or None when one is not a plain `name: Type`."""
+    found: list[Parameter] = []
+    for start, end in split_top_level(text):
+        item = re.sub(r"@\w+(?:\([^)]*\))?\s*", "", text[start:end])
+        match = _PARAMETER.match(item)
+        if match is None:
+            return None
+        found.append(Parameter(match.group(1), re.sub(r"\s+", "", match.group(2)), match.group(3) is not None))
+    return found
+
+
+@dataclass(frozen=True)
+class Edit:
+    """Replace the text between two offsets of one line of one file."""
+
+    file: str
+    line: int
+    start: int
+    end: int
+    replacement: str
+
+
+FLAG = "strict"
+
+
+def declaration_edit(lines: Sequence[str], name: str, header: int) -> Edit | None:
+    """The edit that appends `strict: Boolean = false` to a one-line parameter list.
+
+    None when the list spans lines, already names `strict`, or ends with a function type, after which
+    a new parameter would break trailing-lambda calls.
+    """
+    text = lines[header - 1]
+    match = re.search(rf"[\s.`]{re.escape(name)}`?\s*\(", text)
+    if match is None:
+        return None
+    opening = match.end() - 1
+    closing = closing_paren(text, opening)
+    if closing is None:
+        return None
+    inner = text[opening + 1 : closing]
+    found = parameters(inner) if inner.strip() else []
+    if found is None or any(parameter.name == FLAG for parameter in found):
+        return None
+    if found and "->" in found[-1].type:
+        return None
+    addition = f"{FLAG}: Boolean = false"
+    replacement = f"{inner.rstrip()}, {addition}" if inner.strip() else addition
+    return Edit("", header, opening + 1, closing, replacement)
+
+
+def call_edit(text: str, name: str) -> tuple[int, int, str] | None:
+    """The edit that passes `strict = true` to the one parenthesized call of `name` on a line."""
+    calls = list(re.finditer(rf"(?<![\w$`]){re.escape(name)}\s*\(", text))
+    if len(calls) != 1:
+        return None
+    opening = calls[0].end() - 1
+    closing = closing_paren(text, opening)
+    if closing is None:
+        return None
+    inner = text[opening + 1 : closing]
+    argument = f"{FLAG} = true"
+    return opening + 1, closing, f"{inner.rstrip()}, {argument}" if inner.strip() else argument
+
+
+@dataclass(frozen=True)
+class Case:
+    id: str
+    name: str
+    file: str
+    header: int
+    omitted: str
+    edits: tuple[Edit, ...]
+
+
+def build_case(
+    candidate: Mapping[str, object],
+    source: Mapping[str, list[str]],
+    same_file_names: Mapping[tuple[str, str], int],
+    generator: random.Random,
+) -> Case | None:
+    name, file, header = str(candidate["name"]), str(candidate["file"]), int(cast(int, candidate["line"]))
+    sites = [str(site) for site in cast(list[str], candidate["sites"])]
+    lines = source[file]
+    words = set(re.findall(r"\b[a-z]+\b", lines[header - 1].split("fun", 1)[0]))
+    # An overload in the same file could take over a call that omits the new argument.
+    if words & {"override", "open", "abstract"} or same_file_names[(file, name)] > 1:
+        return None
+    declared = declaration_edit(lines, name, header)
+    if declared is None:
+        return None
+    edits = [Edit(file, declared.line, declared.start, declared.end, declared.replacement)]
+    other_files = sorted(site for site in sites if site.rsplit(":", 1)[0] != file)
+    if not other_files:
+        return None
+    omitted = generator.choice(other_files)
+    for site in sites:
+        path, number = site.rsplit(":", 1)
+        call = call_edit(source[path][int(number) - 1], name)
+        if call is None or (path == file and int(number) == header):
+            return None
+        if site != omitted:
+            edits.append(Edit(path, int(number), *call))
+    return Case(f"{file}:{header}:{name}", name, file, header, omitted, tuple(edits))
+
+
+def apply(checkout: Path, edits: Sequence[Edit]) -> list[str]:
+    """Apply single-line edits in place; edits on one line are applied from the right."""
+    by_file: dict[str, list[Edit]] = {}
+    for edit in edits:
+        by_file.setdefault(edit.file, []).append(edit)
+    for file, changes in by_file.items():
+        path = checkout / file
+        lines = path.read_text(encoding="utf-8").split("\n")
+        for edit in sorted(changes, key=lambda change: (change.line, change.start), reverse=True):
+            text = lines[edit.line - 1]
+            lines[edit.line - 1] = text[: edit.start] + edit.replacement + text[edit.end :]
+        path.write_text("\n".join(lines), encoding="utf-8")
+    return sorted(by_file)
+
+
+def _git(checkout: Path, *arguments: str) -> str:
+    return subprocess.run(
+        ["git", "-c", "core.quotepath=false", *arguments], cwd=checkout, capture_output=True, text=True, check=True
+    ).stdout
+
+
+SHARING_TIERS = (3, 2, 1)
+"""The minimum count of same-named declarations for each tier, strongest first."""
+
+
+def sharing_tier(sharing: int) -> int:
+    return 3 if sharing >= 3 else 2 if sharing == 2 else 1
+
+
+def command_build(arguments: argparse.Namespace) -> None:
+    inventory = cast(dict[str, object], json.loads(Path(arguments.inventory).read_text(encoding="utf-8")))
+    checkout, recipe = Path(arguments.checkout).resolve(), Path(arguments.recipe).resolve()
+    if _git(checkout, "status", "--porcelain").strip():
+        raise SystemExit(f"DIRTY_CHECKOUT: {checkout}")
+    workspace = cast(dict[str, object], inventory["workspace"])
+    class Lines(dict[str, list[str]]):
+        def __missing__(self, path: str) -> list[str]:
+            value = (checkout / path).read_text(encoding="utf-8").split("\n")
+            self[path] = value
+            return value
+
+    source = Lines()
+    eligible = [
+        row
+        for row in cast(list[dict[str, object]], inventory["candidates"])
+        if not row["bodiless"]
+        and len(cast(list[str], row["sites"])) >= 3
+        and len({str(site).rsplit(":", 1)[0] for site in cast(list[str], row["sites"])}) >= 2
+    ]
+    same_file_names = Counter(
+        (str(row["file"]), str(row["name"])) for row in cast(list[dict[str, object]], inventory["candidates"])
+    )
+    generator = random.Random(arguments.seed)
+    tiers: dict[int, list[Case]] = {tier: [] for tier in SHARING_TIERS}
+    for row in sorted(eligible, key=lambda row: str(row["id"])):
+        case = build_case(row, source, same_file_names, generator)
+        if case is not None:
+            tiers[sharing_tier(int(cast(int, row["sharing"])))].append(case)
+    built = [case for tier in SHARING_TIERS for case in tiers[tier]]
+    # The plan wants names that three declarations share, where text search is weakest. Too few such
+    # functions take the edit, so each lower tier fills what the one above leaves, by seeded sample.
+    chosen: list[Case] = []
+    tier_of: dict[str, int] = {}
+    for tier in SHARING_TIERS:
+        room = arguments.cases - len(chosen)
+        picked = generator.sample(tiers[tier], min(room, len(tiers[tier])))
+        chosen.extend(picked)
+        tier_of.update({case.id: tier for case in picked})
+    chosen.sort(key=lambda case: case.id)
+    rows: list[dict[str, object]] = []
+    for case in chosen:
+        files = apply(checkout, case.edits)
+        try:
+            diff = _git(checkout, "diff", "--no-ext-diff", "--no-color")
+            started = time.monotonic()
+            completed = subprocess.run(
+                ["sh", str(recipe), "affected", "--base", "HEAD", "--relation-in", str(workspace["module_dir"])],
+                cwd=checkout,
+                capture_output=True,
+                text=True,
+                timeout=900,
+            )
+            elapsed = time.monotonic() - started
+        finally:
+            _git(checkout, "checkout", "--", *files)
+        report = json.loads(completed.stdout)
+        listed = {
+            site
+            for entry in cast(list[dict[str, object]], report.get("changed", []))
+            for site in [*cast(list[str], entry["production"]), *cast(list[str], entry["tests"])]
+        }
+        rows.append(
+            {
+                **asdict(case),
+                "sharing_tier": tier_of[case.id],
+                "eligible_built": len(built),
+                "diff": diff,
+                "report": report,
+                "report_seconds": round(elapsed, 3),
+                "report_lists_omitted": case.omitted in listed,
+            }
+        )
+    digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+    Path(arguments.out).write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "workspace": workspace,
+                "seed": arguments.seed,
+                "eligible": len(eligible),
+                "built": len(built),
+                "line_tolerance": LINE_TOLERANCE,
+                "digest": digest,
+                "cases": rows,
+            },
+            indent=1,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+class Arm(Enum):
+    PLAIN = "plain"
+    REPORT = "report"
+
+
+REVIEW_PROMPT = """You are reviewing an uncommitted change in this repository before it is merged.
+The working tree already contains the change; `git diff` shows it, and it is repeated below.
+Find correctness defects that the change introduces or leaves behind. You may read any file.
+Report each defect with the repository-relative file and the line number where it occurs.
+
+<diff>
+{diff}
+</diff>
+"""
+
+REPORT_SECTION = """
+An automated step listed, for each declaration the diff changes, the code outside the diff that uses it.
+"production" and "tests" hold file:line uses; "uses_in_diff" counts uses the diff itself edits.
+
+<affected-report>
+{report}
+</affected-report>
+"""
+
+FINDINGS_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["findings"],
+    "properties": {
+        "findings": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["file", "line", "problem"],
+                "properties": {
+                    "file": {"type": "string"},
+                    "line": {"type": "integer"},
+                    "problem": {"type": "string"},
+                },
+            },
+        }
+    },
+}
+
+
+def presented_report(report: Mapping[str, object]) -> str:
+    """The affected report without receipts the reviewer cannot use."""
+    changed = [
+        {key: entry[key] for key in ("name", "kind", "file", "first", "last", "complete", "production", "tests", "uses_in_diff")}
+        for entry in cast(list[dict[str, object]], report.get("changed", []))
+    ]
+    return json.dumps({"complete": report.get("complete"), "changed": changed}, indent=1)
+
+
+def prompt(case: Mapping[str, object], arm: Arm) -> str:
+    text = REVIEW_PROMPT.format(diff=case["diff"])
+    if arm is Arm.REPORT:
+        text += REPORT_SECTION.format(report=presented_report(cast(dict[str, object], case["report"])))
+    return text
+
+
+def names_omitted(findings: Sequence[Mapping[str, object]], omitted: str) -> bool:
+    path, line = omitted.rsplit(":", 1)
+    for finding in findings:
+        cited = str(finding.get("file", "")).strip().lstrip("./")
+        number = finding.get("line")
+        if (cited == path or path.endswith("/" + cited)) and isinstance(number, int):
+            if abs(number - int(line)) <= LINE_TOLERANCE:
+                return True
+    return False
+
+
+def _clean_path() -> str:
+    """PATH without any directory that holds `kast`, so no arm can call it."""
+    kept = [entry for entry in os.environ.get("PATH", "").split(os.pathsep) if entry and not (Path(entry) / "kast").exists()]
+    return os.pathsep.join(kept)
+
+
+def _codex() -> str:
+    found = shutil.which("codex")
+    if found is None:
+        raise SystemExit("MISSING_TOOL: codex is not on PATH")
+    return found
+
+
+def _codex_home() -> Path:
+    home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+    if not (home / "auth.json").is_file():
+        raise SystemExit(f"MISSING_CREDENTIAL: {home / 'auth.json'}; set CODEX_HOME to a Codex home that holds it")
+    return home
+
+
+def episode(
+    case: Mapping[str, object], arm: Arm, checkout: Path, root: Path, model: str, effort: str
+) -> dict[str, object]:
+    slug = hashlib.sha256(f"{case['id']}|{arm.value}".encode()).hexdigest()[:12]
+    directory = root / slug
+    shutil.rmtree(directory, ignore_errors=True)
+    directory.mkdir(parents=True)
+    work, home, codex_home = directory / "repo", directory / "home", directory / "codex"
+    home.mkdir()
+    codex_home.mkdir()
+    (codex_home / "auth.json").symlink_to(_codex_home() / "auth.json")
+    subprocess.run(["git", "worktree", "add", "--detach", str(work), "HEAD"], cwd=checkout, capture_output=True, check=True)
+    try:
+        edits = [Edit(**cast(dict[str, object], edit)) for edit in cast(list[dict[str, object]], case["edits"])]  # type: ignore[arg-type]
+        apply(work, edits)
+        schema = directory / "schema.json"
+        schema.write_text(json.dumps(FINDINGS_SCHEMA), encoding="utf-8")
+        last = directory / "last.json"
+        started = time.monotonic()
+        completed = subprocess.run(
+            [
+                _codex(), "exec", "--ignore-user-config", "--ignore-rules", "--ephemeral",
+                "--sandbox", "read-only", "--skip-git-repo-check", "-C", str(work),
+                "-m", model, "-c", f'model_reasoning_effort="{effort}"', "-c", 'approval_policy="never"',
+                "--output-schema", str(schema), "--json", "-o", str(last), "-",
+            ],
+            input=prompt(case, arm),
+            capture_output=True,
+            text=True,
+            timeout=1800,
+            env={**os.environ, "HOME": str(home), "CODEX_HOME": str(codex_home), "PATH": _clean_path()},
+        )
+        elapsed = time.monotonic() - started
+    finally:
+        subprocess.run(["git", "worktree", "remove", "--force", str(work)], cwd=checkout, capture_output=True)
+    (directory / "events.jsonl").write_text(completed.stdout, encoding="utf-8")
+    (directory / "stderr.txt").write_text(completed.stderr, encoding="utf-8")
+    usage = [json.loads(line).get("usage") for line in completed.stdout.splitlines() if '"usage"' in line]
+    usage = [entry for entry in usage if isinstance(entry, dict)]
+    try:
+        findings = cast(list[dict[str, object]], json.loads(last.read_text(encoding="utf-8"))["findings"])
+        valid = True
+    except (OSError, json.JSONDecodeError, KeyError, TypeError):
+        findings, valid = [], False
+    # A trace that mentions kast invalidates the episode: no arm may run it.
+    contaminated = bool(re.search(r"\bkast\b", completed.stdout.replace(str(RECIPE), "")))
+    return {
+        "case": case["id"],
+        "arm": arm.value,
+        "found": names_omitted(findings, str(case["omitted"])),
+        "valid": valid and completed.returncode == 0 and not contaminated,
+        "contaminated": contaminated,
+        "exit": completed.returncode,
+        "findings": findings,
+        "input_tokens": sum(int(entry.get("input_tokens", 0)) for entry in usage),
+        "output_tokens": sum(int(entry.get("output_tokens", 0)) for entry in usage),
+        "seconds": round(elapsed, 1),
+        "episode": str(directory),
+    }
+
+
+def command_run(arguments: argparse.Namespace) -> None:
+    document = cast(dict[str, object], json.loads(Path(arguments.cases).read_text(encoding="utf-8")))
+    cases = cast(list[dict[str, object]], document["cases"])
+    if hashlib.sha256(json.dumps(cases, sort_keys=True).encode()).hexdigest() != document["digest"]:
+        raise SystemExit("CASES_CHANGED: the case file no longer matches its digest")
+    checkout, root = Path(arguments.checkout).resolve(), Path(arguments.episodes).resolve()
+    jobs = [(case, arm) for case in cases for arm in Arm]
+    random.Random(arguments.seed).shuffle(jobs)
+
+    def one(job: tuple[dict[str, object], Arm]) -> dict[str, object]:
+        return episode(job[0], job[1], checkout, root, arguments.model, arguments.effort)
+
+    with ThreadPoolExecutor(arguments.jobs) as pool, Path(arguments.out).open("a", encoding="utf-8") as ledger:
+        for row in pool.map(one, jobs):
+            ledger.write(json.dumps({**row, "model": arguments.model, "effort": arguments.effort}) + "\n")
+            ledger.flush()
+
+
+def exact_mcnemar(b: int, c: int) -> float:
+    """Two-sided exact McNemar p-value: a binomial test of b against b + c at one half."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    tail = sum(math.comb(n, k) for k in range(0, min(b, c) + 1)) / 2**n
+    return min(1.0, 2 * tail)
+
+
+def command_report(arguments: argparse.Namespace) -> None:
+    rows = [json.loads(line) for line in Path(arguments.ledger).read_text(encoding="utf-8").splitlines() if line.strip()]
+    by_case: dict[str, dict[str, dict[str, object]]] = {}
+    for row in rows:
+        by_case.setdefault(str(row["case"]), {})[str(row["arm"])] = row
+    paired = {case: arms for case, arms in by_case.items() if all(arm.value in arms and arms[arm.value]["valid"] for arm in Arm)}
+    plain = sum(bool(arms["plain"]["found"]) for arms in paired.values())
+    report = sum(bool(arms["report"]["found"]) for arms in paired.values())
+    b = sum(bool(arms["report"]["found"]) and not arms["plain"]["found"] for arms in paired.values())
+    c = sum(bool(arms["plain"]["found"]) and not arms["report"]["found"] for arms in paired.values())
+    n = len(paired)
+    difference = (report - plain) / n if n else 0.0
+    p_value = exact_mcnemar(b, c)
+    print(
+        json.dumps(
+            {
+                "paired_cases": n,
+                "invalid_episodes": [{"case": r["case"], "arm": r["arm"], "exit": r["exit"], "contaminated": r["contaminated"]} for r in rows if not r["valid"]],
+                "found": {"plain": plain, "report": report},
+                "discordant": {"report_only": b, "plain_only": c},
+                "difference": round(difference, 3),
+                "mcnemar_exact_p": round(p_value, 5),
+                "gate_d": "PASS" if n and difference >= 0.30 and p_value < 0.05 else "FAIL",
+                "tokens": {
+                    arm.value: sum(int(arms[arm.value]["input_tokens"]) + int(arms[arm.value]["output_tokens"]) for arms in paired.values())
+                    for arm in Arm
+                },
+            },
+            indent=1,
+        )
+    )
+
+
+def main(argv: Sequence[str]) -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    build = commands.add_parser("build")
+    build.add_argument("--inventory", required=True)
+    build.add_argument("--checkout", required=True)
+    build.add_argument("--cases", type=int, default=20)
+    build.add_argument("--seed", type=int, default=20261207)
+    build.add_argument("--recipe", default=str(RECIPE))
+    build.add_argument("--out", required=True)
+    run = commands.add_parser("run")
+    run.add_argument("--cases", required=True)
+    run.add_argument("--checkout", required=True)
+    run.add_argument("--model", required=True)
+    run.add_argument("--effort", default="low")
+    run.add_argument("--jobs", type=int, default=4)
+    run.add_argument("--seed", type=int, default=20261207)
+    run.add_argument("--episodes", required=True)
+    run.add_argument("--out", required=True)
+    report = commands.add_parser("report")
+    report.add_argument("--ledger", required=True)
+    parsed = parser.parse_args(argv)
+    {"build": command_build, "run": command_run, "report": command_report}[parsed.command](parsed)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

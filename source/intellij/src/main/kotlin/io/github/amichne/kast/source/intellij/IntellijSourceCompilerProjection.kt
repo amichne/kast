@@ -186,7 +186,9 @@ private fun KaSymbol.hasSupportedLocalDeclaration(): Boolean {
     return (this is KaAnonymousObjectSymbol &&
         (declaration as? org.jetbrains.kotlin.psi.KtObjectDeclaration)?.isObjectLiteral() == true) ||
         (this is KaNamedFunctionSymbol && declaration is KtNamedFunction && declaration.name != null) ||
-        (this is KaLocalVariableSymbol && declaration is KtProperty && declaration.isLocal)
+        (this is KaLocalVariableSymbol && declaration is KtProperty && declaration.isLocal) ||
+        // Only a member of an anonymous object reaches the local projection as a Kotlin property.
+        (this is KaKotlinPropertySymbol && declaration is KtProperty && !declaration.isLocal)
 }
 
 private fun KaSymbol.localSignatureProjection(address: LocalDeclarationAddress): SourceCompilerProjectionResult =
@@ -211,6 +213,16 @@ private fun KaSymbol.localSignatureProjection(address: LocalDeclarationAddress):
                 ),
             )
         is KaLocalVariableSymbol ->
+            projected(
+                CompilerSymbolKind.PROPERTY,
+                null,
+                CanonicalCompilerSignature.localProperty(
+                    address,
+                    returnType.toString(),
+                    if (isVal) LocalPropertyMutability.VAL else LocalPropertyMutability.VAR,
+                ),
+            )
+        is KaKotlinPropertySymbol ->
             projected(
                 CompilerSymbolKind.PROPERTY,
                 null,
