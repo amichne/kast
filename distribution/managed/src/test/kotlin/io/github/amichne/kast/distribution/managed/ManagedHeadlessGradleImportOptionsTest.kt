@@ -14,6 +14,21 @@ class ManagedHeadlessGradleImportOptionsTest {
     fun `private launch publishes one complete Gradle model without download progress events`(
         @TempDir directory: Path
     ) {
+        assertEquals(
+            listOf("-Dgradle.phased.sync.enabled=false", "-Dgradle.output.sync.progress.events=false"),
+            privateLaunchOptions(directory).filter { it.startsWith("-Dgradle.") },
+        )
+    }
+
+    @Test
+    fun `private launch never binds an unresolved project SDK to a machine JDK`(@TempDir directory: Path) {
+        assertEquals(
+            listOf("-Dunknown.sdk.auto=false"),
+            privateLaunchOptions(directory).filter { it.startsWith("-Dunknown.sdk") },
+        )
+    }
+
+    private fun privateLaunchOptions(directory: Path): List<String> {
         val fixture = managedHeadlessFixture(directory)
         val installation =
             assertInstanceOf<Refinement.Refined<ManagedHeadlessInstallation>>(
@@ -30,9 +45,6 @@ class ManagedHeadlessGradleImportOptionsTest {
                     )
                 )
                 .value
-        assertEquals(
-            listOf("-Dgradle.phased.sync.enabled=false", "-Dgradle.output.sync.progress.events=false"),
-            launch.options.lines().filter { it.startsWith("-Dgradle.") },
-        )
+        return launch.options.lines()
     }
 }
