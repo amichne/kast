@@ -47,6 +47,7 @@ SOURCE_REQUIRED = frozenset(
         ":verifyKnowledgeBase",
         ":verifyKnowledgeClaims",
         ":naturalTaskTest",
+        ":answerTruthTest",
         ":componentReleaseTest",
         ":managedInstallationTest",
         ":developerPublicationTest",

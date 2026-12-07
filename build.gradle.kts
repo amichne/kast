@@ -797,6 +797,16 @@ val naturalTaskTest = tasks.register<Exec>("naturalTaskTest") {
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/natural-tasks", "-p", "test_*.py")
 }
 
+val answerTruthTest = tasks.register<Exec>("answerTruthTest") {
+    dependsOn(preparePythonTestEnvironment)
+    group = "verification"
+    description = "Checks the answer-truth suite's scoring and the review-placement case rules."
+    inputs.dir(layout.projectDirectory.dir("experiments/answer-truth"))
+    // The suite imports the call-site oracle from the natural-task evaluation.
+    inputs.dir(layout.projectDirectory.dir("experiments/natural-tasks"))
+    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/answer-truth", "-p", "test_*.py")
+}
+
 val componentReleaseTest = tasks.register<Exec>("componentReleaseTest") {
     dependsOn(preparePythonTestEnvironment)
     group = "verification"
@@ -809,7 +819,7 @@ val componentReleaseTest = tasks.register<Exec>("componentReleaseTest") {
 }
 
 tasks.named("check") {
-    dependsOn(verifyConfigurationIngress, verifyKnowledgeBase, naturalTaskTest, componentReleaseTest, kastRecipeTest)
+    dependsOn(verifyConfigurationIngress, verifyKnowledgeBase, naturalTaskTest, answerTruthTest, componentReleaseTest, kastRecipeTest)
 }
 
 val semanticCoverageDirectory = layout.projectDirectory.dir("config/kotlin-semantic-coverage")

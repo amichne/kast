@@ -284,7 +284,9 @@ def plan(
     if selected:
         tasks.update(SEMANTIC_TASKS)
     if any(path.startswith("experiments/natural-tasks/") for path in paths):
-        tasks.add(":naturalTaskTest")
+        tasks.update((":naturalTaskTest", ":answerTruthTest"))
+    if any(path.startswith("experiments/answer-truth/") for path in paths):
+        tasks.add(":answerTruthTest")
     return Plan(
         1,
         revision,
