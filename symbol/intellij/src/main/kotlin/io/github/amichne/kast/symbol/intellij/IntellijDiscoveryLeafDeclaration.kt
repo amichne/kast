@@ -28,8 +28,8 @@ internal fun PsiElement.discoveryDeclaration(request: SymbolDiscoveryRequest): K
 }
 
 /**
- * An object literal is an expression without a name, so no declaration universe holds it. Its members are
- * declarations of their own and are discovered as such.
+ * An object literal is an expression without a name, so no declaration universe holds it. Its members are declarations
+ * of their own and are discovered as such.
  */
 internal fun KtNamedDeclaration.discoveryCompilerKind(): CompilerSymbolKind? =
     when (this) {

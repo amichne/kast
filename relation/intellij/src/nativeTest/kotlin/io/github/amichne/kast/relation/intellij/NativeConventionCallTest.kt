@@ -70,6 +70,9 @@ private val EXPECTED_CALLERS: Map<String, Set<String>> =
         "Money.invoke" to setOf("useInvoke"),
         "Walk.iterator" to setOf("useFor"),
         "Money.named" to setOf("useNamed"),
+        // An object called like a function, with a trailing lambda, as in `ServerFilters.ApiKeyAuth { true }`.
+        "Auth.invoke" to setOf("useObjectInvoke"),
+        "Filters.ApiKey.invoke" to setOf("useNestedObjectInvoke", "useNestedObjectInvokeWithArguments"),
     )
 
 private val EXPECTED_CALLEES: Map<String, Set<String>> =
@@ -142,6 +145,11 @@ private val CONVENTIONS =
     fun useDelegate(): Int { var x by Delegate(); x = 2; return x }
     fun useProvider(): Int { var x by Provider(); x = 2; return x }
     fun useNamed(a: Money) = a.named()
+    object Auth { operator fun invoke(validate: (Int) -> Boolean) = validate(1) }
+    object Filters { object ApiKey { operator fun invoke(validate: (Int) -> Boolean) = validate(2) } }
+    fun useObjectInvoke() = Auth { true }
+    fun useNestedObjectInvoke() = Filters.ApiKey { it > 0 }
+    fun useNestedObjectInvokeWithArguments() = Filters.ApiKey({ it < 0 })
     fun useNonCalls(a: Any?, b: Boolean): Any? {
         var c = a
         c = (a as? Money) ?: a
