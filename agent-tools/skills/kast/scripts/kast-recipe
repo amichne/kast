@@ -144,6 +144,40 @@ end_line() {
     kast_json source read --ref "$3" --jq '.document.text.lines.endInclusive'
 }
 
+# Each "file|candidate|context|start" row of stdin, one per line, followed by "|LINE|TEXT": the 1-based line that
+# holds UTF-16 offset START and that line without leading space. One pass reads each file once. LINE and TEXT are
+# empty when the offset is missing or past the end of the file; the caller then asks Kast with site_line.
+locate_rows() {
+    LC_ALL=C awk -F '|' '
+        function load(path,   text, plain, continuation, supplementary, position, n) {
+            if (path in lines) return
+            position = 0; n = 0
+            while ((getline text < path) > 0) {
+                n++; offset[path, n] = position; line_text[path, n] = text
+                plain = text; continuation = gsub(/[\200-\277]/, "", plain)
+                plain = text; supplementary = gsub(/[\360-\367]/, "", plain)
+                position += length(text) - continuation + supplementary + 1
+            }
+            close(path)
+            lines[path] = n; size[path] = position
+        }
+        {
+            path = $1; start = $4; found = ""; text = ""
+            if (start ~ /^[0-9]+$/) {
+                load(path)
+                if (lines[path] > 0 && start + 0 <= size[path]) {
+                    low = 1; high = lines[path]
+                    while (low < high) {
+                        middle = int((low + high + 1) / 2)
+                        if (offset[path, middle] <= start + 0) low = middle; else high = middle - 1
+                    }
+                    found = low; text = line_text[path, low]; sub(/^[[:space:]]+/, "", text)
+                }
+            }
+            print $1 "|" $2 "|" $3 "|" $4 "|" found "|" text
+        }'
+}
+
 # A source line as JSON string content: control characters other than tab are dropped.
 json_text() {
     printf '%s' "$1" | LC_ALL=C tr -d '\000-\010\013-\037' |
@@ -387,21 +421,25 @@ cmd_call_sites() {
     # find sets SITE_LIMIT to list only the first N entries; every site still counts in sites_total.
     sites="" documentation=0 imports=0 references=0 labels=0 listed=0
     entries="" shown=0 test_files="" limit=${SITE_LIMIT:-999999999}
-    remaining=$rows
-    while [ -n "$remaining" ]; do
-        row=${remaining%%;*}
-        case "$remaining" in *';'*) remaining=${remaining#*;} ;; *) remaining="" ;; esac
+    located=$(printf '%s' "$rows" | tr ';' '\n' | awk 'NF' | locate_rows) || refuse LINE_UNAVAILABLE
+    while IFS= read -r row; do
+        [ -n "$row" ] || continue
         file=${row%%|*}
         tail=${row#*|}
         candidate=${tail%%|*}
         tail=${tail#*|}
         context=${tail%%|*}
-        case "$tail" in *'|'*) start=${tail#*|} ;; *) start="" ;; esac
+        tail=${tail#*|}
+        start=${tail%%|*}
+        tail=${tail#*|}
+        located_line=${tail%%|*}
+        trimmed=${tail#*|}
         case "$context" in
             IMPORT|ALIASED_IMPORT|CALLABLE_REFERENCE|LABEL)
                 # Kast resolved these too, so find's text search must not list their lines as unresolved.
                 if [ -n "${SITE_KEYS:-}" ]; then
-                    line=$(site_line "$file" "$start" "$candidate") || pass_through "$line" $?
+                    line=$located_line
+                    [ -n "$line" ] || line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
                     case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
                     printf '%s:%s\n' "$file" "$line" >> "$SITE_KEYS"
                 fi
@@ -418,12 +456,16 @@ cmd_call_sites() {
         case "$file" in *'"'*|*'\'*|'') refuse PATH_NOT_REPRESENTABLE ;; esac
         case "$candidate" in candidate:*) ;; *) refuse CANDIDATE_MISSING ;; esac
         case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
-        line=$(site_line "$file" "$start" "$candidate") || pass_through "$line" $?
+        line=$located_line
+        if [ -z "$line" ]; then
+            line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
+            case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+            text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
+            trimmed=$(printf '%s' "$text" | sed 's/^[[:space:]]*//')
+        fi
         case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-        text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
         # find records each accounted line, so its text search can list only what Kast did not resolve.
         if [ -n "${SITE_KEYS:-}" ]; then printf '%s:%s\n' "$file" "$line" >> "$SITE_KEYS"; fi
-        trimmed=$(printf '%s' "$text" | sed 's/^[[:space:]]*//')
         case "$trimmed" in
             '*'*|'/*'*|'//'*) documentation=$((documentation + 1)) ;;
             *)
@@ -444,7 +486,9 @@ cmd_call_sites() {
                 esac
                 ;;
         esac
-    done
+    done <<ROWS
+$located
+ROWS
     if [ "${SITE_FORMAT:-}" = grouped ]; then
         sites=$(printf '%s' "$entries" | group_by_file)
     else
