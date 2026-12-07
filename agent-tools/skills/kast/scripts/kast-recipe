@@ -1079,6 +1079,49 @@ map_declarations() {
         }' - "$1"
 }
 
+# One changed file's declarations that hold a changed line, as tab-separated rows in $1/f$2.declarations, with the
+# file's reasons and unmapped line count beside them. It runs in its own subshell, so it only writes files.
+affected_file_declarations() {
+    work=$1 findex=$2 file=$3 changed_ranges=$4
+    reasons="" unmapped=0
+    : > "$work/f$findex.declarations"
+    file_ranges=$(printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { print $2 " " $3 }')
+    row_symbol='.ref + "|" + .kind + "|" + (.location.range.startInclusive|tostring) + "|"
+        + (.location.range.endExclusive|tostring) + "|" + .name'
+    qualified=false
+    listing=$(SYMBOL=$row_symbol cmd_verdict --all --in "$file" --fields name,location) || {
+        # A refused listing keeps the rows it proved. Map with them, and mark every declaration of the file
+        # incomplete: a declaration missing from the rows could hold a changed line.
+        retained=$(printf '%s' "$listing" |
+            sed -n 's/^.*"evidence":{"type":"RETAINED","result":"\(result:v1:[0-9a-f-]*\)".*$/\1/p')
+        proved=""
+        if [ -n "$retained" ]; then
+            proved=$(SYMBOL=$row_symbol QUALIFIED_PAGES=accept remaining_items "$retained" 0 symbols name,location) ||
+                proved=""
+        fi
+        if [ -z "$proved" ]; then
+            printf '%s' "\"DECLARATIONS_REJECTED:$(json_text "$file")\"" > "$work/f$findex.reasons"
+            printf '%s\n' "$file_ranges" | awk '{ n += $2 - $1 + 1 } END { print n + 0 }' > "$work/f$findex.unmapped"
+            return 0
+        fi
+        listing="{\"verdict\":{\"type\":\"qualified\"},\"result\":null,\"items\":[$proved]}"
+        qualified=true
+    }
+    if "$qualified"; then
+        reasons="\"DECLARATIONS_QUALIFIED:$(json_text "$file")\""
+    elif ! is_complete "$(verdict_of "$listing")"; then
+        qualified=true
+        reasons="\"DECLARATIONS_INCOMPLETE:$(json_text "$file")\""
+    fi
+    rows=$(items_of "$listing" | tr ';' '\n')
+    mapped=$(printf '%s\n' "$rows" | map_declarations "$file" "$file_ranges")
+    unmapped=$(printf '%s\n' "$mapped" | sed -n "s/^unmapped$TAB//p")
+    printf '%s\n' "$mapped" | grep -v "^unmapped$TAB" | awk -v file="$file" -v qualified="$qualified" \
+        'NF { print file "\t" qualified "\t" $0 }' >> "$work/f$findex.declarations" || true
+    printf '%s' "$reasons" > "$work/f$findex.reasons"
+    echo "${unmapped:-0}" > "$work/f$findex.unmapped"
+}
+
 cmd_affected() {
     [ "${1:-}" = "--base" ] && [ -n "${2:-}" ] || usage
     base=$2
@@ -1102,41 +1145,29 @@ cmd_affected() {
     unmapped=0 reasons=""
     : > "$work/declarations"
     printf '%s\n' "$changed_ranges" | cut -f1 | awk 'NF && !seen[$0]++' > "$work/files"
+    # Each changed file's declarations, eight listings at a time; merged below in file order.
+    findex=0
     while IFS= read -r file; do
-        file_ranges=$(printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { print $2 " " $3 }')
-        row_symbol='.ref + "|" + .kind + "|" + (.location.range.startInclusive|tostring) + "|"
-            + (.location.range.endExclusive|tostring) + "|" + .name'
-        qualified=false
-        listing=$(SYMBOL=$row_symbol cmd_verdict --all --in "$file" --fields name,location) || {
-            # A refused listing keeps the rows it proved. Map with them, and mark every declaration of the file
-            # incomplete: a declaration missing from the rows could hold a changed line.
-            retained=$(printf '%s' "$listing" |
-                sed -n 's/^.*"evidence":{"type":"RETAINED","result":"\(result:v1:[0-9a-f-]*\)".*$/\1/p')
-            proved=""
-            if [ -n "$retained" ]; then
-                proved=$(SYMBOL=$row_symbol QUALIFIED_PAGES=accept remaining_items "$retained" 0 symbols name,location) ||
-                    proved=""
-            fi
-            if [ -z "$proved" ]; then
-                reasons="${reasons:+$reasons,}\"DECLARATIONS_REJECTED:$(json_text "$file")\""
-                unmapped=$((unmapped + $(printf '%s\n' "$file_ranges" | awk '{ n += $2 - $1 + 1 } END { print n + 0 }')))
-                continue
-            fi
-            listing="{\"verdict\":{\"type\":\"qualified\"},\"result\":null,\"items\":[$proved]}"
-            qualified=true
-        }
-        if "$qualified"; then
-            reasons="${reasons:+$reasons,}\"DECLARATIONS_QUALIFIED:$(json_text "$file")\""
-        elif ! is_complete "$(verdict_of "$listing")"; then
-            qualified=true
-            reasons="${reasons:+$reasons,}\"DECLARATIONS_INCOMPLETE:$(json_text "$file")\""
-        fi
-        rows=$(items_of "$listing" | tr ';' '\n')
-        mapped=$(printf '%s\n' "$rows" | map_declarations "$file" "$file_ranges")
-        unmapped=$((unmapped + $(printf '%s\n' "$mapped" | sed -n "s/^unmapped$TAB//p")))
-        printf '%s\n' "$mapped" | grep -v "^unmapped$TAB" | awk -v file="$file" -v qualified="$qualified" \
-            'NF { print file "\t" qualified "\t" $0 }' >> "$work/declarations" || true
+        findex=$((findex + 1))
+        ( affected_file_declarations "$work" "$findex" "$file" "$changed_ranges" ) &
+        [ $((findex % 8)) -ne 0 ] || wait
     done < "$work/files"
+    wait
+    index=0
+    while [ "$index" -lt "$findex" ]; do
+        index=$((index + 1))
+        if [ ! -f "$work/f$index.unmapped" ]; then
+            # The listing ended without a result, so none of the file's changed lines is mapped.
+            file=$(sed -n "${index}p" "$work/files")
+            printf '%s' "\"DECLARATIONS_REJECTED:$(json_text "$file")\"" > "$work/f$index.reasons"
+            printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { n += $3 - $2 + 1 }
+                END { print n + 0 }' > "$work/f$index.unmapped"
+        fi
+        reason=$(cat "$work/f$index.reasons")
+        reasons="${reasons:+$reasons${reason:+,}}$reason"
+        unmapped=$((unmapped + $(cat "$work/f$index.unmapped")))
+        [ ! -f "$work/f$index.declarations" ] || cat "$work/f$index.declarations" >> "$work/declarations"
+    done
     # Each declaration's uses, eight requests at a time; each keeps its own output and status.
     count=0
     while IFS="$TAB" read -r file qualified ref kind first last name; do

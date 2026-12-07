@@ -198,6 +198,23 @@ class ManagedCoordinatorOperationsTest {
     }
 
     @Test
+    fun `two reads of one workspace run at the same time`() = runBlocking {
+        val workspaces = ScriptedWorkspaces()
+        ManagedCoordinatorOperations(SERVICE, workspaces).use { operations ->
+            assertEquals("a#1", host(operations.execute(rootA, defaults, prepareRead)))
+            workspaces.blockReads()
+            val first = async(Dispatchers.Default) { operations.execute(rootA, defaults, prepareRead) }
+            val second = async(Dispatchers.Default) { operations.execute(rootA, defaults, prepareRead) }
+            workspaces.awaitReadStart()
+            workspaces.awaitReadStart()
+            assertEquals(2, workspaces.openLeases.get())
+
+            workspaces.releaseReads()
+            assertEquals(listOf("a#1", "a#1"), listOf(first.await(), second.await()).map(::host))
+        }
+    }
+
+    @Test
     fun `idle Ready holds no lease while a read holds only its own request lease`() = runBlocking {
         val workspaces = ScriptedWorkspaces()
         ManagedCoordinatorOperations(SERVICE, workspaces).use { operations ->
