@@ -39,6 +39,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolLocation
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
@@ -145,6 +146,10 @@ private fun KaSymbol.sourceProjection(
 ): SourceCompilerProjectionResult {
     if (workAllowance is WorkAllowance.Bounded && depth > DEFAULT_LOCAL_SOURCE_OWNER_DEPTH)
         return SourceCompilerProjectionResult.LocalRejected(LocalDeclarationProjectionFailure.OwnerDepthExceeded)
+    // A primary-constructor `val` analyzes as its parameter; the declaration a ref names is the property it generates.
+    if (this is KaValueParameterSymbol)
+        return generatedPrimaryConstructorProperty?.sourceProjection(session, file, depth, observation, workAllowance)
+            ?: SourceCompilerProjectionResult.Rejected
     if (location == KaSymbolLocation.LOCAL || with(session) { containingSymbol is KaAnonymousObjectSymbol })
         return localSourceProjection(session, file, depth, observation, workAllowance)
     return qualifiedSourceProjection()
