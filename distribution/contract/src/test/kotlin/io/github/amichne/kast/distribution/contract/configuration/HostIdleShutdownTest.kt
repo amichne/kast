@@ -48,10 +48,10 @@ class HostIdleShutdownTest {
     }
 
     @Test
-    fun `resolution defaults to off and rejects an invalid saved or explicit value`() {
+    fun `resolution defaults to 30 minutes and rejects an invalid saved or explicit value`() {
         val key = "KAST_HOST_IDLE_SHUTDOWN"
         val default = ResolvedKastConfiguration.resolve(ConfigurationSources()) as Refinement.Refined
-        assertEquals(HostIdleShutdown.Disabled, default.value.hostIdleShutdown)
+        assertEquals(30, (default.value.hostIdleShutdown as HostIdleShutdown.After).minutes)
         val explicit =
             ResolvedKastConfiguration.resolve(
                 ConfigurationSources(savedWorkspace = listOf(key to "off"), commandLine = listOf(key to "60"))
