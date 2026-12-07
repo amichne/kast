@@ -59,7 +59,8 @@ internal fun IntellijK2RelationProjection.conventionSearchCoverage(
                     isConventionSubject(subject) &&
                         (subject.isBinaryDeclaration() ||
                             subject.name in UNSEARCHABLE_CONVENTIONS ||
-                            hasBrokenTypeLink(project, functionReceiver(subject)))
+                            hasBrokenTypeLink(project, functionReceiver(subject)) &&
+                                !onlyNamedObjectValues(project, subject))
                 // A data class property is also the target of its generated component function.
                 is KtParameter -> subject.isDataComponent() && hasBrokenTypeLink(project, dataReceiver(subject))
                 // Decompiled source lists that property in the class body, and native search misses its destructuring.
@@ -82,6 +83,15 @@ private sealed interface ProducedClasses {
 
     /** A type variable or error type excludes no receiver. */
     data object Unbounded : ProducedClasses
+}
+
+/**
+ * A broken type link matters only to a value that reached it. A named object's value cannot when every use names it, as
+ * in `Filters.ApiKey { true }`, so native search already holds every operator call on it.
+ */
+private fun IntellijK2RelationProjection.onlyNamedObjectValues(project: Project, function: KtNamedFunction): Boolean {
+    val owner = function.namedObjectOwner() ?: return false
+    return observation.objectValueReach(project, owner) == ObjectValueReach.NAMED_USES_ONLY
 }
 
 private fun IntellijK2RelationProjection.isConventionSubject(function: KtNamedFunction): Boolean =

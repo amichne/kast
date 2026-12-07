@@ -120,34 +120,6 @@ internal fun selectPublicOutputFormat(
                 )
         }
 
-internal sealed interface PublicOutputContent {
-    data object DOCUMENT : PublicOutputContent
-
-    data class Projection(
-        val limits: PublicJqLimits,
-        val recovery: io.github.amichne.kast.protocol.wire.presentation.QueryCompletionPublicReadQuery? = null,
-    ) : PublicOutputContent
-
-    data object HELP : PublicOutputContent
-}
-
-/**
- * Whether the reply is a qualified document. Its rows are proven and its coverage is not, so `--jq` may project
- * them while the exit status keeps the qualification.
- */
-internal enum class PublicQualifiedRows {
-    ABSENT,
-    PRESENT,
-}
-
-internal data class PublicPreparedOutput(
-    val text: String,
-    val exit: PublicShellExit,
-    val content: PublicOutputContent = PublicOutputContent.DOCUMENT,
-    val recovery: io.github.amichne.kast.protocol.wire.presentation.QueryCompletionPublicReadQuery? = null,
-    val qualifiedRows: PublicQualifiedRows = PublicQualifiedRows.ABSENT,
-)
-
 internal fun preparePublicCli(
     argv: List<String>,
     input: InputStream,
@@ -223,14 +195,7 @@ private fun prepareProjectedPublicCli(
                 }
                 is Refinement.Refined ->
                     when (val projected = engine.value.project(prepare())) {
-                        is Refinement.Refined -> {
-                            if (projected.value.qualifiedRows == PublicQualifiedRows.PRESENT)
-                                diagnostic(
-                                    "kast: the projection holds the proven rows of a qualified document. " +
-                                        "Its coverage is incomplete; the exit status keeps that."
-                                )
-                            projected.value
-                        }
+                        is Refinement.Refined -> projected.value.alsoNoteQualification(diagnostic)
                         is Refinement.Rejected -> {
                             diagnostic("kast: ${projected.failure.failure}. ${projected.failure.guidance}")
                             projected.failure.prepared()
@@ -238,6 +203,19 @@ private fun prepareProjectedPublicCli(
                     }
             }
     }
+
+/** A projection drops the document's own verdict, so stderr states the qualification the exit status keeps. */
+private fun PublicPreparedOutput.alsoNoteQualification(diagnostic: (String) -> Unit): PublicPreparedOutput {
+    when (qualifiedRows) {
+        PublicQualifiedRows.PRESENT ->
+            diagnostic(
+                "kast: the projection holds the proven rows of a qualified document. " +
+                    "Its coverage is incomplete; the exit status keeps that."
+            )
+        PublicQualifiedRows.ABSENT -> Unit
+    }
+    return this
+}
 
 private fun preparePublicDescriptor(command: PublicCliCommand.Describe): PublicPreparedOutput {
     val descriptor = describePublicCli(command)
