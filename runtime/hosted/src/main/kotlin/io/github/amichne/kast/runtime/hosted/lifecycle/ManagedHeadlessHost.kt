@@ -162,6 +162,7 @@ class KastHeadlessStarter : ModernApplicationStarter() {
             }
             is Refinement.Refined -> {
                 recordManagedHeadless(ManagedHeadlessObservation.StartupAdmitted)
+                admission.value.ignoreDependencyTrees()
                 ApplicationManager.getApplication().getService(IdeLifecycleApplication::class.java)
             }
         }
