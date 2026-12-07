@@ -378,7 +378,7 @@ def oracle_sites(
 
     With `line_text`, which returns one source line, compiler forwarders are not credited either:
     a method with the declaration's own name that is not the declaration, such as a generic bridge
-    or a `@JvmStatic` wrapper, whose call carries a line inside the declaration or a line that does
+    or a `@JvmStatic` wrapper, whose one-line body carries a line inside the declaration or a line that does
     not name it, such as a class header; a one-line `@JvmOverloads` overload of the declaration
     that calls another of its methods; and a line that names the declaration only as a callable
     reference, `::name`, which is a value rather than a call.
@@ -421,6 +421,11 @@ def oracle_sites(
             # A `@JvmOverloads` overload sits on the declaration's line and calls the full method;
             # a recursive call comes from the method it calls, or from a body of several lines.
             return caller.identity != target and len(set(caller.lines)) == 1
+        # A bridge or wrapper body carries one line, and a `DefaultImpls` forwarder carries the interface's lines.
+        # A source overload with a longer body is a caller, even where it calls an implicit `invoke` and so never
+        # names the declaration.
+        if len(set(caller.lines)) > 1 and not caller.identity.owner.endswith("$DefaultImpls"):
+            return False
         inside = caller.path == declaration.file and declaration.first <= line <= declaration.last
         return inside or not word.search(text)
 

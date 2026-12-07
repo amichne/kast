@@ -286,6 +286,32 @@ class JavapRuleTests(unittest.TestCase):
         read = lambda _path, line: lines.get(line, "")  # noqa: E731
         self.assertEqual({Site(path, 8)}, oracle_sites(declaration, methods, "m", read))
 
+    def test_an_overload_that_calls_an_implicit_invoke_is_a_caller(self) -> None:
+        # `ApiKeyAuth { ... }` inside another `invoke` overload never spells `invoke`, and its body spans lines.
+        target = MethodId("p/Auth", "invoke", "(Lkotlin/jvm/functions/Function1;)Lp/Filter;")
+        path = "src/p/Auth.kt"
+        lines = {2: "    operator fun <T> invoke(lens: Lens<T>, validate: (T) -> Boolean)", 3: "    = Auth { req ->", 9: "    }"}
+        methods = [
+            JvmMethod(target, path, (15,), ()),
+            JvmMethod(MethodId("p/Auth", "invoke", "(Lp/Lens;Lkotlin/jvm/functions/Function1;)Lp/Filter;"), path, (3, 9), ((target, 3),)),
+        ]
+        read = lambda _path, line: lines.get(line, "")  # noqa: E731
+        self.assertEqual({Site(path, 3)}, oracle_sites(Declaration("invoke", path, 15, 20), methods, "m", read))
+
+    def test_a_default_impls_forwarder_is_not_a_caller(self) -> None:
+        target = MethodId("p/Message", "text", "()Ljava/lang/String;")
+        accessor = MethodId("p/Request", "access$text$jd", "(Lp/Request;)Ljava/lang/String;")
+        path = "src/p/http.kt"
+        lines = {3: "    fun text(): String = body", 8: "interface Request : Message {", 20: "}"}
+        methods = [
+            JvmMethod(target, path, (3,), ()),
+            JvmMethod(accessor, path, (8,), ((target, 8),)),
+            # Its lines are the interface header and its end; neither names the declaration.
+            JvmMethod(MethodId("p/Request$DefaultImpls", "text", "(Lp/Request;)Ljava/lang/String;"), path, (8, 20), ((accessor, 8),)),
+        ]
+        read = lambda _path, line: lines.get(line, "")  # noqa: E731
+        self.assertEqual(set(), oracle_sites(Declaration("text", path, 3, 3), methods, "m", read))
+
     def test_source_sets_resolve_calls_across_each_other(self) -> None:
         main = """Compiled from "Parent.kt"
 public class p.Parent {
