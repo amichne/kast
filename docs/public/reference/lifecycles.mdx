@@ -121,8 +121,7 @@ A daemon restart does not replay writes. A Host restart ends its live authority.
 
 ## Managed Host idle shutdown
 
-Managed Hosts stop after 30 idle minutes by default. `KAST_HOST_IDLE_SHUTDOWN` accepts `off` or whole minutes from 5 through 1440.
-Only a stopped Host can donate its index to a new workspace, so a Host that never stops leaves later worktrees to index from nothing.
+Idle shutdown is opt-in for managed Hosts. `KAST_HOST_IDLE_SHUTDOWN` accepts `off` (the default) or whole minutes from 5 through 1440.
 Control passes the policy at launch. Changing the setting does not change a running Host.
 
 The idle clock resets when the last admitted request finishes or the Host observes native work.

@@ -26,12 +26,6 @@ sealed interface HostIdleShutdown {
         const val MAXIMUM_MINUTES: Int = 1440
         const val DISABLED_SETTING: String = "off"
 
-        /**
-         * Only a stopped Host can donate its index to a new workspace of the same IDE distribution. A Host that never
-         * stops leaves every workspace created meanwhile to index from nothing.
-         */
-        const val DEFAULT_SETTING: String = "30"
-
         /** The launch input carries only an admitted limit; absence means [Disabled]. */
         const val JVM_PROPERTY: String = "kast.host.idle_shutdown_minutes"
 
