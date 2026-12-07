@@ -18,6 +18,36 @@ class WorkspaceRefreshEffectBoundaryTest {
     private val bundleFiles = JvmMember.of("com/intellij/openapi/vfs/LocalFileSystem", "refreshFiles",
         "(Ljava/lang/Iterable;ZZLjava/lang/Runnable;)V")
 
+    private val loadChildren = JvmMember.of("io/github/amichne/kast/runtime/hosted/workspace/WorkspaceRefreshCoveredChildrenKt", "loadCoveredChildren",
+        "(Lio/github/amichne/kast/runtime/hosted/workspace/RefreshSessionRoots;)V")
+    private val children = JvmMember.of("com/intellij/openapi/vfs/VirtualFile", "getChildren", "()[Lcom/intellij/openapi/vfs/VirtualFile;")
+    private val visitChildren = JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "visitChildrenRecursively",
+        "(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;")
+
+    @Test
+    fun `refresh child loading admits only the exact method and the two VFS child reads`() {
+        for (target in listOf(children, visitChildren)) {
+            assertInstanceOf<ArchitectureAdmission.Accepted>(admitTraversal(ModuleId.RUNTIME_HOSTED, loadChildren, target))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, loadChildren.copy(name = JvmMemberName("other")), target))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, loadChildren.copy(descriptor = JvmDescriptor("()V")), target))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED,
+                JvmMember.of("io/github/amichne/kast/runtime/hosted/HostedSemanticServices", "loadCoveredChildren", loadChildren.descriptor.value), target))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED,
+                JvmMember.of(refreshOwner, "loadCoveredChildren", loadChildren.descriptor.value), target))
+            assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.WORKSPACE_INTELLIJ_READ, loadChildren, target))
+        }
+    }
+
+    @Test
+    fun `refresh child loading grants no other traversal or disk listing`() {
+        for (target in listOf(
+            JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "iterateChildrenRecursively",
+                "(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileFilter;Lcom/intellij/openapi/roots/ContentIterator;)Z"),
+            JvmMember.of("java/nio/file/Files", "walk", "(Ljava/nio/file/Path;[Ljava/nio/file/FileVisitOption;)Ljava/util/stream/Stream;"),
+            JvmMember.of("java/io/File", "listFiles", "()[Ljava/io/File;"),
+        )) assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, loadChildren, target))
+    }
+
     @Test
     fun `Host bundle refresh admits only the exact submit method and native signatures`() {
         for (target in listOf(dirty, bundleFiles)) {
@@ -108,6 +138,9 @@ class WorkspaceRefreshEffectBoundaryTest {
     private fun admit(module: ModuleId, owner: String, target: JvmMember): ArchitectureAdmission {
         return admit(module, JvmMember.of(owner, "effect", "()V"), target)
     }
+
+    private fun admitTraversal(module: ModuleId, caller: JvmMember, target: JvmMember): ArchitectureAdmission =
+        admit(module, caller, target, setOf(ForbiddenEffect.REPOSITORY_TRAVERSAL))
 
     private fun admitRefresh(module: ModuleId, caller: JvmMember, target: JvmMember): ArchitectureAdmission =
         admit(module, caller, target, setOf(ForbiddenEffect.RECURSIVE_VFS_REFRESH))

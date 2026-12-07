@@ -251,6 +251,7 @@ internal class IntellijWorkspaceRefreshPort(
             return
         }
         val sessions = importedRefreshSessions(project, root, directory)
+        sessions.forEach(::loadCoveredChildren)
         val pending = java.util.concurrent.atomic.AtomicInteger(sessions.size)
         val settled = Runnable { if (pending.decrementAndGet() == 0) completeFileRefresh(complete) }
         val queue = RefreshQueue.getInstance()

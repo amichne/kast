@@ -4,6 +4,7 @@ package support.architecture
 internal object HostedWorkspaceRefreshAuthority {
     val owner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/IntellijWorkspaceRefreshPort")
     val specOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/IntellijWorkspaceRefreshPortKt")
+    val childrenOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/WorkspaceRefreshCoveredChildrenKt")
     val bundleOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/NativeHostBundleRefreshRoot")
     private val bundleSubmit = JvmMember.of(bundleOwner.internalName, "submit",
         "(Lkotlin/jvm/functions/Function0;)Lio/github/amichne/kast/runtime/hosted/lifecycle/HostRefreshSubmission;")
@@ -35,6 +36,13 @@ internal object HostedWorkspaceRefreshAuthority {
     private val fileTargets = setOf(JvmMember.of("com/intellij/openapi/vfs/newvfs/RefreshQueue", "refresh",
         "(ZZLjava/lang/Runnable;[Lcom/intellij/openapi/vfs/VirtualFile;)V"), dirtyTree,
     )
+    private val loadCoveredChildren = JvmMember.of(childrenOwner.internalName, "loadCoveredChildren",
+        "(Lio/github/amichne/kast/runtime/hosted/workspace/RefreshSessionRoots;)V")
+    private val childrenTargets = setOf(
+        JvmMember.of("com/intellij/openapi/vfs/VirtualFile", "getChildren", "()[Lcom/intellij/openapi/vfs/VirtualFile;"),
+        JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "visitChildrenRecursively",
+            "(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;"),
+    )
     private val bundleTargets = setOf(dirtyTree,
         JvmMember.of("com/intellij/openapi/vfs/LocalFileSystem", "refreshFiles",
             "(Ljava/lang/Iterable;ZZLjava/lang/Runnable;)V"),
@@ -55,6 +63,9 @@ internal object HostedWorkspaceRefreshAuthority {
                         effect.caller == bundleSubmit -> effect.target in bundleTargets
                         else -> false
                     }
+            // Loads persisted VFS children of the imported refresh scope so the refresh lists those directories again.
+            ForbiddenEffect.REPOSITORY_TRAVERSAL ->
+                effect.module == ModuleId.RUNTIME_HOSTED && effect.caller == loadCoveredChildren && effect.target in childrenTargets
             else -> true
         }
     }

@@ -268,8 +268,8 @@ private object ModuleRoleBoundaries {
                 ForbiddenEffect.ENDPOINT_DESCRIPTOR_WRITE,
             ),
             allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.PHYSICAL_SOURCE_READ, ForbiddenEffect.SOURCE_CONTENT_HASH,
-                ForbiddenEffect.GRADLE_IMPORT, ForbiddenEffect.RECURSIVE_VFS_REFRESH, ForbiddenEffect.PROJECT_OPEN,
-                ForbiddenEffect.INSTALLATION_PARENT_DERIVATION),
+                ForbiddenEffect.GRADLE_IMPORT, ForbiddenEffect.RECURSIVE_VFS_REFRESH, ForbiddenEffect.REPOSITORY_TRAVERSAL,
+                ForbiddenEffect.PROJECT_OPEN, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION),
         )
         ModuleRole.INTELLIJ_READ_ADAPTER -> boundary(
             role,
