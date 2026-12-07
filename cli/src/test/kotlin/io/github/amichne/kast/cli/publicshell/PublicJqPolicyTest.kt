@@ -6,6 +6,7 @@ import java.nio.file.Path
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -120,15 +121,16 @@ class PublicJqPolicyTest {
 
     @Test
     fun `a qualified document is projected and keeps its exit status`() {
-        val executor = scripted(listOf(PublicJqCapture(0, ""), PublicJqCapture(0, "[\"a\"]\n")))
+        val rows = Json.encodeToString(listOf("a"))
+        val executor = scripted(listOf(PublicJqCapture(0, ""), PublicJqCapture(0, "$rows\n")))
         val original =
             PublicPreparedOutput(
-                """{"type":"qualified"}""",
+                Json.encodeToString(StatusDocument(operation = "query.run", status = "qualified")),
                 PublicShellExit.SEMANTIC,
                 qualifiedRows = PublicQualifiedRows.PRESENT,
             )
         val prepared = (engine(executor).project(original) as Refinement.Refined).value
-        assertEquals("[\"a\"]", prepared.text)
+        assertEquals(rows, prepared.text)
         assertEquals(PublicShellExit.SEMANTIC, prepared.exit)
         assertTrue(prepared.content is PublicOutputContent.Projection)
         executor.settled()
@@ -136,7 +138,8 @@ class PublicJqPolicyTest {
 
     @Test
     fun `a qualified reply is marked and a rejected document is not`() {
-        val document = Json.parseToJsonElement("""{"operation":"diagnostic","status":"qualified"}""").jsonObject
+        val document =
+            Json.encodeToJsonElement(StatusDocument(operation = "diagnostic", status = "qualified")).jsonObject
         assertEquals(
             PublicQualifiedRows.PRESENT,
             preparePublicReply(io.github.amichne.kast.cli.rpc.ToolRpcReply.Qualified(document)).qualifiedRows,
@@ -246,3 +249,6 @@ private class ScriptedJq(private val captures: List<PublicJqCapture>) : PublicJq
 
     fun settled() = assertEquals(captures.size, index)
 }
+
+/** The two fields of a reply document that these projection tests read. */
+@Serializable private data class StatusDocument(val operation: String, val status: String)
