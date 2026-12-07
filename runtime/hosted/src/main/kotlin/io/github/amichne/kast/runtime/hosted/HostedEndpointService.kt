@@ -7,6 +7,7 @@ import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshInspectionDocument
 import io.github.amichne.kast.runtime.hosted.lifecycle.HostedApplicationAdmission
 import io.github.amichne.kast.runtime.hosted.lifecycle.inspectionDocument
@@ -146,6 +147,14 @@ class HostedEndpointService(private val project: Project, private val scope: Cor
         }
 
     internal fun lifecycleRefreshReady(): Boolean = refreshOwner.get() is RefreshOwner.Available
+
+    /** Only an available refresh owner can compare Gradle inputs; a retired or starting one keeps its pending changes. */
+    internal fun lifecycleModelInputComparison(): Refinement<HostedGradleRevision.InputComparison, IdeLifecycleFailure> =
+        when (val owner = refreshOwner.get()) {
+            RefreshOwner.Starting -> Refinement.Rejected(IdeLifecycleFailure.HOST_UNAVAILABLE)
+            is RefreshOwner.Retired -> Refinement.Rejected(IdeLifecycleFailure.DISPOSED)
+            is RefreshOwner.Available -> Refinement.Refined(owner.value.beginModelInputComparison())
+        }
 
     /** Read the existing owner without starting an endpoint or another refresh lifecycle. */
     internal fun lifecycleRefreshInspection(): WorkspaceRefreshInspectionDocument =

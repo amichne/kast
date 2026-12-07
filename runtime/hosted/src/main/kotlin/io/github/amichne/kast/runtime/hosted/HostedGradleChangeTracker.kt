@@ -84,9 +84,29 @@ internal class HostedGradleRevision {
         return ImportTicket.capture(this)
     }
 
+    /** Capture before reading Gradle inputs; a later match with the imported model discharges only this revision. */
+    @Synchronized fun beginInputComparison(): InputComparison = InputComparison.capture(this)
+
     @Synchronized
     private fun acknowledge(startedAt: Long) {
         imported = maxOf(imported, startedAt)
+    }
+
+    /**
+     * A file event can report a Gradle input whose content still matches the imported model, such as a fresh checkout
+     * of the same commit. Only a checksum match observed after this capture may discharge it; changes after the capture
+     * stay pending.
+     */
+    class InputComparison private constructor(private val owner: HostedGradleRevision, private val covered: Long) {
+        private val settled = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        fun matched() {
+            if (settled.compareAndSet(false, true)) owner.acknowledge(covered)
+        }
+
+        companion object {
+            internal fun capture(owner: HostedGradleRevision): InputComparison = InputComparison(owner, owner.current())
+        }
     }
 
     /** Only this owner can capture coverage; one terminal settlement may discharge only that captured revision. */

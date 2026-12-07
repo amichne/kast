@@ -67,7 +67,15 @@ class WorkspaceRefreshModelBoundaryTest {
             io.github.amichne.kast.workspace.contract.WorkspaceReadinessDetail.PendingModelInputs(1, 0, null),
             evidence.currentDetail,
         )
-        assertEquals(WorkspacePreparationAction.ReloadModel, WorkspaceReadinessPreparation().observe(observed))
+        assertEquals(
+            WorkspacePreparationAction.ReloadModel(
+                io.github.amichne.kast.runtime.hosted.lifecycle.ModelReloadEvidence(
+                    WorkspaceReadinessReason.MODEL_INCOMPLETE,
+                    io.github.amichne.kast.runtime.hosted.lifecycle.ModelReloadDetail.PENDING_MODEL_INPUTS,
+                )
+            ),
+            WorkspaceReadinessPreparation().observe(observed),
+        )
         repeat(3) { port.readiness() }
         assertTrue(port.models.needsModelReload())
     }

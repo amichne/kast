@@ -7,6 +7,7 @@ import io.github.amichne.kast.protocol.contract.IdeProjectTarget
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
 
 /** One bounded existing-project readiness sequence, with at most one Kast-owned model reload. */
 internal class IdeLifecycleReadiness(
@@ -43,11 +44,17 @@ internal class IdeLifecycleReadiness(
                 ReadinessStep.Finished(IdeLifecycleResult.Opened(target))
             }
             WorkspacePreparationAction.Wait -> ReadinessStep.Wait
-            WorkspacePreparationAction.ReloadModel ->
+            is WorkspacePreparationAction.ReloadModel -> {
+                com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleReadiness::class.java)
+                    .info(
+                        "kast_model_reload_requested " +
+                            Json.encodeToString(ModelReloadEvidence.serializer(), action.evidence)
+                    )
                 when (val result = reloadModel()) {
                     is IdeLifecycleResult.Synced -> ReadinessStep.Wait
                     else -> ReadinessStep.Finished(result)
                 }
+            }
             is WorkspacePreparationAction.Blocked -> ReadinessStep.Finished(blocked(action.reason))
         }
 

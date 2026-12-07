@@ -23,6 +23,37 @@ class HostedGradleRevisionTest {
     }
 
     @Test
+    fun `an input match discharges only changes observed before the comparison began`() {
+        val revision = HostedGradleRevision()
+        revision.changed()
+        val comparison = revision.beginInputComparison()
+        revision.changed()
+        comparison.matched()
+        assertEquals(true, revision.pending())
+        revision.beginInputComparison().matched()
+        assertEquals(false, revision.pending())
+    }
+
+    @Test
+    fun `an input comparison that never matched leaves its changes pending`() {
+        val revision = HostedGradleRevision()
+        revision.changed()
+        revision.beginInputComparison()
+        assertEquals(true, revision.pending())
+    }
+
+    @Test
+    fun `a later change after a match is pending again`() {
+        val revision = HostedGradleRevision()
+        revision.changed()
+        val comparison = revision.beginInputComparison()
+        comparison.matched()
+        revision.changed()
+        comparison.matched()
+        assertEquals(true, revision.pending())
+    }
+
+    @Test
     fun `root containment excludes sibling paths`() {
         val root = (CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/work/project")) as Refinement.Refined).value
         assertEquals(true, "/work/project/build.gradle.kts".isWithin(root))

@@ -18,6 +18,8 @@ internal class WorkspaceRefreshModelBoundary(private val revisions: HostedGradle
 
     fun beginOwnedImport(): HostedGradleRevision.ImportTicket = revisions.beginOwnedImport()
 
+    fun beginInputComparison(): HostedGradleRevision.InputComparison = revisions.beginInputComparison()
+
     /** Preserve native rejections; a pending input obligation may only downgrade legacy admission readiness. */
     fun legacyReadiness(current: HostedReadinessDocument): HostedReadinessDocument =
         if (current == HostedReadinessDocument.AdmissionReady && revisions.pending())

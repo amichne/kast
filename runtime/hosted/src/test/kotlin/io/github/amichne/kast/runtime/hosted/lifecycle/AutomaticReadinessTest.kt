@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
+import io.github.amichne.kast.workspace.contract.WorkspaceReadinessDetail
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessFixture
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessNextAction
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessReason
@@ -47,14 +48,18 @@ class AutomaticReadinessTest {
                 WorkspaceReadinessReason.MODEL_UNAVAILABLE,
                 WorkspaceReadinessNextAction.REFRESH_MODEL,
             )
+        val reload =
+            WorkspacePreparationAction.ReloadModel(
+                ModelReloadEvidence(WorkspaceReadinessReason.MODEL_UNAVAILABLE, ModelReloadDetail.NO_ADDITIONAL_EVIDENCE)
+            )
         val preparation = WorkspaceReadinessPreparation()
-        assertEquals(WorkspacePreparationAction.ReloadModel, preparation.observe(missing))
+        assertEquals(reload, preparation.observe(missing))
         assertEquals(
             WorkspacePreparationAction.Blocked(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED),
             preparation.observe(missing),
         )
         assertEquals(WorkspacePreparationAction.Ready, preparation.observe(facts.ready()))
-        assertEquals(WorkspacePreparationAction.ReloadModel, WorkspaceReadinessPreparation().observe(missing))
+        assertEquals(reload, WorkspaceReadinessPreparation().observe(missing))
     }
 
     @Test
@@ -81,11 +86,29 @@ class AutomaticReadinessTest {
             prefix.forEach { event ->
                 val result = preparation.observe(event)
                 if (event is WorkspaceCapabilityReadiness.Ready) assertEquals(WorkspacePreparationAction.Ready, result)
-                if (result == WorkspacePreparationAction.ReloadModel) reloads++
+                if (result is WorkspacePreparationAction.ReloadModel) reloads++
                 org.junit.jupiter.api.Assertions.assertTrue(reloads <= 1)
             }
             if (prefix.size < 4) events.forEach { check(prefix + it) }
         }
         check(emptyList())
+    }
+
+    @Test
+    fun `reload evidence names the current rejection behind a previously observed model`() {
+        val pending = WorkspaceReadinessDetail.PendingModelInputs(current = 2, imported = 0, latestOwnedImportCovered = null)
+        assertEquals(ModelReloadDetail.PENDING_MODEL_INPUTS, modelReloadDetail(pending))
+        assertEquals(
+            ModelReloadDetail.PENDING_MODEL_INPUTS,
+            modelReloadDetail(WorkspaceReadinessDetail.PreviouslyObservedModel(facts.ready(), pending)),
+        )
+        assertEquals(
+            ModelReloadDetail.IMPORTED_MODEL_INCOMPLETE,
+            modelReloadDetail(WorkspaceReadinessDetail.ImportedModelIncomplete),
+        )
+        assertEquals(
+            ModelReloadDetail.IMPORTED_MODEL_UNAVAILABLE,
+            modelReloadDetail(WorkspaceReadinessDetail.ImportedModelUnavailable),
+        )
     }
 }
