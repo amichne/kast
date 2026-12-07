@@ -66,23 +66,24 @@ Runs `a1` to `a5` came before some of these corrections. They are development ev
 
 ## Results
 
-Kast 0.0.490897, a local product built from `c7c29e4628`, with the recipe at `9361977852`.
-It is not release-qualified.
+Gate A and gate B correctness ran on Kast 0.0.490897, a local product built from `c7c29e4628`. Gate B timing and
+run `d3` ran on 0.0.490984, built from `92d4f6ed61`, where reads of one workspace overlap. Neither is
+release-qualified.
 
 | Gate | Bar | Result | Run |
 | --- | --- | --- | --- |
 | A | 0 WRONG_COMPLETE, at least 95% EXACT_COMPLETE, at most 10 min | 0 wrong, 193 of 200 (96.5%), 3 min 12 s | `a7` |
 | B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 | `b4` |
-| B timing | at most 10 s for 20 declarations | 13.1 s | `b4` |
-| D | report arm +30 points, exact McNemar p < 0.05 | 11 of 20 against 5 of 20, +30 points, p = 0.070 | `d2` |
+| B timing | at most 10 s for 20 declarations | 6.0 s and 5.6 s, with 30 of 30 exact each time | `b5`, `b6` |
+| D | report arm +30 points, exact McNemar p < 0.05 | 32 of 44 against 23 of 44, +20.5 points, p = 0.035: fail | `d3` |
 
 Gate A's 7 rejections are all `COMPLETION_UNPROVEN`: `iterator` operators (2), a qualified declaration listing
 from an unselectable enum entry (1), `ZipkinTraces.invoke` on a companion (1), `equals` (1), a refinement limit (1)
 and a test clock's `getZone` (1). None is a wrong answer.
 
-Gate B misses its timing bar because the host answers concurrent queries one at a time, about 0.3 s each.
-The 20-declaration diff touches 15 files: 15 declaration listings, 20 use queries and their page reads.
-Recipe work is no longer the cost: one awk pass now places every use site.
+Gate B first missed its timing bar at 13.1 s (`b4`). The coordinator ran every operation on one workspace under one
+lock, so concurrent queries waited for each other. Reads now share the workspace, and a change or a close runs
+alone. The recipe also lists the declarations of changed files eight at a time.
 
 Each fix below was found by these gates and landed before the final runs:
 
@@ -92,6 +93,7 @@ Each fix below was found by these gates and landed before the final runs:
 - An operator call on a named object, such as `ServerFilters.ApiKeyAuth { true }`, was qualified whenever any
   source generic delegate existed.
 - `source read` rejected a primary-constructor property's ref, which rejected 8 of 200 cases.
+- The coordinator ran one query at a time per workspace (gate B timing).
 
 ### Gate D
 
@@ -115,7 +117,17 @@ The run does not settle the hypothesis, for three reasons:
 - **The throwing default makes the break obvious.** It invites a reviewer to search for callers. The plan's parameter
   swap leaves no such signal, and http4k core has only 2 functions that allow it.
 
-A decisive rerun needs a case design and scorer fixed before any episode runs: a single-module workspace or edits
-that update every call site outside the one omitted, a silent edit, scoring by location or enclosing declaration, and
-enough cases for power. With 7 discordant pairs to 1, the test needs about 8 to 1 to reach p < 0.05.
+Run `d3` follows [its pre-registration](gate-d-preregistration.md), fixed before any episode ran. The review is
+confined to `core/core`. Naming the declaration that makes the omitted call, with its class or file, counts. All 44
+functions that take the edit are cases. The edit still throws, because too few functions allow a silent swap.
+
+All 88 episodes were valid. The report arm found the omitted call in 32 of 44 cases and the plain arm in 23, with 12
+discordant pairs against 3. The report helps (p = 0.035), but its 20.5-point gain misses the 30-point bar, so gate
+D fails. Under location rules alone the counts are 27 and 19.
+
+The report listed the omitted call in all 44 cases. In each of the report arm's 12 misses, every finding sits at the
+changed declaration and says that existing calls now throw, without naming the call. Some name it in a form rule 3
+does not accept, such as the receiver class `BiDiLensSpec` for a top-level function in `lensSpec.kt`. They stay
+misses: the rules do not change after a run. The plain arm found the call in half the cases, because the throwing
+default tells a reviewer to look for callers.
 
