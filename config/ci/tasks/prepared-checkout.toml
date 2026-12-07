@@ -1,0 +1,101 @@
+# Prepared-checkout tasks for .github/workflows/prepared-checkout.yml. The contract is in
+# config/ci/tasks/ci.toml.
+#
+# The seed job runs install and seed; each arm runs install, open, restore (seeded arm only) and
+# answer. Every task reads the same defaults, so a local run uses the same commands:
+#   PREPARED_CHECKOUT_BUILD      main commit whose developer build to install; default HEAD.
+#   PREPARED_CHECKOUT_WORKSPACE  the fixture repository; the seed and every arm use one path.
+#   PREPARED_CHECKOUT_SEED       the saved workspace store, a zstd tar.
+# Kast keeps workspace state in $XDG_DATA_HOME/kast-workspaces (default ~/.local/share). restore
+# refuses to replace a store that exists, so a local run never overwrites the user's own.
+
+["prepared-checkout:install"]
+extends = "fixed"
+description = "[network] Replace this machine's Kast with the developer build of PREPARED_CHECKOUT_BUILD (default HEAD); outside GitHub Actions only with PREPARED_CHECKOUT_REPLACE_INSTALLATION=1"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ${GITHUB_ACTIONS:-} != true && ${PREPARED_CHECKOUT_REPLACE_INSTALLATION:-} != 1 ]]; then
+  echo "INSTALLATION_PROTECTED: this replaces the installed Kast; set PREPARED_CHECKOUT_REPLACE_INSTALLATION=1 to allow it" >&2
+  exit 1
+fi
+build=${PREPARED_CHECKOUT_BUILD:-$(git rev-parse HEAD)}
+./install.sh --commit "$build" --replace-existing
+if [[ -n ${GITHUB_PATH:-} ]]; then echo "$HOME/.local/bin" >> "$GITHUB_PATH"; fi
+'''
+
+["prepared-checkout:seed"]
+extends = "fixed"
+description = "Prepare the fixture's main tree, stop its Host with a settled stop, and save the workspace store as PREPARED_CHECKOUT_SEED"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+workspace=${PREPARED_CHECKOUT_WORKSPACE:-$PWD/build/prepared-checkout/workspace}
+seed=${PREPARED_CHECKOUT_SEED:-${RUNNER_TEMP:-$PWD/build/prepared-checkout}/seed.tar.zst}
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+export KAST_WORKSPACE_PREPARATION_WAIT=indefinite
+config/prepared-checkout/prepared-checkout materialize "$workspace"
+config/prepared-checkout/prepared-checkout check --workspace "$workspace" --tree main
+kast stop --workspace "$workspace"
+# The installer creates the runtime, so the seed holds workspace state and the shared Gradle home.
+# tar keeps the private modes that Kast requires.
+mkdir -p "$(dirname "$seed")"
+tar -C "$data" --exclude kast-workspaces/runtimes -cf - kast-workspaces | zstd -q -T0 -3 -o "$seed"
+echo "prepared-checkout:seed bytes=$(wc -c < "$seed" | tr -d ' ')" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+'''
+
+["prepared-checkout:open"]
+extends = "fixed"
+description = "Build the fixture repository at PREPARED_CHECKOUT_WORKSPACE, check out its branch, and start the arm's clock"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+workspace=${PREPARED_CHECKOUT_WORKSPACE:-$PWD/build/prepared-checkout/workspace}
+config/prepared-checkout/prepared-checkout materialize "$workspace"
+git -C "$workspace" checkout --quiet --detach branch
+mkdir -p build/prepared-checkout
+date +%s%3N > build/prepared-checkout/started-ms
+'''
+
+["prepared-checkout:restore"]
+extends = "fixed"
+description = "Restore the workspace store from PREPARED_CHECKOUT_SEED; refuses when a store exists"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+seed=${PREPARED_CHECKOUT_SEED:-${RUNNER_TEMP:-$PWD/build/prepared-checkout}/seed.tar.zst}
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+if [[ ! -f $seed ]]; then
+  echo "SEED_MISSING: no seed at $seed; run mise run prepared-checkout:seed or set PREPARED_CHECKOUT_SEED" >&2
+  exit 1
+fi
+if [[ -e $data/kast-workspaces/containers ]]; then
+  echo "STORE_EXISTS: $data/kast-workspaces already holds workspaces; restore only into a fresh store" >&2
+  exit 1
+fi
+mkdir -p "$data"
+zstd -q -d -c "$seed" | tar -C "$data" -xf -
+'''
+
+["prepared-checkout:answer"]
+extends = "fixed"
+description = "Ask for the branch callers, compare them with expected.json, and report the seconds since prepared-checkout:open"
+run = '''
+#!/usr/bin/env bash
+set -uo pipefail
+workspace=${PREPARED_CHECKOUT_WORKSPACE:-$PWD/build/prepared-checkout/workspace}
+arm=${PREPARED_CHECKOUT_ARM:-local}
+export KAST_WORKSPACE_PREPARATION_WAIT=indefinite
+if [[ ! -f build/prepared-checkout/started-ms ]]; then
+  echo "ARM_NOT_OPENED: run mise run prepared-checkout:open first" >&2
+  exit 1
+fi
+started=$(cat build/prepared-checkout/started-ms)
+config/prepared-checkout/prepared-checkout check --workspace "$workspace" --tree branch > build/prepared-checkout/answer.json
+status=$?
+elapsed=$(( $(date +%s%3N) - started ))
+cat build/prepared-checkout/answer.json
+outcome=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["type"])' build/prepared-checkout/answer.json)
+echo "prepared-checkout:answer arm=$arm outcome=$outcome elapsedMs=$elapsed" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+exit "$status"
+'''

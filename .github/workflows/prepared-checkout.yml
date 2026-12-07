@@ -1,0 +1,82 @@
+name: Prepared checkout
+
+# Measures the prepared-checkout success case on Linux x86-64 (fixtures/prepared-checkout). The
+# seed job prepares the fixture's main tree and saves the Kast workspace store after a settled
+# stop. Each arm then starts on a fresh runner, opens the branch at the same path, and asks for
+# the callers of Ledger.record, which must match expected.json. The cold arm starts from nothing;
+# the seeded arm first downloads and restores the saved store. An arm's time runs from the
+# branch checkout to the answer and includes the seed transfer. Every job installs one build.
+# The tasks are in config/ci/tasks/prepared-checkout.toml.
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: main commit whose developer build to install; empty means this workflow's commit
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  PREPARED_CHECKOUT_BUILD: ${{ inputs.build || github.sha }}
+
+jobs:
+  seed:
+    name: Prepare main and save the store
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the task runner
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install: false
+      - name: Install the Kast build
+        run: mise run prepared-checkout:install
+      - name: Prepare main and save the store
+        run: mise run prepared-checkout:seed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prepared-checkout-seed
+          path: ${{ runner.temp }}/seed.tar.zst
+          compression-level: 0
+          retention-days: 1
+
+  arm:
+    name: Branch answer, ${{ matrix.arm }}
+    needs: seed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [cold, seeded]
+    env:
+      PREPARED_CHECKOUT_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the task runner
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install: false
+      - name: Install the Kast build
+        run: mise run prepared-checkout:install
+      - name: Check out the branch
+        run: mise run prepared-checkout:open
+      - if: matrix.arm == 'seeded'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: prepared-checkout-seed
+          path: ${{ runner.temp }}
+      - if: matrix.arm == 'seeded'
+        name: Restore the store
+        run: mise run prepared-checkout:restore
+      - name: Ask for the branch callers
+        run: mise run prepared-checkout:answer
