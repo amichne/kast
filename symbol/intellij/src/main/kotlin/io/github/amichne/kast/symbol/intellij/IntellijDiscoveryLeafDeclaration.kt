@@ -8,6 +8,7 @@ import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtTypeAlias
@@ -26,9 +27,14 @@ internal fun PsiElement.discoveryDeclaration(request: SymbolDiscoveryRequest): K
     return null
 }
 
+/**
+ * An object literal is an expression without a name, so no declaration universe holds it. Its members are
+ * declarations of their own and are discovered as such.
+ */
 internal fun KtNamedDeclaration.discoveryCompilerKind(): CompilerSymbolKind? =
     when (this) {
         is KtEnumEntry -> null
+        is KtObjectDeclaration -> if (isObjectLiteral()) null else CompilerSymbolKind.CLASSLIKE
         is KtClassOrObject -> CompilerSymbolKind.CLASSLIKE
         is KtNamedFunction -> CompilerSymbolKind.FUNCTION
         is KtProperty -> CompilerSymbolKind.PROPERTY

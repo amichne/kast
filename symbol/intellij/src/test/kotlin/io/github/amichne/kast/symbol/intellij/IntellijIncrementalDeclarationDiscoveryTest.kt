@@ -4,6 +4,7 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBlockCause
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryProgress
 import io.github.amichne.kast.symbol.intellij.IntellijDeclarationDiscoveryTestFixture.batch
 import io.github.amichne.kast.symbol.intellij.IntellijDeclarationDiscoveryTestFixture.exhaust
@@ -57,6 +58,29 @@ class IntellijIncrementalDeclarationDiscoveryTest {
                 assertEquals(1, exhausted.inventories, "the inventory is established once")
                 assertEquals(fixture.leafCount, exhausted.leaves, "successors do not replay consumed PSI leaves")
             }
+        }
+    }
+
+    @Test
+    fun `an object literal is no declaration while its members are`(@TempDir home: Path) {
+        withParser(home) { project ->
+            val text =
+                """
+                package sample
+                interface Loader { fun load(): Int }
+                fun classpath(base: String) = object : Loader {
+                    private val prefix = base
+                    override fun load() = prefix.length
+                }
+                """
+                    .trimIndent()
+            val fixture = fixture(project, home.resolve("literal"), mapOf("Loader.kt" to text))
+            val exhausted = exhaust(fixture, 20, 1_000)
+            assertEquals(listOf("Loader", "load", "classpath", "prefix", "load"), exhausted.names)
+            assertTrue(
+                exhausted.pages.all { it is SymbolDiscoveryOutcome.Complete },
+                "an unnamed object literal must not qualify the listing: ${exhausted.pages}",
+            )
         }
     }
 
