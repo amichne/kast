@@ -261,6 +261,9 @@ A digest of the JBR manifest entries names each copy, so builds with the same JB
 Each copied file must match its manifest size and digest. A `kast-jdk.json` marker is written last, and the copy is published by an atomic rename.
 The profile records the shared Java home as `javaHome` in `state/gradle-home.json`.
 The Host gives that Java home to Gradle and to the project SDK. The Host process itself runs on the JBR in its own runtime.
+The Host registers that SDK before it opens a project, and it assigns it again on every managed open.
+A rebuilt generation starts without the profile's SDK table, so this keeps a reused project on the shared JBR.
+The Host never binds a project SDK name to another JDK installed on the machine.
 Progress reports each publication with `event: kast_shared_jdk` and one `result`:
 
 | Result | Meaning |
