@@ -22,7 +22,7 @@ Usage:
       [--recipe PATH] --out CASES.json
   python review_placement.py run --cases CASES.json --checkout DIR --model MODEL [--effort low] \\
       [--jobs N] --episodes DIR --out LEDGER.jsonl
-  python review_placement.py report --ledger LEDGER.jsonl
+  python review_placement.py report --ledger LEDGER.jsonl --cases CASES.json
 
 `build` runs `kast-recipe affected` once per case, so the report is fixed before any review runs.
 `run` gives each episode a fresh worktree with the diff applied, an empty HOME, a Codex home that
@@ -409,13 +409,27 @@ def prompt(case: Mapping[str, object], arm: Arm) -> str:
     return text
 
 
+_CITED_LINE = re.compile(r"([\w./-]+\.(?:kt|kts|java)):(\d+)")
+
+
 def names_omitted(findings: Sequence[Mapping[str, object]], omitted: str) -> bool:
+    """Whether a finding names the omitted call: by its location, or by `File.kt:line` in its text.
+
+    A review often anchors the defect at the changed declaration and names the call it breaks in
+    the text, as in "this breaks the unchanged call at ClientFiltersTest.kt:379".
+    """
     path, line = omitted.rsplit(":", 1)
+
+    def same(cited: str, number: int) -> bool:
+        cited = cited.strip().lstrip("./")
+        return bool(cited) and (cited == path or path.endswith("/" + cited)) and abs(number - int(line)) <= LINE_TOLERANCE
+
     for finding in findings:
-        cited = str(finding.get("file", "")).strip().lstrip("./")
         number = finding.get("line")
-        if (cited == path or path.endswith("/" + cited)) and isinstance(number, int):
-            if abs(number - int(line)) <= LINE_TOLERANCE:
+        if isinstance(number, int) and same(str(finding.get("file", "")), number):
+            return True
+        for cited, cited_line in _CITED_LINE.findall(str(finding.get("problem", ""))):
+            if same(cited, int(cited_line)):
                 return True
     return False
 
@@ -530,6 +544,12 @@ def exact_mcnemar(b: int, c: int) -> float:
 
 def command_report(arguments: argparse.Namespace) -> None:
     rows = [json.loads(line) for line in Path(arguments.ledger).read_text(encoding="utf-8").splitlines() if line.strip()]
+    # Score from the recorded findings, so every run is judged by the same rule.
+    omitted = {str(case["id"]): str(case["omitted"]) for case in json.loads(Path(arguments.cases).read_text(encoding="utf-8"))["cases"]}
+    for row in rows:
+        findings = row["findings"]
+        parsed = json.loads(findings) if isinstance(findings, str) else findings
+        row["found"] = names_omitted(cast(list[dict[str, object]], parsed or []), omitted[str(row["case"])])
     by_case: dict[str, dict[str, dict[str, object]]] = {}
     for row in rows:
         by_case.setdefault(str(row["case"]), {})[str(row["arm"])] = row
@@ -582,6 +602,7 @@ def main(argv: Sequence[str]) -> None:
     run.add_argument("--out", required=True)
     report = commands.add_parser("report")
     report.add_argument("--ledger", required=True)
+    report.add_argument("--cases", required=True)
     parsed = parser.parse_args(argv)
     {"build": command_build, "run": command_run, "report": command_report}[parsed.command](parsed)
 

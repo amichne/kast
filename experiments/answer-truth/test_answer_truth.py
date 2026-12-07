@@ -138,6 +138,11 @@ class ReviewScoreTest(unittest.TestCase):
         self.assertTrue(rp.names_omitted([{"file": "./a/Use.kt", "line": 40}], omitted))
         self.assertFalse(rp.names_omitted([{"file": "core/src/main/kotlin/a/Use.kt", "line": 45}], omitted))
         self.assertFalse(rp.names_omitted([{"file": "core/src/main/kotlin/a/Other.kt", "line": 40}], omitted))
+        anchored = {"file": "core/src/main/kotlin/a/Decl.kt", "line": 3}
+        self.assertTrue(rp.names_omitted([{**anchored, "problem": "It breaks the call at Use.kt:40."}], omitted))
+        self.assertTrue(rp.names_omitted([{**anchored, "problem": "see `a/Use.kt:42`"}], omitted))
+        self.assertFalse(rp.names_omitted([{**anchored, "problem": "It breaks the call at Use.kt:50."}], omitted))
+        self.assertFalse(rp.names_omitted([{**anchored, "problem": "It breaks the call at b/Use.kt:40."}], omitted))
 
     def test_exact_mcnemar_matches_binomial_tails(self) -> None:
         # 8 discordant pairs all one way: 2 * (1/2)^8.

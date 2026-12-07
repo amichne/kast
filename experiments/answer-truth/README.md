@@ -26,7 +26,7 @@ python3 answer_truth.py affected-report --ledger LEDGER.jsonl
 python3 review_placement.py build --inventory INVENTORY.json --checkout CHECKOUT --out cases/review-http4k-core.json
 python3 review_placement.py run --cases cases/review-http4k-core.json --checkout CHECKOUT --model MODEL \
     --episodes EPISODES --out LEDGER.jsonl   # gate D
-python3 review_placement.py report --ledger LEDGER.jsonl
+python3 review_placement.py report --ledger LEDGER.jsonl --cases cases/review-http4k-core.json
 ```
 
 `KAST_RECIPE_KAST` selects the `kast` executable the recipe calls; the default is `kast` on `PATH`.
@@ -74,6 +74,7 @@ It is not release-qualified.
 | A | 0 WRONG_COMPLETE, at least 95% EXACT_COMPLETE, at most 10 min | 0 wrong, 193 of 200 (96.5%), 3 min 12 s | `a7` |
 | B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 | `b4` |
 | B timing | at most 10 s for 20 declarations | 13.1 s | `b4` |
+| D | report arm +30 points, exact McNemar p < 0.05 | 11 of 20 against 5 of 20, +30 points, p = 0.070 | `d2` |
 
 Gate A's 7 rejections are all `COMPLETION_UNPROVEN`: `iterator` operators (2), a qualified declaration listing
 from an unselectable enum entry (1), `ZipkinTraces.invoke` on a companion (1), `equals` (1), a refinement limit (1)
@@ -91,4 +92,30 @@ Each fix below was found by these gates and landed before the final runs:
 - An operator call on a named object, such as `ServerFilters.ApiKeyAuth { true }`, was qualified whenever any
   source generic delegate existed.
 - `source read` rejected a primary-constructor property's ref, which rejected 8 of 200 cases.
+
+### Gate D
+
+`gpt-6.1-terra` at low effort reviewed each of the 20 cases once per arm through Codex. The plan leaves the review
+model as an owner decision, so this choice is provisional.
+
+- Run `d1` is void. Its edit gave `strict` a default of `false` that no body read, so the omitted call was no defect,
+  and the reviews said so.
+- Run `d2` uses a default that throws. Scored by finding location alone, 2 report reviews and 1 plain review named the
+  omitted `file:line`. Most reviews anchor the defect at the changed declaration and name the broken call in their text,
+  such as "the unchanged call at ClientFiltersTest.kt:379". The scorer now also counts a `File.kt:line` in the text,
+  for both arms. This rule was set after `d2` was seen. Under it the report arm found 11 and the plain arm 5, with 7
+  discordant pairs against 1. The difference meets the 30-point bar. The p-value of 0.070 misses 0.05, so gate D fails.
+
+The run does not settle the hypothesis, for three reasons:
+
+- **One correct finding is false.** The cases update call sites in `core/core` only. Calls in other http4k modules also
+  omit `strict`, and reviews in both arms report them.
+- **Naming by function is not counted.** Both arms often name the omitted call by its function, such as
+  `MemoryBody.text` for `http.kt:71`. A scorer that accepts this needs an enclosing-declaration map fixed before a run.
+- **The throwing default makes the break obvious.** It invites a reviewer to search for callers. The plan's parameter
+  swap leaves no such signal, and http4k core has only 2 functions that allow it.
+
+A decisive rerun needs a case design and scorer fixed before any episode runs: a single-module workspace or edits
+that update every call site outside the one omitted, a silent edit, scoring by location or enclosing declaration, and
+enough cases for power. With 7 discordant pairs to 1, the test needs about 8 to 1 to reach p < 0.05.
 
