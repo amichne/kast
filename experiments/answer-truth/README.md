@@ -38,7 +38,8 @@ The `affected` and `build` commands edit the checkout and restore it with `git c
   The inventory leaves out what the bytecode cannot attribute to one source declaration. `Exclusion` in `answer_truth.py` lists each reason.
 - **Gate B.** Each diff inserts one comment line into the body of one case function, which leaves the bytecode unchanged.
   Thirty single diffs, plus one diff of 20 functions for the timing bar.
-- **Gate D.** Each case adds `strict: Boolean = false` to a function and passes `strict = true` at every call site but one in another file.
+- **Gate D.** Each case adds `strict: Boolean = error("strict is required")` to a function and passes `strict = true` at
+  every call site but one in another file. Every call compiles; the omitted one throws when it runs.
   The plan proposed swapping two parameters of the same type. In http4k core only 2 functions with enough call sites have such a pair.
   Too few functions whose name three declarations share take the edit, so names that two share fill the rest, then unshared names.
   Each case records its `sharing_tier`.
@@ -62,3 +63,32 @@ An oracle error that Kast happens to share stays invisible to this suite.
   paired with a Kast line within three lines that does, is one call seen from two sides. Each report counts these pairs.
 
 Runs `a1` to `a5` came before some of these corrections. They are development evidence, not a baseline.
+
+## Results
+
+Kast 0.0.490897, a local product built from `c7c29e4628`, with the recipe at `9361977852`.
+It is not release-qualified.
+
+| Gate | Bar | Result | Run |
+| --- | --- | --- | --- |
+| A | 0 WRONG_COMPLETE, at least 95% EXACT_COMPLETE, at most 10 min | 0 wrong, 193 of 200 (96.5%), 3 min 12 s | `a7` |
+| B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 | `b4` |
+| B timing | at most 10 s for 20 declarations | 13.1 s | `b4` |
+
+Gate A's 7 rejections are all `COMPLETION_UNPROVEN`: `iterator` operators (2), a qualified declaration listing
+from an unselectable enum entry (1), `ZipkinTraces.invoke` on a companion (1), `equals` (1), a refinement limit (1)
+and a test clock's `getZone` (1). None is a wrong answer.
+
+Gate B misses its timing bar because the host answers concurrent queries one at a time, about 0.3 s each.
+The 20-declaration diff touches 15 files: 15 declaration listings, 20 use queries and their page reads.
+Recipe work is no longer the cost: one awk pass now places every use site.
+
+Each fix below was found by these gates and landed before the final runs:
+
+- A label such as `this@build` named its function as a use (run `a4`, 2 WRONG_COMPLETE).
+- An object literal entered the declaration universe, and an anonymous object's member property had no identity.
+- `--jq` refused a qualified document, though its rows are proven.
+- An operator call on a named object, such as `ServerFilters.ApiKeyAuth { true }`, was qualified whenever any
+  source generic delegate existed.
+- `source read` rejected a primary-constructor property's ref, which rejected 8 of 200 cases.
+

@@ -113,7 +113,7 @@ class ReviewEditTest(unittest.TestCase):
         edit = rp.declaration_edit(["fun parse(value: String): Cookie? {"], "parse", 1)
         assert edit is not None
         text = "fun parse(value: String): Cookie? {"
-        self.assertEqual("fun parse(value: String, strict: Boolean = false): Cookie? {",
+        self.assertEqual("fun parse(value: String, strict: Boolean = error(\"strict is required\")): Cookie? {",
                          text[: edit.start] + edit.replacement + text[edit.end :])
 
     def test_a_trailing_function_type_or_a_multiline_list_is_not_edited(self) -> None:
