@@ -66,27 +66,18 @@ private constructor(
         fun intExtremum(
             source: ValueSite,
             binding: ReviewedCallValueBinding,
-        ): Refinement<ReviewedValueTransfer, ValueFlowUnsupportedCause> {
-            val argument =
-                source.role as? ValueRole.Argument
-                    ?: return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
-            val input =
-                ReviewedIntExtremumInput.entries.singleOrNull { it.position == argument.position.value }
-                    ?: return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
-            if (binding.selected.operation !in INT_EXTREMUM_OPERATIONS)
-                return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
-            if (argument.call != binding.invocation || source.executionOwner != binding.invocation.executionOwner)
-                return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
-            if (!source.isScalarOperandOf(binding.occurrence))
-                return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
-            return finishReviewed(
-                source,
-                binding,
-                ReviewedValueRelation.IntExtremum(input),
-                source.valuePath,
-                source.conditions,
-            )
-        }
+        ): Refinement<ReviewedValueTransfer, ValueFlowUnsupportedCause> =
+            when (val input = binding.intExtremumInput(source)) {
+                is Refinement.Refined ->
+                    finishReviewed(
+                        source,
+                        binding,
+                        ReviewedValueRelation.IntExtremum(input.value),
+                        source.valuePath,
+                        source.conditions,
+                    )
+                is Refinement.Rejected -> input
+            }
 
         fun tupleConstruct(
             source: ValueSite,
@@ -377,8 +368,3 @@ private constructor(
     override fun hashCode(): Int =
         31 * (31 * (31 * source.hashCode() + target.hashCode()) + binding.hashCode()) + relation.hashCode()
 }
-
-private val INT_EXTREMUM_OPERATIONS = setOf(ReviewedLibraryOperation.INT_MIN, ReviewedLibraryOperation.INT_MAX)
-
-private fun ValueSite.isScalarOperandOf(occurrence: RelationOccurrence): Boolean =
-    valuePath == ValueAccessPath.Whole && occurrence.range != range && occurrence.range.containsValueRange(range)
