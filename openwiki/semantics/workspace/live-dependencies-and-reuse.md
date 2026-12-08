@@ -27,10 +27,10 @@ sources:
     resource: repo://settings.gradle.kts
   - id: openwiki-source-813c71be95f4777a236afa95
     resource: repo://workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt
-generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
+generated: { by: "codex", at: "2026-12-08T14:16:47.468Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T04:48:33.304Z
+    at: 2026-12-08T14:16:47.468Z
 ---
 
 # Live dependency proofs and fact reuse
@@ -80,19 +80,19 @@ Measure installed latency separately from cache counts or reduced source work.
 
 ## Focused tests
 
-- [SemanticCallbackFactStoreTest.kt](../../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStoreTest.kt)
-- [SemanticCallbackStoreRetirementTest.kt](../../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackStoreRetirementTest.kt)
-- [SemanticCallbackSupplierStoreTest.kt](../../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackSupplierStoreTest.kt)
+- [SemanticCallbackFactStoreTest.kt](../../../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStoreTest.kt)
+- [SemanticCallbackStoreRetirementTest.kt](../../../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackStoreRetirementTest.kt)
+- [SemanticCallbackSupplierStoreTest.kt](../../../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackSupplierStoreTest.kt)
 
 ## Source owners
 
-- [SemanticDependencySnapshot.kt](../../workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt)
-- [IntellijSemanticDependencyCapture.kt](../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt)
-- [SemanticCallbackFactStore.kt](../../relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt)
-- [`build.gradle.kts`](../../runtime/hosted/build.gradle.kts)
-- [SemanticCallbackFactRead.kt](../../relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactRead.kt)
+- [SemanticDependencySnapshot.kt](../../../workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt)
+- [IntellijSemanticDependencyCapture.kt](../../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt)
+- [SemanticCallbackFactStore.kt](../../../relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt)
+- [`build.gradle.kts`](../../../runtime/hosted/build.gradle.kts)
+- [SemanticCallbackFactRead.kt](../../../relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactRead.kt)
 
 ## Read next
 
-- [Callback reuse](../semantics/relation/callback-reuse-and-completion.md)
-- [Hosted composition](../runtime/hosted-composition-and-publication.md)
+- [Callback reuse](../relation/callback-reuse-and-completion.md)
+- [Hosted composition](../../runtime/hosted-composition-and-publication.md)

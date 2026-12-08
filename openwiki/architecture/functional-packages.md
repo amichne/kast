@@ -101,7 +101,7 @@ code_sources:
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/AdmittedHostedQuery.kt
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T05:27:27.659Z
+    at: 2026-12-08T14:16:47.468Z
 sources:
   - id: openwiki-source-48edfaeb8d917960adc80600
     resource: repo://build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt
@@ -119,7 +119,7 @@ sources:
     resource: repo://runtime/hosted/build.gradle.kts
   - id: openwiki-source-e620d7484b72a53c7fa812cd
     resource: repo://settings.gradle.kts
-generated: { by: "codex", at: "2026-12-08T04:48:33.304Z" }
+generated: { by: "codex", at: "2026-12-08T14:16:47.468Z" }
 ---
 
 # Functional package coverage
@@ -227,9 +227,9 @@ The retired indexer does not become an active semantic host because its director
 | `query/service` | `io.github.amichne.kast.query.service` | [execution and composition](../queries/execution-and-composition.md) |
 | `relation/contract` | `io.github.amichne.kast.relation.contract` | [named relations](../semantics/relation/named-relations.md) |
 | `relation/intellij` | `io.github.amichne.kast.relation.intellij` | [named relations](../semantics/relation/named-relations.md) |
-| `relation/intellij` | `io.github.amichne.kast.relation.intellij.dependency` | [live dependencies and reuse](../topology/live-dependencies-and-reuse.md) |
+| `relation/intellij` | `io.github.amichne.kast.relation.intellij.dependency` | [live dependencies and reuse](../semantics/workspace/live-dependencies-and-reuse.md) |
 | `relation/service` | `io.github.amichne.kast.relation.service` | [named relations](../semantics/relation/named-relations.md) |
-| `relation/service` | `io.github.amichne.kast.relation.service.callback` | [live dependencies and reuse](../topology/live-dependencies-and-reuse.md) |
+| `relation/service` | `io.github.amichne.kast.relation.service.callback` | [live dependencies and reuse](../semantics/workspace/live-dependencies-and-reuse.md) |
 | `runtime/hosted` | `io.github.amichne.kast.runtime.hosted` | [hosted composition and publication](../runtime/hosted-composition-and-publication.md) |
 | `runtime/hosted` | `io.github.amichne.kast.runtime.hosted.lifecycle` | [idea lifecycle and refresh](../runtime/idea-lifecycle-and-refresh.md) |
 | `runtime/hosted` | `io.github.amichne.kast.runtime.hosted.workspace` | [idea lifecycle and refresh](../runtime/idea-lifecycle-and-refresh.md) |
@@ -242,7 +242,7 @@ The retired indexer does not become an active semantic host because its director
 | `traversal/contract` | `io.github.amichne.kast.traversal.contract` | [frontiers and continuations](../semantics/traversal/frontiers-and-continuations.md) |
 | `traversal/service` | `io.github.amichne.kast.traversal.service` | [frontiers and continuations](../semantics/traversal/frontiers-and-continuations.md) |
 | `workspace/contract` | `io.github.amichne.kast.workspace.contract` | [read authority](../semantics/workspace/read-authority.md) |
-| `workspace/contract` | `io.github.amichne.kast.workspace.contract.dependency` | [live dependencies and reuse](../topology/live-dependencies-and-reuse.md) |
+| `workspace/contract` | `io.github.amichne.kast.workspace.contract.dependency` | [live dependencies and reuse](../semantics/workspace/live-dependencies-and-reuse.md) |
 | `workspace/intellij-read` | `io.github.amichne.kast.workspace.intellij.read` | [model and freshness](../semantics/workspace/model-and-freshness.md) |
 | `workspace/intellij-read` | `io.github.amichne.kast.workspace.intellij.read.epoch.execution` | [read authority](../semantics/workspace/read-authority.md) |
 | `workspace/intellij-read` | `io.github.amichne.kast.workspace.intellij.read.hosted` | [model and freshness](../semantics/workspace/model-and-freshness.md) |

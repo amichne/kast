@@ -67,10 +67,10 @@ sources:
     resource: repo://runtime/hosted/src/main/resources/META-INF/plugin.xml
   - id: openwiki-source-e620d7484b72a53c7fa812cd
     resource: repo://settings.gradle.kts
-generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
+generated: { by: "codex", at: "2026-12-08T14:16:47.468Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T04:48:33.304Z
+    at: 2026-12-08T14:16:47.468Z
 ---
 
 # Verified module architecture
@@ -195,7 +195,7 @@ Inventory accounting does not establish successful trace completion.
 - [Functional package coverage](../architecture/functional-packages.md) maps every production package to its owning explanation.
 - [Build roles and gates](../development/build-and-architecture.md) traces dependency and effect admission.
 - [Contract generation](../development/contracts-and-generation.md) identifies authored contracts and their generated projections.
-- [Live dependencies and callback fact reuse](../topology/live-dependencies-and-reuse.md) explains callback reuse without cached semantic authority.
+- [Live dependencies and callback fact reuse](../semantics/workspace/live-dependencies-and-reuse.md) explains callback reuse without cached semantic authority.
 
 The current transport separates request-only scope advice from admitted host execution.
 `plan-query` consumes public syntax without installation or semantic capabilities.

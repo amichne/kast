@@ -196,7 +196,7 @@
       "frontmatter": "title: \"Staleness and reference reuse\"\nsidebarTitle: \"Retention and invalidation\"\ndescription: \"Understand read epochs, content admission, exact-reference reacquisition, and retained-state rejection.\"\nicon: \"history\"\nhideFooterPagination: true",
       "concepts": [
         "openwiki/semantics/workspace/model-and-freshness.md",
-        "openwiki/topology/live-dependencies-and-reuse.md"
+        "openwiki/semantics/workspace/live-dependencies-and-reuse.md"
       ],
       "imports": [
         "import { RetentionDiagram } from \"/snippets/diagrams/retention.jsx\"",
@@ -896,7 +896,7 @@
           "Explain why references or retained evidence become unusable."
         ],
         "exclusions": "Duplicated recovery procedures.",
-        "sourceOwner": "docs/okf-public.json; openwiki/semantics/workspace/model-and-freshness.md, openwiki/topology/live-dependencies-and-reuse.md",
+        "sourceOwner": "docs/okf-public.json; openwiki/semantics/workspace/model-and-freshness.md, openwiki/semantics/workspace/live-dependencies-and-reuse.md",
         "densityProfile": "explanation",
         "completionEvidence": "The explanation names the mechanism, its owner, its legal transitions, and the limits of its evidence.",
         "primaryContinuation": "END",
@@ -12264,7 +12264,7 @@
           "sha256": "f76b32f28347abaf644c9b284338d0ad375724214f47cf914f0907ff903c3cbb"
         },
         {
-          "path": "docs/public/snippets/okf/topology/live-dependencies-and-reuse.mdx",
+          "path": "docs/public/snippets/okf/semantics/workspace/live-dependencies-and-reuse.mdx",
           "sha256": "27654afcc2873fcfdf21e29e87a965c3b67e6399644340cdebf33ba5b60ede85"
         }
       ],
@@ -12285,18 +12285,18 @@
           "statementSha256": "9219c77104e924bb481891f1d5fd8317365ca847c7ce3d47d6f211fa9bf28456"
         },
         {
-          "page": "openwiki/topology/live-dependencies-and-reuse.md",
-          "claimId": "claim_8b4558b4ee2349efad79e24bde383051",
+          "page": "openwiki/semantics/workspace/live-dependencies-and-reuse.md",
+          "claimId": "claim_f913624c602f4cc6888fc296288ad648",
           "statementSha256": "f14dc68b56216879e2ad20508d659c47c0feea83fbbdb361dabce1ff611dfa08"
         },
         {
-          "page": "openwiki/topology/live-dependencies-and-reuse.md",
-          "claimId": "claim_439475de0ac34ee89ca96df3005ca8fe",
+          "page": "openwiki/semantics/workspace/live-dependencies-and-reuse.md",
+          "claimId": "claim_63348a9fab0b4d988b7fb82596a70a02",
           "statementSha256": "b5fbb750f59f83c36ea36690d36058ea52bb962e7768a53868cc980458262e40"
         },
         {
-          "page": "openwiki/topology/live-dependencies-and-reuse.md",
-          "claimId": "claim_4d5ab6a0127b41a68061cdfde9ec3fc2",
+          "page": "openwiki/semantics/workspace/live-dependencies-and-reuse.md",
+          "claimId": "claim_305daf7365f649c2892232a21cb62b12",
           "statementSha256": "1e8d428cb656ba7d0e42f672575ac7e7eaa7ad43b58e0cf75107bbcb905c2b73"
         }
       ],

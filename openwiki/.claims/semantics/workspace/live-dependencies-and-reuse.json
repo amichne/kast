@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4bb349702b11e3a979f9d4501d8609547c254c5f6bf36468fccd97e0f3a495b8",
+  "pageVersion": "sha256:032d3a73b23f4a933cf30884cd5250421a21dbe059056e4b493984cedefaa631",
   "claims": [
     {
-      "id": "claim_8b4558b4ee2349efad79e24bde383051",
+      "id": "claim_f913624c602f4cc6888fc296288ad648",
       "statement": "Live dependency snapshots compare current-owner environment continuity, complete resolution inputs, dependency domains, and source content before fact reuse.",
       "evidence": [
         {
@@ -13,7 +13,7 @@
       ]
     },
     {
-      "id": "claim_439475de0ac34ee89ca96df3005ca8fe",
+      "id": "claim_63348a9fab0b4d988b7fb82596a70a02",
       "statement": "The native dependency capture scope charges preparation cost even when reuse eligibility fails and releases native carriers before return.",
       "evidence": [
         {
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "id": "claim_4d5ab6a0127b41a68061cdfde9ec3fc2",
+      "id": "claim_305daf7365f649c2892232a21cb62b12",
       "statement": "SemanticCallbackFactStore keeps bounded complete facts under one original authority and permanent retirement.",
       "evidence": [
         {
@@ -33,7 +33,7 @@
       ]
     },
     {
-      "id": "claim_6541b936a1aa4bcc95d75759bbf1e037",
+      "id": "claim_ef0b6015b1ff4558a27301af3fb75e29",
       "statement": "The dependency snapshot contracts live in workspace/contract, their IntelliJ capture in relation/intellij, and the callback fact store in relation/service; no topology module remains in the Gradle graph.",
       "evidence": [
         {
@@ -53,6 +53,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T04:48:33.304Z"
+    "at": "2026-12-08T14:16:47.468Z"
   }
 }

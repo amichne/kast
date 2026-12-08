@@ -20,5 +20,4 @@ okf_version: "0.2"
 - [queries](queries/)
 - [runtime](runtime/)
 - [semantics](semantics/)
-- [topology](topology/)
 - [transport](transport/)

@@ -30,10 +30,10 @@ sources:
     resource: repo://workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadTransaction.kt
   - id: openwiki-source-333fbc6ad593a072534f0baf
     resource: repo://workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/LiveNamedGradleSourceScopeCapture.kt
-generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
+generated: { by: "codex", at: "2026-12-08T14:16:47.468Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T04:20:23.180Z
+    at: 2026-12-08T14:16:47.468Z
 ---
 
 # Imported model and freshness
@@ -97,5 +97,5 @@ They do not establish that a running customer's imported model matches a local f
 ## Read next
 
 - [Read authority](read-authority.md)
-- [Live reuse](../../topology/live-dependencies-and-reuse.md)
+- [Live reuse](live-dependencies-and-reuse.md)
 - [Explicit refresh](../../runtime/idea-lifecycle-and-refresh.md)

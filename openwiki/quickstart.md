@@ -16,10 +16,10 @@ sources:
     resource: repo://settings.gradle.kts
   - id: openwiki-source-096cb7b190932815f87b4a1d
     resource: repo://workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt
-generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
+generated: { by: "codex", at: "2026-12-08T14:16:47.468Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T04:20:23.180Z
+    at: 2026-12-08T14:16:47.468Z
 ---
 
 # Kast repository guide
@@ -54,7 +54,7 @@ Package coverage does not prove every branch or native effect.
 | How are workspace containers managed? | [Managed workspace admission](distribution/management-and-connections.md#managed-workspace-admission) | [Runtime bases and components](modules/distribution.md#immutable-runtime-bases-and-components), [configuration](contracts/configuration.md#managed-headless-selection) |
 | How does discovery preserve identity? | [Symbol discovery](semantics/symbol/discovery-and-identity.md) | [Source anchors](semantics/source/anchors-and-paging.md), [source failures](contracts/source-failures.md) |
 | Which relation facts come from the compiler? | [Named relations](semantics/relation/named-relations.md) | [Value flow](semantics/relation/value-flow-and-models.md), [callback supply](semantics/relation/callback-supply-and-binding.md) |
-| What proves callback completion? | [Callback reuse and completion](semantics/relation/callback-reuse-and-completion.md) | [Live dependency proofs](topology/live-dependencies-and-reuse.md) |
+| What proves callback completion? | [Callback reuse and completion](semantics/relation/callback-reuse-and-completion.md) | [Live dependency proofs](semantics/workspace/live-dependencies-and-reuse.md) |
 | How do traversal and diagnostics stop? | [Traversal frontiers](semantics/traversal/frontiers-and-continuations.md) | [Diagnostic scans](semantics/diagnostics/scans-and-progress.md) |
 | What permits a source change? | [Planning and write admission](changes/planning-and-write-admission.md) | [Receipts and recovery](changes/receipts-and-recovery.md), [change flow](flows/change-lifecycle.md) |
 | How do Codex clients connect? | [Hosts and framing](transport/codex-hosts-and-framing.md) | [Durable records](transport/invocations-and-durable-records.md), [configuration](contracts/configuration.md) |
