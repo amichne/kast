@@ -3,21 +3,23 @@
 Shared [OKF source](https://github.com/amichne/kast/blob/main/openwiki/topology/live-dependencies-and-reuse.md) and [recorded Claims](https://github.com/amichne/kast/blob/main/openwiki/.claims/topology/live-dependencies-and-reuse.json).
 
 <Info>
-Recorded evidence differs from current source or needs further assessment. This explanation does not prove current behavior.
+Recorded evidence matches current file bytes. This comparison does not prove behavior.
 </Info>
 
 <a id="okf-topology-live-dependencies-and-reuse" />
 
 ## Live dependency proofs and fact reuse
 
-<a id="okf-topology-live-dependencies-and-reuse-live-topology-supports-the-hosted-semantic-path" />
+<a id="okf-topology-live-dependencies-and-reuse-live-dependency-evidence-supports-the-hosted-semantic-path" />
 
-## Live topology supports the hosted semantic path
+## Live dependency evidence supports the hosted semantic path
 
-The hosted runtime depends on topology contracts, build logic, and IntelliJ adapters.
-These owners capture dependency evidence and reuse detached callback facts under current live authority.
-Historical SQLite capture and graph algorithms use separate contracts and effects.
-A directory named topology does not imply one interchangeable execution path.
+Three owners serve the hosted runtime.
+`workspace/contract` holds the dependency snapshot contracts in its `dependency` package.
+`relation/intellij` captures them from the IDE in its `dependency` package.
+`relation/service` keeps the project-lifetime callback fact store in its `callback` package.
+Together they capture dependency evidence and reuse detached callback facts under current live authority.
+No topology, graph-service or historical SQLite module remains.
 
 `IntellijSemanticDependencyCapture` opens a native read scope with the original authority and imported workspace model.
 It captures the dependency closure, complete source inventory, and resolution inputs within that scope.
@@ -61,21 +63,19 @@ Measure installed latency separately from cache counts or reduced source work.
 
 ## Focused tests
 
-- [SemanticCallbackFactStoreTest.kt](https://github.com/amichne/kast/blob/main/topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactStoreTest.kt)
-- [SemanticCallbackStoreRetirementTest.kt](https://github.com/amichne/kast/blob/main/topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackStoreRetirementTest.kt)
-- [SemanticCallbackSupplierStoreTest.kt](https://github.com/amichne/kast/blob/main/topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackSupplierStoreTest.kt)
+- [SemanticCallbackFactStoreTest.kt](https://github.com/amichne/kast/blob/main/relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStoreTest.kt)
+- [SemanticCallbackStoreRetirementTest.kt](https://github.com/amichne/kast/blob/main/relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackStoreRetirementTest.kt)
+- [SemanticCallbackSupplierStoreTest.kt](https://github.com/amichne/kast/blob/main/relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackSupplierStoreTest.kt)
 
 <a id="okf-topology-live-dependencies-and-reuse-source-owners" />
 
 ## Source owners
 
-- [SemanticDependencySnapshot.kt](https://github.com/amichne/kast/blob/main/topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt)
-- [IntellijSemanticDependencyCapture.kt](https://github.com/amichne/kast/blob/main/topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/IntellijSemanticDependencyCapture.kt)
-- [SemanticCallbackFactStore.kt](https://github.com/amichne/kast/blob/main/topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactStore.kt)
+- [SemanticDependencySnapshot.kt](https://github.com/amichne/kast/blob/main/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt)
+- [IntellijSemanticDependencyCapture.kt](https://github.com/amichne/kast/blob/main/relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt)
+- [SemanticCallbackFactStore.kt](https://github.com/amichne/kast/blob/main/relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt)
 - [`build.gradle.kts`](https://github.com/amichne/kast/blob/main/runtime/hosted/build.gradle.kts)
-- [SemanticCallbackFactRead.kt](https://github.com/amichne/kast/blob/main/topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactRead.kt)
-- [CompleteTopologyGeneration.kt](https://github.com/amichne/kast/blob/main/topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/CompleteTopologyGeneration.kt)
-- [AdmittedSourceRootEnumerator.kt](https://github.com/amichne/kast/blob/main/topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/AdmittedSourceRootEnumerator.kt)
+- [SemanticCallbackFactRead.kt](https://github.com/amichne/kast/blob/main/relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactRead.kt)
 
 <a id="okf-topology-live-dependencies-and-reuse-read-next" />
 

@@ -5,17 +5,6 @@ internal object EffectRules {
         "io/github/amichne/kast/indexer/IndexerEndpointDescriptorKt"
     private const val PROJECT_READ_EPOCH_SESSION_OWNER =
         "io/github/amichne/kast/workspace/intellij/read/AdmittedIdeProjectSession"
-    private val topologySourceRootVfsSynchronizer = JvmMember.of(
-        "io/github/amichne/kast/topology/intellij/InstalledTopologySourceRootVfsSynchronizer",
-        "synchronize",
-        "(Lio/github/amichne/kast/workspace/contract/PublishedWorkspace;Ljava/util/List;)" +
-            "Lio/github/amichne/kast/topology/intellij/TopologySourceRootVfsSynchronization;",
-    )
-    private val topologySourceRootVfsRefresh = JvmMember.of(
-        "com/intellij/openapi/vfs/VfsUtil",
-        "markDirtyAndRefresh",
-        "(ZZZ[Ljava/io/File;)V",
-    )
     private val endpointFilesystemOwners = setOf(
         ENDPOINT_PUBLISHER_OWNER,
     )
@@ -108,18 +97,7 @@ internal object EffectRules {
         if (owner.startsWith("org/gradle/")) {
             add(ForbiddenEffect.GRADLE_PLATFORM)
         }
-        val hostedReadEffects = HostedReadForbiddenAuthority.classify(moduleRole, target).let { effects ->
-            if (
-                ForbiddenEffect.RECURSIVE_VFS_REFRESH in effects &&
-                caller == topologySourceRootVfsSynchronizer &&
-                target == topologySourceRootVfsRefresh
-            ) {
-                effects - ForbiddenEffect.RECURSIVE_VFS_REFRESH +
-                    ForbiddenEffect.TOPOLOGY_SOURCE_ROOT_VFS_SYNCHRONIZATION
-            } else {
-                effects
-            }
-        }
+        val hostedReadEffects = HostedReadForbiddenAuthority.classify(moduleRole, target)
         if (isEndpointDescriptorReadBack(caller, target)) {
             add(ForbiddenEffect.ENDPOINT_DESCRIPTOR_WRITE)
             addAll(hostedReadEffects - ForbiddenEffect.PHYSICAL_SOURCE_READ)
@@ -150,17 +128,8 @@ internal object EffectRules {
         ) {
             add(ForbiddenEffect.MUTATION_AUTHORITY)
         }
-        if (
-            moduleRole == ModuleRole.IDE_READ_ONLY &&
-            owner.startsWith("io/github/amichne/kast/topology/")
-        ) {
-            add(ForbiddenEffect.TOPOLOGY_AUTHORITY)
-        }
         if (moduleRole == ModuleRole.IDE_READ_ONLY && isIsolatedRuntimeAuthority(owner)) {
             add(ForbiddenEffect.ISOLATED_RUNTIME)
-        }
-        if (owner == "io/github/amichne/kast/topology/build/TopologyBuildAuthority") {
-            add(ForbiddenEffect.TOPOLOGY_BUILD_AUTHORITY)
         }
     }
 

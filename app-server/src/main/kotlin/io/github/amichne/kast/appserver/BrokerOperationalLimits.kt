@@ -64,11 +64,12 @@ object BrokerOperationalLimits {
     val workspaceQueueWait: ElapsedTimeLimitMillis
         get() = OperationExecutionBudget.LOCAL_QUALIFICATION
 
+    /** Workspace readiness plus four minutes: the longest interaction a broker client may hold. */
     val workspaceInteraction: ElapsedTimeLimitMillis
-        get() = OperationExecutionBudget.GRAPH_BUILD.invocation
+        get() = brokerDeadline(OperationExecutionBudget.WORKSPACE_READINESS.value + 240_000)
 
     val maximumProcessTimeout: ElapsedTimeLimitMillis
-        get() = OperationExecutionBudget.GRAPH_BUILD.invocation
+        get() = workspaceInteraction
 
     val gradleInvocation: ElapsedTimeLimitMillis
         get() = brokerDeadline(30_000)

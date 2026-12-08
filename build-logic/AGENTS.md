@@ -65,7 +65,7 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 - The build-logic `check` task includes the separate JSON parser suite. A focused `test` invocation excludes that suite.
 - Run `mise run json` from the repository root for the JSON syntax gate.
 - Run `mise run module :distribution:cli` for one module's quality guards and unit tests. Keep product assembly in the full gate.
-- Run `mise run gradle topologyImpact -PkastTopologyModules=:topology:contract` for declared downstream module impact.
+- Run `mise run gradle topologyImpact -PkastTopologyModules=:workspace:contract` for declared downstream module impact.
 - Run `mise run generated --write verification-graph` for production, test, and fixture consumers. It runs `generateVerificationGraph` and records the report in `config/ci/verification-graph.json`; examine the diff.
 - `verifyVerificationGraph` rejects a snapshot that differs from the current Gradle declarations.
 - Set `kastTopologyEnabled=false` to disable that report. Read [the command guide](../docs/topology-impact.md) for evidence limits.

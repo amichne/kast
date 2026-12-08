@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:70201da9552076cba2c661b12a164a3fc41dd4ae0c12260b115e50fed5aa6f25",
+  "pageVersion": "sha256:94e19a2a3c5b933e5084d88f64b64a73a3ec4a4b0a050b978599dd7c4d0b652c",
   "claims": [
     {
       "id": "claim_68b3b4212912400cb4aaca348651f813",
-      "statement": "The active Gradle graph includes live topology dependencies in hosted composition while historical graph services and the former isolated importer have separate ownership.",
+      "statement": "The hosted composition reuses callback facts through live dependency snapshots owned by the workspace and relation modules; no topology module or historical graph service remains, and the former isolated importer stays retired.",
       "evidence": [
         {
           "resource": "repo://runtime/hosted/build.gradle.kts",
-          "version": "repo-file-v1:sha256:0efb3b28b04a3819cbf9f959e1a0420ca45fc81dedc30e553cab65d18a90cfaa"
+          "version": "repo-file-v1:sha256:3409e82c68ba296bd47af92278fb5f668f3680a5272d86c8390508ecc0cbf09c"
         },
         {
           "resource": "repo://settings.gradle.kts",
-          "version": "repo-file-v1:sha256:94859686bf715aa3a82bedfcf64778a6beed75840b5c072ac56931f41673b2c8"
+          "version": "repo-file-v1:sha256:c4ec34c469876cabfc7ac1aaebbc8fb7be3aeba1f8b8c9a2e6576003c33ad067"
         }
       ]
     },
@@ -36,7 +36,7 @@
     },
     {
       "id": "claim_7faee45490d148428dd822b22729cd7c",
-      "statement": "Kast runs semantic work in a managed headless IDEA Host and agents reach it through the Go CLI or the native MCP entry declared with dotagents.",
+      "statement": "Kast runs semantic work in a managed headless IDEA Host and agents reach it through the Go CLI or the Kast plugin that each agent installs with its own commands.",
       "evidence": [
         {
           "resource": "repo://cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt",
@@ -44,17 +44,17 @@
         },
         {
           "resource": "repo://docs/public/reference/integrations.mdx",
-          "version": "repo-file-v1:sha256:352164cb56343e41f32d7ae8c16e89a3d36543b17d2da6b346b2087641ecd9f0"
+          "version": "repo-file-v1:sha256:b634a58a9f29cdbf57b8d78886dd2b89bed5640071e44acda76a7d6f2bcfa591"
         },
         {
-          "resource": "repo://frontend/cmd/kast/main.go",
-          "version": "repo-file-v1:sha256:9cdaa1476a0fa3db0b47c16e45da54d74c32ef0863dcd87823b1acd13f88719a"
+          "resource": "repo://manager/cmd/kast/main.go",
+          "version": "repo-file-v1:sha256:240c1eb15aad93eb8fea991fac86359f02f723db37cabdf70b0cc5e071cdafc6"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-22T20:53:36.158Z"
+    "at": "2026-12-08T04:20:23.180Z"
   }
 }

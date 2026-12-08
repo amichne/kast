@@ -159,7 +159,7 @@ class IdeEndpointDescriptorNegativeTest {
                 )
             ),
         )
-        listOf("index.sync", "topology.build").forEach { internalOperation ->
+        listOf("index.sync").forEach { internalOperation ->
             assertRejected(
                 candidate.copy(
                     capabilities = candidate.capabilities + HostedCapabilityCandidate(internalOperation, emptyList())

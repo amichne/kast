@@ -22,7 +22,7 @@ class HostedOperationProjectionTest {
             HostedOperationProjection.publicDefinitions.map { it.operation },
         )
         assertEquals(
-            listOf(CanonicalOperation.INDEX_SYNC, CanonicalOperation.TOPOLOGY_BUILD),
+            listOf(CanonicalOperation.INDEX_SYNC),
             HostedOperationProjection.internalDefinitions.map { it.operation },
         )
         assertTrue(HostedOperationProjection.unavailableDefinitions.isEmpty())

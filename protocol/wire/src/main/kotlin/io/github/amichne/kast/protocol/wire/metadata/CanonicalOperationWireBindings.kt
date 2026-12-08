@@ -68,16 +68,6 @@ object CanonicalOperationWireBindings {
                 CanonicalIndexSerializers.rejection,
             ),
         )
-    val topologyBuild =
-        OperationWireBinding(
-            CanonicalOperationDefinitions.topologyBuild,
-            GeneratedOperationSerializers(
-                CanonicalTopologySerializers.request,
-                CanonicalTopologySerializers.result,
-                CanonicalTopologySerializers.qualification,
-                CanonicalTopologySerializers.rejection,
-            ),
-        )
     val sourceRead =
         OperationWireBinding(
             CanonicalOperationDefinitions.sourceRead,
@@ -170,7 +160,6 @@ object CanonicalOperationWireBindings {
                     listOf(
                         workspaceLifecycle,
                         indexSync,
-                        topologyBuild,
                         queryRun,
                         sourceRead,
                         diagnosticCheck,

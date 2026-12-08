@@ -3,7 +3,7 @@
 Shared [OKF source](https://github.com/amichne/kast/blob/main/openwiki/modules/architecture.md) and [recorded Claims](https://github.com/amichne/kast/blob/main/openwiki/.claims/modules/architecture.json).
 
 <Info>
-Recorded evidence differs from current source or needs further assessment. This explanation does not prove current behavior.
+Recorded evidence matches current file bytes. This comparison does not prove behavior.
 </Info>
 
 <a id="okf-modules-architecture" />
@@ -49,7 +49,7 @@ Its classes stay in `runtime:hosted`.
 The private production distribution loads that same hosted plugin.
 No retired module returns as a runtime dependency.
 
-Explicit application lifecycle opening and the project refresh adapter have narrowly scoped native effect owners. The hosted runtime uses `topology:contract`, `topology:build`, and `topology:intellij` for live semantic dependencies and callback fact reuse. The graph service and historical SQLite adapter remain separate from hosted composition. Topology build, bounded source-root synchronization and snapshot publication keep their exclusive owners in these modules.
+Explicit application lifecycle opening and the project refresh adapter have narrowly scoped native effect owners. The hosted runtime captures live semantic dependencies through `relation:intellij` and reuses callback facts through the `relation:service` store. No topology, graph-service or historical SQLite module remains.
 
 `change:protocol` similarly owns planning-request lowering and detached previews.
 It depends only on `kernel`, `protocol:contract`, and `change:contract`; the
@@ -140,7 +140,7 @@ Inventory accounting does not establish successful trace completion.
 - [Functional package coverage](https://github.com/amichne/kast/blob/main/openwiki/architecture/functional-packages.md) maps every production package to its owning explanation.
 - [Build roles and gates](https://github.com/amichne/kast/blob/main/openwiki/development/build-and-architecture.md) traces dependency and effect admission.
 - [Contract generation](https://github.com/amichne/kast/blob/main/openwiki/development/contracts-and-generation.md) identifies authored contracts and their generated projections.
-- [Live topology dependencies](/reference/staleness#okf-topology-live-dependencies-and-reuse) explains callback reuse without cached semantic authority.
+- [Live dependencies and callback fact reuse](/reference/staleness#okf-topology-live-dependencies-and-reuse) explains callback reuse without cached semantic authority.
 
 The current transport separates request-only scope advice from admitted host execution.
 `plan-query` consumes public syntax without installation or semantic capabilities.

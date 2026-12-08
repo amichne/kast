@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1b920fcb3d3c0b73a4feb4611b855350ce4228dc22b1303dbfec13eb25855d05",
+  "pageVersion": "sha256:dd501f30c97f2f0e199907df29aeced61deebf3b7ad40a37ab99015f012facc2",
   "claims": [
     {
       "id": "claim_7fda699bacbb4390ab5eb06aef3b31b3",
@@ -11,12 +11,8 @@
           "version": "repo-file-v1:sha256:22b497376d8d555388044741b87ffdd6244e06a4eaca47810e9f003567a8c1c5"
         },
         {
-          "resource": "repo://topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt",
-          "version": "repo-file-v1:sha256:f1b4951b42e05c6bc3263e8b5c6ad784dfea578e90dd8be3b6e90a8dc0ccf8bd"
-        },
-        {
-          "resource": "repo://topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt#L37-L37",
-          "version": "repo-lines-v1:sha256:b8131a2e213837a3cd310ce2623e73c34035356c22559f396282efdfe6f46f1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjgxMzFhMmUyMTM4MzdhM2NkMzEwY2UyNjIzZTczYzM0MDM1MzU2YzIyNTU5ZjM5NjI4MmVmZGZlNmY0NmYxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjgxMzFhMmUyMTM4MzdhM2NkMzEwY2UyNjIzZTczYzM0MDM1MzU2YzIyNTU5ZjM5NjI4MmVmZGZlNmY0NmYxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjc2NmViNjQyZjAyNTg3ZWViN2YyNmRlY2Y4MDY0Y2ViNzYzMjlkNDNjYjYyODgxZTc2MGUzMmJkOTZkNTc2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTZjODc2ZDNiMTMzNTBmZDliZGVlNGMxODk3ZDMzZjk2YWM2ZTI2MzFjNDQ0MTY1YTdjY2M1YTIwNjFlMDYyZSJ9"
+          "resource": "repo://workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt",
+          "version": "repo-file-v1:sha256:7629225ba04d9c108c6a4eb4822860d432250ba250ee4dd6941c9bf8a9270392"
         }
       ]
     },
@@ -62,11 +58,11 @@
         },
         {
           "resource": "repo://relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijK2RelationSearch.kt",
-          "version": "repo-file-v1:sha256:95b25c703bae86a9e776d307495624e090cde24814b89b7dc83e86ef5e4d2f1a"
+          "version": "repo-file-v1:sha256:18279f619737f89af4ea2139659ce4b3e0914e784189a8e26348bf35a9a1f247"
         },
         {
           "resource": "repo://relation/intellij/src/test/kotlin/io/github/amichne/kast/relation/intellij/CallbackEvidenceAccessTest.kt",
-          "version": "repo-file-v1:sha256:4d775861b2cd0533a4124e7752eeed9834fada876d57e23a87c5d95e7a8c16e8"
+          "version": "repo-file-v1:sha256:8aa47e505176499ccf1b52a93b2536003b542ee8a77a9b9f21601b5625923000"
         }
       ]
     },
@@ -84,7 +80,7 @@
         },
         {
           "resource": "repo://relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackResultProjection.kt",
-          "version": "repo-file-v1:sha256:b790da9efb578a7d6a0c69bcf9a65af803303943e3d7123915f7199ce6d9e3a0"
+          "version": "repo-file-v1:sha256:78f78d8e65e6a48e9b6ac3fefb16786e5ca928b8e785665f15d8f58d7abf9e42"
         },
         {
           "resource": "repo://relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackResultProjection.kt",
@@ -109,6 +105,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-22T20:53:36.158Z"
+    "at": "2026-12-08T04:20:23.180Z"
   }
 }

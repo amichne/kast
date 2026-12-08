@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:205d49d129ce04156481a7426eeb9cf8e08baee056e8b9d3964d75be756367e8",
+  "pageVersion": "sha256:2d9bff24a77b85a04bcb943334902f5f043a7e602079bd29bc9dc43b97062711",
   "claims": [
     {
       "id": "claim_449573d278134379993a9d52760e0573",
@@ -8,25 +8,33 @@
       "evidence": [
         {
           "resource": "repo://build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
-          "version": "repo-file-v1:sha256:85b59558efe151301491cfc648712af2ca2e5fc0c77cdb015144e8ad43448d5e"
+          "version": "repo-file-v1:sha256:acb702c329288061248bbe7b5258ecfff21be0093e3622309883ace92a562a4c"
         },
         {
           "resource": "repo://settings.gradle.kts",
-          "version": "repo-file-v1:sha256:c6913b205fece3dadeed86955ee69e897d54a2bd77db8baed74098558bc9df4f"
+          "version": "repo-file-v1:sha256:c4ec34c469876cabfc7ac1aaebbc8fb7be3aeba1f8b8c9a2e6576003c33ad067"
         }
       ]
     },
     {
       "id": "claim_68019442b8ea4a5094354b4436923050",
-      "statement": "The hosted runtime uses live topology contract, build, and IntelliJ dependencies while historical graph storage remains a separate composition.",
+      "statement": "The hosted runtime reuses callback facts through the relation service store, keyed by semantic dependency snapshots that workspace/contract defines and relation/intellij captures; no separate topology or historical graph module remains.",
       "evidence": [
         {
-          "resource": "repo://runtime/hosted/build.gradle.kts",
-          "version": "repo-file-v1:sha256:5718433d9afe7f1acd67762ef606570455508f01b588707ee1e5ef5d49f15a0e"
+          "resource": "repo://relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt",
+          "version": "repo-file-v1:sha256:14a7a38c9e5a968a5dee7040858daba1eb2e1bc1c0151df7534d70d2ea8195c6"
         },
         {
-          "resource": "repo://topology/service/build.gradle.kts",
-          "version": "repo-file-v1:sha256:a561f0853469051985f0abaa9ddda5ee34f1b2a3168004b11acd02587a1253bb"
+          "resource": "repo://relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt",
+          "version": "repo-file-v1:sha256:aa8b876ad4f3601e25615e590121a186ebfc8eafccec71ccadc57bd0ddf641e9"
+        },
+        {
+          "resource": "repo://runtime/hosted/build.gradle.kts",
+          "version": "repo-file-v1:sha256:3409e82c68ba296bd47af92278fb5f668f3680a5272d86c8390508ecc0cbf09c"
+        },
+        {
+          "resource": "repo://settings.gradle.kts",
+          "version": "repo-file-v1:sha256:c4ec34c469876cabfc7ac1aaebbc8fb7be3aeba1f8b8c9a2e6576003c33ad067"
         }
       ]
     },
@@ -57,6 +65,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T03:06:47.884Z"
+    "at": "2026-12-08T04:48:33.304Z"
   }
 }

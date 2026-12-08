@@ -207,8 +207,6 @@ class LiveReadOutputSchemaTest {
             assertRejects(operation, hosted.with("outcome", JsonPrimitive("published")))
             assertRejects(operation, hosted.with("live", completeDocuments(live).first().second.getValue("live")))
         }
-        assertRejects(CanonicalOperation.TOPOLOGY_BUILD, endpoint)
-        assertRejects(CanonicalOperation.TOPOLOGY_BUILD, hosted)
     }
 
     @Test

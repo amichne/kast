@@ -17,8 +17,8 @@ import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.StaticCallbackGraphFailure
 import io.github.amichne.kast.relation.contract.ValueInvocation
+import io.github.amichne.kast.relation.intellij.dependency.SemanticDependencyCaptureFailure
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
-import io.github.amichne.kast.topology.intellij.SemanticDependencyCaptureFailure
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf

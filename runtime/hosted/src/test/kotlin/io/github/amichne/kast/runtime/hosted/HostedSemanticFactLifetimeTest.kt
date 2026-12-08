@@ -4,8 +4,8 @@ import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackSummaryCacheLookup
-import io.github.amichne.kast.topology.build.SemanticCallbackLookup
-import io.github.amichne.kast.topology.build.SemanticCallbackStoreFailure
+import io.github.amichne.kast.relation.service.callback.SemanticCallbackLookup
+import io.github.amichne.kast.relation.service.callback.SemanticCallbackStoreFailure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame

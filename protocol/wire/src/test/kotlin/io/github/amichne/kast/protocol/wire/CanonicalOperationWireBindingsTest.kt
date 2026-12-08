@@ -45,13 +45,6 @@ import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.SchemaIdentity
-import io.github.amichne.kast.protocol.contract.TopologyBuildDigest
-import io.github.amichne.kast.protocol.contract.TopologyBuildQualification
-import io.github.amichne.kast.protocol.contract.TopologyBuildRejection
-import io.github.amichne.kast.protocol.contract.TopologyBuildRequest
-import io.github.amichne.kast.protocol.contract.TopologyBuildResult
-import io.github.amichne.kast.protocol.contract.TopologyBuildStatus
-import io.github.amichne.kast.protocol.contract.TopologyExtractionRejection
 import io.github.amichne.kast.protocol.registry.CanonicalOperationDefinitions
 import io.github.amichne.kast.protocol.registry.HostedVariants
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -120,20 +113,6 @@ class CanonicalOperationWireBindingsTest {
             ),
             diagnosticQualification(),
             DiagnosticCheckRejection.SCOPE_REJECTED,
-        )
-        assertRoundTrips(
-            CanonicalOperationWireBindings.topologyBuild,
-            TopologyBuildRequest,
-            TopologyBuildResult(
-                TopologyBuildStatus.PUBLISHED,
-                EvidenceGeneration.parse(17).refinedValue(),
-                TopologyBuildDigest.parse("a".repeat(64)).refinedValue(),
-            ),
-            TopologyBuildQualification.PROGRESS_UNAVAILABLE,
-            TopologyBuildRejection.ExtractionFailed(
-                text("topology/intellij/src/main/kotlin/TopologyK2Projection.kt"),
-                TopologyExtractionRejection.VFS_CONTENT_MISMATCH,
-            ),
         )
         assertRoundTrips(
             CanonicalOperationWireBindings.changePlan,

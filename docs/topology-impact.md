@@ -11,7 +11,7 @@ From the repository root, select one or more exact Gradle project paths:
 
 ```sh
 mise exec -- ./gradlew topologyImpact \
-  -PkastTopologyModules=:topology:contract,:evidence:topology-sqlite
+  -PkastTopologyModules=:workspace:contract,:evidence:sqlite
 ```
 
 Read `build/reports/topology/topology-impact.json` after the command succeeds.
@@ -65,8 +65,6 @@ An unlisted module has no path in this declared graph. Other relationships can s
 The graph describes this Gradle configuration.
 It does not claim an immutable source revision or an accepted architecture scan.
 Keep the report as an explicit record of the graph and selection used for a decision.
-Historical compiler capture still rejects `EXTERNAL_INPUT_STABILITY_UNPROVEN`.
-See the [historical evidence report](reviews/persistent-topology-snapshots.md#native-input-consistency-gate-october-15-2026) for that separate limit.
 
 The [architecture convention](../build-logic/src/main/kotlin/kast.architecture.gradle.kts) owns dependency collection.
 [ModuleImpact](../build-logic/src/main/kotlin/support/architecture/ModuleImpact.kt) owns selection and traversal.

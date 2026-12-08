@@ -178,7 +178,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/ArchitectureModel.kt",
-            "sha256": "4c38a203a6cbbd549229c1f15fe9a8ec94a31c756f41b36bc9cb090754349c30"
+            "sha256": "7cb20f6f4c82f3d4632cd9b3475db0f3ed3dd8f6ee58f7362bf689e57ffdb5fe"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/ArchitectureVerification.kt",
@@ -186,7 +186,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/JvmEffectScanner.kt",
-            "sha256": "179c5361e8b711a2cb030ab84ee1cbd3d05554b8880a2053b543917fbfeee873"
+            "sha256": "c9052afa6bed504de58723b0afc1dfcc869d94e3f8ff94932ba5a1a34323edd8"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/JvmSourceAttribution.kt",
@@ -238,11 +238,11 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/JvmEffectRules.kt",
-            "sha256": "22179c8f4890c23286b79a34f359100dc27f2722d92156f86cb3260ff321d8bc"
+            "sha256": "36286e6daee127974949e505592b83b86db90401b3837880e27e6f1a232eebff"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
-            "sha256": "85b59558efe151301491cfc648712af2ca2e5fc0c77cdb015144e8ad43448d5e"
+            "sha256": "acb702c329288061248bbe7b5258ecfff21be0093e3622309883ace92a562a4c"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/KastQueryModules.kt",
@@ -258,11 +258,11 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/validation/ArchitecturePolicyValidator.kt",
-            "sha256": "8a2790de3e32a9aaf4b578df7f64a48bbfb0add0c2fb2fde7b73da2683a7a63b"
+            "sha256": "5647f2c840a5b32f1ba95fdf63ee4fbf9b1c2d72b91b72f97c3294d45aec5b3d"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/validation/ModulePolicyValidator.kt",
-            "sha256": "88e12cf92fa7f503c2b898b7f010efb8dfdda7b70fa6d5f0048a01c67258489d"
+            "sha256": "8f5229c8860c936bf72ecb91e462fcbb45229872c7ed7d3e4b8898cf66e77c07"
         },
         {
             "path": "build-logic/src/main/kotlin/support/tasks/DefaultTestTagSelection.kt",
@@ -421,10 +421,6 @@
             "sha256": "3f4e921f950b1852f75ad09f1e7412a901474f83ee4a3291a57f3301a5447b38"
         },
         {
-            "path": "evidence/topology-sqlite/build.gradle.kts",
-            "sha256": "d5a12eb79abbbdf13ac649837c10804e29c283cb95b48c41ecebed3c3e7fc5c4"
-        },
-        {
             "path": "gradle.properties",
             "sha256": "e7801c5ea22cfbd0d392ed47b3ee7e15f80c98a0253aafd1ec07738b881e1d23"
         },
@@ -470,19 +466,19 @@
         },
         {
             "path": "relation/intellij/build.gradle.kts",
-            "sha256": "843a0d57e1be50427d724655bd4ca92ade861aec0c2e5bce97f78273504001ef"
+            "sha256": "d73ddaf8aafaa99024b80371539c789f9d3137fd941f25db6ea0259ee649b653"
         },
         {
             "path": "relation/service/build.gradle.kts",
-            "sha256": "ea968277e6888bf02d5d176b64da3f29fa9af6e805c636e275f19f9400348502"
+            "sha256": "0ed325338d30d1f3f9c00c78ae1a92ccd87575f6dfdada5e777e73303abb9510"
         },
         {
             "path": "runtime/hosted/build.gradle.kts",
-            "sha256": "5718433d9afe7f1acd67762ef606570455508f01b588707ee1e5ef5d49f15a0e"
+            "sha256": "3409e82c68ba296bd47af92278fb5f668f3680a5272d86c8390508ecc0cbf09c"
         },
         {
             "path": "settings.gradle.kts",
-            "sha256": "c6913b205fece3dadeed86955ee69e897d54a2bd77db8baed74098558bc9df4f"
+            "sha256": "c4ec34c469876cabfc7ac1aaebbc8fb7be3aeba1f8b8c9a2e6576003c33ad067"
         },
         {
             "path": "source/contract/build.gradle.kts",
@@ -507,22 +503,6 @@
         {
             "path": "symbol/service/build.gradle.kts",
             "sha256": "eee32442e023b37d1e7db2489f48a73ccae6b71ea6c71c82726b322e1c1b141c"
-        },
-        {
-            "path": "topology/build/build.gradle.kts",
-            "sha256": "fcf7cc0a701aed338143d30076df73c41ccf5d0df0359c5c1a7c85861884fb3c"
-        },
-        {
-            "path": "topology/contract/build.gradle.kts",
-            "sha256": "28dc35faca2a69afa705fa18bb51c42881388a0d0ebdde8cc86ce3542d256abb"
-        },
-        {
-            "path": "topology/intellij/build.gradle.kts",
-            "sha256": "68eb7f571e7729dce776078db7bbe871b4cbd71bbf3cf93eac15609f87841d46"
-        },
-        {
-            "path": "topology/service/build.gradle.kts",
-            "sha256": "a561f0853469051985f0abaa9ddda5ee34f1b2a3168004b11acd02587a1253bb"
         },
         {
             "path": "traversal/contract/build.gradle.kts",
@@ -870,11 +850,9 @@
                 ":distribution:cli",
                 ":evidence:contract",
                 ":evidence:sqlite",
-                ":evidence:topology-sqlite",
                 ":query:protocol",
                 ":query:service",
                 ":runtime:hosted",
-                ":topology:service",
                 ":traversal:service"
             ],
             "sourceRoots": [
@@ -907,21 +885,6 @@
             ]
         },
         {
-            "owner": ":evidence:topology-sqlite",
-            "affected": [
-                ":evidence:topology-sqlite",
-                ":topology:service"
-            ],
-            "sourceRoots": [
-                "evidence/topology-sqlite/src/main/java",
-                "evidence/topology-sqlite/src/main/kotlin",
-                "evidence/topology-sqlite/src/main/resources",
-                "evidence/topology-sqlite/src/test/java",
-                "evidence/topology-sqlite/src/test/kotlin",
-                "evidence/topology-sqlite/src/test/resources"
-            ]
-        },
-        {
             "owner": ":kernel",
             "affected": [
                 ":app-server",
@@ -942,7 +905,6 @@
                 ":distribution:output",
                 ":evidence:contract",
                 ":evidence:sqlite",
-                ":evidence:topology-sqlite",
                 ":kernel",
                 ":protocol:contract",
                 ":protocol:registry",
@@ -960,10 +922,6 @@
                 ":symbol:contract",
                 ":symbol:intellij",
                 ":symbol:service",
-                ":topology:build",
-                ":topology:contract",
-                ":topology:intellij",
-                ":topology:service",
                 ":traversal:contract",
                 ":traversal:service",
                 ":workspace:contract",
@@ -995,7 +953,6 @@
                 ":runtime:hosted",
                 ":source:intellij",
                 ":symbol:intellij",
-                ":topology:intellij",
                 ":workspace:intellij-read"
             ],
             "sourceRoots": [
@@ -1115,7 +1072,6 @@
                 ":cli",
                 ":distribution:cli",
                 ":evidence:sqlite",
-                ":evidence:topology-sqlite",
                 ":query:contract",
                 ":query:protocol",
                 ":query:service",
@@ -1123,8 +1079,6 @@
                 ":relation:intellij",
                 ":relation:service",
                 ":runtime:hosted",
-                ":topology:build",
-                ":topology:service",
                 ":traversal:contract",
                 ":traversal:service"
             ],
@@ -1257,7 +1211,6 @@
                 ":diagnostic:intellij",
                 ":distribution:cli",
                 ":evidence:sqlite",
-                ":evidence:topology-sqlite",
                 ":protocol:contract",
                 ":protocol:registry",
                 ":protocol:wire",
@@ -1274,10 +1227,6 @@
                 ":symbol:contract",
                 ":symbol:intellij",
                 ":symbol:service",
-                ":topology:build",
-                ":topology:contract",
-                ":topology:intellij",
-                ":topology:service",
                 ":traversal:contract",
                 ":traversal:service",
                 ":workspace:intellij-read"
@@ -1322,69 +1271,6 @@
                 "symbol/service/src/test/java",
                 "symbol/service/src/test/kotlin",
                 "symbol/service/src/test/resources"
-            ]
-        },
-        {
-            "owner": ":topology:build",
-            "affected": [
-                ":runtime:hosted",
-                ":topology:build"
-            ],
-            "sourceRoots": [
-                "topology/build/src/main/java",
-                "topology/build/src/main/kotlin",
-                "topology/build/src/main/resources",
-                "topology/build/src/test/java",
-                "topology/build/src/test/kotlin",
-                "topology/build/src/test/resources"
-            ]
-        },
-        {
-            "owner": ":topology:contract",
-            "affected": [
-                ":evidence:topology-sqlite",
-                ":runtime:hosted",
-                ":topology:build",
-                ":topology:contract",
-                ":topology:intellij",
-                ":topology:service"
-            ],
-            "sourceRoots": [
-                "topology/contract/src/main/java",
-                "topology/contract/src/main/kotlin",
-                "topology/contract/src/main/resources",
-                "topology/contract/src/test/java",
-                "topology/contract/src/test/kotlin",
-                "topology/contract/src/test/resources"
-            ]
-        },
-        {
-            "owner": ":topology:intellij",
-            "affected": [
-                ":runtime:hosted",
-                ":topology:intellij"
-            ],
-            "sourceRoots": [
-                "topology/intellij/src/main/java",
-                "topology/intellij/src/main/kotlin",
-                "topology/intellij/src/main/resources",
-                "topology/intellij/src/test/java",
-                "topology/intellij/src/test/kotlin",
-                "topology/intellij/src/test/resources"
-            ]
-        },
-        {
-            "owner": ":topology:service",
-            "affected": [
-                ":topology:service"
-            ],
-            "sourceRoots": [
-                "topology/service/src/main/java",
-                "topology/service/src/main/kotlin",
-                "topology/service/src/main/resources",
-                "topology/service/src/test/java",
-                "topology/service/src/test/kotlin",
-                "topology/service/src/test/resources"
             ]
         },
         {
@@ -1452,7 +1338,6 @@
                 ":distribution:cli",
                 ":evidence:contract",
                 ":evidence:sqlite",
-                ":evidence:topology-sqlite",
                 ":protocol:contract",
                 ":protocol:registry",
                 ":protocol:wire",
@@ -1469,10 +1354,6 @@
                 ":symbol:contract",
                 ":symbol:intellij",
                 ":symbol:service",
-                ":topology:build",
-                ":topology:contract",
-                ":topology:intellij",
-                ":topology:service",
                 ":traversal:contract",
                 ":traversal:service",
                 ":workspace:contract",
@@ -1499,7 +1380,6 @@
                 ":runtime:hosted",
                 ":source:intellij",
                 ":symbol:intellij",
-                ":topology:intellij",
                 ":workspace:intellij-read"
             ],
             "sourceRoots": [

@@ -25,12 +25,10 @@ class HostedWorkspaceStateLocationTest {
                 )
                 .refined()
 
-        assertNotEquals(first.topologyDatabase, second.topologyDatabase)
         assertNotEquals(first.mutationDatabase, second.mutationDatabase)
-        assertTrue(first.topologyDatabase.valueAtSqliteBoundary().endsWith("/topology.sqlite"))
         assertTrue(first.mutationDatabase.valueAtSqliteBoundary().endsWith("/mutation.sqlite"))
-        assertTrue("/state/workspaces/" in first.topologyDatabase.valueAtSqliteBoundary())
-        assertTrue("/tmp/" !in first.topologyDatabase.valueAtSqliteBoundary())
+        assertTrue("/state/workspaces/" in first.mutationDatabase.valueAtSqliteBoundary())
+        assertTrue("/tmp/" !in first.mutationDatabase.valueAtSqliteBoundary())
     }
 
     @Test

@@ -68,7 +68,6 @@ DIRECTORIES: Mapping[str, Toolchain] = {
     "runtime": Toolchain.GRADLE,
     "source": Toolchain.GRADLE,
     "symbol": Toolchain.GRADLE,
-    "topology": Toolchain.GRADLE,
     "traversal": Toolchain.GRADLE,
     "workspace": Toolchain.GRADLE,
 }

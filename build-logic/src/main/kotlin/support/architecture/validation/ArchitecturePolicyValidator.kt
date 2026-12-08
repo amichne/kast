@@ -59,8 +59,7 @@ object ArchitecturePolicyValidator {
             } else {
                 val excluded = setOf(ModuleId.APP_SERVER, ModuleId.CLI, ModuleId.RUNTIME_HOSTED,
                     ModuleId.DISTRIBUTION_CLI, ModuleId.DISTRIBUTION_MANAGED,
-                    ModuleId.DISTRIBUTION_OUTPUT, ModuleId.PROTOCOL_REGISTRY,
-                    ModuleId.TOPOLOGY_SERVICE, ModuleId.EVIDENCE_TOPOLOGY_SQLITE)
+                    ModuleId.DISTRIBUTION_OUTPUT, ModuleId.PROTOCOL_REGISTRY)
                 val expectedDependencies = definition.modules.filter { it.lifecycle == ModuleLifecycle.ACTIVE }
                     .mapTo(mutableSetOf(), ModulePolicy::id) - excluded
                 val missing = expectedDependencies - composition.allowedProjectDependencies
@@ -106,10 +105,6 @@ object ArchitecturePolicyValidator {
             setOf(ModuleId.WORKSPACE_INTELLIJ_READ),
         ForbiddenEffect.UDS_BIND to setOf(ModuleId.RUNTIME_HOSTED),
         ForbiddenEffect.ENDPOINT_DESCRIPTOR_WRITE to setOf(ModuleId.RUNTIME_HOSTED),
-        ForbiddenEffect.TOPOLOGY_BUILD_AUTHORITY to setOf(ModuleId.TOPOLOGY_BUILD),
-        ForbiddenEffect.TOPOLOGY_SOURCE_ROOT_VFS_SYNCHRONIZATION to
-            setOf(ModuleId.TOPOLOGY_INTELLIJ),
-        ForbiddenEffect.TOPOLOGY_PUBLICATION to setOf(ModuleId.EVIDENCE_TOPOLOGY_SQLITE),
         ForbiddenEffect.INSTALLATION_PATH_DERIVATION to
             setOf(ModuleId.DISTRIBUTION_CONTRACT, ModuleId.DISTRIBUTION_CLI),
         ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to

@@ -70,9 +70,6 @@ code_sources:
 - path: distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/endpoint/InstalledEndpointAlias.kt
 - path: evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/CanonicalWorkspacePublication.kt
 - path: evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/HostedWorkspaceStateFiles.kt
-- path: evidence/topology-sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteTopologyRelationIndex.kt
-- path: evidence/topology-sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/historical/HistoricalArtifactAdmission.kt
-- path: evidence/topology-sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/historical/cli/HistoricalOfflineDocuments.kt
 - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt
 - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/AdmittedReadRejections.kt
 - path: protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/CanonicalAgentToolDefinitions.kt
@@ -85,6 +82,7 @@ code_sources:
 - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackArgumentBinding.kt
 - path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/AdmittedRelationPreparation.kt
 - path: relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/RelationService.kt
+- path: relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactRead.kt
 - path: runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/DeadHostedEndpointOwner.kt
 - path: runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/AutomaticReadinessAction.kt
 - path: runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/HostedWorkspaceRefresh.kt
@@ -94,22 +92,17 @@ code_sources:
 - path: symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/CandidateSelector.kt
 - path: symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/BoundedLexicalCandidates.kt
 - path: symbol/service/src/main/kotlin/io/github/amichne/kast/symbol/service/ExactRevalidationService.kt
-- path: topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactRead.kt
-- path: topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/historical/HistoricalCaptureCoordinator.kt
-- path: topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/CompleteTopologyGeneration.kt
-- path: topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/historical/HistoricalCanonicalEncoding.kt
-- path: topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/AdmittedSourceRootEnumerator.kt
-- path: topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/historical/IntellijHistoricalCaptureAdapter.kt
-- path: topology/service/src/main/kotlin/io/github/amichne/kast/topology/service/GraphIndex.kt
 - path: traversal/contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalCallableObservation.kt
 - path: traversal/service/src/main/kotlin/io/github/amichne/kast/traversal/service/OneHopRelationReader.kt
 - path: workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/CanonicalSemanticProjectRoot.kt
+- path: workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/BoundedSourceFileCollector.kt
+- path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/epoch/execution/AdmittedProjectReadExecution.kt
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/AdmittedHostedQuery.kt
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T03:06:47.884Z
+    at: 2026-12-08T04:48:33.304Z
 sources:
   - id: openwiki-source-48edfaeb8d917960adc80600
     resource: repo://build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt
@@ -119,13 +112,15 @@ sources:
     resource: repo://distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/CanonicalRoot.kt
   - id: openwiki-source-d72ca244bca927adf0ab3271
     resource: repo://manager/cmd/kast/main.go
+  - id: openwiki-source-2b473a9b651ab29d71308ad0
+    resource: repo://relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt
+  - id: openwiki-source-aec1bfec6881ddc3728566b2
+    resource: repo://relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt
   - id: openwiki-source-7fa48d17b46dccf82f4b3238
     resource: repo://runtime/hosted/build.gradle.kts
   - id: openwiki-source-e620d7484b72a53c7fa812cd
     resource: repo://settings.gradle.kts
-  - id: openwiki-source-0d3b3349cf83bfefc48ef336
-    resource: repo://topology/service/build.gradle.kts
-generated: { by: "codex", at: "2026-12-08T03:06:47.884Z" }
+generated: { by: "codex", at: "2026-12-08T04:48:33.304Z" }
 ---
 
 # Functional package coverage
@@ -154,8 +149,8 @@ Distribution code owns installation and process lifecycle, outside semantic exec
 Discovery resolves the nearest real Gradle settings root and stops at a nested checkout boundary.
 This identity is not a project trust grant or semantic readiness proof.
 
-Live topology dependencies support sound callback reuse inside the hosted runtime.
-Historical graph storage and graph queries form a separate path.
+Live semantic dependency snapshots support sound callback reuse inside the hosted runtime.
+`workspace/contract` defines those snapshots, `relation/intellij` captures them, and `relation/service` keeps the project-lifetime callback facts.
 The retired indexer does not become an active semantic host because its directory remains in the repository.
 
 ## Package routes
@@ -223,9 +218,6 @@ The retired indexer does not become an active semantic host because its director
 | `distribution/output` | `io.github.amichne.kast.distribution.output` | [management and connections](../distribution/management-and-connections.md) |
 | `evidence/contract` | `io.github.amichne.kast.evidence.contract` | [receipts and recovery](../changes/receipts-and-recovery.md) |
 | `evidence/sqlite` | `io.github.amichne.kast.evidence.sqlite` | [receipts and recovery](../changes/receipts-and-recovery.md) |
-| `evidence/topology-sqlite` | `io.github.amichne.kast.evidence.sqlite` | [historical capture and storage](../topology/historical-capture-and-storage.md) |
-| `evidence/topology-sqlite` | `io.github.amichne.kast.evidence.sqlite.historical` | [historical capture and storage](../topology/historical-capture-and-storage.md) |
-| `evidence/topology-sqlite` | `io.github.amichne.kast.evidence.sqlite.historical.cli` | [historical capture and storage](../topology/historical-capture-and-storage.md) |
 | `kernel` | `io.github.amichne.kast.kernel` | [kernel](../modules/kernel.md) |
 | `protocol/contract` | `io.github.amichne.kast.protocol.contract` | [contracts and generation](../development/contracts-and-generation.md) |
 | `protocol/registry` | `io.github.amichne.kast.protocol.registry` | [contracts and generation](../development/contracts-and-generation.md) |
@@ -237,7 +229,9 @@ The retired indexer does not become an active semantic host because its director
 | `query/service` | `io.github.amichne.kast.query.service` | [execution and composition](../queries/execution-and-composition.md) |
 | `relation/contract` | `io.github.amichne.kast.relation.contract` | [named relations](../semantics/relation/named-relations.md) |
 | `relation/intellij` | `io.github.amichne.kast.relation.intellij` | [named relations](../semantics/relation/named-relations.md) |
+| `relation/intellij` | `io.github.amichne.kast.relation.intellij.dependency` | [live dependencies and reuse](../topology/live-dependencies-and-reuse.md) |
 | `relation/service` | `io.github.amichne.kast.relation.service` | [named relations](../semantics/relation/named-relations.md) |
+| `relation/service` | `io.github.amichne.kast.relation.service.callback` | [live dependencies and reuse](../topology/live-dependencies-and-reuse.md) |
 | `runtime/hosted` | `io.github.amichne.kast.runtime.hosted` | [hosted composition and publication](../runtime/hosted-composition-and-publication.md) |
 | `runtime/hosted` | `io.github.amichne.kast.runtime.hosted.lifecycle` | [idea lifecycle and refresh](../runtime/idea-lifecycle-and-refresh.md) |
 | `runtime/hosted` | `io.github.amichne.kast.runtime.hosted.workspace` | [idea lifecycle and refresh](../runtime/idea-lifecycle-and-refresh.md) |
@@ -247,16 +241,10 @@ The retired indexer does not become an active semantic host because its director
 | `symbol/contract` | `io.github.amichne.kast.symbol.contract` | [discovery and identity](../semantics/symbol/discovery-and-identity.md) |
 | `symbol/intellij` | `io.github.amichne.kast.symbol.intellij` | [discovery and identity](../semantics/symbol/discovery-and-identity.md) |
 | `symbol/service` | `io.github.amichne.kast.symbol.service` | [discovery and identity](../semantics/symbol/discovery-and-identity.md) |
-| `topology/build` | `io.github.amichne.kast.topology.build` | [live dependencies and reuse](../topology/live-dependencies-and-reuse.md) |
-| `topology/build` | `io.github.amichne.kast.topology.build.historical` | [historical capture and storage](../topology/historical-capture-and-storage.md) |
-| `topology/contract` | `io.github.amichne.kast.topology.contract` | [live dependencies and reuse](../topology/live-dependencies-and-reuse.md) |
-| `topology/contract` | `io.github.amichne.kast.topology.contract.historical` | [historical capture and storage](../topology/historical-capture-and-storage.md) |
-| `topology/intellij` | `io.github.amichne.kast.topology.intellij` | [live dependencies and reuse](../topology/live-dependencies-and-reuse.md) |
-| `topology/intellij` | `io.github.amichne.kast.topology.intellij.historical` | [historical capture and storage](../topology/historical-capture-and-storage.md) |
-| `topology/service` | `io.github.amichne.kast.topology.service` | [graph queries](../topology/graph-queries.md) |
 | `traversal/contract` | `io.github.amichne.kast.traversal.contract` | [frontiers and continuations](../semantics/traversal/frontiers-and-continuations.md) |
 | `traversal/service` | `io.github.amichne.kast.traversal.service` | [frontiers and continuations](../semantics/traversal/frontiers-and-continuations.md) |
 | `workspace/contract` | `io.github.amichne.kast.workspace.contract` | [read authority](../semantics/workspace/read-authority.md) |
+| `workspace/contract` | `io.github.amichne.kast.workspace.contract.dependency` | [live dependencies and reuse](../topology/live-dependencies-and-reuse.md) |
 | `workspace/intellij-read` | `io.github.amichne.kast.workspace.intellij.read` | [model and freshness](../semantics/workspace/model-and-freshness.md) |
 | `workspace/intellij-read` | `io.github.amichne.kast.workspace.intellij.read.epoch.execution` | [read authority](../semantics/workspace/read-authority.md) |
 | `workspace/intellij-read` | `io.github.amichne.kast.workspace.intellij.read.hosted` | [model and freshness](../semantics/workspace/model-and-freshness.md) |
@@ -343,9 +331,6 @@ Directory indexes belong to OpenWiki and regenerate at finalization.
 - [InstalledEndpointAlias.kt](../../distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/endpoint/InstalledEndpointAlias.kt)
 - [CanonicalWorkspacePublication.kt](../../evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/CanonicalWorkspacePublication.kt)
 - [HostedWorkspaceStateFiles.kt](../../evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/HostedWorkspaceStateFiles.kt)
-- [SqliteTopologyRelationIndex.kt](../../evidence/topology-sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteTopologyRelationIndex.kt)
-- [HistoricalArtifactAdmission.kt](../../evidence/topology-sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/historical/HistoricalArtifactAdmission.kt)
-- [HistoricalOfflineDocuments.kt](../../evidence/topology-sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/historical/cli/HistoricalOfflineDocuments.kt)
 - [EvidenceEnvelope.kt](../../kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt)
 - [AdmittedReadRejections.kt](../../protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/AdmittedReadRejections.kt)
 - [CanonicalAgentToolDefinitions.kt](../../protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/CanonicalAgentToolDefinitions.kt)
@@ -358,6 +343,7 @@ Directory indexes belong to OpenWiki and regenerate at finalization.
 - [CallbackArgumentBinding.kt](../../relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackArgumentBinding.kt)
 - [AdmittedRelationPreparation.kt](../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/AdmittedRelationPreparation.kt)
 - [RelationService.kt](../../relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/RelationService.kt)
+- [SemanticCallbackFactRead.kt](../../relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactRead.kt)
 - [DeadHostedEndpointOwner.kt](../../runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/DeadHostedEndpointOwner.kt)
 - [AutomaticReadinessAction.kt](../../runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/AutomaticReadinessAction.kt)
 - [HostedWorkspaceRefresh.kt](../../runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/HostedWorkspaceRefresh.kt)
@@ -367,17 +353,12 @@ Directory indexes belong to OpenWiki and regenerate at finalization.
 - [CandidateSelector.kt](../../symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/CandidateSelector.kt)
 - [BoundedLexicalCandidates.kt](../../symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/BoundedLexicalCandidates.kt)
 - [ExactRevalidationService.kt](../../symbol/service/src/main/kotlin/io/github/amichne/kast/symbol/service/ExactRevalidationService.kt)
-- [SemanticCallbackFactRead.kt](../../topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactRead.kt)
-- [HistoricalCaptureCoordinator.kt](../../topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/historical/HistoricalCaptureCoordinator.kt)
-- [CompleteTopologyGeneration.kt](../../topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/CompleteTopologyGeneration.kt)
-- [HistoricalCanonicalEncoding.kt](../../topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/historical/HistoricalCanonicalEncoding.kt)
-- [AdmittedSourceRootEnumerator.kt](../../topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/AdmittedSourceRootEnumerator.kt)
-- [IntellijHistoricalCaptureAdapter.kt](../../topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/historical/IntellijHistoricalCaptureAdapter.kt)
-- [GraphIndex.kt](../../topology/service/src/main/kotlin/io/github/amichne/kast/topology/service/GraphIndex.kt)
 - [TraversalCallableObservation.kt](../../traversal/contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalCallableObservation.kt)
 - [OneHopRelationReader.kt](../../traversal/service/src/main/kotlin/io/github/amichne/kast/traversal/service/OneHopRelationReader.kt)
 - [CanonicalSemanticProjectRoot.kt](../../workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/CanonicalSemanticProjectRoot.kt)
+- [SemanticDependencySnapshot.kt](../../workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt)
 - [BoundedSourceFileCollector.kt](../../workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/BoundedSourceFileCollector.kt)
+- [IntellijSemanticDependencyCapture.kt](../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt)
 - [AdmittedProjectReadExecution.kt](../../workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/epoch/execution/AdmittedProjectReadExecution.kt)
 - [AdmittedHostedQuery.kt](../../workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/AdmittedHostedQuery.kt)
 

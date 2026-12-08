@@ -37,6 +37,7 @@ dependencies {
     implementation(project(":symbol:contract"))
     implementation(project(":workspace:contract"))
     implementation(project(":workspace:intellij-read"))
+    testImplementation(testFixtures(project(":workspace:contract")))
 
     relationIdeaDistribution("com.jetbrains.intellij.idea:ideaIC:$ideaPlatformBuild@zip") {
         isTransitive = false
@@ -47,6 +48,7 @@ dependencies {
     compileOnly("com.jetbrains.intellij.platform:analysis:$ideaPlatformBuild")
     compileOnly("com.jetbrains.intellij.platform:indexing:$ideaPlatformBuild")
     compileOnly("com.jetbrains.intellij.platform:lang:$ideaPlatformBuild")
+    compileOnly("com.jetbrains.intellij.platform:lang-core:$ideaPlatformBuild")
     compileOnly("com.jetbrains.intellij.platform:lang-impl:$ideaPlatformBuild")
     compileOnly("com.jetbrains.intellij.platform:util:$ideaPlatformBuild")
     compileOnly("com.jetbrains.intellij.platform:project-model:$ideaPlatformBuild")
@@ -59,6 +61,7 @@ dependencies {
     testImplementation("com.jetbrains.intellij.platform:analysis:$ideaPlatformBuild")
     testImplementation("com.jetbrains.intellij.platform:indexing:$ideaPlatformBuild")
     testImplementation("com.jetbrains.intellij.platform:lang:$ideaPlatformBuild")
+    testImplementation("com.jetbrains.intellij.platform:lang-core:$ideaPlatformBuild")
     testImplementation("com.jetbrains.intellij.platform:lang-impl:$ideaPlatformBuild")
     testImplementation("com.jetbrains.intellij.platform:util:$ideaPlatformBuild")
     testImplementation("com.jetbrains.intellij.platform:project-model:$ideaPlatformBuild")

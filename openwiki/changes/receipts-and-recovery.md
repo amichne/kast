@@ -27,10 +27,10 @@ sources:
     resource: repo://evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/MutationRecoveryRecord.kt
   - id: openwiki-source-6f467c39d3cd5a49a04bafa6
     resource: repo://evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStores.kt
-generated: { by: "codex", at: "2026-11-03T05:45:59.282Z" }
+generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-11T06:28:10.019Z
+    at: 2026-12-08T04:20:23.180Z
 ---
 
 # Mutation receipts and recovery
@@ -95,4 +95,3 @@ Native document and installed-host evidence remain separate from those persisten
 
 - [Planning and writes](planning-and-write-admission.md)
 - [Installation shutdown](../distribution/upgrades-shutdown-and-reset.md)
-- [Historical storage](../topology/historical-capture-and-storage.md)

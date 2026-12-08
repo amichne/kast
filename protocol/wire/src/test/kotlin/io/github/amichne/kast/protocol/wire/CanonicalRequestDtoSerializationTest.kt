@@ -29,7 +29,6 @@ import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
-import io.github.amichne.kast.protocol.contract.TopologyBuildRequest
 import java.security.MessageDigest
 import java.util.Base64
 import kotlinx.serialization.KSerializer
@@ -164,7 +163,7 @@ class CanonicalRequestDtoSerializationTest {
     fun `all canonical requests own their wire serializer`() {
         val serializers = canonicalRequestSerializers()
 
-        assertEquals(8, serializers.size)
+        assertEquals(7, serializers.size)
         assertFalse(serializers.any { "WireDocument" in it.descriptor.serialName })
     }
 
@@ -278,7 +277,6 @@ class CanonicalRequestDtoSerializationTest {
     private fun canonicalRequestSerializers(): List<KSerializer<*>> =
         listOf(
             IndexSyncRequest.serializer(),
-            TopologyBuildRequest.serializer(),
             SourceReadRequest.serializer(),
             QueryRunRequest.serializer(),
             DiagnosticCheckRequest.serializer(),

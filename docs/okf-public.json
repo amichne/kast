@@ -2180,11 +2180,6 @@
         },
         {
           "page": "openwiki/modules/architecture.md",
-          "claimId": "claim_8fbe8cf0364241bd9c44e5851da8c409",
-          "statementSha256": "979085584ede79c11c75f55ad216d027d90abedd737476a1616d03badd278412"
-        },
-        {
-          "page": "openwiki/modules/architecture.md",
           "claimId": "claim_f07a20a2117e4b2fb43be348f260d2a4",
           "statementSha256": "38d32e160ac0d22c47a64328f7a2e6dddc669aa484d229e4d3073eeb99e6e515"
         },

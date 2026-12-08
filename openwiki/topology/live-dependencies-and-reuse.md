@@ -5,39 +5,44 @@ description: Explains current-owner dependency capture, complete input inventori
   guarded callback fact reuse, capacity, and retirement.
 tags:
 - kast
-- topology
+- workspace
+- relation
 code_sources:
-- path: topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt
-- path: topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/IntellijSemanticDependencyCapture.kt
-- path: topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactStore.kt
+- path: workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt
+- path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt
+- path: relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt
 - path: runtime/hosted/build.gradle.kts
-- path: topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactRead.kt
-- path: topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/CompleteTopologyGeneration.kt
-- path: topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/AdmittedSourceRootEnumerator.kt
-- path: topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactStoreTest.kt
-- path: topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackStoreRetirementTest.kt
-- path: topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackSupplierStoreTest.kt
+- path: relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactRead.kt
+- path: relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStoreTest.kt
+- path: relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackStoreRetirementTest.kt
+- path: relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackSupplierStoreTest.kt
 sources:
-  - id: openwiki-source-99135b98c4f85c243291f774
-    resource: repo://topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactStore.kt
-  - id: openwiki-source-3be5d9cf3fcc7a7b479b3444
-    resource: repo://topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt
-  - id: openwiki-source-c1b372e04845c7dde01c9691
-    resource: repo://topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/IntellijSemanticDependencyCapture.kt
-generated: { by: "codex", at: "2026-11-03T05:45:59.282Z" }
+  - id: openwiki-source-2b473a9b651ab29d71308ad0
+    resource: repo://relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt
+  - id: openwiki-source-aec1bfec6881ddc3728566b2
+    resource: repo://relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt
+  - id: openwiki-source-7fa48d17b46dccf82f4b3238
+    resource: repo://runtime/hosted/build.gradle.kts
+  - id: openwiki-source-e620d7484b72a53c7fa812cd
+    resource: repo://settings.gradle.kts
+  - id: openwiki-source-813c71be95f4777a236afa95
+    resource: repo://workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt
+generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-11T06:28:10.019Z
+    at: 2026-12-08T04:48:33.304Z
 ---
 
 # Live dependency proofs and fact reuse
 
-## Live topology supports the hosted semantic path
+## Live dependency evidence supports the hosted semantic path
 
-The hosted runtime depends on topology contracts, build logic, and IntelliJ adapters.
-These owners capture dependency evidence and reuse detached callback facts under current live authority.
-Historical SQLite capture and graph algorithms use separate contracts and effects.
-A directory named topology does not imply one interchangeable execution path.
+Three owners serve the hosted runtime.
+`workspace/contract` holds the dependency snapshot contracts in its `dependency` package.
+`relation/intellij` captures them from the IDE in its `dependency` package.
+`relation/service` keeps the project-lifetime callback fact store in its `callback` package.
+Together they capture dependency evidence and reuse detached callback facts under current live authority.
+No topology, graph-service or historical SQLite module remains.
 
 `IntellijSemanticDependencyCapture` opens a native read scope with the original authority and imported workspace model.
 It captures the dependency closure, complete source inventory, and resolution inputs within that scope.
@@ -75,19 +80,17 @@ Measure installed latency separately from cache counts or reduced source work.
 
 ## Focused tests
 
-- [SemanticCallbackFactStoreTest.kt](../../topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactStoreTest.kt)
-- [SemanticCallbackStoreRetirementTest.kt](../../topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackStoreRetirementTest.kt)
-- [SemanticCallbackSupplierStoreTest.kt](../../topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackSupplierStoreTest.kt)
+- [SemanticCallbackFactStoreTest.kt](../../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStoreTest.kt)
+- [SemanticCallbackStoreRetirementTest.kt](../../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackStoreRetirementTest.kt)
+- [SemanticCallbackSupplierStoreTest.kt](../../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackSupplierStoreTest.kt)
 
 ## Source owners
 
-- [SemanticDependencySnapshot.kt](../../topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt)
-- [IntellijSemanticDependencyCapture.kt](../../topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/IntellijSemanticDependencyCapture.kt)
-- [SemanticCallbackFactStore.kt](../../topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactStore.kt)
+- [SemanticDependencySnapshot.kt](../../workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt)
+- [IntellijSemanticDependencyCapture.kt](../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt)
+- [SemanticCallbackFactStore.kt](../../relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt)
 - [`build.gradle.kts`](../../runtime/hosted/build.gradle.kts)
-- [SemanticCallbackFactRead.kt](../../topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactRead.kt)
-- [CompleteTopologyGeneration.kt](../../topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/CompleteTopologyGeneration.kt)
-- [AdmittedSourceRootEnumerator.kt](../../topology/intellij/src/main/kotlin/io/github/amichne/kast/topology/intellij/AdmittedSourceRootEnumerator.kt)
+- [SemanticCallbackFactRead.kt](../../relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactRead.kt)
 
 ## Read next
 

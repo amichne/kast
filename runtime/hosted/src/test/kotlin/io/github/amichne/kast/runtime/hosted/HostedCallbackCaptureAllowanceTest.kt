@@ -5,8 +5,8 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
-import io.github.amichne.kast.topology.intellij.SemanticDependencyCaptureCost
-import io.github.amichne.kast.topology.intellij.SemanticDependencyCaptureCostFailure
+import io.github.amichne.kast.relation.intellij.dependency.SemanticDependencyCaptureCost
+import io.github.amichne.kast.relation.intellij.dependency.SemanticDependencyCaptureCostFailure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 

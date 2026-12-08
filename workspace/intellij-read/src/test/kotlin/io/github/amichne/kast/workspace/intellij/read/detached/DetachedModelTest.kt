@@ -327,7 +327,6 @@ class DetachedModelTest {
                         capabilities =
                             listOf(
                                 "index.sync",
-                                "topology.build",
                                 "source.read",
                                 "diagnostic.check",
                                 "change.plan",

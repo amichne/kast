@@ -110,19 +110,6 @@ The graph keeps property suppliers and constructor references without an invocat
 Unknown binary sets and unsupported supplies keep finite rejections.
 See [the reproduction and proof limits](reviews/lazy-callback-proof.md).
 
-## Snapshot relation indexes
-
-The retained SQLite topology relation compiler builds exact symbol-candidate and
-relation-adjacency indexes once per admitted immutable snapshot. A compiler
-identity may have several location-distinct candidates; the index preserves all
-of them. Relation direction, edge kind, scope, and exact endpoint admission remain
-part of the query. Unrelated edges do not consume eligible result capacity.
-
-Topology remains outside the shipped runtime composition. Its existing proof
-does not cover every anonymous, unresolved, or external invocation. Runtime use
-requires an explicit coverage model and architecture admission; an index alone
-cannot supply that proof.
-
 ## Validation boundaries
 
 Run the repository's release-aware routine gate so packaged metadata uses a
@@ -208,7 +195,7 @@ the exact compiler target, receiver binding, supplying call,
 complete formal graph, and terminal invocation in both query directions. Earlier
 receipts that checked only named-call exclusion do not establish this transfer
 proof; the expanded suite requires a new source-matched receipt. It also does not qualify an unrestricted
-walk, runtime activation, or topology activation.
+walk or runtime activation.
 
 ### Native work and reuse evidence
 

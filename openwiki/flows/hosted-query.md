@@ -199,16 +199,16 @@ sources:
     resource: repo://app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/HostedEndpointDocuments.kt
   - id: openwiki-source-b490c970be179fe22cf68e37
     resource: repo://app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/ManagedSemanticDeployment.kt
-  - id: openwiki-source-2a9daaac1604f238ef4c63fb
-    resource: repo://build.gradle.kts
   - id: openwiki-source-81d5f1627e19148569f46f81
     resource: repo://gradle/libs.versions.toml
   - id: openwiki-source-a2a046e51938d2a300c9b5b4
     resource: repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/compatibility/IdeHostCompatibility.kt
   - id: openwiki-source-1320464fca8af68fbc8ba11a
     resource: repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedContract.kt
-  - id: openwiki-source-a22391487d1a7c7d55cae2b4
-    resource: repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/SupportedIdeReleaseLine.kt
+  - id: openwiki-source-f691666afc3062fb7694815c
+    resource: repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/LaunchPlatformAdmission.kt
+  - id: openwiki-source-973e4266dcec394ecf835bc5
+    resource: repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/LaunchPlatformLine.kt
   - id: openwiki-source-ff46625371d40be09ef9d311
     resource: repo://protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/RetainedRelationGraphProjection.kt
   - id: openwiki-source-abdee49d351af2be40792496
@@ -285,10 +285,10 @@ sources:
     resource: repo://workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/IntellijReadObservation.kt
   - id: openwiki-source-63abd5c24e7d947c619c1a6e
     resource: repo://workspace/intellij-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadValueSiteCounterTest.kt
-generated: { by: "codex", at: "2026-11-21T22:16:17.145Z" }
+generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-21T22:16:17.145Z
+    at: 2026-12-08T04:20:23.180Z
 ---
 
 # Managed Host semantic query
@@ -456,7 +456,7 @@ disposes its listener owner. No opener, importer, or isolated worker is used.
 
 The versioned production plugin archives contain compiled adapter code and contract dependencies.
 The public installer admits archive checksums, plugin identity, version, and release line before it installs the plugin in the selected profile.
-Separate archives target IDEA `262.*` and `263.*`.
+One archive targets the single supported IDEA line, `263.*`.
 Runtime admission accepts reviewed IDEA and bundled Kotlin builds from the same release line and keeps their full observed identities.
 This policy does not expand the recorded native acceptance evidence.
 Ordinary library builds have no plugin descriptor.
