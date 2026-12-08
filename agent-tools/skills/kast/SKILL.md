@@ -25,5 +25,9 @@ kast recipe verdict --ref "$ref" --terminal trace
 kast diagnostic check --path src/main/kotlin --max-diagnostics 50
 ```
 
+To review a change, run `kast recipe affected --base REVISION`. It lists the uses that the diff does not edit, for
+each declaration that the diff changes. Check every listed use against the diff, and report each use that the diff
+breaks at that use's file and line.
+
 Read [the recipes](recipes.md) for anything else, and [failures](recipes.md#failures) when a call is rejected.
 Never repeat an identical failed call. If Kast cannot answer, read the source and state the limitation.
