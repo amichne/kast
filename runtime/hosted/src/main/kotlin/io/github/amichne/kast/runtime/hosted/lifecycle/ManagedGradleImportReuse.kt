@@ -11,6 +11,8 @@ import com.intellij.openapi.externalSystem.util.calculateCrc
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.runtime.hosted.HostedEndpointService
 import io.github.amichne.kast.runtime.hosted.isWithin
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_ARGUMENTS
@@ -102,4 +104,18 @@ private suspend fun compareGradleSettings(
         val checksums = current.associate { it.path to it.calculateCrc(project, gradle) }.filterValues { it != 0L }
         if (savedChecksums == checksums) ManagedImportReuse.CURRENT else ManagedImportReuse.INPUTS_CHANGED
     }
+}
+
+/** A current imported model also settles the Gradle input changes observed before its checksums were read. */
+internal suspend fun admitManagedImportReuse(
+    project: Project,
+    root: CanonicalWorkspaceRoot,
+    endpoint: HostedEndpointService,
+): ManagedImportReuse {
+    val comparison = endpoint.lifecycleModelInputComparison()
+    val reuse = managedGradleImportReuse(project, root)
+    com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleNative::class.java)
+        .info("kast_managed_import_reuse outcome=$reuse")
+    if (reuse == ManagedImportReuse.CURRENT && comparison is Refinement.Refined) comparison.value.matched()
+    return reuse
 }
