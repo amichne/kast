@@ -31,6 +31,7 @@ import io.github.amichne.kast.symbol.contract.SymbolExactCompilerPort
 import io.github.amichne.kast.symbol.contract.SymbolExactRejection
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolResolutionCompilation
 import io.github.amichne.kast.symbol.contract.SymbolResolutionRequest
@@ -236,6 +237,7 @@ class SymbolExactServiceTest {
                     kind = SymbolNameDiscoveryKind.SYMBOL,
                     pattern = SymbolDiscoveryPattern.parse("call").refined(),
                     match = SymbolDiscoveryMatch.FUZZY,
+                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
             budget =
                 SymbolDiscoveryBudget(

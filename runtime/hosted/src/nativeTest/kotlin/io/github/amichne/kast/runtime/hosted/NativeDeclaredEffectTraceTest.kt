@@ -32,6 +32,7 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationCoverageDocument
@@ -309,8 +310,9 @@ class NativeDeclaredEffectTraceTest : NativeSmartModeFixtureTest() {
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        declaredText(case.target.substringAfterLast('.')),
-                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        text = declaredText(case.target.substringAfterLast('.')),
+                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(declaredBounded(listOf(declaredText("main"))), directory, null),
                     declaredBounded(listOf(case.declarationKind)),

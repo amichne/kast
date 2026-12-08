@@ -257,6 +257,7 @@ class SymbolDiscoveryContractTest {
                     kind = SymbolNameDiscoveryKind.SYMBOL,
                     pattern = SymbolDiscoveryPattern.parse("Type").refined(),
                     match = SymbolDiscoveryMatch.FUZZY,
+                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
             budget =
                 SymbolDiscoveryBudget(

@@ -10,6 +10,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualification
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
 
@@ -96,23 +97,29 @@ internal fun IntellijNativeDiscoveryQuery.discoverNative(
                 ) {
                     accept(IntellijDiscoveryDeclarationInput.Indexed(it))
                 }
+            val locals =
+                when (target.locals) {
+                    // The name indexes hold every declaration that is not local.
+                    SymbolLocalDeclarationPolicy.EXCLUDE -> null
+                    SymbolLocalDeclarationPolicy.INCLUDE ->
+                        ScopedDeclarationCallbacks(
+                            observe,
+                            qualify,
+                            observation = observation,
+                            accept = { accept(IntellijDiscoveryDeclarationInput.Scoped(it)) },
+                        )
+                }
             complete &&
-                collectScopedKotlinDeclarations(
-                    project,
-                    scope,
-                    request,
-                    ScopedDeclarationCallbacks(
-                        observe,
-                        qualify,
-                        observation = observation,
-                        accept = {
-                            accept(IntellijDiscoveryDeclarationInput.Scoped(it))
-                        },
-                    ),
-                    limits,
-                    indexes = indexes,
-                    localOnly = true,
-                )
+                (locals == null ||
+                    collectScopedKotlinDeclarations(
+                        project,
+                        scope,
+                        request,
+                        locals,
+                        limits,
+                        indexes = indexes,
+                        walk = ScopedDeclarationWalk.LOCALS,
+                    ))
         }
     } else if (
         target is SymbolDiscoveryTarget.Name &&
@@ -183,6 +190,7 @@ internal fun IntellijNativeDiscoveryQuery.discoverExactIndexedDeclarations(
             }
         },
         continuation = { observe, qualify, accept ->
+            val walk = request.indexContinuation(scope)
             collectScopedKotlinDeclarations(
                 project,
                 scope,
@@ -197,7 +205,27 @@ internal fun IntellijNativeDiscoveryQuery.discoverExactIndexedDeclarations(
                 ),
                 limits,
                 indexes = indexes,
-                localOnly = scope.scope.libraryPolicy() == SymbolLibraryPolicy.INCLUDE,
+                walk = walk,
             )
         },
     )
+
+/**
+ * The source walk that completes an exact index lookup. Without locals, only files the platform does not index remain;
+ * a name whose word the index may omit keeps the walk of every file, which still admits no local declaration.
+ */
+private fun SymbolDiscoveryRequest.indexContinuation(scope: CompiledIntellijSearchScope): ScopedDeclarationWalk {
+    val name = target as SymbolDiscoveryTarget.Name
+    return when (name.locals) {
+        SymbolLocalDeclarationPolicy.EXCLUDE ->
+            when (IntellijIndexedDeclarationName.parse(name.pattern.value)) {
+                is io.github.amichne.kast.kernel.Refinement.Refined -> ScopedDeclarationWalk.UNINDEXED
+                is io.github.amichne.kast.kernel.Refinement.Rejected -> ScopedDeclarationWalk.NON_LOCAL
+            }
+        SymbolLocalDeclarationPolicy.INCLUDE ->
+            when (scope.scope.libraryPolicy()) {
+                SymbolLibraryPolicy.INCLUDE -> ScopedDeclarationWalk.LOCALS
+                SymbolLibraryPolicy.EXCLUDE -> ScopedDeclarationWalk.ALL
+            }
+    }
+}

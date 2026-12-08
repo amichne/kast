@@ -16,6 +16,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualification
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.intellij.DirectoryDiscoveryPartitionTestFixture.Case
 import io.github.amichne.kast.symbol.intellij.DirectoryDiscoveryPartitionTestFixture.StrictPartitions
@@ -284,9 +285,10 @@ class DiscoveryDirectoryPartitionsTest {
                 SymbolDiscoveryRequest(
                     base.scope,
                     SymbolDiscoveryTarget.Name(
-                        io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind.CLASS,
-                        SymbolDiscoveryPattern.parse("Target").refined(),
-                        SymbolDiscoveryMatch.FUZZY,
+                        kind = io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind.CLASS,
+                        pattern = SymbolDiscoveryPattern.parse("Target").refined(),
+                        match = SymbolDiscoveryMatch.FUZZY,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
                     base.budget,
                     base.constraints.copy(declarationKinds = null),
@@ -321,9 +323,10 @@ class DiscoveryDirectoryPartitionsTest {
                 SymbolDiscoveryRequest(
                     base.scope,
                     SymbolDiscoveryTarget.Name(
-                        io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind.SYMBOL,
-                        SymbolDiscoveryPattern.parse("Target").refined(),
-                        SymbolDiscoveryMatch.EXACT_NAME,
+                        kind = io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind.SYMBOL,
+                        pattern = SymbolDiscoveryPattern.parse("Target").refined(),
+                        match = SymbolDiscoveryMatch.EXACT_NAME,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
                     base.budget,
                     base.constraints,

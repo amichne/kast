@@ -7,6 +7,7 @@ import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWord
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
@@ -143,8 +144,9 @@ class QueryPlanCompilerTest {
         QueryDiscoverySyntax(
             match =
                 QueryMatch.Name(
-                    SymbolDiscoveryPattern.parse("PaymentService").refined(),
-                    SymbolDiscoveryMatch.EXACT_NAME,
+                    pattern = SymbolDiscoveryPattern.parse("PaymentService").refined(),
+                    policy = SymbolDiscoveryMatch.EXACT_NAME,
+                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
             scope = QueryScope.Unrestricted,
             declarationKinds = QueryDeclarationKinds.from(setOf(kind)).refined(),

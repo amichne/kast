@@ -32,6 +32,7 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
@@ -183,8 +184,9 @@ class NativeDeclaredEffectRejectionTest : NativeSmartModeFixtureTest() {
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        controlText("target"),
-                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        text = controlText("target"),
+                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(controlBounded(listOf(controlText("main"))), directory, null),
                     controlBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),

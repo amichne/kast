@@ -35,6 +35,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryResult
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolResolutionResult
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import java.nio.file.Path
@@ -177,7 +178,11 @@ class QueryNameDiscoveryPaginationTest {
         fixture.admittedPlan(
             QuerySourceSyntax.Symbols(
                 QueryDiscoverySyntax(
-                    QueryMatch.Name(SymbolDiscoveryPattern.parse("Application").refined(), match),
+                    QueryMatch.Name(
+                        pattern = SymbolDiscoveryPattern.parse("Application").refined(),
+                        policy = match,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
+                    ),
                     QueryScope.Unrestricted,
                     QueryDeclarationKinds.from(setOf(CompilerSymbolKind.CLASSLIKE)).refined(),
                 )

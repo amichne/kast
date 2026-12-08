@@ -9,6 +9,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.intellij.IntellijDeclarationDiscoveryTestFixture.batch
 import io.github.amichne.kast.symbol.intellij.IntellijDeclarationDiscoveryTestFixture.fixture
@@ -47,9 +48,10 @@ class ScopedLocalDeclarationDiscoveryTest {
                 SymbolDiscoveryRequest(
                     initial.scope,
                     SymbolDiscoveryTarget.Name(
-                        SymbolNameDiscoveryKind.SYMBOL,
-                        refinedPattern("selected"),
-                        SymbolDiscoveryMatch.EXACT_NAME,
+                        kind = SymbolNameDiscoveryKind.SYMBOL,
+                        pattern = refinedPattern("selected"),
+                        match = SymbolDiscoveryMatch.EXACT_NAME,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
                     initial.budget,
                     initial.constraints,
@@ -98,7 +100,12 @@ class ScopedLocalDeclarationDiscoveryTest {
             val request =
                 SymbolDiscoveryRequest(
                     initial.scope,
-                    SymbolDiscoveryTarget.Name(SymbolNameDiscoveryKind.SYMBOL, refinedPattern("shared"), match),
+                    SymbolDiscoveryTarget.Name(
+                        kind = SymbolNameDiscoveryKind.SYMBOL,
+                        pattern = refinedPattern("shared"),
+                        match = match,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
+                    ),
                     initial.budget,
                     initial.constraints,
                 )

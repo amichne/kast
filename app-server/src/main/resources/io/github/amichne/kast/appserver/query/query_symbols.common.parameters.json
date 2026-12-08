@@ -38,6 +38,17 @@
             null
           ]
         },
+        "localDeclarations": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "EXCLUDE",
+            "INCLUDE",
+            null
+          ]
+        },
         "declarationKinds": {
           "type": [
             "array",

@@ -83,6 +83,8 @@ enum class IntellijReadCounter {
     LEXICAL_CANDIDATES_DROPPED,
     CANDIDATES_COLLECTED,
     SCOPE_FILTERED,
+    /** Indexed local declarations skipped by a name search that excludes locals. */
+    DISCOVERY_LOCAL_DECLARATIONS_EXCLUDED,
     /** Returned discovery scope decisions, including repeated native pre-callback probes. */
     DISCOVERY_SCOPE_FILES_ADMITTED,
     DISCOVERY_SCOPE_FILES_EXCLUDED,

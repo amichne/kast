@@ -12,13 +12,17 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryProgress
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualification
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualifications
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.candidateOrder
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
+import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtPsiUtil
 
 internal class BoundedNativeDiscoveryCollector(
     private val compiledScope: CompiledIntellijSearchScope,
@@ -99,6 +103,10 @@ internal class BoundedNativeDiscoveryCollector(
             }
         if (!compiledScope.nativeScope.contains(file)) {
             observation.count(IntellijReadCounter.SCOPE_FILTERED, contributor)
+            return IntellijDiscoveryItemAdmission.FILTERED
+        }
+        if (request.excludesLocal(item)) {
+            observation.count(IntellijReadCounter.DISCOVERY_LOCAL_DECLARATIONS_EXCLUDED, contributor)
             return IntellijDiscoveryItemAdmission.FILTERED
         }
         when (
@@ -314,3 +322,14 @@ internal data class IntellijDiscoveryExecution(
     val clock: IntellijDiscoveryNanoClock,
     val observation: IntellijReadObservation,
 )
+
+/**
+ * The Kotlin function index also holds local functions and the members of local classes and anonymous objects, so a
+ * name search that excludes locals filters them from indexed results as well as from source walks.
+ */
+private fun SymbolDiscoveryRequest.excludesLocal(item: NavigationItem): Boolean =
+    when ((target as? SymbolDiscoveryTarget.Name)?.locals) {
+        SymbolLocalDeclarationPolicy.EXCLUDE -> item is KtDeclaration && KtPsiUtil.isLocal(item)
+        SymbolLocalDeclarationPolicy.INCLUDE,
+        null -> false
+    }

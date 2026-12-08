@@ -192,6 +192,7 @@ private fun PublicToolSource.lower(): Refinement<QueryFromDocument, PublicToolIn
             searchSource(
                 declarationName,
                 nameMatch ?: PublicToolDefaults.nameMatch,
+                localDeclarations ?: PublicToolDefaults.localDeclarations,
                 scope ?: PublicToolDefaults.scope,
                 (declarationKinds ?: PublicToolDefaults.declarationKinds).values,
                 PublicToolParameter.SOURCE_DECLARATION_NAME,
@@ -258,6 +259,7 @@ internal value class DeclarationName private constructor(val text: ProtocolText)
 private fun searchSource(
     name: ProtocolText,
     match: PublicToolNameMatch,
+    locals: PublicToolLocalDeclarations,
     scope: PublicToolScope,
     kinds: List<PublicToolDeclarationKinds>,
     parameter: PublicToolParameter,
@@ -275,11 +277,17 @@ private fun searchSource(
     return Refinement.Refined(
         QueryFromDocument.Symbols(
             QueryMatchDocument.Name(
-                admittedName.text,
-                when (match) {
-                    PublicToolNameMatch.EXACT -> SymbolDiscoveryMatchDocument.EXACT_NAME
-                    PublicToolNameMatch.FUZZY -> SymbolDiscoveryMatchDocument.FUZZY
-                },
+                text = admittedName.text,
+                matching =
+                    when (match) {
+                        PublicToolNameMatch.EXACT -> SymbolDiscoveryMatchDocument.EXACT_NAME
+                        PublicToolNameMatch.FUZZY -> SymbolDiscoveryMatchDocument.FUZZY
+                    },
+                locals =
+                    when (locals) {
+                        PublicToolLocalDeclarations.EXCLUDE -> QueryLocalDeclarationsDocument.EXCLUDE
+                        PublicToolLocalDeclarations.INCLUDE -> QueryLocalDeclarationsDocument.INCLUDE
+                    },
             ),
             admittedScope,
             bounded(kinds.map { it.lowerDiscoveryKind() }),

@@ -253,7 +253,13 @@ private fun parseSource(arguments: LexicalArguments): Refinement<CliSource, Publ
     if (name != null) return parseSearchSource(arguments, name)
     if (all) return parseAllSource(arguments)
     if (
-        setOf(PublicCliFlag.DIRECTORY, PublicCliFlag.SOURCE_SET, PublicCliFlag.KIND, PublicCliFlag.NAME_MATCH)
+        setOf(
+                PublicCliFlag.DIRECTORY,
+                PublicCliFlag.SOURCE_SET,
+                PublicCliFlag.KIND,
+                PublicCliFlag.NAME_MATCH,
+                PublicCliFlag.LOCALS,
+            )
             .any(arguments::has)
     )
         return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
@@ -271,7 +277,13 @@ private fun parseLibrarySource(
 ): Refinement<CliSource, PublicCliArgumentFailure> {
     if (
         name == null ||
-            setOf(PublicCliFlag.DIRECTORY, PublicCliFlag.SOURCE_SET, PublicCliFlag.KIND, PublicCliFlag.NAME_MATCH)
+            setOf(
+                    PublicCliFlag.DIRECTORY,
+                    PublicCliFlag.SOURCE_SET,
+                    PublicCliFlag.KIND,
+                    PublicCliFlag.NAME_MATCH,
+                    PublicCliFlag.LOCALS,
+                )
                 .any(arguments::has)
     )
         return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
@@ -291,12 +303,19 @@ private fun parseSearchSource(
         }
     val kinds = parseKinds(arguments) ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
     return Refinement.Refined(
-        CliSource.Search(name, match, kinds.takeIf { it.isNotEmpty() }, directoryScope(arguments))
+        CliSource.Search(
+            name,
+            match,
+            if (arguments.has(PublicCliFlag.LOCALS)) CliLocalDeclarations.INCLUDE else null,
+            kinds.takeIf { it.isNotEmpty() },
+            directoryScope(arguments),
+        )
     )
 }
 
 private fun parseAllSource(arguments: LexicalArguments): Refinement<CliSource, PublicCliArgumentFailure> {
-    if (arguments.has(PublicCliFlag.NAME_MATCH)) return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+    if (arguments.has(PublicCliFlag.NAME_MATCH) || arguments.has(PublicCliFlag.LOCALS))
+        return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
     val kinds = parseKinds(arguments) ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
     return Refinement.Refined(CliSource.All(kinds.takeIf { it.isNotEmpty() }, directoryScope(arguments)))
 }

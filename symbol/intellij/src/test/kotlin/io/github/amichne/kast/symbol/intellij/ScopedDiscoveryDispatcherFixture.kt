@@ -11,6 +11,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.intellij.IntellijDeclarationDiscoveryTestFixture.fixture
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
@@ -51,9 +52,10 @@ internal class ScopedDiscoveryDispatcherFixture(private val project: Project, re
         SymbolDiscoveryRequest(
             initial.scope,
             SymbolDiscoveryTarget.Name(
-                SymbolNameDiscoveryKind.CLASS,
-                (SymbolDiscoveryPattern.parse("Target") as Refinement.Refined).value,
-                SymbolDiscoveryMatch.EXACT_NAME,
+                kind = SymbolNameDiscoveryKind.CLASS,
+                pattern = (SymbolDiscoveryPattern.parse("Target") as Refinement.Refined).value,
+                match = SymbolDiscoveryMatch.EXACT_NAME,
+                locals = SymbolLocalDeclarationPolicy.INCLUDE,
             ),
             initial.budget,
             initial.constraints.copy(

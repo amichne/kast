@@ -5,6 +5,7 @@ import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryPackageScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
@@ -80,7 +81,11 @@ internal suspend fun assertJavaDiscovery(
         base.copy(
             from =
                 QueryFromDocument.Symbols(
-                    QueryMatchDocument.Name(packetQueryText(name), SymbolDiscoveryMatchDocument.EXACT_NAME),
+                    QueryMatchDocument.Name(
+                        text = packetQueryText(name),
+                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                    ),
                     scope,
                     packetQueryList(listOf(kind)),
                 )
@@ -124,7 +129,11 @@ internal suspend fun assertWarmJavaNames(
         initial.copy(
             from =
                 QueryFromDocument.Symbols(
-                    QueryMatchDocument.Name(packetQueryText("relay"), SymbolDiscoveryMatchDocument.EXACT_NAME),
+                    QueryMatchDocument.Name(
+                        text = packetQueryText("relay"),
+                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                    ),
                     QueryScopeDocument(packetQueryList(listOf(packetQueryText("main"))), null, null),
                     packetQueryList(listOf(QueryDeclarationKindDocument.FUNCTION)),
                 )
@@ -180,7 +189,11 @@ internal fun excludedJavaByName() =
 
 private fun javaByName(name: String, kind: QueryDeclarationKindDocument, directory: String?) =
     QueryFromDocument.Symbols(
-        QueryMatchDocument.Name(packetQueryText(name), SymbolDiscoveryMatchDocument.EXACT_NAME),
+        QueryMatchDocument.Name(
+            text = packetQueryText(name),
+            matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+            locals = QueryLocalDeclarationsDocument.EXCLUDE,
+        ),
         QueryScopeDocument(
             packetQueryList(listOf(packetQueryText("main"))),
             directory?.let { QueryDirectoryScopeDocument(packetQueryText(it), QueryContainmentDocument.DIRECT) },

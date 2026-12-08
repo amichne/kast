@@ -38,6 +38,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
@@ -171,9 +172,10 @@ class IntellijSourceReadPortTest {
                     ),
                 ),
                 SymbolDiscoveryTarget.Name(
-                    SymbolNameDiscoveryKind.SYMBOL,
-                    SymbolDiscoveryPattern.parse("subject").refined(),
-                    SymbolDiscoveryMatch.EXACT_NAME,
+                    kind = SymbolNameDiscoveryKind.SYMBOL,
+                    pattern = SymbolDiscoveryPattern.parse("subject").refined(),
+                    match = SymbolDiscoveryMatch.EXACT_NAME,
+                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
                 SymbolDiscoveryBudget(
                     ResourceBudget(

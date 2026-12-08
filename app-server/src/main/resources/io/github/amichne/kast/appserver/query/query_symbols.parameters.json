@@ -138,6 +138,18 @@
           ],
           "description": "Omission or null means exact, case-sensitive declaration-name matching. Exact matching returns every matching overload; it does not select one overload. Fuzzy matching requires explicit opt-in."
         },
+        "localDeclarations": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "EXCLUDE",
+            "INCLUDE",
+            null
+          ],
+          "description": "Omission or null excludes declarations inside function bodies and initializers; the answer states it. INCLUDE also searches them, which reads source and is much slower."
+        },
         "declarationKinds": {
           "type": [
             "array",

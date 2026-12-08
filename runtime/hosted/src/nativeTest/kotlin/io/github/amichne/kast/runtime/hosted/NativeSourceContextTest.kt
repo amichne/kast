@@ -19,6 +19,7 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
@@ -289,7 +290,11 @@ class NativeSourceContextTest : NativeSmartModeFixtureTest() {
         QueryRunRequest.Run(
             from =
                 QueryFromDocument.Symbols(
-                    QueryMatchDocument.Name(text(name), SymbolDiscoveryMatchDocument.EXACT_NAME),
+                    QueryMatchDocument.Name(
+                        text = text(name),
+                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                    ),
                     QueryScopeDocument(bounded(listOf(text("main"))), directory, null),
                     bounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
                 ),

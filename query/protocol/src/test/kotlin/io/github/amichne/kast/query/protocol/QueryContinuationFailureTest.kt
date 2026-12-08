@@ -16,6 +16,7 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryResultReference
@@ -241,8 +242,9 @@ class QueryContinuationFailureTest {
                     if (index == null) QueryMatchDocument.All
                     else
                         QueryMatchDocument.Name(
-                            text("resource$index"),
-                            io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument.EXACT_NAME,
+                            text = text("resource$index"),
+                            matching = io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument.EXACT_NAME,
+                            locals = QueryLocalDeclarationsDocument.EXCLUDE,
                         ),
                     QueryScopeDocument(bounded(listOf(text("main"))), null, null),
                     bounded(listOf(QueryDeclarationKindDocument.CLASS)),

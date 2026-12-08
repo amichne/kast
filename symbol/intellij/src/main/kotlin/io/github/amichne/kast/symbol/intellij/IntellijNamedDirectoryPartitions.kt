@@ -63,6 +63,7 @@ internal fun collectDirectoryKotlinDeclarations(
             { callbacks.observe() && callbacks.consume() },
             callbacks.qualify,
             callbacks.accept,
+            walk = plan.request.declarationWalk(),
             observation = callbacks.observation,
         )
     return collection.files.values.all { visitor.readSource(it, plan.request.usesExactClasslikeAstTraversal()) }

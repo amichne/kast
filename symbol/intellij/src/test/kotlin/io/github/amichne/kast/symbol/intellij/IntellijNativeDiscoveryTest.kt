@@ -40,6 +40,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
@@ -219,9 +220,10 @@ class SymbolDiscoveryTest {
                         budget = scenario.request.budget,
                         target =
                             SymbolDiscoveryTarget.Name(
-                                SymbolNameDiscoveryKind.SYMBOL,
-                                SymbolDiscoveryPattern.parse("Absent").refined(),
-                                SymbolDiscoveryMatch.EXACT_NAME,
+                                kind = SymbolNameDiscoveryKind.SYMBOL,
+                                pattern = SymbolDiscoveryPattern.parse("Absent").refined(),
+                                match = SymbolDiscoveryMatch.EXACT_NAME,
+                                locals = SymbolLocalDeclarationPolicy.INCLUDE,
                             ),
                     ),
                 ) { _, _ ->
@@ -597,9 +599,10 @@ class SymbolDiscoveryTest {
                 constraints = fixture.request.constraints,
                 target =
                     SymbolDiscoveryTarget.Name(
-                        SymbolNameDiscoveryKind.SYMBOL,
-                        SymbolDiscoveryPattern.parse("CollisionItem").refined(),
-                        SymbolDiscoveryMatch.EXACT_NAME,
+                        kind = SymbolNameDiscoveryKind.SYMBOL,
+                        pattern = SymbolDiscoveryPattern.parse("CollisionItem").refined(),
+                        match = SymbolDiscoveryMatch.EXACT_NAME,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
             )
         val outcome =
@@ -635,9 +638,10 @@ class SymbolDiscoveryTest {
                 constraints = fixture.request.constraints,
                 target =
                     SymbolDiscoveryTarget.Name(
-                        SymbolNameDiscoveryKind.SYMBOL,
-                        SymbolDiscoveryPattern.parse("CollisionItem").refined(),
-                        SymbolDiscoveryMatch.EXACT_NAME,
+                        kind = SymbolNameDiscoveryKind.SYMBOL,
+                        pattern = SymbolDiscoveryPattern.parse("CollisionItem").refined(),
+                        match = SymbolDiscoveryMatch.EXACT_NAME,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
             )
         val outcome =
@@ -666,9 +670,10 @@ class SymbolDiscoveryTest {
                 constraints = fixture.request.constraints,
                 target =
                     SymbolDiscoveryTarget.Name(
-                        SymbolNameDiscoveryKind.SYMBOL,
-                        SymbolDiscoveryPattern.parse("Absent").refined(),
-                        SymbolDiscoveryMatch.EXACT_NAME,
+                        kind = SymbolNameDiscoveryKind.SYMBOL,
+                        pattern = SymbolDiscoveryPattern.parse("Absent").refined(),
+                        match = SymbolDiscoveryMatch.EXACT_NAME,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
             )
         val outcome = fixture.query.discoverExactName(fixture.compiledScope, request) { _, _ -> false }.outcome()
@@ -892,6 +897,7 @@ class SymbolDiscoveryTest {
                         kind = kind,
                         pattern = SymbolDiscoveryPattern.parse(pattern).refined(),
                         match = SymbolDiscoveryMatch.FUZZY,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     )
                 },
             budget =

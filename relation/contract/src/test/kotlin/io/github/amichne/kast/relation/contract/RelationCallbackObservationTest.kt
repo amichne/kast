@@ -26,6 +26,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
@@ -217,9 +218,10 @@ class RelationCallbackObservationTest {
                 ),
             ),
             SymbolDiscoveryTarget.Name(
-                SymbolNameDiscoveryKind.SYMBOL,
-                SymbolDiscoveryPattern.parse("run").refined(),
-                SymbolDiscoveryMatch.FUZZY,
+                kind = SymbolNameDiscoveryKind.SYMBOL,
+                pattern = SymbolDiscoveryPattern.parse("run").refined(),
+                match = SymbolDiscoveryMatch.FUZZY,
+                locals = SymbolLocalDeclarationPolicy.INCLUDE,
             ),
             SymbolDiscoveryBudget(
                 ResourceBudget(

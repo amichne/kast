@@ -64,6 +64,7 @@ import io.github.amichne.kast.symbol.contract.SymbolExactOperations
 import io.github.amichne.kast.symbol.contract.SymbolExactRejection
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolResolutionResult
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
@@ -671,8 +672,9 @@ class QueryServiceTest {
     private fun discovery(): QueryDiscoverySyntax =
         QueryDiscoverySyntax(
             QueryMatch.Name(
-                SymbolDiscoveryPattern.parse("PaymentService").refined(),
-                SymbolDiscoveryMatch.EXACT_NAME,
+                pattern = SymbolDiscoveryPattern.parse("PaymentService").refined(),
+                policy = SymbolDiscoveryMatch.EXACT_NAME,
+                locals = SymbolLocalDeclarationPolicy.INCLUDE,
             ),
             QueryScope.Unrestricted,
             QueryDeclarationKinds.from(setOf(CompilerSymbolKind.CLASSLIKE)).refined(),

@@ -50,6 +50,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
@@ -270,9 +271,10 @@ internal class AddDeclarationPlanFixture(
             SymbolDiscoveryRequest(
                 SymbolSearchScopeRequest(lease, scope),
                 SymbolDiscoveryTarget.Name(
-                    SymbolNameDiscoveryKind.SYMBOL,
-                    SymbolDiscoveryPattern.parse("service").refined(),
-                    SymbolDiscoveryMatch.FUZZY,
+                    kind = SymbolNameDiscoveryKind.SYMBOL,
+                    pattern = SymbolDiscoveryPattern.parse("service").refined(),
+                    match = SymbolDiscoveryMatch.FUZZY,
+                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
                 SymbolDiscoveryBudget(
                     ResourceBudget(

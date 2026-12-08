@@ -9,6 +9,7 @@ import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryPackageScopeDocument
@@ -68,7 +69,11 @@ class PublicCommonCatalogTest {
             )
         val expected =
             QueryFromDocument.Symbols(
-                QueryMatchDocument.Name(text("payloadTarget"), SymbolDiscoveryMatchDocument.EXACT_NAME),
+                QueryMatchDocument.Name(
+                    text = text("payloadTarget"),
+                    matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                    locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                ),
                 QueryScopeDocument(
                     bounded(listOf(text("main"))),
                     null,

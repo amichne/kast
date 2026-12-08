@@ -184,7 +184,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
         parameters = json.loads(generated[generator.RESOURCES / "query_symbols.parameters.json"])
         # Contract 17 adds required terminal variants and their output applicability to contract 16.
         # The library source adds one closed definition of two exact strings.
-        self.assertLessEqual(len(json.dumps(parameters, separators=(",", ":"))), 52_700)
+        self.assertLessEqual(len(json.dumps(parameters, separators=(",", ":"))), 53_000)
         definitions = parameters["$defs"]
         self.assertIn('Query minimum: 4096 UTF-8 bytes.',
                       definitions['ExecutionBudget']['properties']['maxReturnedBytes']['description'])
@@ -212,8 +212,8 @@ class PublicQueryGenerationTest(unittest.TestCase):
     def test_shared_refs_preserve_the_expanded_query_contract(self):
         # Expanded schemas pin constraints, defaults, budget guidance, and required fields.
         expected = {
-            "query_symbols.parameters.json": "4bbd45421295e3370bcbd1fa238d4a1971de8f32615893846c6b6542a23d1811",
-            "query_symbols.openai-parameters.json": "351ee73830b346790edb0b0f4b2339a5b9e73c85d9b4c070e1b1a8416cba8c33",
+            "query_symbols.parameters.json": "9f84e0042167e535368bb9a927ea56f9ce38be08c34092e59cf0d04a7df88ee2",
+            "query_symbols.openai-parameters.json": "a83f450551feb3cb0d1ef486a6d16ff78d3658c1adf110f620685402b57e8338",
         }
         generated = generator.render_tools(self.authority)
         for name, digest in expected.items():
@@ -368,7 +368,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
             self.assertEqual(1, discovery.count(declaration))
             self.assertNotIn(declaration, ingress)
         self.assertLessEqual(len(discovery.splitlines()), 400)
-        self.assertLessEqual(len(ingress.splitlines()), 400)
+        self.assertLessEqual(len(ingress.splitlines()), 410)
 
     def test_trace_documents_retain_one_generated_owner(self):
         generated = generator.render_tools(self.authority)

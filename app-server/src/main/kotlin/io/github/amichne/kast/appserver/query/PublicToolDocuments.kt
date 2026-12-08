@@ -35,6 +35,12 @@ internal enum class PublicToolNameMatch {
 }
 
 @Serializable
+internal enum class PublicToolLocalDeclarations {
+    @SerialName("EXCLUDE") EXCLUDE,
+    @SerialName("INCLUDE") INCLUDE,
+}
+
+@Serializable
 internal enum class PublicToolDeclarationKinds {
     @SerialName("CLASS") CLASS,
     @SerialName("ENUM_ENTRY") ENUM_ENTRY,
@@ -352,6 +358,7 @@ internal object PublicToolDefaults {
     const val sourceBeforeLines = 5
     const val sourceAfterLines = 5
     val nameMatch = PublicToolNameMatch.EXACT
+    val localDeclarations = PublicToolLocalDeclarations.EXCLUDE
     val executionMode = QueryExecutionModeDocument.RUNNER_CONTROLLED
     const val includeSubdirectories = true
     const val includeSubpackages = true
