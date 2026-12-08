@@ -2,12 +2,15 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 
 /** Convention sites become ordinary callees only after K2 selects one source target for their role. */
 internal class IntellijConventionCallees(
@@ -77,4 +80,28 @@ internal fun producerInvocation(
         ) ?: return null
     if (element !== call && call.calleeExpression?.textRange?.contains(element.textRange) != true) return null
     return call
+}
+
+@OptIn(org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class)
+internal fun IntellijK2RelationProjection.constructorEndpoint(
+    call: org.jetbrains.kotlin.psi.KtCallExpression,
+    target: org.jetbrains.kotlin.psi.KtClass,
+    request: RelationRequest,
+): RelationEndpoint? {
+    val declaration =
+        observation.observedAnalyze(call) {
+            val symbol =
+                call.resolveCall()?.signature?.symbol as? org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
+            (symbol?.psi as? org.jetbrains.kotlin.psi.KtConstructor<*>)?.takeIf {
+                it.getContainingClassOrObject() === target
+            }
+        } ?: return null
+    val projected = project(declaration) as? IntellijRelationDeclarationProjection.Projected ?: return null
+    return (RelationEndpoint.resolve(
+            request.subject.lease,
+            request.subject.scope,
+            projected.evidence,
+            request.subject.constraints,
+        ) as? Refinement.Refined)
+        ?.value
 }
