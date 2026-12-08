@@ -5,7 +5,6 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 /** Closed IDE-host publication status owned by one canonical operation definition. */
 enum class HostedExposure {
     PUBLIC,
-    INTERNAL_ONLY,
     UNAVAILABLE,
 }
 
@@ -41,8 +40,6 @@ sealed interface HostedBindingCompletenessFailure {
 /** Deterministic hosted surface projected only from [CanonicalOperationDefinitions]. */
 object HostedOperationProjection {
     val publicDefinitions: List<OperationDefinition<*, *, *, *, *>> = definitions(HostedExposure.PUBLIC)
-
-    val internalDefinitions: List<OperationDefinition<*, *, *, *, *>> = definitions(HostedExposure.INTERNAL_ONLY)
 
     val unavailableDefinitions: List<OperationDefinition<*, *, *, *, *>> = definitions(HostedExposure.UNAVAILABLE)
 

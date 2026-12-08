@@ -42,7 +42,6 @@ class OperationRegistryContractTest {
         assertEquals(
             listOf(
                 "workspace.lifecycle",
-                "index.sync",
                 "query.run",
                 "source.read",
                 "diagnostic.check",
@@ -180,7 +179,7 @@ class OperationRegistryContractTest {
 
     @Test
     fun `stronger prerequisite remains blocker data rather than execution authority`() {
-        val required = CanonicalOperation.INDEX_SYNC.id
+        val required = CanonicalOperation.CHANGE_PLAN.id
         val blocker: OperationBlocker = OperationBlocker.StrongerOperationRequired(required)
 
         val recorded =

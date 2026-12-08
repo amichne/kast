@@ -4,14 +4,12 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
-import io.github.amichne.kast.protocol.contract.IndexSyncRequest
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 
 /** The exact generated request preparations consumed by the canonical command graph. */
 class CanonicalCliRequestPreparers(
-    val indexSync: OperationRequestPreparer<IndexSyncRequest>,
     val sourceRead: OperationRequestPreparer<SourceReadRequest>,
     val queryRun: OperationRequestPreparer<QueryRunRequest>,
     val diagnosticCheck: OperationRequestPreparer<DiagnosticCheckRequest>,
@@ -23,7 +21,6 @@ class CanonicalCliRequestPreparers(
 /** Captures every generated wire binding behind its concrete request type. */
 fun canonicalCliRequestPreparers(): CanonicalCliRequestPreparers =
     CanonicalCliRequestPreparers(
-        indexSync = TypedOperationProjection(CanonicalOperationWireBindings.indexSync, indexSyncCliProjector),
         sourceRead = TypedOperationProjection(CanonicalOperationWireBindings.sourceRead, sourceReadCliProjector),
         queryRun = TypedOperationProjection(CanonicalOperationWireBindings.queryRun, queryRunCliProjector),
         diagnosticCheck =

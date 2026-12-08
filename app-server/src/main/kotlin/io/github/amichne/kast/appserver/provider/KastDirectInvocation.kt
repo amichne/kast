@@ -165,8 +165,7 @@ internal class KastDirectInvocation(private val options: KastProviderOptions) {
             CanonicalOperation.CHANGE_APPLY,
             CanonicalOperation.CHANGE_RECOVER -> Refinement.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)
             CanonicalOperation.WORKSPACE_LIFECYCLE,
-            CanonicalOperation.CHANGE,
-            CanonicalOperation.INDEX_SYNC -> Refinement.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)
+            CanonicalOperation.CHANGE -> Refinement.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)
             CanonicalOperation.QUERY_RUN,
             CanonicalOperation.SOURCE_READ,
             CanonicalOperation.DIAGNOSTIC_CHECK -> ExistingIdeOperation.Read.admit(request)
@@ -191,7 +190,6 @@ internal class KastDirectInvocation(private val options: KastProviderOptions) {
                     CanonicalOperation.CHANGE_RECOVER ->
                         decode(input, ChangeRecoverRequest.serializer(), preparers.changeRecover)
                     CanonicalOperation.WORKSPACE_LIFECYCLE,
-                    CanonicalOperation.INDEX_SYNC,
                     CanonicalOperation.QUERY_RUN,
                     CanonicalOperation.DIAGNOSTIC_CHECK,
                     CanonicalOperation.SOURCE_READ -> Refinement.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)

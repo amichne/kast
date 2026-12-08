@@ -23,7 +23,6 @@ internal val FIXTURE_COMPATIBILITY =
         wireSchemaDigest = "sha256:" + "2".repeat(64),
         capabilities =
             listOf(
-                "index.sync",
                 "source.read",
                 "diagnostic.check",
                 "change.plan",
