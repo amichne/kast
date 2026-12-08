@@ -95,24 +95,7 @@ internal fun collectScopedKotlinDeclarations(
             observation = callbacks.observation,
             walk = walk,
         )
-    val packageConstraint = request.constraints.packageName
-    val complete =
-        if (packageConstraint?.containment == SymbolDiscoveryContainment.DIRECT) {
-            // Exact package membership is authoritative index evidence before file capacity; no package PSI in
-            // callbacks.
-            callbacks.observation.search(IntellijReadSearch.EXACT_PACKAGE_FILES) { search ->
-                indexes.packageFiles(packageConstraint.packageName.value, scope.nativeScope) { file ->
-                    search.callbackEntered()
-                    files.accept(file)
-                }
-            }
-        } else
-            callbacks.observation.search(IntellijReadSearch.SCOPED_FILES) { search ->
-                indexes.kotlinFiles(scope.nativeScope) { file ->
-                    search.callbackEntered()
-                    files.accept(file)
-                }
-            }
+    val complete = supplyScopedFiles(scope, request, callbacks, indexes, files)
     if (!complete && files.stop == ScopedFileCollectionStop.NONE)
         callbacks.qualify(SymbolDiscoveryQualification.PROVIDER_FAILURE)
     if (walk == ScopedDeclarationWalk.UNINDEXED && files.values.isNotEmpty()) {
@@ -137,6 +120,32 @@ internal fun collectScopedKotlinDeclarations(
             visitor::readExactClasslikes
         else visitor::read
     return files.values.sortedBy { it.path }.all(reader)
+}
+
+/** Supplies the scoped Kotlin files to [files]; whether the native index completed its supply. */
+private fun supplyScopedFiles(
+    scope: CompiledIntellijSearchScope,
+    request: SymbolDiscoveryRequest,
+    callbacks: ScopedDeclarationCallbacks,
+    indexes: IntellijDeclarationIndexes,
+    files: ScopedKotlinFileCollection,
+): Boolean {
+    val packageConstraint = request.constraints.packageName
+    return if (packageConstraint?.containment == SymbolDiscoveryContainment.DIRECT) {
+        // Exact package membership is authoritative index evidence before file capacity; no package PSI in callbacks.
+        callbacks.observation.search(IntellijReadSearch.EXACT_PACKAGE_FILES) { search ->
+            indexes.packageFiles(packageConstraint.packageName.value, scope.nativeScope) { file ->
+                search.callbackEntered()
+                files.accept(file)
+            }
+        }
+    } else
+        callbacks.observation.search(IntellijReadSearch.SCOPED_FILES) { search ->
+            indexes.kotlinFiles(scope.nativeScope) { file ->
+                search.callbackEntered()
+                files.accept(file)
+            }
+        }
 }
 
 internal fun SymbolDiscoveryRequest.usesExactClasslikeAstTraversal(): Boolean {

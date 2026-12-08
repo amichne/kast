@@ -262,9 +262,9 @@ class NativeDirectCalleeEvidenceTest : NativeSmartModeFixtureTest() {
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        text = gapText(name),
-                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                        gapText(name),
+                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(gapBounded(listOf(gapText("main"))), directory, null),
                     gapBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),

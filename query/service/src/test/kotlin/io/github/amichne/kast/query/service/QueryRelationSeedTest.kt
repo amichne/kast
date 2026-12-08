@@ -144,9 +144,9 @@ class QueryRelationSeedTest {
                 QuerySourceSyntax.Symbols(
                     QueryDiscoverySyntax(
                         QueryMatch.Name(
-                            pattern = SymbolDiscoveryPattern.parse("MIGRATION_REJECTED").refined(),
-                            policy = SymbolDiscoveryMatch.EXACT_NAME,
-                            locals = SymbolLocalDeclarationPolicy.INCLUDE,
+                            SymbolDiscoveryPattern.parse("MIGRATION_REJECTED").refined(),
+                            SymbolDiscoveryMatch.EXACT_NAME,
+                            SymbolLocalDeclarationPolicy.INCLUDE,
                         ),
                         QueryScope.Unrestricted,
                         QueryDeclarationKinds.from(

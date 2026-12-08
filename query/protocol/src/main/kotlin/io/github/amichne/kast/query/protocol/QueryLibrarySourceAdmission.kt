@@ -23,9 +23,9 @@ internal fun QueryFromDocument.Library.syntax(): QueryDiscoverySyntax? {
     return QueryDiscoverySyntax(
         // Compiled dependency declarations have no source bodies, so no local declaration exists to search.
         QueryMatch.Name(
-            pattern = pattern.value,
-            policy = SymbolDiscoveryMatch.EXACT_NAME,
-            locals = SymbolLocalDeclarationPolicy.EXCLUDE,
+            pattern.value,
+            SymbolDiscoveryMatch.EXACT_NAME,
+            SymbolLocalDeclarationPolicy.EXCLUDE,
         ),
         QueryScope.Library(SymbolDiscoveryPackageConstraint(owner.value, SymbolDiscoveryContainment.DIRECT)),
         kinds.value,

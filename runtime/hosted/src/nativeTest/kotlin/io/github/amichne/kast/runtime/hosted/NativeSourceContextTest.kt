@@ -291,9 +291,9 @@ class NativeSourceContextTest : NativeSmartModeFixtureTest() {
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        text = text(name),
-                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                        text(name),
+                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(bounded(listOf(text("main"))), directory, null),
                     bounded(listOf(QueryDeclarationKindDocument.FUNCTION)),

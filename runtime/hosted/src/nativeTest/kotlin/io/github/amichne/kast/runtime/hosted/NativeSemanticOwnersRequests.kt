@@ -59,9 +59,9 @@ internal object NativeSemanticOwnersRequests {
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        text = text(if (shape == NativeSemanticOwnersTargetShape.FUNCTION) "target" else "Target"),
-                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                        text(if (shape == NativeSemanticOwnersTargetShape.FUNCTION) "target" else "Target"),
+                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(bounded(listOf(text("main"))), directory, null),
                     bounded(

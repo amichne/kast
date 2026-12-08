@@ -9,7 +9,7 @@ import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
-import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument.EXCLUDE
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryPackageScopeDocument
@@ -20,7 +20,7 @@ import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
-import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
+import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument.EXACT_NAME
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.Serializable
@@ -69,11 +69,7 @@ class PublicCommonCatalogTest {
             )
         val expected =
             QueryFromDocument.Symbols(
-                QueryMatchDocument.Name(
-                    text = text("payloadTarget"),
-                    matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                    locals = QueryLocalDeclarationsDocument.EXCLUDE,
-                ),
+                QueryMatchDocument.Name(text("payloadTarget"), EXACT_NAME, EXCLUDE),
                 QueryScopeDocument(
                     bounded(listOf(text("main"))),
                     null,

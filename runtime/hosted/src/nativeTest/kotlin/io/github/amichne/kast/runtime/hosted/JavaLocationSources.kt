@@ -82,9 +82,9 @@ internal suspend fun assertJavaDiscovery(
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        text = packetQueryText(name),
-                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                        packetQueryText(name),
+                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     scope,
                     packetQueryList(listOf(kind)),
@@ -130,9 +130,9 @@ internal suspend fun assertWarmJavaNames(
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        text = packetQueryText("relay"),
-                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                        packetQueryText("relay"),
+                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(packetQueryList(listOf(packetQueryText("main"))), null, null),
                     packetQueryList(listOf(QueryDeclarationKindDocument.FUNCTION)),
@@ -190,9 +190,9 @@ internal fun excludedJavaByName() =
 private fun javaByName(name: String, kind: QueryDeclarationKindDocument, directory: String?) =
     QueryFromDocument.Symbols(
         QueryMatchDocument.Name(
-            text = packetQueryText(name),
-            matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-            locals = QueryLocalDeclarationsDocument.EXCLUDE,
+            packetQueryText(name),
+            SymbolDiscoveryMatchDocument.EXACT_NAME,
+            QueryLocalDeclarationsDocument.EXCLUDE,
         ),
         QueryScopeDocument(
             packetQueryList(listOf(packetQueryText("main"))),

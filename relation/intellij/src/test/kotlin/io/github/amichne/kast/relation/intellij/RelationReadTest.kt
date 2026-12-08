@@ -551,6 +551,14 @@ class RelationReadTest {
             )
             .refined()
 
+    private fun fuzzyRun(): SymbolDiscoveryTarget.Name =
+        SymbolDiscoveryTarget.Name(
+            kind = SymbolNameDiscoveryKind.SYMBOL,
+            pattern = SymbolDiscoveryPattern.parse("run").refined(),
+            match = SymbolDiscoveryMatch.FUZZY,
+            locals = SymbolLocalDeclarationPolicy.INCLUDE,
+        )
+
     private fun selector(): SymbolSelector {
         val request =
             SymbolDiscoveryRequest(
@@ -562,12 +570,7 @@ class RelationReadTest {
                         SymbolLibraryPolicy.EXCLUDE,
                     ),
                 ),
-                SymbolDiscoveryTarget.Name(
-                    kind = SymbolNameDiscoveryKind.SYMBOL,
-                    pattern = SymbolDiscoveryPattern.parse("run").refined(),
-                    match = SymbolDiscoveryMatch.FUZZY,
-                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
-                ),
+                fuzzyRun(),
                 SymbolDiscoveryBudget(
                     ResourceBudget(
                         ResultLimit.parse(1).refined(),
