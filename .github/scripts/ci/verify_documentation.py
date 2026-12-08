@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the product gate's documentation integrity and assessment commands."""
+"""Run the documentation parser, glossary, and installer-example checks."""
 
 import os
 import subprocess
@@ -21,20 +21,7 @@ def commands(guides: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
         ("uv", "run", "--locked", "--project", "docs/internal/tooling", "ruff", "format", "--check",
          "--config", "docs/internal/tooling/pyproject.toml", "docs/internal/tooling",
          "docs/internal/navigation.py", "docs/internal/tests/test_navigation.py", "bin/kast-repo"),
-        ("python3", "docs/internal/tooling/callables/build.py", "--check"),
-        ("node", "--test", "docs/internal/tooling/callables/loader.test.mjs"),
         ("uv", "run", "--locked", "--project", "packaging", "python", "packaging/tests/test-installer-entrypoint.py"),
-        ("npm", "ci", "--ignore-scripts", "--engine-strict", "--prefix", "docs/internal/tooling/value-journey"),
-        ("npm", "run", "build", "--prefix", "docs/internal/tooling/value-journey"),
-        ("git", "diff", "--exit-code", "--", "docs/public/snippets/value-journey.jsx",
-         "docs/public/images/value-journey.svg"),
-        ("./gradlew", "verifyKnowledgeBase"),
-        ("uv", "run", "--locked", "--project", "docs/internal/tooling", "python",
-         "docs/internal/tooling/okf_public.py", "--check"),
-        ("./gradlew", "verifyKnowledgeClaims"),
-        ("uv", "run", "--locked", "--project", "docs/internal/tooling", "python",
-         "docs/internal/tooling/reader_contracts.py", "--report",
-         "build/reports/documentation/reader-contracts.json"),
         (
             "uv",
             "run",

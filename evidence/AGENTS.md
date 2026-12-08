@@ -49,4 +49,4 @@ Stores workspace-bound mutation plans, receipts, and recovery records.
 - Establish workspace identity and storage admission before examining SQL rows.
 - Keep incompatible databases intact on rejection. Do not replace unknown storage with a fresh success state.
 - Trace live mutation storage through `runtime/hosted` and the change phase owners.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

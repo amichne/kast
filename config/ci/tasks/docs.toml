@@ -1,12 +1,11 @@
 # Documentation checks for .github/workflows/docs.yml. The contract is in config/ci/tasks/ci.toml.
 #
-# The workflow runs these tasks in the order below. The Mintlify, reader-journey, and prose tasks
-# use the locked Mintlify CLI, so run `docs:mintlify-install` before them. `docs:all` runs every
-# check in workflow order.
+# The workflow runs these tasks in the order below. The Mintlify tasks use the locked Mintlify CLI,
+# so run `docs:mintlify-install` before them. `docs:all` runs every check in workflow order.
 
 ["docs:contracts"]
 extends = "fixed"
-description = "[network] Parser, glossary, knowledge, and reader contract suites"
+description = "[network] Parser, glossary, and installer-example suites"
 run = "python3 .github/scripts/ci/verify_documentation.py"
 
 ["docs:mintlify-install"]
@@ -29,24 +28,6 @@ extends = "fixed"
 description = "[network] Examine Mintlify links in docs/public"
 run = ".github/tools/mintlify/mint.sh broken-links"
 
-["docs:reader-path"]
-extends = "fixed"
-description = "Select the reader journey from BASE_SHA and HEAD_SHA; with no base it selects run=true"
-run = "python3 docs/internal/tooling/rendered/reader_path.py"
-
-["docs:reader-journey"]
-extends = "fixed"
-description = "[network] Click through Get started on desktop and mobile in the pinned Chrome"
-run = "docs/internal/tooling/rendered/reader-journey.sh"
-
-["docs:prose"]
-extends = "fixed"
-description = "Assess documentation contract evidence"
-run = "uv run --locked --project docs/internal/tooling python docs/internal/tooling/prose_assessment.py --report build/reports/documentation/prose/receipt.json"
-
-# Local aggregate. The reader-path selector only schedules CI work; with no base it always selects
-# the journey, so the aggregate runs the journey directly.
-
 ["docs:all"]
 extends = "fixed"
 description = "[network] Every documentation check, in workflow order"
@@ -56,6 +37,4 @@ run = [
   { task = "docs:mintlify-runtime" },
   { task = "docs:mintlify-validate" },
   { task = "docs:mintlify-links" },
-  { task = "docs:reader-journey" },
-  { task = "docs:prose" },
 ]

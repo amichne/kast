@@ -48,7 +48,7 @@ The legacy service rejects an occupied standard socket with `PUBLIC_SOCKET_OWNED
 The canonical public socket remains installation-owned and is never taken over
 from an unproven incumbent. Private mode uses `state/run/c.sock`
 with an owned short-path transport when needed. The CLI connection command is
-documented in [Install and connect](../docs/public/start.mdx). The real Codex upstream remains
+documented in [Set up](../docs/public/index.mdx#set-up). The real Codex upstream remains
 installation-private at `state/run/u.sock`. An occupied canonical endpoint never
 grants Kast authority to replace an unknown incumbent. Client closure does not
 stop the persistent service.

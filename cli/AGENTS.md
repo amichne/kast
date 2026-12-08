@@ -136,4 +136,4 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - In `RUNNER_CONTROLLED`, the caller owns semantic cancellation. The input owner accepts `notifications/cancelled` for the exact request identifier. End-of-input cancels the active query and drains its worker. A cancelled query emits no MCP response.
 - For query output, trace canonical types into `InstalledServerProjectionDocuments`.
 - For source reads and session rejection, examine `QuerySessionRejectionDetail`. Issued selectors keep their current authority.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

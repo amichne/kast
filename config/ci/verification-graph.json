@@ -6,7 +6,7 @@
         },
         {
             "path": "build-logic/build.gradle.kts",
-            "sha256": "57f04090c20fd161d3a176907c37f66587a02979a1857f3e2bdb48a16aa13beb"
+            "sha256": "bd009b683299069bf598311e071417624ab4b538263a97f0483ba7862b3955fd"
         },
         {
             "path": "build-logic/idea-libraries/build.gradle.kts",
@@ -51,18 +51,6 @@
         {
             "path": "build-logic/src/main/kotlin/conventions/jsoncontracts/JsonContractsMain.kt",
             "sha256": "4053023334c480df475bf1c7f1be4ab22634afa0a05f3aecf353c8d0a4498e0c"
-        },
-        {
-            "path": "build-logic/src/main/kotlin/conventions/jsoncontracts/KnowledgeDocsModel.kt",
-            "sha256": "0654ed105da131ffb6023864c9ca7e0f9aa7a0202c5884ca639446a01d3ae281"
-        },
-        {
-            "path": "build-logic/src/main/kotlin/conventions/jsoncontracts/KnowledgeSymbolsMain.kt",
-            "sha256": "01b195cf898d6adf50cf39b3d84ea738d5da8c5d61115fbb80bff736e26c04e0"
-        },
-        {
-            "path": "build-logic/src/main/kotlin/conventions/jsoncontracts/KotlinDocumentationScanner.kt",
-            "sha256": "60f003a175c3573f20e3410f2e158d222fd39f809516505d81c31c86e7c6d4a5"
         },
         {
             "path": "build-logic/src/main/kotlin/conventions/jsoncontracts/KotlinJsonContractScanner.kt",
@@ -342,7 +330,7 @@
         },
         {
             "path": "build.gradle.kts",
-            "sha256": "e06738542e57f78ffc3b08c85258b110fd638036c530bd30a4eb465ac30fc1dd"
+            "sha256": "0df1cb84b27aec0c566ae05482aa24b38ed13c2c8fe41b59995059caf3836bec"
         },
         {
             "path": "buildSrc/build.gradle.kts",
@@ -382,7 +370,7 @@
         },
         {
             "path": "cli/build.gradle.kts",
-            "sha256": "d04ad300541573672d58d2510ef353795cdbeddeda978ad9787fc42de68fa89c"
+            "sha256": "072cb19dcaf3637e1100428b6601c0e837b412a7eb0bf4e5a731e90b9c40354f"
         },
         {
             "path": "diagnostic/contract/build.gradle.kts",

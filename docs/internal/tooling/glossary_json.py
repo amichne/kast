@@ -896,46 +896,6 @@ def occurrences(glossary: Glossary, prose: ProseDocument) -> tuple[Occurrence, .
     return tuple(selected)
 
 
-def render_public_mdx(glossary: Glossary) -> str:
-    """Project canonical definitions and source links into the public reader view."""
-    lines = [
-        "---",
-        'title: "Glossary"',
-        'description: "Look up the terms used in Kast answers and guides."',
-        'icon: "book-open"',
-        "---",
-        "",
-        "{/* Generated from docs/glossary.json. Edit its canonical definitions. */}",
-        "",
-        "Use these terms to read a Kast answer. Exact fields and their values keep the spelling from your installed catalog.",
-        "",
-    ]
-    for entry in glossary.entries:
-        source = entry.usage[0]
-        lines.extend(
-            [
-                f"## {entry.term}",
-                "",
-                entry.definition,
-                "",
-                f"[Source: `{source.locator}`]({source.url}).",
-                "",
-            ]
-        )
-    lines.extend(
-        [
-            "## Read an answer",
-            "",
-            "[How to understand a Kast answer](/explanation) introduces the answer's evidence and limits.",
-            "",
-            "[Evidence limits](/reference/evidence-boundaries) explains what each fact can prove. "
-            "[Results](/reference/responses) defines the fields in an answer.",
-            "",
-        ]
-    )
-    return "\n".join(lines)
-
-
 def render_markdown(glossary: Glossary) -> str:
     """Project definitions, distinctions and citations without duplicate source prose."""
     lines = [

@@ -40,7 +40,7 @@ def repository(tmp_path: Path) -> Path:
                         SurfaceInput("public", "README.md", "file"),
                         SurfaceInput("public", "docs/public", "tree"),
                         SurfaceInput("packaging", "packaging/internal", "tree"),
-                        SurfaceInput("knowledge", "openwiki", "tree"),
+                        SurfaceInput("documentation", "docs/internal", "tree"),
                     )
                 )
             )
@@ -53,8 +53,8 @@ def repository(tmp_path: Path) -> Path:
         ("docs/public/secrets.json", "never read"),
         ("docs/public/cache/ignored.md", "never read"),
         ("packaging/internal/mcp/private.py", "private source\n"),
-        ("openwiki/overview.md", "native managed knowledge\n"),
-        ("openwiki/.run.json", "native checkpoint"),
+        ("docs/internal/.run.json", "hidden state"),
+        ("docs/internal/guide.md", "documentation source\n"),
         ("unowned.md", "not declared"),
     ):
         target = tmp_path / path
@@ -73,19 +73,19 @@ def test_default_excludes_private_before_capacity(repository: Path) -> None:
     }
 
 
-def test_expansion_and_native_knowledge_are_explicit(repository: Path) -> None:
+def test_expansion_is_explicit_and_skips_hidden_files(repository: Path) -> None:
     result = nav.navigate(repository, ["discover", "--internal"])
     assert isinstance(result, nav.Listing)
     assert result.paths == (
         "README.md",
+        "docs/internal/guide.md",
         "docs/public/guide.md",
-        "openwiki/overview.md",
         "packaging/internal/mcp/private.py",
     )
-    result = nav.navigate(repository, ["list", "--internal", "--scope", "knowledge"])
+    result = nav.navigate(repository, ["list", "--internal", "--scope", "documentation"])
     assert isinstance(result, nav.Listing)
-    assert result.paths == ("openwiki/overview.md",)
-    denied = nav.navigate(repository, ["list", "--scope", "knowledge"])
+    assert result.paths == ("docs/internal/guide.md",)
+    denied = nav.navigate(repository, ["list", "--scope", "documentation"])
     assert isinstance(denied, nav.Rejected)
     assert denied.reason is nav.Failure.ACCESS_DENIED
 

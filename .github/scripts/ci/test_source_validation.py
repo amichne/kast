@@ -25,11 +25,11 @@ def expected_obligations():
     owners = re.findall(r'^\s*"(:[a-z-]+(?::[a-z-]+)?)",?$', (ROOT / "settings.gradle.kts").read_text(), re.MULTILINE)
     return {f"{owner}:{task}" for owner in owners for task in ("check", "scopedCheck", "test")} | {
         ":sourceValidationGate", ":check", ":build-logic:check", ":verifyJsonContracts", ":verifyKastArchitecture", ":verifyVerificationGraph",
-        ":verifyConfigurationIngress", ":verifyKnowledgeBase", ":verifyKnowledgeClaims", ":naturalTaskTest", ":answerTruthTest", ":componentReleaseTest",
+        ":verifyConfigurationIngress", ":naturalTaskTest", ":answerTruthTest", ":componentReleaseTest",
         ":managedInstallationTest", ":developerPublicationTest",
         ":verifyDocumentationGlossary", ":documentationToolingTest", ":verifyDocumentationMarkdown",
         ":verifyKotlinSemanticCoverage", ":verifyKotlinSemanticInputs", ":verifyKotlinSemanticInventory",
-        ":cli:udsTest", ":cli:verifyMintlifyCallableReference", ":app-server:verifyPublicQueryGeneration",
+        ":cli:udsTest", ":app-server:verifyPublicQueryGeneration",
         ":relation:intellij:semanticCoverageFixtureTest", ":runtime:hosted:semanticCoverageFixtureTest",
         ":symbol:intellij:semanticCoverageFixtureTest", ":relation:intellij:dependencyFixtureTest",
         ":runtime:hosted:dependencyFixtureTest", ":relation:intellij:nativeFixtureTest",

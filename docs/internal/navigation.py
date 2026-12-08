@@ -53,7 +53,6 @@ class Scope(StrEnum):
     PUBLIC = "public"
     PACKAGING = "packaging"
     DOCUMENTATION = "documentation"
-    KNOWLEDGE = "knowledge"
 
 
 class Kind(StrEnum):
@@ -123,8 +122,7 @@ def parser() -> argparse.ArgumentParser:
         exit_on_error=False,
         allow_abbrev=False,
         description="Read declared repository surfaces without modifying them.",
-        epilog="OpenWiki stays at openwiki/. --internal includes visible native bundle files; "
-        "--scope knowledge narrows to them. Hidden native state is never read. "
+        epilog="--internal includes declared private scopes. Hidden files are never read. "
         "This is discovery policy, not access control for other tools. Requires Git.",
     )
     command.add_argument("action", nargs="?", default="list", help="list (alias discover) or read")
@@ -132,7 +130,7 @@ def parser() -> argparse.ArgumentParser:
         "path", nargs="?", help="canonical repository-relative path or list prefix"
     )
     command.add_argument("--internal", action="store_true", help="include declared private scopes")
-    command.add_argument("--scope", help="public, packaging, documentation, or knowledge")
+    command.add_argument("--scope", help="public, packaging, or documentation")
     command.add_argument("--limit", type=int, default=100, help="list result limit (1–1000)")
     command.add_argument(
         "--max-bytes", type=int, default=65536, help="UTF-8 read limit (1–1048576)"

@@ -1,7 +1,7 @@
 ---
 type: Module Guide
 title: "Kast build-logic"
-description: "Defines Gradle conventions, effect ownership, architecture gates, generated contracts, and repository citation evidence."
+description: "Defines Gradle conventions, effect ownership, architecture gates, and generated contracts."
 resource: "repo://build-logic"
 tags: [kast, navigation]
 timestamp: "2026-10-26T11:36:07Z"
@@ -13,7 +13,6 @@ code_sources:
   - path: build-logic/src/main/kotlin/support/tasks/VerificationReportTask.kt
   - path: build-logic/src/test/kotlin/VerificationReportTaskTest.kt
   - path: build-logic/src/main/kotlin/conventions/VerifyJsonContractsTask.kt
-  - path: build-logic/src/main/kotlin/conventions/jsoncontracts/KnowledgeSymbolsMain.kt
   - path: build-logic/src/main/kotlin/kast.architecture.gradle.kts
   - path: build-logic/src/main/kotlin/support/architecture/ModuleImpact.kt
   - path: build-logic/src/main/kotlin/support/architecture/gradle/TopologyImpactTask.kt
@@ -46,12 +45,11 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 - [VerificationReportTask.kt](src/main/kotlin/support/tasks/VerificationReportTask.kt) - explicit process inputs, local task history, and diagnostic reports.
 - [Public query convention](src/main/kotlin/kast.public-query-contract.gradle.kts) - public schema generation parity and its regression gate.
 - [VerifyJsonContractsTask.kt](src/main/kotlin/conventions/VerifyJsonContractsTask.kt) - typed requests for the isolated JSON syntax scanner.
-- [KnowledgeSymbolsMain.kt](src/main/kotlin/conventions/jsoncontracts/KnowledgeSymbolsMain.kt) - Kotlin declaration evidence for OpenWiki citations.
 
 ## Subdirectories
 
 - [src/main/kotlin/conventions/](src/main/kotlin/conventions/) - shared JVM conventions and verification tasks.
-- [src/main/kotlin/conventions/jsoncontracts/](src/main/kotlin/conventions/jsoncontracts/) - isolated Kotlin syntax parsers.
+- [src/main/kotlin/conventions/jsoncontracts/](src/main/kotlin/conventions/jsoncontracts/) - the isolated Kotlin syntax parser.
 - [src/main/kotlin/kast/role/](src/main/kotlin/kast/role/) - module roles and permitted effects.
 - [src/main/kotlin/support/architecture/](src/main/kotlin/support/architecture/) - architecture facts, policy, and projections.
 - [src/test/](src/test/) - policy and projection tests.
@@ -69,15 +67,13 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 - Run `mise run generated --write verification-graph` for production, test, and fixture consumers. It runs `generateVerificationGraph` and records the report in `config/ci/verification-graph.json`; examine the diff.
 - `verifyVerificationGraph` rejects a snapshot that differs from the current Gradle declarations.
 - Set `kastTopologyEnabled=false` to disable that report. Read [the command guide](../docs/topology-impact.md) for evidence limits.
-- `verifyKnowledgeBase` examines OpenWiki. It does not examine the scoped guide format.
 
 ## Navigation Hints
 
 - For dependency failures, start with the module role and the reported architecture policy.
-- For repository source citations, read `KnowledgeSymbolsMain.kt` and its isolated parser tests.
 - For existing structural debt, read `config/README.md` from the repository root. Do not enlarge allowances to pass a gate.
 - Release assembly belongs to `distribution/release` and `.github/scripts/release`.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.
 
 ## Native distribution inventory
 

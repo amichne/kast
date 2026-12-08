@@ -66,4 +66,4 @@ Defines canonical operations, public tool identities, compatibility evidence, an
 - For public query syntax, read the authored schema through the app-server query guide.
 - Keep complete coverage distinct from semantic completion and from output presentation.
 - Admit hosted compatibility through exact contract equality and platform admission. Component versions record provenance.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

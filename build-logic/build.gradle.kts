@@ -57,11 +57,11 @@ val jsonContractsTest = sourceSets.create("jsonContractsTest") {
 
 kotlin.sourceSets.named(jsonContractsTest.name) {
     kotlin.srcDir("src/test/kotlin")
-    kotlin.include("JsonContractGuardTest.kt", "KotlinDocumentationScannerTest.kt")
+    kotlin.include("JsonContractGuardTest.kt")
 }
 
 kotlin.sourceSets.named("test") {
-    kotlin.exclude("JsonContractGuardTest.kt", "KotlinDocumentationScannerTest.kt")
+    kotlin.exclude("JsonContractGuardTest.kt")
 }
 
 configurations.named(jsonContractsTest.implementationConfigurationName) {

@@ -68,4 +68,4 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 - For missing callers, trace lexical ownership, callback supply, compiler bindings, and graph qualifications.
 - For reuse, trace dependency continuity in `workspace/contract` (`dependency`), the callback fact store in `service` (`callback`), and fresh endpoint admission here.
 - The query engine owns multi-hop scheduling, paging, and branch conservation. Relation supplies one-hop facts.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

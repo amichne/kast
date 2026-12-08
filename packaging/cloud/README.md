@@ -66,8 +66,7 @@ or overlayfs over either. Keep the whole Kast data directory, which holds
 overlayfs over them, Kast records `UNSUPPORTED_FILESYSTEM` with cause
 `REFLINK_REFUSED` and the new Host indexes from empty. Kast never falls back to a
 byte copy or a hard link. Read the workspace seed result in `kast status` to confirm
-which case applies. The
-[seeding rules](../../docs/public/reference/lifecycles.mdx#workspace-index-seeding)
+which case applies. The seeding rules
 still require a settled donor stop and the same IDE distribution. No native Linux
 measurement of the startup saving exists yet.
 

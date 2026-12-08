@@ -70,7 +70,7 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - For offline packaging tests, run `mise run suite` from the repository root.
 - For managed and composition cases, run `mise run packaging`.
 - The portable runner selects `test-*.py`. The project command also selects `test_composition_*.py`.
-- Use the [isolated runtime instructions](../docs/public/reference/installation.mdx#isolated-runtime) for archive installation.
+- Use the [workspace settings reference](../docs/public/reference.mdx#workspace-settings) for private workspace state.
 - Read the [composition review](../docs/reviews/composed-analysis-host.md) for donor inputs, assembly commands, and native evidence limits.
 - The Gradle task `installedProductTest` needs complete candidate and different qualified baseline products, pinned interpreter inputs, and new evidence paths.
 - `mise run local-acceptance --part fresh|upgrade --candidate DIR` runs one installed acceptance part on a `local-product build` output against the pinned baseline.
@@ -115,4 +115,4 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - For a helper change, start with its focused tests and selected-installation rejection cases.
 - For generated syntax, change the authored schema and generator together, then examine generation parity.
 - Keep semantic rules in their Kotlin owners. Packaging tests do not establish live IDEA or Codex behavior.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

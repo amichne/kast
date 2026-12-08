@@ -30,8 +30,7 @@ The Control executable is a Go binary. `manager/go.mod` selects its Go release, 
 any host assembles any target's Control archive. The installed product runs its JVM
 entry on the Host's JetBrains Runtime, not on this build JDK.
 
-Read [AGENTS.md](../AGENTS.md) before making changes. The
-[OpenWiki guide](../openwiki/quickstart.md) maps architecture to source and tests.
+Read [AGENTS.md](../AGENTS.md) before making changes.
 
 Use the opt-in [topology impact report](topology-impact.md) to find declared production consumers of changed Kast modules.
 Each consumer includes a shortest dependency path for source review and focused tests.
@@ -881,7 +880,7 @@ failure leaves the installation available and reports failure.
 
 ## Validate documentation
 
-Kast uses one Mintlify site with four reader tracks: Tutorials, How-to guides, Reference, and Explanation. The README presents product value and the default installation path.
+Kast uses one Mintlify site of three pages: overview and setup, use, and reference. The README presents product value and the default installation path.
 
 From the repository root, run:
 
@@ -892,15 +891,7 @@ mise run docs:mintlify-links
 mise run docs-preview --port 3000
 ```
 
-Open `http://localhost:3000` and examine both tabs, their navigation, and their links. Edit the MDX pages and `docs.json` together.
-
-The callable generator writes `docs/public/reference/callables.openapi.json`. The protocol registry keeps ownership of the generated contract. Use the [documentation structure](internal/documentation-structure.md) for route and content rules.
-
-After changing source-bound knowledge, run from the repository root:
-
-```shell
-mise run knowledge
-```
+Open `http://localhost:3000` and examine the three pages and their links. Edit the MDX pages and `docs.json` together. Use the [documentation policy](internal/documentation-structure.md) for page purposes and source owners.
 
 For an interrupted installation, rerun the installer: it resumes the recorded replacement journal or reports `RECOVERY_REQUIRED`.
 
@@ -1016,38 +1007,3 @@ Record each measure for the whole task:
 Include controls for a smaller work grant, a stale reference, and caller cancellation.
 Keep a typed rejection distinct from a completed task.
 Do not raise retention quotas without memory evidence.
-
-## OpenWiki upkeep
-
-The repository's architecture concepts live in `openwiki/`. Use the OpenWiki
-Codex skill to search and read relevant sections, or follow the quickstart map
-when retrieval is unavailable. Recheck important details against source.
-
-Use `bin/kast-knowledge-refresh` for native maintenance in an isolated checkout.
-The coordinator preserves OpenWiki's begin/plan/next-page/submit-page/finish lifecycle and interrupted checkpoints.
-OpenWiki owns Claims, source versions, category indexes, provenance, and run state.
-Ordinary source work updates authored explanations when behavior changes.
-It does not reconcile the complete Claim corpus or rewrite unrelated producer metadata.
-
-`knowledgeImpact` reports affected concepts.
-`verifyKnowledgeBase` and `verifyKnowledgeClaims` reject malformed records and report current evidence separately.
-Review age requests maintenance. It does not prove falsehood or a fresh review.
-Declaration presence proves syntax, not compiler resolution or native execution.
-Full publication qualification needs a completed current bundle and input-bound prose and rendered receipts.
-An incomplete maintenance run keeps the accepted public snapshot unchanged.
-
-`verifyKnowledgeBase` rejects a `code_sources` path that no longer exists.
-A change that moves or removes a cited source must update or retire that citation in the same change.
-`code_sources` is repository-owned metadata, so that change can correct it directly.
-Two route findings stay advisory: a missing `sources` resource, and a link to a cited or previously recorded source file that no longer exists.
-OpenWiki derives `sources` from Claim evidence, and generated pages are not edited by hand.
-Those findings therefore appear in the assessment and request a native refresh.
-`verifyPublicKnowledge` rejects any page under `docs/public` that links to a repository path that the main branch does not serve.
-A `blob` link must name a tracked file, and a `tree` link must name a directory of tracked files.
-The check reads the pages as they will be published, so a projected explanation cannot introduce a broken link.
-
-The GitHub workflow uses manual dispatch and one maintenance concurrency group.
-It needs its own API credential and selects its configured native model.
-`--readiness` reports credential presence without secret values. It does not prove authentication or model access.
-A daily cadence remains a proposal until authenticated readiness succeeds and the user authorizes the schedule.
-No subscription token belongs in repository secrets or checked-in files.

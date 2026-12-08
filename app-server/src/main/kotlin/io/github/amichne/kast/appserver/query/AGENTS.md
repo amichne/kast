@@ -31,7 +31,7 @@ Reject unsupported variants before native work.
 Public query output budgets need at least `PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES` bytes.
 Smaller requests return `OUTPUT_ALLOWANCE_REJECTED` with the supported allowance before native work.
 
-Follow the root Engineering Dictum and `openwiki/contracts/public-tools.md`.
+Follow the root Engineering Dictum.
 The authored schema owns parameter metadata and defaults; generated files are not
 editable authorities. Run `:app-server:verifyPublicQueryGeneration` after schema
 changes, and focused PublicTool contract/schema tests after admission changes.

@@ -4,67 +4,11 @@
 # `mise run generated --write <artifact>`. `mise run generated` proves that each generator writes
 # exactly the files attributed to it, byte for byte, and nothing else.
 
-# callable-pages
-/docs/public/reference/callables/** linguist-generated generator=callable-pages
-/docs/public/assets/callable-reference.txt linguist-generated generator=callable-pages
-/docs/public/snippets/callable-reference.jsx linguist-generated generator=callable-pages
-
-# diagrams
-/docs/public/snippets/diagrams/** linguist-generated generator=diagrams
-/docs/public/diagram-theme.css linguist-generated generator=diagrams
-/docs/public/images/architecture/authority.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/authority.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/background-preparation.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/background-preparation.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/callback-route.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/callback-route.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/change-lifecycle.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/change-lifecycle.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/exact-name-discovery.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/exact-name-discovery.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/impact-reuse.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/impact-reuse.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/incremental-facts.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/incremental-facts.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/query-lifecycle.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/query-lifecycle.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/query-publication.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/query-publication.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/reference-reuse.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/reference-reuse.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/request-lifecycle.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/request-lifecycle.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/retention.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/retention.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/topology.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/topology.light.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/trace-reuse.dark.svg linguist-generated generator=diagrams
-/docs/public/images/architecture/trace-reuse.light.svg linguist-generated generator=diagrams
-
 # glossary
 /docs/GLOSSARY.md linguist-generated generator=glossary
-/docs/public/glossary.mdx linguist-generated generator=glossary
 
 # installer
 /install.sh linguist-generated generator=installer
-
-# okf-pages
-/docs/public/snippets/okf/** linguist-generated generator=okf-pages
-/docs/public/architecture/change-lifecycle.mdx linguist-generated generator=okf-pages
-/docs/public/architecture/codex-transport.mdx linguist-generated generator=okf-pages
-/docs/public/architecture/query-admission.mdx linguist-generated generator=okf-pages
-/docs/public/architecture/relations-and-traversal.mdx linguist-generated generator=okf-pages
-/docs/public/architecture/source-reads.mdx linguist-generated generator=okf-pages
-/docs/public/architecture/topology.mdx linguist-generated generator=okf-pages
-/docs/public/examples/query-walkthrough.json linguist-generated generator=okf-pages
-/docs/public/explanation/query-lifecycle.mdx linguist-generated generator=okf-pages
-/docs/public/reference/callbacks.mdx linguist-generated generator=okf-pages
-/docs/public/reference/composition.mdx linguist-generated generator=okf-pages
-/docs/public/reference/evidence-boundaries.mdx linguist-generated generator=okf-pages
-/docs/public/reference/internals/architecture.mdx linguist-generated generator=okf-pages
-/docs/public/reference/internals/background-startup.mdx linguist-generated generator=okf-pages
-/docs/public/reference/staleness.mdx linguist-generated generator=okf-pages
-/docs/public/reference/symbols.mdx linguist-generated generator=okf-pages
 
 # platform-lines
 /distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/RecordedPlatformLine.kt linguist-generated generator=platform-lines
@@ -106,10 +50,6 @@
 /protocol/contract/src/main/resources/ide-hosted/query-presentation-header.schema.json linguist-generated generator=query-projections
 /protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt linguist-generated generator=query-projections
 /protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/SupportToolIdentity.kt linguist-generated generator=query-projections
-
-# value-journey
-/docs/public/images/value-journey.svg linguist-generated generator=value-journey
-/docs/public/snippets/value-journey.jsx linguist-generated generator=value-journey
 
 # verification-graph
 /config/ci/verification-graph.json linguist-generated generator=verification-graph

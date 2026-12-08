@@ -117,7 +117,6 @@ current numeric release version:
 
 ```shell
 mise exec -- python3 distribution/release/run_product_gate.py
-mise exec -- ./gradlew knowledgeImpact verifyKnowledgeBase
 ```
 
 The routine gate checks production rules, generated contracts, packaging, and

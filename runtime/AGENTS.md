@@ -87,4 +87,4 @@ Composes semantic services inside IntelliJ IDEA and owns hosted transport, query
 - For read admission, cancellation, and freshness, continue into `workspace/intellij-read`.
 - For callback reuse, examine the callback fact store in `relation/service` and relation readmission. The runtime owns their project lifetime.
 - IDEA owns project import and indexing. The isolated sidecar runtime is retired.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

@@ -55,4 +55,4 @@ Defines graph traversal and executes it through the existing relation operation.
 - `TraversalBudget.RunnerControlled` needs a `RunnerControlledRelationBudget` for one-hop reads. Keep that proof through every page and continuation.
 - Explicit depth, fan-out, and expansion scopes define the question. Output page limits do not define semantic completion.
 - The public `TRACE` stage has a fixed topology in the query engine. It does not expose arbitrary traversal depth.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

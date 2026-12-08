@@ -1,11 +1,11 @@
 ---
 type: Module Guide
 title: "Kast docs"
-description: "This directory owns the Mintlify site, contributor guides, and glossary rules. Reports keep the source revision and scope of each result."
+description: "This directory owns the three-page Mintlify site, contributor guides, and glossary rules. Reports keep the source revision and scope of each result."
 resource: "repo://docs"
 tags: [kast, navigation]
-timestamp: "2026-11-01T04:52:09Z"
-source_revision: 99139245144ceee756556037c058e0f3b8c22983
+timestamp: "2026-12-08T00:00:00Z"
+source_revision: dd3a5fab48fa31b02aea1139892c1699f4459e56
 code_sources:
   - path: install.sh
   - path: docs/development.md
@@ -13,71 +13,52 @@ code_sources:
   - path: docs/glossary.json
   - path: docs/hosted-read-configuration.md
   - path: docs/public/docs.json
-  - path: docs/public/reference/cli.mdx
+  - path: docs/public/index.mdx
+  - path: docs/public/use.mdx
+  - path: docs/public/reference.mdx
   - path: docs/public/sidebar-toggle.js
-  - path: docs/public/snippets/deeper-reading.mdx
-  - path: docs/public/reference/source-map.mdx
   - path: docs/topology-impact.md
   - path: docs/internal/tooling/check_glossary.py
   - path: docs/internal/tooling/glossary_json.py
-  - path: docs/internal/tooling/diagrams/render.mjs
-  - path: docs/internal/tooling/diagrams/diagrams.json
-  - path: docs/internal/tooling/value-journey/build.mts
+  - path: agent-tools/skills/kast/SKILL.md
 ---
-
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-16 | hash: c10553a2a6e2 -->
 
 # docs
 
 ## Purpose
 
-This directory owns the Mintlify site, contributor guides, and glossary rules. Reports keep the source revision and scope of each result.
+This directory owns the three-page Mintlify site, contributor guides, and glossary rules. Reports keep the source revision and scope of each result.
 
 ## Key Files
 
-- [docs.json](public/docs.json) - site navigation and reader tracks.
-- [documentation-structure.md](internal/documentation-structure.md) - doc types, source owners, routes, and acceptance steps.
+- [docs.json](public/docs.json) - site navigation and redirects from earlier routes.
+- [index.mdx](public/index.mdx), [use.mdx](public/use.mdx), [reference.mdx](public/reference.mdx) - the three public pages.
+- [documentation-structure.md](internal/documentation-structure.md) - page purposes, source owners, and acceptance steps.
 - [glossary.json](glossary.json) - terms, their source evidence, and the pages they govern.
 - [GLOSSARY.md](GLOSSARY.md) - generated view of the terms.
 - [development.md](development.md) - commands to change code and select a focused test.
 - [topology-impact.md](topology-impact.md) - rules for dependency impact, report fields, and the off switch.
-- [source-map.mdx](public/reference/source-map.mdx) - source owners and their focused tests.
-- [cli.mdx](public/reference/cli.mdx) - native CLI discovery, queries, source reads, and retained output.
 - [hosted-read-configuration.md](hosted-read-configuration.md) - read grants, retention, and limits.
 
 ## Subdirectories
 
-- [public/](public/) - site source and generated files.
-- [public/tutorials/](public/tutorials/) - exercises with expected results.
-- [public/how-to/](public/how-to/) - procedures for specific tasks.
-- [public/reference/](public/reference/AGENTS.md) - contracts, models, and authored generation rules.
-- [public/explanation/](public/explanation/) - how Kast works and why.
+- [public/](public/) - site source.
 - [reviews/](reviews/) - reports with the scope of each result.
-- [internal/](internal/AGENTS.md) - tools that turn glossary terms into pages.
+- [internal/](internal/AGENTS.md) - documentation policy, the glossary tool, and repository navigation.
 
 ## Entry Points
 
-- From `docs/public`, run `mint validate` and `mint broken-links`.
-- Public diagrams use `docs/public/images/architecture/*.mmd` as source. Run `mise run diagram-render`. Then run `mise run diagram-check`.
-- Keep generated diagram snippets, SVG files, and `diagram-theme.css` with their source. Edit the shared renderer for SVG layout and colors. Edit `style.css` for figure layout.
-- The value explorer and README preview share `docs/internal/tooling/value-journey` as their source. Run `mise run value-journey`. Commit both generated files.
-- Keep Guides, Architecture, and Reference visible in navigation. Group pages by reader goal.
-- Public setup starts with the remote installer, which selects the latest stable build. Use `kast upgrade --channel stable` for updates.
+- Run `mise run docs:all` for the parser, glossary, installer-example, and Mintlify checks.
+- Keep the site at three pages. Add a section to the page whose reader action it serves before you add a page.
+- Public setup starts with the remote installer, which selects the latest stable build. Use `kast upgrade` for updates.
 - Use `kast agent install` to connect Claude Code, Codex, GitHub Copilot, or Pi, and `kast install skill` to export the skill for another one. `kast agent` runs the agent's own commands. Kast writes no agent configuration.
-- Describe one complete managed product, private workspace state, and exact-root trust on the first explicit semantic request. Hooks stay passive; stop is temporary and scoped.
-- Keep intended product behavior separate from source checks, native acceptance, and publication. Do not require a user desktop IDEA installation, archive import, Python, or uv for product setup.
-- Use `snippets/deeper-reading.mdx` for bottom links from core pages. `sidebar-toggle.js` owns the desktop toggle for Maple.
-- After a navigation edit, examine group controls, sidebar state, keyboard access, and the native mobile menu.
+- Describe query commands with the wording and limits of the Kast skill in `agent-tools/skills/kast`.
+- `sidebar-toggle.js` owns the desktop sidebar toggle for Maple.
 - Run `mise run gradle verifyDocumentationGlossary` to examine terms and generated files.
-- Run `mise run docs:contracts` for parser, glossary, example, and knowledge integrity obligations.
-- `code_kb.py check-source-integrity` rejects malformed metadata and reports current declaration drift. Publication qualification needs current evidence.
-- Before an edit to a generated callable contract, read the nested public reference guide.
 
 ## Navigation Hints
 
-- For a public claim, trace the page into its current protocol or source owner.
-- Edit `docs/public` source. Keep rendered output separate.
+- For a public claim, trace the page into its current command, skill, or protocol owner.
 - The glossary governs current docs and agent instructions within its stated scope. Historical reports keep their recorded terms.
 - Review reports describe the code at their recorded revisions. Their evidence keeps its stated limits.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

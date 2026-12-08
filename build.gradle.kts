@@ -427,8 +427,8 @@ val testCheckoutInstaller = tasks.register<VerificationReportTask>("testCheckout
 val installerEntrypointTest = tasks.register<VerificationReportTask>("installerEntrypointTest") {
     group = "verification"
     description = "Pins the documented Bash -c installer invocation and argument delivery contract."
-    inputs.files("install.sh", "README.md", "docs/public/start.mdx", "docs/public/reference/installation.mdx",
-        "docs/public/reference/compatibility.mdx", "packaging/tests/test-installer-entrypoint.py")
+    inputs.files("install.sh", "README.md", "docs/public/index.mdx", "docs/public/reference.mdx",
+        "packaging/tests/test-installer-entrypoint.py")
     sourceFiles.from("packaging/pyproject.toml", "packaging/uv.lock")
     executableFile.set(validationExecutable("uv"))
     arguments.set(listOf("run", "--locked", "--project", "packaging", "python",
@@ -542,31 +542,9 @@ val documentationToolingTest = tasks.register<VerificationReportTask>("documenta
     description = "Exercises local glossary grammar, scope and projection rejection."
     dependsOn(verifyDocumentationMarkdown, documentationPythonDependencies)
     inputs.files(fileTree("docs/internal") { exclude("**/.venv/**", "**/__pycache__/**", "**/.pytest_cache/**", "**/.ruff_cache/**", "**/node_modules/**") })
-    inputs.files("docs/glossary.json", "docs/GLOSSARY.md", "docs/public/glossary.mdx",
-        ".agents/repository-surfaces.json", "bin/kast-repo")
+    inputs.files("docs/glossary.json", "docs/GLOSSARY.md", ".agents/repository-surfaces.json", "bin/kast-repo")
     executableFile.set(validationExecutable("uv"))
     arguments.set(listOf("run", "--locked", "--project", "docs/internal/tooling", "pytest", "-c", "docs/internal/tooling/pyproject.toml", "docs/internal/tooling", "docs/internal/tests"))
-}
-
-val verifyPublicKnowledge = tasks.register<VerificationReportTask>("verifyPublicKnowledge") {
-    group = "verification"
-    description = "Rejects public OKF projection drift and missing tracked attribution."
-    dependsOn(documentationMarkdownDependencies, documentationPythonDependencies)
-    doNotTrackState("Attribution examines current Git tracking and the source bytes cited by OpenWiki Claims.")
-    executableFile.set(validationExecutable("uv"))
-    arguments.set(listOf("run", "--locked", "--project", "docs/internal/tooling", "python", "docs/internal/tooling/okf_public.py", "--check"))
-}
-
-// Source qualification rejects broken integrity and reports current evidence.
-// Publication separately needs a complete current assessment for its exact inputs.
-val verifyKnowledgeClaims = tasks.register<VerificationReportTask>("verifyKnowledgeClaims") {
-    group = "verification"
-    description = "Rejects broken Claim integrity and reports pending evidence review."
-    dependsOn(documentationMarkdownDependencies)
-    doNotTrackState("Claim currentness examines the live Git revision and every cited source file.")
-    executableFile.set(validationExecutable("node"))
-    arguments.set(listOf("docs/internal/tooling/markdown/evidence-assess.ts", "--root", rootDir.absolutePath, "--scope", "canonical"))
-    runtimeFiles.from("docs/internal/tooling/markdown/node_modules")
 }
 
 val verifyDocumentationGlossary = tasks.register<VerificationReportTask>("verifyDocumentationGlossary") {
@@ -582,11 +560,11 @@ val verifyDocumentationGlossary = tasks.register<VerificationReportTask>("verify
     arguments.set(listOf("run", "--locked", "--project", "docs/internal/tooling", "python", "docs/internal/tooling/check_glossary.py",
         "docs/glossary.json", "README.md", "docs"))
     arguments.addAll(scopedGuides.files.map { it.relativeTo(rootDir).path }.sorted())
-    arguments.addAll("--check-render", "docs/GLOSSARY.md", "--check-public-render", "docs/public/glossary.mdx")
+    arguments.addAll("--check-render", "docs/GLOSSARY.md")
 }
 
 tasks.withType<VerificationReportTask>().configureEach {
-    if (name in setOf("verifyDocumentationMarkdown", "documentationToolingTest", "verifyDocumentationGlossary", "verifyPublicKnowledge")) {
+    if (name in setOf("verifyDocumentationMarkdown", "documentationToolingTest", "verifyDocumentationGlossary")) {
         runtimeFiles.from(validationExecutable("node"), validationExecutable("uv"), validationExecutable("npm"))
         runtimeFiles.from("docs/internal/tooling/markdown/node_modules")
         if (name != "verifyDocumentationMarkdown") {
@@ -596,7 +574,7 @@ tasks.withType<VerificationReportTask>().configureEach {
     }
 }
 
-tasks.named("check") { dependsOn(verifyDocumentationGlossary, documentationToolingTest, verifyPublicKnowledge, verifyKnowledgeClaims) }
+tasks.named("check") { dependsOn(verifyDocumentationGlossary, documentationToolingTest) }
 
 val productBuildGate = tasks.register("productBuildGate") {
     group = "verification"
@@ -707,88 +685,6 @@ val preparePythonTestEnvironment = tasks.register<Exec>("preparePythonTestEnviro
     commandLine("python3", layout.projectDirectory.file("packaging/internal/verification/prepare-python-test-environment.py"))
 }
 
-val knowledgeParserClasspath = files(
-    JsonContractScanRequest::class.java.protectionDomain.codeSource.location,
-    jsonContractParser,
-)
-
-val prepareKnowledgeParser = tasks.register("prepareKnowledgeParser") {
-    group = "verification"
-    description = "Publishes the isolated Kotlin PSI parser classpath for documentation checks."
-    inputs.files(knowledgeParserClasspath)
-    val output = layout.buildDirectory.file("reports/documentation/knowledge-parser-classpath.txt")
-    val parserPath = knowledgeParserClasspath.asPath
-    outputs.file(output)
-    doLast {
-        output.get().asFile.apply { parentFile.mkdirs(); writeText(parserPath) }
-    }
-}
-
-verifyKnowledgeClaims.configure {
-    dependsOn(prepareKnowledgeParser, documentationPythonDependencies)
-    executableFile.set(validationExecutable("uv"))
-    val assessment = layout.buildDirectory.file("reports/documentation/knowledge-assessment.json")
-    outputs.file(assessment)
-    arguments.set(listOf("run", "--locked", "--project", "docs/internal/tooling", "python", "docs/internal/tooling/knowledge_check.py",
-        "--report", assessment.get().asFile.absolutePath))
-    environmentVariables.put("KAST_KNOWLEDGE_PARSER_CLASSPATH", knowledgeParserClasspath.asPath)
-    runtimeFiles.from(documentationPython, documentationEnvironment, validationExecutable("java"))
-    environmentVariables.put("UV_PROJECT_ENVIRONMENT", documentationEnvironment.get().asFile.absolutePath)
-}
-
-val knowledgeBaseTest = tasks.register<Exec>("knowledgeBaseTest") {
-    group = "verification"
-    dependsOn(preparePythonTestEnvironment)
-    description = "Exercises repository knowledge-base validation behavior."
-    inputs.files(knowledgeParserClasspath)
-    environment("KAST_KNOWLEDGE_PARSER_CLASSPATH", knowledgeParserClasspath.asPath)
-    inputs.files(
-        layout.projectDirectory.file(".github/scripts/code_kb.py"),
-        layout.projectDirectory.file(".github/scripts/test_code_kb.py"),
-    )
-    commandLine(pythonTestExecutable.get(), layout.projectDirectory.file(".github/scripts/test_code_kb.py"))
-}
-
-val verifyKnowledgeBase = tasks.register<Exec>("verifyKnowledgeBase") {
-    group = "verification"
-    dependsOn(preparePythonTestEnvironment)
-    description = "Rejects malformed OpenWiki records and reports current declaration drift."
-    inputs.files(knowledgeParserClasspath)
-    environment("KAST_KNOWLEDGE_PARSER_CLASSPATH", knowledgeParserClasspath.asPath)
-    dependsOn(knowledgeBaseTest)
-    inputs.dir(layout.projectDirectory.dir("openwiki"))
-    inputs.file(layout.projectDirectory.file(".github/scripts/code_kb.py"))
-    commandLine(
-        pythonTestExecutable.get(),
-        layout.projectDirectory.file(".github/scripts/code_kb.py"),
-        "check-source-integrity",
-        "--repo",
-        layout.projectDirectory,
-        "--docs",
-        "openwiki",
-        "--strict",
-        "--format",
-        "json",
-    )
-}
-
-tasks.register<Exec>("knowledgeImpact") {
-    group = "help"
-    dependsOn(preparePythonTestEnvironment)
-    description = "Reports knowledge concepts affected by current working-tree changes."
-    doNotTrackState("The report intentionally observes the live Git working tree.")
-    commandLine(
-        pythonTestExecutable.get(),
-        layout.projectDirectory.file(".github/scripts/code_kb.py"),
-        "impact",
-        "--repo",
-        layout.projectDirectory,
-        "--docs",
-        "openwiki",
-        "--from-git",
-    )
-}
-
 val naturalTaskTest = tasks.register<Exec>("naturalTaskTest") {
     dependsOn(preparePythonTestEnvironment)
     group = "verification"
@@ -819,7 +715,7 @@ val componentReleaseTest = tasks.register<Exec>("componentReleaseTest") {
 }
 
 tasks.named("check") {
-    dependsOn(verifyConfigurationIngress, verifyKnowledgeBase, naturalTaskTest, answerTruthTest, componentReleaseTest, kastRecipeTest)
+    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, componentReleaseTest, kastRecipeTest)
 }
 
 val semanticCoverageDirectory = layout.projectDirectory.dir("config/kotlin-semantic-coverage")

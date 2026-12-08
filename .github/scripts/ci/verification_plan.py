@@ -23,8 +23,6 @@ SOURCE_GUARDS = frozenset(
         ":verifyKastArchitecture",
         ":verifyJsonContracts",
         ":verifyConfigurationIngress",
-        ":verifyKnowledgeBase",
-        ":verifyKnowledgeClaims",
         ":verifyVerificationGraph",
     }
 )

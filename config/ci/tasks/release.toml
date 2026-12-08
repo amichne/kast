@@ -55,7 +55,7 @@ run = '''
 set -euo pipefail
 # Like the source gate, diagnostics select sequential configuration: parallel configuration can stall.
 common=(--no-daemon --max-workers=2 -Dorg.gradle.isolated-projects.diagnostics=true -Dorg.gradle.jvmargs=-Xmx5g "-PkastSourceRevision=$GITHUB_SHA")
-guards=(spotlessCheck verifyKastArchitecture verifyJsonContracts verifyKnowledgeBase)
+guards=(spotlessCheck verifyKastArchitecture verifyJsonContracts)
 case "$RELEASE_COMPONENT" in
   control)
     ./gradlew "${common[@]}" "-PcontrolVersion=$RELEASE_VERSION" "${guards[@]}" \
@@ -95,33 +95,6 @@ run = "python3 manager/check bootstrap"
 extends = "fixed"
 description = "Publish an immutable bootstrap pre-release"
 run = "python3 .github/scripts/release/publish_bootstrap.py --directory build/bootstrap"
-
-["wiki:readiness"]
-extends = "fixed"
-description = "Report native maintenance credential readiness"
-run = "uv run --locked --project docs/internal/tooling python docs/internal/tooling/knowledge_refresh.py --repo \"$GITHUB_WORKSPACE\" --state-dir \"$RUNNER_TEMP/kast-knowledge\" --host native --readiness"
-
-["wiki:refresh"]
-extends = "fixed"
-description = "Run isolated maintenance for the frozen source"
-run = "uv run --locked --project docs/internal/tooling python docs/internal/tooling/knowledge_refresh.py --repo \"$GITHUB_WORKSPACE\" --state-dir \"$RUNNER_TEMP/kast-knowledge\" --source-revision \"$GITHUB_SHA\" --host native --bootstrap --run"
-
-["wiki:result"]
-extends = "fixed"
-description = "Expose the bounded maintenance result to GitHub Actions"
-run = '''
-#!/usr/bin/env python3
-import json
-import os
-from pathlib import Path
-result = json.loads((Path(os.environ["RUNNER_TEMP"]) / "knowledge-refresh.json").read_text())
-with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
-    for name in ("outcome", "worktree"):
-        value = result.get(name) or ""
-        if not isinstance(value, str) or "\n" in value or "\r" in value:
-            raise ValueError("Invalid maintenance result")
-        output.write(name + "=" + value + "\n")
-'''
 
 ["release:report-docs"]
 extends = "fixed"

@@ -40,11 +40,7 @@ STAMP = 946684800
 class Artifact(StrEnum):
     INSTALLER = "installer"
     QUERY_PROJECTIONS = "query-projections"
-    OKF_PAGES = "okf-pages"
-    CALLABLE_PAGES = "callable-pages"
     GLOSSARY = "glossary"
-    DIAGRAMS = "diagrams"
-    VALUE_JOURNEY = "value-journey"
     VERIFICATION_GRAPH = "verification-graph"
     PLATFORM_LINES = "platform-lines"
 
@@ -74,25 +70,11 @@ def generator(artifact: Artifact) -> Generator:
                 ("app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
                  "cli/src/main/resources/query-delivery.schema.json"),
                 (), (("python3", "packaging/internal/query/generate-public-query.py"),))
-        case Artifact.OKF_PAGES:
-            return Generator(("docs/okf-public.json", "openwiki/"), (npm_install("docs/internal/tooling/markdown"),),
-                             ((*DOCS_PYTHON, "docs/internal/tooling/okf_public.py", "--write"),))
-        case Artifact.CALLABLE_PAGES:
-            return Generator(("docs/public/reference/callables.openapi.json",), (),
-                             (("python3", "docs/internal/tooling/callables/build.py"),))
         case Artifact.GLOSSARY:
             return Generator(("docs/glossary.json",), (), (
                 (*DOCS_PYTHON, "docs/internal/tooling/check_glossary.py", "docs/glossary.json",
-                 "--render", "docs/GLOSSARY.md", "--public-render", "docs/public/glossary.mdx"),
+                 "--render", "docs/GLOSSARY.md"),
             ))
-        case Artifact.DIAGRAMS:
-            return Generator(("docs/internal/tooling/diagrams/diagrams.json", "docs/public/images/architecture/*.mmd"),
-                             (npm_install("docs/internal/tooling/diagrams"),),
-                             (("npm", "run", "render", "--prefix", "docs/internal/tooling/diagrams"),))
-        case Artifact.VALUE_JOURNEY:
-            return Generator(("docs/internal/tooling/value-journey/",),
-                             (npm_install("docs/internal/tooling/value-journey"),),
-                             (("npm", "run", "build", "--prefix", "docs/internal/tooling/value-journey"),))
         case Artifact.VERIFICATION_GRAPH:
             # The Gradle task reads every module build file; the graph records each with its digest.
             return Generator(("settings.gradle.kts", "build.gradle.kts", "*/*/build.gradle.kts", "gradle/libs.versions.toml",
