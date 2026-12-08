@@ -325,8 +325,4 @@ private val PUBLIC_CONFIGURATION_KEYS =
         .toSet()
 
 private val REQUEST_LOCAL_KEYS =
-    setOf(
-        ConfigurationParameter.OUTPUT_TOON.key,
-        ConfigurationParameter.WORKSPACE_PREPARATION_WAIT.key,
-        ConfigurationParameter.DEBUG.key,
-    )
+    setOf(ConfigurationParameter.WORKSPACE_PREPARATION_WAIT.key, ConfigurationParameter.DEBUG.key)

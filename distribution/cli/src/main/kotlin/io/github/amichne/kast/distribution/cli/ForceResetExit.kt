@@ -8,9 +8,8 @@ internal enum class ForceResetExit {
 internal fun presentForceReset(
     outcome: ForceResetOutcome,
     json: Boolean,
-    output: ManagementOutput = ManagementOutput(),
 ): ForceResetExit {
-    if (output.structured(json)) output.publish(outcome.asJson()) else presentHumanReset(outcome)
+    if (json) println(outcome.asJson()) else presentHumanReset(outcome)
     return when (outcome) {
         is ForceResetOutcome.Removed -> ForceResetExit.COMPLETE
         is ForceResetOutcome.Rejected,

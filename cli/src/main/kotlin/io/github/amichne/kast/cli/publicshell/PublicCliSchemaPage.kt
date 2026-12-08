@@ -1,7 +1,5 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat
-import io.github.amichne.kast.distribution.output.renderCliOutput
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
@@ -95,7 +93,6 @@ internal enum class PublicSchemaPageFailure {
     POINTER_NOT_FOUND,
     CURSOR_OUT_OF_RANGE,
     ENTRY_TOO_LARGE,
-    OUTPUT_ENCODING,
 }
 
 private const val MAX_SCHEMA_POINTER_LENGTH = 2048
@@ -205,15 +202,9 @@ private fun schemaPageFits(
     maxBytes: Int,
 ): Refinement<Unit, PublicSchemaPageFailure> {
     val json = schemaDisplayJson.encodeToString(value)
-    for (format in CliOutputFormat.entries) {
-        when (val rendered = renderCliOutput(json, format)) {
-            is Refinement.Rejected -> return Refinement.Rejected(PublicSchemaPageFailure.OUTPUT_ENCODING)
-            is Refinement.Refined ->
-                if (rendered.value.toByteArray(Charsets.UTF_8).size + 1 > maxBytes)
-                    return Refinement.Rejected(PublicSchemaPageFailure.ENTRY_TOO_LARGE)
-        }
-    }
-    return Refinement.Refined(Unit)
+    return if (json.toByteArray(Charsets.UTF_8).size + 1 > maxBytes)
+        Refinement.Rejected(PublicSchemaPageFailure.ENTRY_TOO_LARGE)
+    else Refinement.Refined(Unit)
 }
 
 private fun schemaNode(pointer: String, value: JsonElement): PublicSchemaNode =

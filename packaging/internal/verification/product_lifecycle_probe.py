@@ -1411,7 +1411,6 @@ def exercise_in(
         "XDG_STATE_HOME": str(home / ".local/state"),
         "TMPDIR": str(work),
         "GRADLE_USER_HOME": str(gradle_home),
-        "KAST_OUTPUT_TOON": "0",
     }
     roots = (work / "first", work / "second")
     for workspace in roots:

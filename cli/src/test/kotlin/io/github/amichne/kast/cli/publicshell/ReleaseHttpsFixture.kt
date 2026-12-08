@@ -207,7 +207,6 @@ private fun runReleaseVersions(
                 environment().clear()
                 environment()["HOME"] = control.home.toString()
                 environment()["PATH"] = "/usr/bin:/bin"
-                environment()["KAST_OUTPUT_TOON"] = "0"
             }
             .start()
     child.outputStream.close()

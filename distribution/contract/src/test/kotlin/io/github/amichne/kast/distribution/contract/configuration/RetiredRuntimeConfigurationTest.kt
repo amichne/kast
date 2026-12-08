@@ -42,6 +42,7 @@ class RetiredRuntimeConfigurationTest {
     private val retiredKeys =
         setOf(
             "KAST_ENABLE_LAUNCHD",
+            "KAST_OUTPUT_TOON",
             "KAST_INSTALL_REFRESH_APP_SERVER",
             "KAST_INSTALL_REPLACE_COMMAND_COLLISIONS",
             "KAST_ENABLE_APP_SERVER",

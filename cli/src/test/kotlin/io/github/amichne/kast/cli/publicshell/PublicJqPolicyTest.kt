@@ -151,7 +151,7 @@ class PublicJqPolicyTest {
     }
 
     @Test
-    fun `final TOON bytes include indentation growth and the trailing newline`() {
+    fun `a projection that reaches its byte limit is replaced by its rejection`() {
         var value = NestedProjection(value = "x")
         repeat(20) { value = NestedProjection(child = value) }
         val document = Json.encodeToString(value)
@@ -164,15 +164,11 @@ class PublicJqPolicyTest {
                 "--jq",
                 ".",
                 "--jq-max-bytes",
-                (document.toByteArray().size + 1).toString(),
+                document.toByteArray().size.toString(),
             )
         val limits = (command.projection as PublicOutputProjection.Jq).options.limits
         val prepared = PublicPreparedOutput(document, PublicShellExit.COMPLETE, PublicOutputContent.Projection(limits))
-        val rendered =
-            presentPublicOutput(
-                prepared,
-                io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat.TOON,
-            )
+        val rendered = presentPublicOutput(prepared)
         assertEquals(PublicShellExit.IO, rendered.exit)
         assertTrue(rendered.text.contains("BYTE_LIMIT"), rendered.text)
     }
@@ -204,23 +200,16 @@ class PublicJqPolicyTest {
         assertTrue(!rejection.prepared().text.contains("live"))
         failed.settled()
 
-        val decimal =
-            scripted(
-                listOf(
-                    PublicJqCapture(0, ""),
-                    PublicJqCapture(0, "1.2345678901234567890123456789\n"),
-                )
-            )
-        val projected = (engine(decimal).project(original) as Refinement.Refined).value
-        val rendered =
-            presentPublicOutput(
-                projected,
-                io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat.TOON,
-            )
-        assertEquals(PublicShellExit.PROTOCOL, rendered.exit)
-        assertTrue(rendered.text.contains("OUTPUT_VALUE_LOSS"))
+        val wide = scripted(listOf(PublicJqCapture(0, ""), PublicJqCapture(0, "\"projection\"\n")))
+        val projected = (engine(wide).project(original) as Refinement.Refined).value
+        val retained = (projected.content as PublicOutputContent.Projection).recovery
+        val oneByte = parse("query", "plan", "--name", "Order", "--jq", ".", "--jq-max-bytes", "1")
+        val limits = (oneByte.projection as PublicOutputProjection.Jq).options.limits
+        val rendered = presentPublicOutput(projected.copy(content = PublicOutputContent.Projection(limits, retained)))
+        assertEquals(PublicShellExit.IO, rendered.exit)
+        assertTrue(rendered.text.contains("BYTE_LIMIT"))
         assertTrue(rendered.text.contains("result:v1:c9f421f8-a7c1-4b38-b737-21fd8f7e2fc1"))
-        decimal.settled()
+        wide.settled()
     }
 
     private fun engine(executor: ScriptedJq): PublicJqEngine {

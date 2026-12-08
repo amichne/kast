@@ -55,7 +55,6 @@ internal fun publishWorkspaceConfig(
     root: Path,
     command: ManagementCommand.Config,
     environment: Map<String, String>,
-    output: ManagementOutput,
 ) {
     val workspace =
         when (val discovered = FilesystemCanonicalRootDiscovery.discover(command.workspace)) {
@@ -72,8 +71,7 @@ internal fun publishWorkspaceConfig(
                 }
             else -> workspaceConfigReport(selectedInstallation(root).version.path, workspace, action, environment)
         }
-    if (output.structured(command.json)) output.publish(managementJson.encodeToString(report))
-    else report.describe().forEach(output::message)
+    if (command.json) println(managementJson.encodeToString(report)) else report.describe().forEach(::println)
 }
 
 private fun WorkspaceConfigReport.describe(): List<String> = buildList {

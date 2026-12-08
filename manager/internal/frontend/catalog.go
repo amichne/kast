@@ -27,7 +27,7 @@ const (
 // supportedCatalogSchema and supportedInvocationProtocol are the only versions this binary speaks. A coordinator that
 // adds commands or help keeps both, so this binary needs no rebuild.
 const (
-	supportedCatalogSchema      = 1
+	supportedCatalogSchema      = 2
 	supportedInvocationProtocol = 1
 	maximumCatalogBytes         = 4 << 20
 )
@@ -41,7 +41,6 @@ type catalogDocument struct {
 	Socket                string         `json:"socket"`
 	SocketAlias           socketAlias    `json:"socketAlias"`
 	HandshakeMilliseconds int64          `json:"handshakeMilliseconds"`
-	OutputSetting         outputSetting  `json:"outputSetting"`
 	PublicNamespaces      []string       `json:"publicNamespaces"`
 	Control               control        `json:"control"`
 	Exits                 map[string]int `json:"exits"`
@@ -68,12 +67,6 @@ type control struct {
 	ArchiveTraining []string          `json:"archiveTraining"`
 }
 
-// outputSetting is the environment variable the public shell admits before help, and the values it accepts.
-type outputSetting struct {
-	Variable       string   `json:"variable"`
-	AdmittedValues []string `json:"admittedValues"`
-}
-
 type helpEntry struct {
 	Arguments []string `json:"arguments"`
 	Text      string   `json:"text"`
@@ -85,7 +78,6 @@ type Catalog struct {
 	socket           string
 	socketAlias      socketAlias
 	handshake        time.Duration
-	outputSetting    outputSetting
 	publicNamespaces []string
 	control          control
 	exits            map[string]int
@@ -165,8 +157,7 @@ func LoadCatalog(root string) (*Catalog, error) {
 		return nil, &CatalogError{Failure: CatalogMalformed}
 	}
 	socket, socketOK := beneath(root, document.Socket)
-	if !socketOK || document.HandshakeMilliseconds <= 0 ||
-		document.OutputSetting.Variable == "" {
+	if !socketOK || document.HandshakeMilliseconds <= 0 {
 		return nil, &CatalogError{Failure: CatalogMalformed}
 	}
 	for _, name := range requiredStatuses {
@@ -187,7 +178,6 @@ func LoadCatalog(root string) (*Catalog, error) {
 		socket:           socket,
 		socketAlias:      document.SocketAlias,
 		handshake:        time.Duration(document.HandshakeMilliseconds) * time.Millisecond,
-		outputSetting:    document.OutputSetting,
 		publicNamespaces: document.PublicNamespaces,
 		control:          document.Control,
 		exits:            document.Exits,
@@ -212,18 +202,12 @@ func admittedControl(entry control) bool {
 	return true
 }
 
-// Help returns the presented help document for an exact argument vector. The shell admits the output setting before
-// help, so an unadmitted value is not answered here; the coordinator presents the same rejection.
-func (c *Catalog) Help(arguments []string, environment map[string]string) (string, bool) {
+// Help returns the presented help document for an exact argument vector.
+func (c *Catalog) Help(arguments []string) (string, bool) {
 	for _, entry := range c.help {
-		if !slices.Equal(entry.Arguments, arguments) {
-			continue
+		if slices.Equal(entry.Arguments, arguments) {
+			return entry.Text, true
 		}
-		value, present := environment[c.outputSetting.Variable]
-		if present && !slices.Contains(c.outputSetting.AdmittedValues, value) {
-			return "", false
-		}
-		return entry.Text, true
 	}
 	return "", false
 }

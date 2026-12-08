@@ -4,11 +4,9 @@ import kotlinx.serialization.encodeToString
 
 internal fun presentProvisioning(
     outcome: ProvisionOutcome,
-    jsonRequested: Boolean,
-    output: ManagementOutput = ManagementOutput(),
+    json: Boolean,
 ) {
-    val json = output.structured(jsonRequested)
-    if (json) output.publish(managementJson.encodeToString(outcome))
+    if (json) println(managementJson.encodeToString(outcome))
     when (outcome) {
         is ProvisionOutcome.Installed -> {
             if (!json) println("Installed Kast guidance at ${outcome.destination}")

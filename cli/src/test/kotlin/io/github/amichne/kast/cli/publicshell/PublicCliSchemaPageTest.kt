@@ -3,7 +3,6 @@ package io.github.amichne.kast.cli.publicshell
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import kotlinx.serialization.SerialName
@@ -62,9 +61,7 @@ class PublicCliSchemaPageTest {
         assertTrue(scalar.complete)
         assertTrue(scalar.entries.isEmpty())
         val exact = PublicPreparedOutput(discoveryJson.encodeToString(page("/a~1b/~0key/2")), PublicShellExit.COMPLETE)
-        for (format in CliOutputFormat.entries) {
-            assertTrue(presentPublicOutput(exact, format).text.contains("9223372036854775807"))
-        }
+        assertTrue(presentPublicOutput(exact).text.contains("9223372036854775807"))
         assertTrue((page("/empty").content as PublicSchemaPageReply.Page).complete)
     }
 
@@ -93,7 +90,7 @@ class PublicCliSchemaPageTest {
     }
 
     @Test
-    fun `byte budget covers UTF8 JSON and TOON including the trailing newline`() {
+    fun `byte budget covers UTF8 JSON including the trailing newline`() {
         val large = Json.encodeToJsonElement(TextFixture("é".repeat(200), "界".repeat(200))).jsonObject
         val command = command("", maxBytes = "1024")
         val result = browsePublicSchema(large, command)
@@ -103,9 +100,7 @@ class PublicCliSchemaPageTest {
         val encoded = encodePublicCliDescriptor(PublicCliDescriptor.SchemaPage(result))
         assertTrue(encoded.startsWith("{\n  \""))
         val prepared = PublicPreparedOutput(encoded, PublicShellExit.COMPLETE)
-        for (format in CliOutputFormat.entries) {
-            assertTrue(presentPublicOutput(prepared, format).text.toByteArray(Charsets.UTF_8).size + 1 <= 1024)
-        }
+        assertTrue(presentPublicOutput(prepared).text.toByteArray(Charsets.UTF_8).size + 1 <= 1024)
         val oversized = Json.encodeToJsonElement(SecretFixture("x".repeat(2000))).jsonObject
         for (pointer in listOf("", "/secret")) {
             val rejected =

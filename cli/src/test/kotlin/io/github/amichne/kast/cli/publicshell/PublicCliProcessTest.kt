@@ -3,7 +3,6 @@ package io.github.amichne.kast.cli.publicshell
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
-import dev.toonformat.jtoon.JToon
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
@@ -36,12 +35,6 @@ class PublicCliProcessTest {
             )
         assertEquals(0, result.first)
         assertEquals(setOf("additionalContext"), Json.parseToJsonElement(result.second).jsonObject.keys)
-        val toon =
-            children.child(
-                listOf("hook", "session-start", "--workspace", temporary.toString()),
-                environment = mapOf("KAST_OUTPUT_TOON" to "1"),
-            )
-        assertEquals(result, toon)
     }
 
     @Test
@@ -54,50 +47,6 @@ class PublicCliProcessTest {
         // Without a verified installation the hook stays passive and starts nothing.
         assertTrue(document.getValue("additionalContext").jsonPrimitive.content.contains("do not grant trust."))
         assertFalse(Files.exists(temporary.resolve(".local/share/kast-workspaces")))
-    }
-
-    @Test
-    fun `TOON switch preserves plans descriptors and rejected results with their exit codes`() {
-        for (args in
-            listOf(
-                listOf("query", "plan", "--name", "OrderService"),
-                listOf("describe", "query", "--section", "examples"),
-                listOf("query", "--name", "OrderService", "--fields", "name,name"),
-                listOf("source", "read"),
-                listOf("result", "read"),
-            )) {
-            val standard = children.child(args)
-            val toon = children.child(args, environment = mapOf("KAST_OUTPUT_TOON" to "1"))
-            assertEquals(standard.first, toon.first, args.toString())
-            assertFalse(toon.second.trimStart().startsWith("{"), args.toString())
-            assertEquals(
-                Json.parseToJsonElement(standard.second),
-                Json.parseToJsonElement(JToon.decodeToJson(toon.second)),
-            )
-        }
-    }
-
-    @Test
-    fun `unset empty and zero select JSON while explicit TOON remains available`() {
-        val args = listOf("query", "plan", "--name", "OrderService")
-        val standard = children.child(args, environment = mapOf("KAST_OUTPUT_TOON" to "0"))
-        assertEquals(
-            "planned",
-            Json.parseToJsonElement(standard.second).jsonObject.getValue("type").jsonPrimitive.content,
-        )
-        for (environment in listOf(emptyMap(), mapOf("KAST_OUTPUT_TOON" to ""))) {
-            val actual = children.child(args, environment = environment)
-            assertEquals(standard, actual)
-        }
-        val toon = children.child(args, environment = mapOf("KAST_OUTPUT_TOON" to "1"))
-        assertEquals(standard.first, toon.first)
-        assertEquals(Json.parseToJsonElement(standard.second), Json.parseToJsonElement(JToon.decodeToJson(toon.second)))
-        val invalid = children.child(args, environment = mapOf("KAST_OUTPUT_TOON" to "typo"))
-        assertEquals(2, invalid.first)
-        assertEquals(
-            "INVALID_OUTPUT_FORMAT",
-            Json.parseToJsonElement(invalid.second).jsonObject.getValue("failure").jsonPrimitive.content,
-        )
     }
 
     @Test

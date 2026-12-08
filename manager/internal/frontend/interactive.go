@@ -39,10 +39,8 @@ func RunChild(ctx context.Context, argv, environment []string, stdin io.Reader, 
 }
 
 // presented reports whether a person reads this invocation's result. A caller that names a format gets that format.
-func (c *Catalog) presented(process Process, arguments []string, environment map[string]string) bool {
-	format := environment[c.outputSetting.Variable]
-	return process.Terminal != nil && process.Terminal(process.Stdout) && format == "" &&
-		!slices.ContainsFunc(arguments, namesFormat)
+func (c *Catalog) presented(process Process, arguments []string) bool {
+	return process.Terminal != nil && process.Terminal(process.Stdout) && !slices.ContainsFunc(arguments, namesFormat)
 }
 
 // namesFormat reports a selector of machine output. A projection is JSON that the caller asked for.

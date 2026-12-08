@@ -39,10 +39,9 @@ internal fun runInstalledPublicQuery(
     arguments: List<String>,
     directory: Path,
     environment: Map<String, String>,
-    output: ManagementOutput = ManagementOutput(),
 ): Int {
     val started = System.nanoTime()
-    val exit = dispatchInstalledPublicQuery(arguments, directory, environment, output)
+    val exit = dispatchInstalledPublicQuery(arguments, directory, environment)
     ControlStageTrace.record(
         ControlStage.END_TO_END,
         if (exit == 0) ControlStageOutcome.COMPLETED else ControlStageOutcome.REJECTED,
@@ -55,7 +54,6 @@ private fun dispatchInstalledPublicQuery(
     arguments: List<String>,
     directory: Path,
     environment: Map<String, String>,
-    output: ManagementOutput,
 ): Int =
     when (val launcher = selectPublicQueryLauncher(environment)) {
         is PublicQueryLauncher.Admitted ->
@@ -67,12 +65,12 @@ private fun dispatchInstalledPublicQuery(
                     runOwnedPublicQueryChild(listOf(launcher.path.toString()) + arguments, directory, environment)
                 }
             } catch (_: IOException) {
-                publishPublicQueryStartupFailure(PublicQueryStartupFailure.CATALOG_UNAVAILABLE, output)
+                publishPublicQueryStartupFailure(PublicQueryStartupFailure.CATALOG_UNAVAILABLE)
             } catch (_: RuntimeException) {
-                publishPublicQueryStartupFailure(PublicQueryStartupFailure.INVOCATION_FAILED, output)
+                publishPublicQueryStartupFailure(PublicQueryStartupFailure.INVOCATION_FAILED)
             }
         PublicQueryLauncher.Unavailable ->
-            publishPublicQueryStartupFailure(PublicQueryStartupFailure.CATALOG_UNAVAILABLE, output)
+            publishPublicQueryStartupFailure(PublicQueryStartupFailure.CATALOG_UNAVAILABLE)
     }
 
 internal sealed interface PublicQueryLauncher {
@@ -151,8 +149,8 @@ private enum class PublicQueryStartupFailure(val exit: Int) {
     INVOCATION_FAILED(1),
 }
 
-private fun publishPublicQueryStartupFailure(failure: PublicQueryStartupFailure, output: ManagementOutput): Int {
-    output.publish(managementJson.encodeToString(PublicQueryStartupRejection(failure)))
+private fun publishPublicQueryStartupFailure(failure: PublicQueryStartupFailure): Int {
+    println(managementJson.encodeToString(PublicQueryStartupRejection(failure)))
     System.out.flush()
     return if (System.out.checkError()) PUBLIC_OUTPUT_IO_EXIT else failure.exit
 }

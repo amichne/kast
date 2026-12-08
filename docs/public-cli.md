@@ -84,18 +84,10 @@ kast describe query --section input --pointer ''
 kast status --json
 ```
 
-The switch covers semantic results, descriptors, plans, startup rejections, and management results.
-Management commands keep their human output unless `--json` or TOON is selected.
-For semantic commands, plans, and discovery, `--json` selects JSON even when the switch selects TOON.
+Semantic results, descriptors, plans, and startup rejections are JSON.
+Management commands print human output unless `--json` is passed.
 Help, version text, and stderr diagnostics keep their existing formats.
 JSON requests, stored records, Host messages, and MCP keep their existing JSON contracts.
-
-Set `KAST_OUTPUT_TOON=1` to select [TOON](https://toonformat.dev/guide/getting-started).
-An unset or empty variable selects JSON, as does `KAST_OUTPUT_TOON=0`.
-Other values reject before command effects with exit `2` and a JSON `INVALID_OUTPUT_FORMAT` result, unless semantic `--json` selects JSON explicitly.
-`JToon` encodes the existing JSON projection, so the same result fields and qualifications remain present.
-An encoding rejection returns `OUTPUT_ENCODING_REJECTED` with exit `6` instead of a successful result.
-Installer results that exceed 16 MiB return `OUTPUT_LIMIT_EXCEEDED` with exit `5` before TOON encoding.
 
 Omitted `--fields` preserves the default name and location fields.
 An explicit `--fields ''` requests no optional symbol fields.
@@ -108,8 +100,8 @@ It does not authorize incomplete semantic proof.
 `--max-returned-bytes` uses the existing presentation allowance.
 That allowance excludes the outer RPC envelope, newline, and stderr.
 The CLI does not truncate a result to fit an allowance.
-The allowance measures the canonical JSON presentation before TOON encoding.
-Schema page budgets count the entire stdout document in both JSON and TOON, including its final newline.
+The allowance measures the canonical JSON presentation.
+Schema page budgets count the entire stdout document, including its final newline.
 
 An explicit `--max-elapsed-ms` supplies the canonical caller grant for `RUN`.
 Omission adds no CLI semantic timeout.
@@ -142,9 +134,7 @@ A selected row subset keeps its incomplete-input qualification.
 ## Read output and exit status
 
 Semantic commands emit the existing RPC outcome in JSON with a final newline by default.
-The output shape stays the same in terminals and pipes.
-`KAST_OUTPUT_TOON=1` changes the encoding to TOON.
-For semantic commands, `--json` preserves the result contract and overrides the environment switch.
+The output shape stays the same in pipes. A terminal shows the same document as an outline unless `--json` or `--jq` is passed.
 Progress and bounded diagnostics use stderr.
 
 Read the outer outcome and the canonical document together.
@@ -184,8 +174,7 @@ Local cancellation or JVM termination does not prove native settlement.
 - `app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt` owns public admission.
 - `cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt` owns direct execution composition.
 - `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicQueryDispatch.kt` owns native delegation.
-- `distribution/contract/` owns format selection and its configuration declaration.
-- `distribution/output/` owns the shared `JToon` adapter.
+- `distribution/output/` admits `--jq` projections as strict JSON.
 
 These examples describe the interface.
 The implementation report records which examples and native paths ran.

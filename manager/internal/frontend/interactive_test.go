@@ -63,10 +63,9 @@ func TestAPersonReadsAnOutlineAndEveryNamedFormatStaysExact(t *testing.T) {
 		environment, arguments []string
 		want                   string
 	}{
-		"person":        {nil, []string{"query", "--name", "A"}, outline},
-		"json":          {nil, []string{"query", "--json"}, completedDocument + "\n"},
-		"projection":    {nil, []string{"query", "--jq", "."}, completedDocument + "\n"},
-		"format chosen": {[]string{"KAST_OUTPUT_TOON=0"}, []string{"query"}, completedDocument + "\n"},
+		"person":     {nil, []string{"query", "--name", "A"}, outline},
+		"json":       {nil, []string{"query", "--json"}, completedDocument + "\n"},
+		"projection": {nil, []string{"query", "--jq", "."}, completedDocument + "\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := installed(t)

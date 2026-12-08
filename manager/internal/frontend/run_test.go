@@ -432,19 +432,6 @@ func TestAnUnansweredHandshakeIsUnreachableWithinTheCatalogBound(t *testing.T) {
 	}
 }
 
-func TestHelpWithAnUnadmittedOutputSettingIsAnsweredByTheCoordinator(t *testing.T) {
-	f := newFixture(t)
-	touchFrontend(t, f)
-	f.serve(t, func(ctx context.Context, conn *websocket.Conn, _ invocationRequest) {
-		send(t, ctx, conn, completed(2, "rejection"))
-	})
-	var stdout, stderr bytes.Buffer
-	status := f.runProcess(strings.NewReader(""), &stdout, &stderr, nil, []string{"KAST_OUTPUT_TOON=yes"}, "query", "--help")
-	if status != 2 || stdout.String() != "rejection\n" || f.connections.Load() != 1 {
-		t.Fatalf("unexpected outcome %d %q connections=%d", status, stdout.String(), f.connections.Load())
-	}
-}
-
 // receipt records a Host runtime root the way the installer's management receipt does.
 func (f *fixture) receipt(t *testing.T, runtimeRoot string) {
 	t.Helper()

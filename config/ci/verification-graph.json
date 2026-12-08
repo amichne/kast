@@ -382,7 +382,7 @@
         },
         {
             "path": "cli/build.gradle.kts",
-            "sha256": "53a75ca72cc98dadac3ae221020325efe86c3b918bb69ca7d5f8733d57063963"
+            "sha256": "d04ad300541573672d58d2510ef353795cdbeddeda978ad9787fc42de68fa89c"
         },
         {
             "path": "diagnostic/contract/build.gradle.kts",
@@ -398,7 +398,7 @@
         },
         {
             "path": "distribution/cli/build.gradle.kts",
-            "sha256": "2fb497b77bf48f29ca10027f29dd18ed4066b8fe159d20f91cc9f1367db8b47c"
+            "sha256": "976115088b748fadc7bdc0e49f8a96a4f394382b8fb5fac300ac93a4d1c2888d"
         },
         {
             "path": "distribution/contract/build.gradle.kts",
@@ -410,7 +410,7 @@
         },
         {
             "path": "distribution/output/build.gradle.kts",
-            "sha256": "2cc0b0689091a37a97bea1e2a93e13ffff7a9c3943127680599eb5890de97d17"
+            "sha256": "ac0c22d048db2576b1e2a5e735700476953363771772821c188daf08935069b9"
         },
         {
             "path": "evidence/contract/build.gradle.kts",
@@ -430,7 +430,7 @@
         },
         {
             "path": "gradle/libs.versions.toml",
-            "sha256": "a2307fc761c415212aa684e5bb8ad4e2246a2b6a91d46bc2fb9e31bd74cb9ea8"
+            "sha256": "0976fd71a36c198ac63f10c0bbb022c0bad81f12bf4a980b8d53201722818d44"
         },
         {
             "path": "kernel/build.gradle.kts",
@@ -847,7 +847,6 @@
             "owner": ":distribution:output",
             "affected": [
                 ":cli",
-                ":distribution:cli",
                 ":distribution:output"
             ],
             "sourceRoots": [

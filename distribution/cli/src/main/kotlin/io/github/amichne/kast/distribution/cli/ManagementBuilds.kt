@@ -33,9 +33,9 @@ internal fun selectableBuilds(read: (String) -> ReleaseDocumentRead = ::readRele
     }
 }
 
-internal fun printSelectableBuilds(json: Boolean, output: ManagementOutput = ManagementOutput()) {
+internal fun printSelectableBuilds(json: Boolean) {
     val outcome = selectableBuilds()
-    if (output.structured(json)) output.publish(managementJson.encodeToString(outcome))
+    if (json) println(managementJson.encodeToString(outcome))
     else
         when (outcome) {
             is VersionsOutcome.Listed -> println(selectableBuildLines(outcome).joinToString("\n"))

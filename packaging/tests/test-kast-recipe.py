@@ -75,8 +75,6 @@ class KastRecipeCase(unittest.TestCase):
             "KAST_RECIPE_KAST": str(self.fake),
             "FAKE_KAST_PLAN": str(plan_path),
             "FAKE_KAST_LOG": str(self.log),
-            # Agents commonly select TOON; every recipe parser reads JSON, so each call must override it.
-            "KAST_OUTPUT_TOON": "1",
         }
         result = subprocess.run(
             ["sh", str(RECIPE), *arguments], cwd=self.directory, env=environment, capture_output=True, text=True,
@@ -85,7 +83,7 @@ class KastRecipeCase(unittest.TestCase):
         calls = [json.loads(line) for line in self.log.read_text().splitlines() if line.strip()]
         self.assertEqual(len(plan), len(calls), f"unconsumed or extra kast calls: {calls}\n{result.stderr}")
         for call in calls:
-            self.assertEqual("--json", call["argv"][-1], f"call does not select JSON over TOON: {call['argv']}")
+            self.assertEqual("--json", call["argv"][-1], f"call does not select JSON: {call['argv']}")
         return result, calls
 
 

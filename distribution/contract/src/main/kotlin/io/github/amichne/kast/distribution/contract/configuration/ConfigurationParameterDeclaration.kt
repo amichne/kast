@@ -46,8 +46,6 @@ internal fun ConfigurationParameter.baseDeclaration(): ConfigurationDeclaration 
         when (this) {
             ConfigurationParameter.RUNTIME_DIRECTORY ->
                 "Coordinator socket namespace owned by the physical installation state/run directory."
-            ConfigurationParameter.OUTPUT_TOON ->
-                "CLI result encoding. An unset or empty value selects the declared default. The value 0 selects JSON. The value 1 selects TOON."
             ConfigurationParameter.HOST_IDLE_SHUTDOWN ->
                 "Managed Host idle shutdown: off, or whole minutes from 5 to 1440 without admitted work, Gradle import or indexing before the Host stops itself. Takes effect at the next Host launch."
             ConfigurationParameter.HOST_MAX_HEAP_MIB ->
@@ -85,9 +83,7 @@ internal fun ConfigurationParameter.baseDeclaration(): ConfigurationDeclaration 
     )
 
 private fun ConfigurationParameter.acceptedSources(): List<ConfigurationSource> =
-    if (this == ConfigurationParameter.OUTPUT_TOON)
-        listOf(ConfigurationSource.PROCESS_ENVIRONMENT, ConfigurationSource.DEFAULT)
-    else if (mutability == ConfigurationMutability.DERIVED) listOf(ConfigurationSource.PROCESS_ENVIRONMENT)
+    if (mutability == ConfigurationMutability.DERIVED) listOf(ConfigurationSource.PROCESS_ENVIRONMENT)
     else
         listOf(ConfigurationSource.COMMAND_LINE, ConfigurationSource.PROCESS_ENVIRONMENT) +
             (if (scope == ConfigurationScope.WORKSPACE) listOf(ConfigurationSource.SAVED_WORKSPACE) else emptyList()) +

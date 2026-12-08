@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli.publicshell
 
-import com.lukelast.ktoon.Ktoon
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
@@ -8,9 +7,6 @@ import io.github.amichne.kast.cli.boundaryExit
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat
-import io.github.amichne.kast.distribution.contract.configuration.selectCliOutputFormat
-import io.github.amichne.kast.distribution.output.renderCliOutput
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.file.Files
@@ -50,7 +46,6 @@ internal fun replayAdmission(
     argv: List<String>,
     stdin: String = "",
     directory: Path = Path.of("").toAbsolutePath(),
-    format: CliOutputFormat = CliOutputFormat.JSON,
 ): ReplayAdmissionReceipt =
     presentReplayReceipt(
         when (val parsed = parsePublicCliArguments(argv)) {
@@ -85,21 +80,15 @@ internal fun replayAdmission(
                         )
                     is PublicCliCommand.Help,
                     is PublicCliCommand.NamespaceHelp,
-                    is PublicCliCommand.Describe -> replayMetadata(argv, stdin, directory, format)
+                    is PublicCliCommand.Describe -> replayMetadata(argv, stdin, directory)
                 }
-        },
-        format,
+        }
     )
 
-private fun selectedReplayFormat(): CliOutputFormat =
-    when (val selected = selectCliOutputFormat(System.getenv("KAST_OUTPUT_TOON"))) {
-        is Refinement.Refined -> selected.value
-        is Refinement.Rejected -> error(selected.failure.name)
-    }
-
-private fun presentReplayReceipt(receipt: ReplayAdmissionReceipt, format: CliOutputFormat): ReplayAdmissionReceipt =
+/** Every published reply is one JSON document; a replay that is not one is a fixture failure. */
+private fun presentReplayReceipt(receipt: ReplayAdmissionReceipt): ReplayAdmissionReceipt =
     if (receipt.stdout.isEmpty() || receipt.type == ReplayAdmissionType.METADATA) receipt
-    else receipt.copy(stdout = replayRender(receipt.stdout.removeSuffix("\n"), format) + "\n")
+    else receipt.also { Json.parseToJsonElement(it.stdout) }
 
 private fun replayQueryAdmission(
     argv: List<String>,
@@ -222,23 +211,5 @@ private fun replayRejection(
         stderr = if (diagnostic.isEmpty()) "" else diagnostic + "\n",
         exitStatus = prepared.exit.code,
     )
-
-/** Renders through production output and proves equality with an independent decoder. */
-private fun rawReplayRender(document: String, format: CliOutputFormat): String =
-    when (val outcome = renderCliOutput(document, format)) {
-        is Refinement.Refined -> outcome.value
-        is Refinement.Rejected -> error(outcome.failure.name)
-    }
-
-internal fun replayRender(document: String, format: CliOutputFormat): String {
-    val rendered = rawReplayRender(document, format)
-    val decoded =
-        when (format) {
-            CliOutputFormat.JSON -> Json.parseToJsonElement(rendered)
-            CliOutputFormat.TOON -> Ktoon.Default.decodeToonToJson(rendered)
-        }
-    require(Json.parseToJsonElement(document) == decoded) { "REPLAY_ENCODING_MISMATCH" }
-    return rendered
-}
 
 private val replayJson = Json { encodeDefaults = true }

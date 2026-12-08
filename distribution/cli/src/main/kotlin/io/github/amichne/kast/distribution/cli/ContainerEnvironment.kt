@@ -48,4 +48,4 @@ internal fun containerEnvironment(container: AdmittedContainer, inherited: Map<S
 }
 
 private val INHERITED_SETTINGS =
-    setOf("KAST_OUTPUT_TOON", "KAST_WORKSPACE_PREPARATION_WAIT", "KAST_HOST_IDLE_SHUTDOWN", "KAST_HOST_MAX_HEAP_MIB")
+    setOf("KAST_WORKSPACE_PREPARATION_WAIT", "KAST_HOST_IDLE_SHUTDOWN", "KAST_HOST_MAX_HEAP_MIB")

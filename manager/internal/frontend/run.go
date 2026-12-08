@@ -93,13 +93,13 @@ func Run(process Process) int {
 	}
 	parsed := parseInvocation(process.Arguments)
 	if !catalog.servedByCoordinator(parsed) {
-		if process.Capture != nil && catalog.runsAsChild(parsed) && catalog.presented(process, parsed.arguments, environment) {
+		if process.Capture != nil && catalog.runsAsChild(parsed) && catalog.presented(process, parsed.arguments) {
 			return runChild(catalog, installation, parsed, process, environment)
 		}
 		return execute(catalog, installation, parsed, process)
 	}
 	process.Arguments = parsed.arguments
-	if text, ok := catalog.Help(process.Arguments, environment); ok {
+	if text, ok := catalog.Help(process.Arguments); ok {
 		return deliver(process.Stdout, text, catalog.status("COMPLETE"), catalog)
 	}
 	owner := newOwner()
@@ -432,7 +432,7 @@ func complete(ctx context.Context, catalog *Catalog, installation string, parsed
 		Arguments:   process.Arguments,
 		Environment: environment,
 	}
-	presented := catalog.presented(process, process.Arguments, environment)
+	presented := catalog.presented(process, process.Arguments)
 	conn, err := dial(ctx, catalog.socket, catalog.socketAlias, catalog.handshake)
 	if isUnreachable(err) {
 		if status, settled := owner.terminal(); settled {

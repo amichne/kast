@@ -8,8 +8,8 @@
 # passes through unchanged with Kast's exit status. A recipe refusal prints
 # {"type":"recipe_rejected","reason":TOKEN} and exits 64.
 #
-# Every Kast call passes --json: the parsers below read JSON, and the caller's
-# KAST_OUTPUT_TOON=1 would otherwise encode each projection as TOON.
+# Every Kast call passes --json: the parsers below read JSON whatever form a
+# command's reply takes by default.
 #
 # Requires only the installed `kast` command and POSIX sh, sed, grep, sort, uniq and paste.
 set -eu

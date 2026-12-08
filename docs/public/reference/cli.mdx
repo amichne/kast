@@ -207,16 +207,12 @@ Do not combine `--request` with semantic flags or `--verbose`.
 
 ## Read the outcome
 
-Semantic commands emit JSON on stdout by default.
-Set `KAST_OUTPUT_TOON=1` to select TOON.
-Use `--json` to select JSON even when this variable selects TOON.
-An unset, empty, or `0` value selects JSON.
-The input document remains JSON with either output format.
+Semantic commands emit JSON on stdout.
 For pipelines, keep stderr separate from the JSON result.
 
 Use `--max-results`, `--max-returned-bytes`, and a narrow `--fields` selection before the query.
 These limits bound presentation without stripping completion or recovery evidence.
-Query byte limits measure canonical JSON presentation before TOON encoding. The outer envelope, newline, and stderr are outside that allowance.
+Query byte limits measure canonical JSON presentation. The outer envelope, newline, and stderr are outside that allowance.
 An explicit `--request` document owns its execution budget; do not add semantic budget flags beside it.
 
 Progress and diagnostics use stderr.
@@ -255,7 +251,7 @@ Keep the reported stage and readiness evidence before a new query.
 
 ## Filter structured output
 
-Use `--jq FILTER` to project one successful JSON result with bundled jackson-jq before Kast encodes it as TOON or JSON:
+Use `--jq FILTER` to project one successful JSON result with bundled jackson-jq:
 
 ```shell
 kast query plan --name OrderService --fields name,location \
@@ -317,8 +313,6 @@ Arithmetic follows jackson-jq: integral operators use signed 64-bit arithmetic, 
 With input `9007199254740993`, `. + 1` produces `9007199254740994`. With input `9223372036854775807`, `. + 1` wraps to `-9223372036854775808`.
 These arithmetic rules differ from native jq and do not provide exact arithmetic. The conversion checks do not verify intermediate arithmetic results. Keep opaque identifiers as strings when filtering them.
 
-Before TOON publication, the existing guard separately rejects any changed value, key, null, or array shape with `OUTPUT_VALUE_LOSS`; use `--json` for values TOON cannot preserve.
-
 ### Limits and cancellation
 
 | Option | Default | Accepted values |
@@ -338,9 +332,7 @@ Heap or stack exhaustion reports `RESOURCE_LIMIT`; a smaller input or projection
 `kast describe COMMAND` includes the default filter limits and a standalone schema for fixed filter rejections.
 Its normal output schema describes unfiltered results; a successful user projection can be any JSON value.
 
-TOON projections must preserve the selected JSON values exactly, including numerical precision and array shape.
-If the encoder cannot preserve a number, Kast rejects with `OUTPUT_VALUE_LOSS` and directs you to `--json`.
-JSON keeps jq's original numeric tokens. TOON encoding also rejects projections nested more than 128 levels deep.
+Projections keep jq's original numeric tokens.
 Filtering can reduce returned data; the reduction depends on the filter and result shape.
 
 Use [query contracts](/reference/api), [result contracts](/reference/responses), and [source identity](/reference/symbols) for detailed evidence rules.

@@ -34,7 +34,6 @@ class PublicCliMissingMetadataTest {
                 .redirectError(stderr.toFile())
                 .apply {
                     environment().clear()
-                    environment()["KAST_OUTPUT_TOON"] = "0"
                 }
                 .start()
         try {

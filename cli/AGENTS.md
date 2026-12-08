@@ -4,8 +4,8 @@ title: "Kast cli"
 description: "Owns the public semantic CLI, private process modes, direct tool sessions, installation workflows, and typed output projections."
 resource: "repo://cli"
 tags: [kast, navigation]
-timestamp: "2026-11-21T06:00:00Z"
-source_revision: f771eded1ebbeb5b283caa14442713cbc0a86345
+timestamp: "2026-12-07T21:00:00Z"
+source_revision: b7c260246c7dd4dcfb3b79b5c247639dcec740ec
 code_sources:
   - path: build.gradle.kts
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt
@@ -89,14 +89,13 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 
 - Gradle project: `:cli`.
 - Focused public CLI cases: `mise run gradle :cli:test --tests 'io.github.amichne.kast.cli.publicshell.*'`. This task excludes the native launcher suite.
-- The production renderer owns TOON bytes. The test-only `Ktoon` decoder supplies an independent equality oracle.
 - Control composition: `mise run launcher`. The root Gradle task runs the staged Control product: the Go executable, its `lib`, and its catalog, against a local peer.
 - `KastControlMain` is the single JVM entry behind the Go Control executable. It composes the existing command owners.
 - `distribution/cli` owns management commands. `NativeControlInvocation` owns private mode admission.
 - `assembleControlLayout` supplies the launchers and the `jvm-control-v1` layout marker.
 - `assembleControlLibraries` supplies `lib`. JVM bytecode exists only there, in the catalog's class path order.
 - `PublicHook.kt` owns `kast --internal-entrypoint=query hook session-start`. It admits host events for passive context without trust, workspace writes, or Host startup.
-- Hook replies use JSON regardless of `KAST_OUTPUT_TOON`. Non-project directories return without IDE effects.
+- Hook replies are JSON. Non-project directories return without IDE effects.
 - CI qualification supplies `kastControlProduct`, so `publicLauncherTest` exercises the exact assembled product.
 - The private installer entry in `KastCliMain.kt` admits only `--version`.
 - The installation places private service control at `share/kast/libexec/kast-service`.
@@ -117,11 +116,11 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 
 - Public shell commands default to `COMPLETE`. Keep explicit `COMMON` restrictions without promotion.
 - Schema discovery uses literal JSON Pointers and bounded direct-child pages. Keep full exports explicit, preserve exact scalar facts, and never imply that a page is a complete validation schema.
-- Public shell results default to JSON. Explicit `KAST_OUTPUT_TOON=1` selects TOON; `--json` overrides it, including startup before the installed query launcher is admitted. Request documents remain JSON with either output format.
+- Public shell results and request documents are JSON.
 - `PublicJqEngine` checks optional `--jq` syntax and numeric literals before workspace effects and accepts exactly one JSON result. Keep projection options outside semantic request DTOs.
 - `PublicJqProgram` owns embedded evaluation and exact JSON conversions. `PublicJqNumberFactory` rejects input narrowing that changes numeric values. Direct literals admit only whole values through `2147483647`; quoted conversions preserve larger or fractional input values. `PublicJqUnicode` validates complete Unicode scalars for `implode`. Intermediate arithmetic keeps the library's documented limits. `PublicJqWorker` runs it through a private Control entry with a 512 MiB heap. `PublicJqWorkers` owns worker reuse, byte limits, cancellation, and process cleanup. Never recover through Host lifecycle operations or semantic retries.
-- Preserve unsuccessful documents and issued retained-result recovery. Use the shared guard for exact values before TOON encoding of user projections. `mise.toml` owns the independent jq oracle pin; `gradle/libs.versions.toml` owns the bundled library and Jackson versions. Runtime filtering never resolves jq from PATH.
-- The native reachability metadata admits the JDK collection types observed in the `JToon` decoder. Keep `NativeJqCompositionTest` passing after JDK or `JToon` upgrades, including empty and nested arrays.
+- Preserve unsuccessful documents and issued retained-result recovery. `mise.toml` owns the independent jq oracle pin; `gradle/libs.versions.toml` owns the bundled library and Jackson versions. Runtime filtering never resolves jq from PATH.
+- Keep `NativeJqCompositionTest` passing after JDK upgrades, including empty and nested arrays.
 - `source --help` and `result --help` list their commands without workspace preparation.
 - Keep parser diagnostics on stderr. Preserve the response contract and exclude request payloads and paths from those diagnostics.
 - Packaged discovery and request planning use installed contracts before workspace or host composition.

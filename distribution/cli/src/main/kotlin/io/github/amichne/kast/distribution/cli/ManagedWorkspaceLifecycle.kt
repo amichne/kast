@@ -163,7 +163,6 @@ internal fun executeWorkspaceStop(
     root: Path,
     command: ManagementCommand.Stop,
     environment: Map<String, String>,
-    output: ManagementOutput,
 ) {
     val session = OwnedChildSession()
     val result =
@@ -175,12 +174,12 @@ internal fun executeWorkspaceStop(
                 }
         }
     val document = workspaceStopOutcome(result)
-    if (output.structured(command.json)) output.publish(managementJson.encodeToString<WorkspaceStopOutcome>(document))
+    if (command.json) println(managementJson.encodeToString<WorkspaceStopOutcome>(document))
     else
         when (document) {
-            is WorkspaceStopOutcome.Stopped -> output.message(workspaceStopReport(document))
+            is WorkspaceStopOutcome.Stopped -> println(workspaceStopReport(document))
             is WorkspaceStopOutcome.Incomplete -> {
-                output.message(workspaceStopReport(document))
+                println(workspaceStopReport(document))
                 System.err.println(workspaceStopFailure(document.failure, command.scope))
             }
             is WorkspaceStopOutcome.Rejected ->
