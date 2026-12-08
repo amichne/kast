@@ -29,7 +29,7 @@ Usage:
   python review_placement.py build --inventory INVENTORY.json --checkout DIR --cases N --seed S \\
       [--recipe PATH] --out CASES.json
   python review_placement.py run --cases CASES.json --checkout DIR --model MODEL [--effort low] \\
-      [--jobs N] --episodes DIR --out LEDGER.jsonl
+      [--jobs N] [--presentation json|uses] --episodes DIR --out LEDGER.jsonl
   python review_placement.py report --ledger LEDGER.jsonl --cases CASES.json
 
 `build` runs `kast-recipe affected` once per case, so the report is fixed before any review runs.
@@ -470,10 +470,54 @@ def presented_report(report: Mapping[str, object]) -> str:
     return json.dumps({"complete": report.get("complete"), "changed": changed}, indent=1)
 
 
-def prompt(case: Mapping[str, object], arm: Arm, module: str) -> str:
+class Presentation(Enum):
+    """How the report arm receives the report. `json` ran in d2 and d3; `uses` is d4's one change."""
+
+    JSON = "json"
+    USES = "uses"
+
+
+USES_SECTION = """
+An automated step found, for each declaration this diff changes, the code that uses it and that the diff does
+not edit.{incomplete}
+
+{entries}
+
+Check every use listed above against the change. Report each use that the change breaks as its own finding, at
+that use's file and line.
+"""
+
+
+def presented_uses(report: Mapping[str, object]) -> str:
+    """The affected report as one line per changed declaration, with the uses the diff leaves unedited."""
+    entries: list[str] = []
+    for entry in cast(list[dict[str, object]], report.get("changed", [])):
+        uses = [
+            *(f"  - {site} (production)" for site in cast(list[str], entry["production"])),
+            *(f"  - {site} (test)" for site in cast(list[str], entry["tests"])),
+        ]
+        head = (
+            f"- `{entry['name']}`, {entry['kind']} at {entry['file']} lines {entry['first']}-{entry['last']}, "
+            f"used {entry['uses_in_diff']} times inside the diff."
+        )
+        unproven = "" if entry["complete"] else " This list may be incomplete."
+        if uses:
+            entries.append(f"{head} Uses the diff does not edit:{unproven}\n" + "\n".join(uses))
+        else:
+            entries.append(f"{head} No uses outside the diff were found.{unproven}")
+    incomplete = "" if report.get("complete") else " The step could not prove that every list is complete."
+    return USES_SECTION.format(incomplete=incomplete, entries="\n".join(entries))
+
+
+def prompt(case: Mapping[str, object], arm: Arm, module: str, presentation: Presentation = Presentation.JSON) -> str:
     text = REVIEW_PROMPT.format(diff=case["diff"], module=module)
     if arm is Arm.REPORT:
-        text += REPORT_SECTION.format(report=presented_report(cast(dict[str, object], case["report"])))
+        report = cast(dict[str, object], case["report"])
+        text += (
+            REPORT_SECTION.format(report=presented_report(report))
+            if presentation is Presentation.JSON
+            else presented_uses(report)
+        )
     return text
 
 
@@ -547,7 +591,14 @@ def _codex_home() -> Path:
 
 
 def episode(
-    case: Mapping[str, object], arm: Arm, checkout: Path, root: Path, model: str, effort: str, module: str
+    case: Mapping[str, object],
+    arm: Arm,
+    checkout: Path,
+    root: Path,
+    model: str,
+    effort: str,
+    module: str,
+    presentation: Presentation,
 ) -> dict[str, object]:
     slug = hashlib.sha256(f"{case['id']}|{arm.value}".encode()).hexdigest()[:12]
     directory = root / slug
@@ -572,7 +623,7 @@ def episode(
                 "-m", model, "-c", f'model_reasoning_effort="{effort}"', "-c", 'approval_policy="never"',
                 "--output-schema", str(schema), "--json", "-o", str(last), "-",
             ],
-            input=prompt(case, arm, module),
+            input=prompt(case, arm, module, presentation),
             capture_output=True,
             text=True,
             timeout=1800,
@@ -618,11 +669,18 @@ def command_run(arguments: argparse.Namespace) -> None:
     random.Random(arguments.seed).shuffle(jobs)
 
     def one(job: tuple[dict[str, object], Arm]) -> dict[str, object]:
-        return episode(job[0], job[1], checkout, root, arguments.model, arguments.effort, module)
+        return episode(
+            job[0], job[1], checkout, root, arguments.model, arguments.effort, module, Presentation(arguments.presentation)
+        )
 
     with ThreadPoolExecutor(arguments.jobs) as pool, Path(arguments.out).open("a", encoding="utf-8") as ledger:
         for row in pool.map(one, jobs):
-            ledger.write(json.dumps({**row, "model": arguments.model, "effort": arguments.effort}) + "\n")
+            ledger.write(
+                json.dumps(
+                    {**row, "model": arguments.model, "effort": arguments.effort, "presentation": arguments.presentation}
+                )
+                + "\n"
+            )
             ledger.flush()
 
 
@@ -700,6 +758,7 @@ def main(argv: Sequence[str]) -> None:
     run.add_argument("--effort", default="low")
     run.add_argument("--jobs", type=int, default=4)
     run.add_argument("--seed", type=int, default=20261207)
+    run.add_argument("--presentation", choices=[style.value for style in Presentation], default=Presentation.JSON.value)
     run.add_argument("--episodes", required=True)
     run.add_argument("--out", required=True)
     report = commands.add_parser("report")
