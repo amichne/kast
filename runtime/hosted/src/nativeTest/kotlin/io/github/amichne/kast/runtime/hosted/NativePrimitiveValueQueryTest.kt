@@ -103,6 +103,37 @@ class NativePrimitiveValueQueryTest : NativeContainerQueryFixtureTest() {
         }
     }
 
+    fun testSingletonFactoriesRetainNestedCollectionElementsOnPublicPaths() = runBlocking {
+        val files =
+            queryFixture(
+                sources =
+                    mapOf(
+                        "Producer.kt" to "fun sourceWidth() = 1",
+                        "Consumer.kt" to
+                            "fun consumeWidth(value: Set<List<Int>>) = Unit\n" +
+                                "fun nestedCase() = consumeWidth(/*<nested>*/setOf(listOf(sourceWidth()))/*</nested>*/)",
+                    ),
+                stdlib = NativeContainerQueryStdlib.REVIEWED,
+            )
+        val result = captureCase(files, "nested", emptyList()).result
+        val rules =
+            listOf(
+                ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_LIST_V1,
+                ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_SET_V1,
+            )
+        assertTrue(
+            result.paths.any { path ->
+                val steps = path.reviewed()
+                steps.map { it.binding.authority.rule } == rules &&
+                    steps.all {
+                        it.admitsEvidence() &&
+                            it.binding.relation == ImpactReviewedValueRelationDocument.SingletonElement
+                    } &&
+                    steps.last().target.valuePath.values.size == 2
+            }
+        )
+    }
+
     fun testNestedMinMaxRetainsBothReviewedInputsAndDerivedAccounting() =
         runBlocking<Unit> {
             val files =
