@@ -37,6 +37,7 @@ internal fun initialHostedReadCounters(): LinkedHashMap<Pair<IntellijReadCounter
                 IntellijReadCounter.RELATION_SCOPE_MODULE_SOURCE_KINDS_EXCLUDED,
                 IntellijReadCounter.RELATION_SCOPE_LIBRARY_SEARCH_ADMITTED,
                 IntellijReadCounter.RELATION_SCOPE_LIBRARY_SEARCH_EXCLUDED,
+                IntellijReadCounter.RELATION_SCOPES_REUSED,
             )
             .forEach { this[it to IntellijReadContributor.NONE] = 0L }
         discoveryOwnershipCounters().forEach { this[it to IntellijReadContributor.NONE] = 0L }
