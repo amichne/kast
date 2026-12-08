@@ -5,9 +5,11 @@ import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBlockCause
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
@@ -93,6 +95,11 @@ private constructor(
             val target = request.target
             val restriction = request.constraints.directory
             if (target !is SymbolDiscoveryTarget.Name || target.kind == SymbolNameDiscoveryKind.FILE)
+                return IntellijDirectoryDiscoveryRoute.Existing
+            // Without locals, the name indexes answer an exact name and admit the directory per declaration.
+            if (
+                target.match == SymbolDiscoveryMatch.EXACT_NAME && target.locals == SymbolLocalDeclarationPolicy.EXCLUDE
+            )
                 return IntellijDirectoryDiscoveryRoute.Existing
             return if (scope.scope.libraryPolicy() == SymbolLibraryPolicy.EXCLUDE && restriction != null) {
                 if (scope.lease != request.scope.lease || scope.scope != request.scope.scope)

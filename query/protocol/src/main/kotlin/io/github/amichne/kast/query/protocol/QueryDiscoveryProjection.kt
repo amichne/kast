@@ -20,6 +20,7 @@ import io.github.amichne.kast.protocol.contract.QueryDiscoverySourcePolicyDocume
 import io.github.amichne.kast.protocol.contract.QueryDiscoverySourceSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryStopDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryUniverseDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryPackageScopeDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
@@ -35,6 +36,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
@@ -116,11 +118,17 @@ private fun SymbolDiscoveryTarget.matchDocument(): QueryMatchDocument? {
         is SymbolDiscoveryTarget.All -> QueryMatchDocument.All
         is SymbolDiscoveryTarget.Name ->
             QueryMatchDocument.Name(
-                ProtocolText.parse(pattern.value).valueOrNull() ?: return null,
-                when (match) {
-                    SymbolDiscoveryMatch.FUZZY -> SymbolDiscoveryMatchDocument.FUZZY
-                    SymbolDiscoveryMatch.EXACT_NAME -> SymbolDiscoveryMatchDocument.EXACT_NAME
-                },
+                text = ProtocolText.parse(pattern.value).valueOrNull() ?: return null,
+                matching =
+                    when (match) {
+                        SymbolDiscoveryMatch.FUZZY -> SymbolDiscoveryMatchDocument.FUZZY
+                        SymbolDiscoveryMatch.EXACT_NAME -> SymbolDiscoveryMatchDocument.EXACT_NAME
+                    },
+                locals =
+                    when (locals) {
+                        SymbolLocalDeclarationPolicy.INCLUDE -> QueryLocalDeclarationsDocument.INCLUDE
+                        SymbolLocalDeclarationPolicy.EXCLUDE -> QueryLocalDeclarationsDocument.EXCLUDE
+                    },
             )
         is SymbolDiscoveryTarget.TextDeclarations ->
             QueryMatchDocument.TextWord(ProtocolText.parse(word.value).valueOrNull() ?: return null)

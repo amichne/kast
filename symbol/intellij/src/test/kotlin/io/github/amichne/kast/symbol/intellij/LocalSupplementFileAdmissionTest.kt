@@ -33,7 +33,13 @@ class LocalSupplementFileAdmissionTest {
                     is Refinement.Rejected -> error(parsed.failure.toString())
                 }
             val files =
-                ScopedKotlinFileCollection(fixture.scope, limit, { true }, qualifications::add, localSourceOnly = true)
+                ScopedKotlinFileCollection(
+                    fixture.scope,
+                    limit,
+                    { true },
+                    qualifications::add,
+                    walk = ScopedDeclarationWalk.LOCALS,
+                )
             fixture.files.forEach { files.accept(it.virtualFile) }
             assertEquals(listOf("Locals.kt"), files.values.map { it.name })
             assertEquals(ScopedFileCollectionStop.NONE, files.stop)

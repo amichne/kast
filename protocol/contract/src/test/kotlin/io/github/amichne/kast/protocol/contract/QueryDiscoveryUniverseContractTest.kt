@@ -19,7 +19,11 @@ class QueryDiscoveryUniverseContractTest {
         val matches =
             listOf(
                 QueryMatchDocument.All,
-                QueryMatchDocument.Name(text("accepted"), SymbolDiscoveryMatchDocument.EXACT_NAME),
+                QueryMatchDocument.Name(
+                    text = text("accepted"),
+                    matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                    locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                ),
             )
         val progresses =
             listOf(
@@ -83,7 +87,11 @@ class QueryDiscoveryUniverseContractTest {
     fun `an enum entry declaration kind keeps its closed wire spelling`() {
         val observation =
             observation(
-                QueryMatchDocument.Name(text("MIGRATION_REJECTED"), SymbolDiscoveryMatchDocument.EXACT_NAME),
+                QueryMatchDocument.Name(
+                    text = text("MIGRATION_REJECTED"),
+                    matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                    locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                ),
                 QueryDiscoveryProgressDocument.Exhausted,
                 kinds = listOf(QueryDeclarationKindDocument.CLASS, QueryDeclarationKindDocument.ENUM_ENTRY),
             )

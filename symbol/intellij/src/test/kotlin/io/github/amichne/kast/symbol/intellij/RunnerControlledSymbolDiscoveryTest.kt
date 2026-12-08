@@ -10,6 +10,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -33,9 +34,10 @@ class RunnerControlledSymbolDiscoveryTest {
                 scope = scenario.request.scope,
                 target =
                     SymbolDiscoveryTarget.Name(
-                        SymbolNameDiscoveryKind.SYMBOL,
-                        SymbolDiscoveryPattern.parse("Item").runnerFixture(),
-                        SymbolDiscoveryMatch.FUZZY,
+                        kind = SymbolNameDiscoveryKind.SYMBOL,
+                        pattern = SymbolDiscoveryPattern.parse("Item").runnerFixture(),
+                        match = SymbolDiscoveryMatch.FUZZY,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
                 budget =
                     SymbolDiscoveryBudget(

@@ -10,6 +10,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
@@ -50,7 +51,12 @@ class MixedLocalDeclarationDiscoveryTest {
             val request =
                 SymbolDiscoveryRequest(
                     SymbolSearchScopeRequest(scope.lease, scope.scope),
-                    SymbolDiscoveryTarget.Name(SymbolNameDiscoveryKind.SYMBOL, pattern("shared"), match),
+                    SymbolDiscoveryTarget.Name(
+                        kind = SymbolNameDiscoveryKind.SYMBOL,
+                        pattern = pattern("shared"),
+                        match = match,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
+                    ),
                     initial.budget,
                     initial.constraints,
                 )
@@ -90,7 +96,7 @@ class MixedLocalDeclarationDiscoveryTest {
                             observe,
                             qualify,
                             { accept(IntellijDiscoveryDeclarationInput.Scoped(it)) },
-                            localOnly = true,
+                            walk = ScopedDeclarationWalk.LOCALS,
                         )
                         .read(fixture.files.single().virtualFile)
             }

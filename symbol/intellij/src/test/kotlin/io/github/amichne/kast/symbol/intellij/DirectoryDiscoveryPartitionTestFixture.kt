@@ -14,6 +14,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
@@ -53,9 +54,10 @@ internal object DirectoryDiscoveryPartitionTestFixture {
                     ),
                 target =
                     SymbolDiscoveryTarget.Name(
-                        SymbolNameDiscoveryKind.SYMBOL,
-                        SymbolDiscoveryPattern.parse(pattern).refined(),
-                        match,
+                        kind = SymbolNameDiscoveryKind.SYMBOL,
+                        pattern = SymbolDiscoveryPattern.parse(pattern).refined(),
+                        match = match,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
                 budget = base.budget,
                 constraints =

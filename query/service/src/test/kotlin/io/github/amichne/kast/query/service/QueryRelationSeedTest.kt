@@ -30,6 +30,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOperations
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -143,8 +144,9 @@ class QueryRelationSeedTest {
                 QuerySourceSyntax.Symbols(
                     QueryDiscoverySyntax(
                         QueryMatch.Name(
-                            SymbolDiscoveryPattern.parse("MIGRATION_REJECTED").refined(),
-                            SymbolDiscoveryMatch.EXACT_NAME,
+                            pattern = SymbolDiscoveryPattern.parse("MIGRATION_REJECTED").refined(),
+                            policy = SymbolDiscoveryMatch.EXACT_NAME,
+                            locals = SymbolLocalDeclarationPolicy.INCLUDE,
                         ),
                         QueryScope.Unrestricted,
                         QueryDeclarationKinds.from(

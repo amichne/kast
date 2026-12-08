@@ -12,6 +12,7 @@ import io.github.amichne.kast.protocol.contract.QueryDiscoveryDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryJoinModeDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceRejectionReason
@@ -44,6 +45,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWord
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
@@ -238,8 +240,13 @@ private fun QueryDiscoveryDocument.syntax(): QueryDiscoverySyntax? {
             QueryMatchDocument.All -> QueryMatch.All
             is QueryMatchDocument.Name ->
                 QueryMatch.Name(
-                    SymbolDiscoveryPattern.parse(value.text.value).refinedOrNull() ?: return null,
-                    SymbolDiscoveryMatch.valueOf(value.matching.name),
+                    pattern = SymbolDiscoveryPattern.parse(value.text.value).refinedOrNull() ?: return null,
+                    policy = SymbolDiscoveryMatch.valueOf(value.matching.name),
+                    locals =
+                        when (value.locals) {
+                            QueryLocalDeclarationsDocument.INCLUDE -> SymbolLocalDeclarationPolicy.INCLUDE
+                            QueryLocalDeclarationsDocument.EXCLUDE -> SymbolLocalDeclarationPolicy.EXCLUDE
+                        },
                 )
             is QueryMatchDocument.TextWord -> return null
         }

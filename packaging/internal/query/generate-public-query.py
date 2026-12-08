@@ -472,6 +472,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
         value = definitions['SourceTextWindow']['properties'][field]['default']
         lines.append(f'    const val source{field[0].upper() + field[1:]} = {value}\n')
     lines.append('    val nameMatch = PublicToolNameMatch.' + enum_entry(defaults['nameMatch']) + '\n')
+    lines.append('    val localDeclarations = PublicToolLocalDeclarations.' + enum_entry(defaults['localDeclarations']) + '\n')
     lines.append('    val executionMode = QueryExecutionModeDocument.' + enum_entry(defaults['executionMode']) + '\n')
     lines.append('    const val includeSubdirectories = ' + str(definitions['DirectoryScope']['properties']['includeSubdirectories']['default']).lower() + '\n')
     lines.append('    const val includeSubpackages = ' + str(definitions['PackageScope']['properties']['includeSubpackages']['default']).lower() + '\n')

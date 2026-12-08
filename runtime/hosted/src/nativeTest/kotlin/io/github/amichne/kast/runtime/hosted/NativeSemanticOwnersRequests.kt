@@ -14,6 +14,7 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
@@ -58,8 +59,9 @@ internal object NativeSemanticOwnersRequests {
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        text(if (shape == NativeSemanticOwnersTargetShape.FUNCTION) "target" else "Target"),
-                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        text = text(if (shape == NativeSemanticOwnersTargetShape.FUNCTION) "target" else "Target"),
+                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(bounded(listOf(text("main"))), directory, null),
                     bounded(

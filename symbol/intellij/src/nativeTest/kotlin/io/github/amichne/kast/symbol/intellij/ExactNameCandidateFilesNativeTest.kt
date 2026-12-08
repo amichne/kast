@@ -32,6 +32,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
@@ -221,9 +222,10 @@ class ExactNameCandidateFilesNativeTest : HeavyPlatformTestCase() {
             scope = scope,
             target =
                 SymbolDiscoveryTarget.Name(
-                    SymbolNameDiscoveryKind.SYMBOL,
-                    SymbolDiscoveryPattern.parse(name).refined(),
-                    SymbolDiscoveryMatch.EXACT_NAME,
+                    kind = SymbolNameDiscoveryKind.SYMBOL,
+                    pattern = SymbolDiscoveryPattern.parse(name).refined(),
+                    match = SymbolDiscoveryMatch.EXACT_NAME,
+                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
             budget =
                 SymbolDiscoveryBudget(

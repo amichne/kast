@@ -12,6 +12,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackage
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 
 /** An exact name and package are the only admitted bounds of a dependency search. */
 internal fun QueryFromDocument.Library.syntax(): QueryDiscoverySyntax? {
@@ -20,7 +21,12 @@ internal fun QueryFromDocument.Library.syntax(): QueryDiscoverySyntax? {
     val families = CompilerSymbolKind.entries.toSet() - CompilerSymbolKind.CONSTRUCTOR
     val kinds = QueryDeclarationKinds.from(families) as? Refinement.Refined ?: return null
     return QueryDiscoverySyntax(
-        QueryMatch.Name(pattern.value, SymbolDiscoveryMatch.EXACT_NAME),
+        // Compiled dependency declarations have no source bodies, so no local declaration exists to search.
+        QueryMatch.Name(
+            pattern = pattern.value,
+            policy = SymbolDiscoveryMatch.EXACT_NAME,
+            locals = SymbolLocalDeclarationPolicy.EXCLUDE,
+        ),
         QueryScope.Library(SymbolDiscoveryPackageConstraint(owner.value, SymbolDiscoveryContainment.DIRECT)),
         kinds.value,
     )

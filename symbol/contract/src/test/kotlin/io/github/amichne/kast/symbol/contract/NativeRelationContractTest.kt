@@ -235,6 +235,7 @@ class NativeRelationContractTest {
                         kind = SymbolNameDiscoveryKind.SYMBOL,
                         pattern = SymbolDiscoveryPattern.parse("service").refined(),
                         match = SymbolDiscoveryMatch.FUZZY,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
                 budget =
                     SymbolDiscoveryBudget(

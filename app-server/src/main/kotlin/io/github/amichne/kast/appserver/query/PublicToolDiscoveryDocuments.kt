@@ -27,6 +27,7 @@ internal data class PublicToolPackageScope(
 internal data class PublicToolSearchSource(
     val declarationName: ProtocolText,
     val nameMatch: PublicToolNameMatch? = null,
+    val localDeclarations: PublicToolLocalDeclarations? = null,
     val declarationKinds: BoundedProtocolList<PublicToolDeclarationKinds>? = null,
     val scope: PublicToolScope? = null,
 ) : PublicToolSource

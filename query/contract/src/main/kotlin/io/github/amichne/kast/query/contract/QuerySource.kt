@@ -10,6 +10,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWord
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 
 /** Closed discovery meaning. Enumeration never overloads blank text as a wildcard. */
@@ -19,6 +20,7 @@ sealed interface QueryMatch {
     data class Name(
         val pattern: SymbolDiscoveryPattern,
         val policy: SymbolDiscoveryMatch,
+        val locals: SymbolLocalDeclarationPolicy,
     ) : QueryMatch
 }
 

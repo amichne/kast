@@ -29,6 +29,7 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryResultInterpretationDocument
@@ -260,7 +261,11 @@ class NativeDirectCalleeEvidenceTest : NativeSmartModeFixtureTest() {
         QueryRunRequest.Run(
             from =
                 QueryFromDocument.Symbols(
-                    QueryMatchDocument.Name(gapText(name), SymbolDiscoveryMatchDocument.EXACT_NAME),
+                    QueryMatchDocument.Name(
+                        text = gapText(name),
+                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                    ),
                     QueryScopeDocument(gapBounded(listOf(gapText("main"))), directory, null),
                     gapBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
                 ),

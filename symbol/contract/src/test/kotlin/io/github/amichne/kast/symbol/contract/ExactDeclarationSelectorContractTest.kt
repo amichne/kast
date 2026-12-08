@@ -275,6 +275,7 @@ class ExactDeclarationSelectorContractTest {
                         },
                     pattern = SymbolDiscoveryPattern.parse("service").refined(),
                     match = SymbolDiscoveryMatch.FUZZY,
+                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
             budget =
                 SymbolDiscoveryBudget(

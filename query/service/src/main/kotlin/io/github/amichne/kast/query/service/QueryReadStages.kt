@@ -107,9 +107,10 @@ internal class QueryReadStages(
                             QueryMatch.All -> SymbolDiscoveryTarget.All(kind)
                             is QueryMatch.Name ->
                                 SymbolDiscoveryTarget.Name(
-                                    kind,
-                                    match.pattern,
-                                    match.policy,
+                                    kind = kind,
+                                    pattern = match.pattern,
+                                    match = match.policy,
+                                    locals = match.locals,
                                 )
                         },
                     budget = childBudget,

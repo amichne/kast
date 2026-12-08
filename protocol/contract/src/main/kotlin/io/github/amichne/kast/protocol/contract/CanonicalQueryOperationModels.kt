@@ -15,6 +15,13 @@ enum class SymbolDiscoveryMatchDocument {
     @SerialName("exact-name") EXACT_NAME,
 }
 
+/** Whether a name search read local declarations; the question states it on every answer. */
+@Serializable
+enum class QueryLocalDeclarationsDocument {
+    @SerialName("include") INCLUDE,
+    @SerialName("exclude") EXCLUDE,
+}
+
 @Serializable
 enum class QueryDeclarationKindDocument {
     @SerialName("class") CLASS,
@@ -40,6 +47,7 @@ sealed interface QueryMatchDocument {
     data class Name(
         @ProtocolStringConstraint(maximumLength = 256) val text: ProtocolText,
         val matching: SymbolDiscoveryMatchDocument,
+        val locals: QueryLocalDeclarationsDocument,
     ) : QueryMatchDocument
 
     @Serializable

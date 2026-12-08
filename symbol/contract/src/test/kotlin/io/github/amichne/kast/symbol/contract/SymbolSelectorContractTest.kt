@@ -548,9 +548,10 @@ class SymbolSelectorContractTest {
                     ),
                 ),
                 SymbolDiscoveryTarget.Name(
-                    SymbolNameDiscoveryKind.SYMBOL,
-                    SymbolDiscoveryPattern.parse("call").refined(),
-                    SymbolDiscoveryMatch.FUZZY,
+                    kind = SymbolNameDiscoveryKind.SYMBOL,
+                    pattern = SymbolDiscoveryPattern.parse("call").refined(),
+                    match = SymbolDiscoveryMatch.FUZZY,
+                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
                 SymbolDiscoveryBudget(
                     ResourceBudget(

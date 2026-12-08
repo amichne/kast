@@ -62,6 +62,7 @@ internal sealed interface CliSource {
     data class Search(
         val declarationName: String,
         val nameMatch: CliNameMatch?,
+        val localDeclarations: CliLocalDeclarations?,
         val declarationKinds: List<CliKind>?,
         val scope: CliDirectory?,
     ) : CliSource
@@ -202,6 +203,12 @@ internal sealed interface CliText {
     @Serializable @SerialName("COMPLETE") data object Complete : CliText
 
     @Serializable @SerialName("NONE") data object None : CliText
+}
+
+/** `--locals` searches local declarations; without it the public default excludes them. */
+@Serializable
+internal enum class CliLocalDeclarations {
+    INCLUDE
 }
 
 @Serializable

@@ -34,6 +34,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
@@ -197,9 +198,10 @@ class KastProductionDiscoveryNativeTest : HeavyPlatformTestCase() {
                 ),
             target =
                 SymbolDiscoveryTarget.Name(
-                    SymbolNameDiscoveryKind.CLASS,
-                    SymbolDiscoveryPattern.parse(TARGET_NAME).refined(),
-                    SymbolDiscoveryMatch.EXACT_NAME,
+                    kind = SymbolNameDiscoveryKind.CLASS,
+                    pattern = SymbolDiscoveryPattern.parse(TARGET_NAME).refined(),
+                    match = SymbolDiscoveryMatch.EXACT_NAME,
+                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
             budget =
                 SymbolDiscoveryBudget(

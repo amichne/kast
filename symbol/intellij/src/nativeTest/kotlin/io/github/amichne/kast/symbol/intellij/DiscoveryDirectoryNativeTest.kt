@@ -31,6 +31,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
@@ -202,9 +203,10 @@ class DiscoveryDirectoryNativeTest : HeavyPlatformTestCase() {
                 scope = initial.scope,
                 target =
                     SymbolDiscoveryTarget.Name(
-                        SymbolNameDiscoveryKind.CLASS,
-                        SymbolDiscoveryPattern.parse(pattern).refined(),
-                        match,
+                        kind = SymbolNameDiscoveryKind.CLASS,
+                        pattern = SymbolDiscoveryPattern.parse(pattern).refined(),
+                        match = match,
+                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
                 budget = initial.budget,
                 constraints =
@@ -299,9 +301,10 @@ class DiscoveryDirectoryNativeTest : HeavyPlatformTestCase() {
             SymbolDiscoveryRequest(
                 SymbolSearchScopeRequest(lease, scope),
                 SymbolDiscoveryTarget.Name(
-                    SymbolNameDiscoveryKind.CLASS,
-                    SymbolDiscoveryPattern.parse("Target").refined(),
-                    SymbolDiscoveryMatch.FUZZY,
+                    kind = SymbolNameDiscoveryKind.CLASS,
+                    pattern = SymbolDiscoveryPattern.parse("Target").refined(),
+                    match = SymbolDiscoveryMatch.FUZZY,
+                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
                 SymbolDiscoveryBudget(
                     ResourceBudget(

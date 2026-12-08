@@ -12,6 +12,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.intellij.IntellijDeclarationDiscoveryTestFixture.outcome
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
@@ -85,9 +86,10 @@ internal object ClasslikeAstDispatcherFixture {
         return SymbolDiscoveryRequest(
             initial.scope,
             SymbolDiscoveryTarget.Name(
-                SymbolNameDiscoveryKind.CLASS,
-                (SymbolDiscoveryPattern.parse(pattern) as Refinement.Refined).value,
-                SymbolDiscoveryMatch.EXACT_NAME,
+                kind = SymbolNameDiscoveryKind.CLASS,
+                pattern = (SymbolDiscoveryPattern.parse(pattern) as Refinement.Refined).value,
+                match = SymbolDiscoveryMatch.EXACT_NAME,
+                locals = SymbolLocalDeclarationPolicy.INCLUDE,
             ),
             initial.budget,
             initial.constraints,

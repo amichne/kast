@@ -121,6 +121,7 @@ sealed interface SymbolDiscoveryTarget {
         val kind: SymbolNameDiscoveryKind,
         val pattern: SymbolDiscoveryPattern,
         val match: SymbolDiscoveryMatch,
+        val locals: SymbolLocalDeclarationPolicy,
     ) : ConstrainedSymbolDiscoveryTarget {
         val resultKind: SymbolDiscoveryKind =
             when (kind) {
@@ -159,6 +160,15 @@ sealed interface SymbolDiscoveryTarget {
     data class Text(val pattern: SymbolDiscoveryPattern) : SupplementalSymbolDiscoveryTarget {
         override fun admits(candidate: SymbolDiscoveryKind): Boolean = candidate == SymbolDiscoveryKind.TEXT
     }
+}
+
+/**
+ * Whether a name search reads local declarations: those inside a function body, an initializer, or another local
+ * declaration. No name index holds them, so finding one means reading the source of every file that may declare it.
+ */
+enum class SymbolLocalDeclarationPolicy {
+    INCLUDE,
+    EXCLUDE,
 }
 
 /** Indexed targets whose adapter executes semantic discovery constraints before budget use. */

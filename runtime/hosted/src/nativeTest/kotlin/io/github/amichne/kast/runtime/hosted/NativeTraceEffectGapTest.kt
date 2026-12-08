@@ -29,6 +29,7 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationCoverageDocument
@@ -306,7 +307,11 @@ class NativeTraceEffectGapTest : NativeSmartModeFixtureTest() {
         QueryRunRequest.Run(
             from =
                 QueryFromDocument.Symbols(
-                    QueryMatchDocument.Name(gapText("target"), SymbolDiscoveryMatchDocument.EXACT_NAME),
+                    QueryMatchDocument.Name(
+                        text = gapText("target"),
+                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                    ),
                     QueryScopeDocument(gapBounded(listOf(gapText("main"))), directory, null),
                     gapBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
                 ),

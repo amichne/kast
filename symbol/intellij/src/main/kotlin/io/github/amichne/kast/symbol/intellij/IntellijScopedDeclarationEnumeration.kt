@@ -5,6 +5,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
+import com.intellij.psi.SingleRootFileViewProvider
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
@@ -13,6 +14,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualification
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
@@ -24,6 +26,7 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtPsiUtil
 
 /** Cheap retained constraints choose the index and declaration families before any native work. */
 internal fun SymbolDiscoveryRequest.requestedDeclarationKinds(): Set<CompilerSymbolKind> =
@@ -75,7 +78,7 @@ internal fun collectScopedKotlinDeclarations(
     request: SymbolDiscoveryRequest,
     callbacks: ScopedDeclarationCallbacks,
     limits: io.github.amichne.kast.kernel.ReadLimits = io.github.amichne.kast.kernel.ReadLimits.Default,
-    localOnly: Boolean = false,
+    walk: ScopedDeclarationWalk = request.declarationWalk(),
     indexes: IntellijDeclarationIndexes = NativeIntellijDeclarationIndexes(project),
 ): Boolean {
     val fileLimit =
@@ -90,7 +93,7 @@ internal fun collectScopedKotlinDeclarations(
             observe = callbacks.observe,
             qualify = callbacks.qualify,
             observation = callbacks.observation,
-            localSourceOnly = localOnly,
+            walk = walk,
         )
     val packageConstraint = request.constraints.packageName
     val complete =
@@ -112,6 +115,11 @@ internal fun collectScopedKotlinDeclarations(
             }
     if (!complete && files.stop == ScopedFileCollectionStop.NONE)
         callbacks.qualify(SymbolDiscoveryQualification.PROVIDER_FAILURE)
+    if (walk == ScopedDeclarationWalk.UNINDEXED && files.values.isNotEmpty()) {
+        // The platform builds no Kotlin PSI for a file too large to index, so no name can be proven absent from it.
+        callbacks.qualify(SymbolDiscoveryQualification.PROVIDER_FAILURE)
+        return false
+    }
     // Native callbacks have ended before any PSI package inspection or declaration traversal.
     val visitor =
         ScopedKotlinDeclarationVisitor(
@@ -122,10 +130,12 @@ internal fun collectScopedKotlinDeclarations(
             qualify = callbacks.qualify,
             observation = callbacks.observation,
             accept = callbacks.accept,
-            localOnly = localOnly,
+            walk = walk,
         )
     val reader =
-        if (!localOnly && request.usesExactClasslikeAstTraversal()) visitor::readExactClasslikes else visitor::read
+        if (walk != ScopedDeclarationWalk.LOCALS && request.usesExactClasslikeAstTraversal())
+            visitor::readExactClasslikes
+        else visitor::read
     return files.values.sortedBy { it.path }.all(reader)
 }
 
@@ -135,6 +145,32 @@ internal fun SymbolDiscoveryRequest.usesExactClasslikeAstTraversal(): Boolean {
         scope.scope.libraryPolicy() == SymbolLibraryPolicy.EXCLUDE &&
         requestedDeclarationKinds() == setOf(CompilerSymbolKind.CLASSLIKE)
 }
+
+/**
+ * Which files a declaration walk reads and which of their declarations it admits. The Kotlin name indexes hold every
+ * declaration except local ones and those in files too large for the platform to index.
+ */
+internal enum class ScopedDeclarationWalk {
+    /** Every declaration of every scoped file. */
+    ALL,
+
+    /** Every declaration that is not local, in every scoped file. */
+    NON_LOCAL,
+
+    /** Local functions and properties of workspace source files: what the name indexes omit by design. */
+    LOCALS,
+
+    /** Scoped files too large for the platform to index. It reads none of them, so any one fails the search. */
+    UNINDEXED,
+}
+
+/** A name search that excludes local declarations admits none from a source walk; any other search admits them all. */
+internal fun SymbolDiscoveryRequest.declarationWalk(): ScopedDeclarationWalk =
+    when ((target as? SymbolDiscoveryTarget.Name)?.locals) {
+        SymbolLocalDeclarationPolicy.EXCLUDE -> ScopedDeclarationWalk.NON_LOCAL
+        SymbolLocalDeclarationPolicy.INCLUDE,
+        null -> ScopedDeclarationWalk.ALL
+    }
 
 internal enum class ScopedFileCollectionStop {
     NONE,
@@ -148,7 +184,7 @@ internal class ScopedKotlinFileCollection(
     private val workLimit: io.github.amichne.kast.kernel.WorkUnitLimit,
     private val observe: () -> Boolean,
     private val qualify: (SymbolDiscoveryQualification) -> Unit,
-    private val localSourceOnly: Boolean = false,
+    private val walk: ScopedDeclarationWalk = ScopedDeclarationWalk.ALL,
     private val observation: IntellijReadObservation = IntellijReadObservation.None,
 ) {
     val values = ArrayList<VirtualFile>()
@@ -164,7 +200,7 @@ internal class ScopedKotlinFileCollection(
                     false
                 }
                 !scope.nativeScope.contains(file) -> true
-                localSourceOnly && !admittedLocalSource(file) -> true
+                !admitsFile(file) -> true
                 values.size.toLong() >= workLimit.value -> {
                     stop = ScopedFileCollectionStop.WORK_LIMIT
                     qualify(SymbolDiscoveryQualification.WORK_LIMIT_REACHED)
@@ -178,6 +214,14 @@ internal class ScopedKotlinFileCollection(
                     true
                 }
             }
+        }
+
+    private fun admitsFile(file: VirtualFile): Boolean =
+        when (walk) {
+            ScopedDeclarationWalk.ALL,
+            ScopedDeclarationWalk.NON_LOCAL -> true
+            ScopedDeclarationWalk.LOCALS -> admittedLocalSource(file)
+            ScopedDeclarationWalk.UNINDEXED -> SingleRootFileViewProvider.isTooLargeForIntelligence(file)
         }
 
     private fun admittedLocalSource(file: VirtualFile): Boolean =
@@ -196,7 +240,7 @@ internal class ScopedKotlinDeclarationVisitor(
     private val observe: () -> Boolean,
     private val qualify: (SymbolDiscoveryQualification) -> Unit,
     private val accept: (NavigationItem) -> Boolean,
-    private val localOnly: Boolean = false,
+    private val walk: ScopedDeclarationWalk = ScopedDeclarationWalk.ALL,
     private val observation: IntellijReadObservation = IntellijReadObservation.None,
 ) {
     fun read(file: VirtualFile): Boolean = read(file, ::visit)
@@ -257,7 +301,7 @@ internal class ScopedKotlinDeclarationVisitor(
     private fun supportsExactClasslikeAst(file: KtFile): Boolean =
         when {
             !file.isPhysical || file.isScript() || file.isCompiled -> false
-            localOnly || kinds != setOf(CompilerSymbolKind.CLASSLIKE) -> false
+            walk == ScopedDeclarationWalk.LOCALS || kinds != setOf(CompilerSymbolKind.CLASSLIKE) -> false
             else -> true
         }
 
@@ -278,10 +322,18 @@ internal class ScopedKotlinDeclarationVisitor(
     }
 
     private fun admit(declaration: KtNamedDeclaration): Boolean {
-        if (localOnly && !declaration.isSupportedLocal()) return true
+        if (!walkAdmits(declaration)) return true
         val kind = declaration.discoveryCompilerKind() ?: return true
         return kind !in kinds || accept(declaration)
     }
+
+    private fun walkAdmits(declaration: KtNamedDeclaration): Boolean =
+        when (walk) {
+            ScopedDeclarationWalk.ALL -> true
+            ScopedDeclarationWalk.LOCALS -> declaration.isSupportedLocal()
+            ScopedDeclarationWalk.NON_LOCAL,
+            ScopedDeclarationWalk.UNINDEXED -> !KtPsiUtil.isLocal(declaration)
+        }
 
     private fun KtNamedDeclaration.isSupportedLocal(): Boolean =
         when (this) {

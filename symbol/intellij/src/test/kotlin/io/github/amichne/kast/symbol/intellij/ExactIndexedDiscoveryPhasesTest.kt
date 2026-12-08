@@ -10,6 +10,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualification
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.intellij.IntellijDeclarationDiscoveryTestFixture.batch
 import io.github.amichne.kast.symbol.intellij.IntellijDeclarationDiscoveryTestFixture.fixture
@@ -153,9 +154,10 @@ class ExactIndexedDiscoveryPhasesTest {
         SymbolDiscoveryRequest(
             initial.scope,
             SymbolDiscoveryTarget.Name(
-                SymbolNameDiscoveryKind.SYMBOL,
-                (SymbolDiscoveryPattern.parse(name) as Refinement.Refined).value,
-                SymbolDiscoveryMatch.EXACT_NAME,
+                kind = SymbolNameDiscoveryKind.SYMBOL,
+                pattern = (SymbolDiscoveryPattern.parse(name) as Refinement.Refined).value,
+                match = SymbolDiscoveryMatch.EXACT_NAME,
+                locals = SymbolLocalDeclarationPolicy.INCLUDE,
             ),
             initial.budget,
             initial.constraints,

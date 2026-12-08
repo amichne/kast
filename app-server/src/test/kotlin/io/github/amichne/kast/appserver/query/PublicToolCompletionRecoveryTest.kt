@@ -21,6 +21,7 @@ import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryInvocationStop
 import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryQualifiedProgressDocument
@@ -91,7 +92,11 @@ class PublicToolCompletionRecoveryTest {
     fun `incomplete exact name search suggests a query using only its proven declaration reference`() {
         val source =
             QueryFromDocument.Symbols(
-                QueryMatchDocument.Name(text("CacheManager"), SymbolDiscoveryMatchDocument.EXACT_NAME),
+                QueryMatchDocument.Name(
+                    text = text("CacheManager"),
+                    matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
+                    locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                ),
                 QueryScopeDocument(bounded(listOf(text("main"))), null, null),
                 bounded(listOf(QueryDeclarationKindDocument.CLASS)),
             )
