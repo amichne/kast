@@ -23,9 +23,6 @@
     <ID>CognitiveComplexMethod:InstalledBrokerServer.kt:InstalledBrokerServerConfiguration.Companion$internal fun admit: InstalledBrokerServerConfiguration</ID>
     <ID>CognitiveComplexMethod:InstalledCoordinator.kt:InstalledCoordinator.Companion$suspend fun start: InstalledCoordinatorStart</ID>
     <ID>CognitiveComplexMethod:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$fun admit: Refinement&lt;InstalledCoordinatorOptions, InstalledBrokerServerConfigurationFailure></ID>
-    <ID>CognitiveComplexMethod:InstalledWorkerClient.kt:InstalledWorkerClient$internal suspend fun status: CoordinatorStatusRead</ID>
-    <ID>CognitiveComplexMethod:InstalledWorkerClient.kt:InstalledWorkerClient$private suspend fun &lt;T> exchange: T</ID>
-    <ID>CognitiveComplexMethod:InstalledWorkerClient.kt:InstalledWorkerClient$private suspend fun &lt;T> receiveResult: T</ID>
     <ID>CognitiveComplexMethod:KastCodexMain.kt:OwnedCodexIntegration$@Synchronized fun close: CodexIntegrationShutdown</ID>
     <ID>CognitiveComplexMethod:KastObserverProjector.kt:KastObserverProjector$private fun projectTraversal: String?</ID>
     <ID>CognitiveComplexMethod:KastObserverProjector.kt:KastObserverProjector.ObserverEvidence.Companion$fun admit: ObserverEvidence?</ID>
@@ -50,11 +47,6 @@
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$fun enroll: Refinement&lt;WorkspaceRegistrationAcknowledgement, EnrollmentFailure></ID>
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun retainTo: WorkspaceRegistryRetention</ID>
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
-    <ID>CognitiveComplexMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$private suspend fun launch</ID>
-    <ID>CognitiveComplexMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$suspend fun demand: InstalledWorkerStart</ID>
-    <ID>CognitiveComplexMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$suspend fun handle</ID>
-    <ID>CognitiveComplexMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$suspend fun stop: InstalledWorkerStop</ID>
-    <ID>CognitiveComplexMethod:WorkspaceWorkerAdmission.kt:WorkerAdmissionCoordinator$@Synchronized fun request: WorkerDemand</ID>
     <ID>ComplexCondition:AgentSessionBootstrap.kt:HostedToolCatalog.Companion$definitions.groupBy(HostedToolDefinition::operation).values.any { presentations -> val owner = presentations.first() presentations.any { it.effect != owner.effect || it.approval != owner.approval || it.executionBudget != owner.executionBudget || it.outputSchema.digest != owner.outputSchema.digest } }</ID>
     <ID>ComplexCondition:AppServerManagement.kt:InstalledAppServerManager$(action == AppServerAction.Enable || action == AppServerAction.Repair || action == AppServerAction.Bootstrap) &amp;&amp; InstallationLifecycleFence.observe(installationRoot) != InstallationLifecycleStartAdmission.AVAILABLE</ID>
     <ID>ComplexCondition:BrokerDomain.kt:ProviderVersion.Companion$raw.isNotBlank() &amp;&amp; raw.length &lt;= 128 &amp;&amp; raw.none { character -> character == '\n' || character == '\r' || character == '\u0000' }</ID>
@@ -65,13 +57,6 @@
     <ID>ComplexCondition:CodexProtocolAdapter.kt:CodexProtocolAdapter$threadId == null || turnId == null || callId == null || tool == null || arguments == null</ID>
     <ID>ComplexCondition:DesktopAttachment.kt:DesktopBundle.Companion$path.nameCount &lt; 4 || path.parent.fileName.toString() != "MacOS" || path.parent.parent.fileName.toString() != "Contents" || !path.parent.parent.parent.fileName.toString().endsWith(".app")</ID>
     <ID>ComplexCondition:InstalledBrokerServer.kt:OwnedBrokerServiceReadiness$!original.isRegularFile || original.isSymbolicLink || original.fileKey() != fileKey || readServiceState(managed.path) != state</ID>
-    <ID>ComplexCondition:InstalledWorkerClient.kt:InstalledWorkerClient$binding.installationId != published.installation || binding.stateEpoch.toString() != published.epoch || binding.serviceGeneration.toString() != published.generation || (request.action == WorkerControlAction.DEMAND &amp;&amp; binding.configurationIdentity != request.configurationIdentity)</ID>
-    <ID>ComplexCondition:InstalledWorkerClient.kt:InstalledWorkerClient$document["status"] != JsonPrimitive("READY") || document["serviceGeneration"] != JsonPrimitive(publication.generation) || document["installationId"] != JsonPrimitive(publication.installation) || document["stateEpoch"] != JsonPrimitive(publication.epoch)</ID>
-    <ID>ComplexCondition:InstalledWorkerClient.kt:InstalledWorkerClient$prompted || request.action != WorkerControlAction.DEMAND || request.startup != WorkerStartupAction.SEED || request.seedConsent != WorkerSeedConsentSelection.INTERACTIVE</ID>
-    <ID>ComplexCondition:InstalledWorkerClient.kt:InstalledWorkerClient$state !is BrokerServiceStateDocument.Ready || state.schemaVersion != BROKER_SERVICE_STATE_SCHEMA_VERSION || (requireDesired &amp;&amp; state.serviceIdentity != command.identity.value)</ID>
-    <ID>ComplexCondition:InstalledWorkerClient.kt:InstalledWorkerClient$status["status"] != JsonPrimitive("READY") || status["serviceGeneration"] != JsonPrimitive(published.generation) || status["installationId"] != JsonPrimitive(published.installation) || status["stateEpoch"] != JsonPrimitive(published.epoch) || (startService &amp;&amp; status["configurationIdentity"] != JsonPrimitive(published.configuration))</ID>
-    <ID>ComplexCondition:InstalledWorkerEffects.kt:InstalledWorkerEndpoint.Companion$root.isAbsolute &amp;&amp; root.normalize() == root &amp;&amp; socket.isAbsolute &amp;&amp; socket.normalize() == socket</ID>
-    <ID>ComplexCondition:InstalledWorkerEffects.kt:WorkerRouteBinding.Installation.Companion$!installationId.matches(Regex("[A-Za-z0-9._:-]{1,256}")) || epoch.toString() != stateEpoch || generation.toString() != serviceGeneration || !configurationIdentity.matches(Regex("[0-9a-f]{64}")) || workspaceRevision &lt; 1</ID>
     <ID>ComplexCondition:KastObserverProjector.kt:KastObserverProjector$occurrence.strictString("candidateSelector") == null || occurrence.strictString("file") == null || occurrence["range"] !is JsonObject || edge.strictString("provenance") !in RELATION_PROVENANCE || edge.strictString("coverage") != "exact-compiler-confirmed"</ID>
     <ID>ComplexCondition:KastObserverProjector.kt:KastObserverProjector$occurrence.strictString("candidateSelector") == null || occurrence.strictString("file") == null || occurrence["range"] !is JsonObject || relation.strictString("provenance") !in RELATION_PROVENANCE || relation.strictString("coverage") != "exact-compiler-confirmed"</ID>
     <ID>ComplexCondition:KastObserverProjector.kt:KastObserverProjector$symbol.strictString("selector") == null || symbol.strictLabel("qualifiedIdentity") == null || symbol["range"] !is JsonObject || symbol["compilerEvidence"] !is JsonObject</ID>
@@ -83,9 +68,6 @@
     <ID>ComplexCondition:PublishedBrokerServiceCommand.kt:PublishedBrokerServiceCommand$environment["HOME"] != userHome.toString() || environment["CODEX_HOME"] != codexHome.toString() || environment["KAST_CONFIGURATION_FILE"] != installation.configuration.environment.toString() || environment["BROKER_READINESS_FILE"] != observed.readinessFile.toString()</ID>
     <ID>ComplexCondition:SavedConfigurationIngress.kt:InstalledSavedConfigurationIngress$selector.isBlank() || selector.length > 4096 || !path.isAbsolute || path.normalize() != path</ID>
     <ID>ComplexCondition:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$!destination.isAbsolute || destination.normalize() != destination || Files.isSymbolicLink(destination) || !Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(parent) || parent.toRealPath() != parent</ID>
-    <ID>ComplexCondition:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$existing != null &amp;&amp; startup is InstalledWorkerStartup.Reuse &amp;&amp; startup.ideHome != null &amp;&amp; startups[workspace.id]?.startup?.ideHome != startup.ideHome</ID>
-    <ID>ComplexCondition:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$selected is WorkerDemand.Awaiting &amp;&amp; !(startup is InstalledWorkerStartup.Reuse &amp;&amp; startup.ideHome == null) &amp;&amp; startups[workspace.id]?.startup != startup</ID>
-    <ID>ComplexCondition:WorkspaceWorkerAdmission.kt:WorkerAdmissionCoordinator$entry.reservation !== permit.reservation || phase !is Phase.Starting || phase.permit !== permit || admissionState == AdmissionState.DRAINING</ID>
     <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolAllSource$val declaration_kinds: BoundedProtocolList&lt;PublicToolDeclarationKinds>?</ID>
     <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolCheckDiagnostics$val max_diagnostics: Int?</ID>
     <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolCheckDiagnostics$val relative_path: ProtocolText</ID>
@@ -129,9 +111,6 @@
     <ID>CyclomaticComplexMethod:InstalledBrokerServer.kt:OwnedBrokerServiceReadiness$private fun transition: BrokerReadinessTransition</ID>
     <ID>CyclomaticComplexMethod:InstalledCodexClientLauncher.kt:InstalledCodexClientLauncher$override fun launch: CodexClientLaunchRun</ID>
     <ID>CyclomaticComplexMethod:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$fun admit: Refinement&lt;InstalledCoordinatorOptions, InstalledBrokerServerConfigurationFailure></ID>
-    <ID>CyclomaticComplexMethod:InstalledWorkerClient.kt:InstalledWorkerClient$private suspend fun &lt;T> exchange: T</ID>
-    <ID>CyclomaticComplexMethod:InstalledWorkerClient.kt:InstalledWorkerClient$private suspend fun &lt;T> receiveResult: T</ID>
-    <ID>CyclomaticComplexMethod:InstalledWorkerClient.kt:WorkerControlReply.Companion$fun decode: InstalledWorkerStart</ID>
     <ID>CyclomaticComplexMethod:KastObserverProjector.kt:KastObserverProjector$private fun projectSource: String?</ID>
     <ID>CyclomaticComplexMethod:KastObserverProjector.kt:KastObserverProjector$private fun projectTraversal: String?</ID>
     <ID>CyclomaticComplexMethod:KastObserverProjector.kt:KastObserverProjector.ObserverEvidence.Companion$fun admit: ObserverEvidence?</ID>
@@ -153,10 +132,6 @@
     <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
     <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$private fun retain: WorkspaceRegistryRetention</ID>
     <ID>CyclomaticComplexMethod:WorkspaceExecution.kt:WorkspaceExecution$@Synchronized private fun finish</ID>
-    <ID>CyclomaticComplexMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$private suspend fun launch</ID>
-    <ID>CyclomaticComplexMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$suspend fun demand: InstalledWorkerStart</ID>
-    <ID>CyclomaticComplexMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$suspend fun handle</ID>
-    <ID>CyclomaticComplexMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$suspend fun stop: InstalledWorkerStop</ID>
     <ID>ImplicitDefaultLocale:InstalledWorkspaceConfigurationIngress.kt:InstalledWorkspaceConfigurationIngress$"%02x".format(it)</ID>
     <ID>ImplicitDefaultLocale:InvocationFence.kt:InvocationFence.Companion$"%02x".format(it)</ID>
     <ID>ImplicitDefaultLocale:WorkspaceEnrollment.kt:BrokerWorkspaceId.Companion$"%02x".format(it)</ID>
@@ -165,7 +140,6 @@
     <ID>InjectDispatcher:CodexProtocolAdapter.kt:CodexProtocolAdapter$Default</ID>
     <ID>InjectDispatcher:DesktopStdioHost.kt:DesktopStdioHost$IO</ID>
     <ID>InjectDispatcher:InstalledBrokerServer.kt:InstalledBrokerServer$Default</ID>
-    <ID>InjectDispatcher:InstalledWorkerClient.kt:InstalledWorkerClient$IO</ID>
     <ID>InjectDispatcher:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketProbe$IO</ID>
     <ID>InjectDispatcher:ManagedCodexUpstream.kt:JdkCodexAppServerProcess$IO</ID>
     <ID>InjectDispatcher:ManagedCodexUpstream.kt:JdkCodexAppServerProcessLauncher$IO</ID>
@@ -178,7 +152,6 @@
     <ID>LargeClass:KastObserverProjector.kt:KastObserverProjector</ID>
     <ID>LargeClass:KastProvider.kt:KastProviderQualifier</ID>
     <ID>LargeClass:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost : PersistentBrokerServiceHost</ID>
-    <ID>LargeClass:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl</ID>
     <ID>LongMethod:AppServerManagement.kt:InstalledAppServerManager$override fun execute: AppServerManagementResult</ID>
     <ID>LongMethod:AppServerManagement.kt:InstalledAppServerManager$private fun passiveStatus: AppServerManagementResult</ID>
     <ID>LongMethod:Broker.kt:TypedProviderRoute.&lt;no name provided>$override suspend fun dispatch: BrokerDispatch</ID>
@@ -202,9 +175,6 @@
     <ID>LongMethod:InstalledCodexClientLauncher.kt:InstalledCodexClientLauncher$override fun launch: CodexClientLaunchRun</ID>
     <ID>LongMethod:InstalledCoordinator.kt:InstalledCoordinator.Companion$suspend fun start: InstalledCoordinatorStart</ID>
     <ID>LongMethod:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$fun admit: Refinement&lt;InstalledCoordinatorOptions, InstalledBrokerServerConfigurationFailure></ID>
-    <ID>LongMethod:InstalledWorkerClient.kt:InstalledWorkerClient$internal suspend fun status: CoordinatorStatusRead</ID>
-    <ID>LongMethod:InstalledWorkerClient.kt:InstalledWorkerClient$private suspend fun &lt;T> exchange: T</ID>
-    <ID>LongMethod:InstalledWorkerClient.kt:WorkerControlReply.Companion$fun decode: InstalledWorkerStart</ID>
     <ID>LongMethod:KastCodexMain.kt:OwnedCodexIntegration$@Synchronized fun close: CodexIntegrationShutdown</ID>
     <ID>LongMethod:KastCodexMain.kt:suspend fun runInstalledCodex: CodexIntegrationRun</ID>
     <ID>LongMethod:KastObserverProjector.kt:KastObserverProjector$private fun projectTraversal: String?</ID>
@@ -225,10 +195,6 @@
     <ID>LongMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun retainTo: WorkspaceRegistryRetention</ID>
     <ID>LongMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$private fun retain: WorkspaceRegistryRetention</ID>
     <ID>LongMethod:WorkspaceExecution.kt:WorkspaceExecution$@Synchronized fun snapshot: JsonObject</ID>
-    <ID>LongMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$private fun receipt: Boolean</ID>
-    <ID>LongMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$suspend fun demand: InstalledWorkerStart</ID>
-    <ID>LongMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$suspend fun handle</ID>
-    <ID>LongMethod:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$suspend fun stop: InstalledWorkerStop</ID>
     <ID>LongParameterList:Broker.kt:BrokerTool</ID>
     <ID>LongParameterList:BrokerProcess.kt:BrokerProcessRequest</ID>
     <ID>LongParameterList:BrokerProcess.kt:BrokerProcessRequest.Companion$internal fun admit: Refinement&lt;BrokerProcessRequest, BrokerProcessRequestFailure></ID>
@@ -241,10 +207,6 @@
     <ID>LongParameterList:KastProvider.kt:KastProviderOptions.Companion$internal fun admit: Refinement&lt;KastProviderOptions, KastProviderOptionsFailure></ID>
     <ID>LongParameterList:PersistentBrokerService.kt:BrokerServiceIdentity.Companion$internal fun derive: BrokerServiceIdentity</ID>
     <ID>LongParameterList:PersistentBrokerService.kt:BrokerServiceLaunchCommand</ID>
-    <ID>LongParameterList:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl</ID>
-    <ID>LongParameterList:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$private suspend fun recoverLostWorker: InstalledWorkerStart</ID>
-    <ID>LongParameterList:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$private suspend fun retireAndDemand: InstalledWorkerStart</ID>
-    <ID>LongParameterList:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl.Companion$fun create: Refinement&lt;WorkspaceRuntimeControl, WorkerControlFailure></ID>
     <ID>LoopWithTooManyJumpStatements:KtorBrokerServer.kt:KtorBrokerServer.Companion$for</ID>
     <ID>MagicNumber:BrokerDomain.kt:512</ID>
     <ID>MagicNumber:BrokerDomain.kt:ProviderVersion.Companion$128</ID>
@@ -284,7 +246,6 @@
     <ID>MultilineLambdaItParameter:BrokerInstallationState.kt:BrokerInstallationState${ val bytes = it.readNBytes(BrokerOperationalLimits.maximumEpochBytes + 1) if (bytes.size > BrokerOperationalLimits.maximumEpochBytes) return Refinement.Rejected(InstallationStateFailure.EPOCH_REJECTED) Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject }</ID>
     <ID>MultilineLambdaItParameter:BrokerSessionHub.kt:BrokerSessionHub${ try { it.close() } catch (_: Exception) { /* Retire all owned sessions. */ } }</ID>
     <ID>MultilineLambdaItParameter:BrokerSessionHub.kt:BrokerSessionHub.Session${ tasks.reconcile( returned, it, turn.text("status") in setOf("completed", "interrupted", "failed"), ) }</ID>
-    <ID>MultilineLambdaItParameter:InstalledWorkerClient.kt:InstalledWorkerClient${ val bytes = it.readNBytes(BrokerOperationalLimits.maximumControlStateBytes + 1) if (bytes.size > BrokerOperationalLimits.maximumControlStateBytes) throw java.io.IOException("state rejected") bytes.toString(Charsets.UTF_8) }</ID>
     <ID>MultilineLambdaItParameter:PublishedBrokerServiceCommand.kt:PublishedBrokerServiceCommand${ it.identity.value == publishedIdentity &amp;&amp; it.readinessFile.toString() == publishedReadiness &amp;&amp; it.stateDirectory == observed.stateDirectory &amp;&amp; it.serviceLabel.value == observed.serviceLabel.value }</ID>
     <ID>MultilineLambdaItParameter:SharedTaskSessions.kt:SharedTaskSessions${ if (it.activity is TaskActivity.ReconciliationRequired) { it.activity = TaskActivity.Idle it.pending.clear() if (it.controller !in connections) it.controller = null } }</ID>
     <ID>MultilineLambdaItParameter:SharedTaskSessions.kt:SharedTaskSessions${ it.activity = TaskActivity.Idle if (it.pending.isEmpty() &amp;&amp; it.controller !in connections) it.controller = null }</ID>
@@ -292,7 +253,6 @@
     <ID>MultilineLambdaItParameter:SharedTaskSessions.kt:SharedTaskSessions${ it.observers -= client if (it.controller == client &amp;&amp; it.activity == TaskActivity.Idle &amp;&amp; it.pending.isEmpty()) it.controller = null }</ID>
     <ID>MultilineLambdaItParameter:SharedTaskSessions.kt:SharedTaskSessions${ it.pending.remove(request) if (it.activity == TaskActivity.Idle &amp;&amp; it.pending.isEmpty() &amp;&amp; it.controller !in connections) { it.controller = null } }</ID>
     <ID>MultilineLambdaItParameter:WorkspaceExecution.kt:WorkspaceExecution${ put("failure", it.name) put("certainty", it.certainty.name.lowercase()) }</ID>
-    <ID>MultilineLambdaItParameter:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl${ withTimeoutOrNull(BrokerOperationalLimits.workerStartupJoin.value) { it.join() true } == true }</ID>
     <ID>NamedArguments:Broker.kt:CatalogTool( tool.name, tool.description, tool.loading, tool.inputSchema.document, )</ID>
     <ID>NamedArguments:Broker.kt:ProviderRegistration$ProviderToolDocument( tool.name, tool.description, tool.loading, tool.input.schema, tool.outputSchema, )</ID>
     <ID>NamedArguments:BrokerDomain.kt:BrokerInvocationContext.Companion$BrokerInvocationContext( admittedThread, admittedTurn, admittedCall, admittedDirectory, )</ID>
@@ -404,14 +364,6 @@
     <ID>NamedArguments:InstalledCodexClientLauncher.kt:InstalledCodexClientLauncher$debug(command, client, "service-rejected", admission.failure.name.lowercase())</ID>
     <ID>NamedArguments:InstalledCoordinator.kt:InstalledCoordinator.Companion$create( options.installationRoot, owner, generation, options.configuration, effects, lifecycle = WorkerControlLifecycle.Installed(options.serviceDirectory.resolve("stopped")), hostObservation = frontend::observe, sourceEnvironment = options.environment, )</ID>
     <ID>NamedArguments:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$InstalledCoordinatorOptions( executable, user, environment.toMap(), root, socket, layout.broker, readiness, configuration, activitySink, )</ID>
-    <ID>NamedArguments:InstalledWorkerClient.kt:InstalledWorkerClient$Published( owner.installationId.value, owner.stateEpoch.value.toString(), state.serviceInstanceId, workerLaunchConfigurationIdentity(command.configuration), )</ID>
-    <ID>NamedArguments:InstalledWorkerClient.kt:InstalledWorkerClient$connectCodexUnixWebSocket( command.publicSocket, CoordinatorStatusProtocol.maximumMessageBytes, BrokerOperationalLimits.clientConnect.value, BrokerControlRoute.RUNTIME, )</ID>
-    <ID>NamedArguments:InstalledWorkerClient.kt:InstalledWorkerClient$connectCodexUnixWebSocket( command.publicSocket, CoordinatorStatusProtocol.maximumMessageBytes, OperationExecutionBudget.LOCAL_QUALIFICATION.value, BrokerControlRoute.RUNTIME, )</ID>
-    <ID>NamedArguments:InstalledWorkerClient.kt:InstalledWorkerClient$receiveResult(connection, selectedRequest, published, reject, decode)</ID>
-    <ID>NamedArguments:InstalledWorkerClient.kt:WorkerControlDocument.Companion$WorkerControlDocument( WorkerControlAction.DEMAND, root.toString(), "${heap.mebibytes}m", when (startup) { is InstalledWorkerStartup.Reuse -> WorkerStartupAction.REUSE is InstalledWorkerStartup.Rebuild -> WorkerStartupAction.REBUILD is InstalledWorkerStartup.Seed -> WorkerStartupAction.SEED }, startup.ideHome?.toString(), (startup as? InstalledWorkerStartup.Seed)?.sourceSystem?.toString(), seedConsent = (startup as? InstalledWorkerStartup.Seed)?.consent ?: WorkerSeedConsentSelection.PREGRANTED, )</ID>
-    <ID>NamedArguments:InstalledWorkerClient.kt:WorkerControlReply.Companion$admit( Path.of(value.root), runtime.value, Path.of(value.socket), attempt.value, )</ID>
-    <ID>NamedArguments:InstalledWorkerClient.kt:WorkerControlReply.Companion$admit( value.installationId, value.stateEpoch, value.serviceGeneration, value.configurationIdentity, value.workspaceRevision, )</ID>
-    <ID>NamedArguments:InstalledWorkerEffects.kt:WorkerRouteBinding.Installation.Companion$Installation(installationId, epoch, generation, configurationIdentity, workspaceRevision)</ID>
     <ID>NamedArguments:KastCodexMain.kt:CliRemoteClientHost( codex, launch.publicSocket, invocation.arguments, workingDirectory, )</ID>
     <ID>NamedArguments:KastCodexMain.kt:DesktopStdioHost( System.`in`, System.out, BrokerUpstreamConnector { connectCodexUnixWebSocket( launch.publicSocket, BrokerOperationalLimits.maximumClientMessageBytes, CONNECTION_TIMEOUT_MILLIS, ) }, BrokerOperationalLimits.maximumClientMessageBytes, )</ID>
     <ID>NamedArguments:KastObserverProjector.kt:KastObserverProjector$admitTraversalNode( candidate as? JsonObject ?: return null, canonicalRoot, observerDirectory.path, proofs, )</ID>
@@ -437,20 +389,9 @@
     <ID>NamedArguments:PublishedBrokerServiceCommand.kt:PublishedBrokerServiceCommand$resolve( observed.kast, observed.userHome, configurationEnvironment, javaHomeCandidate = javaHome, purpose = BrokerServicePurpose.COORDINATOR, )</ID>
     <ID>NamedArguments:SharedTaskSessions.kt:SharedTaskSessions$TaskSessionView(it.thread, it.controller, it.observers.toSet(), it.activity, it.pending.size, it.lease)</ID>
     <ID>NamedArguments:ThreadCatalogStore.kt:ThreadCatalogBinding.Companion$ThreadCatalogBinding( admittedThread, catalogDigest, admittedDirectory, WorkspaceRegistration(admittedRoot), owner, )</ID>
-    <ID>NamedArguments:WorkerSeedConsentExchange.kt:WorkerSeedPrompt$WorkerSeedPromptDocument( WorkerSeedMessageKind.SEED_CONSENT_REQUEST, challenge.toString(), disclosure.categories.sortedBy { it.name }, disclosure.estimatedBytes, )</ID>
-    <ID>NamedArguments:WorkerStopReply.kt:WorkerStopReply.Companion$WorkerStopReply( WorkerStopStatus.STOPPED, result.root.toString(), result.binding.installationId, result.binding.stateEpoch.toString(), result.binding.serviceGeneration.toString(), result.binding.configurationIdentity, result.binding.workspaceRevision, )</ID>
-    <ID>NamedArguments:WorkerStopReply.kt:WorkerStopReply.Companion$admit( value.installationId, value.stateEpoch, value.serviceGeneration, value.configurationIdentity, value.workspaceRevision, )</ID>
     <ID>NamedArguments:WorkspaceExecution.kt:WorkspaceExecution$WorkspaceExecutionEvent( request.identity, stage, outcome, request.enqueuedAt.elapsedNow(), request.queued, request.interactionLimit, failure, )</ID>
     <ID>NamedArguments:WorkspaceExecution.kt:WorkspaceExecution$publish( request, if (executing) WorkspaceExecutionStage.EXECUTION else WorkspaceExecutionStage.QUEUE, when { failure == WorkspaceExecutionFailure.WORKSPACE_INTERACTION_TIMED_OUT || failure == WorkspaceExecutionFailure.WORKSPACE_QUEUE_TIMED_OUT -> WorkspaceExecutionOutcome.TIMED_OUT uncertain -> WorkspaceExecutionOutcome.UNCERTAIN failure == WorkspaceExecutionFailure.CANCELLED_BEFORE_EXECUTION -> WorkspaceExecutionOutcome.CANCELLED failure != null -> WorkspaceExecutionOutcome.REJECTED else -> WorkspaceExecutionOutcome.COMPLETED }, failure, )</ID>
     <ID>NamedArguments:WorkspaceExecution.kt:WorkspaceExecution$publish(request, WorkspaceExecutionStage.ADMISSION, WorkspaceExecutionOutcome.REJECTED, failure)</ID>
-    <ID>NamedArguments:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$InstalledWorkerStartRequest( workspace.root.path, heap, startup, selectedConfiguration, consentAuthority, )</ID>
-    <ID>NamedArguments:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$admit( owner.installationId.value, owner.stateEpoch.value.toString(), generation.value.toString(), workerConfigurationIdentity( configurations[reservation.id] ?: return Refinement.Rejected(WorkerControlFailure.IDENTITY_REJECTED) ), revision.value, )</ID>
-    <ID>NamedArguments:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$admit( owner.installationId.value, owner.stateEpoch.value.toString(), generation.value.toString(), workerConfigurationIdentity(selected), snapshot.revision.value, )</ID>
-    <ID>NamedArguments:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$demand( root, heap.value, document.startupRequest(), WorkerSeedConsentExchange(session), expectation.value, )</ID>
-    <ID>NamedArguments:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$recoverLostWorker( route.route.reservation, endpoint, root, heap, startup, consentAuthority, expectedConfiguration, )</ID>
-    <ID>NamedArguments:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$retireAndDemand( selection.reservation, selection.endpoint, root, heap, startup, consentAuthority, expectedConfiguration, )</ID>
-    <ID>NamedArguments:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl.Companion$WorkspaceRuntimeControl( installationRoot, owner, generation, configuration, effects, WorkerAdmissionCoordinator( owner, generation, policy, WorkerReservationIdSource { WorkerReservationId.fresh() }, ), receipts, lifecycle, hostObservation, sourceEnvironment.toMap(), workerDispatcher, )</ID>
-    <ID>NamedArguments:WorkspaceWorkerAdmission.kt:DeclaredWorkerMemory.Companion$DeclaredWorkerMemory(heap, native, gradle, total)</ID>
     <ID>NestedBlockDepth:AppServerManagement.kt:InstalledAppServerManager$override fun execute: AppServerManagementResult</ID>
     <ID>NestedBlockDepth:BrokerInstallationState.kt:BrokerInstallationState$fun admit: Refinement&lt;ThreadBindingOwner.Installation, InstallationStateFailure></ID>
     <ID>NestedBlockDepth:BrokerInstallationState.kt:BrokerInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
@@ -459,8 +400,6 @@
     <ID>NestedBlockDepth:CodexProtocolQualifier.kt:CodexProtocolQualifier$private fun collectSchemas: CodexSchemaCollection</ID>
     <ID>NestedBlockDepth:DesktopStdioHost.kt:DesktopStdioHost$override suspend fun run: CodexIntegrationRun</ID>
     <ID>NestedBlockDepth:DesktopStdioHost.kt:private fun readBoundedLine: BoundedJsonLine</ID>
-    <ID>NestedBlockDepth:InstalledWorkerClient.kt:InstalledWorkerClient$private suspend fun &lt;T> receiveResult: T</ID>
-    <ID>NestedBlockDepth:InstalledWorkerClient.kt:WorkerControlReply.Companion$fun decode: InstalledWorkerStart</ID>
     <ID>NestedBlockDepth:InvocationFence.kt:InvocationFence$private fun flush: Boolean</ID>
     <ID>NestedBlockDepth:KastCodexMain.kt:OwnedCodexIntegration$@Synchronized fun close: CodexIntegrationShutdown</ID>
     <ID>NestedBlockDepth:MacOsPersistentBrokerServiceHost.kt:BrokerServiceStartLock$fun withAcquired: BrokerServiceLockExecution</ID>
@@ -468,10 +407,7 @@
     <ID>NestedBlockDepth:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$private fun reconcileAbsent: PersistentBrokerServiceAdmission</ID>
     <ID>NestedBlockDepth:ManagedCodexUpstream.kt:ManagedCodexUpstream.Companion$internal suspend fun start: ManagedCodexUpstreamStart</ID>
     <ID>NestedBlockDepth:PersistentBrokerService.kt:BrokerServiceLaunchCommand.Companion$private fun sha256: String?</ID>
-    <ID>NestedBlockDepth:WorkerStopReply.kt:WorkerStopReply.Companion$fun decode: InstalledWorkerStop</ID>
     <ID>NestedBlockDepth:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
-    <ID>NestedBlockDepth:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$private fun receipt: Boolean</ID>
-    <ID>NestedBlockDepth:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$suspend fun handle</ID>
     <ID>NestedScopeFunctions:BrokerSessionHub.kt:BrokerSessionHub.Session$let { (ownedThread, command) -> val returnedTurn = ((doc["result"] as? JsonObject)?.get("turn") as? JsonObject)?.text("id") if (returnedTurn != null) tasks.begin(ownedThread, returnedTurn) if ( doc.containsKey("error") || returnedTurn != null || command !in setOf("turn/start", "thread/queue/start", "review/start") ) tasks.resolved(ownedThread, key) }</ID>
     <ID>NestedScopeFunctions:BrokerSessionHub.kt:BrokerSessionHub.Session$let { tasks.reconcile( returned, it, turn.text("status") in setOf("completed", "interrupted", "failed"), ) }</ID>
     <ID>NestedScopeFunctions:SharedTaskSessions.kt:SharedTaskSessions$also { sessions[thread] = it }</ID>
@@ -480,7 +416,6 @@
     <ID>NoNameShadowing:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore${ it.workspaces.isNotEmpty() }</ID>
     <ID>ObjectLiteralToLambda:Broker.kt:TypedProviderRoute$object : TypedToolRoute&lt;Runtime> { override suspend fun dispatch( request: BrokerDispatchRequest, acquire: suspend () -> ProviderStartup&lt;Runtime>, ): BrokerDispatch { val admitted = tool.input.admit(request.arguments) val input = when (admitted) { is Validation.Validated -> admitted.value is Validation.Rejected -> return BrokerDispatch.Rejected( BrokerFailure.InvalidArguments( request.address, admitted.failures.size, admitted.failures.take(3).flatMap(tool.inputGuidance).distinct().take(3), ) ) } if (!invocationCapacity.tryAcquire()) { return BrokerDispatch.Rejected(BrokerFailure.Overloaded(BrokerLimit.IN_FLIGHT_CALLS_PER_PROVIDER)) } val invocation = try { val runtime = when (val started = acquire()) { is ProviderStartup.Started -> started.runtime is ProviderStartup.Rejected -> return BrokerDispatch.Rejected( BrokerFailure.ProviderStartupRejected(namespace, started.code) ) } try { withTimeout(tool.invocationBudget.value) { tool.invoke(runtime, input, request.context) } } catch (_: TimeoutCancellationException) { return BrokerDispatch.Rejected( BrokerFailure.ProviderInvocationRejected( request.address, ProviderFailureCode.TIMED_OUT, ) ) } catch (_: CancellationException) { return BrokerDispatch.Rejected(BrokerFailure.InvocationCancelled(request.address)) } catch (_: RuntimeException) { return BrokerDispatch.Rejected( BrokerFailure.ProviderInvocationRejected( request.address, ProviderFailureCode.UNEXPECTED_FAILURE, ) ) } } finally { invocationCapacity.release() } val output = when (invocation) { is ProviderCall.Completed -> invocation.value is ProviderCall.Rejected -> return BrokerDispatch.Rejected( BrokerFailure.ProviderInvocationRejected(request.address, invocation.code) ) } val encoded = try { tool.encode(output) } catch (_: RuntimeException) { return BrokerDispatch.Rejected( BrokerFailure.ProviderInvocationRejected( request.address, ProviderFailureCode.UNEXPECTED_FAILURE, ) ) } if (canonicalJson(encoded).toByteArray(StandardCharsets.UTF_8).size > limits.maximumToolResultBytes) { return BrokerDispatch.Rejected(BrokerFailure.Overloaded(BrokerLimit.MAXIMUM_TOOL_RESULT_BYTES)) } when (val outputAdmission = tool.outputSchema.admit(encoded)) { is Validation.Validated -> Unit is Validation.Rejected -> return BrokerDispatch.Rejected( BrokerFailure.OutputContractRejected( request.address, outputAdmission.failures.size, ) ) } return try { BrokerDispatch.Completed(tool.present(output)) } catch (_: RuntimeException) { BrokerDispatch.Rejected( BrokerFailure.ProviderInvocationRejected( request.address, ProviderFailureCode.UNEXPECTED_FAILURE, ) ) } } }</ID>
     <ID>RedundantSuspendModifier:KastCodexMain.kt:suspend</ID>
-    <ID>ReturnFromFinally:WorkspaceRuntimeControl.kt:WorkspaceRuntimeControl$finally { Files.deleteIfExists(temporary) }</ID>
     <ID>TooGenericExceptionCaught:BrokerSessionHub.kt:BrokerSessionHub$failure: Exception</ID>
     <ID>TooGenericExceptionCaught:BrokerSessionHub.kt:BrokerSessionHub.Session$failure: Exception</ID>
     <ID>TooGenericExceptionCaught:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketProbe$failure: Exception</ID>
@@ -520,9 +455,6 @@
     <ID>WildcardImport:BrokerSessionHub.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:BrokerSessionHub.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:InstalledCoordinator.kt:import io.github.amichne.kast.appserver.runtime.*</ID>
-    <ID>WildcardImport:InstalledWorkerClient.kt:import io.github.amichne.kast.appserver.runtime.*</ID>
-    <ID>WildcardImport:InstalledWorkerClient.kt:import kotlinx.coroutines.*</ID>
-    <ID>WildcardImport:InstalledWorkerClient.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:InvocationFence.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:PublicToolContract.kt:import io.github.amichne.kast.appserver.schema.*</ID>
     <ID>WildcardImport:PublicToolContract.kt:import io.github.amichne.kast.protocol.contract.*</ID>
@@ -532,17 +464,8 @@
     <ID>WildcardImport:PublicToolContract.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:PublicToolDocuments.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:PublicToolMapping.kt:import io.github.amichne.kast.protocol.contract.*</ID>
-    <ID>WildcardImport:WorkerSeedConsentExchange.kt:import io.github.amichne.kast.appserver.*</ID>
-    <ID>WildcardImport:WorkerSeedConsentExchange.kt:import io.ktor.websocket.*</ID>
-    <ID>WildcardImport:WorkerSeedConsentExchange.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:WorkerStopReply.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:WorkspaceEnrollment.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:WorkspaceExecution.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:WorkspaceExecution.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:WorkspaceRuntimeControl.kt:import io.github.amichne.kast.appserver.*</ID>
-    <ID>WildcardImport:WorkspaceRuntimeControl.kt:import io.ktor.websocket.*</ID>
-    <ID>WildcardImport:WorkspaceRuntimeControl.kt:import java.nio.file.*</ID>
-    <ID>WildcardImport:WorkspaceRuntimeControl.kt:import kotlinx.coroutines.*</ID>
-    <ID>WildcardImport:WorkspaceRuntimeControl.kt:import kotlinx.serialization.json.*</ID>
   </CurrentIssues>
 </SmellBaseline>

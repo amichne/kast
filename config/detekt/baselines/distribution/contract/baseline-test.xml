@@ -11,6 +11,5 @@
     <ID>WildcardImport:GradleImportEnvironmentTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:ReadLimitConfigurationTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:ReadLimitConfigurationTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:WorkerCapacityConfigurationTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
   </CurrentIssues>
 </SmellBaseline>
