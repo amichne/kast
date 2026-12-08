@@ -105,8 +105,7 @@ class HostedFirstPageAllowanceTest {
         assertEquals(4_096L, budget.returnedBytes.firstPageAllowance(32_768L) { it.value })
     }
 
-    private fun limit(value: Int) =
-        (io.github.amichne.kast.kernel.ResultLimit.parse(value) as Refinement.Refined).value
+    private fun limit(value: Int) = (io.github.amichne.kast.kernel.ResultLimit.parse(value) as Refinement.Refined).value
 
     private fun byteLimit(value: Long) =
         (io.github.amichne.kast.kernel.ReturnedByteLimit.parse(value) as Refinement.Refined).value
