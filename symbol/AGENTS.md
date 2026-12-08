@@ -59,7 +59,7 @@ Defines declaration discovery and exact identity, with domain services and Kotli
 
 - For excessive candidate work, examine scope and kind admission before compiler projection.
 - For ambiguity or stale identity, examine contract and service admission before the compiler adapter.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.
 
 ## Exact declaration boundary
 

@@ -59,4 +59,4 @@ Defines installation contracts, the management command graph, managed filesystem
 - `ManagedHeadlessLaunch` owns process arguments and environment. Installation admission grants no project trust or workspace readiness.
 - For archive or installer failures, continue into the packaging guide.
 - Component versions are independent. Hosted compatibility uses exact contract identities and platform admission.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

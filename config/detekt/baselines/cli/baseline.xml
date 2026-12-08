@@ -12,7 +12,6 @@
     <ID>CognitiveComplexMethod:KastCli.kt:KastCli$private fun executeRequest: CliExit</ID>
     <ID>ComplexCondition:ExistingIdeQuery.kt:ExistingIdeClassName.Companion$raw.toByteArray(Charsets.UTF_8).size in 1..512 &amp;&amp; (raw.first().isLetter() || raw.first() == '_') &amp;&amp; raw.all { it.isLetterOrDigit() || it == '_' }</ID>
     <ID>ComplexCondition:ExistingIdeSocketClient.kt:ExistingIdeDocuments$operation == ExistingIdeOperation.Status &amp;&amp; node.path("type").asString() == "KAST_IDE_HOST" &amp;&amp; node.path("root").asString() == root.path.toString() &amp;&amp; node.path("hostPid").asLong() == descriptor.hostPid &amp;&amp; node.path("host").asString() == descriptor.host.toString()</ID>
-    <ID>ComplexCondition:MintlifyCallableReference.kt:name == "\$ref" &amp;&amp; value is JsonPrimitive &amp;&amp; value.isString &amp;&amp; value.content.startsWith("#/\$defs/")</ID>
     <ID>CyclomaticComplexMethod:CliCommandGraph.kt:CliCommandGraph$fun parse: CliCommandParsing</ID>
     <ID>CyclomaticComplexMethod:ConfigurationInspection.kt:ConfigurationCliInspection$fun inspect: ConfigurationInspectionHandling</ID>
     <ID>CyclomaticComplexMethod:ExistingIdeSocketClient.kt:ExistingIdeDocuments$fun response: ExistingIdeExchange</ID>
@@ -32,7 +31,6 @@
     <ID>InvalidPackageDeclaration:KastCliMain.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KastCodexMain.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KotlinxRequestJsonSchema.kt:package io.github.amichne.kast.cli</ID>
-    <ID>InvalidPackageDeclaration:MintlifyCallableReference.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:SavedConfigurationIngress.kt:package io.github.amichne.kast.cli</ID>
     <ID>LargeClass:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest</ID>
     <ID>LargeClass:GeneratedCliProjectionTest.kt:GeneratedCliProjectionTest</ID>
@@ -60,8 +58,6 @@
     <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun queryResultItemSchema: JsonObject</ID>
     <ID>LongMethod:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$@Test fun `installed schema owns broker tool shapes and exact whole document cli invocations`</ID>
     <ID>LongMethod:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$private fun qualifiedDocuments: List&lt;Pair&lt;CanonicalOperation, JsonObject>></ID>
-    <ID>LongMethod:MintlifyCallableReference.kt:private fun InstalledServerBinding.operationDocument: MintlifyCallableOperationDocument</ID>
-    <ID>LongMethod:MintlifyCallableReferenceTest.kt:MintlifyCallableReferenceTest$@Test fun `reference preserves every public callable without claiming an HTTP server`</ID>
     <ID>LongMethod:ProductInspectionCommandTest.kt:ProductInspectionCommandTest$@Test fun `product inspection reports sidecar cache and per-socket telemetry without runtime demand`</ID>
     <ID>MagicNumber:ExistingIdeQuery.kt:ExistingIdeClassName.Companion$512</ID>
     <ID>MagicNumber:ExistingIdeQuery.kt:ExistingIdeQualifiedClassName.Companion$4096</ID>

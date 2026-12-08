@@ -69,12 +69,9 @@ class KnownFailure(Enum):
 
     GENERATED_ARTIFACT = "GENERATED_ARTIFACT"
     QUERY_PROJECTIONS_STALE = "QUERY_PROJECTIONS_STALE"
-    CALLABLE_PAGES_STALE = "CALLABLE_PAGES_STALE"
-    OKF_PAGES_STALE = "OKF_PAGES_STALE"
     GO_NOTICES_STALE = "GO_NOTICES_STALE"
     VERIFICATION_GRAPH_STALE = "VERIFICATION_GRAPH_STALE"
     SEMANTIC_CARRIER_CHANGED = "SEMANTIC_CARRIER_CHANGED"
-    KNOWLEDGE_PAGE_EDITED = "KNOWLEDGE_PAGE_EDITED"
     KOTLIN_FILE_TOO_LONG = "KOTLIN_FILE_TOO_LONG"
     CONFIGURATION_SCHEMA_STALE = "CONFIGURATION_SCHEMA_STALE"
     DISK_FULL = "DISK_FULL"
@@ -100,13 +97,6 @@ def signature(known: KnownFailure) -> Signature:
         case KnownFailure.QUERY_PROJECTIONS_STALE:
             return Signature("packaging/internal/query/generate-public-query.py", "Stale generated public tool artifacts:",
                              "edit tools.schema.json, run `mise run generated --write query-projections`, and commit")
-        case KnownFailure.CALLABLE_PAGES_STALE:
-            return Signature("docs/internal/tooling/callables/build.py", "CALLABLE_VIEW_DRIFT",
-                             "run `mise run generated --write callable-pages` and commit")
-        case KnownFailure.OKF_PAGES_STALE:
-            return Signature("docs/internal/tooling/okf_public.py", "OKF_PROJECTION_DRIFT",
-                             "edit docs/okf-public.json or the OpenWiki page, never docs/public/snippets/okf; "
-                             "run `mise run generated --write okf-pages` and commit")
         case KnownFailure.GO_NOTICES_STALE:
             return Signature("manager/check", "is not current; run manager/check notices",
                              "run `mise run frontend-notices` and commit")
@@ -117,9 +107,6 @@ def signature(known: KnownFailure) -> Signature:
             return Signature("config/kotlin-semantic-coverage/tooling/inventory.py", "CARRIER_CHANGED",
                              "review each carrier change the check names, then record it with "
                              "`mise run semantic-carrier-review <artifact>...` and commit")
-        case KnownFailure.KNOWLEDGE_PAGE_EDITED:
-            return Signature("docs/internal/tooling/knowledge_check.py", "page-disagreement",
-                             "revert hand edits to OpenWiki pages; refresh them through `bin/kast-knowledge-refresh`")
         case KnownFailure.KOTLIN_FILE_TOO_LONG:
             return Signature("build-logic/src/main/kotlin/conventions/KotlinFileLengthTask.kt", "Kotlin files exceed the",
                              "split a real semantic unit, then run `mise run module :<module>` before ship")

@@ -110,7 +110,7 @@ Keep distinct: Host supplies the IDEA plugin and semantic runtime. A product rec
 Source evidence:
 
 - [`Recorded release pair and compatibility`](https://github.com/amichne/kast/blob/52b5599de559d9b82f990bbd16b882762dbdf402/docs/public/reference/compatibility.mdx), checked 2026-10-15.
-- `docs/public/reference/compatibility.mdx`: `Select a development build`.
+- `manager/cmd/kast/main.go`: `main`.
 
 ### Host
 
@@ -242,7 +242,7 @@ Keep distinct: An unfiltered discovery candidate count is a different measure.
 Source evidence:
 
 - [`responses`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/docs/public/reference/responses.mdx), checked 2026-10-13.
-- `docs/public/reference/responses.mdx`: `responses`.
+- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryRunQualification.kt`: `QueryKnownMinimum`.
 
 ### compiler-static model
 
@@ -359,7 +359,7 @@ Keep distinct: Preview truncation does not change the producing query's coverage
 Source evidence:
 
 - [`responses`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/docs/public/reference/responses.mdx), checked 2026-10-13.
-- `docs/public/reference/responses.mdx`: `responses`.
+- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryInvocationDocument.kt`: `QueryPreviewDocument`.
 
 ### query pipeline
 

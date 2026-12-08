@@ -226,18 +226,14 @@ class ValidationScopeTest(unittest.TestCase):
             self.assertEqual(ALL_CHECKS, classify_diff(raw))
 
     def test_audited_independent_pages_select_only_documentation(self):
-        self.assertEqual(DOCS, classify_paths((PAGE, "docs/public/explanation/query-lifecycle.mdx")))
+        self.assertEqual(DOCS, classify_paths((PAGE, "docs/public/use.mdx", "docs/public/reference.mdx")))
 
-    def test_reader_journey_inputs_keep_their_documentation_consumers_without_a_product(self):
+    def test_documentation_consumers_keep_their_checks_without_a_product(self):
         paths = (
             ".github/scripts/ci/README.md", "README.md", "app-server/README.md",
             "app-server/docs/public-query-contract.md", "docs/development.md",
             "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
-            "docs/static-query-execution.md", "docs/okf-public.json",
-            "docs/internal/tooling/okf_public.py", "docs/internal/tooling/test_okf_public.py",
-            "docs/public/reference/AGENTS.md", "docs/public/start.mdx",
-            "docs/public/reference/installation.mdx", "docs/public/reference/compatibility.mdx",
-            "docs/public/explanation/value-journey-evidence.mdx",
+            "docs/static-query-execution.md",
             "docs/reviews/readability-audit/README.md",
             "docs/reviews/readability-audit/after/prose.json",
             "docs/reviews/readability-audit/after/prose.stderr.txt",
@@ -257,25 +253,9 @@ class ValidationScopeTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(ALL_CHECKS, classify_paths((path,)))
 
-    def test_openwiki_inputs_retain_knowledge_base_validation(self):
-        for path in (
-            "docs/public/reference/change.mdx",
-        ):
-            with self.subTest(path=path):
-                self.assertEqual(ALL_CHECKS, classify_paths((path,)))
-
-    def test_documentation_consumers_cover_navigation_and_generated_examples(self):
-        for path in ("docs/public/docs.json", "docs/public/style.css", "docs/public/explanation/value-journey.mdx",
-                     "docs/public/reference/responses.mdx", "docs/public/reference/symbols.mdx", "docs/public/search.mdx",
-                     "docs/public/snippets/value-journey.jsx", "docs/internal/tooling/value-journey/src/trace.ts"):
+    def test_documentation_consumers_cover_navigation(self):
+        for path in ("docs/public/docs.json", "docs/public/sidebar-toggle.js"):
             self.assertEqual(DOCS, classify_paths((path,)))
-
-    def test_generated_callable_schema_keeps_product_and_portable_checks(self):
-        for path in (
-            "docs/public/reference/callables.openapi.json",
-        ):
-            with self.subTest(path=path):
-                self.assertEqual(ALL_CHECKS, classify_paths((path,)))
 
     def test_product_sources_and_packaging_do_not_need_mintlify_or_graph_inspection(self):
         for path in (SOURCE, "distribution/cli/src/main/kotlin/Command.kt"):
@@ -462,7 +442,7 @@ class ExactDiffTest(unittest.TestCase):
 
     def test_readme_and_documentation_tooling_bypass_module_planning_for_prs_and_pushes(self):
         self.write("README.md", "# Reader journey\n")
-        self.write("docs/internal/tooling/okf_public.py", "# documentation projector\n")
+        self.write("docs/development.md", "# Contributor guide\n")
         head = self.commit("documentation consumers")
         for event in ("pull_request", "push"):
             with self.subTest(event=event):
@@ -475,7 +455,7 @@ class ExactDiffTest(unittest.TestCase):
     def test_docs_only_push_uses_the_whole_range(self):
         self.write(PAGE, "# Revised API\n")
         self.commit("first page edit")
-        self.write("docs/public/reference/search.mdx", "# Other\n")
+        self.write("docs/public/use.mdx", "# Other\n")
         head = self.commit("second page edit")
         self.assertEqual(DOCS, select("push", self.base, head, self.root).checks)
 
@@ -513,20 +493,10 @@ class ExactDiffTest(unittest.TestCase):
 
     def test_type_changes_and_symlink_page_additions_keep_every_check(self):
         (self.root / PAGE).unlink()
-        (self.root / PAGE).symlink_to("search.mdx")
-        self.write("docs/public/reference/search.mdx", "# Search\n")
+        (self.root / PAGE).symlink_to("use.mdx")
+        self.write("docs/public/use.mdx", "# Use\n")
         head = self.commit("change page to symlink")
         self.assertEqual(ALL_CHECKS, select("push", self.base, head, self.root).checks)
-
-    def test_deleting_an_openwiki_target_and_its_navigation_keeps_every_check(self):
-        page = "docs/public/reference/change.mdx"
-        self.write(page, "# Declaration change\n")
-        self.write("docs/public/docs.json", '{"pages": ["reference/change"]}\n')
-        base = self.commit("linked page and navigation")
-        (self.root / page).unlink()
-        self.write("docs/public/docs.json", '{"pages": []}\n')
-        head = self.commit("delete linked page and its navigation")
-        self.assertEqual(ALL_CHECKS, select("pull_request", base, head, self.root).checks)
 
     def test_checkout_mismatch_missing_base_and_empty_diff_do_not_skip_checks(self):
         self.write(PAGE, "# Updated\n")
@@ -1038,9 +1008,8 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertIn("cache-read-only: false", seed)
         self.assertIn("run: mise run ci:source\n", seed)
         self.assertEqual("python3 .github/scripts/ci/source_validation.py", task_run("ci:source"))
-        docs = (workflows / "docs.yml").read_text()
-        self.assertIn("uses: gradle/actions/setup-gradle@", docs)
-        self.assertIn(trusted, docs)
+        # The documentation lane runs no Gradle task, so it neither restores nor writes a Gradle cache.
+        self.assertNotIn("gradle/actions/setup-gradle@", (workflows / "docs.yml").read_text())
         workflow = (workflows / "ci.yml").read_text()
         self.assertNotIn("refs/heads/main' && (github.event_name", workflow)
         for job in ("source-work", "assembly", "kotlin"):
@@ -1120,73 +1089,6 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertEqual(ALL_CHECKS, classify_diff(raw))
         for unexpected in (SOURCE, "install.sh", "settings.gradle.kts", ".github/workflows/ci.yml"):
             self.assertEqual(ALL_CHECKS, classify_paths(paths + (unexpected,)))
-
-    def test_reconciled_public_contracts_keep_full_checks(self):
-        for page in ("api", "callback-observations", "lifecycles", "limits", "program-tracing"):
-            with self.subTest(page=page):
-                self.assertEqual(ALL_CHECKS, classify_paths((f"docs/public/reference/{page}.mdx",)))
-
-    def test_documentation_allowlist_excludes_every_openwiki_referenced_path(self):
-        root = Path(__file__).resolve().parents[3]
-        self.assert_openwiki_dependencies_excluded(root)
-
-    def test_new_openwiki_dependencies_and_unsupported_forms_cannot_pass_the_scope_gate(self):
-        for reference in (
-            "[guide](../../docs/public/index.mdx#anchor)",
-            "[guide](../../docs/public/%69ndex.mdx)",
-            '<a href="../../docs/public/index.mdx">guide</a>',
-            "[guide][api]\n[api]: ../../docs/public/index.mdx",
-            "resource: repo://docs/public/index.mdx",
-        ):
-            with self.subTest(reference=reference), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory).resolve()
-                concept = root / "openwiki/flows/test.md"
-                concept.parent.mkdir(parents=True)
-                concept.write_text(reference)
-                page = root / PAGE
-                page.parent.mkdir(parents=True)
-                page.write_text("# API\n")
-                with self.assertRaises(AssertionError):
-                    self.assert_openwiki_dependencies_excluded(root)
-
-    def assert_openwiki_dependencies_excluded(self, root):
-        for concept in (root / "openwiki").rglob("*.md"):
-            for number, line in enumerate(unquote(concept.read_text()).splitlines(), 1):
-                if "docs/public" not in line and ".mdx" not in line:
-                    continue
-                location = f"{concept.relative_to(root)}:{number}"
-                # Audit the current literal source-path and inline-link convention.
-                # Unsupported reference forms require review, rather than silently
-                # expanding the docs-only closure through a permissive parser.
-                # Literal paths: `- path:` code sources and `resource: repo://` page sources.
-                declaration = re.fullmatch(
-                    r"\s*(?:- path: |resource: repo://)(docs/public/[A-Za-z0-9_./-]+)\s*", line
-                )
-                if declaration:
-                    targets = [(root / declaration.group(1)).resolve()]
-                    remainder = ""
-                else:
-                    links = list(
-                        re.finditer(r"\[[^]]+\]\(((?:\.\./)+docs/public/[A-Za-z0-9_./-]+)(?:#[A-Za-z0-9_-]+)?\)", line)
-                    )
-                    targets = [(concept.parent / link.group(1)).resolve() for link in links]
-                    remainder = line
-                    for link in reversed(links):
-                        remainder = remainder[: link.start()] + remainder[link.end() :]
-                self.assertTrue(
-                    targets, f"{location}: unsupported public-doc reference form; review the scope boundary"
-                )
-                self.assertNotRegex(
-                    remainder, r"docs/public|\.mdx", f"{location}: unsupported public-doc reference form"
-                )
-                for target in targets:
-                    self.assertTrue(target.is_file(), f"{location}: OpenWiki dependency no longer exists")
-                    path = target.relative_to(root).as_posix()
-                    self.assertNotIn(
-                        path,
-                        DOCUMENTATION_PATHS,
-                        f"{location}: OpenWiki dependencies require the full knowledge-base gate",
-                    )
 
     def test_product_source_roots_are_bound_to_the_explicit_gradle_module_inventory(self):
         settings = (Path(__file__).resolve().parents[3] / "settings.gradle.kts").read_text()

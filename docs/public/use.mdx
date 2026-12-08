@@ -1,0 +1,158 @@
+---
+title: "Use Kast"
+sidebarTitle: "Use Kast"
+description: "The questions you can ask Kast about your Kotlin and Java code, the command behind each one, and what each answer proves."
+keywords:
+  - "find"
+  - "callers"
+  - "impact"
+  - "diagnostics"
+icon: "search"
+---
+
+Ask your agent in plain language. The Kast skill tells it when a Kast command gives a better answer than a text search, and which command to run.
+You can run the same commands yourself from the project root.
+Every `kast find` and `kast recipe` answer is text. Add `--json` when a script reads it.
+
+## Read an answer
+
+Every answer states whether it is complete. Match your claim to it:
+
+| Answer | What you can claim |
+| --- | --- |
+| Complete, with results | Exactly these, in this scope. |
+| Complete and empty | None exist in this scope, under static compiler resolution. |
+| Not complete, or rejected | At least these. The answer names what is missing. Never claim absence. |
+
+Kast answers from static compiler resolution. It does not show that code runs at runtime.
+Reflection, dependency injection, and other uses that the compiler cannot see stay outside every claim.
+
+If a command is rejected, read its cause and change an input before you try again. An identical retry gets the same answer.
+
+## Find a declaration and its uses
+
+```text wrap
+Find deleteByPrefix and show where it is used.
+```
+
+```shell
+kast find deleteByPrefix
+```
+
+```text
+deleteByPrefix: complete.
+- demo.Store.deleteByPrefix at src/main/kotlin/demo/Store.kt lines 12-30, used 3 times.
+  - src/main/kotlin/demo/Cleanup.kt: 1
+  - src/test/kotlin/demo/StoreTest.kt: 2
+Text matches that no declaration or use accounts for, 1:
+  - src/main/kotlin/demo/Admin.kt: 1
+```
+
+Each declaration shows its file and line span, so you can read only those lines.
+Below it, each file counts the uses that the compiler resolves there. Imports, documentation links, and callable references such as `::deleteByPrefix` are left out of the counts.
+The text matches count word matches that no declaration or resolved use explains, such as comments, strings, and reflection.
+
+| Option | Effect |
+| --- | --- |
+| `kast find save load` | Answer for several names, one answer each. |
+| `--fields lines` | List each use as `line: text`. Test files stay counts unless you add `tests`. |
+| `--fields ref` | Print each declaration's exact reference, for the commands below. |
+| `--in DIR`, `--kind KIND` | Select among declarations with the same name. |
+| `--relation-in DIR` | Count only uses in that directory. |
+| `--max-sites N` or `--max-sites all` | Show more than the first 10 files or lines. Totals always count every entry. |
+
+## Find callers and implementations
+
+Get an exact reference first, so that overloads and same-named declarations stay separate:
+
+```shell
+kast find submitOrder --in checkout --fields ref
+```
+
+Copy the reference of the declaration you mean into `ref`, unchanged. Then follow a relation from it:
+
+```shell
+kast recipe call-sites --ref "$ref"
+kast recipe verdict --ref "$ref" --relation callers
+kast recipe verdict --ref "$ref" --relation implementations
+```
+
+- `call-sites` lists each use as a file and line.
+- `verdict` follows one or more relations and prints every row with one verdict line.
+  Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`.
+- `dispatch-sites` lists uses through an interface and its implementations. A call through `Store` binds to `Store.save`, so `callers` of `DiskStore.save` alone misses it.
+
+  ```shell
+  kast recipe dispatch-sites --ref "$ref" --impl-production-only
+  ```
+
+A `callers` row names the calling function, not the call site. A call inside a lambda that runs later does not make its enclosing function a caller. The verdict counts those calls separately.
+
+## Review a change
+
+```text wrap
+Review my change against main. Which uses does it leave unedited?
+```
+
+```shell
+kast recipe affected --base main
+```
+
+The report maps each changed line to the smallest declaration that holds it.
+For each declaration, it lists the uses outside the diff as `file:line`, marked production or test.
+Check each listed use against the diff. A use that the diff breaks is a defect at that use's file and line.
+
+To see what an edit will reach before you make it, trace from the declaration:
+
+```shell
+kast recipe verdict --ref "$ref" --terminal trace
+```
+
+The trace collects references, implementations and overrides, direct callers, and one more layer of callers.
+
+## Follow a value
+
+```text wrap
+Where does the customer returned by loadCustomer go?
+```
+
+```shell
+kast recipe impact --ref "$ref" --seed 1
+```
+
+Kast follows the value from the first call to the declaration through returns, arguments, and property reads. Choose another call with `--seed N`.
+Where Kast cannot resolve a step, the path stops and the answer names that stop. It does not guess past it.
+
+## Check compiler diagnostics
+
+```text wrap
+Check the checkout module for errors and warnings.
+```
+
+```shell
+kast diagnostic check --path checkout/src/main/kotlin --max-diagnostics 50
+```
+
+The answer lists IDEA's diagnostics with locations, and which requested files IDEA checked.
+It reads IDEA's analysis without a Gradle build. An empty answer proves a clean scope only when it is complete.
+
+## Make a supported edit
+
+With the Kast MCP server, your agent can add a declaration to an existing file or replace the body of a supported function.
+Kast checks the target against the current source first, writes the change, and returns a receipt.
+Before another edit after an unclear result, read the current source and the receipt, review the diff, and run your tests.
+
+The CLI only reads code. Without the MCP server, your agent edits files with its own tools.
+
+## Write a query directly
+
+The recipes run `kast query`. Use it directly to combine results or to read a stored result:
+
+```shell
+kast query --name OrderService --kind class --fields name,signature,location
+kast result read --ref "$RESULT_REF"
+kast source read --ref "$ref"
+```
+
+`kast describe` lists the installed commands, schemas, and examples. `kast describe query --section examples` prints complete request documents.
+Stored results and references expire after 10 minutes, or when the source changes. Select again after an edit.

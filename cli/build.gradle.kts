@@ -193,49 +193,6 @@ tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateConfigurationC
     outputFile.set(layout.buildDirectory.file("generated/configuration/configuration-schema.json"))
 }
 
-val projectedMintlifyCallableReference = layout.buildDirectory.file("generated/documentation/callables.openapi.json")
-val publishedMintlifyCallableReference = repositoryRoot.file("docs/public/reference/callables.openapi.json")
-
-val projectMintlifyCallableReference =
-    tasks.register<support.tasks.WriteJavaProcessOutputTask>("projectMintlifyCallableReference") {
-        group = "documentation"
-        description = "Projects the Mintlify reference for every public installed callable."
-        dependsOn(tasks.named("classes"))
-        classpath.from(sourceSets.main.get().runtimeClasspath)
-        mainClass.set("io.github.amichne.kast.cli.MintlifyCallableReference")
-        outputFile.set(projectedMintlifyCallableReference)
-    }
-
-val generateMintlifyCallableReference =
-    tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateMintlifyCallableReference") {
-        group = "documentation"
-        description = "Updates the checked-in Mintlify callable reference."
-        dependsOn(tasks.named("classes"))
-        classpath.from(sourceSets.main.get().runtimeClasspath)
-        mainClass.set("io.github.amichne.kast.cli.MintlifyCallableReference")
-        outputFile.set(publishedMintlifyCallableReference)
-    }
-
-val verifyMintlifyCallableReference =
-    tasks.register<Exec>("verifyMintlifyCallableReference") {
-        group = "verification"
-        description = "Rejects drift in the checked-in Mintlify callable reference; regenerate on failure."
-        dependsOn(projectMintlifyCallableReference)
-        mustRunAfter(generateMintlifyCallableReference)
-        inputs.file(projectedMintlifyCallableReference)
-        inputs.file(publishedMintlifyCallableReference)
-        commandLine(
-            "cmp",
-            "-s",
-            projectedMintlifyCallableReference.get().asFile.absolutePath,
-            publishedMintlifyCallableReference.asFile.absolutePath,
-        )
-    }
-
-tasks.named("check") {
-    dependsOn(verifyMintlifyCallableReference)
-}
-
 // Pure schema projection at build time; App Server never launches Kast for qualification.
 tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateProviderCatalog") {
     group = "build"

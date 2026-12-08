@@ -15,60 +15,23 @@ import verification_plan
 ROOT = Path(__file__).resolve().parents[3]
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 # Audited authored site inputs. Adding a page requires reviewing its product consumers.
-# Installer examples, generated schemas, and OpenWiki dependencies stay outside.
-# The source-inventory regression rejects new references to these narrow inputs.
+# Installer examples and generated schemas stay outside.
 DOCUMENTATION_PATHS = frozenset(
     {
-        "docs/public/explanation.mdx",
-        "docs/public/explanation/query-lifecycle.mdx",
-        "docs/public/how-to/complete-engineering-task.mdx",
-        "docs/public/how-to/inspect-diagnostics.mdx",
-        "docs/public/how-to/read-retained-evidence.mdx",
         "docs/public/index.mdx",
+        "docs/public/use.mdx",
         "docs/public/reference.mdx",
-        "docs/public/reference/callbacks.mdx",
-        "docs/public/reference/composition.mdx",
-        "docs/public/reference/evidence-boundaries.mdx",
-        "docs/public/reference/internals/architecture.mdx",
-        "docs/public/reference/internals/background-startup.mdx",
-        "docs/public/reference/management.mdx",
-        "docs/public/reference/mcp-catalog.mdx",
-        "docs/public/reference/models/diagnostic.mdx",
-        "docs/public/reference/models/live-evidence.mdx",
-        "docs/public/reference/models/mcp-change-result.mdx",
-        "docs/public/reference/models/mcp-investigation-result.mdx",
-        "docs/public/reference/models/mcp-read-result.mdx",
-        "docs/public/reference/models/mcp-tool-call-result.mdx",
-        "docs/public/reference/models/query-item.mdx",
-        "docs/public/reference/models/relation-fact.mdx",
-        "docs/public/reference/query-pipelines.mdx",
-        "docs/public/reference/schemas.mdx",
-        "docs/public/reference/search.mdx",
-        "docs/public/reference/source-map.mdx",
-        "docs/public/reference/staleness.mdx",
-        "docs/public/reference/troubleshooting.mdx",
-        "docs/public/reference/walkthrough.mdx",
-        "docs/public/troubleshooting.mdx",
-        "docs/public/tutorials/first-query.mdx",
     }
 )
 
-# These inputs now include their knowledge-link and generated-example consumers in the documentation lane.
+# These inputs include their navigation and installer-example consumers in the documentation lane.
+# verify_documentation.py retains those direct checks without product assembly.
 DOCUMENTATION_CONSUMER_PATHS = frozenset({
-    "docs/public/docs.json", "docs/public/style.css", "docs/public/explanation/value-journey.mdx",
-    "docs/public/snippets/value-journey.jsx",
-    # These have knowledge links, installer examples, or generated-view consumers.
-    # verify_documentation.py retains those direct checks without product assembly.
+    "docs/public/docs.json", "docs/public/sidebar-toggle.js",
     ".github/scripts/ci/README.md", "README.md", "app-server/README.md",
     "app-server/docs/public-query-contract.md", "docs/development.md",
     "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
-    "docs/static-query-execution.md", "docs/okf-public.json",
-    "docs/internal/tooling/okf_public.py", "docs/internal/tooling/test_okf_public.py",
-    "docs/public/reference/AGENTS.md", "docs/public/start.mdx",
-    "docs/public/reference/installation.mdx", "docs/public/reference/compatibility.mdx",
-    "docs/public/reference/responses.mdx", "docs/public/reference/symbols.mdx",
-    "docs/public/search.mdx", "docs/public/explanation/value-journey-evidence.mdx",
-    "experiments/representation-impact/README.md",
+    "docs/static-query-execution.md", "experiments/representation-impact/README.md",
 })
 
 
@@ -77,7 +40,6 @@ def documentation_input(path: str) -> bool:
     return (
         path in DOCUMENTATION_PATHS
         or path in DOCUMENTATION_CONSUMER_PATHS
-        or path.startswith("docs/internal/tooling/value-journey/")
         or (path.startswith("docs/reviews/readability-audit/") and Path(path).suffix in {".md", ".json", ".txt"})
     )
 

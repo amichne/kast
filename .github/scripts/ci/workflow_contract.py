@@ -39,8 +39,6 @@ GUIDES = (
     "*/*/AGENTS.md",
     "docs/development.md",
     "docs/internal/documentation-structure.md",
-    "docs/internal/tooling/rendered/README.md",
-    "docs/internal/tooling/rendered/reader-journey.sh",
     ".github/scripts/ci/README.md",
     ".github/tools/mintlify/mint.sh",
 )
@@ -95,7 +93,7 @@ def workflow_steps(directory: Path = WORKFLOWS) -> list[tuple[str, str]]:
 
 def step_task(command: str) -> str | None:
     """The task a step runs, or None when the step is not an admitted task invocation."""
-    body = command.removesuffix(_SUMMARY_SUFFIX).removesuffix(' > "$RUNNER_TEMP/knowledge-refresh.json"')
+    body = command.removesuffix(_SUMMARY_SUFFIX)
     match = _TASK_STEP.fullmatch(body)
     if match is None or _SHELL_CONTROL.search(match.group("arguments")):
         return None

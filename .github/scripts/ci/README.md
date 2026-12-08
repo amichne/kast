@@ -45,7 +45,7 @@ A file that the generator writes without an attribute fails as `WROTE_UNATTRIBUT
 An attributed file that it does not write fails as `NOT_WRITTEN`.
 An output with different bytes fails as `STALE`.
 
-The artifacts are `installer`, `query-projections`, `okf-pages`, `callable-pages`, `glossary`, `diagrams`, and `value-journey`.
+The artifacts are `installer`, `query-projections`, `glossary`, `verification-graph`, and `platform-lines`.
 Recorded evidence that no generator reproduces carries `generator=recorded`, as in `config/kotlin-semantic-coverage/.gitattributes`.
 To add a generator, add its artifact to `generated.py`, then run `mise run generated <artifact>` with no attributes.
 Each file that it writes appears as `WROTE_UNATTRIBUTED`. Attribute those files.
@@ -100,25 +100,18 @@ Pull requests use the merge base. Pushes use the entire before/head range.
 
 | Plan | Required work | Product publication |
 | --- | --- | --- |
-| `DOCUMENTATION` | Mintlify, parser, glossary, knowledge links, installer examples, and documentation tooling | None |
+| `DOCUMENTATION` | Mintlify, parser, glossary, installer examples, and documentation tooling | None |
 | `SOURCE` | Affected owners and consumers, their semantic families, shared guards and portable packaging | None |
 | `SOURCE_FULL` | Complete source gate, portable packaging and documentation | None |
 | `PRODUCT` | Source gate, product gate, immutable candidate and portable packaging | Admitted tested candidate |
 | `FULL` | Every check above | Admitted tested candidate |
 
-The documentation plan admits reviewed pages, navigation, styles, generated views, and their documentation tooling.
-It also admits the reader-journey audit reports from PR #1130.
+The documentation plan admits the three reviewed pages, navigation, and listed contributor guides.
 The frozen path inventory in `fixtures/pr1130-paths.txt` covers all 113 changed files at `d02373e8`.
 Tests reject broader validation skips when an installer script, Kotlin source, build file, or workflow joins that inventory.
 Before adding a path, inspect its consumers in Gradle, packaging, generators and tests.
-README, start, installation and compatibility examples run `packaging/tests/test-installer-entrypoint.py` without Gradle.Most OpenWiki source inputs keep full validation.
-The documentation job runs `verifyKnowledgeBase` and `verifyKnowledgeClaims` with the isolated Kotlin parser.
-Source integrity rejects malformed references and broken document links.
-It reports current declaration drift as unresolved evidence without rewriting producer metadata.
-The assessment distinguishes integrity acceptance from current evidence and publication qualification.
-New or changed explanations still need coherent source attribution.
-Full publication qualification needs a complete current candidate and exact input-bound receipts.
-Generated callable schemas, product scripts, build configuration, unknown paths and mixed documentation/product changes select full validation.
+README and public page installer examples run `packaging/tests/test-installer-entrypoint.py` without Gradle.
+Product scripts, build configuration, unknown paths and mixed documentation/product changes select full validation.
 A reviewed documentation script keeps its direct tests instead of selecting Kotlin product qualification.
 Rejected affected plans report their finite failure code, such as `UNKNOWN_OWNER` or `STALE_GRAPH`.
 Regular file edits, additions and deletions keep both endpoints of the diff.
@@ -165,7 +158,6 @@ Cleanup runs after successful builds, and existing encrypted configuration-cache
 
 The Linux source job stores source task outputs.
 The macOS native job stores outputs from the reset-adapter suites.
-The documentation job stores the plugins and dependencies its knowledge tasks resolve.
 
 ### Seed the cache on demand
 
@@ -487,11 +479,11 @@ This preserves type-resolved analysis and obligations that `scopedCheck` alone o
 
 | Owner | Extra source obligations |
 | --- | --- |
-| Root | JSON contracts, architecture, configuration ingress, knowledge, documentation, host protocol, component release tests |
+| Root | JSON contracts, architecture, configuration ingress, documentation, host protocol, component release tests |
 | Semantic manifest when enabled | Declared cases, exact inventory, input hashes, compiler witnesses, rejection controls |
 | Relation and hosted fixtures | Independent copies of the shared dependency archive |
 | Relation, symbol, and hosted IntelliJ owners | The complete `nativeFixtureTest` suite |
-| CLI | JVM native-adapter tests, query delivery contracts and schemas, callable reference, presentation |
+| CLI | JVM native-adapter tests, query delivery contracts and schemas, presentation |
 | App Server | Public query generation |
 | Installation scripts | Offline lifecycle, recovery, removal, cleanup, system Python, local installation and installer fixtures |
 | Included build | Build-logic tests and quality rules |

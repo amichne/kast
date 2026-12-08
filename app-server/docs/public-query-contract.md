@@ -117,7 +117,7 @@ Query binding rows carry two named cells and preserve each matching pair. Query 
 
 Runtime restoration owns authenticity, workspace, lifetime, epoch and scope. Input schema acceptance proves syntax only. Complete/qualified/rejected outcomes, item failures, signatures, occurrence facts, and traversal evidence remain intact; a qualified empty result is not proof of absence.
 
-Executable checks are `PublicToolContractTest`, `PublicToolSchemaTest`, `KastPublicQueryProviderTest`, `PublicToolCommandTest`, `InstalledServerProjectionTest`, `CanonicalAgentToolDefinitionsTest`, and `GeneratedCliProjectionTest`. Run `:app-server:verifyPublicQueryGeneration`, the relevant module checks, `verifyKastArchitecture`, and the existing native replay for native semantic evidence. The [search guide](../../docs/public/reference/search.mdx) contains current examples.
+Executable checks are `PublicToolContractTest`, `PublicToolSchemaTest`, `KastPublicQueryProviderTest`, `PublicToolCommandTest`, `InstalledServerProjectionTest`, `CanonicalAgentToolDefinitionsTest`, and `GeneratedCliProjectionTest`. Run `:app-server:verifyPublicQueryGeneration`, the relevant module checks, `verifyKastArchitecture`, and the existing native replay for native semantic evidence. The [usage page](../../docs/public/use.mdx) contains current examples.
 
 ## Discovery measurements in agent output
 
@@ -146,4 +146,4 @@ Public admission accepts only the `query-output:v1` retained-output token family
 
 ## Verification
 
-Run `:app-server:verifyPublicQueryGeneration`, focused `PublicToolContractTest`, `PublicToolSchemaTest`, `KastQueryInputTest` and provider tests after public admission changes. Run `verifyJsonContracts`, `verifyKastArchitecture`, `knowledgeImpact` and `verifyKnowledgeBase` for the repository-wide contracts. A generated-schema check proves projection parity; it does not prove native compiler behavior or external model acceptance.
+Run `:app-server:verifyPublicQueryGeneration`, focused `PublicToolContractTest`, `PublicToolSchemaTest`, `KastQueryInputTest` and provider tests after public admission changes. Run `verifyJsonContracts` and `verifyKastArchitecture` for the repository-wide contracts. A generated-schema check proves projection parity; it does not prove native compiler behavior or external model acceptance.

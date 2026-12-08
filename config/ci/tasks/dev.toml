@@ -27,11 +27,6 @@ extends = "fixed"
 description = "Check JSON contract syntax"
 run = "./gradlew verifyJsonContracts"
 
-[knowledge]
-extends = "fixed"
-description = "Check knowledge impact, the knowledge base, and claims"
-run = "./gradlew knowledgeImpact verifyKnowledgeBase verifyKnowledgeClaims"
-
 [frontend]
 extends = "fixed"
 description = "Run the Go frontend gate with the generated catalog"

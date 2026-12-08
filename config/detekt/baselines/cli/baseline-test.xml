@@ -20,7 +20,6 @@
     <ID>LongMethod:GeneratedCliProjectionTest.kt:GeneratedCliProjectionTest$@Test fun `traversal graph normalizes repeated nodes and retains compact proof references`</ID>
     <ID>LongMethod:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$@Test fun `installed schema owns broker tool shapes and exact whole document cli invocations`</ID>
     <ID>LongMethod:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$private fun qualifiedDocuments: List&lt;Pair&lt;CanonicalOperation, JsonObject>></ID>
-    <ID>LongMethod:MintlifyCallableReferenceTest.kt:MintlifyCallableReferenceTest$@Test fun `reference preserves every public callable without claiming an HTTP server`</ID>
     <ID>LongMethod:ProductInspectionCommandTest.kt:ProductInspectionCommandTest$@Test fun `product inspection reports sidecar cache and per-socket telemetry without runtime demand`</ID>
     <ID>LongParameterList:SavedConfigurationAdmissionTest.kt:SavedConfigurationAdmissionTest$private fun launch: ProcessEvidence</ID>
     <ID>MaxLineLength:CliBoundaryContractTest.kt:CliBoundaryContractTest$"""{"anchor":{"type":"symbol","selector":"$selector"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"complete"},"entityLimit":250,"textByteLimit":65536,"page":{"type":"first"}}"""</ID>

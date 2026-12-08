@@ -65,4 +65,4 @@ Owns typed source mutation through explicit intent, planning, application, recei
 - Trace live changes from the public tool into hosted composition, canonical planning, exact stored plans, admitted writes, and recovery.
 - The hosted runtime composes live receipts and durable stores. Published-workspace verification remains a distinct path.
 - Preserve the stored plan identity through application. Keep rejection, applied state, and recovered state distinct.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

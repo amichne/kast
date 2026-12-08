@@ -60,7 +60,6 @@ DIRECTORIES: Mapping[str, Toolchain] = {
     "gradle": Toolchain.SUPPORT,
     "kernel": Toolchain.GRADLE,
     "manager": Toolchain.GO,
-    "openwiki": Toolchain.SUPPORT,
     "packaging": Toolchain.PYTHON,
     "protocol": Toolchain.GRADLE,
     "query": Toolchain.GRADLE,

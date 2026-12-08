@@ -42,7 +42,7 @@ Pi has no MCP server in a package, so the command registers it with `pi mcp add`
 
 Start a fresh agent session. A completed plugin installation does not establish content in an existing agent session.
 Codex runs the session hook only after the user trusts it. Copilot runs it only in a trusted folder.
-The [agent setup guide](../docs/public/reference/integrations.mdx) gives the complete procedure.
+The [agent setup reference](../docs/public/reference.mdx#agent-setup) gives the complete procedure.
 
 ## Workspace preparation
 

@@ -115,7 +115,6 @@ class KnownFailureTest(unittest.TestCase):
              KnownFailure.VERIFICATION_GRAPH_STALE, "mise run generated --write verification-graph"),
             ('{"issues":[{"code":"CARRIER_CHANGED","detail":"relation/intellij/A.kt"}]}',
              KnownFailure.SEMANTIC_CARRIER_CHANGED, "mise run semantic-carrier-review"),
-            ("native: page-disagreement\n", KnownFailure.KNOWLEDGE_PAGE_EDITED, "bin/kast-knowledge-refresh"),
             ("Kotlin files exceed the 400-line budget:\n  cli/A.kt: 401 lines (limit 400)\n",
              KnownFailure.KOTLIN_FILE_TOO_LONG, "mise run module"),
             ('{"findings": [{"condition": "GENERATED_SNAPSHOT_MISMATCH", "identity": "configuration-schema"}]}',
@@ -300,7 +299,7 @@ class ShipTest(unittest.TestCase):
         before = self.main_head()
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
         failed = self.ship(extra={"FAIL_TASK": "generated",
-                                  "FAIL_OUTPUT": "generated: GENERATED_REJECTED okf-pages: exited 1"})
+                                  "FAIL_OUTPUT": "generated: GENERATED_REJECTED glossary: exited 1"})
         self.assertEqual(1, failed.returncode)
         self.assertIn(f"{Failure.CHECK_FAILED.value}: Generated artifacts exited 1", failed.stdout)
         self.assertIn(f"{KnownFailure.GENERATED_ARTIFACT.value}: {signature(KnownFailure.GENERATED_ARTIFACT).fix}", failed.stdout)
@@ -310,7 +309,7 @@ class ShipTest(unittest.TestCase):
         common = Path(self.git(self.checkout, "rev-parse", "--path-format=absolute", "--git-common-dir"))
         worktree = default_worktree(common, self.environment)
         log = worktree.with_name(worktree.name + ".logs") / "generated-artifacts.log"
-        self.assertIn("GENERATED_REJECTED okf-pages", log.read_text())
+        self.assertIn("GENERATED_REJECTED glossary", log.read_text())
         self.assertIn(str(log), failed.stdout)
 
     def test_an_unmatched_failure_says_so_instead_of_guessing(self) -> None:

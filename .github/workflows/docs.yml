@@ -35,17 +35,7 @@ jobs:
       - name: Install declared tools
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
-          install_args: uv java node
-
-      # The knowledge tasks below run Gradle. Restored plugins and dependencies
-      # keep a registry outage from failing an unchanged documentation contract.
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
-        with:
-          validate-wrappers: true
-          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-          cache-cleanup: on-success
+          install_args: uv node
 
       - name: Verify parser and glossary contracts
         run: mise run docs:contracts
@@ -61,26 +51,3 @@ jobs:
 
       - name: Examine Mintlify links
         run: mise run docs:mintlify-links
-
-      - name: Select rendered reader path check
-        id: reader-path
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: mise run docs:reader-path
-
-      - name: Click through Get started on desktop and mobile
-        if: steps.reader-path.outputs.run == 'true'
-        run: mise run docs:reader-journey
-
-      - name: Assess documentation contract evidence
-        id: prose
-        run: mise run docs:prose
-
-      - name: Keep documentation evidence
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: documentation-evidence-${{ github.event.pull_request.head.sha || github.sha }}
-          path: build/reports/documentation/
-          if-no-files-found: error

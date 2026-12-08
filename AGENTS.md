@@ -44,7 +44,6 @@ This guide owns repository rules and routes source investigation.
 Each top-level directory declares one toolchain in `.github/scripts/ci/directory_toolchains.py`, and a check enforces it.
 Go is only in `manager/`. A new top-level directory needs a declaration.
 
-- [`openwiki/`](openwiki/quickstart.md) - source-bound architecture, flows, contracts and glossary; use search/read for a concrete question or quickstart when retrieval is unavailable.
 - [`kernel/`](kernel/AGENTS.md) - shared outcomes, evidence, validation, budgets, identity, and refinement types.
 - [`protocol/`](protocol/AGENTS.md) - canonical operations, registry definitions, and wire projections.
 - [`workspace/`](workspace/AGENTS.md) - live workspace admission, existing imported-model capture, and read epochs.
@@ -82,7 +81,7 @@ Go is only in `manager/`. A new top-level directory needs a declaration.
 - Candidate qualification: `mise run product`. Source success grants no publication authority.
 - IntelliJ platform upgrade: follow the [platform upgrade runbook](docs/development.md#upgrade-the-intellij-platform). It runs the checks that are off by default locally or that otherwise run only on `main`.
 - Release assembly: `mise run gradle assembleRelease`.
-- Product installation: use the [managed installer](docs/public/reference/installation.mdx). Desktop IDEA, user Python, and uv are not product prerequisites.
+- Product installation: use the [managed installer](docs/public/reference.mdx#install-and-update). Desktop IDEA, user Python, and uv are not product prerequisites.
 - Contributor assembly and native acceptance use their own toolchains. Do not present source checks as native qualification or publication.
 - Control executable: `manager/cmd/kast/main.go`; its single JVM entry is `cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt`.
 - Management commands: `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt`.
@@ -112,18 +111,16 @@ Use `bin/kast-repo list` and `bin/kast-repo read <path>` for default repository 
 The manifest `.agents/repository-surfaces.json` declares the public entrypoints.
 Use explicit `--internal` expansion for implementation diagnosis.
 Private paths remain available to unrestricted filesystem tools.
-Keep `install.sh` as the public installer and `bin/kast-knowledge-refresh` as the maintenance entrypoint.
+Keep `install.sh` as the public installer.
 The packaging inventory owns delivered member names independently of private source paths.
-OpenWiki keeps its native root and lifecycle. Do not move its store through a rename or symlink.
 
 ## Navigation Hints
 
-- For architecture uncertainty, use optional OpenWiki retrieval. If retrieval tools are unavailable, read `openwiki/quickstart.md` and its source citations.
 - For domain behavior, start in the matching `*/contract`, then read `*/service`, and open `*/intellij` only for platform effects.
 - For public syntax, start with the authored schema and admission in the [public query guide](app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
 - For semantic execution, trace the public CLI or direct MCP through the existing-IDE client into `runtime/hosted` and the domain protocol owner.
 - For wire contracts, trace `protocol/contract` -> `protocol/registry` -> `protocol/wire`.
-- For startup or connectivity, start with `docs/public/start.mdx` and `docs/public/reference/installation.mdx`, then examine `cli`, `app-server`, and `runtime/hosted`.
+- For startup or connectivity, start with `docs/public/index.mdx` and `docs/public/reference.mdx`, then examine `cli`, `app-server`, and `runtime/hosted`.
 - For installation failures, start with `install.sh`, `distribution`, and `packaging`; use `app-server/docs/compatibility.md` for known Codex integration gates.
 - For architecture violations, start with `build-logic/src/main/kotlin/kast.architecture.gradle.kts` and `build-logic/src/main/kotlin/support/architecture`.
 - For implementation details, read the cited source and its focused tests.
@@ -204,28 +201,5 @@ OpenWiki keeps its native root and lifecycle. Do not move its store through a re
 - Use each term for its defined concept. Add a source-backed definition before a new domain term becomes shared vocabulary.
 - Preserve code identifiers, commands, UI labels, generated contracts, and attributed quotations. Do not rename a distinct concept because its wording resembles another term.
 - Keep historical reports tied to their recorded revision. Apply terminology changes to current prose within the glossary's declared scope.
-- Edit the JSON source. Regenerate its reader views through [the documentation policy](docs/internal/documentation-structure.md#glossary-ownership).
+- Edit the JSON source. Regenerate its reader view through [the documentation policy](docs/internal/documentation-structure.md#glossary-ownership).
 - Keep the README focused on reader value and one default installation path. Put options, lifecycle behavior, and runtime detail in reference documentation.
-
-## Repository Knowledge
-
-- Use OpenWiki only when requested or when a concrete architecture or dependency uncertainty needs context; stop once grounded. Use `openwiki/quickstart.md` when retrieval tools are unavailable.
-- Treat OpenWiki pages as source-bound routing and explanation. Claims retain source versions; `code_sources` preserve exact declaration citations and impact. Source, schemas, generated contracts, tests and verified Gradle architecture remain stronger evidence.
-- After a change to cited source, run `mise run knowledge`. Update authored explanations when behavior changes. Report review demand through the existing assessment. Use `bin/kast-knowledge-refresh` for native reconciliation. Ordinary source work must not rewrite unrelated Claim metadata. A publication candidate needs complete current assessment. Review age alone requests maintenance and does not establish falsehood or fresh proof.
-
-<!-- OPENWIKI:START -->
-
-## OpenWiki
-
-This repository has a generated `openwiki/` evidence index. It is optional just-in-time context, not required startup reading.
-
-- Do not enumerate, preload, or search wikis at task start. Use retrieval when the user asks for it, when unfamiliar architecture or dependency behavior materially affects the task, or when source inspection leaves an important uncertainty. Stop once the question is grounded.
-- When those conditions apply and OpenWiki retrieval tools are available, use `openwiki_search` for just-in-time context and `openwiki_read` for the relevant complete sections. If search returns `workspace_required`, ask which listed workspace to use and retry with its ID.
-- Use `openwiki_list_workspaces` or `openwiki_list_wikis` when workspace membership itself needs to be discovered.
-- If the retrieval tools are unavailable, read `openwiki/quickstart.md` and follow its links to the relevant pages.
-- Treat source code and tests as authoritative. A brief's unknowns and review items are verification gaps, not automatic requirements.
-- Prefer the narrowest quiet validation that proves the changed behavior. Preserve complete failure output.
-
-Use the repository's documented maintenance process to refresh generated pages after source changes. Check its configuration and completed runs before relying on automatic updates. Do not hand-edit generated OpenWiki pages unless explicitly asked; prefer updating source code/docs and letting OpenWiki regenerate.
-
-<!-- OPENWIKI:END -->

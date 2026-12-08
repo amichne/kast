@@ -1,63 +1,184 @@
 ---
-title: "Kast technical reference"
-sidebarTitle: "Reference overview"
-description: "Look up exact query inputs, result fields, client contracts, limits, and generated schemas."
-icon: "code"
-hideFooterPagination: true
+title: "Reference"
+sidebarTitle: "Reference"
+description: "Kast commands, agent setup, installation and workspace settings, exit statuses, and troubleshooting."
+keywords:
+  - "CLI"
+  - "MCP"
+  - "upgrade"
+  - "troubleshooting"
+icon: "book-open"
 ---
 
-<span id="understand-the-evidence" />
-<span id="work-on-kast" />
-<span id="understand-the-mechanisms" />
+Run `kast COMMAND --help` for the options of any command, and `kast describe` for the installed query contract.
 
-Look up exact commands, inputs, and outputs here. For how-to steps, use the Guides tab.
+## Commands
 
-- Start with the [CLI reference](/reference/cli). Run `kast describe` to see the contract that your installed version supports.
-- [Query forms](/reference/api) and [Results](/reference/responses) define the request and response documents.
-- The [Glossary](/glossary) defines the terms on these pages.
-- [Understand the evidence](/explanation) explains what a result proves.
-
-## Queries and semantic evidence
-
-| Contract | Lookup |
+| Command | Purpose |
 | --- | --- |
-| [Query forms](/reference/api) | Look up actions, sources, steps, outputs, scope defaults, and value-impact inputs. |
-| [Results](/reference/responses) | Read status, previews, retained rows, evidence cursors, and recovery. |
-| [Symbol identity](/reference/symbols) | Exact references, signatures, source ranges, and local declarations. |
-| [Callback observations](/reference/callback-observations) | Check supply, binding, calls, owners, declared effects, and proof still needed. |
-| [Composition](/reference/composition) | Set operations, joins, row kinds, and absence rules. |
-| [Limits and failures](/reference/limits) | Look up run grants, storage limits, and rejection causes. |
+| `kast find NAME...` | List each declaration of a name, with its line span and its uses per file. |
+| `kast recipe COMMAND` | Run a [recipe](/use): `call-sites`, `verdict`, `dispatch-sites`, `affected`, or `impact`. |
+| `kast query` | Select declarations, follow relations, trace affected uses, or follow values. |
+| `kast result read` | Read or resume a stored query result. |
+| `kast source read` | Read source from a reference that Kast issued. |
+| `kast diagnostic check` | Read compiler diagnostics for a file or directory. |
+| `kast describe` | Show installed commands, schemas, and examples. |
+| `kast agent install`, `refresh`, `remove` | Connect, update, or disconnect coding agents. |
+| `kast install skill` | Export the Kast skill for an agent without a Kast plugin. |
+| `kast status` | Show installation and workspace state without starting anything. |
+| `kast config` | Show, explain, and edit the saved settings of one workspace. |
+| `kast stop` | Stop workspace Hosts. The next query starts them again. |
+| `kast versions`, `kast upgrade` | List published builds and install one. |
+| `kast uninstall`, `kast reset` | Remove Kast, or reset a damaged installation. |
 
-## Client contracts
+On a terminal, commands print text. Add `--json` for one JSON document, or `--jq FILTER` to project it with the bundled jq engine.
 
-The Kast skill teaches the native CLI. The Kast MCP server carries the same tool documents.
+### Exit status
 
-| Client | Contract authority |
+| Status | Meaning |
 | --- | --- |
-| [Native CLI](/reference/cli) | `kast describe` and the installed command examples. |
-| [Direct MCP](/reference/mcp-catalog) | Installed `tools/list` entries and input and output schemas. |
-| [Agent setup](/reference/integrations) | The plugin for Claude Code and Codex, and the exported skill for other agents. |
+| `0` | The search finished, and its output is available. |
+| `10` | Kast did not prove the answer complete. Read its cause. |
+| `11` | The search finished, but Kast did not deliver or save the rest of the output. |
+| `124` | The `--max-elapsed-ms` or `--wait` budget ran out. Native work may still be running; do not retry automatically. |
+| `130`, `143` | Cancelled or terminated. |
+| `1` to `9` | A command, runtime, input, or setup failure, such as invalid arguments (`2`) or a path outside the workspace (`3`). Read the output and stderr. |
 
-The shared tools are `query_symbols`, `check_diagnostics`, `add_declaration`, and `replace_body`.
+## Install and update
 
-Direct MCP also exposes `health_check`. The hosted App Server has a distinct `workspace_lifecycle` contract. Its model pages describe that contract. [Compatibility](/reference/compatibility) describes the supported platform and tool contracts.
+```shell
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
+```
 
-## Schemas and source owners
+The installer downloads one complete build, checks each file against its record, and then activates it.
+It installs to `~/.local/share/kast` and writes the command to `~/.local/bin/kast`.
+It does not edit shell profiles. Add `-- --channel preview` for the latest preview build, or `-- --dry-run` to see the build and its size without installing.
 
-[Schemas and samples](/reference/schemas) links inputs and outputs to generated contracts. Model pages describe each result kind.
-
-[Query walkthrough](/reference/walkthrough) shows declaration, implementation, and caller requests.
-
-[The source map](/reference/source-map) links source owners and tests of invalid cases. Use the tool catalog from your Kast session.
-
-## Related architecture
-
-| Mechanism | What it describes |
+| Task | Command |
 | --- | --- |
-| [Program tracing](/reference/program-tracing) | Calls, callback paths, and supported value transfers within and across source callables. Each supported hop keeps its evidence. |
-| [Staleness](/reference/staleness) | The state a read needs. Exact references can gain fresh authority. Old retained evidence can be rejected. |
-| [Lifecycles](/reference/lifecycles) | Who owns a request, connection, project setup, or daemon start and stop. |
+| List published builds | `kast versions` |
+| Update on your channel | `kast upgrade` |
+| Switch channel | `kast upgrade --channel preview` or `--channel stable` |
+| Pin a build | `kast upgrade --version VERSION` or `--commit REVISION` |
+| Restore the installed build | `kast upgrade --repair` |
 
-The compiler-static model does not prove that code ran or that a path can run. If proof is missing, Kast rejects the claim. It reports the cause and available evidence.
+A pin stays until you select a channel again. `kast upgrade` also updates the Kast plugin in each agent that has it.
+If an update reports unfinished work, `kast status` names the command that finishes it. Run that command before another install or upgrade.
 
-For step-by-step procedures, start at [Find and trace code](/reference/search). To compare results with known source, use the [source-evidence check](/tutorials/first-query).
+## Agent setup
+
+```shell
+kast agent install            # select from the agents on your PATH
+kast agent install claude     # or codex, copilot, pi
+```
+
+The plugin for Claude Code, Codex, GitHub Copilot, and Pi holds the Kast skill, a session hook, and the Kast MCP server. `kast agent` runs each agent's own plugin commands.
+Start a new agent session after you install or update it.
+
+- **Codex** skips a new hook until you trust it. Run `/hooks` in a session and review the Kast hook.
+- **GitHub Copilot** runs the session hook only in a folder that you trust.
+- `--without-mcp` installs only the skill and hook.
+- `kast agent refresh` updates the plugin if an upgrade reports an older copy. `kast agent remove` disconnects agents.
+
+Each stable release also publishes the plugin to the [`amichne/kast-plugins`](https://github.com/amichne/kast-plugins) marketplace, for agents that fetch plugins from GitHub. Keep that plugin and Kast at the same release.
+
+**Other agents.** Export the skill to `.agents/skills/kast` from your repository root, then register the stdio MCP server as your agent's documentation describes:
+
+```shell
+kast install skill
+kast --internal-entrypoint=mcp
+```
+
+Do not combine an exported skill with the plugin; the agent would list the skill twice.
+
+### MCP tools
+
+| Tool | Purpose |
+| --- | --- |
+| `query_symbols` | Run a query, as `kast query` does. |
+| `check_diagnostics` | Read compiler diagnostics, as `kast diagnostic check` does. |
+| `add_declaration` | Add a declaration to an existing file and return a change receipt. |
+| `replace_body` | Replace the body of a supported function and return a change receipt. |
+| `health_check` | Report the workspace binding and whether it is indexed. It does not check answers. |
+
+The server's `tools/list` carries the input and output schema of each tool.
+
+## Workspace settings
+
+Each project root gets its own private Host, home directory, and IDE profile. This separates processes and profiles; it is not a sandbox. The build runs with your user permissions.
+
+```shell
+kast config show --workspace .
+kast config explain KAST_HOST_MAX_HEAP_MIB --workspace .
+kast config set KAST_HOST_MAX_HEAP_MIB 8192 --workspace .
+kast stop --workspace .
+```
+
+A running Host keeps its settings. Stop it to apply a change at the next query.
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `KAST_HOST_MAX_HEAP_MIB` | Whole MiB from 1024 to 32768. | The IDE heap, or 1536. |
+| `KAST_HOST_IDLE_SHUTDOWN` | Minutes from 5 to 1440, or `off`. | `30` |
+| `KAST_WORKSPACE_DEPENDENCY_SHARING` | `SHARED` or `PRIVATE`. | `SHARED` for a new workspace. |
+
+`SHARED` keeps Gradle distributions, dependencies, and build cache in one Kast-owned Gradle home across workspaces. `PRIVATE` gives the workspace its own.
+Setting `GRADLE_USER_HOME` selects your own Gradle home instead. Treat it as trusted input: it can hold credentials and init scripts.
+On macOS, a new workspace can start from the index of a stopped, compatible workspace, so it skips indexing its libraries again.
+
+## Stop, remove, and reset
+
+```shell
+kast stop                       # this workspace's Host
+kast stop --all                 # every workspace Host
+kast uninstall
+```
+
+A Host finishes its running work before it stops. A Host that holds an unsettled change refuses to stop.
+
+`kast uninstall` stops every Host, backs up client configuration and change records to `~/.local/share/kast-reset-backup-*`, and removes the installation and workspace state.
+It leaves your repositories, your own Gradle home, and agent configuration. Run `kast agent remove` first to disconnect agents.
+
+If `kast uninstall` or `kast upgrade --repair` fails, run `kast reset` to see what it would stop and delete, then `kast reset --yes` from a terminal that Kast did not start. Then run the installer again.
+
+## Troubleshooting
+
+### Your agent does not use Kast
+
+1. Run `kast find NAME` yourself from the project root. If it fails, fix that first.
+2. Check that your agent lists the Kast plugin, for example with `claude plugin list` or `codex --disable remote_plugin plugin list`.
+3. Start a new agent session in the project and ask again.
+
+### The project is not ready
+
+The answer names the failed preparation stage.
+
+| Cause | What to do |
+| --- | --- |
+| Not trusted | Run a query from the exact project root. Only an explicit query grants trust. |
+| `IMPORT_FAILED` | Fix the build or its credentials. `BUILD_FAILED` names the build file and line; `PARTIAL_MODEL` names the first sync error. |
+| `NETWORK_UNREACHABLE`, `TLS_REJECTED` | Set the proxy and trust store in the workspace Gradle home. `kast status --json` names it as `gradleHome`. |
+| `GRADLE_DISTRIBUTION_UNAVAILABLE` | Add a usable `gradle/wrapper/gradle-wrapper.properties`. |
+| `GRADLE_JVM_UNAVAILABLE` | Set `org.gradle.java.home`, or install a JDK that suits the Gradle version. |
+| Indexing | Wait, then ask again. `kast status` shows the current step. |
+
+The Host log is `state/log/idea.log` and the Gradle output is `state/log/gradle-import.log` in the workspace directory that `kast status --json` names.
+Gradle reads init scripts from `init.d` and properties from `gradle.properties` in the workspace Gradle home.
+
+### The workspace runs an old build
+
+Run `kast status`. If an update is unfinished, run the command it names first.
+Otherwise run `kast stop` in that workspace and query again. If installed files are missing or damaged, run `kast upgrade --repair`.
+
+### A query does not finish
+
+- **Too broad:** narrow it with `--in DIR`, `--kind`, or a relation scope flag.
+- **Reference expired:** select the declaration again. References expire after 10 minutes or a source change.
+- **More output:** use the result reference in the answer with `kast result read`. Running the query again repeats the whole search.
+- **Out of memory:** raise `KAST_HOST_MAX_HEAP_MIB`, stop the Host, and query again.
+
+An answer that is not complete and has no matches does not show that nothing exists.
+
+### Get help
+
+Report a bug or ask a question in [GitHub issues](https://github.com/amichne/kast/issues). Report security issues through [private vulnerability reporting](https://github.com/amichne/kast/security/advisories/new).

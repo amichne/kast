@@ -81,4 +81,4 @@ Owns query plans, semantic execution, strict completion, and retained output und
 - Keep output cursors, exact references, result references, and internal execution checkpoints distinct.
 - Capture the original evidence summary before presentation selection. A summary does not prove that the client received its full evidence.
 - For public syntax, read the app-server query guide. Its schema owns defaults and generated syntax.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

@@ -2,7 +2,7 @@
 
 This guide holds the reviewed source-text intent for the representation-impact fixture and the recipe for a fresh investigation.
 Public contract 17 uses `RESUME` only for already-produced output, never to continue semantic execution.
-Use [the current output guide](../../docs/public/how-to/read-retained-evidence.mdx) for output recovery.
+Use [the usage page](../../docs/public/use.mdx#write-a-query-directly) for reading stored results.
 Submit each request through the public `kast` CLI or the native MCP server.
 
 The fixture manifest is authored source-text intent. Its offsets and named uses intentionally distinguish invocations, slots, branch/reassignment uses, and exact callable names. The model intent is a proposed reviewed recipe; it contains no live handles or compiler identity. Actual K2 must revalidate callable identity, source position, basis, and the representation/boundary rules. An anchor match cannot establish that proof.

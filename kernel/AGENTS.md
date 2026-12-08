@@ -57,4 +57,4 @@ Defines shared outcomes, evidence, refinement, identity, budgets, and observabil
 - For a shared proof or failure, start with `OperationOutcome` and `Refinement`.
 - Keep domain-specific meaning in the domain contract.
 - Carry the budget variant through consumers. Keep finite output pages separate from unlimited semantic allowances. Do not encode unlimited grants with numeric sentinels.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

@@ -1,132 +1,31 @@
-# Docs reader tracks
+# Public documentation policy
 
-Kast has one Mintlify site. Its main path shows what Kast does, how to try it, and how to resolve problems.
-`docs/public/docs.json` owns navigation. Existing URLs keep their established routes.
+Kast has one Mintlify site of three pages. `docs/public/docs.json` owns navigation and redirects.
 
-The [Diátaxis framework](https://diataxis.fr/) groups pages by what the reader needs. Its four groups are tutorials, how-to guides, reference, and explanation.
+| Page | Route | Reader action |
+| --- | --- | --- |
+| `index.mdx` | `/` | Decide whether Kast fits, install it, connect an agent, and run a first query. |
+| `use.mdx` | `/use` | Ask a question, run its command, and read what the answer proves. |
+| `reference.mdx` | `/reference` | Look up a command, agent setup, setting, exit status, or recovery step. |
 
-This policy applies to the public site. Guides for contributors have their own purpose. Past review reports keep their recorded source version.
+Keep the site at these three pages. Add a section to the page whose reader action it serves before you add a page.
+Every earlier route redirects to one of the three pages. Keep those redirects so that published links still land.
 
-Guides teach, show tasks, and help readers recover. Architecture explains how Kast works. Reference gives exact interface contracts.
-Guides, Architecture, and Reference remain visible as navigation tabs.
-Links at the bottom of core pages also connect these reader tracks.
-These content types keep the four Diátaxis page purposes below.
+## Source authority
 
-## Choose the page's purpose
+Check each command and claim against its owner before you change a page:
 
-| Track | Reader need | Page contract | Expected evidence |
-| --- | --- | --- | --- |
-| Tutorials | Learn through one exercise. | One starting state, ordered steps, expected results, and cleanup of the learner's files. | The learner checks the result against known source. |
-| How-to guides | Complete a known task. | Prerequisites, commands, choices, proof of success, and recovery. | A result that proves the stated task is done. |
-| Reference | Find precise technical facts. | Inputs, outputs, defaults, valid forms, defined failures, and source owners. | Current contract or installed catalog. |
-| Explanation | Understand a mechanism or decision. | Causes, owners, links, rules, tradeoffs, and limits on proof. | A flow proved by source, with its nearest distinct concept. |
+- `install.sh` and `packaging/` own installation.
+- `agent-tools/skills/kast/` owns `kast find` and `kast recipe`. The pages follow the skill's wording and limits.
+- `kast COMMAND --help` and `kast describe` own command forms. The Go Control executable in `manager/` owns `kast agent`.
+- `protocol/registry` owns the MCP tool names and descriptions.
 
-Keep each page in one track. Link to the other tracks for steps, field meanings, or reasons.
-
-The [reference guidance](https://diataxis.fr/reference/) favors neutral facts and consistent lookup pages. Put task steps in a how-to guide.
-
-The [navigation record](../reviews/navigation-density/README.md) records page contracts, contextual links, and density at its examined revision.
-
-## Public routes
-
-| Purpose | Routes |
-| --- | --- |
-| Site orientation | `/`, `/reference`, `/explanation`. |
-| First exercise | `/tutorials/first-query`. |
-| Everyday setup | `/start`, `/troubleshooting`. |
-| Example questions | `/search`. |
-| Investigation | `/reference/search`, `/how-to/inspect-diagnostics`, `/how-to/read-retained-evidence`, `/reference/query-pipelines`. |
-| Source changes | `/reference/change`. |
-| Installation and maintenance | `/reference/integrations`, `/reference/installation`, `/reference/management`, `/reference/troubleshooting`. |
-| Semantic contracts | `/reference/api`, `/reference/responses`, `/reference/symbols`, `/reference/composition`, `/reference/limits`. |
-| Tracing, state, and lifecycle contracts | `/reference/program-tracing`, `/reference/staleness`, `/reference/lifecycles`. |
-| Client contracts | `/reference/mcp-catalog`, `/reference/compatibility`. |
-| Schemas and recorded evidence | `/reference/schemas`, `/reference/walkthrough`, `/reference/models/...`, `/reference/callables/...`. |
-| Evidence explanation | `/reference/evidence-boundaries`, `/reference/callbacks`, `/explanation/query-lifecycle`. |
-| Runtime explanation | `/reference/internals/architecture`, `/reference/internals/background-startup`. |
-| Source ownership | `/reference/source-map`. |
-
-Some old `/reference/...` URLs teach a task or explain how it works. Their track matches that reader need.
-
-The Architecture track covers authority, query lifecycle, query reuse, retention and invalidation, topology and ownership, and change lifecycle. `/explanation` remains its overview route; `/architecture` redirects there. New pages use `/architecture/topology` and `/architecture/change-lifecycle`.
-
-The Guides tab has three flat groups: Get started, Everyday tasks, and Install and maintain.
-Keep navigation at most two levels deep. Do not add a hub page that only lists links; the sidebar already does that.
-`/how-to`, `/tutorials`, and `/agent-harnesses` redirect to their replacements.
-
-Do not move a page just to match a directory name. Keep its routes and heading anchors when their meaning stays the same.
-
-## Source evidence and OpenWiki
-
-`openwiki/` owns shared explanations in tracked OKF documents with recorded Claims.
-Public pages listed in `docs/okf-public.json` consume those documents through generated snippets.
-The manifest owns their routes, titles, diagrams, and legacy anchors.
-Its optional `introduction` supplies reader orientation before the shared content.
-Use that introduction to distinguish current public syntax from internal contracts, without duplicating the canonical explanation.
-
-`docs/internal/tooling/okf_public.py` produces the snippets, page shells, and `snippets/okf/provenance.json`.
-The report keeps each source digest and each recorded evidence version.
-The projector rejects missing or untracked source files, missing Claim sidecars, and a page digest that differs from its sidecar.
-It qualifies source drift and evidence versions that it does not assess.
-A matching file digest does not prove current behavior.
-
-Reader-specific tutorials, procedures, schema bindings, and illustrations keep their distinct owners.
-The manifest lists every public page and names the pages whose fuller content still needs canonical reconciliation.
-Keep those pages until the OKF preserves their facts and qualifications.
-The [audit](../reviews/shared-okf-audit.md) records that limit at its examined revision.
-
-After the OpenWiki lifecycle completes, regenerate the public projection:
-
-```shell
-mise exec -- uv run --locked --project docs/internal/tooling python docs/internal/tooling/okf_public.py --write
-```
-
-Before acceptance, examine projection parity:
-
-```shell
-mise exec -- ./gradlew verifyPublicKnowledge
-```
-
-This task also belongs to `check` and `productBuildGate`. The documentation CI lane uses the same projector.
-The OpenWiki update workflow retains partial native work without advancing accepted public views.
-A pull request requires native completion and full qualification for the exact candidate.
-Edit shared prose through OpenWiki. Keep generated public files under their projector.
-
-Before a key claim, read its contract owner. Check its callers, encoded schema, and focused tests. Trace a flow through one real source path.
-
-Use OpenWiki search and read for a specific design question. Follow its source links. Check the current code.
-
-OpenWiki gives context and source history. It does not replace current source, generated contracts, or the installed catalog.
-
-The public source map names the checked revision. It links contract owners, focused tests, and OpenWiki concepts.
-
-Keep past captures tied to their source version and environment. State which examples only pass a schema check. State which record a native result.
-
-Use OpenWiki's page jobs for a requested wiki update. OpenWiki owns the generated Claims, indexes, run details, and source history.
-
-After cited source changes, run `knowledgeImpact`.
-Source integrity reports current evidence as `current`, `review-required`, or `unresolved` without rewriting historical Claims.
-If a material Claim changes, reconcile its assigned page through OpenWiki.
-Changed explanations need coherent attribution and projection bytes.
-Publication needs complete current evidence and receipts for the exact candidate.
-
-## Generated contracts
-
-The authored public tool contract owns input shapes and defaults. The installed client catalog governs its release.
-
-The callable generator owns `docs/public/reference/callables.openapi.json`. Its `/callables/...` labels name parts of the docs. They are not HTTP endpoints.
-
-From the repository root, use:
-
-```shell
-mise exec -- ./gradlew :cli:generateMintlifyCallableReference :cli:verifyMintlifyCallableReference
-```
-
-Generate it again only when its source inputs change. Keep model bindings and source links when changing prose.
+The pages describe current behavior only. Do not add a claim that the source or an installed command cannot show.
+Past review reports under `docs/reviews` keep their recorded source version.
 
 ## Glossary ownership
 
-[The glossary](../GLOSSARY.md) defines the terms for current docs and agent guides. `docs/glossary.json` owns its definitions and document scope. The public `/glossary` page and internal `GLOSSARY.md` are generated from it.
+[The glossary](../GLOSSARY.md) defines the terms for current docs and agent guides. `docs/glossary.json` owns its definitions and document scope. `GLOSSARY.md` is generated from it.
 
 Each entry defines a term and gives an example. It states what makes the concept distinct. It cites source proof. Use that term for that concept. Keep code names, commands, and attributed quotes.
 
@@ -136,49 +35,24 @@ Use these terms as repository policy. `PROVISIONAL` means the independent reader
 
 An accepted spelling does not define a concept. Related concepts are not always synonyms. Reject a form only with proof that it names the same thing.
 
-Kast owns the JSON parser, renderer, and schema in `docs/internal/tooling`. The retired shared tool no longer does this work.
+Kast owns the JSON parser, renderer, and schema in `docs/internal/tooling`.
 
-From the repository root, regenerate both reader views:
-
-```shell
-uv run --locked --project docs/internal/tooling python docs/internal/tooling/check_glossary.py docs/glossary.json --render docs/GLOSSARY.md --public-render docs/public/glossary.mdx
-```
-
-Before acceptance, examine the reader views and current prose:
+From the repository root, regenerate the reader view:
 
 ```shell
-uv run --locked --project docs/internal/tooling python docs/internal/tooling/check_glossary.py \
-  docs/glossary.json README.md AGENTS.md docs \
-  --check-render docs/GLOSSARY.md --check-public-render docs/public/glossary.mdx
+mise run generated --write glossary
 ```
 
-`verifyDocumentationGlossary` runs this procedure through `check` and `productBuildGate`. It rejects stale views and rejected forms.
+`verifyDocumentationGlossary` runs through `check` and `productBuildGate`. It rejects a stale view and rejected forms in current prose.
 
 The parser rejects unknown variants and clashing labels. It rejects missing evidence and invalid concept links. It keeps `REVIEW` forms without replacing them.
 
-The glossary view shows rejected forms as literals.
-
 ## Acceptance procedure
 
-1. Make sure that navigation reaches each authored MDX page once.
-2. Examine preserved schema bindings, routes, heading anchors, and request examples.
-3. Compare examples with the generated input schema and the installed catalog when native use matters.
-4. Run `mint validate` and `mint broken-links` from `docs/public`.
-5. Run the callable, installer-entrypoint, JSON, and knowledge guards from the repository root.
-6. Read each changed page without conversation context and identify its prerequisites, next action, and completion evidence.
+1. Make sure that navigation reaches each page and every redirect lands on one of the three pages.
+2. Run `mise run docs:all`. It runs the parser, glossary, and installer-example checks, then `mint validate` and `mint broken-links`.
+3. Read each changed page without conversation context and identify its prerequisites, next action, and completion evidence.
 
-An author review simulates a reader review. A prose score and docs build do not prove that readers understand the page. They do not prove native behavior.
+A docs build does not prove that readers understand the page or that a command behaves as described.
 
-The live site reads `docs/public` from `main`. Get separate approval to publish. After it is live, check the rendered tracks and redirects.
-
-If the deploy fails, restore the prior docs revision. Review local changes before they go live.
-
-## Public diagram source
-
-Use beautiful-mermaid for public diagrams.
-Keep the authored `.mmd` files in `docs/public/images/architecture`.
-The [diagram tool](tooling/diagrams/README.md) owns the renderer, page manifest, and output checks.
-
-Pages import generated JSX snippets. The inline SVG files inherit the site font and theme colors.
-Keep the source and generated SVG files at their established URLs.
-After a source edit, render the files and examine the page in light and dark themes.
+The live site reads `docs/public` from `main`. Get separate approval to publish. After it is live, check the three pages and a sample of redirects.

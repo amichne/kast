@@ -53,4 +53,4 @@ Defines exact source anchors, UTF-16 coordinates, snapshots, and bounded source 
 - For offset errors, establish UTF-16 and snapshot semantics before the native read.
 - Keep candidate, symbol, and source-selector failures distinct through protocol projection.
 - For pagination, trace `SourceReadCursor` into the structural traversal and hosted source store.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

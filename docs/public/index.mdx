@@ -1,65 +1,107 @@
 ---
 title: "Compiler understanding for your coding agent"
-sidebarTitle: "Overview"
-description: "Kast lets your coding agent ask IntelliJ IDEA about your Kotlin code, so it works from resolved declarations instead of text matches."
+sidebarTitle: "Overview and setup"
+description: "Kast lets your coding agent ask IntelliJ IDEA about your Kotlin and Java code. Install it, connect your agent, and run your first query."
 keywords:
   - "Kotlin"
   - "coding agents"
   - "callers"
-  - "value flow"
+  - "setup"
 icon: "scan-search"
 ---
 
-import DeeperReading from "/snippets/deeper-reading.mdx"
-
-<span id="what-kast-adds" />
-<span id="use-the-agent-you-already-use" />
-<span id="ask-about-your-code" />
-
-Your agent gets the same facts that IDEA shows you: which declaration a call resolves to, which code calls it, and which problems IDEA reports.
-
-<span id="a-name-match-does-not-explain-a-value-path" />
-<span id="start-with-one-function" />
-
-## What changes for your agent
+Kast gives your coding agent a private IntelliJ analysis runtime for your Kotlin Gradle project.
+The agent gets resolved declarations, callers, and IDEA diagnostics instead of text matches.
+Each answer says whether the search finished, so the agent can tell "none found" from "not fully searched".
 
 | Question | Text search | Kast |
 | --- | --- | --- |
-| Which `send` does this call use? | Every function named `send`. | The one declaration that IDEA resolves. |
-| Who calls `submitOrder`? | Lines that contain the name. | Resolved callers, with file locations. |
-| Are there no callers? | An empty search proves nothing. | The answer says if the search finished, and in what scope. A finished search can return zero callers. |
+| Which `send` does this call use? | Every line that contains `send`. | The one declaration that the compiler resolves. |
+| Who calls `submitOrder`? | Lines that contain the name. | Resolved uses, per file, with comments and strings counted apart. |
+| Are there no callers? | An empty search proves nothing. | A complete, empty answer proves that none exist in the stated scope. |
 
-<span id="use-the-evidence-for-your-next-decision" />
+## Before you start
 
-## How it works
+You need:
 
-1. You install Kast. The installer supplies the `kast` command and its private analysis runtime.
-2. You install the Kast plugin in your agent. It holds the Kast skill, session hook, and MCP server.
-3. You work with your agent in a trusted project. Its first explicit semantic request grants that workspace trust and starts the private Host.
+- An Apple silicon Mac or a Linux x86-64 machine.
+- A Kotlin Gradle project.
+- A coding agent, such as Claude Code, Codex, GitHub Copilot, or Pi.
 
-<span id="try-it-on-your-project" />
-<span id="choose-your-reader-track" />
-<span id="is-kast-for-you" />
+Kast supplies its own Java and IntelliJ runtime. You do not need desktop IDEA, Python, or uv.
 
-## Get started
+## Set up
 
-You need an Apple silicon Mac or Linux x86-64 machine and a Kotlin Gradle project. Kast supplies its runtime.
-The [setup guide](/start) states the implementation and native acceptance limits for this branch.
-Setup takes three steps.
+<Steps titleSize="h3">
+  <Step title="Install Kast" id="install">
+    Run this command from any directory:
+
+    ```shell
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
+    ```
+
+    The installer selects the latest stable build and checks every file before it activates the build.
+    If your shell cannot find `kast`, add the directory that the installer prints to your `PATH`, then open a new terminal.
+
+    <Accordion title="Already installed? Update instead">
+      Save your work in your agent first. An update can end running Kast sessions.
+
+      ```shell
+      kast upgrade
+      ```
+
+      See [Install and update](/reference#install-and-update) to select a channel or pin a version.
+    </Accordion>
+  </Step>
+
+  <Step title="Connect your agent" id="connect">
+    The installer offers to connect the agents it finds. To connect them later, run:
+
+    ```shell
+    kast agent install
+    ```
+
+    The plugin holds the Kast skill, a session hook, and the Kast MCP server.
+    Start a new agent session in your project to load it.
+    [Agent setup](/reference#agent-setup) covers other agents.
+  </Step>
+
+  <Step title="Run your first query" id="first-query">
+    From the root of a project whose build code you trust, replace `submitOrder` with a class or function in your project:
+
+    ```shell
+    kast find submitOrder
+    ```
+
+    The first query can take several minutes while Kast imports the Gradle project and builds its index.
+    The answer names each declaration, its line span, and its uses per file:
+
+    ```text
+    submitOrder: complete.
+    - shop.Checkout.submitOrder at src/main/kotlin/shop/Checkout.kt lines 12-30, used 3 times.
+      - src/main/kotlin/shop/CartController.kt: 1
+      - src/test/kotlin/shop/CheckoutTest.kt: 2
+    ```
+
+    If the answer says `not complete` or the command prints an error, it names the cause. See [Troubleshooting](/reference#troubleshooting).
+  </Step>
+</Steps>
+
+## What Kast does on your machine
+
+- **Trust.** The first query in a project root grants that exact root trust, then starts its private analysis Host.
+  Installation, agent setup, and session hooks never grant trust. Use Kast only in projects whose build code you trust.
+  The Gradle build runs with your user permissions.
+- **Network.** Queries use the installed runtime and never contact release servers. Gradle can still need network access and build credentials.
+- **Resources.** Each project has its own Host. A Host stops itself after 30 minutes without work and starts again on the next query.
+
+## Next
 
 <Columns cols={2}>
-  <Card title="Set up Kast" icon="terminal" href="/start">
-    Install Kast and connect your agent.
+  <Card title="Use Kast" icon="search" href="/use">
+    The questions you can ask, and what each answer proves.
   </Card>
-  <Card title="What you can ask" icon="search" href="/search">
-    Example questions and what each answer tells you.
-  </Card>
-  <Card title="Help" icon="life-buoy" href="/troubleshooting">
-    Fix setup and query problems.
-  </Card>
-  <Card title="Manage the private runtime" icon="settings" href="/reference/management">
-    Inspect workspace Hosts, stop them, or select a complete build.
+  <Card title="Reference" icon="book-open" href="/reference">
+    Commands, agent setup, settings, and troubleshooting.
   </Card>
 </Columns>
-
-<DeeperReading />

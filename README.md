@@ -34,26 +34,24 @@ Setup takes three steps.
    kast agent install
    ```
 
-   The command lists the agents it finds, and you select them. [Connect your agent](https://kast.michne.com/reference/integrations/) gives the steps for other agents.
+   The command lists the agents it finds, and you select them. [Agent setup](https://kast.michne.com/reference#agent-setup) gives the steps for other agents.
    Start a new agent session in your project. Agent setup does not start the runtime or grant trust.
 
-3. Query from a project root whose build code you trust. The first explicit semantic request grants trust to that exact root and starts its private Host. Replace `DECLARATION_NAME` with a class or function in your project.
+3. Query from a project root whose build code you trust. The first explicit semantic request grants trust to that exact root and starts its private Host. Replace `submitOrder` with a class or function in your project.
 
    ```shell
-   kast query --name DECLARATION_NAME --fields name,location --json
+   kast find submitOrder
    ```
 
-   Look for `"type": "complete"` and that declaration's file. A first query can take several minutes for Gradle import and indexing.
+   Look for `complete` and that declaration's file and line span. A first query can take several minutes for Gradle import and indexing.
 
-[Set up Kast](https://kast.michne.com/start/) explains each step.
+[Set up Kast](https://kast.michne.com/#set-up) explains each step.
 Queries use installed runtime bytes without contacting release servers. Your Gradle build can still need network access.
 
 ## Learn more
 
-- [What you can ask](https://kast.michne.com/search/)
-- [Help](https://kast.michne.com/troubleshooting/)
-- [How Kast works](https://kast.michne.com/explanation/)
-- [CLI reference](https://kast.michne.com/reference/cli/)
+- [Use Kast](https://kast.michne.com/use): the questions you can ask and what each answer proves
+- [Reference](https://kast.michne.com/reference): commands, settings, and troubleshooting
 - [Contribute to Kast](docs/development.md)
 
 Kast uses the [GNU General Public License v3.0 only](LICENSE).
@@ -61,8 +59,7 @@ Report security issues through [private vulnerability reporting](https://github.
 
 ## Repository entrypoints
 
-Use `install.sh` for installation and [the public documentation](docs/public/start.mdx) for product guidance.
+Use `install.sh` for installation and [the public documentation](docs/public/index.mdx) for product guidance.
 Contributors can discover public files with `bin/kast-repo list` and read them with `bin/kast-repo read <path>`.
 Explicit `--internal` expansion includes private implementation.
-Use `bin/kast-knowledge-refresh` for knowledge maintenance.
 The [engineering guide](AGENTS.md) routes source work and explains its evidence limits.

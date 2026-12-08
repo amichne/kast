@@ -59,4 +59,4 @@ Defines workspace identity and read authority, then admits bounded semantic read
 - For stale reads, start with `HostedReadTransaction` and the reported execution stage.
 - For cancellation or output capacity, start with `HostedQueryExecutor` and the publication owners.
 - IDEA owns project import, indexing, and project lifetime. Explicit refresh orchestration lives in `runtime/hosted`.
-- Read the [root guide](../AGENTS.md) for engineering rules and optional OpenWiki retrieval.
+- Read the [root guide](../AGENTS.md) for engineering rules.

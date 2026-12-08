@@ -17,10 +17,10 @@ repos:
         pass_filenames: false
 
       - id: documentation-contracts
-        name: Documentation parser, glossary, and knowledge contracts
+        name: Documentation parser and glossary contracts
         language: system
         entry: mise run docs:contracts
-        files: ^(docs/|openwiki/|README\.md$|.*AGENTS\.md$|\.github/scripts/ci/verify_documentation\.py$)
+        files: ^(docs/|README\.md$|.*AGENTS\.md$|\.github/scripts/ci/verify_documentation\.py$)
         pass_filenames: false
         stages: [pre-push]
 
