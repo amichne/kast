@@ -67,7 +67,7 @@ Runs `a1` to `a5` came before some of these corrections. They are development ev
 ## Results
 
 Gate A and gate B correctness ran on Kast 0.0.490897, a local product built from `c7c29e4628`. Gate B timing and
-run `d3` ran on 0.0.490984, built from `92d4f6ed61`, where reads of one workspace overlap. Neither is
+runs `d3` and `d4` ran on 0.0.490984, built from `92d4f6ed61`, where reads of one workspace overlap. Neither is
 release-qualified.
 
 | Gate | Bar | Result | Run |
@@ -75,7 +75,7 @@ release-qualified.
 | A | 0 WRONG_COMPLETE, at least 95% EXACT_COMPLETE, at most 10 min | 0 wrong, 193 of 200 (96.5%), 3 min 12 s | `a7` |
 | B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 | `b4` |
 | B timing | at most 10 s for 20 declarations | 6.0 s and 5.6 s, with 30 of 30 exact each time | `b5`, `b6` |
-| D | report arm +30 points, exact McNemar p < 0.05 | 32 of 44 against 23 of 44, +20.5 points, p = 0.035: fail | `d3` |
+| D | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass | `d4` |
 
 Gate A's 7 rejections are all `COMPLETION_UNPROVEN`: `iterator` operators (2), a qualified declaration listing
 from an unselectable enum entry (1), `ZipkinTraces.invoke` on a companion (1), `equals` (1), a refinement limit (1)
@@ -130,4 +130,16 @@ changed declaration and says that existing calls now throw, without naming the c
 does not accept, such as the receiver class `BiDiLensSpec` for a top-level function in `lensSpec.kt`. They stay
 misses: the rules do not change after a run. The plain arm found the call in half the cases, because the throwing
 default tells a reviewer to look for callers.
+
+Run `d4` makes the one change to the report's presentation that the plan allows,
+[pre-registered](gate-d-preregistration-d4.md) before its episodes. The report arm reads the report as text: one line
+per changed declaration, the uses the diff does not edit, and a request to check each listed use and report a broken
+one at its own file and line. Cases, plain prompt, scorer and model are d3's, and both arms ran again.
+
+All 88 episodes were valid. The report arm found the omitted call in all 44 cases and the plain arm in 24, with 20
+discordant pairs against 0 (p = 1.9e-6). Gate D passes. Under location rules alone the counts are 44 and 18. The
+report arm also flagged uses that the change does not break: 14 findings in 5 of the 36 cases whose report lists more
+than one use. The plain arm flagged none. Same-run token totals were equal (1.69 million each).
+
+The same report as JSON gave +20.5 points in d3, so its presentation decides most of its value to a review.
 
