@@ -471,6 +471,7 @@ internal object KastObserverProjector {
         when (value) {
             "classlike" -> "class-like"
             "constructor" -> "constructor"
+            "enum-entry" -> "enum-entry"
             "function" -> "function"
             "property" -> "property"
             "type-alias" -> "type-alias"

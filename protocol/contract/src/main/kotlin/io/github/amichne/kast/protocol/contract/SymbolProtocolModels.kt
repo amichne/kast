@@ -76,6 +76,7 @@ private constructor(
 enum class SymbolKindDocument {
     CLASSLIKE,
     CONSTRUCTOR,
+    ENUM_ENTRY,
     FUNCTION,
     PROPERTY,
     TYPE_ALIAS,
@@ -159,6 +160,8 @@ sealed interface CompilerSignatureDocument {
     data class TypeAlias(val qualifiedIdentity: ProtocolText) : CompilerSignatureDocument
 
     data class ClassLike(val qualifiedIdentity: ProtocolText) : CompilerSignatureDocument
+
+    data class EnumEntry(val qualifiedIdentity: ProtocolText) : CompilerSignatureDocument
 }
 
 enum class CompilerSymbolEvidenceDocumentFailure {
@@ -299,13 +302,25 @@ private fun CompilerSignatureDocument.canonicalSignature(): CanonicalCompilerSig
                     )
                     .valueOrNull() ?: return null
             is CompilerSignatureDocument.AnonymousObject -> canonicalAnonymousObject() ?: return null
-            is CompilerSignatureDocument.TypeAlias ->
-                CanonicalCompilerSignature.typeAlias(qualifiedIdentity.value).valueOrNull() ?: return null
-            is CompilerSignatureDocument.ClassLike ->
-                CanonicalCompilerSignature.classLike(qualifiedIdentity.value).valueOrNull() ?: return null
+            is CompilerSignatureDocument.TypeAlias,
+            is CompilerSignatureDocument.ClassLike,
+            is CompilerSignatureDocument.EnumEntry -> canonicalQualifiedDeclaration() ?: return null
         }
     return canonical.takeIf { matchesCanonical(it) }
 }
+
+/** Signatures whose whole identity is their qualified name. */
+private fun CompilerSignatureDocument.canonicalQualifiedDeclaration(): CanonicalCompilerSignature? =
+    when (this) {
+        is CompilerSignatureDocument.TypeAlias -> CanonicalCompilerSignature.typeAlias(qualifiedIdentity.value)
+        is CompilerSignatureDocument.ClassLike -> CanonicalCompilerSignature.classLike(qualifiedIdentity.value)
+        is CompilerSignatureDocument.EnumEntry -> CanonicalCompilerSignature.enumEntry(qualifiedIdentity.value)
+        is CompilerSignatureDocument.Function,
+        is CompilerSignatureDocument.Property,
+        is CompilerSignatureDocument.LocalFunction,
+        is CompilerSignatureDocument.LocalProperty,
+        is CompilerSignatureDocument.AnonymousObject -> null
+    }?.valueOrNull()
 
 private fun CompilerSignatureDocument.LocalFunction.canonicalLocalFunction(): CanonicalCompilerSignature? =
     CanonicalCompilerSignature.localFunction(
@@ -344,9 +359,16 @@ private fun CompilerSignatureDocument.matchesCanonical(canonical: CanonicalCompi
                 mutability.name == canonical.mutability.name
         this is CompilerSignatureDocument.AnonymousObject && canonical is CanonicalCompilerSignature.AnonymousObject ->
             matchesAnonymousObject(canonical)
+        else -> matchesQualifiedDeclaration(canonical)
+    }
+
+private fun CompilerSignatureDocument.matchesQualifiedDeclaration(canonical: CanonicalCompilerSignature): Boolean =
+    when {
         this is CompilerSignatureDocument.TypeAlias && canonical is CanonicalCompilerSignature.TypeAlias ->
             qualifiedIdentity.value == canonical.qualifiedIdentity.value
         this is CompilerSignatureDocument.ClassLike && canonical is CanonicalCompilerSignature.ClassLike ->
+            qualifiedIdentity.value == canonical.qualifiedIdentity.value
+        this is CompilerSignatureDocument.EnumEntry && canonical is CanonicalCompilerSignature.EnumEntry ->
             qualifiedIdentity.value == canonical.qualifiedIdentity.value
         else -> false
     }
@@ -369,6 +391,7 @@ internal fun CompilerSignatureDocument.supports(kind: SymbolKindDocument): Boole
         is CompilerSignatureDocument.TypeAlias -> kind == SymbolKindDocument.TYPE_ALIAS
         is CompilerSignatureDocument.ClassLike,
         is CompilerSignatureDocument.AnonymousObject -> kind == SymbolKindDocument.CLASSLIKE
+        is CompilerSignatureDocument.EnumEntry -> kind == SymbolKindDocument.ENUM_ENTRY
     }
 
 internal fun CompilerSignatureDocument.qualifiedIdentity(): SymbolQualifiedIdentityDocument =
@@ -377,6 +400,7 @@ internal fun CompilerSignatureDocument.qualifiedIdentity(): SymbolQualifiedIdent
         is CompilerSignatureDocument.Property -> SymbolQualifiedIdentityDocument.Available(qualifiedIdentity)
         is CompilerSignatureDocument.TypeAlias -> SymbolQualifiedIdentityDocument.Available(qualifiedIdentity)
         is CompilerSignatureDocument.ClassLike -> SymbolQualifiedIdentityDocument.Available(qualifiedIdentity)
+        is CompilerSignatureDocument.EnumEntry -> SymbolQualifiedIdentityDocument.Available(qualifiedIdentity)
         is CompilerSignatureDocument.LocalFunction,
         is CompilerSignatureDocument.LocalProperty,
         is CompilerSignatureDocument.AnonymousObject -> SymbolQualifiedIdentityDocument.Unavailable
@@ -390,7 +414,8 @@ internal fun CompilerSignatureDocument.matchesLocation(file: ProtocolText, range
         is CompilerSignatureDocument.Function,
         is CompilerSignatureDocument.Property,
         is CompilerSignatureDocument.TypeAlias,
-        is CompilerSignatureDocument.ClassLike -> true
+        is CompilerSignatureDocument.ClassLike,
+        is CompilerSignatureDocument.EnumEntry -> true
     }
 
 private fun CompilerReceiverDocument.rawType(): String? =

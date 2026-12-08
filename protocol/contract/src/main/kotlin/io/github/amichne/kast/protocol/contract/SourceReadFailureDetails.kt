@@ -279,7 +279,7 @@ sealed interface SourceRequestExpectation {
     @Serializable
     @SerialName("alternatives")
     data class Alternatives(
-        @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = 5, uniqueItems = true) val values: List<String>
+        @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = 6, uniqueItems = true) val values: List<String>
     ) : SourceRequestExpectation
 
     @Serializable
@@ -302,7 +302,7 @@ private fun SourceRequestRule.expectation(): SourceRequestExpectation =
             SourceRequestExpectation.Alternatives(listOf("declaration", "parameters", "calls", "references"))
         SourceRequestRule.DECLARATION_KIND ->
             SourceRequestExpectation.Alternatives(
-                listOf("classlike", "constructor", "function", "property", "type-alias")
+                listOf("classlike", "constructor", "enum-entry", "function", "property", "type-alias")
             )
         SourceRequestRule.VISIBILITY_TYPE -> SourceRequestExpectation.Alternatives(listOf("any", "exact"))
         SourceRequestRule.VISIBILITY ->

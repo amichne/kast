@@ -348,6 +348,7 @@ internal class AddDeclarationPlanFixture(
                     "kotlin.Unit",
                 )
             CompilerSymbolKind.TYPE_ALIAS -> CanonicalCompilerSignature.typeAlias("sample.Service")
+            CompilerSymbolKind.ENUM_ENTRY -> CanonicalCompilerSignature.enumEntry("sample.Service.ACTIVE")
         }.refined()
 
     private fun <T> List<T>.ordered(reverse: Boolean): List<T> = if (reverse) reversed() else this

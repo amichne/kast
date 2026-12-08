@@ -19,6 +19,7 @@ enum class SymbolDiscoveryMatchDocument {
 enum class QueryDeclarationKindDocument {
     @SerialName("class") CLASS,
     @SerialName("constructor") CONSTRUCTOR,
+    @SerialName("enum-entry") ENUM_ENTRY,
     @SerialName("function") FUNCTION,
     @SerialName("property") PROPERTY,
     @SerialName("type-alias") TYPE_ALIAS,
@@ -75,7 +76,7 @@ data class QueryDiscoveryDocument(
     val match: QueryMatchDocument,
     val scope: QueryScopeDocument,
     @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-    @ProtocolAllowedValues("class", "function", "property", "type-alias")
+    @ProtocolAllowedValues("class", "enum-entry", "function", "property", "type-alias")
     val declarationKinds: BoundedProtocolList<QueryDeclarationKindDocument>,
 )
 
@@ -105,7 +106,7 @@ sealed interface QueryFromDocument {
         @ProtocolStringConstraint(pattern = "^[A-Za-z_][A-Za-z0-9_]*$", maximumLength = 256) val word: ProtocolText,
         val scope: QueryScopeDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-        @ProtocolAllowedValues("class", "function", "property", "type-alias")
+        @ProtocolAllowedValues("class", "enum-entry", "function", "property", "type-alias")
         val declarationKinds: BoundedProtocolList<QueryDeclarationKindDocument>,
     ) : QueryFromDocument
 
@@ -131,7 +132,7 @@ sealed interface QueryFromDocument {
         val match: QueryMatchDocument,
         val scope: QueryScopeDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-        @ProtocolAllowedValues("class", "function", "property", "type-alias")
+        @ProtocolAllowedValues("class", "enum-entry", "function", "property", "type-alias")
         val declarationKinds: BoundedProtocolList<QueryDeclarationKindDocument>,
     ) : QueryFromDocument {
         constructor(

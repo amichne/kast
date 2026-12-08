@@ -24,7 +24,6 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackage
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualification
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
@@ -43,35 +42,33 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * A name selection that meets an enum entry is qualified with `ENUM_ENTRY_UNSELECTABLE`. The entry never consumes
- * pending or result capacity, and its package check stays outside native index callbacks.
+ * An enum entry is a declaration of kind [CompilerSymbolKind.ENUM_ENTRY]. A name selection whose kinds include it
+ * selects the entry; kinds without it filter the entry before it consumes pending or result capacity, and its package
+ * check stays outside native index callbacks.
  */
 class EnumEntryNameDiscoveryTest {
     @Test
-    fun `a name that matches only an enum entry is qualified instead of a complete empty selection`() {
+    fun `a name that matches an enum entry selects the entry`() {
         val scenario = Scenario(name(), listOf(FakeItem(TARGET, "Outcome")), enumEntries = setOf("Outcome"))
         val outcome = scenario.execute()
-        assertTrue(outcome is SymbolDiscoveryOutcome.Qualified, outcome.toString())
-        assertEquals(listOf(SymbolDiscoveryQualification.ENUM_ENTRY_UNSELECTABLE), outcome.qualifications())
-        assertEquals(emptyList<String>(), outcome.candidateNames())
-        assertEquals(emptyList<String>(), scenario.projected)
+        assertTrue(outcome is SymbolDiscoveryOutcome.Complete, outcome.toString())
+        assertEquals(listOf(TARGET), outcome.candidateNames())
+        assertEquals(listOf("Outcome"), scenario.projected)
     }
 
     @Test
-    fun `same-named enum entries leave the result capacity to a selected property`() {
+    fun `enum entries outside the requested kinds leave the result capacity to a selected property`() {
         val entries = List(5) { FakeItem(TARGET, "Outcome$it") }
         val scenario =
             Scenario(
-                name(resultLimit = 1),
+                name(resultLimit = 1, kinds = KINDS_WITHOUT_ENTRIES),
                 entries + FakeItem(TARGET, "Codes"),
                 enumEntries = entries.mapTo(linkedSetOf(), FakeItem::identity),
                 properties = setOf("Codes"),
             )
         val outcome = scenario.execute()
-        // The property is selected; the entries keep the selection qualified without a result-limit stop.
-        assertTrue(outcome is SymbolDiscoveryOutcome.Qualified, outcome.toString())
-        assertEquals(listOf(SymbolDiscoveryQualification.ENUM_ENTRY_UNSELECTABLE), outcome.qualifications())
-        val candidates = (outcome as SymbolDiscoveryOutcome.Qualified).batch.candidates
+        assertTrue(outcome is SymbolDiscoveryOutcome.Complete, outcome.toString())
+        val candidates = (outcome as SymbolDiscoveryOutcome.Complete).batch.candidates
         assertEquals(listOf(TARGET), candidates.map { it.name.value })
         assertTrue(candidates.single().location.file.stableValue.endsWith("/src/Codes.kt"))
         assertEquals(listOf("Codes"), scenario.projected)
@@ -82,7 +79,11 @@ class EnumEntryNameDiscoveryTest {
         val entries = List(5) { FakeItem("Entry$it") }
         val scenario =
             Scenario(
-                request(SymbolDiscoveryTarget.All(SymbolNameDiscoveryKind.SYMBOL), resultLimit = 1),
+                request(
+                    SymbolDiscoveryTarget.All(SymbolNameDiscoveryKind.SYMBOL),
+                    resultLimit = 1,
+                    KINDS_WITHOUT_ENTRIES,
+                ),
                 entries + FakeItem("ZProperty"),
                 enumEntries = entries.mapTo(linkedSetOf(), FakeItem::identity),
                 properties = setOf("ZProperty"),
@@ -95,11 +96,7 @@ class EnumEntryNameDiscoveryTest {
 
     @Test
     fun `an enum entry owes its package check until native callbacks end`() {
-        val cases =
-            listOf(
-                "sample.codes" to listOf(SymbolDiscoveryQualification.ENUM_ENTRY_UNSELECTABLE),
-                "sample.other" to emptyList(),
-            )
+        val cases = listOf("sample.codes" to listOf(TARGET), "sample.other" to emptyList())
         for ((entryPackage, expected) in cases) {
             val scenario =
                 Scenario(
@@ -109,8 +106,8 @@ class EnumEntryNameDiscoveryTest {
                     packages = mapOf("Outcome" to entryPackage),
                 )
             val outcome = scenario.execute()
-            assertEquals(expected, outcome.qualifications(), entryPackage)
-            assertEquals(emptyList<String>(), outcome.candidateNames())
+            assertTrue(outcome is SymbolDiscoveryOutcome.Complete, "$entryPackage: $outcome")
+            assertEquals(expected, outcome.candidateNames(), entryPackage)
             assertEquals(1, scenario.packageReads, entryPackage)
         }
     }
@@ -159,7 +156,7 @@ class EnumEntryNameDiscoveryTest {
                 itemCompilerKind = { item ->
                     val identity = (item as FakeItem).identity
                     when (identity) {
-                        in enumEntries -> IntellijDiscoveryItemCompilerKindResult.EnumEntry
+                        in enumEntries -> IntellijDiscoveryItemCompilerKindResult.Found(CompilerSymbolKind.ENUM_ENTRY)
                         in properties -> IntellijDiscoveryItemCompilerKindResult.Found(CompilerSymbolKind.PROPERTY)
                         else -> IntellijDiscoveryItemCompilerKindResult.Unsupported
                     }
@@ -188,16 +185,16 @@ class EnumEntryNameDiscoveryTest {
             is SymbolDiscoveryOutcome.Qualified -> batch.candidates
         }.map { it.name.value }
 
-    private fun SymbolDiscoveryOutcome.qualifications(): List<SymbolDiscoveryQualification> =
-        when (this) {
-            is SymbolDiscoveryOutcome.Complete -> emptyList()
-            is SymbolDiscoveryOutcome.Qualified -> qualifications.values.toList()
-        }
-
     private companion object {
         const val TARGET = "MIGRATION_REJECTED"
 
-        fun name(resultLimit: Int = 10, packageName: String? = null): SymbolDiscoveryRequest =
+        val KINDS_WITHOUT_ENTRIES = CompilerSymbolKind.entries.toSet() - CompilerSymbolKind.ENUM_ENTRY
+
+        fun name(
+            resultLimit: Int = 10,
+            packageName: String? = null,
+            kinds: Set<CompilerSymbolKind> = CompilerSymbolKind.entries.toSet(),
+        ): SymbolDiscoveryRequest =
             request(
                 SymbolDiscoveryTarget.Name(
                     SymbolNameDiscoveryKind.SYMBOL,
@@ -205,11 +202,16 @@ class EnumEntryNameDiscoveryTest {
                     SymbolDiscoveryMatch.EXACT_NAME,
                 ),
                 resultLimit,
+                kinds,
                 packageName,
             )
 
-        /** The public default declaration kinds: they include the classlike family that holds enum entries. */
-        fun request(target: ConstrainedSymbolDiscoveryTarget, resultLimit: Int, packageName: String? = null) =
+        fun request(
+            target: ConstrainedSymbolDiscoveryTarget,
+            resultLimit: Int,
+            kinds: Set<CompilerSymbolKind>,
+            packageName: String? = null,
+        ) =
             SymbolDiscoveryRequest(
                 scope =
                     SymbolSearchScopeRequest(
@@ -243,16 +245,7 @@ class EnumEntryNameDiscoveryTest {
                                     SymbolDiscoveryContainment.DIRECT,
                                 )
                             },
-                        declarationKinds =
-                            SymbolDiscoveryDeclarationKinds.from(
-                                    setOf(
-                                        CompilerSymbolKind.CLASSLIKE,
-                                        CompilerSymbolKind.FUNCTION,
-                                        CompilerSymbolKind.PROPERTY,
-                                        CompilerSymbolKind.TYPE_ALIAS,
-                                    )
-                                )
-                                .refined(),
+                        declarationKinds = SymbolDiscoveryDeclarationKinds.from(kinds).refined(),
                     ),
             )
 

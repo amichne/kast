@@ -89,6 +89,7 @@ private fun SymbolDiscoveryTarget.defaultDeclarationKinds(): Set<CompilerSymbolK
             is SymbolDiscoveryTarget.TextDeclarations ->
                 return setOf(
                     CompilerSymbolKind.CLASSLIKE,
+                    CompilerSymbolKind.ENUM_ENTRY,
                     CompilerSymbolKind.FUNCTION,
                     CompilerSymbolKind.PROPERTY,
                     CompilerSymbolKind.TYPE_ALIAS,
@@ -101,6 +102,7 @@ private fun SymbolDiscoveryTarget.defaultDeclarationKinds(): Set<CompilerSymbolK
         SymbolNameDiscoveryKind.SYMBOL ->
             setOf(
                 CompilerSymbolKind.CLASSLIKE,
+                CompilerSymbolKind.ENUM_ENTRY,
                 CompilerSymbolKind.FUNCTION,
                 CompilerSymbolKind.PROPERTY,
                 CompilerSymbolKind.TYPE_ALIAS,
@@ -164,6 +166,7 @@ internal fun CompilerSymbolKind.document(): QueryDeclarationKindDocument =
     when (this) {
         CompilerSymbolKind.CLASSLIKE -> QueryDeclarationKindDocument.CLASS
         CompilerSymbolKind.CONSTRUCTOR -> QueryDeclarationKindDocument.CONSTRUCTOR
+        CompilerSymbolKind.ENUM_ENTRY -> QueryDeclarationKindDocument.ENUM_ENTRY
         CompilerSymbolKind.FUNCTION -> QueryDeclarationKindDocument.FUNCTION
         CompilerSymbolKind.PROPERTY -> QueryDeclarationKindDocument.PROPERTY
         CompilerSymbolKind.TYPE_ALIAS -> QueryDeclarationKindDocument.TYPE_ALIAS

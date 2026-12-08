@@ -71,6 +71,7 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtConstructorCalleeExpression
 import org.jetbrains.kotlin.psi.KtDestructuringDeclaration
+import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFunction
 import org.jetbrains.kotlin.psi.KtLambdaExpression
@@ -982,6 +983,7 @@ internal fun IntellijSourceEntityPage.withLimitation(limitation: SourceReadLimit
 
 private fun KtNamedDeclaration.sourceDeclarationKind(): DeclarationKind? =
     when (this) {
+        is KtEnumEntry -> DeclarationKind.ENUM_ENTRY
         is KtClassOrObject -> DeclarationKind.CLASSLIKE
         is KtConstructor<*> -> DeclarationKind.CONSTRUCTOR
         is KtNamedFunction -> DeclarationKind.FUNCTION
@@ -1002,6 +1004,7 @@ private fun DeclarationKind.entityKind(): SourceEntityKind =
     when (this) {
         DeclarationKind.CLASSLIKE -> SourceEntityKind.DECLARATION_CLASSLIKE
         DeclarationKind.CONSTRUCTOR -> SourceEntityKind.DECLARATION_CONSTRUCTOR
+        DeclarationKind.ENUM_ENTRY -> SourceEntityKind.DECLARATION_ENUM_ENTRY
         DeclarationKind.FUNCTION -> SourceEntityKind.DECLARATION_FUNCTION
         DeclarationKind.PROPERTY -> SourceEntityKind.DECLARATION_PROPERTY
         DeclarationKind.TYPE_ALIAS -> SourceEntityKind.DECLARATION_TYPE_ALIAS
@@ -1183,6 +1186,7 @@ private fun KtNamedDeclaration.matchesCompilerKinds(constraints: SymbolDiscovery
     val selection = constraints.declarationKinds ?: return true
     val kind =
         when (this) {
+            is KtEnumEntry -> CompilerSymbolKind.ENUM_ENTRY
             is KtClassOrObject -> CompilerSymbolKind.CLASSLIKE
             is KtConstructor<*> -> CompilerSymbolKind.CONSTRUCTOR
             is KtNamedFunction -> CompilerSymbolKind.FUNCTION

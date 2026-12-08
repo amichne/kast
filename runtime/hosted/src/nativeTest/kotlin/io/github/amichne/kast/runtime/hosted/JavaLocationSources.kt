@@ -159,15 +159,18 @@ internal fun unsupportedJavaByName() =
         listOf(
             javaByName("Pair", QueryDeclarationKindDocument.CLASS, directory),
             javaByName("ignored", QueryDeclarationKindDocument.PROPERTY, directory),
-            javaByName("ACTIVE", QueryDeclarationKindDocument.CLASS, directory),
         )
     }
 
-/** A field is no function, an enum constant is no property, and another directory or package holds neither. */
+/**
+ * A field is no function, an enum constant is neither a property nor a class, and another directory or package holds
+ * neither.
+ */
 internal fun excludedJavaByName() =
     listOf(
         javaByName("ignored", QueryDeclarationKindDocument.FUNCTION, null),
         javaByName("ACTIVE", QueryDeclarationKindDocument.PROPERTY, null),
+        javaByName("ACTIVE", QueryDeclarationKindDocument.CLASS, null),
         javaByName("ignored", QueryDeclarationKindDocument.PROPERTY, "src/other"),
         javaByName("ignored", QueryDeclarationKindDocument.PROPERTY, null).let { source ->
             val foreign = QueryPackageScopeDocument(packetQueryText("foreign"), QueryContainmentDocument.DIRECT)

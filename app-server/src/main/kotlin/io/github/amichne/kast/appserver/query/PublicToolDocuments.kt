@@ -37,6 +37,7 @@ internal enum class PublicToolNameMatch {
 @Serializable
 internal enum class PublicToolDeclarationKinds {
     @SerialName("CLASS") CLASS,
+    @SerialName("ENUM_ENTRY") ENUM_ENTRY,
     @SerialName("FUNCTION") FUNCTION,
     @SerialName("PROPERTY") PROPERTY,
     @SerialName("TYPE_ALIAS") TYPE_ALIAS,
@@ -355,7 +356,8 @@ internal object PublicToolDefaults {
     const val includeSubdirectories = true
     const val includeSubpackages = true
     const val maximumEdgesPerNode = 32
-    val declarationKinds = toolDefault(BoundedProtocolList.create(listOf(PublicToolDeclarationKinds.CLASS, PublicToolDeclarationKinds.FUNCTION, PublicToolDeclarationKinds.PROPERTY, PublicToolDeclarationKinds.TYPE_ALIAS)))
+    val declarationKinds =
+        toolDefault(BoundedProtocolList.create(PublicToolDeclarationKinds.entries.toList()))
     val output: QueryOutputDocument.Symbols =
         QueryOutputDocument.Symbols(
             toolDefault(

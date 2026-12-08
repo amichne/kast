@@ -27,6 +27,7 @@ internal fun traceTasks(symbol: QuerySymbol, stage: ExactQueryStage.Trace): List
                 CompilerSymbolKind.FUNCTION,
                 CompilerSymbolKind.PROPERTY -> related(RelationMeaning.Overrides, implementations)
                 CompilerSymbolKind.CONSTRUCTOR,
+                CompilerSymbolKind.ENUM_ENTRY,
                 CompilerSymbolKind.TYPE_ALIAS -> Unit
             }
         }
@@ -51,6 +52,7 @@ private fun QuerySymbol.isCallable(): Boolean =
         CompilerSymbolKind.FUNCTION,
         CompilerSymbolKind.CONSTRUCTOR -> true
         CompilerSymbolKind.CLASSLIKE,
+        CompilerSymbolKind.ENUM_ENTRY,
         CompilerSymbolKind.PROPERTY,
         CompilerSymbolKind.TYPE_ALIAS -> false
     }

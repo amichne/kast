@@ -13,6 +13,7 @@ import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.ConstrainedSymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBudget
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryByteLimit
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
@@ -23,7 +24,6 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualification
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
@@ -41,28 +41,23 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 
 /**
- * Enum entries have no supported compiler declaration kind. An exact-name selection under the public default kinds
- * meets a same-named entry in the classlike family and cannot select it, so the selection is qualified with
- * `ENUM_ENTRY_UNSELECTABLE` instead of reporting a complete, empty or complete, partial answer. Kinds without the
- * classlike family prove the entry outside the selection.
+ * An enum entry is a declaration of its own kind. A name selection that includes [ALL_KINDS] selects a Kotlin entry or
+ * a Java enum constant as a candidate. Kinds without the entry family prove the entry outside the selection, so the
+ * classlike family that native indexes share with entries never qualifies the result.
  */
 class EnumEntrySelectionNativeTest : HeavyPlatformTestCase() {
     override fun getModuleType() = JavaModuleType.getModuleType()
 
     override fun runInDispatchThread() = false
 
-    fun testEnumEntryNameIsAQualifiedEmptySelection() {
+    fun testEnumEntryNameSelectsTheEntry() {
         prepareSources(mapOf("Outcome.kt" to "package sample\n\nenum class Outcome { $TARGET, ACCEPTED }\n"))
         ApplicationManager.getApplication().runReadAction {
-            val outcome = discover()
-            assertTrue(outcome.toString(), outcome is SymbolDiscoveryOutcome.Qualified)
-            val qualified = outcome as SymbolDiscoveryOutcome.Qualified
-            assertEquals(setOf(SymbolDiscoveryQualification.ENUM_ENTRY_UNSELECTABLE), qualified.qualifications.values)
-            assertEquals(emptyList<String>(), qualified.batch.candidates)
+            assertEquals(listOf("Outcome.kt"), discover().completeFiles())
         }
     }
 
-    fun testSameNamePropertyIsSelectedBesideTheUnselectableEnumEntry() {
+    fun testSameNamePropertyIsSelectedBesideTheEnumEntry() {
         prepareSources(
             mapOf(
                 "Outcome.kt" to "package sample\n\nenum class Outcome { $TARGET, ACCEPTED }\n",
@@ -70,45 +65,72 @@ class EnumEntrySelectionNativeTest : HeavyPlatformTestCase() {
             )
         )
         ApplicationManager.getApplication().runReadAction {
-            val outcome = discover()
-            assertTrue(outcome.toString(), outcome is SymbolDiscoveryOutcome.Qualified)
-            val qualified = outcome as SymbolDiscoveryOutcome.Qualified
-            assertEquals(setOf(SymbolDiscoveryQualification.ENUM_ENTRY_UNSELECTABLE), qualified.qualifications.values)
-            val candidates = qualified.batch.candidates
-            assertEquals(listOf(TARGET), candidates.map { it.name.value })
-            assertTrue(candidates.single().location.file.stableValue.endsWith("/src/Codes.kt"))
+            assertEquals(listOf("Codes.kt", "Outcome.kt"), discover().completeFiles())
         }
     }
 
-    fun testKindsWithoutTheClasslikeFamilyProveTheEntryOutsideTheSelection() {
-        prepareSources(mapOf("Outcome.kt" to "package sample\n\nenum class Outcome { $TARGET, ACCEPTED }\n"))
+    fun testJavaEnumConstantIsSelected() {
+        prepareSources(mapOf("Mode.java" to "package sample;\n\npublic enum Mode { $TARGET, ACCEPTED }\n"))
         ApplicationManager.getApplication().runReadAction {
-            val outcome = discover(setOf(CompilerSymbolKind.FUNCTION, CompilerSymbolKind.PROPERTY))
-            assertTrue(outcome.toString(), outcome is SymbolDiscoveryOutcome.Complete)
-            assertEquals(emptyList<String>(), (outcome as SymbolDiscoveryOutcome.Complete).batch.candidates)
+            assertEquals(listOf("Mode.java"), discover().completeFiles())
         }
     }
 
-    fun testScopedAndDirectoryRoutesMeetTheEntryToo() {
+    fun testKindsWithoutTheEntryFamilyProveTheEntryOutsideTheSelection() {
+        prepareSources(mapOf("Outcome.kt" to "package sample\n\nenum class Outcome { $TARGET, ACCEPTED }\n"))
+        val kindSets =
+            listOf(
+                setOf(CompilerSymbolKind.CLASSLIKE),
+                ALL_KINDS - CompilerSymbolKind.ENUM_ENTRY,
+            )
+        ApplicationManager.getApplication().runReadAction {
+            for (kinds in kindSets) {
+                assertEquals("$kinds", emptyList<String>(), discover(kinds).completeFiles())
+            }
+        }
+    }
+
+    fun testScopedAndDirectoryRoutesSelectTheEntryToo() {
         prepareSources(mapOf("Outcome.kt" to "package sample\n\nenum class Outcome { $TARGET, ACCEPTED }\n"))
         val routes =
             listOf(
-                Route(PUBLIC_DEFAULT_KINDS, SymbolDiscoveryMatch.FUZZY, directory = null),
-                Route(PUBLIC_DEFAULT_KINDS, SymbolDiscoveryMatch.EXACT_NAME, directory = "src"),
-                Route(setOf(CompilerSymbolKind.CLASSLIKE), SymbolDiscoveryMatch.EXACT_NAME, directory = "src"),
+                Route(ALL_KINDS, SymbolDiscoveryMatch.FUZZY, directory = null),
+                Route(ALL_KINDS, SymbolDiscoveryMatch.EXACT_NAME, directory = "src"),
             )
         ApplicationManager.getApplication().runReadAction {
             for (route in routes) {
                 val outcome = discover(route.kinds, route.match, route.directory)
-                assertTrue("$route: $outcome", outcome is SymbolDiscoveryOutcome.Qualified)
-                val qualified = outcome as SymbolDiscoveryOutcome.Qualified
-                assertTrue(
-                    "$route: ${qualified.qualifications}",
-                    SymbolDiscoveryQualification.ENUM_ENTRY_UNSELECTABLE in qualified.qualifications.values,
-                )
-                assertEquals("$route", emptyList<String>(), qualified.batch.candidates.map { it.name.value })
+                assertEquals("$route", listOf("Outcome.kt"), outcome.completeFiles())
             }
         }
+    }
+
+    fun testAllSelectionIncludesEntriesOnlyWithTheirKind() {
+        prepareSources(mapOf("Outcome.kt" to "package sample\n\nenum class Outcome { $TARGET, ACCEPTED }\n"))
+        val all = SymbolDiscoveryTarget.All(SymbolNameDiscoveryKind.SYMBOL)
+        ApplicationManager.getApplication().runReadAction {
+            assertEquals(
+                listOf("ACCEPTED", TARGET, "Outcome"),
+                discover(ALL_KINDS, target = all).completeNames(),
+            )
+            assertEquals(
+                listOf("Outcome"),
+                discover(ALL_KINDS - CompilerSymbolKind.ENUM_ENTRY, target = all).completeNames(),
+            )
+        }
+    }
+
+    private fun SymbolDiscoveryOutcome.completeNames(): List<String> {
+        assertTrue(toString(), this is SymbolDiscoveryOutcome.Complete)
+        return (this as SymbolDiscoveryOutcome.Complete).batch.candidates.map { it.name.value }.sorted()
+    }
+
+    /** A complete selection, as the sorted file names of its candidates, all named [TARGET]. */
+    private fun SymbolDiscoveryOutcome.completeFiles(): List<String> {
+        assertTrue(toString(), this is SymbolDiscoveryOutcome.Complete)
+        val candidates = (this as SymbolDiscoveryOutcome.Complete).batch.candidates
+        assertEquals(candidates.map { TARGET }, candidates.map { it.name.value })
+        return candidates.map { it.location.file.stableValue.substringAfterLast('/') }.sorted()
     }
 
     private data class Route(
@@ -118,11 +140,17 @@ class EnumEntrySelectionNativeTest : HeavyPlatformTestCase() {
     )
 
     private fun discover(
-        kinds: Set<CompilerSymbolKind> = PUBLIC_DEFAULT_KINDS,
+        kinds: Set<CompilerSymbolKind> = ALL_KINDS,
         match: SymbolDiscoveryMatch = SymbolDiscoveryMatch.EXACT_NAME,
         directory: String? = null,
+        target: ConstrainedSymbolDiscoveryTarget =
+            SymbolDiscoveryTarget.Name(
+                SymbolNameDiscoveryKind.SYMBOL,
+                SymbolDiscoveryPattern.parse(TARGET).refined(),
+                match,
+            ),
     ): SymbolDiscoveryOutcome {
-        val request = request(kinds, match, directory)
+        val request = request(kinds, target, directory)
         val compiled = IntellijSearchScopeCompiler(request.constraints).compile(project, request.scope, model(request))
         assertTrue(compiled.toString(), compiled is IntellijSearchScopeCompilation.Compiled)
         val scope = (compiled as IntellijSearchScopeCompilation.Compiled).capability
@@ -153,7 +181,7 @@ class EnumEntrySelectionNativeTest : HeavyPlatformTestCase() {
 
     private fun request(
         kinds: Set<CompilerSymbolKind>,
-        match: SymbolDiscoveryMatch,
+        target: ConstrainedSymbolDiscoveryTarget,
         directory: String?,
     ): SymbolDiscoveryRequest {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(getOrCreateProjectBaseDir().toNioPath()).refined()
@@ -167,12 +195,7 @@ class EnumEntrySelectionNativeTest : HeavyPlatformTestCase() {
                         SymbolLibraryPolicy.EXCLUDE,
                     ),
                 ),
-            target =
-                SymbolDiscoveryTarget.Name(
-                    SymbolNameDiscoveryKind.SYMBOL,
-                    SymbolDiscoveryPattern.parse(TARGET).refined(),
-                    match,
-                ),
+            target = target,
             budget =
                 SymbolDiscoveryBudget(
                     ResourceBudget(
@@ -226,13 +249,7 @@ class EnumEntrySelectionNativeTest : HeavyPlatformTestCase() {
         const val ELAPSED_GRANT = 60_000L
         const val BYTE_GRANT = 100_000L
 
-        /** The public default declaration kinds for a name selection. */
-        val PUBLIC_DEFAULT_KINDS =
-            setOf(
-                CompilerSymbolKind.CLASSLIKE,
-                CompilerSymbolKind.FUNCTION,
-                CompilerSymbolKind.PROPERTY,
-                CompilerSymbolKind.TYPE_ALIAS,
-            )
+        /** Every declaration kind, so the request is the same before and after the kind set changes. */
+        val ALL_KINDS = CompilerSymbolKind.entries.toSet()
     }
 }

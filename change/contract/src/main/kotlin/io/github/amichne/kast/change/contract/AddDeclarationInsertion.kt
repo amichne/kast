@@ -12,7 +12,9 @@ internal fun planAddDeclarationInsertion(
     declaration: AddDeclarationSourceText,
 ): AddDeclarationPlannedEdit =
     when (kind) {
-        CompilerSymbolKind.CLASSLIKE -> AddDeclarationPlannedEdit.InsertIntoClassBody(file, range, declaration)
+        // An enum entry's body is a class body; an entry without one has no place for a member.
+        CompilerSymbolKind.CLASSLIKE,
+        CompilerSymbolKind.ENUM_ENTRY -> AddDeclarationPlannedEdit.InsertIntoClassBody(file, range, declaration)
         CompilerSymbolKind.CONSTRUCTOR,
         CompilerSymbolKind.FUNCTION,
         CompilerSymbolKind.PROPERTY,

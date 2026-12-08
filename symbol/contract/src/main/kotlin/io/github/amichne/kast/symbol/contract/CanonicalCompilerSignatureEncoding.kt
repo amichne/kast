@@ -43,6 +43,10 @@ internal fun CanonicalCompilerSignature.encodeCanonicalSignature(): String = bui
             appendCanonicalField(CLASS_LIKE_SIGNATURE_KIND)
             appendCanonicalField(signature.qualifiedIdentity.value)
         }
+        is CanonicalCompilerSignature.EnumEntry -> {
+            appendCanonicalField(ENUM_ENTRY_SIGNATURE_KIND)
+            appendCanonicalField(signature.qualifiedIdentity.value)
+        }
     }
 }
 
@@ -263,3 +267,69 @@ internal fun restoreAnonymousObject(
         cursor.nextValues() ?: return Refinement.Rejected(CanonicalCompilerSignatureFailure.INVALID_CANONICAL_ENCODING)
     return CanonicalCompilerSignature.anonymousObject(address, supertypes)
 }
+
+internal fun restoreFunction(
+    cursor: CanonicalFieldCursor
+): Refinement<CanonicalCompilerSignature, CanonicalCompilerSignatureFailure> {
+    val qualifiedIdentity = cursor.next() ?: return invalidCanonicalEncoding()
+    val receiverType =
+        when (cursor.next()) {
+            RECEIVER_ABSENT -> null
+            RECEIVER_PRESENT -> cursor.next() ?: return invalidCanonicalEncoding()
+            else -> return invalidCanonicalEncoding()
+        }
+    val contextReceivers = cursor.nextValues() ?: return invalidCanonicalEncoding()
+    val valueParameters = cursor.nextValues() ?: return invalidCanonicalEncoding()
+    val typeParameterCount = cursor.next()?.toIntOrNull() ?: return invalidCanonicalEncoding()
+    return CanonicalCompilerSignature.function(
+        rawQualifiedIdentity = qualifiedIdentity,
+        rawReceiverType = receiverType,
+        rawContextReceiverTypes = contextReceivers,
+        rawValueParameterTypes = valueParameters,
+        rawTypeParameterCount = typeParameterCount,
+    )
+}
+
+internal fun restoreProperty(
+    cursor: CanonicalFieldCursor
+): Refinement<CanonicalCompilerSignature, CanonicalCompilerSignatureFailure> {
+    val qualifiedIdentity = cursor.next() ?: return invalidCanonicalEncoding()
+    val receiverType =
+        when (cursor.next()) {
+            RECEIVER_ABSENT -> null
+            RECEIVER_PRESENT -> cursor.next() ?: return invalidCanonicalEncoding()
+            else -> return invalidCanonicalEncoding()
+        }
+    val contextReceivers = cursor.nextValues() ?: return invalidCanonicalEncoding()
+    val returnType = cursor.next() ?: return invalidCanonicalEncoding()
+    return CanonicalCompilerSignature.property(
+        qualifiedIdentity,
+        receiverType,
+        contextReceivers,
+        returnType,
+    )
+}
+
+internal fun restoreTypeAlias(
+    cursor: CanonicalFieldCursor
+): Refinement<CanonicalCompilerSignature, CanonicalCompilerSignatureFailure> {
+    val qualifiedIdentity = cursor.next() ?: return invalidCanonicalEncoding()
+    return CanonicalCompilerSignature.typeAlias(qualifiedIdentity)
+}
+
+internal fun restoreClassLike(
+    cursor: CanonicalFieldCursor
+): Refinement<CanonicalCompilerSignature, CanonicalCompilerSignatureFailure> {
+    val qualifiedIdentity = cursor.next() ?: return invalidCanonicalEncoding()
+    return CanonicalCompilerSignature.classLike(qualifiedIdentity)
+}
+
+internal fun restoreEnumEntry(
+    cursor: CanonicalFieldCursor
+): Refinement<CanonicalCompilerSignature, CanonicalCompilerSignatureFailure> {
+    val qualifiedIdentity = cursor.next() ?: return invalidCanonicalEncoding()
+    return CanonicalCompilerSignature.enumEntry(qualifiedIdentity)
+}
+
+private fun invalidCanonicalEncoding(): Refinement.Rejected<CanonicalCompilerSignatureFailure> =
+    Refinement.Rejected(CanonicalCompilerSignatureFailure.INVALID_CANONICAL_ENCODING)

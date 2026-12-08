@@ -87,6 +87,7 @@ internal fun CanonicalCompilerSignature.storageBytes(g: QueryImpactRetainedGraph
                 is CanonicalCompilerSignature.LocalProperty -> g.text(returnType.value)
                 is CanonicalCompilerSignature.AnonymousObject -> g.collection(supertypes) { g.text(it.value) }
                 is CanonicalCompilerSignature.ClassLike,
+                is CanonicalCompilerSignature.EnumEntry,
                 is CanonicalCompilerSignature.TypeAlias -> 0L
             }
         )

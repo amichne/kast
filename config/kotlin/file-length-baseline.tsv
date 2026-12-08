@@ -29,7 +29,7 @@ protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/Canon
 protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalSourceReadOperationModels.kt	674
 protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/SymbolProtocolModels.kt	484
 protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/compatibility/IdeHostCompatibility.kt	445
-protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/CanonicalSymbolDocuments.kt	643
+protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/CanonicalSymbolDocuments.kt	584
 protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/serialization/CanonicalQueryDocuments.kt	520
 protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/serialization/CanonicalSourceReadSerializers.kt	575
 query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalSelectorDocumentAdmission.kt	613

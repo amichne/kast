@@ -33,7 +33,7 @@ internal fun PsiElement.discoveryDeclaration(request: SymbolDiscoveryRequest): K
  */
 internal fun KtNamedDeclaration.discoveryCompilerKind(): CompilerSymbolKind? =
     when (this) {
-        is KtEnumEntry -> null
+        is KtEnumEntry -> CompilerSymbolKind.ENUM_ENTRY
         is KtObjectDeclaration -> if (isObjectLiteral()) null else CompilerSymbolKind.CLASSLIKE
         is KtClassOrObject -> CompilerSymbolKind.CLASSLIKE
         is KtNamedFunction -> CompilerSymbolKind.FUNCTION

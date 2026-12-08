@@ -655,7 +655,7 @@ internal fun sourceEntitySchema(): JsonObject =
             ServerSchemaProperty(
                 "kind",
                 enumSchema(
-                    listOf("classlike", "constructor", "function", "property", "type-alias"),
+                    listOf("classlike", "constructor", "enum-entry", "function", "property", "type-alias"),
                     "Declaration kind.",
                 ),
             ),
@@ -841,6 +841,7 @@ private fun symbolSchema(): JsonObject =
     unionSchema(
         symbolVariantSchema("classlike", classLikeCompilerSignatureSchema()),
         symbolVariantSchema("constructor", functionCompilerSignatureSchema()),
+        symbolVariantSchema("enum-entry", enumEntryCompilerSignatureSchema()),
         symbolVariantSchema("function", functionCompilerSignatureSchema()),
         symbolVariantSchema("property", propertyCompilerSignatureSchema()),
         symbolVariantSchema("type-alias", typeAliasCompilerSignatureSchema()),
@@ -888,6 +889,12 @@ private fun propertyCompilerSignatureSchema(): JsonObject =
 private fun typeAliasCompilerSignatureSchema(): JsonObject =
     objectSchema(
         ServerSchemaProperty("type", constantSchema("type-alias", "Signature variant.")),
+        ServerSchemaProperty("qualifiedIdentity", textSchema("Compiler qualified identity.")),
+    )
+
+private fun enumEntryCompilerSignatureSchema(): JsonObject =
+    objectSchema(
+        ServerSchemaProperty("type", constantSchema("enum-entry", "Signature variant.")),
         ServerSchemaProperty("qualifiedIdentity", textSchema("Compiler qualified identity.")),
     )
 

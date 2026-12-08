@@ -309,6 +309,7 @@ internal object IntellijSourceEntityFixture {
         when (this) {
             DeclarationKind.CLASSLIKE -> SourceEntityKind.DECLARATION_CLASSLIKE
             DeclarationKind.CONSTRUCTOR -> SourceEntityKind.DECLARATION_CONSTRUCTOR
+            DeclarationKind.ENUM_ENTRY -> SourceEntityKind.DECLARATION_ENUM_ENTRY
             DeclarationKind.FUNCTION -> SourceEntityKind.DECLARATION_FUNCTION
             DeclarationKind.PROPERTY -> SourceEntityKind.DECLARATION_PROPERTY
             DeclarationKind.TYPE_ALIAS -> SourceEntityKind.DECLARATION_TYPE_ALIAS

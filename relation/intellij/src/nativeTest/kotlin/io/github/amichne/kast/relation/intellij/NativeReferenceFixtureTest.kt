@@ -33,6 +33,7 @@ abstract class NativeReferenceFixtureTest : HeavyPlatformTestCase() {
     protected fun prepareReferenceFixture(
         targetSource: String = "package proof\nfun target() = 1\n",
         callerSource: String = "package consumer\nfun caller() = proof.target()\n",
+        selectTarget: (KtFile) -> KtNamedDeclaration = { it.declarations.single() as KtNamedDeclaration },
     ): NativeReferenceFixture {
         val base = getOrCreateProjectBaseDir()
         val source =
@@ -53,7 +54,7 @@ abstract class NativeReferenceFixtureTest : HeavyPlatformTestCase() {
         val callerFile = file("Caller.kt", callerSource)
         PsiDocumentManager.getInstance(project).commitAllDocuments()
         IndexingTestUtil.waitUntilIndexesAreReady(project)
-        val target = (psiManager.findFile(targetFile) as KtFile).declarations.single() as KtNamedDeclaration
+        val target = selectTarget(psiManager.findFile(targetFile) as KtFile)
         val targetOffset = checkNotNull(target.nameIdentifier).textRange.startOffset
         val request = nativeRelationRequest(base.toNioPath(), targetFile.toNioPath(), targetOffset)
         val model =

@@ -36,8 +36,10 @@ import io.github.amichne.kast.workspace.contract.PublishedWorkspace
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import java.nio.file.Path
 import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaEnumEntrySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
@@ -233,6 +235,13 @@ private data class CompilerProjection(
 
 private fun KaSymbol.compilerProjection(): CompilerProjection? =
     when (this) {
+        is KaCallableSymbol -> callableProjection()
+        is KaClassLikeSymbol -> classLikeProjection()
+        else -> null
+    }
+
+private fun KaCallableSymbol.callableProjection(): CompilerProjection? =
+    when (this) {
         is KaConstructorSymbol -> {
             val owner = containingClassId?.asSingleFqName()?.asString() ?: return null
             projected(CompilerSymbolKind.CONSTRUCTOR, "$owner.<init>", functionSignature("$owner.<init>"))
@@ -240,6 +249,10 @@ private fun KaSymbol.compilerProjection(): CompilerProjection? =
         is KaFunctionSymbol -> {
             val callable = callableId?.asSingleFqName()?.asString() ?: return null
             projected(CompilerSymbolKind.FUNCTION, callable, functionSignature(callable))
+        }
+        is KaEnumEntrySymbol -> {
+            val entry = callableId?.asSingleFqName()?.asString() ?: return null
+            projected(CompilerSymbolKind.ENUM_ENTRY, entry, CanonicalCompilerSignature.enumEntry(entry))
         }
         is KaKotlinPropertySymbol -> {
             val callable = callableId?.asSingleFqName()?.asString() ?: return null
@@ -254,6 +267,11 @@ private fun KaSymbol.compilerProjection(): CompilerProjection? =
                 ),
             )
         }
+        else -> null
+    }
+
+private fun KaClassLikeSymbol.classLikeProjection(): CompilerProjection? =
+    when (this) {
         is KaTypeAliasSymbol -> {
             val identity = classId?.asSingleFqName()?.asString() ?: return null
             projected(CompilerSymbolKind.TYPE_ALIAS, identity, CanonicalCompilerSignature.typeAlias(identity))

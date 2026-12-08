@@ -113,6 +113,8 @@ internal fun CanonicalCompilerSignature.protocolDocument(): CompilerSignatureDoc
             CompilerSignatureDocument.TypeAlias(qualifiedIdentity = text(qualifiedIdentity.value) ?: return null)
         is CanonicalCompilerSignature.ClassLike ->
             CompilerSignatureDocument.ClassLike(qualifiedIdentity = text(qualifiedIdentity.value) ?: return null)
+        is CanonicalCompilerSignature.EnumEntry ->
+            CompilerSignatureDocument.EnumEntry(qualifiedIdentity = text(qualifiedIdentity.value) ?: return null)
     }
 }
 
@@ -166,6 +168,7 @@ internal fun CompilerSymbolKind.protocolKind(): SymbolKindDocument =
     when (this) {
         CompilerSymbolKind.CLASSLIKE -> SymbolKindDocument.CLASSLIKE
         CompilerSymbolKind.CONSTRUCTOR -> SymbolKindDocument.CONSTRUCTOR
+        CompilerSymbolKind.ENUM_ENTRY -> SymbolKindDocument.ENUM_ENTRY
         CompilerSymbolKind.FUNCTION -> SymbolKindDocument.FUNCTION
         CompilerSymbolKind.PROPERTY -> SymbolKindDocument.PROPERTY
         CompilerSymbolKind.TYPE_ALIAS -> SymbolKindDocument.TYPE_ALIAS

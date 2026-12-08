@@ -4,6 +4,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiClass
+import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiManager
@@ -31,6 +32,7 @@ import org.jetbrains.kotlin.idea.stubindex.KotlinFunctionShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinPropertyShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasShortNameIndex
 import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
@@ -123,7 +125,9 @@ private class CurrentDeclarationRead(
             when (expected.kind) {
                 CompilerSymbolKind.CONSTRUCTOR ->
                     return Refinement.Rejected(ExactRevalidationRejection.UNSUPPORTED_DECLARATION)
-                CompilerSymbolKind.CLASSLIKE ->
+                // The class-name index carries enum entries; compiler confirmation keeps only the expected kind.
+                CompilerSymbolKind.CLASSLIKE,
+                CompilerSymbolKind.ENUM_ENTRY ->
                     KotlinClassShortNameIndex.processElements(name, project, nativeScope, collector::collect)
                 CompilerSymbolKind.FUNCTION ->
                     KotlinFunctionShortNameIndex.processElements(name, project, nativeScope, collector::collect)
@@ -155,6 +159,15 @@ private class CurrentDeclarationRead(
                     cache.processMethodsWithName(name, nativeScope) {
                         it.containingFile != file || collector.collect(it)
                     }
+                CompilerSymbolKind.ENUM_ENTRY ->
+                    cache.processFieldsWithName(
+                        name,
+                        { field ->
+                            field.containingFile != file || field !is PsiEnumConstant || collector.collect(field)
+                        },
+                        nativeScope,
+                        null,
+                    )
                 CompilerSymbolKind.CONSTRUCTOR,
                 CompilerSymbolKind.PROPERTY,
                 CompilerSymbolKind.TYPE_ALIAS ->
@@ -240,7 +253,9 @@ private class ReacquisitionCandidates(
 private fun PsiNamedElement.hasReacquisitionKind(kind: CompilerSymbolKind): Boolean =
     when (this) {
         is PsiClass,
-        is PsiMethod -> javaLocationKind() == kind
+        is PsiMethod,
+        is PsiEnumConstant -> javaLocationKind() == kind
+        is KtEnumEntry -> kind == CompilerSymbolKind.ENUM_ENTRY
         is KtClassOrObject -> kind == CompilerSymbolKind.CLASSLIKE
         is KtNamedFunction -> kind == CompilerSymbolKind.FUNCTION
         is KtProperty -> kind == CompilerSymbolKind.PROPERTY

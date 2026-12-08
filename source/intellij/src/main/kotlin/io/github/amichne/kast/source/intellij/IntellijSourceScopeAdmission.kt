@@ -21,6 +21,7 @@ internal fun SymbolDiscoveryConstraints.forSourceDeclaration(kind: DeclarationKi
         when (kind) {
             DeclarationKind.CLASSLIKE -> CompilerSymbolKind.CLASSLIKE
             DeclarationKind.CONSTRUCTOR -> CompilerSymbolKind.CONSTRUCTOR
+            DeclarationKind.ENUM_ENTRY -> CompilerSymbolKind.ENUM_ENTRY
             DeclarationKind.FUNCTION -> CompilerSymbolKind.FUNCTION
             DeclarationKind.PROPERTY -> CompilerSymbolKind.PROPERTY
             DeclarationKind.TYPE_ALIAS -> CompilerSymbolKind.TYPE_ALIAS

@@ -238,6 +238,7 @@ internal class QueryReadStages(
                         when (description.kind) {
                             io.github.amichne.kast.symbol.contract.CompilerSymbolKind.CLASSLIKE -> "class"
                             io.github.amichne.kast.symbol.contract.CompilerSymbolKind.CONSTRUCTOR -> "constructor"
+                            io.github.amichne.kast.symbol.contract.CompilerSymbolKind.ENUM_ENTRY -> "enum_entry"
                             io.github.amichne.kast.symbol.contract.CompilerSymbolKind.FUNCTION -> "function"
                             io.github.amichne.kast.symbol.contract.CompilerSymbolKind.PROPERTY -> "property"
                             io.github.amichne.kast.symbol.contract.CompilerSymbolKind.TYPE_ALIAS -> "type_alias"

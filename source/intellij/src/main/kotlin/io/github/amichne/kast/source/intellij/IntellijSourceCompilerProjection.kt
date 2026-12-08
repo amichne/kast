@@ -30,8 +30,10 @@ import org.jetbrains.kotlin.analysis.api.javaInterop.callableSymbol
 import org.jetbrains.kotlin.analysis.api.javaInterop.namedClassSymbol
 import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaEnumEntrySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol
@@ -283,7 +285,14 @@ private fun SourceCompilerProjectionResult.ownerSignature():
             Refinement.Rejected(LocalDeclarationProjectionFailure.CompilerOwnerUnavailable)
     }
 
-private fun KaSymbol.qualifiedSourceProjection(): SourceCompilerProjectionResult {
+private fun KaSymbol.qualifiedSourceProjection(): SourceCompilerProjectionResult =
+    when (this) {
+        is KaCallableSymbol -> callableSourceProjection()
+        is KaClassLikeSymbol -> classLikeSourceProjection()
+        else -> SourceCompilerProjectionResult.Rejected
+    }
+
+private fun KaCallableSymbol.callableSourceProjection(): SourceCompilerProjectionResult {
     return when (this) {
         is KaConstructorSymbol -> {
             val identity =
@@ -295,6 +304,10 @@ private fun KaSymbol.qualifiedSourceProjection(): SourceCompilerProjectionResult
             val identity = callableId?.asSingleFqName()?.asString() ?: return SourceCompilerProjectionResult.Rejected
             projected(CompilerSymbolKind.FUNCTION, identity, sourceFunctionSignature(identity))
         }
+        is KaEnumEntrySymbol -> {
+            val identity = callableId?.asSingleFqName()?.asString() ?: return SourceCompilerProjectionResult.Rejected
+            projected(CompilerSymbolKind.ENUM_ENTRY, identity, CanonicalCompilerSignature.enumEntry(identity))
+        }
         is KaKotlinPropertySymbol -> {
             val identity = callableId?.asSingleFqName()?.asString() ?: return SourceCompilerProjectionResult.Rejected
             projected(
@@ -303,6 +316,12 @@ private fun KaSymbol.qualifiedSourceProjection(): SourceCompilerProjectionResult
                 sourcePropertySignature(identity),
             )
         }
+        else -> SourceCompilerProjectionResult.Rejected
+    }
+}
+
+private fun KaClassLikeSymbol.classLikeSourceProjection(): SourceCompilerProjectionResult {
+    return when (this) {
         is KaTypeAliasSymbol -> {
             val identity = classId?.asSingleFqName()?.asString() ?: return SourceCompilerProjectionResult.Rejected
             projected(

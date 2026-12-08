@@ -40,6 +40,7 @@ sealed interface RegionSelection {
 enum class DeclarationKind {
     CLASSLIKE,
     CONSTRUCTOR,
+    ENUM_ENTRY,
     FUNCTION,
     PROPERTY,
     TYPE_ALIAS,

@@ -92,6 +92,10 @@ sealed interface CompilerSignatureCliDocument {
     @Serializable
     @SerialName("class-like")
     data class ClassLike(val qualifiedIdentity: String) : CompilerSignatureCliDocument
+
+    @Serializable
+    @SerialName("enum-entry")
+    data class EnumEntry(val qualifiedIdentity: String) : CompilerSignatureCliDocument
 }
 
 @Serializable
@@ -206,6 +210,7 @@ fun CompilerSignatureDocument.toCliDocument(): CompilerSignatureCliDocument =
             CompilerSignatureCliDocument.AnonymousObject(address.toCliDocument(), supertypes.values.map { it.value })
         is CompilerSignatureDocument.TypeAlias -> CompilerSignatureCliDocument.TypeAlias(qualifiedIdentity.value)
         is CompilerSignatureDocument.ClassLike -> CompilerSignatureCliDocument.ClassLike(qualifiedIdentity.value)
+        is CompilerSignatureDocument.EnumEntry -> CompilerSignatureCliDocument.EnumEntry(qualifiedIdentity.value)
     }
 
 fun LocalDeclarationAddressDocument.toCliDocument(): LocalDeclarationAddressCliDocument =

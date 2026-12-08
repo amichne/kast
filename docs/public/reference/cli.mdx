@@ -167,11 +167,10 @@ A complete, empty result proves absence only within its scope and the static com
 If the selection before the first `--relation` hop or `--terminal trace` selects no declaration, the query rejects with `RELATION_SEED_EMPTY`.
 Correct the selection before you read the relation as absent.
 A selection without a relation hop can still return a complete, empty result for its declaration kinds.
-Kast cannot select an enum entry.
-If `--name` matches an enum entry and the selected kinds include `class`, the result is qualified with `enum-entry-unselectable`.
-The result still contains the other declarations that match, for example a property with the same name.
-A selection without `class` in its kinds, or an `--all` selection, excludes enum entries and can be complete.
-Kast cannot select a Java field or a Java enum constant. A `--name` that matches one leaves the result unproven.
+The `enum-entry` kind selects a Kotlin enum entry or a Java enum constant. It is one of the default kinds, so `--name ACTIVE` selects an `ACTIVE` entry beside other declarations with the same name.
+`--relation references` of an enum entry finds the uses of that entry only. An entry with the same name in another enum is a different declaration.
+`--kind class` does not select enum entries.
+Kast cannot select a Java field. A `--name` that matches one leaves the result unproven.
 An `--all` selection includes Java classes and methods. A Java field, enum, record, or annotation type leaves its kinds unproven.
 Retained results expire. A source change can invalidate their basis.
 

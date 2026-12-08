@@ -4,6 +4,7 @@ package io.github.amichne.kast.appserver.provider
 internal enum class ObserverSymbolKind(val label: String) {
     CLASS_LIKE("class-like"),
     CONSTRUCTOR("constructor"),
+    ENUM_ENTRY("enum-entry"),
     FUNCTION("function"),
     PROPERTY("property"),
     TYPE_ALIAS("type-alias");
@@ -13,6 +14,7 @@ internal enum class ObserverSymbolKind(val label: String) {
             when (value) {
                 "classlike" -> CLASS_LIKE
                 "constructor" -> CONSTRUCTOR
+                "enum-entry" -> ENUM_ENTRY
                 "function" -> FUNCTION
                 "property" -> PROPERTY
                 "type-alias" -> TYPE_ALIAS
