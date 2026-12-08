@@ -466,7 +466,6 @@ def render_tools(authority: dict) -> dict[Path, str]:
     query_tool = next(tool for tool in authority['tools'] if tool['name'] == 'query_symbols')
     defaults = query_tool['defaults']
     def text_value(value): return 'toolDefault(ProtocolText.parse(' + json.dumps(value) + '))'
-    def bounded(values): return 'toolDefault(BoundedProtocolList.create(listOf(' + ', '.join(values) + ')))'
     lines.append('internal object PublicToolDefaults {\n')
     lines.append(f'    const val sourceMaxLines = {definitions["SourceTextExcerpt"]["properties"]["maxLines"]["default"]}\n')
     for field in ('beforeLines', 'afterLines'):
@@ -477,7 +476,10 @@ def render_tools(authority: dict) -> dict[Path, str]:
     lines.append('    const val includeSubdirectories = ' + str(definitions['DirectoryScope']['properties']['includeSubdirectories']['default']).lower() + '\n')
     lines.append('    const val includeSubpackages = ' + str(definitions['PackageScope']['properties']['includeSubpackages']['default']).lower() + '\n')
     lines.append('    const val maximumEdgesPerNode = ' + str(definitions['BoundedFanOutStrategy']['properties']['maximumEdgesPerNode']['default']) + '\n')
-    lines.append('    val declarationKinds = ' + bounded(['PublicToolDeclarationKinds.' + enum_entry(s) for s in defaults['declarationKinds']]) + '\n')
+    if defaults['declarationKinds'] != enums['DeclarationKinds']:
+        raise ValueError('Only the complete declaration kind set is a supported default')
+    lines.append('    val declarationKinds =\n')
+    lines.append('        toolDefault(BoundedProtocolList.create(PublicToolDeclarationKinds.entries.toList()))\n')
     output = defaults['output']
     if output['type'] != 'SYMBOLS': raise ValueError('Only symbols default output is supported')
     lines.append('    val output: QueryOutputDocument.Symbols =\n')

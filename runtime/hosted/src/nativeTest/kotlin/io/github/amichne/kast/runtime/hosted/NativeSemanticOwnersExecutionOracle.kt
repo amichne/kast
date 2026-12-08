@@ -150,6 +150,7 @@ private fun signatureExecutionKind(
             is CompilerSignatureDocument.Property -> NativeSemanticOwnersExecutionKind.PROPERTY
             is CompilerSignatureDocument.LocalProperty,
             is CompilerSignatureDocument.ClassLike,
+            is CompilerSignatureDocument.EnumEntry,
             is CompilerSignatureDocument.TypeAlias,
             is CompilerSignatureDocument.AnonymousObject -> NativeSemanticOwnersExecutionKind.UNPROVEN
         }

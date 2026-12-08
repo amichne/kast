@@ -216,7 +216,7 @@ class SourceFailureMatrixTest {
         assertEquals(SourceRequestRule.DECLARATION_KIND, cause.reason)
         assertEquals(
             SourceRequestExpectation.Alternatives(
-                listOf("classlike", "constructor", "function", "property", "type-alias")
+                listOf("classlike", "constructor", "enum-entry", "function", "property", "type-alias")
             ),
             cause.expected,
         )

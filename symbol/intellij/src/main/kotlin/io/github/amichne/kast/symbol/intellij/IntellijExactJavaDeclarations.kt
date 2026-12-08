@@ -52,7 +52,7 @@ internal fun collectExactJavaDeclarations(
         index.processElements(JavaStubIndexKeys.METHODS, name, project, javaScope, PsiMethod::class.java) {
             it.isConstructor || admit(it)
         }) &&
-        // No declaration kind selects a field or an enum constant. Admission qualifies the match instead of hiding it.
+        // No declaration kind selects a plain field. Admission qualifies the match instead of hiding it.
         index.processElements(JavaStubIndexKeys.FIELDS, name, project, javaScope, PsiField::class.java) {
             it.selectionFamily() !in kinds || admit(it)
         }
@@ -66,7 +66,7 @@ private fun javaSelectionScope(request: SymbolDiscoveryRequest, scope: GlobalSea
 
 /** Kotlin reads a Java field as a property and an enum constant as an enum entry. */
 private fun PsiField.selectionFamily(): CompilerSymbolKind =
-    if (this is PsiEnumConstant) CompilerSymbolKind.CLASSLIKE else CompilerSymbolKind.PROPERTY
+    if (this is PsiEnumConstant) CompilerSymbolKind.ENUM_ENTRY else CompilerSymbolKind.PROPERTY
 
 /**
  * Kotlin source writes the property name for a Java accessor, and no declaration has that name. A compiled accessor

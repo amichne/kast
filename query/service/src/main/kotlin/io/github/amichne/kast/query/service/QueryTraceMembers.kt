@@ -64,6 +64,7 @@ private constructor(
                     DeclarationKind.PROPERTY -> CompilerSymbolKind.PROPERTY
                     DeclarationKind.CLASSLIKE,
                     DeclarationKind.CONSTRUCTOR,
+                    DeclarationKind.ENUM_ENTRY,
                     DeclarationKind.TYPE_ALIAS -> return Refinement.Rejected(SourceReadRejection.CONTRACT_VIOLATION)
                 }
             val location =

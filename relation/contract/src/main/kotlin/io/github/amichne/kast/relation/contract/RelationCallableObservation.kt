@@ -99,6 +99,7 @@ private fun CanonicalCompilerSignature.supportsSourceLessCallable(kind: Compiler
         is CanonicalCompilerSignature.LocalProperty -> false
         is CanonicalCompilerSignature.TypeAlias,
         is CanonicalCompilerSignature.ClassLike,
+        is CanonicalCompilerSignature.EnumEntry,
         is CanonicalCompilerSignature.AnonymousObject -> false
     }
 

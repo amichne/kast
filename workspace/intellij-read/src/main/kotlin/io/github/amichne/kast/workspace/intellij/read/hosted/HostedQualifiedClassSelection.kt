@@ -35,6 +35,7 @@ private constructor(
                         is CanonicalCompilerSignature.LocalProperty,
                         is CanonicalCompilerSignature.Function,
                         is CanonicalCompilerSignature.Property,
+                        is CanonicalCompilerSignature.EnumEntry,
                         is CanonicalCompilerSignature.TypeAlias ->
                             Refinement.Rejected(HostedQueryFailure.INVALID_SELECTION)
                     }

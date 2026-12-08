@@ -272,7 +272,8 @@ private fun CanonicalCompilerSignature.projectedDocumentTextBytes(): Long =
             is CanonicalCompilerSignature.AnonymousObject ->
                 supertypes.sumOf { it.value.projectedJsonTextBytes() + JSON_LIST_ITEM_BYTES }
             is CanonicalCompilerSignature.TypeAlias,
-            is CanonicalCompilerSignature.ClassLike -> 0L
+            is CanonicalCompilerSignature.ClassLike,
+            is CanonicalCompilerSignature.EnumEntry -> 0L
         }
 
 private fun CanonicalCompilerReceiver.projectedTextBytes(): Long =

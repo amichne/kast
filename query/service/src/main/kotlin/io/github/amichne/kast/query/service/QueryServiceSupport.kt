@@ -157,6 +157,7 @@ private fun CompilerSymbolKind.toDeclarationKind(): DeclarationKind =
     when (this) {
         CompilerSymbolKind.CLASSLIKE -> DeclarationKind.CLASSLIKE
         CompilerSymbolKind.CONSTRUCTOR -> DeclarationKind.CONSTRUCTOR
+        CompilerSymbolKind.ENUM_ENTRY -> DeclarationKind.ENUM_ENTRY
         CompilerSymbolKind.FUNCTION -> DeclarationKind.FUNCTION
         CompilerSymbolKind.PROPERTY -> DeclarationKind.PROPERTY
         CompilerSymbolKind.TYPE_ALIAS -> DeclarationKind.TYPE_ALIAS

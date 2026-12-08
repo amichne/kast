@@ -15,6 +15,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaEnumEntrySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaJavaFieldSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
@@ -51,6 +52,10 @@ internal fun KaSymbol.qualifiedCompilerProjection(
                     functionSignature(callable),
                 )
             }
+        is KaEnumEntrySymbol -> {
+            val entry = callableId?.asSingleFqName()?.asString() ?: return compilerProjectionRejected()
+            projected(CompilerSymbolKind.ENUM_ENTRY, entry, CanonicalCompilerSignature.enumEntry(entry))
+        }
         is KaKotlinPropertySymbol -> compilerPropertyProjection(session, observation)
         is KaJavaFieldSymbol -> compilerJavaFieldProjection(session, observation)
         is KaTypeAliasSymbol -> {

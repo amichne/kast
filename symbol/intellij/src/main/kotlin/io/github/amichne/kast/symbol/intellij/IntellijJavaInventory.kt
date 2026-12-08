@@ -15,6 +15,15 @@ import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 
 internal val JAVA_DECLARATION_KINDS =
+    setOf(
+        CompilerSymbolKind.CLASSLIKE,
+        CompilerSymbolKind.ENUM_ENTRY,
+        CompilerSymbolKind.FUNCTION,
+        CompilerSymbolKind.PROPERTY,
+    )
+
+/** A record stands for its class, its component properties and their accessors. */
+private val JAVA_RECORD_KINDS =
     setOf(CompilerSymbolKind.CLASSLIKE, CompilerSymbolKind.FUNCTION, CompilerSymbolKind.PROPERTY)
 
 /** Starts at a reacquired leaf, as the Kotlin inventory does, and never reads the consumed prefix again. */
@@ -37,14 +46,14 @@ internal fun PsiElement.javaInventoryDeclaration(request: SymbolDiscoveryRequest
 }
 
 /**
- * The kinds in which Kotlin can use a Java member. A constructor counts through its class, and an inventory excludes
- * enum entries. A record component has no member of its own, so its record stands for the property and its accessor.
+ * The kinds in which Kotlin can use a Java member. A constructor counts through its class. A record component has no
+ * member of its own, so its record stands for the property and its accessor.
  */
 private fun PsiMember.inventoryFamilies(): Set<CompilerSymbolKind> =
     when (this) {
-        is PsiTypeParameter,
-        is PsiEnumConstant -> emptySet()
-        is PsiClass -> if (isRecord) JAVA_DECLARATION_KINDS else setOf(CompilerSymbolKind.CLASSLIKE)
+        is PsiTypeParameter -> emptySet()
+        is PsiEnumConstant -> setOf(CompilerSymbolKind.ENUM_ENTRY)
+        is PsiClass -> if (isRecord) JAVA_RECORD_KINDS else setOf(CompilerSymbolKind.CLASSLIKE)
         is PsiAnnotationMethod -> setOf(CompilerSymbolKind.FUNCTION, CompilerSymbolKind.PROPERTY)
         is PsiMethod -> if (isConstructor) emptySet() else setOf(CompilerSymbolKind.FUNCTION)
         is PsiField -> setOf(CompilerSymbolKind.PROPERTY)

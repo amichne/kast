@@ -62,6 +62,7 @@ private fun DeclarationKind.compilerKind(): CompilerSymbolKind =
     when (this) {
         DeclarationKind.CLASSLIKE -> CompilerSymbolKind.CLASSLIKE
         DeclarationKind.CONSTRUCTOR -> CompilerSymbolKind.CONSTRUCTOR
+        DeclarationKind.ENUM_ENTRY -> CompilerSymbolKind.ENUM_ENTRY
         DeclarationKind.FUNCTION -> CompilerSymbolKind.FUNCTION
         DeclarationKind.PROPERTY -> CompilerSymbolKind.PROPERTY
         DeclarationKind.TYPE_ALIAS -> CompilerSymbolKind.TYPE_ALIAS

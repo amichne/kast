@@ -38,6 +38,7 @@ value class CompilerSymbolIdentity private constructor(val value: String) {
 enum class CompilerSymbolKind {
     CLASSLIKE,
     CONSTRUCTOR,
+    ENUM_ENTRY,
     FUNCTION,
     PROPERTY,
     TYPE_ALIAS,
@@ -397,6 +398,7 @@ private fun CanonicalCompilerSignature.supports(kind: CompilerSymbolKind): Boole
         is CanonicalCompilerSignature.Property -> kind == CompilerSymbolKind.PROPERTY
         is CanonicalCompilerSignature.TypeAlias -> kind == CompilerSymbolKind.TYPE_ALIAS
         is CanonicalCompilerSignature.ClassLike -> kind == CompilerSymbolKind.CLASSLIKE
+        is CanonicalCompilerSignature.EnumEntry -> kind == CompilerSymbolKind.ENUM_ENTRY
         is CanonicalCompilerSignature.AnonymousObject -> kind == CompilerSymbolKind.CLASSLIKE
     }
 

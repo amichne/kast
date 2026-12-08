@@ -72,7 +72,7 @@ private fun collectExactDeclarations(
     val kinds = request.requestedDeclarationKinds()
     if (!indexes.javaNamed(request, scope.nativeScope, accept)) return false
     return IntellijNamedDeclarationIndex.entries.all { index ->
-        index.kind !in kinds ||
+        index.kinds.none(kinds::contains) ||
             observation.call(IntellijReadCall.NAMED_DECLARATION_INDEX) {
                 indexes.named(index, name, scope.nativeScope, accept)
             }

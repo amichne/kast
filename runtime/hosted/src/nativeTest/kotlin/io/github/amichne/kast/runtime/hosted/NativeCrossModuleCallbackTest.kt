@@ -185,6 +185,7 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
             is CompilerSignatureDocument.LocalProperty,
             is CompilerSignatureDocument.AnonymousObject,
             is CompilerSignatureDocument.TypeAlias,
-            is CompilerSignatureDocument.ClassLike -> error("The fixture expects named function identities")
+            is CompilerSignatureDocument.ClassLike,
+            is CompilerSignatureDocument.EnumEntry -> error("The fixture expects named function identities")
         }
 }

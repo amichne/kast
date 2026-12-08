@@ -47,13 +47,14 @@
             "type": "string",
             "enum": [
               "CLASS",
+              "ENUM_ENTRY",
               "FUNCTION",
               "PROPERTY",
               "TYPE_ALIAS"
             ]
           },
           "minItems": 1,
-          "maxItems": 4,
+          "maxItems": 5,
           "uniqueItems": true
         },
         "scope": {

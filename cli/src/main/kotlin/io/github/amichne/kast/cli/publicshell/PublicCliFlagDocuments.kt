@@ -218,6 +218,7 @@ internal enum class CliRetention {
 @Serializable
 internal enum class CliKind(val spelling: String) {
     CLASS("class"),
+    ENUM_ENTRY("enum-entry"),
     FUNCTION("function"),
     PROPERTY("property"),
     TYPE_ALIAS("type-alias"),

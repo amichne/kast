@@ -20,7 +20,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.search
-import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -34,6 +33,7 @@ internal fun SymbolDiscoveryRequest.requestedDeclarationKinds(): Set<CompilerSym
             SymbolNameDiscoveryKind.SYMBOL ->
                 setOf(
                     CompilerSymbolKind.CLASSLIKE,
+                    CompilerSymbolKind.ENUM_ENTRY,
                     CompilerSymbolKind.FUNCTION,
                     CompilerSymbolKind.PROPERTY,
                     CompilerSymbolKind.TYPE_ALIAS,
@@ -54,16 +54,18 @@ internal fun SymbolDiscoveryRequest.admitsContributorName(name: String): Boolean
     val kind = target.discoveryKind()
     if (!kind.isAdmittedContributorName(name)) return false
     if (kind == SymbolNameDiscoveryKind.FILE) return true
-    val family =
+    // The class contributors read the class-name index, which also carries enum entries.
+    val families =
         when (name) {
             "org.jetbrains.kotlin.idea.goto.KotlinGotoClassContributor",
-            "org.jetbrains.kotlin.idea.goto.KotlinGotoClassSymbolContributor" -> CompilerSymbolKind.CLASSLIKE
-            "org.jetbrains.kotlin.idea.goto.KotlinGotoFunctionSymbolContributor" -> CompilerSymbolKind.FUNCTION
-            "org.jetbrains.kotlin.idea.goto.KotlinGotoPropertySymbolContributor" -> CompilerSymbolKind.PROPERTY
-            "org.jetbrains.kotlin.idea.goto.KotlinGotoTypeAliasContributor" -> CompilerSymbolKind.TYPE_ALIAS
+            "org.jetbrains.kotlin.idea.goto.KotlinGotoClassSymbolContributor" ->
+                setOf(CompilerSymbolKind.CLASSLIKE, CompilerSymbolKind.ENUM_ENTRY)
+            "org.jetbrains.kotlin.idea.goto.KotlinGotoFunctionSymbolContributor" -> setOf(CompilerSymbolKind.FUNCTION)
+            "org.jetbrains.kotlin.idea.goto.KotlinGotoPropertySymbolContributor" -> setOf(CompilerSymbolKind.PROPERTY)
+            "org.jetbrains.kotlin.idea.goto.KotlinGotoTypeAliasContributor" -> setOf(CompilerSymbolKind.TYPE_ALIAS)
             else -> return false
         }
-    return family in requestedDeclarationKinds()
+    return families.any(requestedDeclarationKinds()::contains)
 }
 
 /** Ranked fuzzy-name enumeration retains its global name ranking; ALL uses the detached partition producer. */
@@ -277,9 +279,6 @@ internal class ScopedKotlinDeclarationVisitor(
 
     private fun admit(declaration: KtNamedDeclaration): Boolean {
         if (localOnly && !declaration.isSupportedLocal()) return true
-        // Constraint admission, after the name check, turns a matched entry into a qualification, never a candidate.
-        if (declaration is KtEnumEntry)
-            return constraints.declarationKinds?.selectsEnumEntryFamily() != true || accept(declaration)
         val kind = declaration.discoveryCompilerKind() ?: return true
         return kind !in kinds || accept(declaration)
     }

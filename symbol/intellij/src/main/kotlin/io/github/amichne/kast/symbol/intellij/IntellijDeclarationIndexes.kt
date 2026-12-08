@@ -45,11 +45,12 @@ internal interface IntellijDeclarationIndexes {
     fun packageFiles(packageName: String, scope: GlobalSearchScope, accept: (VirtualFile) -> Boolean): Boolean
 }
 
-internal enum class IntellijNamedDeclarationIndex(val kind: CompilerSymbolKind) {
-    CLASS(CompilerSymbolKind.CLASSLIKE),
-    FUNCTION(CompilerSymbolKind.FUNCTION),
-    PROPERTY(CompilerSymbolKind.PROPERTY),
-    TYPE_ALIAS(CompilerSymbolKind.TYPE_ALIAS),
+/** Each Kotlin short-name index and the declaration kinds it carries. The class index also carries enum entries. */
+internal enum class IntellijNamedDeclarationIndex(val kinds: Set<CompilerSymbolKind>) {
+    CLASS(setOf(CompilerSymbolKind.CLASSLIKE, CompilerSymbolKind.ENUM_ENTRY)),
+    FUNCTION(setOf(CompilerSymbolKind.FUNCTION)),
+    PROPERTY(setOf(CompilerSymbolKind.PROPERTY)),
+    TYPE_ALIAS(setOf(CompilerSymbolKind.TYPE_ALIAS)),
 }
 
 internal class NativeIntellijDeclarationIndexes(private val project: Project) : IntellijDeclarationIndexes {

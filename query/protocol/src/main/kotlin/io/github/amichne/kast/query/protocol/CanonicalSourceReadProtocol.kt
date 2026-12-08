@@ -330,6 +330,7 @@ private fun DeclarationKind.protocol(): SourceDeclarationKindDocument =
     when (this) {
         DeclarationKind.CLASSLIKE -> SourceDeclarationKindDocument.CLASSLIKE
         DeclarationKind.CONSTRUCTOR -> SourceDeclarationKindDocument.CONSTRUCTOR
+        DeclarationKind.ENUM_ENTRY -> SourceDeclarationKindDocument.ENUM_ENTRY
         DeclarationKind.FUNCTION -> SourceDeclarationKindDocument.FUNCTION
         DeclarationKind.PROPERTY -> SourceDeclarationKindDocument.PROPERTY
         DeclarationKind.TYPE_ALIAS -> SourceDeclarationKindDocument.TYPE_ALIAS

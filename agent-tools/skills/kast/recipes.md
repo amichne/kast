@@ -217,7 +217,7 @@ A complete, empty result proves that no `main` code in `app/` references a decla
 That claim covers calls, constructions, imports, property reads, and type uses.
 `--all` includes Java classes and methods. A Java field, enum, record, or annotation type in `legacy/` leaves its kinds unproven.
 For calls and constructions only, use `--relation callers`. Its symbol rows name the calling declarations.
-The seed covers classes, functions, properties, and type aliases. Constructors count through their class.
+The seed covers classes, enum entries, functions, properties, and type aliases. Constructors count through their class.
 Reflection, dependency injection, and other uses outside static resolution stay outside the claim.
 
 **Public functions that no test calls directly:**
@@ -417,7 +417,8 @@ If Kast cannot answer, use ordinary source reads and state the limitation.
 - Kotlin property syntax calls Java methods: `bean.label` calls `getLabel()`, and `bean.label = x` calls `setLabel(x)`.
   `callees` includes these calls. `callers` and `references` of a Java getter or setter stay qualified if Kotlin code
   in the search scope contains the property name. Report "at least these".
-- Kast cannot select a Java field or enum constant. A `--name` that matches one stays qualified.
+- Kast cannot select a Java field. A `--name` that matches one stays qualified.
+  `--kind enum-entry` selects an enum entry or Java enum constant; `--kind class` does not.
   `--all` includes Java classes and methods, and a Java field leaves its properties unproven.
   A fuzzy name selects Kotlin declarations only.
 - `--name` alone finds workspace source only. A library name, such as `listOfNotNull`, then returns a complete, empty result.

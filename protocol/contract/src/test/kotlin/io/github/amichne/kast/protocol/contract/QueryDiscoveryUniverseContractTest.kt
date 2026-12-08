@@ -80,24 +80,29 @@ class QueryDiscoveryUniverseContractTest {
     }
 
     @Test
-    fun `an unselectable enum entry stop keeps its closed wire spelling`() {
+    fun `an enum entry declaration kind keeps its closed wire spelling`() {
         val observation =
             observation(
                 QueryMatchDocument.Name(text("MIGRATION_REJECTED"), SymbolDiscoveryMatchDocument.EXACT_NAME),
                 QueryDiscoveryProgressDocument.Exhausted,
-                listOf(QueryDiscoveryStopDocument.ENUM_ENTRY_UNSELECTABLE),
+                kinds = listOf(QueryDeclarationKindDocument.CLASS, QueryDeclarationKindDocument.ENUM_ENTRY),
             )
         val encoded = json.encodeToString(observation)
         assertEquals(
-            listOf("enum-entry-unselectable"),
-            json.parseToJsonElement(encoded).jsonObject.getValue("observed_stops").jsonArray.map {
-                it.jsonPrimitive.content
-            },
+            listOf("class", "enum-entry"),
+            json
+                .parseToJsonElement(encoded)
+                .jsonObject
+                .getValue("universe")
+                .jsonObject
+                .getValue("declaration_kinds")
+                .jsonArray
+                .map { it.jsonPrimitive.content },
         )
         assertEquals(observation, json.decodeFromString<QueryDiscoveryObservationDocument>(encoded))
         assertThrows(SerializationException::class.java) {
             json.decodeFromString<QueryDiscoveryObservationDocument>(
-                encoded.replace("\"enum-entry-unselectable\"", "\"enum-entry-filtered\"")
+                encoded.replace("\"observed_stops\":[]", "\"observed_stops\":[\"enum-entry-unselectable\"]")
             )
         }
     }
@@ -106,13 +111,14 @@ class QueryDiscoveryUniverseContractTest {
         match: QueryMatchDocument,
         progress: QueryDiscoveryProgressDocument,
         stops: List<QueryDiscoveryStopDocument> = emptyList(),
+        kinds: List<QueryDeclarationKindDocument> = listOf(QueryDeclarationKindDocument.FUNCTION),
     ): QueryDiscoveryObservationDocument =
         QueryDiscoveryObservationDocument(
             QueryDiscoveryUniverseDocument(
                 if (match is QueryMatchDocument.All) QueryDiscoveryDeclarationLanguageDocument.KOTLIN_AND_JAVA
                 else QueryDiscoveryDeclarationLanguageDocument.KOTLIN,
                 match,
-                BoundedProtocolList.create(listOf(QueryDeclarationKindDocument.FUNCTION)).refined(),
+                BoundedProtocolList.create(kinds).refined(),
                 QueryDiscoverySourcePolicyDocument.PRODUCTION_ONLY,
                 QueryDiscoveryInclusionPolicyDocument.EXCLUDE,
                 QueryDiscoveryInclusionPolicyDocument.EXCLUDE,

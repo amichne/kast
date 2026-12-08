@@ -285,6 +285,7 @@ private fun QueryDeclarationKindDocument.compilerKind(): CompilerSymbolKind =
     when (this) {
         QueryDeclarationKindDocument.CLASS -> CompilerSymbolKind.CLASSLIKE
         QueryDeclarationKindDocument.CONSTRUCTOR -> CompilerSymbolKind.CONSTRUCTOR
+        QueryDeclarationKindDocument.ENUM_ENTRY -> CompilerSymbolKind.ENUM_ENTRY
         QueryDeclarationKindDocument.FUNCTION -> CompilerSymbolKind.FUNCTION
         QueryDeclarationKindDocument.PROPERTY -> CompilerSymbolKind.PROPERTY
         QueryDeclarationKindDocument.TYPE_ALIAS -> CompilerSymbolKind.TYPE_ALIAS
@@ -303,6 +304,7 @@ internal fun QueryPlanAdmissionFailure.protocolRejection(): QueryRunRejection =
                 when (kind) {
                     CompilerSymbolKind.CLASSLIKE -> QueryDeclarationKindDocument.CLASS
                     CompilerSymbolKind.CONSTRUCTOR -> QueryDeclarationKindDocument.CONSTRUCTOR
+                    CompilerSymbolKind.ENUM_ENTRY -> QueryDeclarationKindDocument.ENUM_ENTRY
                     CompilerSymbolKind.FUNCTION -> QueryDeclarationKindDocument.FUNCTION
                     CompilerSymbolKind.PROPERTY -> QueryDeclarationKindDocument.PROPERTY
                     CompilerSymbolKind.TYPE_ALIAS -> QueryDeclarationKindDocument.TYPE_ALIAS

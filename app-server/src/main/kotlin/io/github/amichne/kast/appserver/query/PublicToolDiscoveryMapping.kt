@@ -87,6 +87,7 @@ private fun containment(recursive: Boolean): QueryContainmentDocument =
 internal fun PublicToolDeclarationKinds.lowerDiscoveryKind(): QueryDeclarationKindDocument =
     when (this) {
         PublicToolDeclarationKinds.CLASS -> QueryDeclarationKindDocument.CLASS
+        PublicToolDeclarationKinds.ENUM_ENTRY -> QueryDeclarationKindDocument.ENUM_ENTRY
         PublicToolDeclarationKinds.FUNCTION -> QueryDeclarationKindDocument.FUNCTION
         PublicToolDeclarationKinds.PROPERTY -> QueryDeclarationKindDocument.PROPERTY
         PublicToolDeclarationKinds.TYPE_ALIAS -> QueryDeclarationKindDocument.TYPE_ALIAS

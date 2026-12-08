@@ -47,6 +47,7 @@ sealed interface SourceRegionSelectionDocument {
 enum class SourceDeclarationKindDocument {
     @SerialName("classlike") CLASSLIKE,
     @SerialName("constructor") CONSTRUCTOR,
+    @SerialName("enum-entry") ENUM_ENTRY,
     @SerialName("function") FUNCTION,
     @SerialName("property") PROPERTY,
     @SerialName("type-alias") TYPE_ALIAS,

@@ -3,6 +3,7 @@ package io.github.amichne.kast.symbol.intellij
 import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiClass
+import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiImplicitClass
 import com.intellij.psi.PsiJavaFile
@@ -37,6 +38,8 @@ internal fun PsiJavaFile.javaDeclarationAt(offset: Int): IntellijJavaLocation {
 /** Source shape admits a candidate. Exact selection still needs the Kotlin Analysis API identity. */
 internal fun PsiNamedElement.javaLocationKind(): CompilerSymbolKind? =
     when (this) {
+        is PsiEnumConstant ->
+            if (containingClass?.isNamedJavaSourceEnum() == true) CompilerSymbolKind.ENUM_ENTRY else null
         is PsiClass -> if (isNamedJavaSourceClass()) CompilerSymbolKind.CLASSLIKE else null
         is PsiMethod ->
             if (!isConstructor && containingClass?.isNamedJavaSourceClass() == true) CompilerSymbolKind.FUNCTION
@@ -45,6 +48,16 @@ internal fun PsiNamedElement.javaLocationKind(): CompilerSymbolKind? =
     }
 
 internal fun PsiJavaFile.isJavaSource(): Boolean = virtualFile?.fileType == JavaFileType.INSTANCE
+
+/** A named enum whose enclosing classes are named source classes; its constants are enum entries. */
+private fun PsiClass.isNamedJavaSourceEnum(): Boolean =
+    isEnum &&
+        name != null &&
+        when (val parent = parent) {
+            is PsiJavaFile -> true
+            is PsiClass -> parent.isNamedJavaSourceClass()
+            else -> false
+        }
 
 private fun PsiClass.isNamedJavaSourceClass(): Boolean =
     generateSequence(this) { it.parent as? PsiClass }

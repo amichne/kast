@@ -20,6 +20,7 @@ import org.jetbrains.kotlin.analysis.api.components.containingSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaEnumEntrySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaJavaFieldSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
@@ -74,6 +75,7 @@ internal fun KaSymbol.compilerProjection(
                 ?: IntellijCompilerProjectionResult.Unsupported
         is KaConstructorSymbol -> projectedConstructor()
         is KaFunctionSymbol -> projectedFunction()
+        is KaEnumEntrySymbol -> projectedEnumEntry()
         is KaKotlinPropertySymbol -> projectedProperty()
         is KaJavaFieldSymbol -> projectedJavaField()
         is KaTypeAliasSymbol -> {
@@ -101,6 +103,12 @@ private fun KaConstructorSymbol.projectedConstructor(): IntellijCompilerProjecti
     val owner = containingClassId?.asSingleFqName()?.asString() ?: return IntellijCompilerProjectionResult.Unsupported
     return projected(CompilerSymbolKind.CONSTRUCTOR, "$owner.<init>", functionSignature("$owner.<init>"))
 }
+
+private fun KaEnumEntrySymbol.projectedEnumEntry(): IntellijCompilerProjectionResult =
+    when (val entry = callableId?.asSingleFqName()?.asString()) {
+        null -> IntellijCompilerProjectionResult.Unsupported
+        else -> projected(CompilerSymbolKind.ENUM_ENTRY, entry, CanonicalCompilerSignature.enumEntry(entry))
+    }
 
 private fun KaFunctionSymbol.projectedFunction(): IntellijCompilerProjectionResult {
     val callable = callableId?.asSingleFqName()?.asString() ?: return IntellijCompilerProjectionResult.Unsupported

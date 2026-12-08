@@ -51,6 +51,7 @@ internal sealed interface QueryReferenceWireDocument {
 internal enum class QueryDeclarationKindWireDocument {
     @SerialName("class") CLASS,
     @SerialName("constructor") CONSTRUCTOR,
+    @SerialName("enum-entry") ENUM_ENTRY,
     @SerialName("function") FUNCTION,
     @SerialName("property") PROPERTY,
     @SerialName("type-alias") TYPE_ALIAS,

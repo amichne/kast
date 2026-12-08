@@ -244,7 +244,7 @@ private fun validateDeclarationFilter(filter: JsonObject, index: Int) {
         "kinds",
         SourceRequestPath.DECLARATION_KINDS,
         SourceRequestRule.DECLARATION_KIND,
-        listOf("classlike", "constructor", "function", "property", "type-alias"),
+        listOf("classlike", "constructor", "enum-entry", "function", "property", "type-alias"),
         index,
     )
     validateSourceVisibility(filter, index)

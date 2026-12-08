@@ -179,6 +179,7 @@ private class StaticCallbackGraphAdmission(
             is io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.Property,
             is io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.LocalProperty,
             is io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.TypeAlias,
+            is io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.EnumEntry,
             is io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.AnonymousObject ->
                 Refinement.Rejected(StaticCallbackGraphFailure.NonCallableTarget)
         }

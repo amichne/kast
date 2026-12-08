@@ -153,7 +153,8 @@ internal fun compileIntentRead(
                 candidate.textRange.endOffset == selector.range.endExclusive
         }
     if (anchors.size != 1) return rejected(InstalledAddDeclarationIntentFailure.TARGET_MOVED)
-    if (selector.kind == CompilerSymbolKind.CLASSLIKE && (anchors.single() as? KtClassOrObject)?.body?.rBrace == null) {
+    val bodyTarget = selector.kind == CompilerSymbolKind.CLASSLIKE || selector.kind == CompilerSymbolKind.ENUM_ENTRY
+    if (bodyTarget && (anchors.single() as? KtClassOrObject)?.body?.rBrace == null) {
         return rejected(InstalledAddDeclarationIntentFailure.TARGET_UNAVAILABLE)
     }
     return compileAddition(project, target, declaration)

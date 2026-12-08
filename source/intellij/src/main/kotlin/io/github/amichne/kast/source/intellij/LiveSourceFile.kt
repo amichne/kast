@@ -61,7 +61,7 @@ internal fun PsiElement.javaDeclarationFamily(): CompilerSymbolKind? =
     when (this) {
         is PsiClass -> if (name != null) CompilerSymbolKind.CLASSLIKE else null
         is PsiMethod -> if (isConstructor) CompilerSymbolKind.CONSTRUCTOR else CompilerSymbolKind.FUNCTION
-        is PsiEnumConstant -> CompilerSymbolKind.CLASSLIKE
+        is PsiEnumConstant -> CompilerSymbolKind.ENUM_ENTRY
         is PsiField -> CompilerSymbolKind.PROPERTY
         else -> null
     }

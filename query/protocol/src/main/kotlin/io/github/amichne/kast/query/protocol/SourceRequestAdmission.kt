@@ -184,6 +184,7 @@ private fun SourceDeclarationKindDocument.domain(): DeclarationKind =
     when (this) {
         SourceDeclarationKindDocument.CLASSLIKE -> DeclarationKind.CLASSLIKE
         SourceDeclarationKindDocument.CONSTRUCTOR -> DeclarationKind.CONSTRUCTOR
+        SourceDeclarationKindDocument.ENUM_ENTRY -> DeclarationKind.ENUM_ENTRY
         SourceDeclarationKindDocument.FUNCTION -> DeclarationKind.FUNCTION
         SourceDeclarationKindDocument.PROPERTY -> DeclarationKind.PROPERTY
         SourceDeclarationKindDocument.TYPE_ALIAS -> DeclarationKind.TYPE_ALIAS

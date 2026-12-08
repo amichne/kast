@@ -111,7 +111,7 @@ class PublicToolTextContractTest {
             ((admitted.value.canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run).from
                 as QueryFromDocument.TextWord
         assertEquals(null, source.scope.sourceSets)
-        assertEquals(4, source.declarationKinds.values.size)
+        assertEquals(5, source.declarationKinds.values.size)
     }
 
     private fun text(raw: String) = (ProtocolText.parse(raw) as Refinement.Refined).value

@@ -407,6 +407,7 @@ private class ReferenceAdmissionBoundFixture(
                 )
             CompilerSymbolKind.CLASSLIKE -> CanonicalCompilerSignature.classLike(identity)
             CompilerSymbolKind.TYPE_ALIAS -> CanonicalCompilerSignature.typeAlias(identity)
+            CompilerSymbolKind.ENUM_ENTRY -> CanonicalCompilerSignature.enumEntry(identity)
         }.refined()
 
     suspend fun assertFits(proof: RelationReferenceOccurrence) {

@@ -14,11 +14,8 @@ import io.github.amichne.kast.protocol.contract.LocalPropertyMutabilityDocument
 import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.protocol.contract.RelationFactCoverageDocument
 import io.github.amichne.kast.protocol.contract.RelationFactDocument
-import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.RelationOccurrenceDocument
-import io.github.amichne.kast.protocol.contract.RelationProvenanceDocument
 import io.github.amichne.kast.protocol.contract.SourceRangeDocument
 import io.github.amichne.kast.protocol.contract.SymbolDocument
 import io.github.amichne.kast.protocol.contract.SymbolKindDocument
@@ -45,18 +42,6 @@ internal data class RelationOccurrenceWireDocument(
     @Serializable(with = WorkspaceFileSerializer::class) val file: String,
     val range: SourceRangeWireDocument,
 )
-
-@Serializable
-internal enum class RelationProvenanceWireDocument {
-    @SerialName("k2-authored-source") K2_AUTHORED_SOURCE,
-    @SerialName("k2-generated-source") K2_GENERATED_SOURCE,
-    @SerialName("k2-project-library") K2_PROJECT_LIBRARY,
-}
-
-@Serializable
-internal enum class RelationFactCoverageWireDocument {
-    @SerialName("exact-compiler-confirmed") EXACT_COMPILER_CONFIRMED
-}
 
 @Serializable
 internal data class TraversalRecordWireDocument(
@@ -141,6 +126,10 @@ internal sealed interface CompilerSignatureWireDocument {
     @Serializable
     @SerialName("class-like")
     data class ClassLike(val qualifiedIdentity: String) : CompilerSignatureWireDocument
+
+    @Serializable
+    @SerialName("enum-entry")
+    data class EnumEntry(val qualifiedIdentity: String) : CompilerSignatureWireDocument
 }
 
 @Serializable
@@ -216,6 +205,7 @@ internal enum class SymbolDiscoveryMatchWireDocument {
 internal enum class SymbolKindWireDocument {
     @SerialName("classlike") CLASSLIKE,
     @SerialName("constructor") CONSTRUCTOR,
+    @SerialName("enum-entry") ENUM_ENTRY,
     @SerialName("function") FUNCTION,
     @SerialName("property") PROPERTY,
     @SerialName("type-alias") TYPE_ALIAS,
@@ -378,6 +368,7 @@ internal fun CompilerSignatureDocument.toWireDocument(): CompilerSignatureWireDo
             )
         is CompilerSignatureDocument.TypeAlias -> CompilerSignatureWireDocument.TypeAlias(qualifiedIdentity.value)
         is CompilerSignatureDocument.ClassLike -> CompilerSignatureWireDocument.ClassLike(qualifiedIdentity.value)
+        is CompilerSignatureDocument.EnumEntry -> CompilerSignatureWireDocument.EnumEntry(qualifiedIdentity.value)
     }
 
 internal fun CompilerSignatureWireDocument.toContract(): WireDocumentConversion<CompilerSignatureDocument> =
@@ -421,13 +412,11 @@ internal fun CompilerSignatureWireDocument.toContract(): WireDocumentConversion<
                     CompilerSignatureDocument.AnonymousObject(address, types)
                 }
         is CompilerSignatureWireDocument.TypeAlias ->
-            qualifiedIdentity.toProtocolText().mapConverted {
-                CompilerSignatureDocument.TypeAlias(it)
-            }
+            qualifiedIdentity.toProtocolText().mapConverted(CompilerSignatureDocument::TypeAlias)
         is CompilerSignatureWireDocument.ClassLike ->
-            qualifiedIdentity.toProtocolText().mapConverted {
-                CompilerSignatureDocument.ClassLike(it)
-            }
+            qualifiedIdentity.toProtocolText().mapConverted(CompilerSignatureDocument::ClassLike)
+        is CompilerSignatureWireDocument.EnumEntry ->
+            qualifiedIdentity.toProtocolText().mapConverted(CompilerSignatureDocument::EnumEntry)
     }
 
 private fun CompilerSignatureWireDocument.LocalFunction.localFunctionContract():
@@ -558,60 +547,11 @@ internal fun SourceRangeWireDocument.toContract(): WireDocumentConversion<Source
             SourceRangeDocument.create(start, end).toWireDocumentConversion()
         }
 
-internal fun RelationKindDocument.toRelationWireDocument(): RelationKindWireDocument =
-    when (this) {
-        RelationKindDocument.REFERENCES -> RelationKindWireDocument.REFERENCES
-        RelationKindDocument.CALLERS -> RelationKindWireDocument.CALLERS
-        RelationKindDocument.CALLEES -> RelationKindWireDocument.CALLEES
-        RelationKindDocument.IMPLEMENTATIONS -> RelationKindWireDocument.IMPLEMENTATIONS
-        RelationKindDocument.INHERITORS -> RelationKindWireDocument.INHERITORS
-        RelationKindDocument.OVERRIDES -> RelationKindWireDocument.OVERRIDES
-        RelationKindDocument.SUPERS -> RelationKindWireDocument.SUPERS
-        RelationKindDocument.TYPE_USES -> RelationKindWireDocument.TYPE_USES
-    }
-
-internal fun RelationKindWireDocument.toRelationContract(): RelationKindDocument =
-    when (this) {
-        RelationKindWireDocument.REFERENCES -> RelationKindDocument.REFERENCES
-        RelationKindWireDocument.CALLERS -> RelationKindDocument.CALLERS
-        RelationKindWireDocument.CALLEES -> RelationKindDocument.CALLEES
-        RelationKindWireDocument.IMPLEMENTATIONS -> RelationKindDocument.IMPLEMENTATIONS
-        RelationKindWireDocument.INHERITORS -> RelationKindDocument.INHERITORS
-        RelationKindWireDocument.OVERRIDES -> RelationKindDocument.OVERRIDES
-        RelationKindWireDocument.SUPERS -> RelationKindDocument.SUPERS
-        RelationKindWireDocument.TYPE_USES -> RelationKindDocument.TYPE_USES
-    }
-
-internal fun RelationProvenanceDocument.toWireDocument(): RelationProvenanceWireDocument =
-    when (this) {
-        RelationProvenanceDocument.K2_AUTHORED_SOURCE -> RelationProvenanceWireDocument.K2_AUTHORED_SOURCE
-        RelationProvenanceDocument.K2_GENERATED_SOURCE -> RelationProvenanceWireDocument.K2_GENERATED_SOURCE
-        RelationProvenanceDocument.K2_PROJECT_LIBRARY -> RelationProvenanceWireDocument.K2_PROJECT_LIBRARY
-    }
-
-internal fun RelationProvenanceWireDocument.toContract(): RelationProvenanceDocument =
-    when (this) {
-        RelationProvenanceWireDocument.K2_AUTHORED_SOURCE -> RelationProvenanceDocument.K2_AUTHORED_SOURCE
-        RelationProvenanceWireDocument.K2_GENERATED_SOURCE -> RelationProvenanceDocument.K2_GENERATED_SOURCE
-        RelationProvenanceWireDocument.K2_PROJECT_LIBRARY -> RelationProvenanceDocument.K2_PROJECT_LIBRARY
-    }
-
-internal fun RelationFactCoverageDocument.toWireDocument(): RelationFactCoverageWireDocument =
-    when (this) {
-        RelationFactCoverageDocument.EXACT_COMPILER_CONFIRMED ->
-            RelationFactCoverageWireDocument.EXACT_COMPILER_CONFIRMED
-    }
-
-internal fun RelationFactCoverageWireDocument.toContract(): RelationFactCoverageDocument =
-    when (this) {
-        RelationFactCoverageWireDocument.EXACT_COMPILER_CONFIRMED ->
-            RelationFactCoverageDocument.EXACT_COMPILER_CONFIRMED
-    }
-
 internal fun SymbolKindDocument.toWireDocument() =
     when (this) {
         SymbolKindDocument.CLASSLIKE -> SymbolKindWireDocument.CLASSLIKE
         SymbolKindDocument.CONSTRUCTOR -> SymbolKindWireDocument.CONSTRUCTOR
+        SymbolKindDocument.ENUM_ENTRY -> SymbolKindWireDocument.ENUM_ENTRY
         SymbolKindDocument.FUNCTION -> SymbolKindWireDocument.FUNCTION
         SymbolKindDocument.PROPERTY -> SymbolKindWireDocument.PROPERTY
         SymbolKindDocument.TYPE_ALIAS -> SymbolKindWireDocument.TYPE_ALIAS
@@ -621,6 +561,7 @@ internal fun SymbolKindWireDocument.toContract() =
     when (this) {
         SymbolKindWireDocument.CLASSLIKE -> SymbolKindDocument.CLASSLIKE
         SymbolKindWireDocument.CONSTRUCTOR -> SymbolKindDocument.CONSTRUCTOR
+        SymbolKindWireDocument.ENUM_ENTRY -> SymbolKindDocument.ENUM_ENTRY
         SymbolKindWireDocument.FUNCTION -> SymbolKindDocument.FUNCTION
         SymbolKindWireDocument.PROPERTY -> SymbolKindDocument.PROPERTY
         SymbolKindWireDocument.TYPE_ALIAS -> SymbolKindDocument.TYPE_ALIAS
