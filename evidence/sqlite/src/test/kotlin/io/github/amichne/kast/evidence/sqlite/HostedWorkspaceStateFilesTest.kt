@@ -14,7 +14,7 @@ class HostedWorkspaceStateFilesTest {
     @TempDir lateinit var temporary: Path
 
     @Test
-    fun `typed location creates durable parents and opens mutation storage without constructing a topology index`() {
+    fun `typed location creates durable parents and opens mutation storage`() {
         val state =
             HostedWorkspaceStateLocation.locate(
                     KastUserStateRoot.parse(temporary.toRealPath().toString()).refined(),
