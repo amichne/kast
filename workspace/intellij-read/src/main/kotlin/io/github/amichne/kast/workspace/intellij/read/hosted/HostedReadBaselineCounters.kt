@@ -26,20 +26,10 @@ internal fun initialHostedReadCounters(): LinkedHashMap<Pair<IntellijReadCounter
                 IntellijReadCounter.DECLARATION_AST_BINDING_BYTES_READ,
                 IntellijReadCounter.DISCOVERY_SCOPE_FILES_ADMITTED,
                 IntellijReadCounter.DISCOVERY_SCOPE_FILES_EXCLUDED,
-                IntellijReadCounter.RELATION_SCOPE_ADMISSIONS_READY,
-                IntellijReadCounter.RELATION_SCOPE_ADMISSIONS_HALTED,
-                IntellijReadCounter.RELATION_SCOPE_FILES_ADMITTED,
-                IntellijReadCounter.RELATION_SCOPE_FILES_EXCLUDED,
-                IntellijReadCounter.RELATION_PATH_OWNERSHIP_PROBES,
-                IntellijReadCounter.RELATION_SCOPE_MODULES_ADMITTED,
-                IntellijReadCounter.RELATION_SCOPE_MODULES_EXCLUDED,
-                IntellijReadCounter.RELATION_SCOPE_MODULE_SOURCE_KINDS_ADMITTED,
-                IntellijReadCounter.RELATION_SCOPE_MODULE_SOURCE_KINDS_EXCLUDED,
-                IntellijReadCounter.RELATION_SCOPE_LIBRARY_SEARCH_ADMITTED,
-                IntellijReadCounter.RELATION_SCOPE_LIBRARY_SEARCH_EXCLUDED,
             )
             .forEach { this[it to IntellijReadContributor.NONE] = 0L }
         discoveryOwnershipCounters().forEach { this[it to IntellijReadContributor.NONE] = 0L }
+        relationScopeCounters().forEach { this[it to IntellijReadContributor.NONE] = 0L }
         // Explicit zeros prove page observation capability even when a workload never enters that provider.
         this[IntellijReadCounter.NATIVE_DISCOVERY_PAGES to IntellijReadContributor.NONE] = 0L
         this[IntellijReadCounter.NATIVE_RELATION_PAGES to IntellijReadContributor.NONE] = 0L
@@ -112,4 +102,21 @@ private fun discoveryOwnershipCounters(): List<IntellijReadCounter> =
         IntellijReadCounter.NAMED_SOURCE_EXCLUSION_PROBES,
         IntellijReadCounter.DISCOVERY_PATH_OWNERSHIP_PROBES,
         IntellijReadCounter.DISCOVERY_DIRECTORY_PATH_CONVERSIONS,
+    )
+
+/** Relation scope admission and reuse, observable as zero when a read compiles no relation scope. */
+private fun relationScopeCounters(): List<IntellijReadCounter> =
+    listOf(
+        IntellijReadCounter.RELATION_SCOPE_ADMISSIONS_READY,
+        IntellijReadCounter.RELATION_SCOPE_ADMISSIONS_HALTED,
+        IntellijReadCounter.RELATION_SCOPE_FILES_ADMITTED,
+        IntellijReadCounter.RELATION_SCOPE_FILES_EXCLUDED,
+        IntellijReadCounter.RELATION_PATH_OWNERSHIP_PROBES,
+        IntellijReadCounter.RELATION_SCOPE_MODULES_ADMITTED,
+        IntellijReadCounter.RELATION_SCOPE_MODULES_EXCLUDED,
+        IntellijReadCounter.RELATION_SCOPE_MODULE_SOURCE_KINDS_ADMITTED,
+        IntellijReadCounter.RELATION_SCOPE_MODULE_SOURCE_KINDS_EXCLUDED,
+        IntellijReadCounter.RELATION_SCOPE_LIBRARY_SEARCH_ADMITTED,
+        IntellijReadCounter.RELATION_SCOPE_LIBRARY_SEARCH_EXCLUDED,
+        IntellijReadCounter.RELATION_SCOPES_REUSED,
     )

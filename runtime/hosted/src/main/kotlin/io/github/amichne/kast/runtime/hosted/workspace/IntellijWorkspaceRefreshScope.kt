@@ -8,14 +8,56 @@ import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.openapi.roots.OrderEnumerator
+import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.VirtualFileManager
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+
+/**
+ * The refresh plan depends only on the project model, the linked Gradle modules, and which planned paths exist. The
+ * root-model count covers source and library roots; the VFS structure count covers every create, delete, move, and
+ * rename, so an unchanged key proves the earlier plan's inputs and existence checks are unchanged.
+ */
+internal data class WorkspaceRefreshPlanKey(
+    val rootModel: Long,
+    val vfsStructure: Long,
+    val linkedModules: Set<String>?,
+)
+
+/** One planned refresh: its sessions and the bounded counts the Host log records. */
+internal class WorkspaceRefreshPlan(
+    val sessions: List<RefreshSessionRoots>,
+    val observation: WorkspaceRefreshScopeObservation,
+)
+
+/** One reusable plan per refresh port. Confined to the EDT, where read preparation plans its refresh. */
+internal class WorkspaceRefreshPlanCache {
+    private var cached: Pair<WorkspaceRefreshPlanKey, WorkspaceRefreshPlan>? = null
+
+    /** The refresh sessions for [directory], planned once per project model and VFS structure. */
+    fun sessions(project: Project, root: CanonicalWorkspaceRoot, directory: VirtualFile): List<RefreshSessionRoots> =
+        importedRefreshSessions(project = project, root = root, directory = directory, cache = this).sessions
+
+    fun plan(key: WorkspaceRefreshPlanKey, compute: () -> WorkspaceRefreshPlan): WorkspaceRefreshPlan {
+        val reused = cached?.takeIf { (cachedKey, plan) ->
+            cachedKey == key && plan.sessions.all { session -> session.roots.all(VirtualFile::isValid) }
+        }
+        if (reused != null)
+            return WorkspaceRefreshPlan(
+                reused.second.sessions,
+                reused.second.observation.copy(planning = WorkspaceRefreshPlanning.REUSED),
+            )
+        val computed = compute()
+        cached = key to computed
+        return computed
+    }
+}
 
 /**
  * Without a native watcher every refreshed root is re-listed, so read preparation refreshes imported inputs only. Runs
@@ -25,14 +67,42 @@ internal fun importedRefreshSessions(
     project: Project,
     root: CanonicalWorkspaceRoot,
     directory: VirtualFile,
-): List<RefreshSessionRoots> {
-    val files = LocalFileSystem.getInstance()
-    val found = HashMap<String, VirtualFile?>()
-    val inputs = ReadAction.compute<WorkspaceRefreshInputs, RuntimeException> { workspaceRefreshInputs(project, root) }
-    val scope = planWorkspaceRefresh(root, inputs) { found.getOrPut(it) { files.findFileByPath(it) } != null }
+    cache: WorkspaceRefreshPlanCache,
+): WorkspaceRefreshPlan {
+    val plan =
+        cache.plan(planKey(project, root)) {
+            val files = LocalFileSystem.getInstance()
+            val found = HashMap<String, VirtualFile?>()
+            val inputs =
+                ReadAction.compute<WorkspaceRefreshInputs, RuntimeException> { workspaceRefreshInputs(project, root) }
+            val scope = planWorkspaceRefresh(root, inputs) { found.getOrPut(it) { files.findFileByPath(it) } != null }
+            WorkspaceRefreshPlan(resolveSessions(scope, found, root, directory), scope.observation())
+        }
     Logger.getInstance(IntellijWorkspaceRefreshPort::class.java)
-        .info("kast_vfs_refresh_scope " + Json.encodeToString(scope.observation()))
-    return when (scope) {
+        .info("kast_vfs_refresh_scope " + Json.encodeToString(plan.observation))
+    return plan
+}
+
+private fun planKey(project: Project, root: CanonicalWorkspaceRoot): WorkspaceRefreshPlanKey =
+    WorkspaceRefreshPlanKey(
+        rootModel = ProjectRootManager.getInstance(project).modificationCount,
+        vfsStructure = VirtualFileManager.getInstance().structureModificationCount,
+        linkedModules =
+            ExternalSystemApiUtil.getManager(IntellijWorkspaceRefreshPort.GRADLE)?.let {
+                ExternalSystemApiUtil.getSettings(project, IntellijWorkspaceRefreshPort.GRADLE)
+                    .getLinkedProjectSettings(root.value)
+                    ?.modules
+                    ?.toSet()
+            },
+    )
+
+private fun resolveSessions(
+    scope: WorkspaceRefreshScope,
+    found: Map<String, VirtualFile?>,
+    root: CanonicalWorkspaceRoot,
+    directory: VirtualFile,
+): List<RefreshSessionRoots> =
+    when (scope) {
         WorkspaceRefreshScope.WholeWorkspace -> listOf(RefreshSessionRoots(recursive = true, listOf(directory)))
         is WorkspaceRefreshScope.Imported -> {
             fun resolve(paths: List<String>) = paths.map {
@@ -45,7 +115,6 @@ internal fun importedRefreshSessions(
                 .filter { it.roots.isNotEmpty() }
         }
     }
-}
 
 /** Imported ownership as declared by the project model and Gradle settings; reads no file content. */
 private fun workspaceRefreshInputs(project: Project, root: CanonicalWorkspaceRoot): WorkspaceRefreshInputs {

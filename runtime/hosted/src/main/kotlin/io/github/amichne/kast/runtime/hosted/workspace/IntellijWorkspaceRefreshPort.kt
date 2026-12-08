@@ -8,7 +8,6 @@ import com.intellij.openapi.externalSystem.model.ProjectSystemId
 import com.intellij.openapi.externalSystem.service.execution.ProgressExecutionMode
 import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
 import com.intellij.openapi.externalSystem.util.ExternalSystemUtil
-import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
@@ -50,6 +49,8 @@ internal class IntellijWorkspaceRefreshPort(
     }
 
     private var linkState: LinkState = LinkState.Existing
+
+    private val refreshPlans = WorkspaceRefreshPlanCache()
 
     /** Granted only for a newly created managed Project, never from semantic request admission. */
     fun prepareInitialLink(): Refinement<Unit, PublicFailure> {
@@ -250,7 +251,7 @@ internal class IntellijWorkspaceRefreshPort(
             complete(WorkspaceRefreshEffectResult.ROOT_UNAVAILABLE)
             return
         }
-        val sessions = importedRefreshSessions(project, root, directory)
+        val sessions = refreshPlans.sessions(project, root, directory)
         sessions.forEach(::loadCoveredChildren)
         val pending = java.util.concurrent.atomic.AtomicInteger(sessions.size)
         val settled = Runnable { if (pending.decrementAndGet() == 0) completeFileRefresh(complete) }
@@ -357,10 +358,6 @@ internal class IntellijWorkspaceRefreshPort(
         }
     }
 
-    private fun startFailure(exception: RuntimeException): WorkspaceRefreshEffectResult =
-        if (exception is ProcessCanceledException) WorkspaceRefreshEffectResult.CANCELLED
-        else WorkspaceRefreshEffectResult.FAILED
-
     companion object {
         val GRADLE = ProjectSystemId("GRADLE")
     }
@@ -387,13 +384,3 @@ internal fun quietWorkspaceImport(
             // Scope compatibility to the managed import; saved Gradle settings stay authoritative elsewhere.
             if (managedHeadless) withArguments(MANAGED_GRADLE_IMPORT_ARGUMENTS)
         }
-
-private fun PublicFailure.startResult(): WorkspaceRefreshEffectResult =
-    when (this) {
-        PublicFailure.UNSAVED_DOCUMENTS -> WorkspaceRefreshEffectResult.UNSAVED_DOCUMENTS
-        PublicFailure.UNLINKED_BUILD -> WorkspaceRefreshEffectResult.UNLINKED_BUILD
-        PublicFailure.MODEL_RELOAD_REQUIRED,
-        PublicFailure.NEWER_CHANGE -> WorkspaceRefreshEffectResult.BUSY
-        PublicFailure.DISPOSED -> WorkspaceRefreshEffectResult.DISPOSED
-        else -> WorkspaceRefreshEffectResult.FAILED
-    }

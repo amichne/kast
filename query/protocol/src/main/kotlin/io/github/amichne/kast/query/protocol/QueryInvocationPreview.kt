@@ -70,17 +70,33 @@ private fun QueryInvocationPolicy.previewRows(
     issuance: QueryResultIssuance.Issued?,
 ): List<QueryResultItemDocument> {
     val prefix = mutableListOf<QueryResultItemDocument>()
+    var prefixBytes = EMPTY_LIST_BYTES
     for ((ordinal, row) in candidates.withIndex()) {
-        val fitted =
-            when {
-                previewBytes(prefix + row) <= previewBytesLimit.value -> row
-                issuance == null || previewBytes(listOf(row)) <= previewBytesLimit.value -> null
-                else ->
-                    deferRow?.invoke(row, issuance.reference, ordinal)?.takeIf {
-                        previewBytes(prefix + it) <= previewBytesLimit.value
-                    }
-            }
-        prefix += fitted ?: break
+        val separator = if (prefix.isEmpty()) 0L else 1L
+        val (kept, bytes) = fittedRow(row, ordinal, issuance, prefixBytes + separator) ?: break
+        prefix += kept
+        prefixBytes = bytes
     }
     return prefix
 }
+
+/**
+ * The row, or its deferred form, with the list's size after it, when it fits. A compact JSON list is its rows joined by
+ * commas inside brackets, so each row is encoded once. The caller re-encodes the whole prefix and rejects any page
+ * whose exact size exceeds the limit.
+ */
+private fun QueryInvocationPolicy.fittedRow(
+    row: QueryResultItemDocument,
+    ordinal: Int,
+    issuance: QueryResultIssuance.Issued?,
+    before: Long,
+): Pair<QueryResultItemDocument, Long>? {
+    fun after(candidate: QueryResultItemDocument): Long = before + previewBytes(listOf(candidate)) - EMPTY_LIST_BYTES
+    val alone = after(row)
+    if (alone <= previewBytesLimit.value) return row to alone
+    if (issuance == null || previewBytes(listOf(row)) <= previewBytesLimit.value) return null
+    val deferred = deferRow?.invoke(row, issuance.reference, ordinal) ?: return null
+    return after(deferred).takeIf { it <= previewBytesLimit.value }?.let { deferred to it }
+}
+
+private const val EMPTY_LIST_BYTES = 2L
