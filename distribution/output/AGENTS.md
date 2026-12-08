@@ -7,7 +7,7 @@ tags: [kast, cli, serialization]
 timestamp: "2026-12-07T21:00:00Z"
 source_revision: b7c260246c7dd4dcfb3b79b5c247639dcec740ec
 code_sources:
-  - path: distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/CliOutputConfiguration.kt
+  - path: distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/CliOutputFailure.kt
   - path: distribution/output/build.gradle.kts
   - path: distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/JsonProjectionDocument.kt
 ---
