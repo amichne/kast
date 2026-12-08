@@ -28,7 +28,6 @@
     <ID>LongParameterList:ProjectBoundIntellijRelationPort.kt:ProjectBoundIntellijRelationPort$fun create: RelationCompilerPort</ID>
     <ID>LoopWithTooManyJumpStatements:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$for</ID>
     <ID>MatchingDeclarationName:InstalledIntellijRelationPort.kt:InstalledRelationScopeOperations</ID>
-    <ID>MatchingDeclarationName:IntellijRelationProviderOrder.kt:IntellijCanonicalRelationProviderItem&lt;out Value></ID>
     <ID>NamedArguments:HostedIntellijRelationPorts.kt:read(project, lease, request, scopes.compile(lease))</ID>
     <ID>NamedArguments:HostedIntellijRelationPorts.kt:validate( project, root, compatibilityCandidate, compatibilityPolicy, )</ID>
     <ID>NamedArguments:InstalledIntellijRelationPort.kt:read(project, current, request, scopes.compile(current))</ID>

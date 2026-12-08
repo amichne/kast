@@ -5,14 +5,11 @@
     <ID>CognitiveComplexMethod:DesktopAttachmentTest.kt:DesktopAttachmentTest$@Test fun `discovery and all command outcomes use the injected filesystem`</ID>
     <ID>CognitiveComplexMethod:InstalledBrokerServerTest.kt:InstalledBrokerServerTest.EchoCodexLauncher$override suspend fun launch: CodexAppServerProcessAdmission</ID>
     <ID>CognitiveComplexMethod:InstalledKastCatalogFixture.kt:internal fun installedKastCatalogFixture: String</ID>
-    <ID>CognitiveComplexMethod:WorkerSeedConsentTest.kt:WorkerSeedConsentTest$@Test fun `original runtime connection grants measured seed consent and disconnect never grants`</ID>
     <ID>HasPlatformType:BrokerSessionHubTest.kt:BrokerSessionHubTest.Fixture$val root = root.toRealPath()</ID>
-    <ID>HasPlatformType:WorkspaceRuntimeControlTest.kt:WorkspaceRuntimeControlTest.Fixture$val root = Files.createDirectories(directory.resolve("workspace")) .also { Files.writeString(it.resolve("settings.gradle.kts"), "") } .toRealPath()</ID>
     <ID>InjectDispatcher:CoordinatorStatusCapacityTest.kt:CoordinatorStatusCapacityTest$IO</ID>
     <ID>InjectDispatcher:DesktopStdioProtocolIntegrationTest.kt:DesktopStdioProtocolIntegrationTest$IO</ID>
     <ID>InjectDispatcher:KtorBrokerServerTest.kt:KtorBrokerServerTest$IO</ID>
     <ID>InjectDispatcher:WorkspaceExecutionBudgetTest.kt:WorkspaceExecutionBudgetTest$Default</ID>
-    <ID>InjectDispatcher:WorkspaceWorkerAdmissionTest.kt:WorkspaceWorkerAdmissionTest$Default</ID>
     <ID>LargeClass:BrokerSessionHubTest.kt:BrokerSessionHubTest</ID>
     <ID>LargeClass:CodexProtocolAdapterTest.kt:CodexProtocolAdapterTest</ID>
     <ID>LargeClass:InstalledBrokerServerTest.kt:InstalledBrokerServerTest</ID>
@@ -20,10 +17,8 @@
     <ID>LargeClass:KastProviderTest.kt:KastProviderTest</ID>
     <ID>LargeClass:KtorBrokerServerTest.kt:KtorBrokerServerTest</ID>
     <ID>LargeClass:PersistentBrokerServiceTest.kt:PersistentBrokerServiceTest</ID>
-    <ID>LargeClass:WorkspaceRuntimeControlTest.kt:WorkspaceRuntimeControlTest</ID>
     <ID>LongMethod:AppServerStatusTest.kt:AppServerStatusTest$@Test fun `passive status observes coordinator and registry without attaching an upstream host`</ID>
     <ID>LongMethod:BrokerCatalogTest.kt:BrokerCatalogTest$private fun echoProvider: ProviderRegistration&lt;EchoRuntime></ID>
-    <ID>LongMethod:CodexHostIntegrationManifestMain.kt:CodexHostIntegrationManifestMain$@JvmStatic fun main</ID>
     <ID>LongMethod:CodexObserverReplayTest.kt:CodexObserverReplayTest$@Test fun `applied Kast change retains raw evidence in the expandable tool display`</ID>
     <ID>LongMethod:CodexObserverReplayTest.kt:CodexObserverReplayTest$@Test fun `thread reload derives the same expandable native result without pending state`</ID>
     <ID>LongMethod:CodexProtocolAdapterTest.kt:CodexProtocolAdapterTest$@Test fun `Kast changes use the same raw tool display without a fabricated file change`</ID>
@@ -43,7 +38,6 @@
     <ID>LongMethod:InstalledCodexClientLauncherTest.kt:InstalledCodexClientLauncherTest$@Test fun `desktop selects the installed stdio facade and keeps the real upstream distinct`</ID>
     <ID>LongMethod:InstalledCoordinatorTest.kt:InstalledCoordinatorTest$@Test fun `runtime socket serves qualified status before and after unavailable frontend without launching a host`</ID>
     <ID>LongMethod:InstalledKastCatalogFixture.kt:internal fun installedKastCatalogFixture: String</ID>
-    <ID>LongMethod:InstalledWorkerClientOwnerTest.kt:InstalledWorkerClientOwnerTest$@Test fun `self consistent forged epoch and live status cannot replace physical installation authority`: Unit</ID>
     <ID>LongMethod:InstalledWorkspaceRoutingAcceptanceMain.kt:InstalledWorkspaceRoutingAcceptanceMain$@JvmStatic fun main: Unit</ID>
     <ID>LongMethod:JdkBrokerSocketProbeTest.kt:JdkBrokerSocketProbeTest$@Test fun `real JDK path observation distinguishes absent socket and rejected paths`</ID>
     <ID>LongMethod:KastProviderTest.kt:KastProviderTest$@Test fun `default bootstrap removes direct symbol routes and retains selected change routes`</ID>
@@ -162,8 +156,6 @@
     <ID>NamedArguments:InstalledCodexClientLauncherTest.kt:InstalledCodexClientLauncherTest$InstalledCodexClientLauncher( kast, home, mapOf("PATH" to bin.toString()), serviceHost = ReadyServiceHost(), )</ID>
     <ID>NamedArguments:InstalledCodexClientLauncherTest.kt:InstalledCodexClientLauncherTest$InstalledCodexClientLauncher( kast, home, mapOf("PATH" to bin.toString(), "KAST_DEBUG" to "1"), CapturedProcessLauncher(), ReadyServiceHost(), CodexLaunchPreparer { workspace -> prepared.add(workspace) CodexLaunchPreparation.Prepared }, PrintStream(output, true, Charsets.UTF_8), )</ID>
     <ID>NamedArguments:InstalledCoordinatorTest.kt:InstalledCoordinatorTest$admit(kast, root, emptyMap(), sink)</ID>
-    <ID>NamedArguments:InstalledWorkerClientOwnerTest.kt:InstalledWorkerClientOwnerTest$connectCodexUnixWebSocket( command.publicSocket, CoordinatorStatusProtocol.maximumMessageBytes, 1_000, BrokerControlRoute.RUNTIME, )</ID>
-    <ID>NamedArguments:InstalledWorkerClientOwnerTest.kt:InstalledWorkerClientOwnerTest$create( root, forged, generation, options.configuration, InstalledWorkerEffects.Unavailable, )</ID>
     <ID>NamedArguments:InstalledWorkspaceRoutingAcceptanceMain.kt:InstalledWorkspaceRoutingAcceptanceMain$KtorBrokerServerOptions( socket, broker, contracts, store.store, BrokerUpstreamConnector { BrokerUpstreamConnectionAdmission.Connected(connecting.receive()) }, 4, 4 * 1024 * 1024, enrollment = enrollment.enrollment, bindingOwner = owner, sessionBootstrap = qualification.bootstrap, invocationJournal = scope.resolve("invocations.json"), )</ID>
     <ID>NamedArguments:KastProviderTest.kt:KastProviderTest$admit( "thread-1", "turn-1", "call-1", cwd, )</ID>
     <ID>NamedArguments:KastProviderTest.kt:KastProviderTest$admit( executable, cwd, BrokerProcessExecutor { awaitCancellation() }, qualificationTimeoutMillis = 50, )</ID>
@@ -174,16 +166,8 @@
     <ID>NamedArguments:PersistentBrokerServiceTest.kt:PersistentBrokerServiceTest$MacOsPersistentBrokerServiceHost( launchctl, BrokerSocketProbe { if (present) BrokerSocketReachability.REACHABLE else BrokerSocketReachability.UNREACHABLE }, BrokerServiceSleeper { BrokerServiceSleep.CONTINUE }, retirementTimeoutNanos = TimeUnit.SECONDS.toNanos(1), )</ID>
     <ID>NamedArguments:PersistentBrokerServiceTest.kt:PersistentBrokerServiceTest$MacOsPersistentBrokerServiceHost( launchctl, BrokerSocketProbe { if (ready) BrokerSocketReachability.REACHABLE else BrokerSocketReachability.UNREACHABLE }, BrokerServiceSleeper { BrokerServiceSleep.CONTINUE }, startupTimeoutNanos = 1L, )</ID>
     <ID>NamedArguments:PersistentBrokerServiceTest.kt:PersistentBrokerServiceTest$MacOsPersistentBrokerServiceHost( launchctl, BrokerSocketProbe { if (replacementReady) BrokerSocketReachability.REACHABLE else BrokerSocketReachability.UNREACHABLE }, BrokerServiceSleeper { BrokerServiceSleep.CONTINUE }, retirementTimeoutNanos = TimeUnit.SECONDS.toNanos(1), )</ID>
-    <ID>NamedArguments:WorkerControlBindingTest.kt:WorkerControlBindingTest$admit( "installation", "00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002", "a".repeat(64), 7, )</ID>
-    <ID>NamedArguments:WorkerControlBindingTest.kt:WorkerControlBindingTest$admit( Path.of("/workspace"), SemanticRuntimeId.parse("sha256:" + "b".repeat(64)).refined(), Path.of("/runtime.sock"), SemanticRuntimeBootstrapAttemptId.admit("00000000-0000-4000-8000-000000000001").refined(), )</ID>
     <ID>NamedArguments:WorkspaceExecutionBudgetTest.kt:WorkspaceExecutionBudgetTest$WorkspaceExecutionIdentity( workspace, ClientConnectionId.fresh(), requireNotNull(BrokerThreadId.admit("thread")), requireNotNull(BrokerTurnId.admit("turn")), requireNotNull(BrokerCallId.admit(call)), )</ID>
-    <ID>NamedArguments:WorkspaceRuntimeControlTest.kt:WorkspaceRuntimeControlTest$demand( fixture.root, fixture.heap, InstalledWorkerStartup.Seed(null, null, WorkerSeedConsentSelection.INTERACTIVE), authority, )</ID>
-    <ID>NamedArguments:WorkspaceRuntimeControlTest.kt:WorkspaceRuntimeControlTest.Fixture$admit( root, SemanticRuntimeId.parse("sha256:" + "a".repeat(64)).refined(), root.resolve("runtime.sock"), SemanticRuntimeBootstrapAttemptId.admit("00000000-0000-4000-8000-000000000001").refined(), )</ID>
-    <ID>NamedArguments:WorkspaceRuntimeControlTest.kt:WorkspaceRuntimeControlTest.Fixture$create( directory.toRealPath(), owner, BrokerServiceGeneration.fresh(), configuration, effects, workerDispatcher = workerDispatcher, )</ID>
-    <ID>NamedArguments:WorkspaceWorkerAdmissionTest.kt:WorkspaceWorkerAdmissionTest$WorkerAdmissionCoordinator( fixture.owner, fixture.generation, WorkerAdmissionPolicy.admit(2, 2, 10_000).refined(), WorkerReservationIdSource { fixed }, )</ID>
-    <ID>NamedArguments:WorkspaceWorkerAdmissionTest.kt:WorkspaceWorkerAdmissionTest.Fixture$WorkerAdmissionCoordinator( owner, generation, WorkerAdmissionPolicy.admit(resident, starting, aggregate).refined(), WorkerReservationIdSource { WorkerReservationId.admit(java.util.UUID(0, ++sequence).toString()).refined() }, )</ID>
     <ID>NestedBlockDepth:BrokerEndpointAliasTest.kt:BrokerEndpointAliasTest$@Test @Timeout(10) fun `native socket exchange through alias retains its inode under the physical version`</ID>
-    <ID>NestedBlockDepth:CodexHostIntegrationManifestMain.kt:GitSourceSnapshot.Companion$fun capture: GitSourceSnapshot</ID>
     <ID>NoNameShadowing:InstalledBrokerServerTest.kt:InstalledBrokerServerTest.EchoCodexLauncher$request</ID>
     <ID>NoNameShadowing:PublicToolContractTest.kt:PublicToolSchemaTest${ it.jsonPrimitive.content }</ID>
     <ID>NoNameShadowing:PublicToolContractTest.kt:PublicToolSchemaTest${ visit(it.jsonObject, check) }</ID>
@@ -201,13 +185,9 @@
     <ID>WildcardImport:BrokerSessionHubTest.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:BrokerSessionHubTest.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:BrokerSessionHubTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:CodexHostIntegrationManifestMain.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:CoordinatorStatusCapacityTest.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:InstalledCoordinatorTest.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:InstalledCoordinatorTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:InstalledWorkerClientOwnerTest.kt:import io.github.amichne.kast.appserver.runtime.*</ID>
-    <ID>WildcardImport:InstalledWorkerClientOwnerTest.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:InstalledWorkerClientOwnerTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:InstalledWorkspaceRoutingAcceptanceMain.kt:import io.github.amichne.kast.appserver.*</ID>
     <ID>WildcardImport:InstalledWorkspaceRoutingAcceptanceMain.kt:import io.github.amichne.kast.appserver.core.*</ID>
     <ID>WildcardImport:InstalledWorkspaceRoutingAcceptanceMain.kt:import io.github.amichne.kast.appserver.protocol.*</ID>
@@ -229,24 +209,11 @@
     <ID>WildcardImport:PublicToolContractTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:SharedTaskSessionsTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:VersionedServiceLifecycleTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:WorkerControlBindingTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:WorkerSeedConsentTest.kt:import io.github.amichne.kast.appserver.runtime.*</ID>
-    <ID>WildcardImport:WorkerSeedConsentTest.kt:import io.ktor.client.plugins.websocket.*</ID>
-    <ID>WildcardImport:WorkerSeedConsentTest.kt:import io.ktor.client.request.*</ID>
-    <ID>WildcardImport:WorkerSeedConsentTest.kt:import io.ktor.websocket.*</ID>
-    <ID>WildcardImport:WorkerSeedConsentTest.kt:import kotlinx.coroutines.*</ID>
-    <ID>WildcardImport:WorkerSeedConsentTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:WorkspaceEnrollmentTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:WorkspaceExecutionBudgetTest.kt:import io.github.amichne.kast.appserver.core.*</ID>
     <ID>WildcardImport:WorkspaceExecutionBudgetTest.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:WorkspaceExecutionBudgetTest.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:WorkspaceExecutionBudgetTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:WorkspaceRegistrationCommandTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:WorkspaceRuntimeControlTest.kt:import io.github.amichne.kast.appserver.*</ID>
-    <ID>WildcardImport:WorkspaceRuntimeControlTest.kt:import io.github.amichne.kast.distribution.contract.configuration.*</ID>
-    <ID>WildcardImport:WorkspaceRuntimeControlTest.kt:import kotlinx.coroutines.*</ID>
-    <ID>WildcardImport:WorkspaceRuntimeControlTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:WorkspaceWorkerAdmissionTest.kt:import kotlinx.coroutines.*</ID>
-    <ID>WildcardImport:WorkspaceWorkerAdmissionTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
   </CurrentIssues>
 </SmellBaseline>
