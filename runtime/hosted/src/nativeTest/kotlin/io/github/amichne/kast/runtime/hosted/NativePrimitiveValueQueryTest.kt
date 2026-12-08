@@ -119,10 +119,11 @@ class NativePrimitiveValueQueryTest : NativeContainerQueryFixtureTest() {
         val result = captureCase(files, "nested", emptyList()).result
         val rules =
             listOf(
-                ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_LIST_V1,
-                ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_SET_V1,
+                ImpactReviewedValueRuleDocument.KOTLIN_2_4_21_SINGLETON_LIST_V1,
+                ImpactReviewedValueRuleDocument.KOTLIN_2_4_21_SINGLETON_SET_V1,
             )
         assertTrue(
+            "Expected nested collection path. Frontiers: ${result.paths.map { it.terminal.frontierName() }}",
             result.paths.any { path ->
                 val steps = path.reviewed()
                 steps.map { it.binding.authority.rule } == rules &&
@@ -131,7 +132,7 @@ class NativePrimitiveValueQueryTest : NativeContainerQueryFixtureTest() {
                             step.binding.relation == ImpactReviewedValueRelationDocument.SingletonElement
                     } &&
                     steps.last().target.valuePath.values.size == 2
-            }
+            },
         )
     }
 

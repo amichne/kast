@@ -26,8 +26,10 @@ private fun ImpactDeclaredCallbackTargetDocument.admitsOrdinaryFunction(
 ): Boolean {
     val matches =
         when (rule) {
+            ImpactReviewedValueRuleDocument.KOTLIN_2_4_21_SINGLETON_LIST_V1,
             ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_LIST_V1 ->
                 matchesSingletonFactory("listOf", "CollectionsKt")
+            ImpactReviewedValueRuleDocument.KOTLIN_2_4_21_SINGLETON_SET_V1,
             ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_SET_V1 -> matchesSingletonFactory("setOf", "SetsKt")
             ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_TO_V1 -> matchesToFunction()
             ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_PAIR_CONSTRUCTOR_V1 -> matchesPairConstructor()

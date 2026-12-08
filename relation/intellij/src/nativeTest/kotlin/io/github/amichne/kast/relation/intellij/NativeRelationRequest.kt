@@ -62,8 +62,7 @@ internal fun nativeRelationRequest(
             WorkUnitLimit.parse(10_000L).nativeRefined(),
             ElapsedTimeLimitMillis.parse(60_000L).nativeRefined(),
         )
-    val selection =
-        nativeDiscoverySelection(lease = lease, file = file, offset = offset, scope = scope, resources = resources)
+    val selection = nativeDiscoverySelection(SymbolSearchScopeRequest(lease, scope), file, offset, resources)
     val location = selection.candidate.location as SymbolDiscoveryCandidateLocation.Declaration
     val evidence =
         CompilerGroundedSymbolEvidence.fromBoundary(
@@ -103,10 +102,9 @@ internal fun reissuedNativeRelationRequest(
     val file = evidence.file as io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity.Workspace
     val selection =
         nativeDiscoverySelection(
-            lease = request.subject.lease,
+            search = SymbolSearchScopeRequest(request.subject.lease, request.searchScope),
             file = Path.of(file.path.value),
             offset = evidence.range.startInclusive,
-            scope = request.searchScope,
             resources = budget.resources,
             name = evidence.name.value,
         )
@@ -114,16 +112,15 @@ internal fun reissuedNativeRelationRequest(
 }
 
 private fun nativeDiscoverySelection(
-    lease: io.github.amichne.kast.workspace.contract.SemanticReadAuthority,
+    search: SymbolSearchScopeRequest,
     file: Path,
     offset: Int,
-    scope: SymbolSearchScope,
     resources: ResourceBudget,
     name: String = "target",
 ): SymbolDiscoverySelection {
     val discovery =
         SymbolDiscoveryRequest(
-            SymbolSearchScopeRequest(lease, scope),
+            search,
             SymbolDiscoveryTarget.Name(
                 SymbolNameDiscoveryKind.SYMBOL,
                 SymbolDiscoveryPattern.parse(name).nativeRefined(),
@@ -139,7 +136,7 @@ private fun nativeDiscoverySelection(
         SymbolDiscoveryCandidate.fromBoundary(
                 kind = SymbolDiscoveryKind.SYMBOL,
                 rawName = name,
-                lease = lease,
+                lease = search.lease,
                 nativePath = file,
                 virtualFileUrl = file.toUri().toString(),
                 rawOffset = offset,

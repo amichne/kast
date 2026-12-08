@@ -58,7 +58,9 @@ enum class ReviewedLibraryRule(override val operation: ReviewedLibraryOperation)
     KOTLIN_2_3_0_ITERABLE_SORTED_BY_V1(ReviewedLibraryOperation.ITERABLE_SORTED_BY),
     KOTLIN_2_3_0_ITERABLE_ASSOCIATE_V1(ReviewedLibraryOperation.ITERABLE_ASSOCIATE),
     KOTLIN_2_3_0_SINGLETON_LIST_V1(ReviewedLibraryOperation.SINGLETON_LIST),
+    KOTLIN_2_4_21_SINGLETON_LIST_V1(ReviewedLibraryOperation.SINGLETON_LIST),
     KOTLIN_2_3_0_SINGLETON_SET_V1(ReviewedLibraryOperation.SINGLETON_SET),
+    KOTLIN_2_4_21_SINGLETON_SET_V1(ReviewedLibraryOperation.SINGLETON_SET),
     KOTLIN_2_3_0_INT_MIN_V1(ReviewedLibraryOperation.INT_MIN),
     KOTLIN_2_3_0_INT_MAX_V1(ReviewedLibraryOperation.INT_MAX),
     KOTLIN_2_4_21_INT_MIN_V1(ReviewedLibraryOperation.INT_MIN),
@@ -72,7 +74,9 @@ enum class ReviewedLibraryRule(override val operation: ReviewedLibraryOperation)
         get() =
             when (this) {
                 KOTLIN_2_3_0_SINGLETON_SET_V1 -> "jvmMain/kotlin/collections/SetsJVM.kt"
+                KOTLIN_2_4_21_SINGLETON_SET_V1 -> "jvmMain/kotlin/collections/SetsJVM.kt"
                 KOTLIN_2_3_0_SINGLETON_LIST_V1 -> "jvmMain/kotlin/collections/CollectionsJVM.kt"
+                KOTLIN_2_4_21_SINGLETON_LIST_V1 -> "jvmMain/kotlin/collections/CollectionsJVM.kt"
                 KOTLIN_2_3_0_INT_MIN_V1,
                 KOTLIN_2_3_0_INT_MAX_V1,
                 KOTLIN_2_4_21_INT_MIN_V1,
@@ -104,7 +108,9 @@ enum class ReviewedLibraryRule(override val operation: ReviewedLibraryOperation)
         get() =
             when (this) {
                 KOTLIN_2_3_0_SINGLETON_SET_V1 -> "d3f30c4be665c3ab1a5482b9b7b901460da38bc04722f4f7c0398beaeb03a7ae"
+                KOTLIN_2_4_21_SINGLETON_SET_V1 -> "d3f30c4be665c3ab1a5482b9b7b901460da38bc04722f4f7c0398beaeb03a7ae"
                 KOTLIN_2_3_0_SINGLETON_LIST_V1 -> "e5f4e656294a8a9554df3ccf109eb27b5826d15bf0543f0449b1cd743a9f3919"
+                KOTLIN_2_4_21_SINGLETON_LIST_V1 -> "e5f4e656294a8a9554df3ccf109eb27b5826d15bf0543f0449b1cd743a9f3919"
                 KOTLIN_2_3_0_INT_MIN_V1,
                 KOTLIN_2_3_0_INT_MAX_V1 -> "0c421ce335e168edf1ad14c8b1bb97e0051b61573e9ead4700569d1f2014dd65"
                 KOTLIN_2_4_21_INT_MIN_V1,
@@ -136,7 +142,9 @@ enum class ReviewedLibraryRule(override val operation: ReviewedLibraryOperation)
         get() =
             when (this) {
                 KOTLIN_2_3_0_SINGLETON_SET_V1 -> "36dd0e86dc2647e865129347b56baa6c1b5a13a35cbfa78506788eacf70955e8"
+                KOTLIN_2_4_21_SINGLETON_SET_V1 -> "58d711a7618b4cf52f63c2132ac7b716e9e26b70de161a06c4069093bac76f51"
                 KOTLIN_2_3_0_SINGLETON_LIST_V1 -> "516c679f0309fb8a7058dfc33da4f11a4d0b5eab6de8f2225ff15a9ff3e88770"
+                KOTLIN_2_4_21_SINGLETON_LIST_V1 -> "7f74e68459e9c8ae6c69510014b6fe0f565b9389ddbe5acb5e181dd773558878"
                 KOTLIN_2_3_0_INT_MIN_V1,
                 KOTLIN_2_3_0_INT_MAX_V1 -> "c2eb7500418621b056742a4455f61d036be67d9229fa7abba42662decc480fff"
                 KOTLIN_2_4_21_INT_MIN_V1,
@@ -168,7 +176,9 @@ enum class ReviewedLibraryRule(override val operation: ReviewedLibraryOperation)
         get() =
             when (this) {
                 KOTLIN_2_3_0_SINGLETON_SET_V1 -> "25cb27477e1cb7b46991b812f573fe688145adbbae4d1f963dd6f24a8c02cabe"
+                KOTLIN_2_4_21_SINGLETON_SET_V1 -> "c5be4eeef39c0e59917217e356ddd223783ee4825261f7012c557ded96465304"
                 KOTLIN_2_3_0_SINGLETON_LIST_V1 -> "9a2b2e35863827f6d807fa453bd14e4f52de2022bd014049daa739ae35004079"
+                KOTLIN_2_4_21_SINGLETON_LIST_V1 -> "eccdad289a9f6976adc9959f3a95f3c598b60f7cdd07a1d6376724d6aad6c66d"
                 KOTLIN_2_3_0_INT_MIN_V1,
                 KOTLIN_2_3_0_INT_MAX_V1 -> "f000877b92e7659d1cd653b800e6193b408c672bda77e46f5b3ab931a59d229f"
                 KOTLIN_2_4_21_INT_MIN_V1,

@@ -68,7 +68,9 @@ private constructor(
             ReviewedLibraryRule.KOTLIN_2_3_0_ITERABLE_ASSOCIATE_V1 ->
                 listOf(ReviewedSourceSection.ASSOCIATE, ReviewedSourceSection.ASSOCIATE_TO)
             ReviewedLibraryRule.KOTLIN_2_3_0_SINGLETON_LIST_V1 -> listOf(ReviewedSourceSection.SINGLETON_LIST)
+            ReviewedLibraryRule.KOTLIN_2_4_21_SINGLETON_LIST_V1 -> listOf(ReviewedSourceSection.SINGLETON_LIST)
             ReviewedLibraryRule.KOTLIN_2_3_0_SINGLETON_SET_V1 -> listOf(ReviewedSourceSection.SINGLETON_SET)
+            ReviewedLibraryRule.KOTLIN_2_4_21_SINGLETON_SET_V1 -> listOf(ReviewedSourceSection.SINGLETON_SET)
             ReviewedLibraryRule.KOTLIN_2_3_0_INT_MIN_V1 -> listOf(ReviewedSourceSection.INT_MIN_2_3_0)
             ReviewedLibraryRule.KOTLIN_2_3_0_INT_MAX_V1 -> listOf(ReviewedSourceSection.INT_MAX_2_3_0)
             ReviewedLibraryRule.KOTLIN_2_4_21_INT_MIN_V1 -> listOf(ReviewedSourceSection.INT_MIN_2_4_21)
@@ -144,15 +146,42 @@ private constructor(
                 ReviewedLibraryOperation.MAP_ENTRY_KEY,
                 ReviewedLibraryOperation.MAP_ENTRY_VALUE ->
                     ReviewedEntryDeclarationArtifact.admit(selected, binaryArtifact, sourceArtifact)
-                ReviewedLibraryOperation.INT_MIN,
-                ReviewedLibraryOperation.INT_MAX -> admitIntExtremum(selected.operation, binaryArtifact, sourceArtifact)
+                ReviewedLibraryOperation.SINGLETON_LIST ->
+                    admitVersioned(
+                        binaryArtifact,
+                        sourceArtifact,
+                        ReviewedLibraryRule.KOTLIN_2_3_0_SINGLETON_LIST_V1,
+                        ReviewedLibraryRule.KOTLIN_2_4_21_SINGLETON_LIST_V1,
+                    )
+                ReviewedLibraryOperation.SINGLETON_SET ->
+                    admitVersioned(
+                        binaryArtifact,
+                        sourceArtifact,
+                        ReviewedLibraryRule.KOTLIN_2_3_0_SINGLETON_SET_V1,
+                        ReviewedLibraryRule.KOTLIN_2_4_21_SINGLETON_SET_V1,
+                    )
+                ReviewedLibraryOperation.INT_MIN ->
+                    admitVersioned(
+                        binaryArtifact,
+                        sourceArtifact,
+                        ReviewedLibraryRule.KOTLIN_2_3_0_INT_MIN_V1,
+                        ReviewedLibraryRule.KOTLIN_2_4_21_INT_MIN_V1,
+                    )
+                ReviewedLibraryOperation.INT_MAX ->
+                    admitVersioned(
+                        binaryArtifact,
+                        sourceArtifact,
+                        ReviewedLibraryRule.KOTLIN_2_3_0_INT_MAX_V1,
+                        ReviewedLibraryRule.KOTLIN_2_4_21_INT_MAX_V1,
+                    )
                 else -> admit230(selected.operation, binaryArtifact, sourceArtifact)
             }
 
-        private fun admitIntExtremum(
-            operation: ReviewedLibraryOperation,
+        private fun admitVersioned(
             binaryArtifact: DependencyArtifactDigest,
             sourceArtifact: DependencyArtifactDigest,
+            rule230: ReviewedLibraryRule,
+            rule2421: ReviewedLibraryRule,
         ): Refinement<ReviewedLibraryArtifact, ReviewedCallbackValueFailure> {
             val archive =
                 when (val admitted = admit(binaryArtifact, sourceArtifact)) {
@@ -161,12 +190,8 @@ private constructor(
                 }
             val rule =
                 when (archive.rule) {
-                    ReviewedLibraryRule.KOTLIN_2_3_0_ITERABLE_MAP_V1 ->
-                        if (operation == ReviewedLibraryOperation.INT_MIN) ReviewedLibraryRule.KOTLIN_2_3_0_INT_MIN_V1
-                        else ReviewedLibraryRule.KOTLIN_2_3_0_INT_MAX_V1
-                    ReviewedLibraryRule.KOTLIN_2_4_21_ITERABLE_MAP_V1 ->
-                        if (operation == ReviewedLibraryOperation.INT_MIN) ReviewedLibraryRule.KOTLIN_2_4_21_INT_MIN_V1
-                        else ReviewedLibraryRule.KOTLIN_2_4_21_INT_MAX_V1
+                    ReviewedLibraryRule.KOTLIN_2_3_0_ITERABLE_MAP_V1 -> rule230
+                    ReviewedLibraryRule.KOTLIN_2_4_21_ITERABLE_MAP_V1 -> rule2421
                     else -> return Refinement.Rejected(ReviewedCallbackValueFailure.ARTIFACT_MISMATCH)
                 }
             return Refinement.Refined(ReviewedLibraryArtifact(binaryArtifact, sourceArtifact, rule))

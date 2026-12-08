@@ -69,7 +69,9 @@ private fun ImpactReviewedValueRelationshipDocument.admitsCallRelation(
             proof.rule in
                 setOf(
                     ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_LIST_V1,
+                    ImpactReviewedValueRuleDocument.KOTLIN_2_4_21_SINGLETON_LIST_V1,
                     ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_SET_V1,
+                    ImpactReviewedValueRuleDocument.KOTLIN_2_4_21_SINGLETON_SET_V1,
                 ) && proof.entryReadOrder == ImpactReviewedEntryReadOrderDocument.Direct
         is ImpactReviewedValueRelationDocument.IntExtremum ->
             proof.rule.intExtremumCallable() != null &&

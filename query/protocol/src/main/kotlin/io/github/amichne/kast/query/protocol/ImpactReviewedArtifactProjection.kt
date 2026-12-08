@@ -51,7 +51,9 @@ internal fun ReviewedLibraryArtifact.impactDocument(): ImpactProjected<ImpactRev
             ReviewedLibraryRule.KOTLIN_2_3_0_APPLY_V1 -> scopeDocument(hashes, ReviewedSourceSection.APPLY)
             ReviewedLibraryRule.KOTLIN_2_3_0_LET_V1 -> scopeDocument(hashes, ReviewedSourceSection.LET)
             ReviewedLibraryRule.KOTLIN_2_3_0_ALSO_V1 -> scopeDocument(hashes, ReviewedSourceSection.ALSO)
+            ReviewedLibraryRule.KOTLIN_2_4_21_SINGLETON_LIST_V1,
             ReviewedLibraryRule.KOTLIN_2_3_0_SINGLETON_LIST_V1,
+            ReviewedLibraryRule.KOTLIN_2_4_21_SINGLETON_SET_V1,
             ReviewedLibraryRule.KOTLIN_2_3_0_SINGLETON_SET_V1 -> singletonDocument(hashes)
             ReviewedLibraryRule.KOTLIN_2_3_0_INT_MIN_V1,
             ReviewedLibraryRule.KOTLIN_2_3_0_INT_MAX_V1,
