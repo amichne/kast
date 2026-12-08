@@ -202,6 +202,26 @@ class ReviewScoreTest(unittest.TestCase):
         self.assertNotIn("<affected-report>", plain)
         self.assertIn("<affected-report>", report)
 
+    def test_the_uses_presentation_lists_each_declaration_with_the_uses_the_diff_leaves(self) -> None:
+        report = {"complete": False, "changed": [
+            {"name": "query", "kind": "function", "file": "m/routing.kt", "first": 24, "last": 27, "complete": True,
+             "production": [], "tests": ["m/RouterTest.kt:84"], "uses_in_diff": 2},
+            {"name": "helper", "kind": "function", "file": "m/Use.kt", "first": 3, "last": 9, "complete": False,
+             "production": [], "tests": [], "uses_in_diff": 0},
+        ]}
+        case = {"diff": "+x", "report": report}
+        text = rp.prompt(case, rp.Arm.REPORT, "m", rp.Presentation.USES)
+        self.assertIn("- `query`, function at m/routing.kt lines 24-27, used 2 times inside the diff. "
+                      "Uses the diff does not edit:\n  - m/RouterTest.kt:84 (test)", text)
+        self.assertIn("- `helper`, function at m/Use.kt lines 3-9, used 0 times inside the diff. "
+                      "No uses outside the diff were found. This list may be incomplete.", text)
+        self.assertIn("could not prove that every list is complete", text)
+        self.assertIn("Report each use that the change breaks as its own finding", text)
+        self.assertNotIn("<affected-report>", text)
+        # The plain arm, and the report arm of d2 and d3, are unchanged.
+        self.assertEqual(rp.prompt(case, rp.Arm.PLAIN, "m"), rp.prompt(case, rp.Arm.PLAIN, "m", rp.Presentation.USES))
+        self.assertIn("<affected-report>", rp.prompt(case, rp.Arm.REPORT, "m"))
+
     def test_exact_mcnemar_matches_binomial_tails(self) -> None:
         # 8 discordant pairs all one way: 2 * (1/2)^8.
         self.assertAlmostEqual(2 / 256, rp.exact_mcnemar(8, 0))
