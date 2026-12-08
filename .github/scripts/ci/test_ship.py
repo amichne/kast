@@ -118,6 +118,8 @@ class KnownFailureTest(unittest.TestCase):
             ("native: page-disagreement\n", KnownFailure.KNOWLEDGE_PAGE_EDITED, "bin/kast-knowledge-refresh"),
             ("Kotlin files exceed the 400-line budget:\n  cli/A.kt: 401 lines (limit 400)\n",
              KnownFailure.KOTLIN_FILE_TOO_LONG, "mise run module"),
+            ('{"findings": [{"condition": "GENERATED_SNAPSHOT_MISMATCH", "identity": "configuration-schema"}]}',
+             KnownFailure.CONFIGURATION_SCHEMA_STALE, "packaging/configuration-schema.json"),
         )
         for output, expected, command in cases:
             with self.subTest(expected=expected):
