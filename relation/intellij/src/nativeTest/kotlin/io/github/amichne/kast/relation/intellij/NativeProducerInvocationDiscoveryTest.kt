@@ -16,10 +16,25 @@ class NativeProducerInvocationDiscoveryTest : NativeReferenceFixtureTest() {
     override fun runInDispatchThread() = false
 
     fun testTwoNestedQualifiedCallsIssueDistinctWholeInvocationSeeds() {
-        val caller = "package consumer\n/* 🍋 */ fun caller() = proof.target(proof.target(1))\n"
+        checkDiscovery(
+            "package proof\nfun target(value: Int) = value\n",
+            "package consumer\n/* 🍋 */ fun caller() = proof.target(proof.target(1))\n",
+            listOf("proof.target(proof.target(1))", "proof.target(1)"),
+        )
+    }
+
+    fun testClassCallerSeedsUseTheSelectedConstructorOverload() {
+        checkDiscovery(
+            "package proof\nclass Box(val n: Int) { constructor(s: String) : this(s.length) }\n",
+            "package consumer\nfun caller() = proof.Box(proof.Box(1).n.toString())\n",
+            listOf("proof.Box(proof.Box(1).n.toString())", "proof.Box(1)"),
+        )
+    }
+
+    private fun checkDiscovery(target: String, caller: String, calls: List<String>) {
         lateinit var fixture: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait {
-            fixture = prepareReferenceFixture("package proof\nfun target(value: Int) = value\n", caller)
+            fixture = prepareReferenceFixture(target, caller)
         }
         runBlocking {
             val read = fixture.read(RelationMeaning.Callers)
@@ -27,7 +42,6 @@ class NativeProducerInvocationDiscoveryTest : NativeReferenceFixtureTest() {
             val facts =
                 (read as RelationCompilation.Complete).batch.facts.sortedBy { it.occurrence.range.startInclusive }
             assertEquals(2, facts.size)
-            val calls = listOf("proof.target(proof.target(1))", "proof.target(1)")
             for ((fact, text) in facts.zip(calls)) {
                 val range = requireNotNull(fact.producerRange)
                 assertEquals(caller.indexOf(text), range.startInclusive)
@@ -43,7 +57,9 @@ class NativeProducerInvocationDiscoveryTest : NativeReferenceFixtureTest() {
                                     constraints = owner.constraints,
                                 ),
                             anchor = range,
-                            expectedCallable = (fact.target as RelationEndpoint.Subject).selector,
+                            expectedCallable =
+                                (fact.producerConstructor as? RelationEndpoint.Resolved)?.selector()
+                                    ?: (fact.target as RelationEndpoint.Subject).selector,
                             budget = fixture.request.budget,
                             boundary = RelationSearchBoundary.WORKSPACE_EXPANSION,
                         )

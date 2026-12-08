@@ -22,6 +22,8 @@ enum class ReviewedLibraryOperation {
     MAP_ENTRY_COMPONENT2,
     ITERABLE_SORTED_BY,
     ITERABLE_ASSOCIATE,
+    SINGLETON_LIST,
+    SINGLETON_SET,
     INT_MIN,
     INT_MAX,
     TO,
@@ -55,6 +57,8 @@ enum class ReviewedLibraryRule(override val operation: ReviewedLibraryOperation)
     KOTLIN_2_3_0_ALSO_V1(ReviewedLibraryOperation.ALSO),
     KOTLIN_2_3_0_ITERABLE_SORTED_BY_V1(ReviewedLibraryOperation.ITERABLE_SORTED_BY),
     KOTLIN_2_3_0_ITERABLE_ASSOCIATE_V1(ReviewedLibraryOperation.ITERABLE_ASSOCIATE),
+    KOTLIN_2_3_0_SINGLETON_LIST_V1(ReviewedLibraryOperation.SINGLETON_LIST),
+    KOTLIN_2_3_0_SINGLETON_SET_V1(ReviewedLibraryOperation.SINGLETON_SET),
     KOTLIN_2_3_0_INT_MIN_V1(ReviewedLibraryOperation.INT_MIN),
     KOTLIN_2_3_0_INT_MAX_V1(ReviewedLibraryOperation.INT_MAX),
     KOTLIN_2_4_21_INT_MIN_V1(ReviewedLibraryOperation.INT_MIN),
@@ -67,6 +71,8 @@ enum class ReviewedLibraryRule(override val operation: ReviewedLibraryOperation)
     val sourceEntry: String
         get() =
             when (this) {
+                KOTLIN_2_3_0_SINGLETON_SET_V1 -> "jvmMain/kotlin/collections/SetsJVM.kt"
+                KOTLIN_2_3_0_SINGLETON_LIST_V1 -> "jvmMain/kotlin/collections/CollectionsJVM.kt"
                 KOTLIN_2_3_0_INT_MIN_V1,
                 KOTLIN_2_3_0_INT_MAX_V1,
                 KOTLIN_2_4_21_INT_MIN_V1,
@@ -97,6 +103,8 @@ enum class ReviewedLibraryRule(override val operation: ReviewedLibraryOperation)
     val sourceEntrySha256: String
         get() =
             when (this) {
+                KOTLIN_2_3_0_SINGLETON_SET_V1 -> "d3f30c4be665c3ab1a5482b9b7b901460da38bc04722f4f7c0398beaeb03a7ae"
+                KOTLIN_2_3_0_SINGLETON_LIST_V1 -> "e5f4e656294a8a9554df3ccf109eb27b5826d15bf0543f0449b1cd743a9f3919"
                 KOTLIN_2_3_0_INT_MIN_V1,
                 KOTLIN_2_3_0_INT_MAX_V1 -> "0c421ce335e168edf1ad14c8b1bb97e0051b61573e9ead4700569d1f2014dd65"
                 KOTLIN_2_4_21_INT_MIN_V1,
@@ -127,6 +135,8 @@ enum class ReviewedLibraryRule(override val operation: ReviewedLibraryOperation)
     val facadeSha256: String
         get() =
             when (this) {
+                KOTLIN_2_3_0_SINGLETON_SET_V1 -> "36dd0e86dc2647e865129347b56baa6c1b5a13a35cbfa78506788eacf70955e8"
+                KOTLIN_2_3_0_SINGLETON_LIST_V1 -> "516c679f0309fb8a7058dfc33da4f11a4d0b5eab6de8f2225ff15a9ff3e88770"
                 KOTLIN_2_3_0_INT_MIN_V1,
                 KOTLIN_2_3_0_INT_MAX_V1 -> "c2eb7500418621b056742a4455f61d036be67d9229fa7abba42662decc480fff"
                 KOTLIN_2_4_21_INT_MIN_V1,
@@ -157,6 +167,8 @@ enum class ReviewedLibraryRule(override val operation: ReviewedLibraryOperation)
     val implementationSha256: String
         get() =
             when (this) {
+                KOTLIN_2_3_0_SINGLETON_SET_V1 -> "25cb27477e1cb7b46991b812f573fe688145adbbae4d1f963dd6f24a8c02cabe"
+                KOTLIN_2_3_0_SINGLETON_LIST_V1 -> "9a2b2e35863827f6d807fa453bd14e4f52de2022bd014049daa739ae35004079"
                 KOTLIN_2_3_0_INT_MIN_V1,
                 KOTLIN_2_3_0_INT_MAX_V1 -> "f000877b92e7659d1cd653b800e6193b408c672bda77e46f5b3ab931a59d229f"
                 KOTLIN_2_4_21_INT_MIN_V1,

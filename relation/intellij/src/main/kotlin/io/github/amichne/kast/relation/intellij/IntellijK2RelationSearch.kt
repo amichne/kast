@@ -9,6 +9,7 @@ import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
@@ -16,6 +17,7 @@ import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
+import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.idea.references.KtReference
 
 /** Request-local K2-confirmed implementation of all eight closed one-hop relation meanings. */
@@ -513,9 +515,40 @@ internal class IntellijK2RelationSearch(
                     is Refinement.Rejected ->
                         return incompleteItem(result.failure, reference.element, reference.rangeInElement)
                 }
+            val call = if (request.meaning == RelationMeaning.Callers) producerInvocation(reference, target) else null
+            val constructor =
+                if (target is org.jetbrains.kotlin.psi.KtClass && call != null) constructorEndpoint(call, target)
+                else null
             val range =
-                if (request.meaning == RelationMeaning.Callers) producerInvocationRange(reference, target) else null
-            return factEmitter.emit(related, reference.element, reference.rangeInElement, callback, range)
+                call
+                    ?.takeIf { target !is org.jetbrains.kotlin.psi.KtClass || constructor != null }
+                    ?.let { sourceValueRange(it.valueInvocationExpression()) }
+            return factEmitter.emit(related, reference.element, reference.rangeInElement, callback, range, constructor)
+        }
+
+        @OptIn(org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class)
+        private fun constructorEndpoint(
+            call: org.jetbrains.kotlin.psi.KtCallExpression,
+            target: org.jetbrains.kotlin.psi.KtClass,
+        ): RelationEndpoint? {
+            val declaration =
+                observation.observedAnalyze(call) {
+                    val symbol =
+                        call.resolveCall()?.signature?.symbol
+                            as? org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
+                    (symbol?.psi as? org.jetbrains.kotlin.psi.KtConstructor<*>)?.takeIf {
+                        it.getContainingClassOrObject() === target
+                    }
+                } ?: return null
+            val projected =
+                projection.project(declaration) as? IntellijRelationDeclarationProjection.Projected ?: return null
+            return (RelationEndpoint.resolve(
+                    request.subject.lease,
+                    request.subject.scope,
+                    projected.evidence,
+                    request.subject.constraints,
+                ) as? Refinement.Refined)
+                ?.value
         }
 
         private fun incompleteCallee(candidate: CalleeProviderItem, limitation: RelationLimitation): Boolean =

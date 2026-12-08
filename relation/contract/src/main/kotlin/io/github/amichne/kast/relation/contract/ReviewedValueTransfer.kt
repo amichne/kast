@@ -47,6 +47,32 @@ private constructor(
         ): Refinement<ReviewedValueTransfer, ValueFlowUnsupportedCause> =
             finishResult(source, binding, ReviewedSelectionResult.filtered(source, binding))
 
+        fun singletonElement(
+            source: ValueSite,
+            binding: ReviewedCallValueBinding,
+        ): Refinement<ReviewedValueTransfer, ValueFlowUnsupportedCause> {
+            val argument =
+                source.role as? ValueRole.Argument
+                    ?: return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+            if (
+                binding.selected.operation !in
+                    setOf(ReviewedLibraryOperation.SINGLETON_LIST, ReviewedLibraryOperation.SINGLETON_SET) ||
+                    argument.position.value != 0 ||
+                    argument.call != binding.invocation ||
+                    source.executionOwner != binding.invocation.executionOwner ||
+                    source.range == binding.occurrence.range ||
+                    !binding.occurrence.range.containsValueRange(source.range)
+            )
+                return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+            val path =
+                when (val added = source.valuePath.prepend(ValuePathSegment.Element)) {
+                    is Refinement.Refined -> added.value
+                    is Refinement.Rejected ->
+                        return Refinement.Rejected(ValueFlowUnsupportedCause.ACCESS_PATH_DEPTH_EXCEEDED)
+                }
+            return finishReviewed(source, binding, ReviewedValueRelation.SingletonElement, path, source.conditions)
+        }
+
         fun intExtremum(
             source: ValueSite,
             binding: ReviewedCallValueBinding,

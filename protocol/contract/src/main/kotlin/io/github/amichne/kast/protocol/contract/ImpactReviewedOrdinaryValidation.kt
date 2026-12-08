@@ -26,6 +26,9 @@ private fun ImpactDeclaredCallbackTargetDocument.admitsOrdinaryFunction(
 ): Boolean {
     val matches =
         when (rule) {
+            ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_LIST_V1 ->
+                matchesSingletonFactory("listOf", "CollectionsKt")
+            ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_SET_V1 -> matchesSingletonFactory("setOf", "SetsKt")
             ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_TO_V1 -> matchesToFunction()
             ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_PAIR_CONSTRUCTOR_V1 -> matchesPairConstructor()
             else -> matchesIntExtremum(rule)
@@ -47,6 +50,13 @@ private fun ImpactDeclaredCallbackTargetDocument.admitsOrdinaryFunction(
         ),
     ) is Refinement.Refined
 }
+
+private fun ImpactDeclaredCallbackTargetDocument.matchesSingletonFactory(name: String, facade: String): Boolean =
+    qualifiedIdentity.value == "kotlin.collections.$name" &&
+        receiver == ImpactDeclaredCallbackReceiverDocument.Absent &&
+        typeParameterCount.value == 1L &&
+        valueParameters.values.map { it.value } == listOf("T") &&
+        declaration.file.value.endsWith("!/kotlin/collections/$facade.class")
 
 private fun ImpactDeclaredCallbackTargetDocument.matchesIntExtremum(rule: ImpactReviewedValueRuleDocument): Boolean =
     rule.intExtremumCallable() == qualifiedIdentity.value &&

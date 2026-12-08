@@ -46,6 +46,7 @@ private fun ImpactReviewedValueRelationshipDocument.admitsCallbackRelation(
             proof.rule == ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_ITERABLE_SORTED_BY_V1
         is ImpactReviewedValueRelationDocument.AssociationComponent ->
             proof == applied.entry.binding && applied.entry.admits(proof.basis)
+        ImpactReviewedValueRelationDocument.SingletonElement,
         is ImpactReviewedValueRelationDocument.IntExtremum,
         is ImpactReviewedValueRelationDocument.TupleConstruction,
         is ImpactReviewedValueRelationDocument.TupleProjection -> false
@@ -64,6 +65,12 @@ private fun ImpactReviewedValueRelationshipDocument.admitsCallRelation(
         is ImpactReviewedValueRelationDocument.EntryProjection ->
             applied.entry.admitsSlot(proof.basis, applied.slot) && proof.rule.admitsEntrySlot(applied.slot)
         is ImpactReviewedValueRelationDocument.MappedValue -> false
+        ImpactReviewedValueRelationDocument.SingletonElement ->
+            proof.rule in
+                setOf(
+                    ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_LIST_V1,
+                    ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_SET_V1,
+                ) && proof.entryReadOrder == ImpactReviewedEntryReadOrderDocument.Direct
         is ImpactReviewedValueRelationDocument.IntExtremum ->
             proof.rule.intExtremumCallable() != null &&
                 proof.entryReadOrder == ImpactReviewedEntryReadOrderDocument.Direct

@@ -157,6 +157,8 @@ sealed interface ImpactReviewedValueRelationDocument {
     data class ReorderedElements(val selection: ImpactReviewedCollectionSelectionDocument) :
         ImpactReviewedValueRelationDocument
 
+    @Serializable @SerialName("SINGLETON_ELEMENT") data object SingletonElement : ImpactReviewedValueRelationDocument
+
     @Serializable
     @SerialName("INT_EXTREMUM")
     data class IntExtremum(val input: ImpactReviewedIntExtremumInputDocument) : ImpactReviewedValueRelationDocument

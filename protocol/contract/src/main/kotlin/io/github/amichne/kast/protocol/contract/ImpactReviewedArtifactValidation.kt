@@ -7,6 +7,7 @@ internal fun ImpactReviewedArtifactsDocument.admitsRule(rule: ImpactReviewedValu
         is ImpactReviewedCollectionArtifactsDocument -> admitsCollection(rule)
         is ImpactReviewedScopeArtifactsDocument -> admitsScope(rule)
         is ImpactReviewedTupleArtifactsDocument -> admitsTuple(rule)
+        is ImpactReviewedSingletonArtifactsDocument -> admitsSingleton(rule)
         is ImpactReviewedMathArtifactsDocument -> admitsMath(rule)
     }
 
@@ -101,6 +102,25 @@ private fun ImpactReviewedTupleArtifactsDocument.admitsTuple(rule: ImpactReviewe
             facade,
         )
 }
+
+private fun ImpactReviewedSingletonArtifactsDocument.admitsSingleton(rule: ImpactReviewedValueRuleDocument): Boolean =
+    when (rule) {
+        ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_LIST_V1 ->
+            functionLines.matchesLine(21) &&
+                matches230(
+                    "e5f4e656294a8a9554df3ccf109eb27b5826d15bf0543f0449b1cd743a9f3919",
+                    "516c679f0309fb8a7058dfc33da4f11a4d0b5eab6de8f2225ff15a9ff3e88770",
+                    "9a2b2e35863827f6d807fa453bd14e4f52de2022bd014049daa739ae35004079",
+                )
+        ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_SET_V1 ->
+            functionLines.matchesLine(20) &&
+                matches230(
+                    "d3f30c4be665c3ab1a5482b9b7b901460da38bc04722f4f7c0398beaeb03a7ae",
+                    "36dd0e86dc2647e865129347b56baa6c1b5a13a35cbfa78506788eacf70955e8",
+                    "25cb27477e1cb7b46991b812f573fe688145adbbae4d1f963dd6f24a8c02cabe",
+                )
+        else -> false
+    }
 
 private fun ImpactReviewedMathArtifactsDocument.admitsMath(rule: ImpactReviewedValueRuleDocument): Boolean =
     when (rule) {

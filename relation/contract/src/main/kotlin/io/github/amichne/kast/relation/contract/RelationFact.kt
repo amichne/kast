@@ -226,6 +226,7 @@ private constructor(
     val provenance: RelationProvenance,
     val coverage: RelationFactCoverage,
     val producerRange: ExactDeclarationTextRange?,
+    val producerConstructor: RelationEndpoint?,
 ) : Comparable<RelationFact> {
     override fun compareTo(other: RelationFact): Int = RELATION_FACT_ORDER.compare(this, other)
 
@@ -242,6 +243,7 @@ private constructor(
         producerRange?.let {
             appendFactField(it.startInclusive.toString())
             appendFactField(it.endExclusive.toString())
+            producerConstructor?.let { constructor -> appendFactField(constructor.fingerprint.value) }
         }
     }
 
@@ -261,6 +263,7 @@ private constructor(
             occurrence: RelationOccurrence,
             provenance: RelationProvenance,
             producerRange: ExactDeclarationTextRange? = null,
+            producerConstructor: RelationEndpoint? = null,
         ): Refinement<RelationFact, RelationFactFailure> {
             if (source.lease != request.subject.lease || target.lease != request.subject.lease) {
                 return Refinement.Rejected(RelationFactFailure.ENDPOINT_LEASE_MISMATCH)
@@ -269,6 +272,16 @@ private constructor(
                 return Refinement.Rejected(RelationFactFailure.ENDPOINT_SCOPE_MISMATCH)
             }
             if (producerRange != null && !producerRange.isCallerInvocation(request, source, occurrence))
+                return Refinement.Rejected(RelationFactFailure.INVOCATION_SCOPE_MISMATCH)
+            if (
+                producerConstructor != null &&
+                    (producerRange == null ||
+                        target.kind != CompilerSymbolKind.CLASSLIKE ||
+                        producerConstructor.kind != CompilerSymbolKind.CONSTRUCTOR ||
+                        producerConstructor.lease != target.lease ||
+                        producerConstructor.file != target.file ||
+                        !target.range.containsInvocation(producerConstructor.range))
+            )
                 return Refinement.Rejected(RelationFactFailure.INVOCATION_SCOPE_MISMATCH)
             val oriented =
                 when (request.meaning) {
@@ -295,6 +308,7 @@ private constructor(
                     provenance = provenance,
                     coverage = RelationFactCoverage.EXACT_COMPILER_CONFIRMED,
                     producerRange = producerRange,
+                    producerConstructor = producerConstructor,
                 )
             )
         }

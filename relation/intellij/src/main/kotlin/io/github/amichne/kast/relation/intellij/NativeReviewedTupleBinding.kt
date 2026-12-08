@@ -149,6 +149,13 @@ private fun KaSession.reviewedOrdinaryTarget(
             ?: return Refinement.Rejected(ReviewedCallbackValueFailure.CALLABLE_MISMATCH)
     val admitted =
         when ((symbol as? KaNamedFunctionSymbol)?.callableId?.asSingleFqName()?.asString()) {
+            "kotlin.collections.listOf",
+            "kotlin.collections.setOf" -> {
+                val parameter =
+                    (symbol as KaNamedFunctionSymbol).valueParameters.singleOrNull()
+                        ?: return Refinement.Rejected(ReviewedCallbackValueFailure.FORMAL_MISMATCH)
+                ReviewedOrdinaryLibraryCallable.admitSingleton(evidence, parameter.isVararg)
+            }
             "kotlin.math.min",
             "kotlin.math.max" -> {
                 val type =

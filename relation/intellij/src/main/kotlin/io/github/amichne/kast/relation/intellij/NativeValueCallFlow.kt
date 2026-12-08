@@ -81,6 +81,8 @@ internal class NativeValueCallFlow(
                 nativeReviewedReceiverResults(request, scope, projection, allowance, retained)
             }
             "kotlin.with" -> return readReviewedWithInput()
+            "kotlin.collections.listOf",
+            "kotlin.collections.setOf",
             "kotlin.math.min",
             "kotlin.math.max",
             "kotlin.to",
