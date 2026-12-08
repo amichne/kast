@@ -106,14 +106,14 @@ private fun ImpactReviewedTupleArtifactsDocument.admitsTuple(rule: ImpactReviewe
 private fun ImpactReviewedSingletonArtifactsDocument.admitsSingleton(rule: ImpactReviewedValueRuleDocument): Boolean =
     when (rule) {
         ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_LIST_V1 ->
-            functionLines.matchesLine(21) &&
+            functionLines.matchesLine(SINGLETON_LIST_LINE) &&
                 matches230(
                     "e5f4e656294a8a9554df3ccf109eb27b5826d15bf0543f0449b1cd743a9f3919",
                     "516c679f0309fb8a7058dfc33da4f11a4d0b5eab6de8f2225ff15a9ff3e88770",
                     "9a2b2e35863827f6d807fa453bd14e4f52de2022bd014049daa739ae35004079",
                 )
         ImpactReviewedValueRuleDocument.KOTLIN_2_4_21_SINGLETON_LIST_V1 ->
-            functionLines.matchesLine(21) &&
+            functionLines.matchesLine(SINGLETON_LIST_LINE) &&
                 matches(
                     "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
                     "1e29c0668b0aa555e7b154e5da2e8094e1b755cfee25737839195bbbdad8a4a2",
@@ -122,14 +122,14 @@ private fun ImpactReviewedSingletonArtifactsDocument.admitsSingleton(rule: Impac
                     "eccdad289a9f6976adc9959f3a95f3c598b60f7cdd07a1d6376724d6aad6c66d",
                 )
         ImpactReviewedValueRuleDocument.KOTLIN_2_3_0_SINGLETON_SET_V1 ->
-            functionLines.matchesLine(20) &&
+            functionLines.matchesLine(SINGLETON_SET_LINE) &&
                 matches230(
                     "d3f30c4be665c3ab1a5482b9b7b901460da38bc04722f4f7c0398beaeb03a7ae",
                     "36dd0e86dc2647e865129347b56baa6c1b5a13a35cbfa78506788eacf70955e8",
                     "25cb27477e1cb7b46991b812f573fe688145adbbae4d1f963dd6f24a8c02cabe",
                 )
         ImpactReviewedValueRuleDocument.KOTLIN_2_4_21_SINGLETON_SET_V1 ->
-            functionLines.matchesLine(20) &&
+            functionLines.matchesLine(SINGLETON_SET_LINE) &&
                 matches(
                     "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
                     "1e29c0668b0aa555e7b154e5da2e8094e1b755cfee25737839195bbbdad8a4a2",
@@ -265,6 +265,9 @@ private const val WITH_FIRST_LINE = 69
 private const val WITH_LAST_LINE = 74
 private const val APPLY_FIRST_LINE = 83
 private const val APPLY_LAST_LINE = 89
+
+private const val SINGLETON_LIST_LINE = 21
+private const val SINGLETON_SET_LINE = 20
 
 private const val INT_MIN_230_LINE = 1249
 private const val INT_MAX_230_LINE = 1256

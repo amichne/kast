@@ -273,15 +273,7 @@ private constructor(
             }
             if (producerRange != null && !producerRange.isCallerInvocation(request, source, occurrence))
                 return Refinement.Rejected(RelationFactFailure.INVOCATION_SCOPE_MISMATCH)
-            if (
-                producerConstructor != null &&
-                    (producerRange == null ||
-                        target.kind != CompilerSymbolKind.CLASSLIKE ||
-                        producerConstructor.kind != CompilerSymbolKind.CONSTRUCTOR ||
-                        producerConstructor.lease != target.lease ||
-                        producerConstructor.file != target.file ||
-                        !target.range.containsInvocation(producerConstructor.range))
-            )
+            if (producerConstructor != null && !producerConstructor.isConstructorOf(target, producerRange))
                 return Refinement.Rejected(RelationFactFailure.INVOCATION_SCOPE_MISMATCH)
             val oriented =
                 when (request.meaning) {
@@ -325,17 +317,23 @@ private constructor(
     }
 }
 
+private fun RelationEndpoint.isConstructorOf(
+    target: RelationEndpoint,
+    invocation: ExactDeclarationTextRange?,
+): Boolean {
+    if (invocation == null || target.kind != CompilerSymbolKind.CLASSLIKE || kind != CompilerSymbolKind.CONSTRUCTOR)
+        return false
+    return lease == target.lease && file == target.file && target.range.containsValueRange(range)
+}
+
 private fun ExactDeclarationTextRange.isCallerInvocation(
     request: RelationRequest,
     source: RelationEndpoint,
     occurrence: RelationOccurrence,
 ): Boolean {
     if (request.meaning != RelationMeaning.Callers || occurrence.file != source.file) return false
-    return source.range.containsInvocation(this) && containsInvocation(occurrence.range)
+    return source.range.containsValueRange(this) && containsValueRange(occurrence.range)
 }
-
-private fun ExactDeclarationTextRange.containsInvocation(inner: ExactDeclarationTextRange): Boolean =
-    startInclusive <= inner.startInclusive && endExclusive >= inner.endExclusive
 
 private fun relationEndpointFingerprint(
     lease: SemanticReadAuthority,

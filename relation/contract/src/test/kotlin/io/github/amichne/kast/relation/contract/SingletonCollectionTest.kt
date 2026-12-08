@@ -15,7 +15,14 @@ class SingletonCollectionTest {
                 SymbolDiscoveryFileIdentity.External(
                     DetachedVirtualFileUrl.parse("jar:///stdlib.jar!/kotlin/collections/$facade.class").flowRefined()
                 )
-            val target = fixture.target("kotlin.collections.$name", null, listOf("T"), 1, file = file)
+            val target =
+                fixture.target(
+                    qualified = "kotlin.collections.$name",
+                    receiver = null,
+                    parameters = listOf("T"),
+                    typeParameters = 1,
+                    file = file,
+                )
             assertEquals(
                 Refinement.Rejected(ReviewedCallbackValueFailure.CALLABLE_MISMATCH),
                 ReviewedOrdinaryLibraryCallable.admitSingleton(target, isVararg = true),
