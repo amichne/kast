@@ -205,5 +205,4 @@ private fun ProtocolText.validFingerprint(): Boolean = value.validFingerprintTex
 private fun String.validFingerprintText(): Boolean =
     length == IMPLEMENTATION_FINGERPRINT_LENGTH && all { it in '0'..'9' || it in 'a'..'f' }
 
-private val IMPLEMENTATION_PROVIDERS =
-    setOf(RelationProviderDocument.INTELLIJ_DEFINITIONS_V2, RelationProviderDocument.PUBLISHED_TOPOLOGY_V1)
+private val IMPLEMENTATION_PROVIDERS = setOf(RelationProviderDocument.INTELLIJ_DEFINITIONS_V2)
