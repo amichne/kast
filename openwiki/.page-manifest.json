@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/functional-packages.md": {
-      "pageVersion": "sha256:59f4afc4f7f3f4ddc4699329a975605dcac5411357d39b389ed528d7a66384a8",
+      "pageVersion": "sha256:9f22ddb62657ba6ef1c8d0e16d0aa23a1c715ba9afb70469322f2e74a8864c6a",
       "completedBy": "codex",
-      "completedRunId": "5a9d175d-ddb1-4cc8-8ae9-84273e71ade5",
-      "gitHead": "67709767537fd121933caa9a5f006197056654a6",
-      "sourceFingerprint": "sha256:4de2b9a6fa511faff19c7e93985e0e1409ac004a1fe82e1c4b1259457783487f"
+      "completedRunId": "2d879b4f-c5fd-41d6-8194-ce9792dcdba4",
+      "gitHead": "be3c699db68b88222619b721ce7c3c664a5f1b5e",
+      "sourceFingerprint": "sha256:6e9a0fcb6e9acd2bef18b8c259c7d345736559d0d3b0e3b98eb09f9c2de0fce4"
     },
     "/openwiki/changes/planning-and-write-admission.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
@@ -79,11 +79,11 @@
       "completedRunId": "0bce3dd5-04f2-4318-9b68-1aa8a006cb93"
     },
     "/openwiki/development/contracts-and-generation.md": {
-      "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
-      "sourceFingerprint": "sha256:3776af5fa9c2493d80ccef44b8c8c4e76bcd53bb15d831b1650109ee446ee207",
-      "pageVersion": "sha256:d1db1ce6d6e202c11784738d93e9eccccf31d8fe5e730c9614d71100d272e00d",
+      "pageVersion": "sha256:f9553bb0cc0b4ede202103d2b9572934545bc1fa23156e131147a33965c3c54d",
       "completedBy": "codex",
-      "completedRunId": "0bce3dd5-04f2-4318-9b68-1aa8a006cb93"
+      "completedRunId": "2d879b4f-c5fd-41d6-8194-ce9792dcdba4",
+      "gitHead": "be3c699db68b88222619b721ce7c3c664a5f1b5e",
+      "sourceFingerprint": "sha256:6e9a0fcb6e9acd2bef18b8c259c7d345736559d0d3b0e3b98eb09f9c2de0fce4"
     },
     "/openwiki/development/knowledge-upkeep.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
@@ -198,11 +198,11 @@
       "completedRunId": "0bce3dd5-04f2-4318-9b68-1aa8a006cb93"
     },
     "/openwiki/modules/architecture.md": {
-      "gitHead": "ba37f7323ca4a23caef7ac9265684e1c444ee62a",
-      "sourceFingerprint": "sha256:66e132188471f1c10b7873ec37e0d802b8c5ded957251cba6e9456d501f90b1b",
-      "pageVersion": "sha256:f883b7905d406258eae126dd1293983bf0875cd7ce3f806cbe62449ed2d64125",
+      "pageVersion": "sha256:80cf07d6e74541344dbdbe16597faa33fe02237a75e461113ee236aaefa2275f",
       "completedBy": "codex",
-      "completedRunId": "55991e64-72c6-4a03-88c3-9bbdbf9fb778"
+      "completedRunId": "2d879b4f-c5fd-41d6-8194-ce9792dcdba4",
+      "gitHead": "be3c699db68b88222619b721ce7c3c664a5f1b5e",
+      "sourceFingerprint": "sha256:6e9a0fcb6e9acd2bef18b8c259c7d345736559d0d3b0e3b98eb09f9c2de0fce4"
     },
     "/openwiki/modules/change.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
@@ -296,11 +296,11 @@
       "completedRunId": "f36b73d8-0fac-474e-a1b9-0e99d8381d2c"
     },
     "/openwiki/quickstart.md": {
-      "gitHead": "ba37f7323ca4a23caef7ac9265684e1c444ee62a",
-      "sourceFingerprint": "sha256:328c47faf4823b34cc7bc5ebb0aa11ac48c9fb2cf11f80e9e018d5f813a21d08",
-      "pageVersion": "sha256:94e19a2a3c5b933e5084d88f64b64a73a3ec4a4b0a050b978599dd7c4d0b652c",
+      "pageVersion": "sha256:b3b4beb8c91fc048726034925a7bdc9e1e5809df0afe325386c12a80a2865b58",
       "completedBy": "codex",
-      "completedRunId": "23180f0c-b8ba-46ba-9ef3-24e91403e056"
+      "completedRunId": "2d879b4f-c5fd-41d6-8194-ce9792dcdba4",
+      "gitHead": "be3c699db68b88222619b721ce7c3c664a5f1b5e",
+      "sourceFingerprint": "sha256:6e9a0fcb6e9acd2bef18b8c259c7d345736559d0d3b0e3b98eb09f9c2de0fce4"
     },
     "/openwiki/runtime/hosted-composition-and-publication.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
@@ -324,11 +324,11 @@
       "completedRunId": "726f96d4-8e87-4fe2-bb5a-27dbf8487624"
     },
     "/openwiki/semantics/relation/callback-reuse-and-completion.md": {
-      "gitHead": "ba37f7323ca4a23caef7ac9265684e1c444ee62a",
-      "sourceFingerprint": "sha256:328c47faf4823b34cc7bc5ebb0aa11ac48c9fb2cf11f80e9e018d5f813a21d08",
-      "pageVersion": "sha256:dd501f30c97f2f0e199907df29aeced61deebf3b7ad40a37ab99015f012facc2",
+      "pageVersion": "sha256:4533b1d3be2ea12ba521b6da303c46f9ffd02c368876ab9ccbeeef4e82d5ca7a",
       "completedBy": "codex",
-      "completedRunId": "23180f0c-b8ba-46ba-9ef3-24e91403e056"
+      "completedRunId": "2d879b4f-c5fd-41d6-8194-ce9792dcdba4",
+      "gitHead": "be3c699db68b88222619b721ce7c3c664a5f1b5e",
+      "sourceFingerprint": "sha256:6e9a0fcb6e9acd2bef18b8c259c7d345736559d0d3b0e3b98eb09f9c2de0fce4"
     },
     "/openwiki/semantics/relation/callback-supply-and-binding.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
@@ -372,12 +372,19 @@
       "completedBy": "codex",
       "completedRunId": "726f96d4-8e87-4fe2-bb5a-27dbf8487624"
     },
-    "/openwiki/semantics/workspace/model-and-freshness.md": {
-      "gitHead": "ba37f7323ca4a23caef7ac9265684e1c444ee62a",
-      "sourceFingerprint": "sha256:328c47faf4823b34cc7bc5ebb0aa11ac48c9fb2cf11f80e9e018d5f813a21d08",
-      "pageVersion": "sha256:09a22bfc58dfb0dd9ced658666692209924c1d35c0fef8d90c4c99d3820498a4",
+    "/openwiki/semantics/workspace/live-dependencies-and-reuse.md": {
+      "pageVersion": "sha256:032d3a73b23f4a933cf30884cd5250421a21dbe059056e4b493984cedefaa631",
       "completedBy": "codex",
-      "completedRunId": "23180f0c-b8ba-46ba-9ef3-24e91403e056"
+      "completedRunId": "2d879b4f-c5fd-41d6-8194-ce9792dcdba4",
+      "gitHead": "be3c699db68b88222619b721ce7c3c664a5f1b5e",
+      "sourceFingerprint": "sha256:6e9a0fcb6e9acd2bef18b8c259c7d345736559d0d3b0e3b98eb09f9c2de0fce4"
+    },
+    "/openwiki/semantics/workspace/model-and-freshness.md": {
+      "pageVersion": "sha256:bbbfeec0050b8b9663a3a9f264af07c424034b09a9440f19fab242a4b41845eb",
+      "completedBy": "codex",
+      "completedRunId": "2d879b4f-c5fd-41d6-8194-ce9792dcdba4",
+      "gitHead": "be3c699db68b88222619b721ce7c3c664a5f1b5e",
+      "sourceFingerprint": "sha256:6e9a0fcb6e9acd2bef18b8c259c7d345736559d0d3b0e3b98eb09f9c2de0fce4"
     },
     "/openwiki/semantics/workspace/read-authority.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
@@ -385,13 +392,6 @@
       "pageVersion": "sha256:71f25a7ca253876ef702ffcf3d1f402d4050e273a4e4d689e9513c9299dbf1ec",
       "completedBy": "codex",
       "completedRunId": "726f96d4-8e87-4fe2-bb5a-27dbf8487624"
-    },
-    "/openwiki/topology/live-dependencies-and-reuse.md": {
-      "gitHead": "ba37f7323ca4a23caef7ac9265684e1c444ee62a",
-      "sourceFingerprint": "sha256:66e132188471f1c10b7873ec37e0d802b8c5ded957251cba6e9456d501f90b1b",
-      "pageVersion": "sha256:4bb349702b11e3a979f9d4501d8609547c254c5f6bf36468fccd97e0f3a495b8",
-      "completedBy": "codex",
-      "completedRunId": "55991e64-72c6-4a03-88c3-9bbdbf9fb778"
     },
     "/openwiki/transport/codex-hosts-and-framing.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",

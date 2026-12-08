@@ -590,8 +590,8 @@
     },
     {
       "path": "openwiki/modules/architecture.md",
-      "sha256": "f883b7905d406258eae126dd1293983bf0875cd7ce3f806cbe62449ed2d64125",
-      "claimsSha256": "3e9c5c1aa9898f8749bd0133075109f4ccb6a74fbee0e5f6ee69d701d1eafc4b",
+      "sha256": "80cf07d6e74541344dbdbe16597faa33fe02237a75e461113ee236aaefa2275f",
+      "claimsSha256": "b1a7275ff46f30ac996bb15f3a3ca3a51821fff127cc1029bfe0a4b3b40348ee",
       "evidence": [
         {
           "claim": "claim_41de94c8265f45e4a3cd6c25c4c9c2a1",
@@ -1269,7 +1269,7 @@
           "claim": "claim_6841e7e3c40a485aaee1af9d7abbb523",
           "resource": "repo://protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/OperationExecutionBudget.kt",
           "recordedVersion": "repo-file-v1:sha256:74f0a6c45de95fa10be39413fc52fb46c0d67c9b0a7341a50338e2cbe6154b0a",
-          "currentVersion": "repo-file-v1:sha256:5757f4808df0e96b499b224d3972eea1105a1a9f2e6a3765de1f6868684bb759",
+          "currentVersion": "repo-file-v1:sha256:732b471e73583c7d2526619b1a5e0035ecd7e01f326bd464aecd0a2a6f91b226",
           "status": "CHANGED"
         },
         {
@@ -1360,8 +1360,8 @@
     },
     {
       "path": "openwiki/semantics/relation/callback-reuse-and-completion.md",
-      "sha256": "dd501f30c97f2f0e199907df29aeced61deebf3b7ad40a37ab99015f012facc2",
-      "claimsSha256": "496951ba4e0cb15ef816189d0f01c1b646301e977524adacc12c803b3ce87cd1",
+      "sha256": "4533b1d3be2ea12ba521b6da303c46f9ffd02c368876ab9ccbeeef4e82d5ca7a",
+      "claimsSha256": "bc231899ee826aa8b1a022ed828ef0ed5c90df4428e2a2fcd2f94cb9e24f7e91",
       "evidence": [
         {
           "claim": "claim_7fda699bacbb4390ab5eb06aef3b31b3",
@@ -1605,7 +1605,7 @@
           "claim": "claim_2b99ef3b0940447ab38d313dcc1dfafb",
           "resource": "repo://relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt",
           "recordedVersion": "repo-file-v1:sha256:5d9be107ac29ffaa7af340161dcc3478e9870768c5d99acd0467c6e4def6ed6c",
-          "currentVersion": "repo-file-v1:sha256:2b1d7976cfb17905082371af8b055304617d62b5cb62f70d04a3d4469d625b1d",
+          "currentVersion": "repo-file-v1:sha256:345c4a032705c821bfe022228c2e1294df9aa651b5b55434c6eaf5207067dc04",
           "status": "CHANGED"
         },
         {
@@ -1870,9 +1870,58 @@
       ]
     },
     {
+      "path": "openwiki/semantics/workspace/live-dependencies-and-reuse.md",
+      "sha256": "032d3a73b23f4a933cf30884cd5250421a21dbe059056e4b493984cedefaa631",
+      "claimsSha256": "2b681291b4915008b0f710139ac307556a94b3b739c12e425301834e56c22e28",
+      "evidence": [
+        {
+          "claim": "claim_f913624c602f4cc6888fc296288ad648",
+          "resource": "repo://workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt",
+          "recordedVersion": "repo-file-v1:sha256:7629225ba04d9c108c6a4eb4822860d432250ba250ee4dd6941c9bf8a9270392",
+          "currentVersion": "repo-file-v1:sha256:7629225ba04d9c108c6a4eb4822860d432250ba250ee4dd6941c9bf8a9270392",
+          "status": "MATCHED"
+        },
+        {
+          "claim": "claim_63348a9fab0b4d988b7fb82596a70a02",
+          "resource": "repo://relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt",
+          "recordedVersion": "repo-file-v1:sha256:14a7a38c9e5a968a5dee7040858daba1eb2e1bc1c0151df7534d70d2ea8195c6",
+          "currentVersion": "repo-file-v1:sha256:14a7a38c9e5a968a5dee7040858daba1eb2e1bc1c0151df7534d70d2ea8195c6",
+          "status": "MATCHED"
+        },
+        {
+          "claim": "claim_305daf7365f649c2892232a21cb62b12",
+          "resource": "repo://relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt",
+          "recordedVersion": "repo-file-v1:sha256:aa8b876ad4f3601e25615e590121a186ebfc8eafccec71ccadc57bd0ddf641e9",
+          "currentVersion": "repo-file-v1:sha256:aa8b876ad4f3601e25615e590121a186ebfc8eafccec71ccadc57bd0ddf641e9",
+          "status": "MATCHED"
+        },
+        {
+          "claim": "claim_ef0b6015b1ff4558a27301af3fb75e29",
+          "resource": "repo://relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt",
+          "recordedVersion": "repo-file-v1:sha256:14a7a38c9e5a968a5dee7040858daba1eb2e1bc1c0151df7534d70d2ea8195c6",
+          "currentVersion": "repo-file-v1:sha256:14a7a38c9e5a968a5dee7040858daba1eb2e1bc1c0151df7534d70d2ea8195c6",
+          "status": "MATCHED"
+        },
+        {
+          "claim": "claim_ef0b6015b1ff4558a27301af3fb75e29",
+          "resource": "repo://runtime/hosted/build.gradle.kts",
+          "recordedVersion": "repo-file-v1:sha256:3409e82c68ba296bd47af92278fb5f668f3680a5272d86c8390508ecc0cbf09c",
+          "currentVersion": "repo-file-v1:sha256:3409e82c68ba296bd47af92278fb5f668f3680a5272d86c8390508ecc0cbf09c",
+          "status": "MATCHED"
+        },
+        {
+          "claim": "claim_ef0b6015b1ff4558a27301af3fb75e29",
+          "resource": "repo://settings.gradle.kts",
+          "recordedVersion": "repo-file-v1:sha256:c4ec34c469876cabfc7ac1aaebbc8fb7be3aeba1f8b8c9a2e6576003c33ad067",
+          "currentVersion": "repo-file-v1:sha256:c4ec34c469876cabfc7ac1aaebbc8fb7be3aeba1f8b8c9a2e6576003c33ad067",
+          "status": "MATCHED"
+        }
+      ]
+    },
+    {
       "path": "openwiki/semantics/workspace/model-and-freshness.md",
-      "sha256": "09a22bfc58dfb0dd9ced658666692209924c1d35c0fef8d90c4c99d3820498a4",
-      "claimsSha256": "35d3154617b0a3eca6dbd5468b1aa98c41dc454dabcc4f906cff26f145028784",
+      "sha256": "bbbfeec0050b8b9663a3a9f264af07c424034b09a9440f19fab242a4b41845eb",
+      "claimsSha256": "a8ee71dad2ef21f15dfc5e8cd8edcbb21ee457cd751a2ef84af229e5d9ebb93b",
       "evidence": [
         {
           "claim": "claim_74d7122619d54a03bab3bd3cb1810841",
@@ -1978,55 +2027,6 @@
           "recordedVersion": "repo-lines-v1:sha256:0fb65d642db7d3ac16087925e397686b1e600a1efc17010b54726d0a24da7c1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGZiNjVkNjQyZGI3ZDNhYzE2MDg3OTI1ZTM5NzY4NmIxZTYwMGExZWZjMTcwMTBiNTQ3MjZkMGEyNGRhN2MxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGZiNjVkNjQyZGI3ZDNhYzE2MDg3OTI1ZTM5NzY4NmIxZTYwMGExZWZjMTcwMTBiNTQ3MjZkMGEyNGRhN2MxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjVmMWYzYjUzNmFlM2Q3ZGUxMzgxN2I4MzMzNTVkZmI0MmY0ZjNlOWYwZTA2ZWFmZjczYWIzZjQ3MTIxMTZkNiJ9",
           "currentVersion": "repo-file-v1:sha256:1a6e91f13c80c03ba05bbb6781b4d689ae2cee24e2e48cf959364c0c23eb6967",
           "status": "NOT_ASSESSED"
-        }
-      ]
-    },
-    {
-      "path": "openwiki/topology/live-dependencies-and-reuse.md",
-      "sha256": "4bb349702b11e3a979f9d4501d8609547c254c5f6bf36468fccd97e0f3a495b8",
-      "claimsSha256": "639d476e5f27d54ef2d372ccf04ea0ffec21a5e159694e8c09a560ff6b964c37",
-      "evidence": [
-        {
-          "claim": "claim_8b4558b4ee2349efad79e24bde383051",
-          "resource": "repo://workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt",
-          "recordedVersion": "repo-file-v1:sha256:7629225ba04d9c108c6a4eb4822860d432250ba250ee4dd6941c9bf8a9270392",
-          "currentVersion": "repo-file-v1:sha256:7629225ba04d9c108c6a4eb4822860d432250ba250ee4dd6941c9bf8a9270392",
-          "status": "MATCHED"
-        },
-        {
-          "claim": "claim_439475de0ac34ee89ca96df3005ca8fe",
-          "resource": "repo://relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt",
-          "recordedVersion": "repo-file-v1:sha256:14a7a38c9e5a968a5dee7040858daba1eb2e1bc1c0151df7534d70d2ea8195c6",
-          "currentVersion": "repo-file-v1:sha256:14a7a38c9e5a968a5dee7040858daba1eb2e1bc1c0151df7534d70d2ea8195c6",
-          "status": "MATCHED"
-        },
-        {
-          "claim": "claim_4d5ab6a0127b41a68061cdfde9ec3fc2",
-          "resource": "repo://relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt",
-          "recordedVersion": "repo-file-v1:sha256:aa8b876ad4f3601e25615e590121a186ebfc8eafccec71ccadc57bd0ddf641e9",
-          "currentVersion": "repo-file-v1:sha256:aa8b876ad4f3601e25615e590121a186ebfc8eafccec71ccadc57bd0ddf641e9",
-          "status": "MATCHED"
-        },
-        {
-          "claim": "claim_6541b936a1aa4bcc95d75759bbf1e037",
-          "resource": "repo://relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/dependency/IntellijSemanticDependencyCapture.kt",
-          "recordedVersion": "repo-file-v1:sha256:14a7a38c9e5a968a5dee7040858daba1eb2e1bc1c0151df7534d70d2ea8195c6",
-          "currentVersion": "repo-file-v1:sha256:14a7a38c9e5a968a5dee7040858daba1eb2e1bc1c0151df7534d70d2ea8195c6",
-          "status": "MATCHED"
-        },
-        {
-          "claim": "claim_6541b936a1aa4bcc95d75759bbf1e037",
-          "resource": "repo://runtime/hosted/build.gradle.kts",
-          "recordedVersion": "repo-file-v1:sha256:3409e82c68ba296bd47af92278fb5f668f3680a5272d86c8390508ecc0cbf09c",
-          "currentVersion": "repo-file-v1:sha256:3409e82c68ba296bd47af92278fb5f668f3680a5272d86c8390508ecc0cbf09c",
-          "status": "MATCHED"
-        },
-        {
-          "claim": "claim_6541b936a1aa4bcc95d75759bbf1e037",
-          "resource": "repo://settings.gradle.kts",
-          "recordedVersion": "repo-file-v1:sha256:c4ec34c469876cabfc7ac1aaebbc8fb7be3aeba1f8b8c9a2e6576003c33ad067",
-          "currentVersion": "repo-file-v1:sha256:c4ec34c469876cabfc7ac1aaebbc8fb7be3aeba1f8b8c9a2e6576003c33ad067",
-          "status": "MATCHED"
         }
       ]
     },

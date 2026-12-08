@@ -45,10 +45,10 @@ sources:
     resource: repo://relation/intellij/src/test/kotlin/io/github/amichne/kast/relation/intellij/ReferenceInventoryReuseTest.kt
   - id: openwiki-source-813c71be95f4777a236afa95
     resource: repo://workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt
-generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
+generated: { by: "codex", at: "2026-12-08T14:16:47.468Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T04:20:23.180Z
+    at: 2026-12-08T14:16:47.468Z
 ---
 
 # Callback reuse and graph completion
@@ -134,7 +134,7 @@ A measured cache hit or lower work count does not independently prove installed-
 ## Read next
 
 - [Supply and bindings](callback-supply-and-binding.md)
-- [Live dependency store](../../topology/live-dependencies-and-reuse.md)
+- [Live dependency store](../../semantics/workspace/live-dependencies-and-reuse.md)
 - [Query completion](../../queries/trace-and-completion.md)
 
 ## Failure subjects identify the unproved fact
