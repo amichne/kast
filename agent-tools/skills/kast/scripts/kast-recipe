@@ -30,7 +30,7 @@ usage() {
 Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
   Every command prints its answer as text. --json, anywhere in the arguments, prints one compact JSON
   document per answer instead.
-  kast-recipe find NAME [NAME...] [--in DIR] [--kind KIND] [--max-declarations N] [--max-sites N|all]
+  kast-recipe find NAME [NAME...] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
                    [--fields lines,tests,ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
       Find every declaration named NAME with its file and line span, and count its compiler-resolved uses in
       each file. Then count per file the ripgrep word matches of NAME that no declaration or resolved use
@@ -41,7 +41,8 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
       keeps its count unless tests is also named), each declaration's ref, its full verdict, or its counts of
       documentation links, imports and callable references. --in and --kind select the declarations;
       RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with the first 20 candidates when more
-      than --max-declarations (default 10) declarations match.
+      than --max-declarations (default 10) declarations match. Declarations inside function bodies are not
+      searched, and the answer says so; --locals searches them too, which reads source and is slower.
   kast-recipe verdict QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print one verdict with all rows.
   kast-recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
@@ -792,12 +793,14 @@ find_one() {
     shift
     # An identifier, so the text search receives a literal word and no pattern syntax.
     case "$name" in ''|[0-9]*|*[!A-Za-z0-9_]*) refuse NAME_INVALID ;; esac
-    declaration_in="" kind="" max=10 text_in="" fields="" max_sites=10 remaining=$#
+    declaration_in="" kind="" max=10 text_in="" fields="" max_sites=10 locals=exclude remaining=$#
     while [ "$remaining" -gt 0 ]; do
         flag=$1
         shift
         remaining=$((remaining - 1))
         case "$flag" in
+            # Local declarations sit in function bodies, which no name index covers; reading them costs a source walk.
+            --locals) locals=include ;;
             --in|--kind|--max-declarations|--relation-in|--fields|--max-sites)
                 [ "$remaining" -gt 0 ] && [ -n "$1" ] || usage
                 case "$1" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
@@ -842,8 +845,10 @@ find_one() {
       + ((.location.range.startInclusive // "") | tostring) + "|" + ((.location.range.endExclusive // "") | tostring))'
     # A rejected or incomplete declaration search names its reason and still lists the text matches, never complete.
     rejected="" rows=""
-    if found=$(SYMBOL=$row cmd_verdict --name "$name" ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} \
-        --fields name,signature,location); then
+    locals_flag=""
+    if [ "$locals" = include ]; then locals_flag=--locals; fi
+    if found=$(SYMBOL=$row cmd_verdict --name "$name" ${locals_flag:+"$locals_flag"} \
+        ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location); then
         if is_complete "$(verdict_of "$found")"; then rows=$(items_of "$found"); else rejected=SELECTION_INCOMPLETE; fi
     else
         status=$?
@@ -949,8 +954,8 @@ $unaccounted
 EOF
     text_only=$(printf '%s' "$entries" | group_by_file)
     if [ -n "$rejected" ]; then rejected=",\"rejected\":\"$rejected\""; fi
-    printf '{"name":"%s","complete":%s%s,"declarations":[%s],"text_only_total":%s,"text_only":%s}\n' \
-        "$name" "$complete" "$rejected" "$declarations" "$total" "$text_only"
+    printf '{"name":"%s","complete":%s%s,"locals":"%s","declarations":[%s],"text_only_total":%s,"text_only":%s}\n' \
+        "$name" "$complete" "$rejected" "$locals" "$declarations" "$total" "$text_only"
 }
 
 # A rejection as one short reason: a recipe refusal's reason, or Kast's rejection type with its limitations joined
@@ -1424,6 +1429,7 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
     declarations = get(root, "declarations")
     head = name ": " (str(root, "complete") == "true" ? "complete." : "not complete" (rejected != "" ? " (" rejected ")" : "") ".")
     if (C[declarations] == 0) head = head " No declaration has this name."
+    if (str(root, "locals") == "exclude") head = head " Locals not searched."
     print head
     for (i = 1; i <= C[declarations]; i++) {
         d = E[declarations, i]
