@@ -35,7 +35,7 @@ object KastPublicCliMain {
     @JvmStatic
     fun main(args: Array<String>) {
         exitProcess(
-            run(args) { input, directory ->
+            run { input, directory ->
                 preparePublicCli(args.toList(), input, directory, diagnostic = System.err::println)
             }
         )
@@ -47,23 +47,22 @@ object KastPublicCliMain {
         environment: Map<String, String>,
     ): Nothing {
         val started = System.nanoTime()
-        val exit =
-            run(args) { input, directory ->
-                if (args.firstOrNull() == "workspace")
-                    preparePublicHook(args.toList(), input, System.err::println) { root, wait ->
-                        coordinatedHookPreparation(installation, environment, root, wait, System.err::println)
-                    }
-                else
-                    preparePublicCli(
-                        args.toList(),
-                        input,
-                        directory,
-                        session = { workspace, catalog ->
-                            coordinatedPublicSession(installation, workspace, catalog, environment)
-                        },
-                        diagnostic = System.err::println,
-                    )
-            }
+        val exit = run { input, directory ->
+            if (args.firstOrNull() == "workspace")
+                preparePublicHook(args.toList(), input, System.err::println) { root, wait ->
+                    coordinatedHookPreparation(installation, environment, root, wait, System.err::println)
+                }
+            else
+                preparePublicCli(
+                    args.toList(),
+                    input,
+                    directory,
+                    session = { workspace, catalog ->
+                        coordinatedPublicSession(installation, workspace, catalog, environment)
+                    },
+                    diagnostic = System.err::println,
+                )
+        }
         io.github.amichne.kast.distribution.cli.ControlStageTrace.record(
             io.github.amichne.kast.distribution.cli.ControlStage.END_TO_END,
             if (exit == 0) io.github.amichne.kast.distribution.cli.ControlStageOutcome.COMPLETED
@@ -73,7 +72,7 @@ object KastPublicCliMain {
         exitProcess(exit)
     }
 
-    private fun run(args: Array<String>, prepare: (InputStream, Path) -> PublicPreparedOutput): Int {
+    private fun run(prepare: (InputStream, Path) -> PublicPreparedOutput): Int {
         val output = Channels.newOutputStream(FileOutputStream(FileDescriptor.out).channel)
         return runPublicCliInvocation(
                 {
