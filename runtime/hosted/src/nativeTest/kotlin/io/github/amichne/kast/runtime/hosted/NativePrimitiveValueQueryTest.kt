@@ -111,7 +111,8 @@ class NativePrimitiveValueQueryTest : NativeContainerQueryFixtureTest() {
                         "Producer.kt" to "fun sourceWidth() = 1",
                         "Consumer.kt" to
                             "fun consumeWidth(value: Set<List<Int>>) = Unit\n" +
-                                "fun nestedCase() = consumeWidth(/*<nested>*/setOf(listOf(sourceWidth()))/*</nested>*/)",
+                                "fun nestedCase() = consumeWidth(" +
+                                "/*<nested>*/setOf(listOf(sourceWidth()))/*</nested>*/)",
                     ),
                 stdlib = NativeContainerQueryStdlib.REVIEWED,
             )
@@ -125,9 +126,9 @@ class NativePrimitiveValueQueryTest : NativeContainerQueryFixtureTest() {
             result.paths.any { path ->
                 val steps = path.reviewed()
                 steps.map { it.binding.authority.rule } == rules &&
-                    steps.all {
-                        it.admitsEvidence() &&
-                            it.binding.relation == ImpactReviewedValueRelationDocument.SingletonElement
+                    steps.all { step ->
+                        step.admitsEvidence() &&
+                            step.binding.relation == ImpactReviewedValueRelationDocument.SingletonElement
                     } &&
                     steps.last().target.valuePath.values.size == 2
             }
