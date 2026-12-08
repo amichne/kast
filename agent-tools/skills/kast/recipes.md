@@ -36,6 +36,8 @@ Text matches that no declaration or use accounts for, 1:
 - `--json` prints one JSON line per name for a script: `declarations` with `at`, `sites` and `sites_total`, then
   `text_only` and `text_only_total`.
 - `--in DIR` and `--kind KIND` select among same-named declarations.
+- Declarations inside function bodies are not searched unless you add `--locals`, which reads source and is slower.
+  The answer says `Locals not searched.` when they were left out.
   More than 10 is refused with the total and the first 20 candidates by file. Select one, or raise `--max-declarations N`.
 - `--relation-in DIR`, `--relation-source-set NAME`, `--relation-production-only`, and `--relation-exclude-generated`
   scope the uses. `--relation-in DIR` also scopes the text search.

@@ -508,6 +508,20 @@ class FindTest(KastRecipeCase):
         items = ",".join(f'"{row}"' for row in rows)
         return {"prefix": ["query", "--name", "value", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[{items}]]'}
 
+    def test_locals_are_searched_only_on_request_and_the_answer_says_which(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
+                "stdout": f'["null {RESULT}",{VERDICT}]'}
+        declared = "exact:v5:A|demo.value|a.kt|0|15"
+        result, _ = self.run_recipe([self.declarations(declared), uses], "find", "value")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("exclude", json.loads(result.stdout)["locals"])
+        with_locals = {"prefix": ["query", "--name", "value", "--locals", *FIND_FIELDS],
+                       "stdout": f'["null {RESULT}",{VERDICT},["{declared}"]]'}
+        result, _ = self.run_recipe([with_locals, uses], "find", "value", "--locals")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("include", json.loads(result.stdout)["locals"])
+
     def test_listed_lines_keep_quotes_backslashes_and_tabs_and_drop_control_characters(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text('\tval x = value() + "a\\b"\t\x01\nval s = "value\\"\tok\n')
@@ -533,7 +547,7 @@ class FindTest(KastRecipeCase):
         # The default answer is short: each declaration's span and the files that use it, with counts, and the
         # files of unresolved text matches, with counts.
         self.assertEqual(
-            {"name": "value", "complete": True,
+            {"name": "value", "complete": True, "locals": "exclude",
              "declarations": [{"declaration": "demo.value", "at": "a.kt:2-3", "complete": True, "sites_total": 1,
                                "sites": {"b.kt": 1}}],
              "text_only_total": 2,
@@ -683,7 +697,7 @@ class FindTest(KastRecipeCase):
             result, _ = self.run_recipe(plan, "find", "value")
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertEqual(
-                {"name": "value", "complete": False, "rejected": reason, "declarations": [], "text_only_total": 2,
+                {"name": "value", "complete": False, "rejected": reason, "locals": "exclude", "declarations": [], "text_only_total": 2,
                  "text_only": {"a.kt": ["1: fun value() = 1"], "b.kt": ["1: val x = value()"]}},
                 json.loads(result.stdout),
             )
@@ -863,7 +877,7 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe([declarations, uses], "find", "value", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
-            "value: complete.\n"
+            "value: complete. Locals not searched.\n"
             "- demo.value at a.kt lines 2-3, used 1 time.\n"
             "  - b.kt: 1\n"
             "Text matches that no declaration or use accounts for, 2:\n"
@@ -872,7 +886,7 @@ class TextReplyTest(KastRecipeCase):
         )
         result, _ = self.run_recipe([declarations, uses], "find", "value", "--fields", "lines,ref", text=True)
         self.assertEqual(
-            "value: complete.\n"
+            "value: complete. Locals not searched.\n"
             "- demo.value at a.kt lines 2-3, used 1 time.\n"
             "  ref: exact:v5:A\n"
             "  - b.kt:\n"
@@ -891,7 +905,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(64, result.returncode, result.stderr)
         self.assertEqual(
             "Refused: NAME_INVALID.\n"
-            "other: not complete. No declaration has this name.\n"
+            "other: not complete. No declaration has this name. Locals not searched.\n"
             "Text matches, 1:\n"
             "  - b.kt:\n"
             "      1: // other\n",
@@ -909,7 +923,7 @@ class TextReplyTest(KastRecipeCase):
                                     text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
-            "value: complete.\n"
+            "value: complete. Locals not searched.\n"
             "- demo.value at a.kt line 1, no uses.\n"
             "Text matches that no declaration or use accounts for, 3:\n"
             "  - b.kt:\n"
