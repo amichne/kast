@@ -29,7 +29,7 @@ Usage:
   python review_placement.py build --inventory INVENTORY.json --checkout DIR --cases N --seed S \\
       [--recipe PATH] --out CASES.json
   python review_placement.py run --cases CASES.json --checkout DIR --model MODEL [--effort low] \\
-      [--jobs N] [--presentation json|uses] --episodes DIR --out LEDGER.jsonl
+      [--jobs N] [--conditions plain,json,...] --episodes DIR --out LEDGER.jsonl
   python review_placement.py report --ledger LEDGER.jsonl --cases CASES.json
 
 `build` runs `kast-recipe affected` once per case, so the report is fixed before any review runs.
@@ -413,9 +413,57 @@ def command_build(arguments: argparse.Namespace) -> None:
     )
 
 
-class Arm(Enum):
+class ReportForm(Enum):
+    """How a review receives the affected report, if at all."""
+
+    ABSENT = "absent"
+    JSON = "json"
+    TEXT = "text"
+
+
+class Condition(Enum):
+    """One arm of a review run: the report's form, and whether a request to check each listed use follows it.
+
+    d2 and d3 compared `plain` with `json`; d4 compared `plain` with `text-instructed`. d5 runs all five.
+    """
+
     PLAIN = "plain"
-    REPORT = "report"
+    JSON = "json"
+    JSON_INSTRUCTED = "json-instructed"
+    TEXT = "text"
+    TEXT_INSTRUCTED = "text-instructed"
+
+    @property
+    def form(self) -> ReportForm:
+        match self:
+            case Condition.PLAIN:
+                return ReportForm.ABSENT
+            case Condition.JSON | Condition.JSON_INSTRUCTED:
+                return ReportForm.JSON
+            case Condition.TEXT | Condition.TEXT_INSTRUCTED:
+                return ReportForm.TEXT
+
+    @property
+    def instructed(self) -> bool:
+        match self:
+            case Condition.JSON_INSTRUCTED | Condition.TEXT_INSTRUCTED:
+                return True
+            case Condition.PLAIN | Condition.JSON | Condition.TEXT:
+                return False
+
+
+def ledger_condition(row: Mapping[str, object]) -> Condition:
+    """The condition of a ledger row. Rows before d5 name the arm `report` and the form in `presentation`."""
+    arm = str(row["arm"])
+    if arm != "report":
+        return Condition(arm)
+    match str(row.get("presentation", "json")):
+        case "json":
+            return Condition.JSON
+        case "uses":
+            return Condition.TEXT_INSTRUCTED
+        case unknown:
+            raise SystemExit(f"UNKNOWN_PRESENTATION: {unknown}")
 
 
 REVIEW_PROMPT = """You are reviewing an uncommitted change in this repository before it is merged.
@@ -470,19 +518,14 @@ def presented_report(report: Mapping[str, object]) -> str:
     return json.dumps({"complete": report.get("complete"), "changed": changed}, indent=1)
 
 
-class Presentation(Enum):
-    """How the report arm receives the report. `json` ran in d2 and d3; `uses` is d4's one change."""
-
-    JSON = "json"
-    USES = "uses"
-
-
 USES_SECTION = """
 An automated step found, for each declaration this diff changes, the code that uses it and that the diff does
 not edit.{incomplete}
 
 {entries}
+"""
 
+INSTRUCTION = """
 Check every use listed above against the change. Report each use that the change breaks as its own finding, at
 that use's file and line.
 """
@@ -509,16 +552,17 @@ def presented_uses(report: Mapping[str, object]) -> str:
     return USES_SECTION.format(incomplete=incomplete, entries="\n".join(entries))
 
 
-def prompt(case: Mapping[str, object], arm: Arm, module: str, presentation: Presentation = Presentation.JSON) -> str:
+def prompt(case: Mapping[str, object], condition: Condition, module: str) -> str:
     text = REVIEW_PROMPT.format(diff=case["diff"], module=module)
-    if arm is Arm.REPORT:
-        report = cast(dict[str, object], case["report"])
-        text += (
-            REPORT_SECTION.format(report=presented_report(report))
-            if presentation is Presentation.JSON
-            else presented_uses(report)
-        )
-    return text
+    report = cast(dict[str, object], case["report"])
+    match condition.form:
+        case ReportForm.ABSENT:
+            return text
+        case ReportForm.JSON:
+            text += REPORT_SECTION.format(report=presented_report(report))
+        case ReportForm.TEXT:
+            text += presented_uses(report)
+    return text + INSTRUCTION if condition.instructed else text
 
 
 _CITED_LINE = re.compile(r"([\w./-]+\.(?:kt|kts|java)):(\d+)")
@@ -592,15 +636,14 @@ def _codex_home() -> Path:
 
 def episode(
     case: Mapping[str, object],
-    arm: Arm,
+    condition: Condition,
     checkout: Path,
     root: Path,
     model: str,
     effort: str,
     module: str,
-    presentation: Presentation,
 ) -> dict[str, object]:
-    slug = hashlib.sha256(f"{case['id']}|{arm.value}".encode()).hexdigest()[:12]
+    slug = hashlib.sha256(f"{case['id']}|{condition.value}".encode()).hexdigest()[:12]
     directory = root / slug
     shutil.rmtree(directory, ignore_errors=True)
     directory.mkdir(parents=True)
@@ -623,7 +666,7 @@ def episode(
                 "-m", model, "-c", f'model_reasoning_effort="{effort}"', "-c", 'approval_policy="never"',
                 "--output-schema", str(schema), "--json", "-o", str(last), "-",
             ],
-            input=prompt(case, arm, module, presentation),
+            input=prompt(case, condition, module),
             capture_output=True,
             text=True,
             timeout=1800,
@@ -645,7 +688,7 @@ def episode(
     contaminated = bool(re.search(r"\bkast\b", completed.stdout.replace(str(RECIPE), "")))
     return {
         "case": case["id"],
-        "arm": arm.value,
+        "arm": condition.value,
         "found": names_omitted(findings, str(case["omitted"]), cast(dict[str, object] | None, case.get("enclosing"))),
         "valid": valid and completed.returncode == 0 and not contaminated,
         "contaminated": contaminated,
@@ -665,21 +708,17 @@ def command_run(arguments: argparse.Namespace) -> None:
         raise SystemExit("CASES_CHANGED: the case file no longer matches its digest")
     checkout, root = Path(arguments.checkout).resolve(), Path(arguments.episodes).resolve()
     module = str(cast(dict[str, object], document["workspace"])["module_dir"])
-    jobs = [(case, arm) for case in cases for arm in Arm]
+    conditions = [Condition(name) for name in arguments.conditions.split(",")]
+    jobs = [(case, condition) for case in cases for condition in conditions]
     random.Random(arguments.seed).shuffle(jobs)
 
-    def one(job: tuple[dict[str, object], Arm]) -> dict[str, object]:
-        return episode(
-            job[0], job[1], checkout, root, arguments.model, arguments.effort, module, Presentation(arguments.presentation)
-        )
+    def one(job: tuple[dict[str, object], Condition]) -> dict[str, object]:
+        return episode(job[0], job[1], checkout, root, arguments.model, arguments.effort, module)
 
     with ThreadPoolExecutor(arguments.jobs) as pool, Path(arguments.out).open("a", encoding="utf-8") as ledger:
         for row in pool.map(one, jobs):
             ledger.write(
-                json.dumps(
-                    {**row, "model": arguments.model, "effort": arguments.effort, "presentation": arguments.presentation}
-                )
-                + "\n"
+                json.dumps({**row, "model": arguments.model, "effort": arguments.effort}) + "\n"
             )
             ledger.flush()
 
@@ -693,6 +732,40 @@ def exact_mcnemar(b: int, c: int) -> float:
     return min(1.0, 2 * tail)
 
 
+@dataclass(frozen=True)
+class Comparison:
+    """A paired comparison of a treatment condition against a baseline, on cases valid in every condition."""
+
+    baseline: Condition
+    treatment: Condition
+
+    @staticmethod
+    def parse(text: str) -> Comparison:
+        baseline, treatment = text.split(":", 1)
+        return Comparison(Condition(baseline), Condition(treatment))
+
+
+def compare(paired: Mapping[str, Mapping[Condition, Mapping[str, object]]], comparison: Comparison) -> dict[str, object]:
+    def found(arms: Mapping[Condition, Mapping[str, object]], condition: Condition) -> bool:
+        return bool(arms[condition]["found"])
+
+    n = len(paired)
+    gained = sum(found(a, comparison.treatment) and not found(a, comparison.baseline) for a in paired.values())
+    lost = sum(found(a, comparison.baseline) and not found(a, comparison.treatment) for a in paired.values())
+    difference = (gained - lost) / n if n else 0.0
+    p_value = exact_mcnemar(gained, lost)
+    row: dict[str, object] = {
+        "baseline": comparison.baseline.value,
+        "treatment": comparison.treatment.value,
+        "discordant": {"treatment_only": gained, "baseline_only": lost},
+        "difference": round(difference, 3),
+        "mcnemar_exact_p": p_value,
+    }
+    if comparison.baseline is Condition.PLAIN:
+        row["gate_d"] = "PASS" if difference >= 0.30 and p_value < 0.05 else "FAIL"
+    return row
+
+
 def command_report(arguments: argparse.Namespace) -> None:
     rows = [json.loads(line) for line in Path(arguments.ledger).read_text(encoding="utf-8").splitlines() if line.strip()]
     # Score from the recorded findings, so every run is judged by the same rule.
@@ -701,40 +774,48 @@ def command_report(arguments: argparse.Namespace) -> None:
         findings = row["findings"]
         parsed = cast(list[dict[str, object]], (json.loads(findings) if isinstance(findings, str) else findings) or [])
         case = cases[str(row["case"])]
+        row["condition"] = ledger_condition(row)
         row["found_at_location"] = names_omitted(parsed, str(case["omitted"]))
         row["found"] = names_omitted(parsed, str(case["omitted"]), case.get("enclosing"))
         row["finding_count"] = len(parsed)
-    by_case: dict[str, dict[str, dict[str, object]]] = {}
+    conditions = sorted({cast(Condition, row["condition"]) for row in rows}, key=list(Condition).index)
+    by_case: dict[str, dict[Condition, dict[str, object]]] = {}
     for row in rows:
-        by_case.setdefault(str(row["case"]), {})[str(row["arm"])] = row
-    paired = {case: arms for case, arms in by_case.items() if all(arm.value in arms and arms[arm.value]["valid"] for arm in Arm)}
-    plain = sum(bool(arms["plain"]["found"]) for arms in paired.values())
-    report = sum(bool(arms["report"]["found"]) for arms in paired.values())
-    b = sum(bool(arms["report"]["found"]) and not arms["plain"]["found"] for arms in paired.values())
-    c = sum(bool(arms["plain"]["found"]) and not arms["report"]["found"] for arms in paired.values())
-    n = len(paired)
-    difference = (report - plain) / n if n else 0.0
-    p_value = exact_mcnemar(b, c)
+        by_case.setdefault(str(row["case"]), {})[cast(Condition, row["condition"])] = row
+    paired = {
+        case: arms
+        for case, arms in by_case.items()
+        if all(condition in arms and arms[condition]["valid"] for condition in conditions)
+    }
+    comparisons = [Comparison.parse(text) for text in arguments.compare] or [
+        Comparison(Condition.PLAIN, condition) for condition in conditions if condition is not Condition.PLAIN
+    ]
     # Pre-registered: a run that loses more than a tenth of its cases to invalid episodes decides nothing.
-    void = len(cases) - n > len(cases) // 10
+    void = len(cases) - len(paired) > len(cases) // 10
+
+    def total(field: str, condition: Condition) -> int:
+        return sum(int(arms[condition][field]) for arms in paired.values())
+
     print(
         json.dumps(
             {
-                "paired_cases": n,
-                "invalid_episodes": [{"case": r["case"], "arm": r["arm"], "exit": r["exit"], "contaminated": r["contaminated"]} for r in rows if not r["valid"]],
-                "found": {"plain": plain, "report": report},
-                "discordant": {"report_only": b, "plain_only": c},
-                "difference": round(difference, 3),
-                "mcnemar_exact_p": round(p_value, 5),
-                "found_at_location_only": {
-                    arm.value: sum(bool(arms[arm.value]["found_at_location"]) for arms in paired.values()) for arm in Arm
+                "paired_cases": len(paired),
+                "void": void,
+                "invalid_episodes": [
+                    {"case": r["case"], "arm": r["arm"], "exit": r["exit"], "contaminated": r["contaminated"]}
+                    for r in rows
+                    if not r["valid"]
+                ],
+                "conditions": {
+                    condition.value: {
+                        "found": total("found", condition),
+                        "found_at_location": total("found_at_location", condition),
+                        "findings": total("finding_count", condition),
+                        "tokens": total("input_tokens", condition) + total("output_tokens", condition),
+                    }
+                    for condition in conditions
                 },
-                "findings": {arm.value: sum(int(arms[arm.value]["finding_count"]) for arms in paired.values()) for arm in Arm},
-                "gate_d": "VOID" if void else "PASS" if difference >= 0.30 and p_value < 0.05 else "FAIL",
-                "tokens": {
-                    arm.value: sum(int(arms[arm.value]["input_tokens"]) + int(arms[arm.value]["output_tokens"]) for arms in paired.values())
-                    for arm in Arm
-                },
+                "comparisons": [compare(paired, comparison) for comparison in comparisons],
             },
             indent=1,
         )
@@ -758,12 +839,13 @@ def main(argv: Sequence[str]) -> None:
     run.add_argument("--effort", default="low")
     run.add_argument("--jobs", type=int, default=4)
     run.add_argument("--seed", type=int, default=20261207)
-    run.add_argument("--presentation", choices=[style.value for style in Presentation], default=Presentation.JSON.value)
+    run.add_argument("--conditions", default="plain,json", help="comma-separated: " + ", ".join(c.value for c in Condition))
     run.add_argument("--episodes", required=True)
     run.add_argument("--out", required=True)
     report = commands.add_parser("report")
     report.add_argument("--ledger", required=True)
     report.add_argument("--cases", required=True)
+    report.add_argument("--compare", action="append", default=[], help="BASELINE:TREATMENT, repeatable")
     parsed = parser.parse_args(argv)
     {"build": command_build, "run": command_run, "report": command_report}[parsed.command](parsed)
 

@@ -197,7 +197,7 @@ class ReviewScoreTest(unittest.TestCase):
 
     def test_the_prompt_scopes_the_review_to_the_module(self) -> None:
         case = {"diff": "+x", "report": {"complete": True, "changed": []}}
-        plain, report = (rp.prompt(case, arm, "core/core") for arm in (rp.Arm.PLAIN, rp.Arm.REPORT))
+        plain, report = (rp.prompt(case, c, "core/core") for c in (rp.Condition.PLAIN, rp.Condition.JSON))
         self.assertIn("review only\nfiles under `core/core/`", plain)
         self.assertNotIn("<affected-report>", plain)
         self.assertIn("<affected-report>", report)
@@ -210,7 +210,7 @@ class ReviewScoreTest(unittest.TestCase):
              "production": [], "tests": [], "uses_in_diff": 0},
         ]}
         case = {"diff": "+x", "report": report}
-        text = rp.prompt(case, rp.Arm.REPORT, "m", rp.Presentation.USES)
+        text = rp.prompt(case, rp.Condition.TEXT_INSTRUCTED, "m")
         self.assertIn("- `query`, function at m/routing.kt lines 24-27, used 2 times inside the diff. "
                       "Uses the diff does not edit:\n  - m/RouterTest.kt:84 (test)", text)
         self.assertIn("- `helper`, function at m/Use.kt lines 3-9, used 0 times inside the diff. "
@@ -218,9 +218,32 @@ class ReviewScoreTest(unittest.TestCase):
         self.assertIn("could not prove that every list is complete", text)
         self.assertIn("Report each use that the change breaks as its own finding", text)
         self.assertNotIn("<affected-report>", text)
-        # The plain arm, and the report arm of d2 and d3, are unchanged.
-        self.assertEqual(rp.prompt(case, rp.Arm.PLAIN, "m"), rp.prompt(case, rp.Arm.PLAIN, "m", rp.Presentation.USES))
-        self.assertIn("<affected-report>", rp.prompt(case, rp.Arm.REPORT, "m"))
+        # Without the instruction the text form ends at its last entry; the JSON form can take the same instruction.
+        bare = rp.prompt(case, rp.Condition.TEXT, "m")
+        self.assertEqual(text, bare + rp.INSTRUCTION)
+        self.assertNotIn("Report each use", bare)
+        instructed = rp.prompt(case, rp.Condition.JSON_INSTRUCTED, "m")
+        self.assertEqual(rp.prompt(case, rp.Condition.JSON, "m") + rp.INSTRUCTION, instructed)
+        self.assertIn("<affected-report>", instructed)
+
+    def test_ledger_rows_before_d5_map_to_their_conditions(self) -> None:
+        self.assertIs(rp.Condition.PLAIN, rp.ledger_condition({"arm": "plain"}))
+        self.assertIs(rp.Condition.JSON, rp.ledger_condition({"arm": "report"}))
+        self.assertIs(rp.Condition.TEXT_INSTRUCTED, rp.ledger_condition({"arm": "report", "presentation": "uses"}))
+        self.assertIs(rp.Condition.JSON_INSTRUCTED, rp.ledger_condition({"arm": "json-instructed"}))
+        with self.assertRaises(SystemExit):
+            rp.ledger_condition({"arm": "report", "presentation": "toon"})
+
+    def test_a_comparison_counts_discordant_pairs_in_its_direction(self) -> None:
+        def arms(plain: bool, text: bool) -> dict[rp.Condition, dict[str, object]]:
+            return {rp.Condition.PLAIN: {"found": plain}, rp.Condition.TEXT: {"found": text}}
+
+        paired = {"a": arms(False, True), "b": arms(False, True), "c": arms(True, False), "d": arms(True, True)}
+        result = rp.compare(paired, rp.Comparison.parse("plain:text"))
+        self.assertEqual({"treatment_only": 2, "baseline_only": 1}, result["discordant"])
+        self.assertEqual(0.25, result["difference"])
+        self.assertEqual("FAIL", result["gate_d"])
+        self.assertNotIn("gate_d", rp.compare(paired, rp.Comparison.parse("text:plain")))
 
     def test_exact_mcnemar_matches_binomial_tails(self) -> None:
         # 8 discordant pairs all one way: 2 * (1/2)^8.
