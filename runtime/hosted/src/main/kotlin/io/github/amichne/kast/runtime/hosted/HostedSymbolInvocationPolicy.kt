@@ -1,11 +1,14 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.kernel.AdmittedExecutionLimit
+import io.github.amichne.kast.kernel.ExecutionAllowance
 import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetReport
+import io.github.amichne.kast.protocol.contract.MAX_PROTOCOL_ITEMS
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.query.contract.QueryByteLimit
@@ -15,8 +18,18 @@ import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadC
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.isActive
 
-private const val SYMBOL_PREVIEW_ROWS = 100
+private const val SYMBOL_PREVIEW_ROWS = 100L
 private const val SYMBOL_PREVIEW_BYTES = 32_768L
+
+/**
+ * The first page of a default request stays short; a caller that names a row or byte allowance receives that allowance,
+ * within the protocol's item ceiling, so a large answer needs no extra page reads.
+ */
+internal fun <Value> AdmittedExecutionLimit<Value>.firstPageAllowance(defaultCap: Long, measure: (Value) -> Long): Long =
+    when (requested) {
+        ExecutionAllowance.Default -> minOf(defaultCap, measure(effective))
+        is ExecutionAllowance.Requested -> measure(effective)
+    }
 
 /** One admitted read allowance and its caller's cancellation capability govern internal pages. */
 internal fun hostedSymbolInvocationPolicy(
@@ -26,11 +39,21 @@ internal fun hostedSymbolInvocationPolicy(
     QueryInvocationPolicy(
         previewRows =
             provenInvocationBound(
-                ResultLimit.parse(minOf(SYMBOL_PREVIEW_ROWS, context.executionBudget.results.effective.value))
+                ResultLimit.parse(
+                    minOf(
+                            context.executionBudget.results.firstPageAllowance(SYMBOL_PREVIEW_ROWS) {
+                                it.value.toLong()
+                            },
+                            MAX_PROTOCOL_ITEMS.toLong(),
+                        )
+                        .toInt()
+                )
             ),
         previewBytesLimit =
             provenInvocationBound(
-                QueryByteLimit.parse(minOf(SYMBOL_PREVIEW_BYTES, context.executionBudget.returnedBytes.effective.value))
+                QueryByteLimit.parse(
+                    context.executionBudget.returnedBytes.firstPageAllowance(SYMBOL_PREVIEW_BYTES) { it.value }
+                )
             ),
         retainedBytes =
             provenInvocationBound(

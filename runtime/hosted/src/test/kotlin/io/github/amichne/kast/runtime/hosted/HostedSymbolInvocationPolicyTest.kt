@@ -62,3 +62,52 @@ class HostedSymbolInvocationPolicyTest {
             is Refinement.Rejected -> error("Invalid quota fixture: $failure")
         }
 }
+
+class HostedFirstPageAllowanceTest {
+    private fun admitted(results: Int?, bytes: Long?) =
+        io.github.amichne.kast.kernel.AdmittedExecutionBudget.admit(
+            io.github.amichne.kast.kernel.RequestedExecutionBudget.RunnerControlled(
+                results =
+                    results?.let {
+                        io.github.amichne.kast.kernel.ExecutionAllowance.Requested(limit(it))
+                    } ?: io.github.amichne.kast.kernel.ExecutionAllowance.Default,
+                returnedBytes =
+                    bytes?.let {
+                        io.github.amichne.kast.kernel.ExecutionAllowance.Requested(byteLimit(it))
+                    } ?: io.github.amichne.kast.kernel.ExecutionAllowance.Default,
+            ),
+            defaultResults = limit(128),
+            defaultBytes = byteLimit(49_152),
+            ceilingResults = limit(Int.MAX_VALUE - 1),
+            ceilingBytes = byteLimit(64_000_000),
+            capacityResults = limit(Int.MAX_VALUE - 1),
+            capacityBytes = byteLimit(64_000_000),
+        )
+
+    @Test
+    fun `a default request keeps the short first page`() {
+        val budget = admitted(results = null, bytes = null)
+        assertEquals(100L, budget.results.firstPageAllowance(100L) { it.value.toLong() })
+        assertEquals(32_768L, budget.returnedBytes.firstPageAllowance(32_768L) { it.value })
+    }
+
+    @Test
+    fun `a named allowance governs the first page`() {
+        val budget = admitted(results = 5_000, bytes = 16_000_000)
+        assertEquals(5_000L, budget.results.firstPageAllowance(100L) { it.value.toLong() })
+        assertEquals(16_000_000L, budget.returnedBytes.firstPageAllowance(32_768L) { it.value })
+    }
+
+    @Test
+    fun `a named allowance below the default cap stays the caller's`() {
+        val budget = admitted(results = 7, bytes = 4_096)
+        assertEquals(7L, budget.results.firstPageAllowance(100L) { it.value.toLong() })
+        assertEquals(4_096L, budget.returnedBytes.firstPageAllowance(32_768L) { it.value })
+    }
+
+    private fun limit(value: Int) =
+        (io.github.amichne.kast.kernel.ResultLimit.parse(value) as Refinement.Refined).value
+
+    private fun byteLimit(value: Long) =
+        (io.github.amichne.kast.kernel.ReturnedByteLimit.parse(value) as Refinement.Refined).value
+}

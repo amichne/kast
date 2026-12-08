@@ -2,6 +2,7 @@ package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResultLimit
+import io.github.amichne.kast.protocol.contract.MAX_PROTOCOL_ITEMS
 import io.github.amichne.kast.protocol.contract.QueryEntryDetailTarget
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
@@ -234,4 +235,5 @@ private constructor(
     }
 }
 
-private const val RESULT_PAGE_SIZE = 100
+/** A retained page holds the caller's result allowance, within the protocol's item ceiling. */
+private const val RESULT_PAGE_SIZE = MAX_PROTOCOL_ITEMS
