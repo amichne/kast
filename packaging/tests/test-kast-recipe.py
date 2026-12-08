@@ -739,7 +739,9 @@ class AffectedTest(KastRecipeCase):
              "changed": [{"name": "a", "kind": "function", "file": "src/main/a.kt", "first": 1, "last": 3,
                           "complete": True, "production": ["src/main/Use.kt:1"], "tests": ["src/test/UseTest.kt:2"],
                           "uses_in_diff": 0, "verdict": json.loads(VERDICT), "rejection": None}],
-             "unmapped_lines": 0, "deleted_files": [], "untracked_sources": []},
+             "unmapped_lines": 0, "deleted_files": [], "untracked_sources": [],
+             "request": "Check every use listed in changed against the diff. Report each use that the diff breaks "
+                        "as its own finding, at that use's file and line."},
             document,
         )
 

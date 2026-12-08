@@ -234,6 +234,22 @@ kast recipe verdict --ref "$ref" --terminal trace
 ```
 
 `TRACE` collects references, implementations or overrides, direct callers, and one more caller layer.
+
+**Review a change: the uses that a diff leaves unedited:**
+
+```sh
+kast recipe affected --base main --relation-in services/orders
+```
+
+The report maps each changed line to the smallest declaration that holds it. For each such declaration, it lists
+the uses outside the diff as `file:line`, split into `production` and `tests`. `uses_in_diff` counts the uses that
+the diff itself edits. Check every listed use against the diff, as the report's `request` asks, and report each use
+that the diff breaks at that use's own file and line. A review that did this found the omitted call in every
+measured case. A review that only read the lists found it in three cases of four.
+
+`complete` is `true` only when every declaration listing and every use list is complete, and no untracked source
+exists. `incomplete` names each file whose listing was qualified or rejected. Changed lines outside any declaration
+count as `unmapped_lines`.
 Record the affected files before the edit. An edit can invalidate refs from this result.
 After the edit, check each affected file or its smallest shared directory:
 

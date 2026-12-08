@@ -59,7 +59,7 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
       non-local declaration that holds it, and list each such declaration's uses outside the diff as file:line,
       split into production and test files. "complete" is true only when every declaration listing and every use
       list is complete and no untracked source exists. Changed lines inside no declaration count as unmapped_lines.
-      Run it from the workspace root.
+      "request" asks the reader to check each listed use against the diff. Run it from the workspace root.
   kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2]
       Follow the value produced by the Nth Kotlin call to REF.
 
@@ -1122,6 +1122,8 @@ affected_file_declarations() {
     echo "${unmapped:-0}" > "$work/f$findex.unmapped"
 }
 
+AFFECTED_REQUEST="Check every use listed in changed against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
+
 cmd_affected() {
     [ "${1:-}" = "--base" ] && [ -n "${2:-}" ] || usage
     base=$2
@@ -1214,8 +1216,10 @@ cmd_affected() {
             "$within" "$verdict" "$rejection")
         entries=${entries:+$entries,}$entry
     done < "$work/declarations"
-    printf '{"type":"affected","base":"%s","complete":%s,"incomplete":[%s],"changed":[%s],"unmapped_lines":%s,"deleted_files":[%s],"untracked_sources":[%s]}\n' \
-        "$(json_text "$base")" "$complete" "$reasons" "$entries" "$unmapped" "$deleted" "$untracked"
+    # The request is the measured part of this report's value: reviews given it found every omitted call they were
+    # shown, and the same lists without it found three in four (experiments/answer-truth, run d5).
+    printf '{"type":"affected","base":"%s","complete":%s,"incomplete":[%s],"changed":[%s],"unmapped_lines":%s,"deleted_files":[%s],"untracked_sources":[%s],"request":"%s"}\n' \
+        "$(json_text "$base")" "$complete" "$reasons" "$entries" "$unmapped" "$deleted" "$untracked" "$AFFECTED_REQUEST"
 }
 
 [ "$#" -gt 0 ] || usage
