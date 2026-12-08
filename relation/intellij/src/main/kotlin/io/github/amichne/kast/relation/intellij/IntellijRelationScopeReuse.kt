@@ -11,8 +11,8 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Relation scopes compiled under one read authority and project model. Each relation read of a reference search compiles
- * its search and subject scopes; equal inputs under the same authority need only the first compilation.
+ * Relation scopes compiled under one read authority and project model. Each relation read of a reference search
+ * compiles its search and subject scopes; equal inputs under the same authority need only the first compilation.
  */
 internal sealed interface IntellijRelationScopeReuse<Scope> {
     fun compiled(
