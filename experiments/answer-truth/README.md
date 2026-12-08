@@ -67,7 +67,7 @@ Runs `a1` to `a5` came before some of these corrections. They are development ev
 ## Results
 
 Gate A and gate B correctness ran on Kast 0.0.490897, a local product built from `c7c29e4628`. Gate B timing and
-runs `d3` and `d4` ran on 0.0.490984, built from `92d4f6ed61`, where reads of one workspace overlap. Neither is
+runs `d3` to `d5` ran on 0.0.490984, built from `92d4f6ed61`, where reads of one workspace overlap. Neither is
 release-qualified.
 
 | Gate | Bar | Result | Run |
@@ -75,7 +75,7 @@ release-qualified.
 | A | 0 WRONG_COMPLETE, at least 95% EXACT_COMPLETE, at most 10 min | 0 wrong, 193 of 200 (96.5%), 3 min 12 s | `a7` |
 | B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 | `b4` |
 | B timing | at most 10 s for 20 declarations | 6.0 s and 5.6 s, with 30 of 30 exact each time | `b5`, `b6` |
-| D | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass | `d4` |
+| D | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass | `d4`, repeated in `d5` |
 
 Gate A's 7 rejections are all `COMPLETION_UNPROVEN`: `iterator` operators (2), a qualified declaration listing
 from an unselectable enum entry (1), `ZipkinTraces.invoke` on a companion (1), `equals` (1), a refinement limit (1)
@@ -141,5 +141,22 @@ discordant pairs against 0 (p = 1.9e-6). Gate D passes. Under location rules alo
 report arm also flagged uses that the change does not break: 14 findings in 5 of the 36 cases whose report lists more
 than one use. The plain arm flagged none. Same-run token totals were equal (1.69 million each).
 
-The same report as JSON gave +20.5 points in d3, so its presentation decides most of its value to a review.
+Run `d5` separates d4's two changes, [pre-registered](gate-d-preregistration-d5.md) as a two-by-two of the report's
+form, JSON or text, and the closing request to check each listed use. It ran all five conditions on d4's cases:
+220 episodes, all valid. The disk filled after 191 of them. The remaining 29 ran with the same settings, and no
+recorded episode ran twice.
+
+| Condition | Found | Against `plain` |
+| --- | --- | --- |
+| `plain` | 23 of 44 | |
+| `json` | 33 of 44 | +22.7 points, p = 0.013 |
+| `text` | 33 of 44 | +22.7 points, p = 0.013 |
+| `json-instructed` | 44 of 44 | +47.7 points, p = 9.5e-7 |
+| `text-instructed` | 44 of 44 | +47.7 points, p = 9.5e-7 |
+
+The form does nothing: `json` against `text` has 4 discordant pairs each way (p = 1.0). The request does all of it:
+`json` against `json-instructed` gains 11 cases and loses none (p = 0.001), and so does text. Given the request, the
+two forms found the same 44 cases. Tokens did not differ. The pre-registered decision follows: a reply should
+state what its result means for the task, and its format stays. The d4 gain over d3 came from the request, not
+from the text.
 
