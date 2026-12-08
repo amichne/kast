@@ -25,7 +25,10 @@ private const val SYMBOL_PREVIEW_BYTES = 32_768L
  * The first page of a default request stays short; a caller that names a row or byte allowance receives that allowance,
  * within the protocol's item ceiling, so a large answer needs no extra page reads.
  */
-internal fun <Value> AdmittedExecutionLimit<Value>.firstPageAllowance(defaultCap: Long, measure: (Value) -> Long): Long =
+internal fun <Value> AdmittedExecutionLimit<Value>.firstPageAllowance(
+    defaultCap: Long,
+    measure: (Value) -> Long,
+): Long =
     when (requested) {
         ExecutionAllowance.Default -> minOf(defaultCap, measure(effective))
         is ExecutionAllowance.Requested -> measure(effective)
