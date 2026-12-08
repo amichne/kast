@@ -187,7 +187,6 @@ internal class UserStateInventoryBuilder(private val home: Path) : AutoCloseable
         if (name != base) return
         val header = Files.newInputStream(file, NOFOLLOW_LINKS).use { it.readNBytes(SQLITE_HEADER.size) }
         if (!header.contentEquals(SQLITE_HEADER)) reject()
-        if (name == "topology.sqlite") reject(UserStateCleanupFailure.SCHEMA_REJECTED)
         when (val inspection = SqliteMutationStateInspection.inspect(file, file.parent.fileName.toString())) {
             is SqliteMutationStateInspectionResult.Settled -> settledMutations.add(inspection)
             is SqliteMutationStateInspectionResult.Rejected -> reject(inspection.failure.userStateFailure())
@@ -268,15 +267,7 @@ internal class UserStateInventoryBuilder(private val home: Path) : AutoCloseable
         private val PRIVATE_FILE_MODE = java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")
         private const val MAXIMUM_DESCRIPTOR_BYTES = 65536L
         private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
-        private val DATABASE_FILES =
-            setOf(
-                "mutation.sqlite",
-                "mutation.sqlite-wal",
-                "mutation.sqlite-shm",
-                "topology.sqlite",
-                "topology.sqlite-wal",
-                "topology.sqlite-shm",
-            )
+        private val DATABASE_FILES = setOf("mutation.sqlite", "mutation.sqlite-wal", "mutation.sqlite-shm")
 
         private fun rootHash(root: String): String =
             java.util.HexFormat.of()
