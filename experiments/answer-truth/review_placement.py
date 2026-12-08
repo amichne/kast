@@ -675,6 +675,8 @@ def episode(
         elapsed = time.monotonic() - started
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", str(work)], cwd=checkout, capture_output=True)
+        # Codex fills its home with plugins and caches, about 70 MB an episode. The events and findings are the record.
+        shutil.rmtree(codex_home, ignore_errors=True)
     (directory / "events.jsonl").write_text(completed.stdout, encoding="utf-8")
     (directory / "stderr.txt").write_text(completed.stderr, encoding="utf-8")
     usage = [json.loads(line).get("usage") for line in completed.stdout.splitlines() if '"usage"' in line]
@@ -711,11 +713,16 @@ def command_run(arguments: argparse.Namespace) -> None:
     conditions = [Condition(name) for name in arguments.conditions.split(",")]
     jobs = [(case, condition) for case in cases for condition in conditions]
     random.Random(arguments.seed).shuffle(jobs)
+    # A ledger that already holds episodes continues: an interrupted run finishes without repeating any recorded one.
+    ledger_path = Path(arguments.out)
+    existing = ledger_path.read_text(encoding="utf-8").splitlines() if ledger_path.exists() else []
+    recorded = {(str(row["case"]), ledger_condition(row)) for row in map(json.loads, filter(str.strip, existing))}
+    jobs = [job for job in jobs if (str(job[0]["id"]), job[1]) not in recorded]
 
     def one(job: tuple[dict[str, object], Condition]) -> dict[str, object]:
         return episode(job[0], job[1], checkout, root, arguments.model, arguments.effort, module)
 
-    with ThreadPoolExecutor(arguments.jobs) as pool, Path(arguments.out).open("a", encoding="utf-8") as ledger:
+    with ThreadPoolExecutor(arguments.jobs) as pool, ledger_path.open("a", encoding="utf-8") as ledger:
         for row in pool.map(one, jobs):
             ledger.write(
                 json.dumps({**row, "model": arguments.model, "effort": arguments.effort}) + "\n"
