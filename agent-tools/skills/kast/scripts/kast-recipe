@@ -18,6 +18,8 @@ set -eu
 KAST=${KAST_RECIPE_KAST:-kast}
 # Large enough that evidence is inlined instead of deferred; a deferred entry is reported, never guessed.
 BUDGET=16000000
+# Rows per page: the protocol's item ceiling, so a large answer arrives in one or two calls rather than one per 100 rows.
+ROWS=1000
 # find's refusal for too many declarations lists this many candidates; its total counts them all.
 CANDIDATES_SHOWN=20
 
@@ -147,11 +149,28 @@ end_line() {
     kast_json source read --ref "$3" --jq '.document.text.lines.endInclusive'
 }
 
+# An awk function: S as JSON string content, as json_text writes it. Control characters other than tab are dropped.
+AWK_JSON_TEXT='
+        function json_text(s,    out, i, n, c) {
+            # Byte comparison is signed in some awks, so control characters are named rather than compared.
+            if (CONTROL == "") for (i = 1; i < 32; i++) if (i != 9) CONTROL = CONTROL sprintf("%c", i)
+            out = ""; n = length(s)
+            for (i = 1; i <= n; i++) {
+                c = substr(s, i, 1)
+                if (c == "\\") out = out "\\\\"
+                else if (c == "\"") out = out "\\\""
+                else if (c == "\t") out = out "\\t"
+                else if (index(CONTROL, c) == 0) out = out c
+            }
+            return out
+        }'
+
 # Each "file|candidate|context|start" row of stdin, one per line, followed by "|LINE|TEXT": the 1-based line that
-# holds UTF-16 offset START and that line without leading space. One pass reads each file once. LINE and TEXT are
-# empty when the offset is missing or past the end of the file; the caller then asks Kast with site_line.
+# holds UTF-16 offset START and that line without leading space, as JSON string content. One pass reads each file
+# once. LINE and TEXT are empty when the offset is missing or past the end of the file; the caller then asks Kast with
+# site_line.
 locate_rows() {
-    LC_ALL=C awk -F '|' '
+    LC_ALL=C awk -F '|' "$AWK_JSON_TEXT"'
         function load(path,   text, plain, continuation, supplementary, position, n) {
             if (path in lines) return
             position = 0; n = 0
@@ -174,7 +193,7 @@ locate_rows() {
                         middle = int((low + high + 1) / 2)
                         if (offset[path, middle] <= start + 0) low = middle; else high = middle - 1
                     }
-                    found = low; text = line_text[path, low]; sub(/^[[:space:]]+/, "", text)
+                    found = low; text = line_text[path, low]; sub(/^[[:space:]]+/, "", text); text = json_text(text)
                 }
             }
             print $1 "|" $2 "|" $3 "|" $4 "|" found "|" text
@@ -223,7 +242,7 @@ remaining_items() {
     while [ "$cursor" != "null" ]; do
         status=0
         page=$(kast_json result read --ref "$ref" --cursor "$cursor" --output "$kind" "$@" \
-            --max-returned-bytes "$BUDGET" --jq "[$META, [.document.items[]? | $SYMBOL]]") || status=$?
+            --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, [.document.items[]? | $SYMBOL]]") || status=$?
         if [ "$status" -ne 0 ]; then
             case "$status:${QUALIFIED_PAGES:-}:$page" in
                 '10:accept:["'*) ;;
@@ -241,11 +260,12 @@ remaining_items() {
 
 cmd_verdict() {
     [ "$#" -gt 0 ] || usage
-    kind=symbols previous="" fields=""
+    kind=symbols previous="" fields="" rows="--max-results $ROWS"
     for argument in "$@"; do
         case "$argument" in
             --jq|--jq=*|--retain) refuse FLAG_OWNED_BY_RECIPE ;;
             --fields=*) fields=${argument#--fields=} ;;
+            --max-results|--max-results=*) rows="" ;;
         esac
         if [ "$previous" = "--output" ]; then kind=$argument; fi
         if [ "$previous" = "--fields" ]; then fields=$argument; fi
@@ -258,7 +278,8 @@ cmd_verdict() {
         kind=$(sed -n 's/.*"output":{"type":"\([A-Z_]*\)".*/\1/p' "$2" 2>/dev/null | tr 'A-Z_' 'a-z-')
         first=$(kast_json query --request "$2" --jq "$projection") || pass_through "$first" $?
     else
-        first=$(kast_json query "$@" --retain --max-returned-bytes "$BUDGET" --jq "$projection") ||
+        # shellcheck disable=SC2086 # $rows is empty or one flag and its number.
+        first=$(kast_json query "$@" --retain --max-returned-bytes "$BUDGET" $rows --jq "$projection") ||
             pass_through "$first" $?
     fi
     [ -n "$kind" ] || kind=symbols
@@ -385,7 +406,7 @@ remaining_rows() {
     ref=$1 cursor=$2 joined=""
     while [ "$cursor" != "null" ]; do
         page=$(kast_json result read --ref "$ref" --cursor "$cursor" --output occurrences \
-            --max-returned-bytes "$BUDGET" --jq "[$META, ([.document.items[]? | $OCCURRENCE] | join(\";\"))]") ||
+            --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, ([.document.items[]? | $OCCURRENCE] | join(\";\"))]") ||
             pass_through "$page" $?
         meta=$(meta_of "$page")
         [ -n "$meta" ] || refuse PAGE_UNREADABLE
@@ -407,7 +428,7 @@ cmd_call_sites() {
         esac
     done
     first=$(kast_json query --ref "$ref" --relation references --output occurrences "$@" --retain \
-        --max-returned-bytes "$BUDGET" --jq "[$META, $VERDICT, ([.document.items[]? | $OCCURRENCE] | join(\";\"))]") ||
+        --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, $VERDICT, ([.document.items[]? | $OCCURRENCE] | join(\";\"))]") ||
         pass_through "$first" $?
     meta=$(meta_of "$first")
     [ -n "$meta" ] || refuse PAGE_UNREADABLE
@@ -464,7 +485,7 @@ cmd_call_sites() {
             line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
             case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
             text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
-            trimmed=$(printf '%s' "$text" | sed 's/^[[:space:]]*//')
+            trimmed=$(json_text "$(printf '%s' "$text" | sed 's/^[[:space:]]*//')")
         fi
         case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
         # find records each accounted line, so its text search can list only what Kast did not resolve.
@@ -478,7 +499,7 @@ cmd_call_sites() {
                         if [ -z "${SITE_LINES:-}" ] || { [ -z "${SITE_TESTS:-}" ] && is_test_path "$file"; }; then
                             add_entry "$file" "" true
                         else
-                            add_entry "$file" "$line: $(json_text "$trimmed")" false
+                            add_entry "$file" "$line: $trimmed" false
                         fi
                         ;;
                     *)
@@ -747,6 +768,22 @@ cmd_dispatch_sites() {
         "$documentation" "$imports" "$references" "$labels"
 }
 
+# Word matches of NAME $1 below path $2, written to file $3, and the search's exit status to $3.status. Runs beside
+# the Kast calls; find reads it only after they finish.
+text_search() {
+    # A background subshell owns these names, so find's own variables stay untouched.
+    searched=$1 below=$2 output=$3
+    if command -v rg > /dev/null 2>&1; then
+        set -- rg --no-config --no-heading --color never -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$searched"
+    else
+        set -- grep -rnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$searched"
+    fi
+    # Always name a path: without one, rg searches stdin whenever stdin is not a terminal.
+    status=0
+    "$@" "$below" > "$output" 2> /dev/null < /dev/null || status=$?
+    printf '%s' "$status" > "$output.status"
+}
+
 # Compiler answer first, text second. Kast selects every declaration named NAME and lists each one's resolved uses.
 # ripgrep then lists the word matches that no declaration or resolved use accounts for. The text search never narrows
 # the compiler search: an implicit use, such as a Java getter of a Kotlin property, need not contain the name.
@@ -780,6 +817,11 @@ find_one() {
     done
     case "$max" in ''|0*|*[!0-9]*) refuse MAX_DECLARATIONS_INVALID ;; esac
     case "$max_sites" in all) max_sites=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_SITES_INVALID ;; esac
+    work=$(mktemp -d "${TMPDIR:-/tmp}/kast-find.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
+    trap 'rm -rf "$work"' EXIT
+    # The text search never narrows the compiler search, so it runs while Kast answers.
+    text_search "$name" "${text_in:-.}" "$work/hits" &
+    searching=$!
     # The default answer is short: declaration spans and per-file counts, capped. --fields adds the rest. Cost is
     # mostly the text an agent reads once, so a lookup that wants only the declaration pays for nothing else.
     with_ref=false with_verdict=false with_counts=false tests="" lines=""
@@ -812,8 +854,8 @@ find_one() {
         count=$((count + 1))
         case "$probe" in *';'*) probe=${probe#*;} ;; *) probe="" ;; esac
     done
-    keys=$(mktemp "${TMPDIR:-/tmp}/kast-find.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
-    trap 'rm -f "$keys"' EXIT
+    keys=$work/keys
+    : > "$keys"
     declarations="" complete=true
     if [ -n "$rejected" ]; then complete=false; fi
     # A refusal for too many declarations shows the first CANDIDATES_SHOWN, grouped by file, and counts them all.
@@ -873,19 +915,18 @@ find_one() {
         exit 64
     fi
 
-    if command -v rg > /dev/null 2>&1; then
-        set -- rg --no-config --no-heading --color never -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$name"
-    else
-        set -- grep -rnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$name"
-    fi
-    # Always name a path: without one, rg searches stdin whenever stdin is not a terminal.
-    set -- "$@" "${text_in:-.}"
-    status=0
-    hits=$("$@" 2> /dev/null) || status=$?
-    [ "$status" -le 1 ] || refuse TEXT_SEARCH_FAILED
-    unaccounted=$(printf '%s\n' "$hits" | sed 's|^\./||' | awk -v keys="$keys" '
+    wait "$searching" || true
+    status=$(cat "$work/hits.status" 2> /dev/null) || refuse TEXT_SEARCH_FAILED
+    case "$status" in 0|1) ;; *) refuse TEXT_SEARCH_FAILED ;; esac
+    # Each unaccounted hit as "file<TAB>line<TAB>text", file and text as JSON string content, text without leading space.
+    unaccounted=$(sed 's|^\./||' "$work/hits" | LC_ALL=C awk -v keys="$keys" "$AWK_JSON_TEXT"'
         BEGIN { while ((getline key < keys) > 0) seen[key] = 1 }
-        NF { split($0, part, ":"); if (!((part[1] ":" part[2]) in seen)) print }')
+        NF {
+            split($0, part, ":")
+            if ((part[1] ":" part[2]) in seen) next
+            text = substr($0, length(part[1]) + length(part[2]) + 3); sub(/^[[:space:]]+/, "", text)
+            print json_text(part[1]) "\t" part[2] "\t" json_text(text)
+        }')
     total=$(printf '%s' "$unaccounted" | grep -c .) || true
     # No declaration of a supported kind, yet the word occurs: a Java field, a local, or a library symbol.
     if [ -z "$declarations" ] && [ "$total" -gt 0 ]; then complete=false; fi
@@ -895,16 +936,14 @@ find_one() {
     entries="" shown=0 test_files="" limit=$max_sites
     while IFS= read -r hit; do
         [ -n "$hit" ] || continue
-        location=${hit%%:*}
+        location=${hit%%"$TAB"*}
         if "$counted_text" || { [ -z "$tests" ] && is_test_path "$location"; }; then
-            add_entry "$(json_text "$location")" "" true
+            add_entry "$location" "" true
             continue
         fi
         [ "$shown" -lt "$limit" ] || continue
-        rest=${hit#*:}
-        number=${rest%%:*} content=${rest#*:}
-        trimmed=$(printf '%s' "$content" | sed 's/^[[:space:]]*//')
-        add_entry "$(json_text "$location")" "$number: $(json_text "$trimmed")" false
+        rest=${hit#*"$TAB"}
+        add_entry "$location" "${rest%%"$TAB"*}: ${rest#*"$TAB"}" false
     done <<EOF
 $unaccounted
 EOF
@@ -940,14 +979,29 @@ cmd_find() {
     done
     [ -n "$names" ] || usage
     first_status=0
-    # Names split on spaces only; a name such as * stays literal and find_one refuses it.
+    answers=$(mktemp -d "${TMPDIR:-/tmp}/kast-find-names.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
+    trap 'rm -rf "$answers"' EXIT
+    # Names split on spaces only; a name such as * stays literal and find_one refuses it. Each name runs beside the
+    # others, and its answer prints in the order given.
     set -f
+    count=0
     for name in $names; do
-        status=0
-        ( find_one "$name" "$@" ) || status=$?
-        if [ "$first_status" -eq 0 ]; then first_status=$status; fi
+        count=$((count + 1))
+        (
+            status=0
+            ( find_one "$name" "$@" ) > "$answers/$count" || status=$?
+            printf '%s' "$status" > "$answers/$count.status"
+        ) &
     done
     set +f
+    wait
+    index=0
+    while [ "$index" -lt "$count" ]; do
+        index=$((index + 1))
+        cat "$answers/$index"
+        status=$(cat "$answers/$index.status")
+        if [ "$first_status" -eq 0 ]; then first_status=$status; fi
+    done
     return "$first_status"
 }
 
