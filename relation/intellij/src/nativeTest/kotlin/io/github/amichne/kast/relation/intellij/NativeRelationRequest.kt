@@ -108,6 +108,7 @@ internal fun reissuedNativeRelationRequest(
             offset = evidence.range.startInclusive,
             scope = request.searchScope,
             resources = budget.resources,
+            name = evidence.name.value,
         )
     return RelationRequest.start(SymbolSelector.issue(selection, evidence).nativeRefined(), meaning, budget)
 }
@@ -118,13 +119,14 @@ private fun nativeDiscoverySelection(
     offset: Int,
     scope: SymbolSearchScope,
     resources: ResourceBudget,
+    name: String = "target",
 ): SymbolDiscoverySelection {
     val discovery =
         SymbolDiscoveryRequest(
             SymbolSearchScopeRequest(lease, scope),
             SymbolDiscoveryTarget.Name(
                 SymbolNameDiscoveryKind.SYMBOL,
-                SymbolDiscoveryPattern.parse("target").nativeRefined(),
+                SymbolDiscoveryPattern.parse(name).nativeRefined(),
                 SymbolDiscoveryMatch.EXACT_NAME,
             ),
             SymbolDiscoveryBudget(
@@ -136,7 +138,7 @@ private fun nativeDiscoverySelection(
     val candidate =
         SymbolDiscoveryCandidate.fromBoundary(
                 kind = SymbolDiscoveryKind.SYMBOL,
-                rawName = "target",
+                rawName = name,
                 lease = lease,
                 nativePath = file,
                 virtualFileUrl = file.toUri().toString(),
