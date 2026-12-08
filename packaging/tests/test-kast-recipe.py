@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RECIPE = ROOT / "agent-tools/skills/kast/scripts/kast-recipe"
 BUDGET = "16000000"
+ROWS = "1000"
 
 FAKE = """#!{python}
 import fcntl, json, os, sys
@@ -119,10 +120,10 @@ class VerdictTest(KastRecipeCase):
     def test_reads_every_page_and_keeps_the_retained_handle(self) -> None:
         plan = [
             {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers", "--retain",
-                        "--max-returned-bytes", BUDGET, "--jq"],
+                        "--max-returned-bytes", BUDGET, "--max-results", ROWS, "--jq"],
              "stdout": f'["1 result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",{VERDICT},[{{"name":"first"}}]]'},
             {"prefix": ["result", "read", "--ref", "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e", "--cursor", "1", "--output", "symbols",
-                        "--max-returned-bytes", BUDGET, "--jq"],
+                        "--max-returned-bytes", BUDGET, "--max-results", ROWS, "--jq"],
              "stdout": '["null result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",[{"name":"second"}]]'},
         ]
         result, _ = self.run_recipe(plan, "verdict", "--ref", "exact:v5:A", "--relation", "callers")
@@ -199,7 +200,8 @@ class CallSitesTest(KastRecipeCase):
         rows = "a.kt|candidate:v5:x|CODE;a.kt|candidate:v5:y|CODE"
         plan = [
             {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences",
-                        "--relation-in", "src", "--retain", "--max-returned-bytes", BUDGET, "--jq"],
+                        "--relation-in", "src", "--retain", "--max-returned-bytes", BUDGET, "--max-results", ROWS,
+                        "--jq"],
              "stdout": f'["null result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",{VERDICT},"{rows}"]'},
             {"prefix": ["source", "read", "--ref", "candidate:v5:x", "--jq"], "stdout": "2"},
             {"prefix": ["source", "read", "--ref", "candidate:v5:y", "--jq"], "stdout": "3"},
@@ -506,6 +508,18 @@ class FindTest(KastRecipeCase):
         items = ",".join(f'"{row}"' for row in rows)
         return {"prefix": ["query", "--name", "value", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[{items}]]'}
 
+    def test_listed_lines_keep_quotes_backslashes_and_tabs_and_drop_control_characters(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (self.directory / "b.kt").write_text('\tval x = value() + "a\\b"\t\x01\nval s = "value\\"\tok\n')
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
+                "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:c|CODE|9"]'}
+        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
+                                    "find", "value", "--fields", "lines")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual({"b.kt": ['1: val x = value() + "a\\b"\t']}, document["declarations"][0]["sites"])
+        self.assertEqual({"b.kt": ['2: val s = "value\\"\tok']}, document["text_only"])
+
     def test_resolved_uses_come_first_and_text_lists_only_what_kast_did_not_resolve(self) -> None:
         (self.directory / "a.kt").write_text("package demo\nfun value() =\n    1\n")
         (self.directory / "b.kt").write_text('val x = value()\n// value is documented here\nval s = "value"\n')
@@ -537,8 +551,9 @@ class FindTest(KastRecipeCase):
         empty = {"prefix": ["query", "--name", "other", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[]]'}
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},""]'}
-        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses, empty],
-                                    "find", "value", "a.b", "other")
+        # The names run concurrently, so their calls may interleave; the answers still print in the order given.
+        plan = [{**entry, "unordered": True} for entry in [self.declarations("exact:v5:A|demo.value|a.kt|4"), uses, empty]]
+        result, _ = self.run_recipe(plan, "find", "value", "a.b", "other")
         self.assertEqual(64, result.returncode, result.stderr)
         lines = [json.loads(line) for line in result.stdout.splitlines()]
         self.assertEqual(["value", None, "other"], [line.get("name") for line in lines])
