@@ -1,7 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.workspace.contract.SemanticReadIdentity
 import java.nio.charset.StandardCharsets
 
 enum class RelationProviderPositionFailure {
@@ -33,17 +32,10 @@ value class RelationProviderPosition private constructor(val value: Long) {
 enum class RelationProviderKind {
     INTELLIJ_REFERENCES_V2,
     INTELLIJ_DEFINITIONS_V2,
-    INTELLIJ_CALLEES_V2,
-    PUBLISHED_TOPOLOGY_V1;
+    INTELLIJ_CALLEES_V2;
 
-    /** Published facts require published authority; native families retain their exact semantic meaning. */
-    fun supports(meaning: RelationMeaning, authority: SemanticReadIdentity): Boolean =
-        when (this) {
-            PUBLISHED_TOPOLOGY_V1 -> authority is SemanticReadIdentity.Published
-            INTELLIJ_REFERENCES_V2,
-            INTELLIJ_DEFINITIONS_V2,
-            INTELLIJ_CALLEES_V2 -> this == forMeaning(meaning)
-        }
+    /** Each native family retains its exact semantic meaning. */
+    fun supports(meaning: RelationMeaning): Boolean = this == forMeaning(meaning)
 
     companion object {
         fun forMeaning(meaning: RelationMeaning): RelationProviderKind =

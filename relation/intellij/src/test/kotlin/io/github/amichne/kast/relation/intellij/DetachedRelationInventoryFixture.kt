@@ -49,8 +49,6 @@ internal fun detachedRelationInventory(
                     RelationProviderLocator.Callee.Reference(file, range, descriptor)
                 }
             )
-        RelationProviderKind.PUBLISHED_TOPOLOGY_V1 ->
-            error("A native inventory fixture cannot establish published topology")
     }
 }
 

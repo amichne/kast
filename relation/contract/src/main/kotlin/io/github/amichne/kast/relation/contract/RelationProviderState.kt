@@ -1,7 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.workspace.contract.SemanticReadIdentity
 import java.security.MessageDigest
 import java.util.Collections
 
@@ -22,27 +21,6 @@ enum class RelationProviderProgressFailure {
     EXHAUSTED,
     INVENTORY_MISMATCH,
     ORDINAL_NOT_ADVANCED,
-    AUTHORITY_MISMATCH,
-}
-
-private sealed interface RelationProviderInventoryBasis {
-    data object NativeDiscovery : RelationProviderInventoryBasis
-
-    data class Published(val publication: RelationPublishedSnapshotIdentity) : RelationProviderInventoryBasis
-
-    fun canonicalProjection(): String =
-        when (this) {
-            NativeDiscovery -> "native-discovery"
-            is Published ->
-                "published:${publication.lease.workspaceRoot.value}:${publication.lease.generation.value}:${publication.digest}"
-        }
-
-    val retainedBytes: Long
-        get() =
-            when (this) {
-                NativeDiscovery -> 0L
-                is Published -> 256L + canonicalProjection().length * 24L
-            }
 }
 
 /** One immutable, complete provider inventory and its advancing detached ordinal. */
@@ -54,7 +32,6 @@ private constructor(
     private val locatorDigest: String,
     private val inventoryBytes: Long,
     private val lastConfirmation: RelationProviderConsumption,
-    private val basis: RelationProviderInventoryBasis,
 ) {
     val provider: RelationProviderKind
         get() = providerCursor.provider
@@ -95,17 +72,6 @@ private constructor(
     fun confirmUnfinishedWork(): Refinement<RelationProviderState, RelationProviderProgressFailure> =
         if (hasUnfinishedWork) Refinement.Refined(this)
         else Refinement.Rejected(RelationProviderProgressFailure.EXHAUSTED)
-
-    /** Even an empty published inventory retains the exact lease that established its snapshot authority. */
-    fun confirmAuthority(
-        authority: SemanticReadIdentity
-    ): Refinement<RelationProviderState, RelationProviderProgressFailure> =
-        when (val origin = basis) {
-            RelationProviderInventoryBasis.NativeDiscovery -> Refinement.Refined(this)
-            is RelationProviderInventoryBasis.Published ->
-                if (origin.publication.lease.identity == authority) Refinement.Refined(this)
-                else Refinement.Rejected(RelationProviderProgressFailure.AUTHORITY_MISMATCH)
-        }
 
     /** The same immutable inventory proof must survive every resumed semantic page. */
     fun advanceFrom(
@@ -153,13 +119,12 @@ private constructor(
             locatorDigest,
             inventoryBytes,
             proof,
-            basis,
         )
     }
 
     /** Inventories are hashed once; every consumed-item fingerprint is constant-size. */
     fun canonicalProjection(): String =
-        "relation-provider-order-v1:${provider.name}:${basis.canonicalProjection()}:" +
+        "relation-provider-order-v1:${provider.name}:native-discovery:" +
             "$locatorDigest:${nextLocator.value}:" +
             when (val proof = lastConfirmation) {
                 is RelationProviderConsumption.Confirmed -> proof.occurrence.canonicalProjection()
@@ -189,28 +154,6 @@ private constructor(
         fun callees(values: List<RelationProviderLocator.Callee>): RelationProviderState =
             inventory(RelationProviderKind.INTELLIJ_CALLEES_V2, values, descriptorOrder())
 
-        /** Called only after one exact published snapshot has yielded its complete admitted relation facts. */
-        fun publishedFacts(
-            publication: RelationPublishedSnapshotIdentity,
-            facts: List<RelationFact>,
-        ): Refinement<RelationProviderState, PublishedRelationFactFailure> {
-            val values = mutableListOf<RelationProviderLocator.PublishedFact>()
-            for (fact in facts) {
-                when (val admitted = RelationProviderLocator.PublishedFact.admit(publication, fact)) {
-                    is Refinement.Refined -> values += admitted.value
-                    is Refinement.Rejected -> return admitted
-                }
-            }
-            return Refinement.Refined(
-                inventory(
-                    RelationProviderKind.PUBLISHED_TOPOLOGY_V1,
-                    values,
-                    compareBy({ it.fact }, { it.descriptor.value }),
-                    RelationProviderInventoryBasis.Published(publication),
-                )
-            )
-        }
-
         private fun <Locator : RelationProviderLocator> descriptorOrder(): Comparator<Locator> =
             compareBy({ it.descriptor.value }, { it.canonicalIdentity() })
 
@@ -218,7 +161,6 @@ private constructor(
             provider: RelationProviderKind,
             values: List<Locator>,
             order: Comparator<Locator>,
-            basis: RelationProviderInventoryBasis = RelationProviderInventoryBasis.NativeDiscovery,
         ): RelationProviderState {
             val ordered = values.sortedWith(order)
             val normalized = hashSetOf<RelationProviderItemDescriptor>()
@@ -242,9 +184,8 @@ private constructor(
                 snapshot,
                 RelationInventoryOrdinal(0),
                 inventoryDigest,
-                REFERENCE_INVENTORY_STRUCTURE_BYTES + locatorBytes(snapshot) + basis.retainedBytes,
+                REFERENCE_INVENTORY_STRUCTURE_BYTES + locatorBytes(snapshot),
                 RelationProviderConsumption.Unconfirmed,
-                basis,
             )
         }
 

@@ -9,7 +9,6 @@ import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
-import io.github.amichne.kast.relation.contract.RelationProviderKind
 import io.github.amichne.kast.relation.contract.RelationProviderLocator
 import io.github.amichne.kast.relation.contract.RelationProviderPosition
 import io.github.amichne.kast.relation.contract.RelationProviderState
@@ -215,10 +214,6 @@ internal fun readRelationInventory(
         }
     val confirmationStarted = clockNanoseconds()
     try {
-        if (retained.provider == RelationProviderKind.PUBLISHED_TOPOLOGY_V1) {
-            collector.blockPartition(RelationLimitation.UNSUPPORTED_ITEM)
-            return ProviderTermination.HALTED
-        }
         observation.count(IntellijReadCounter.RELATION_REPLAYED_PREFIX, amount = 0)
         while (retained.hasUnfinishedWork) {
             cancellationCheck()

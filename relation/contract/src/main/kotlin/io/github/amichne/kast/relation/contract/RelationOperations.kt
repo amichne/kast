@@ -33,7 +33,6 @@ enum class RelationIncompleteCoverageFailure {
     PROVIDER_STATE_EXHAUSTED,
     PROVIDER_INVENTORY_MISMATCH,
     PROVIDER_STATE_NOT_ADVANCED,
-    PROVIDER_STATE_AUTHORITY_MISMATCH,
 }
 
 /** Incomplete relation coverage, split by whether bounded provider work remains. */
@@ -271,9 +270,6 @@ private fun admitProviderProgress(
     if (!request.admitsProvider(providerState.provider)) {
         return Refinement.Rejected(RelationIncompleteCoverageFailure.PROVIDER_MISMATCH)
     }
-    if (providerState.confirmAuthority(request.subject.lease.identity) is Refinement.Rejected) {
-        return Refinement.Rejected(RelationIncompleteCoverageFailure.PROVIDER_STATE_AUTHORITY_MISMATCH)
-    }
     val progress = if (previous == null) providerState.confirmUnfinishedWork() else providerState.advanceFrom(previous)
     if (progress is Refinement.Rejected) {
         return Refinement.Rejected(
@@ -283,8 +279,6 @@ private fun admitProviderProgress(
                     RelationIncompleteCoverageFailure.PROVIDER_INVENTORY_MISMATCH
                 RelationProviderProgressFailure.ORDINAL_NOT_ADVANCED ->
                     RelationIncompleteCoverageFailure.PROVIDER_STATE_NOT_ADVANCED
-                RelationProviderProgressFailure.AUTHORITY_MISMATCH ->
-                    RelationIncompleteCoverageFailure.PROVIDER_STATE_AUTHORITY_MISMATCH
             }
         )
     }

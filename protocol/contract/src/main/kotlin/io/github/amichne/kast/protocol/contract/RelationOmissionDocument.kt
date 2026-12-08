@@ -9,7 +9,6 @@ enum class RelationProviderDocument {
     INTELLIJ_REFERENCES_V2,
     INTELLIJ_DEFINITIONS_V2,
     INTELLIJ_CALLEES_V2,
-    PUBLISHED_TOPOLOGY_V1,
 }
 
 @Serializable

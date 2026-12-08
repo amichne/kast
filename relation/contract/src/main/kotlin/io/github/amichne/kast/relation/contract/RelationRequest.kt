@@ -185,7 +185,6 @@ private constructor(
             check(request.admitsProvider(nextProviderCursor.provider))
             check(providerState.provider == nextProviderCursor.provider)
             check(providerState.providerCursor == nextProviderCursor)
-            check(providerState.confirmAuthority(request.subject.lease.identity) is Refinement.Refined)
             val scope = request.scopeFingerprint
             return RelationContinuation(
                 subject = request.subject.fingerprint,
@@ -219,12 +218,9 @@ private constructor(
             retainedLimitations: Set<RelationLimitation> = emptySet(),
             providerState: RelationProviderState,
         ): Refinement<RelationContinuation, RelationContinuationRestorationFailure> {
-            if (providerState.confirmAuthority(authority) is Refinement.Rejected) {
-                return Refinement.Rejected(RelationContinuationRestorationFailure.INTEGRITY_MISMATCH)
-            }
             return if (
                 providerState.providerCursor == nextProviderCursor &&
-                    nextProviderCursor.provider.supports(meaning, authority) &&
+                    nextProviderCursor.provider.supports(meaning) &&
                     fingerprint ==
                         relationContinuationFingerprint(
                             subject,
@@ -361,7 +357,7 @@ private constructor(
 
     /** The compiler establishes the provider on Start; every resumed read retains that exact provider. */
     fun admitsProvider(provider: RelationProviderKind): Boolean =
-        provider.supports(meaning, subject.lease.identity) &&
+        provider.supports(meaning) &&
             when (position) {
                 RelationReadPosition.Start -> true
                 is RelationReadPosition.Resume -> provider == position.continuation.nextProviderCursor.provider
@@ -478,7 +474,7 @@ private constructor(
                     Refinement.Rejected(RelationResumeFailure.GENERATION_MISMATCH)
                 continuation.subject != subject.fingerprint ->
                     Refinement.Rejected(RelationResumeFailure.SUBJECT_MISMATCH)
-                !continuation.nextProviderCursor.provider.supports(meaning, subject.lease.identity) ->
+                !continuation.nextProviderCursor.provider.supports(meaning) ->
                     Refinement.Rejected(RelationResumeFailure.PROVIDER_MISMATCH)
                 else ->
                     Refinement.Refined(

@@ -3,8 +3,6 @@ package io.github.amichne.kast.relation.contract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
-import io.github.amichne.kast.workspace.contract.SemanticReadIdentity
-import io.github.amichne.kast.workspace.contract.SemanticReadLease
 
 enum class RelationProviderElementClassFailure {
     BLANK
@@ -20,29 +18,7 @@ value class RelationProviderElementClass private constructor(val value: String) 
     }
 }
 
-enum class PublishedRelationFactFailure {
-    LIVE_AUTHORITY,
-    AUTHORITY_MISMATCH,
-}
-
-enum class RelationPublishedSnapshotIdentityFailure {
-    INVALID_SHA256
-}
-
-/** Exact published lease and detached content digest retained by every published relation locator. */
-@ConsistentCopyVisibility
-data class RelationPublishedSnapshotIdentity private constructor(val lease: SemanticReadLease, val digest: String) {
-    companion object {
-        fun admit(
-            lease: SemanticReadLease,
-            digest: String,
-        ): Refinement<RelationPublishedSnapshotIdentity, RelationPublishedSnapshotIdentityFailure> =
-            if (digest.isCanonicalSha256()) Refinement.Refined(RelationPublishedSnapshotIdentity(lease, digest))
-            else Refinement.Rejected(RelationPublishedSnapshotIdentityFailure.INVALID_SHA256)
-    }
-}
-
-/** Detached native discovery evidence or an already confirmed fact from an exact published snapshot. */
+/** Detached native discovery evidence. */
 sealed interface RelationProviderLocator {
     val file: SymbolDiscoveryFileIdentity
     val range: ExactDeclarationTextRange
@@ -56,31 +32,6 @@ sealed interface RelationProviderLocator {
         override val range: ExactDeclarationTextRange,
         override val descriptor: RelationProviderItemDescriptor,
     ) : RelationProviderLocator
-
-    class PublishedFact
-    private constructor(val publication: RelationPublishedSnapshotIdentity, val fact: RelationFact) :
-        RelationProviderLocator {
-        override val file: SymbolDiscoveryFileIdentity = fact.occurrence.file
-        override val range: ExactDeclarationTextRange = fact.occurrence.range
-        override val descriptor: RelationProviderItemDescriptor =
-            RelationProviderItemDescriptor.parse(fact.canonicalProjection()).refinedInvariant()
-        override val retainedBytes: Long
-            get() = PUBLISHED_LOCATOR_STRUCTURE_BYTES + detachedTextUnits() * PUBLISHED_LOCATOR_TEXT_BYTES
-
-        companion object {
-            /** Preserves a confirmed edge's exact published authority without claiming native discovery. */
-            fun admit(
-                publication: RelationPublishedSnapshotIdentity,
-                fact: RelationFact,
-            ): Refinement<PublishedFact, PublishedRelationFactFailure> =
-                when (val authority = fact.authority) {
-                    is SemanticReadIdentity.Published ->
-                        if (authority.lease == publication.lease) Refinement.Refined(PublishedFact(publication, fact))
-                        else Refinement.Rejected(PublishedRelationFactFailure.AUTHORITY_MISMATCH)
-                    is SemanticReadIdentity.Live -> Refinement.Rejected(PublishedRelationFactFailure.LIVE_AUTHORITY)
-                }
-        }
-    }
 
     sealed interface Definition : RelationProviderLocator {
         val elementClass: RelationProviderElementClass
@@ -130,8 +81,6 @@ internal fun RelationProviderLocator.canonicalIdentity(): String {
     val kind =
         when (this) {
             is RelationProviderLocator.Reference -> "reference"
-            is RelationProviderLocator.PublishedFact ->
-                "published-fact:${publication.digest}:${fact.canonicalProjection()}"
             is RelationProviderLocator.Definition.Normalized ->
                 "normalized-definition:${elementClass.value}:${providerFile.stableValue}"
             is RelationProviderLocator.Definition.Unsupported ->
@@ -151,11 +100,6 @@ internal fun RelationProviderLocator.detachedTextUnits(): Long =
                 elementClass.value.length.toLong() + providerFile.stableValue.length
             is RelationProviderLocator.Callee.UnresolvedCall -> elementClass.value.length.toLong()
             is RelationProviderLocator.Callee.CallbackSupplies -> elementClass.value.length.toLong()
-            is RelationProviderLocator.PublishedFact ->
-                publication.digest.length +
-                    fact.subject.detachedTextUnits() +
-                    fact.source.detachedTextUnits() +
-                    fact.target.detachedTextUnits()
             is RelationProviderLocator.Reference,
             is RelationProviderLocator.Callee.Reference -> 0L
         }
@@ -165,5 +109,3 @@ internal fun RelationProviderLocator.detachedTextUnits(): Long =
 // This bounded field accounting is not a JVM heap measurement; JSON escaping belongs to projection budgets.
 private const val PROVIDER_LOCATOR_STRUCTURE_BYTES = 512L
 private const val PROVIDER_LOCATOR_UTF16_UNIT_BYTES = 2L
-private const val PUBLISHED_LOCATOR_STRUCTURE_BYTES = 1_024L
-private const val PUBLISHED_LOCATOR_TEXT_BYTES = 24L

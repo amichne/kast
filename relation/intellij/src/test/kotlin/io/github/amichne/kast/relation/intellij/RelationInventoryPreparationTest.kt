@@ -9,7 +9,6 @@ import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationProviderLocator
 import io.github.amichne.kast.relation.contract.RelationProviderState
-import io.github.amichne.kast.relation.contract.RelationPublishedSnapshotIdentity
 import io.github.amichne.kast.relation.contract.RelationRemediation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
@@ -91,28 +90,6 @@ class RelationInventoryPreparationTest {
             ),
             observation.admissionGauges,
         )
-    }
-
-    @Test
-    fun `a published snapshot inventory cannot enter native confirmation`() {
-        val lease = (request.subject.lease.requirePublished() as Refinement.Refined).value
-        val publication = (RelationPublishedSnapshotIdentity.admit(lease, "a".repeat(64)) as Refinement.Refined).value
-        val retained =
-            (RelationProviderState.publishedFacts(publication, listOf(fixture.fact(request))) as Refinement.Refined)
-                .value
-        val collector = IntellijRelationCollector(request, { 0L })
-        val termination =
-            readRelationInventory(
-                request,
-                collector,
-                prepare = { RelationInventoryPreparation.Prepared(retained) },
-                confirm = { _, _ -> error("Published evidence must not be presented as fresh native confirmation") },
-                cancellationCheck = {},
-            )
-        assertEquals(ProviderTermination.HALTED, termination)
-        val result = terminal(collector)
-        assertEquals(setOf(RelationLimitation.UNSUPPORTED_ITEM), result.coverage.limitations)
-        assertEquals(0L, result.batch.examinedWorkUnits.value)
     }
 
     @Test
