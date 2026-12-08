@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/functional-packages.md": {
-      "pageVersion": "sha256:97d7fe8fe0d9d0e35fbd38563429319a58b24a4cc563b658ac6fd944589b30d3",
+      "pageVersion": "sha256:205d49d129ce04156481a7426eeb9cf8e08baee056e8b9d3964d75be756367e8",
       "completedBy": "codex",
-      "completedRunId": "e50161d5-bac7-48d3-bec1-843a106ab62e",
-      "gitHead": "b762650dd40c74b4e19fb17c6bba7f0a6ffd5bb3",
-      "sourceFingerprint": "sha256:00501da54967ef4c483198d0311bd9f325ce000daef1260f6915d99b955d3b06"
+      "completedRunId": "e84c67a4-4fb2-489d-b394-cd00b85e2b91",
+      "gitHead": "141dddd6ddc7f338ce5ac38a9197f381d8e99608",
+      "sourceFingerprint": "sha256:8c51a02a28c23251c26da47952e533188828df0f3578531855ae92b1ea74955c"
     },
     "/openwiki/changes/planning-and-write-admission.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",

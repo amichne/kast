@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:97d7fe8fe0d9d0e35fbd38563429319a58b24a4cc563b658ac6fd944589b30d3",
+  "pageVersion": "sha256:205d49d129ce04156481a7426eeb9cf8e08baee056e8b9d3964d75be756367e8",
   "claims": [
     {
       "id": "claim_449573d278134379993a9d52760e0573",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
-          "version": "repo-file-v1:sha256:6702612077d6d05b0796e758ffcebfc44723809a83b4c1c879e947b3778b7233"
+          "version": "repo-file-v1:sha256:85b59558efe151301491cfc648712af2ca2e5fc0c77cdb015144e8ad43448d5e"
         },
         {
           "resource": "repo://settings.gradle.kts",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://runtime/hosted/build.gradle.kts",
-          "version": "repo-file-v1:sha256:09e779b281ca0c6101c78a6cd20eeabc3f0bdf39fb61fbca47e94aa6bbc6f389"
+          "version": "repo-file-v1:sha256:5718433d9afe7f1acd67762ef606570455508f01b588707ee1e5ef5d49f15a0e"
         },
         {
           "resource": "repo://topology/service/build.gradle.kts",
@@ -57,6 +57,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T16:41:33.212Z"
+    "at": "2026-12-08T03:06:47.884Z"
   }
 }
