@@ -8,27 +8,26 @@ sources:
     resource: repo://cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
   - id: openwiki-source-1c6c64417570ecf53e6c68a2
     resource: repo://docs/public/reference/integrations.mdx
-  - id: openwiki-source-9ed9cdcd1561e351be092797
-    resource: repo://frontend/cmd/kast/main.go
+  - id: openwiki-source-d72ca244bca927adf0ab3271
+    resource: repo://manager/cmd/kast/main.go
   - id: openwiki-source-7fa48d17b46dccf82f4b3238
     resource: repo://runtime/hosted/build.gradle.kts
   - id: openwiki-source-e620d7484b72a53c7fa812cd
     resource: repo://settings.gradle.kts
   - id: openwiki-source-096cb7b190932815f87b4a1d
     resource: repo://workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt
-generated: { by: "codex", at: "2026-11-21T22:16:17.145Z" }
+generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T20:53:36.158Z
+    at: 2026-12-08T04:20:23.180Z
 ---
 
 # Kast repository guide
 
 Kast gives coding agents compiler-grounded reads and controlled changes through a managed headless IDEA Host for one exact workspace.
-Agents reach it through the Go CLI or native MCP, configured with dotagents.
+Agents reach it through the Go CLI or the Kast plugin that each agent installs with its own commands.
 The active graph separates contracts, services, native adapters, hosted composition, transport, and distribution.
-Live topology dependencies support callback fact reuse inside the hosted runtime.
-Historical capture, SQLite storage, and graph queries have separate owners and evidence limits.
+Live dependency snapshots support callback fact reuse inside the hosted runtime.
 The former isolated importer and indexer remain outside the active graph.
 
 Read `AGENTS.md` for repository rules.
@@ -58,7 +57,6 @@ Package coverage does not prove every branch or native effect.
 | What proves callback completion? | [Callback reuse and completion](semantics/relation/callback-reuse-and-completion.md) | [Live dependency proofs](topology/live-dependencies-and-reuse.md) |
 | How do traversal and diagnostics stop? | [Traversal frontiers](semantics/traversal/frontiers-and-continuations.md) | [Diagnostic scans](semantics/diagnostics/scans-and-progress.md) |
 | What permits a source change? | [Planning and write admission](changes/planning-and-write-admission.md) | [Receipts and recovery](changes/receipts-and-recovery.md), [change flow](flows/change-lifecycle.md) |
-| What does historical storage prove? | [Capture and storage](topology/historical-capture-and-storage.md) | [Graph queries](topology/graph-queries.md), [publication contracts](flows/workspace-publication.md) |
 | How do Codex clients connect? | [Hosts and framing](transport/codex-hosts-and-framing.md) | [Durable records](transport/invocations-and-durable-records.md), [configuration](contracts/configuration.md) |
 | How does installation preserve ownership? | [Managed files](distribution/installation-and-managed-files.md) | [Management and connections](distribution/management-and-connections.md), [upgrades and reset](distribution/upgrades-shutdown-and-reset.md) |
 | How do tested bytes reach a release? | [Candidates and promotion](distribution/release-candidates-and-promotion.md) | [Distribution overview](modules/distribution.md) |

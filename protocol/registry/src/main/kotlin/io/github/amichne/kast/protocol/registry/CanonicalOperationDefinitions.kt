@@ -41,11 +41,6 @@ import io.github.amichne.kast.protocol.contract.SourceReadFailure
 import io.github.amichne.kast.protocol.contract.SourceReadQualification
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
 import io.github.amichne.kast.protocol.contract.SourceReadResult
-import io.github.amichne.kast.protocol.contract.TopologyBuildCapability
-import io.github.amichne.kast.protocol.contract.TopologyBuildQualification
-import io.github.amichne.kast.protocol.contract.TopologyBuildRejection
-import io.github.amichne.kast.protocol.contract.TopologyBuildRequest
-import io.github.amichne.kast.protocol.contract.TopologyBuildResult
 
 /** Sole metadata catalog for canonical operations and their explicit publication authority. */
 object CanonicalOperationDefinitions {
@@ -78,23 +73,6 @@ object CanonicalOperationDefinitions {
             OperationScope.WORKSPACE,
             CompletenessPolicy.COMPLETE_REQUIRED,
             HostedExposure.INTERNAL_ONLY,
-        )
-
-    val topologyBuild =
-        definition(
-            CanonicalOperation.TOPOLOGY_BUILD,
-            TopologyBuildRequest::class,
-            TopologyBuildResult::class,
-            TopologyBuildQualification::class,
-            TopologyBuildRejection::class,
-            TopologyBuildCapability::class,
-            OperationLane.REGISTERED_LONG_WORK,
-            OperationEffect.INTELLIJ_READ_AND_PERSISTENCE_WRITE,
-            OperationCost.PHYSICAL_EFFECT,
-            OperationScope.WORKSPACE,
-            CompletenessPolicy.COMPLETE_REQUIRED,
-            HostedExposure.INTERNAL_ONLY,
-            schema = schema("kast.topology.build.v2"),
         )
 
     val sourceRead =
@@ -219,7 +197,6 @@ object CanonicalOperationDefinitions {
         listOf(
             workspaceLifecycle,
             indexSync,
-            topologyBuild,
             queryRun,
             sourceRead,
             diagnosticCheck,

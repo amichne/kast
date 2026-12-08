@@ -7,10 +7,10 @@ import io.github.amichne.kast.relation.contract.CallbackSupplierCacheLookup
 import io.github.amichne.kast.relation.contract.CallbackSupplierCachePort
 import io.github.amichne.kast.relation.contract.CompleteCallbackSupplierInventory
 import io.github.amichne.kast.relation.contract.RelationScopeFingerprint
-import io.github.amichne.kast.topology.build.SemanticCallbackFactStore
-import io.github.amichne.kast.topology.build.SemanticCallbackPublication
-import io.github.amichne.kast.topology.build.SemanticCallbackSupplierLookup
-import io.github.amichne.kast.topology.contract.SemanticDependencySnapshot
+import io.github.amichne.kast.relation.service.callback.SemanticCallbackFactStore
+import io.github.amichne.kast.relation.service.callback.SemanticCallbackPublication
+import io.github.amichne.kast.relation.service.callback.SemanticCallbackSupplierLookup
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySnapshot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 

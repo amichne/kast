@@ -17,14 +17,14 @@ import io.github.amichne.kast.relation.contract.CallbackSummaryCachePort
 import io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationWorkCount
-import io.github.amichne.kast.topology.build.SemanticCallbackFactStore
-import io.github.amichne.kast.topology.build.SemanticCallbackLookup
-import io.github.amichne.kast.topology.build.SemanticCallbackPublication
-import io.github.amichne.kast.topology.contract.SemanticDependencySnapshot
-import io.github.amichne.kast.topology.intellij.IntellijSemanticDependencyCapture
-import io.github.amichne.kast.topology.intellij.SemanticDependencyCapture
-import io.github.amichne.kast.topology.intellij.SemanticDependencyCaptureFailure
+import io.github.amichne.kast.relation.intellij.dependency.IntellijSemanticDependencyCapture
+import io.github.amichne.kast.relation.intellij.dependency.SemanticDependencyCapture
+import io.github.amichne.kast.relation.intellij.dependency.SemanticDependencyCaptureFailure
+import io.github.amichne.kast.relation.service.callback.SemanticCallbackFactStore
+import io.github.amichne.kast.relation.service.callback.SemanticCallbackLookup
+import io.github.amichne.kast.relation.service.callback.SemanticCallbackPublication
 import io.github.amichne.kast.workspace.contract.WorkspaceModuleIdentity
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySnapshot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 
@@ -317,15 +317,17 @@ internal sealed interface HostedCallbackPartitionFailure {
 
     data class UncapturedModules(val modules: Set<WorkspaceModuleIdentity>) : HostedCallbackPartitionFailure
 
-    data class Dependency(val cause: io.github.amichne.kast.topology.contract.SemanticDependencyFailure) :
+    data class Dependency(val cause: io.github.amichne.kast.workspace.contract.dependency.SemanticDependencyFailure) :
         HostedCallbackPartitionFailure
 
-    data class Inventory(val cause: io.github.amichne.kast.topology.contract.SemanticInventoryFailure) :
+    data class Inventory(val cause: io.github.amichne.kast.workspace.contract.dependency.SemanticInventoryFailure) :
         HostedCallbackPartitionFailure
 
-    data class Snapshot(val cause: io.github.amichne.kast.topology.contract.SemanticSnapshotAdmissionFailure) :
-        HostedCallbackPartitionFailure
+    data class Snapshot(
+        val cause: io.github.amichne.kast.workspace.contract.dependency.SemanticSnapshotAdmissionFailure
+    ) : HostedCallbackPartitionFailure
 
-    data class ResolutionInputs(val cause: io.github.amichne.kast.topology.contract.SemanticResolutionInputFailure) :
-        HostedCallbackPartitionFailure
+    data class ResolutionInputs(
+        val cause: io.github.amichne.kast.workspace.contract.dependency.SemanticResolutionInputFailure
+    ) : HostedCallbackPartitionFailure
 }

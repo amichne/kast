@@ -57,6 +57,8 @@ sources:
     resource: repo://cli/build.gradle.kts
   - id: openwiki-source-e98296a26c7cb717460f6f68
     resource: repo://distribution/cli/build.gradle.kts
+  - id: openwiki-source-36f18d4845519586d52082c2
+    resource: repo://relation/intellij/build.gradle.kts
   - id: openwiki-source-7fa48d17b46dccf82f4b3238
     resource: repo://runtime/hosted/build.gradle.kts
   - id: openwiki-source-d6999ec49aac231ecbc30c0b
@@ -65,12 +67,10 @@ sources:
     resource: repo://runtime/hosted/src/main/resources/META-INF/plugin.xml
   - id: openwiki-source-e620d7484b72a53c7fa812cd
     resource: repo://settings.gradle.kts
-  - id: openwiki-source-0d3b3349cf83bfefc48ef336
-    resource: repo://topology/service/build.gradle.kts
-generated: { by: "codex", at: "2026-11-21T22:16:17.145Z" }
+generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T20:53:36.158Z
+    at: 2026-12-08T04:48:33.304Z
 ---
 
 # Verified module architecture
@@ -112,7 +112,7 @@ Its classes stay in `runtime:hosted`.
 The private production distribution loads that same hosted plugin.
 No retired module returns as a runtime dependency.
 
-Explicit application lifecycle opening and the project refresh adapter have narrowly scoped native effect owners. The hosted runtime uses `topology:contract`, `topology:build`, and `topology:intellij` for live semantic dependencies and callback fact reuse. The graph service and historical SQLite adapter remain separate from hosted composition. Topology build, bounded source-root synchronization and snapshot publication keep their exclusive owners in these modules.
+Explicit application lifecycle opening and the project refresh adapter have narrowly scoped native effect owners. The hosted runtime captures live semantic dependencies through `relation:intellij` and reuses callback facts through the `relation:service` store. No topology, graph-service or historical SQLite module remains.
 
 `change:protocol` similarly owns planning-request lowering and detached previews.
 It depends only on `kernel`, `protocol:contract`, and `change:contract`; the
@@ -195,7 +195,7 @@ Inventory accounting does not establish successful trace completion.
 - [Functional package coverage](../architecture/functional-packages.md) maps every production package to its owning explanation.
 - [Build roles and gates](../development/build-and-architecture.md) traces dependency and effect admission.
 - [Contract generation](../development/contracts-and-generation.md) identifies authored contracts and their generated projections.
-- [Live topology dependencies](../topology/live-dependencies-and-reuse.md) explains callback reuse without cached semantic authority.
+- [Live dependencies and callback fact reuse](../topology/live-dependencies-and-reuse.md) explains callback reuse without cached semantic authority.
 
 The current transport separates request-only scope advice from admitted host execution.
 `plan-query` consumes public syntax without installation or semantic capabilities.

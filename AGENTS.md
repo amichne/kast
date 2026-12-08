@@ -50,8 +50,6 @@ Go is only in `manager/`. A new top-level directory needs a declaration.
 - [`workspace/`](workspace/AGENTS.md) - live workspace admission, existing imported-model capture, and read epochs.
 - [`symbol/`](symbol/AGENTS.md), [`source/`](source/AGENTS.md), [`relation/`](relation/AGENTS.md), [`traversal/`](traversal/AGENTS.md), [`query/`](query/AGENTS.md) - semantic read domains.
 - [`evidence/`](evidence/AGENTS.md) - durable live change plans, receipts, and mutation recovery.
-- [`topology/`](topology/AGENTS.md) - live dependency proofs, callback fact reuse, and separate historical graph operations.
-- [Persistent snapshot evidence](docs/reviews/persistent-topology-snapshots.md) - historical contracts, offline SQLite reports, and explicit native capture limits.
 - [`diagnostic/`](diagnostic/AGENTS.md) and [`change/`](change/AGENTS.md) - compiler diagnostics and proof-carrying mutation workflows.
 - [`runtime/`](runtime/AGENTS.md) - existing-IDE plugin composition, operation dispatch, and bounded diagnostics.
 - [`app-server/`](app-server/AGENTS.md) - persistent coordinator, host adapters, workspace lanes, and Codex protocol integration.

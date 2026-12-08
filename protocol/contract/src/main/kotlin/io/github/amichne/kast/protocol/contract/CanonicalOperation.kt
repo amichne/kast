@@ -7,7 +7,6 @@ import io.github.amichne.kast.kernel.Refinement
 enum class CanonicalOperation(val id: OperationId) {
     WORKSPACE_LIFECYCLE(canonicalOperationId("workspace.lifecycle")),
     INDEX_SYNC(canonicalOperationId("index.sync")),
-    TOPOLOGY_BUILD(canonicalOperationId("topology.build")),
     QUERY_RUN(canonicalOperationId("query.run")),
     SOURCE_READ(canonicalOperationId("source.read")),
     DIAGNOSTIC_CHECK(canonicalOperationId("diagnostic.check")),

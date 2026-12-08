@@ -2,10 +2,10 @@ package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
-import io.github.amichne.kast.topology.contract.CompleteSemanticModuleSources
-import io.github.amichne.kast.topology.contract.SemanticDependencyInventory
-import io.github.amichne.kast.topology.contract.SemanticDependencySnapshot
 import io.github.amichne.kast.workspace.contract.WorkspaceModuleIdentity
+import io.github.amichne.kast.workspace.contract.dependency.CompleteSemanticModuleSources
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencyInventory
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySnapshot
 import java.nio.file.Path
 
 internal interface HostedCallbackDependencyPartitions {
@@ -45,7 +45,9 @@ internal class HostedCapturedCallbackPartitions(val snapshot: SemanticDependency
         return projected
     }
 
-    fun project(closure: io.github.amichne.kast.topology.contract.SemanticDependencyClosure): HostedCallbackPartition {
+    fun project(
+        closure: io.github.amichne.kast.workspace.contract.dependency.SemanticDependencyClosure
+    ): HostedCallbackPartition {
         val graph = snapshot.inventory.closure.graph
         val missing = closure.modules - snapshot.inventory.closure.modules
         if (missing.isNotEmpty())

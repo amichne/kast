@@ -604,7 +604,7 @@ Name each module that compiles against the platform, and every other module that
 
 ```shell
 mise run module :protocol:contract :workspace:intellij-read :symbol:intellij :source:intellij \
-  :relation:intellij :topology:intellij :diagnostic:intellij :change:intellij :runtime:hosted
+  :relation:intellij :diagnostic:intellij :change:intellij :runtime:hosted
 ```
 
 The task runs file length, Detekt, formatting, and unit tests.

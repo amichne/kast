@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c2f5559136d697e977a4799a860570c754e7e085a82c42bdb5ae3dce20ee77c9",
+  "pageVersion": "sha256:a492697c484312209d818f6a47a2e623678f82bf1e4d1c7a90aa1a021b303113",
   "claims": [
     {
       "id": "claim_0f0af9dddde2411188f2130d7debe0f5",
@@ -56,7 +56,7 @@
       "evidence": [
         {
           "resource": "repo://app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeDocuments.kt",
-          "version": "repo-file-v1:sha256:91db93ff3c5da487008fc2efc626139b5ab4058a6b32ade3e32c4e606af4e0a6"
+          "version": "repo-file-v1:sha256:a06a112e6bb475f8911391897a5e9a0547c4df67d276b2719dede4141ae09d9d"
         },
         {
           "resource": "repo://app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/HostedEndpointDocuments.kt",
@@ -248,7 +248,7 @@
         },
         {
           "resource": "repo://workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/IntellijReadObservation.kt",
-          "version": "repo-file-v1:sha256:94a86d7a950b2ca3d902a9e68d2cb71db8bf66b46168754d3d8b86a58c924a52"
+          "version": "repo-file-v1:sha256:7128c1843942b12f5a5417ef8d9f64c85d33a521d85f332d75a7ee0ddbfe744f"
         }
       ]
     },
@@ -312,7 +312,7 @@
       "evidence": [
         {
           "resource": "repo://protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/serialization/CanonicalQueryDocuments.kt",
-          "version": "repo-file-v1:sha256:e7ef36e91a8bf1728f0da27bb51e2328c9b66671950ce72633ad79bfd63faaef"
+          "version": "repo-file-v1:sha256:f1225acaa3fe4c79408ec65bfe84a636e39658127c7133a42c8a9d0c6a6a270b"
         },
         {
           "resource": "repo://query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryResultEnvelope.kt",
@@ -330,7 +330,7 @@
       "evidence": [
         {
           "resource": "repo://relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackDeferredDependency.kt",
-          "version": "repo-file-v1:sha256:ea259909dbe00ac7de23ff654d1e88b33e9a7425486650a3182c9efd5ad1a066"
+          "version": "repo-file-v1:sha256:16775168c982ed12d8230d37eb5f4c63dba46cc6bd352526a49a4ab2e72685b2"
         },
         {
           "resource": "repo://relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijKotlinLazyBinaryEvidence.kt",
@@ -354,41 +354,37 @@
     },
     {
       "id": "claim_09a2534c61734e1d8d0dfed70b93bc74",
-      "statement": "The production Host packages separate archives and descriptors for IDEA release lines 262 and 263.",
+      "statement": "The production Host packages one archive and descriptor for the single supported IDEA release line, 263.",
       "evidence": [
         {
-          "resource": "repo://build.gradle.kts#L268-L293",
-          "version": "repo-lines-v1:sha256:ddbf69c50000d63128bf26b94b28d28ef9fabd03b86282d8220a628931648fa8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5YjI5ZGY1MmEzZDBhNGI1M2U5Njk4ZTJjODBiN2E4YmI0YTJlOGYwN2Y4MTM1NDY1OTM1OWRkYjlmZjg2NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlOWQzNGFiOGRhZmRkZjg5N2Y5MDY5ZTdmNzQ1M2E3NmRmOTQzMjc3ZGMyNGI2NTZlNTMzMTZkNTYxY2U0YmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiNTUzNWExY2MyMTI3NWU2YTQxMWQ0ZDEyOGZmNzkxZDhlN2ViOTY5MWRhMTM4Y2NiYTkzYTlmNWFjYzBlN2YifQ"
+          "resource": "repo://gradle/libs.versions.toml",
+          "version": "repo-file-v1:sha256:0976fd71a36c198ac63f10c0bbb022c0bad81f12bf4a980b8d53201722818d44"
         },
         {
-          "resource": "repo://gradle/libs.versions.toml#L14-L16",
-          "version": "repo-lines-v1:sha256:a180f5d8bfc8458d8fa8d7a4c7620dd0ed11a64a54c57db75928121ed8f28e69:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmYzMTI3NzAxYmNiY2E1OTlhZmQzOGM4MTM5MjQ0MTliOWU0MmIyYWNlNGE3ZmRlOWNmN2ZhODhlMGRjZjZlYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhiMTYwMjE3ZTcwYTVhZmVhYWRlODk1ODg5YWFkMGQzODVkZTFjMjg0MmJiYTExM2I3MThmM2I0NGYyMWE3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTFhOWYzYzQxZWEwODJkNmRhM2FjMTE0OGQzNDZhYWRlZDQwZjgwZGFlMWIyZTllNThhMzIzODQ3ODNlZDEzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDNjNzkwZjM5MDg5YTkzNGIxNzI2N2I1ZDIzZDk4YmYxYjQ2NWIyZjc1ZTA1YmI5NGFlOWQxY2Y2MTEyODFjYSJ9"
-        },
-        {
-          "resource": "repo://runtime/hosted/build.gradle.kts#L145-L151",
-          "version": "repo-lines-v1:sha256:0cc2ab74db17804167c7a6d0b53da6e128c898371abd3522f26f638069f18f18:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDkyMGY4NzJjNGFlNThlMWZiMTUyN2YzYjA5NzRlYWMxMWY0M2NhYzZkMjkxMDA5MjZhNGM1YmNjYTY5MGMzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWEwMzVjZjYxOTdlOGU2MTkwNDUyMzBlY2U0YWM5ODE0MmFlYzI0ZDVmN2YxMTA4MmYyNzYwMDVlZTg3M2E0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDdlNTE3MzE3YTgwYzQ1NmQwYzY3MTZkZmUzOWI1MzgzZGE2ZTQ4NDdkMzFiOGVhMWZhNTk3ZGNlZjhlOTUwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmJhN2Y2MGNkZDkzYTM4YjQ1ZDYyYThlZmU1YTI1MTE4Y2ExOGYyZDNlNWFjNDQwMzQxNmIyMTlkNWE1NjhjOSJ9"
-        },
-        {
-          "resource": "repo://runtime/hosted/build.gradle.kts#L180-L214",
-          "version": "repo-lines-v1:sha256:f7b953a6ea3ff19a23bc9edab436e771ae302989c7514823569f5f5820ee881f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MWVhZWZmMDczZGYwYTFiYjI1ZTYzODllMGEyN2QxYTQxNWRjZDhkOGJjOGYxY2E5MDQ3NjJiNWQ3NzM3OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MDJmZWE4MjFlNjZiYjIzODFhZTc4MzMyNTllYmU0NTcyZWFlYmViNjNiNmI5M2NkZWQzYWVkY2FkNzRlYmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0M2M5NDI1NzA4MjRkZWI2OTQxN2EzNDc4OTg0ZTNjNDRjZDc0NDAyNzM4MDk4Y2Y2ZDE5NTNhZTAzYzIxMTEifQ"
+          "resource": "repo://runtime/hosted/build.gradle.kts",
+          "version": "repo-file-v1:sha256:3409e82c68ba296bd47af92278fb5f668f3680a5272d86c8390508ecc0cbf09c"
         }
       ]
     },
     {
       "id": "claim_40a6819afe5f4f77ac36d57154aa56a8",
-      "statement": "Control and semantic project admission accept reviewed IDEA and bundled Kotlin pairs from the same release line, preserve full observed identities, and keep exact hosted-contract equality.",
+      "statement": "Control and semantic project admission accept reviewed IDEA and bundled Kotlin pairs from the same admitted launch line, preserve full observed identities, and keep exact hosted-contract equality.",
       "evidence": [
         {
-          "resource": "repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedContract.kt#L94-L117",
-          "version": "repo-lines-v1:sha256:c95c325b3c11ae63a68d302953f6a02fcfa60aed0aeb74d3eee21f898910e172:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0ODVhYjZiMDRmOGQwZmU5MDg4NGNjYmViMzcwZDUyM2ZjZDQyZGMxNWM1NjY2Njg5MWNkNjhlZmZiYzRlOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2N2Y4N2ZiNjNjMjBhZDJkZDdlNjIxYjVhOTk3MDdjYWUyNGM1ZmUzNGUzMjQwMTg3NzAzZjYzYmU4MWM4ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedContract.kt",
+          "version": "repo-file-v1:sha256:ffd05e9ff3a22e2b8c244ba3be71740e88a970052c79262448ffb1eb0f1a5ab2"
         },
         {
-          "resource": "repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/SupportedIdeReleaseLine.kt",
-          "version": "repo-file-v1:sha256:db9d20bfb71b2893fa5a20a86408e78a2852ce1f1e7f9c6efcb7e32093161241"
+          "resource": "repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/LaunchPlatformAdmission.kt",
+          "version": "repo-file-v1:sha256:bacc06b5d7d956f5b24858ca6d590c11abaca685036bad57f7940299d0e19324"
         },
         {
-          "resource": "repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/compatibility/IdeHostCompatibility.kt#L263-L291",
-          "version": "repo-lines-v1:sha256:884740d17dae5a6cb1a7c79d536000aa98a4d815c57706b2460f790a761c538b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhZWEyMTE5NjY4YjcyMDZkMTgzZmQyOTc5MmM5ZjIwZjVjODUxYjliMDQ4Y2YwYzQzZTNiMzRiZGY1ODhkNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwZmVkNjQ0YjcwNDJiNzFmNjg5NDYxMWEzMWExZTAyMWM3YzU2NWI2MGM1MjYzZDY1MjI4OGUzZDQ5YTliNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhOWUyZDg5MmIwMmY2NTI2YTFhNGMwZmJlZjQwYWE0ZGIzNzc5MDMxZDM2MDgwZDMwM2Q4NjA5ZDg4ZjY3NGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5OWVmZGE0ZGQwNGNmMjJlZGJlOGU0Mjc0NjRjMDJmZjYwMThlYTZmM2FiZTE5NTEyNWVhMmExMjQxMDJiMGIifQ"
+          "resource": "repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/LaunchPlatformLine.kt",
+          "version": "repo-file-v1:sha256:b07a2db34624162aa4b01171e8a5a34240056003a829dce7e1230652d509ebdb"
+        },
+        {
+          "resource": "repo://protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/compatibility/IdeHostCompatibility.kt",
+          "version": "repo-file-v1:sha256:4478e03dd711dff91a3cdc433f19721b40f74a5ec43e65062151e97fa5382f73"
         }
       ]
     },
@@ -397,8 +393,8 @@
       "statement": "Hosted read preparation saves project-owned documents, derives in-workspace refresh roots from the imported model, and waits for every non-empty flat and recursive refresh session before preparing PSI documents in a later EDT turn.",
       "evidence": [
         {
-          "resource": "repo://runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/IntellijWorkspaceRefreshPort.kt#L226-L276",
-          "version": "repo-lines-v1:sha256:28f360d3fb89e1d294d37b3826d66e856cea3cdfdb28d8f58912794ef0188190:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMTQ3NmJiY2I1MTNiOWZkMTYzMzVhM2YxMGVlNjNjYTVhMDE0N2I2Y2MyYjkxN2Q1ODYyNTc3ZjIwOWUzZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmMGQ3NTk1MGRmMGZmOWEzZWU5NjYzOWRjYzhmZjVlYWVkYjQwZDY4MmJlYTkyNjIyYjUyMGRkODg3ZDkzZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyZGExNjRjMDA3M2ZkYzQ3M2FjOWU5ZDFiNzAxNzg3MWI4NThkZTBhNGFkMzAwM2M1NjBhOTcyZGVmNmY4Y2MifQ"
+          "resource": "repo://runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/IntellijWorkspaceRefreshPort.kt#L226-L277",
+          "version": "repo-lines-v1:sha256:947c41ebd3727e8a46d74f1d71c79a3303f27019f3ab0a7c5f9516688456f056:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMTQ3NmJiY2I1MTNiOWZkMTYzMzVhM2YxMGVlNjNjYTVhMDE0N2I2Y2MyYjkxN2Q1ODYyNTc3ZjIwOWUzZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmMGQ3NTk1MGRmMGZmOWEzZWU5NjYzOWRjYzhmZjVlYWVkYjQwZDY4MmJlYTkyNjIyYjUyMGRkODg3ZDkzZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyZGExNjRjMDA3M2ZkYzQ3M2FjOWU5ZDFiNzAxNzg3MWI4NThkZTBhNGFkMzAwM2M1NjBhOTcyZGVmNmY4Y2MifQ"
         },
         {
           "resource": "repo://runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/IntellijWorkspaceRefreshScope.kt#L24-L80",
@@ -439,6 +435,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-21T22:16:17.145Z"
+    "at": "2026-12-08T04:20:23.180Z"
   }
 }

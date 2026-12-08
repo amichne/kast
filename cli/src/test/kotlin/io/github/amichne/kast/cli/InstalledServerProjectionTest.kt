@@ -8,7 +8,6 @@ import io.github.amichne.kast.cli.command.CliCommandGraphConstruction
 import io.github.amichne.kast.cli.command.CliCommandGraphFactory
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.registry.HostedOperationProjection
-import io.github.amichne.kast.protocol.registry.OperationExecutionBudget
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
 import kotlinx.serialization.Serializable
@@ -66,7 +65,6 @@ class InstalledServerProjectionTest {
         val readBudget = tools.tool("query_symbols").getValue("executionBudget").jsonObject
         assertEquals("1020000", readBudget.getValue("readinessMillis").jsonPrimitive.content)
         assertEquals("60000", readBudget.getValue("operationMillis").jsonPrimitive.content)
-        assertEquals(240_000L, OperationExecutionBudget.forOperation(CanonicalOperation.TOPOLOGY_BUILD).operation.value)
     }
 
     @Test
@@ -193,22 +191,11 @@ class InstalledServerProjectionTest {
     }
 
     @Test
-    fun `canonical output schemas retain internal topology and public diagnostic proof`() {
-        val coverage =
-            """{"status":"completed","document":{"operation":"topology.build","status":"rejected",""" +
-                """"reason":"coverage-incomplete","missing":["src/Missing.kt"],"unexpected":[],""" +
-                """"duplicateCandidates":[],"duplicateCompletions":[],"workspaceMismatches":[],""" +
-                """"candidateEvidenceMismatches":[],"duplicateSymbols":[],"missingEdgeTargets":[],""" +
-                """"mismatchedEdgeEndpoints":[]}}"""
+    fun `canonical output schemas retain public diagnostic proof`() {
         val longMessage = "x".repeat(20_000)
         val diagnostic = LiveReadOutputSchemaTest().diagnosticEnvelopeWithMessage(longMessage)
 
-        assertAll(
-            { installedServerOutputSchema(CanonicalOperation.TOPOLOGY_BUILD).assertAdmits(coverage) },
-            {
-                installedServerOutputSchema(CanonicalOperation.DIAGNOSTIC_CHECK).assertAdmits(diagnostic)
-            },
-        )
+        installedServerOutputSchema(CanonicalOperation.DIAGNOSTIC_CHECK).assertAdmits(diagnostic)
     }
 
     @Test
@@ -221,40 +208,6 @@ class InstalledServerProjectionTest {
                 """"correctiveAction":"Run the repository Gradle wrapper successfully with the admitted import inputs, then run kast start again.","gradleJvm":{"type":"io.github.amichne.kast.distribution.contract.gradle.GradleJvmSelectionObservation.Observed","report":{"distribution":{"type":"io.github.amichne.kast.distribution.contract.gradle.GradleDistributionEvidence.Observed","version":"9.4.1"},"requiredJava":[17,21,25],"candidates":[{"java":25,"homeIdentity":"d3bb48e3f4a12b8eafcd37372767714786c6efe55d2683b57822d8d5a69b8923","authority":"AMBIENT_JAVA_HOME","decision":"SELECTED"}],"outcome":{"type":"io.github.amichne.kast.distribution.contract.gradle.GradleJvmSelectionOutcome.Selected","candidate":{"java":25,"homeIdentity":"d3bb48e3f4a12b8eafcd37372767714786c6efe55d2683b57822d8d5a69b8923","authority":"AMBIENT_JAVA_HOME","decision":"SELECTED"}}}}}}}"""
 
         installedServerOutputSchema(CanonicalOperation.QUERY_RUN).assertAdmits(runtimeRejection)
-    }
-
-    @Test
-    fun `topology coverage schema requires compiler proof on mismatched endpoints`() {
-        val schema = installedServerOutputSchema(CanonicalOperation.TOPOLOGY_BUILD)
-        val compilerIdentity = "canonical-signature-sha256-v1|${"a".repeat(64)}"
-        val fileEvidence =
-            """{"workspace":{"root":"/workspace","generation":3,"sourceState":"state"},""" +
-                """"sourceRoot":{"module":"main","buildRoot":".","projectPath":":","sourceSet":"main",""" +
-                """"location":"src/main/kotlin","provenance":"authored"},"path":"src/Alpha.kt",""" +
-                """"contentHash":"${"b".repeat(64)}"}"""
-        val endpoint =
-            """{"node":{"compilerIdentity":"$compilerIdentity","file":"src/Alpha.kt",""" +
-                """"range":{"startInclusive":0,"endExclusive":5}},"fileEvidence":$fileEvidence,""" +
-                """"name":"Alpha","qualifiedIdentity":{"state":"available","value":"sample.Alpha"},""" +
-                """"kind":"classlike","compilerEvidence":{"identity":"$compilerIdentity",""" +
-                """"signature":{"type":"class-like","qualifiedIdentity":"sample.Alpha"}}}"""
-        val valid =
-            """{"status":"completed","document":{"operation":"topology.build","status":"rejected",""" +
-                """"reason":"coverage-incomplete","missing":[],"unexpected":[],"duplicateCandidates":[],""" +
-                """"duplicateCompletions":[],"workspaceMismatches":[],"candidateEvidenceMismatches":[],""" +
-                """"duplicateSymbols":[],"missingEdgeTargets":[],"mismatchedEdgeEndpoints":[$endpoint]}}"""
-        val proofDropped =
-            valid.replace(
-                ",\"compilerEvidence\":{\"identity\":\"$compilerIdentity\",\"signature\":{\"type\":\"class-like\",\"qualifiedIdentity\":\"sample.Alpha\"}}",
-                "",
-            )
-        val incompatibleKind = valid.replace("\"kind\":\"classlike\"", "\"kind\":\"function\"")
-
-        assertAll(
-            { schema.assertAdmits(valid) },
-            { schema.assertRejects(proofDropped) },
-            { schema.assertRejects(incompatibleKind) },
-        )
     }
 
     @Test

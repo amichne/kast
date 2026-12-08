@@ -13,15 +13,15 @@ code_sources:
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadTransaction.kt
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadFreshnessOwner.kt
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/epoch/ProjectReadEpochVfsListener.kt
-- path: topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt
+- path: workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/BoundedSourceFileCollector.kt
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/AdmittedHostedQuery.kt
 - path: workspace/intellij-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadTransactionTest.kt
 - path: workspace/intellij-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/LiveNamedGradleSourceScopeCaptureTest.kt
 - path: workspace/intellij-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/ProjectReadEpochVfsOverflowTest.kt
 sources:
-  - id: openwiki-source-3be5d9cf3fcc7a7b479b3444
-    resource: repo://topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt
+  - id: openwiki-source-813c71be95f4777a236afa95
+    resource: repo://workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt
   - id: openwiki-source-d8481e414cf6b4922dfc7f53
     resource: repo://workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/DetachedModelCapture.kt
   - id: openwiki-source-26adf1e57264a6d43e0f22c1
@@ -30,10 +30,10 @@ sources:
     resource: repo://workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadTransaction.kt
   - id: openwiki-source-333fbc6ad593a072534f0baf
     resource: repo://workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/LiveNamedGradleSourceScopeCapture.kt
-generated: { by: "codex", at: "2026-11-03T05:45:59.282Z" }
+generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-11T06:28:10.019Z
+    at: 2026-12-08T04:20:23.180Z
 ---
 
 # Imported model and freshness
@@ -90,7 +90,7 @@ They do not establish that a running customer's imported model matches a local f
 - [HostedReadTransaction.kt](../../../workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadTransaction.kt)
 - [HostedReadFreshnessOwner.kt](../../../workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadFreshnessOwner.kt)
 - [ProjectReadEpochVfsListener.kt](../../../workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/epoch/ProjectReadEpochVfsListener.kt)
-- [SemanticDependencySnapshot.kt](../../../topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt)
+- [SemanticDependencySnapshot.kt](../../../workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt)
 - [BoundedSourceFileCollector.kt](../../../workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/BoundedSourceFileCollector.kt)
 - [AdmittedHostedQuery.kt](../../../workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/AdmittedHostedQuery.kt)
 

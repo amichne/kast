@@ -184,7 +184,6 @@ internal object KastCleanSlateCrossRoleDependencies {
         ProjectDependencyObservation(ModuleId.SYMBOL_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
         ProjectDependencyObservation(ModuleId.SOURCE_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
         ProjectDependencyObservation(ModuleId.RELATION_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
-        ProjectDependencyObservation(ModuleId.TOPOLOGY_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
         ProjectDependencyObservation(ModuleId.DIAGNOSTIC_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
     )
 }
@@ -227,7 +226,6 @@ private object ModuleRoleBoundaries {
             safeReadCosts,
             allowedEffects = setOf(
                 ForbiddenEffect.WORKSPACE_TRANSITION,
-                ForbiddenEffect.TOPOLOGY_BUILD_AUTHORITY,
             ),
         )
         ModuleRole.IDE_READ_ONLY -> boundary(
@@ -280,7 +278,6 @@ private object ModuleRoleBoundaries {
             allowedScopedEffects = setOf(ForbiddenEffect.NATIVE_RELATION_SEARCH),
             allowedEffects = setOf(
                 ForbiddenEffect.INTELLIJ_PLATFORM,
-                ForbiddenEffect.TOPOLOGY_SOURCE_ROOT_VFS_SYNCHRONIZATION,
             ),
         )
         ModuleRole.INTELLIJ_WRITE_ADAPTER -> boundary(
@@ -317,7 +314,6 @@ private object ModuleRoleBoundaries {
             allowedEffects = setOf(
                 ForbiddenEffect.JDBC,
                 ForbiddenEffect.FILESYSTEM_WRITE,
-                ForbiddenEffect.TOPOLOGY_PUBLICATION,
             ),
         )
         ModuleRole.WORKSPACE_ADAPTER -> boundary(

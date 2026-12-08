@@ -38,7 +38,6 @@ internal enum class ChangePlanRejectionDocument {
     @SerialName("exact_symbol_required") EXACT_SYMBOL_REQUIRED,
     @SerialName("editable_target_required") EDITABLE_TARGET_REQUIRED,
     @SerialName("relation_read_required") RELATION_READ_REQUIRED,
-    @SerialName("topology_build_required") TOPOLOGY_BUILD_REQUIRED,
     @SerialName("required_traversal_incomplete") REQUIRED_TRAVERSAL_INCOMPLETE,
     @SerialName("diagnostic_check_required") DIAGNOSTIC_CHECK_REQUIRED,
     @SerialName("recovery_required") RECOVERY_REQUIRED,

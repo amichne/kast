@@ -6,13 +6,6 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
-import io.github.amichne.kast.topology.contract.CompleteSemanticModuleSources
-import io.github.amichne.kast.topology.contract.SemanticDependencyInventory
-import io.github.amichne.kast.topology.contract.SemanticDependencySnapshot
-import io.github.amichne.kast.topology.contract.SemanticDependencySource
-import io.github.amichne.kast.topology.contract.SemanticModuleDependencies
-import io.github.amichne.kast.topology.contract.SemanticResolutionInputInventory
-import io.github.amichne.kast.topology.contract.SemanticResolutionInputs
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.WorkspaceModuleIdentity
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
@@ -22,6 +15,13 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourcePath
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.contract.dependency.CompleteSemanticModuleSources
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencyInventory
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySnapshot
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySource
+import io.github.amichne.kast.workspace.contract.dependency.SemanticModuleDependencies
+import io.github.amichne.kast.workspace.contract.dependency.SemanticResolutionInputInventory
+import io.github.amichne.kast.workspace.contract.dependency.SemanticResolutionInputs
 import java.nio.file.Path
 
 /** Detached model and source observations exercise the production partition rule, not native compiler capture. */
@@ -119,7 +119,7 @@ internal abstract class HostedScopedCaptureFixture : HostedSemanticFactFixture()
         capture:
             (Set<WorkspaceModuleIdentity>, ResourceBudget) -> Refinement<
                     SemanticDependencySnapshot,
-                    io.github.amichne.kast.topology.intellij.SemanticDependencyCaptureFailure,
+                    io.github.amichne.kast.relation.intellij.dependency.SemanticDependencyCaptureFailure,
                 >,
     ) =
         HostedReadCallbackPartitions(

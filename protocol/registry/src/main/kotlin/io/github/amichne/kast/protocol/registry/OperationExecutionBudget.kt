@@ -7,8 +7,7 @@ import io.github.amichne.kast.protocol.contract.WorkspacePreparationBudget
 
 /** Process deadlines, distinct from semantic work-unit budgets and release performance gates. */
 enum class OperationExecutionBudget(operationMillis: Long) {
-    SEMANTIC_READ(60_000),
-    GRAPH_BUILD(240_000);
+    SEMANTIC_READ(60_000);
 
     val operation: ElapsedTimeLimitMillis = limit(operationMillis)
     val invocation: ElapsedTimeLimitMillis
@@ -22,7 +21,6 @@ enum class OperationExecutionBudget(operationMillis: Long) {
         /** Every public operation has one exhaustive process budget authority. */
         fun forOperation(operation: CanonicalOperation): OperationExecutionBudget =
             when (operation) {
-                CanonicalOperation.TOPOLOGY_BUILD -> GRAPH_BUILD
                 CanonicalOperation.WORKSPACE_LIFECYCLE,
                 CanonicalOperation.INDEX_SYNC,
                 CanonicalOperation.SOURCE_READ,

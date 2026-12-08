@@ -81,7 +81,6 @@ internal fun ChangePlanAdmissionFailure.protocol(): ChangePlanRejection =
         ChangePlanAdmissionFailure.EXACT_SYMBOL_REQUIRED -> ChangePlanRejection.EXACT_SYMBOL_REQUIRED
         ChangePlanAdmissionFailure.EDITABLE_TARGET_REQUIRED -> ChangePlanRejection.EDITABLE_TARGET_REQUIRED
         ChangePlanAdmissionFailure.RELATION_READ_REQUIRED -> ChangePlanRejection.RELATION_READ_REQUIRED
-        ChangePlanAdmissionFailure.TOPOLOGY_BUILD_REQUIRED -> ChangePlanRejection.TOPOLOGY_BUILD_REQUIRED
         ChangePlanAdmissionFailure.REQUIRED_TRAVERSAL_INCOMPLETE -> ChangePlanRejection.REQUIRED_TRAVERSAL_INCOMPLETE
         ChangePlanAdmissionFailure.DIAGNOSTIC_CHECK_REQUIRED -> ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED
         ChangePlanAdmissionFailure.INTENT_REJECTED -> ChangePlanRejection.INTENT_REJECTED

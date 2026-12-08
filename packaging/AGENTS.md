@@ -61,7 +61,6 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 
 - [internal/](internal/) - private bootstrap, composition, installation, product, query, runtime, verification, and configuration families.
 - [tests/](tests/) - packaging tests and their fixture adapter.
-- [topology/](topology/) - explicit Git byte attribution for supplied historical paths.
 
 ## Entry Points
 

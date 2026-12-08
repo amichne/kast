@@ -4,8 +4,6 @@ import io.github.amichne.kast.kernel.CapabilityMarker
 
 interface IndexSyncCapability : CapabilityMarker
 
-interface TopologyBuildCapability : CapabilityMarker
-
 interface SourceReadCapability : CapabilityMarker
 
 interface QueryRunCapability : CapabilityMarker

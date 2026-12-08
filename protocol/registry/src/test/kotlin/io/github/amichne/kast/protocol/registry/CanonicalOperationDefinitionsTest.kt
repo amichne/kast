@@ -12,7 +12,6 @@ class CanonicalOperationDefinitionsTest {
             listOf(
                 "workspace.lifecycle",
                 "index.sync",
-                "topology.build",
                 "query.run",
                 "source.read",
                 "diagnostic.check",
@@ -24,17 +23,12 @@ class CanonicalOperationDefinitionsTest {
 
         assertEquals(expectedIds, CanonicalOperation.entries.map { it.id.value })
         assertEquals(CanonicalOperation.entries, definitions.map { it.operation })
-        assertEquals(10, definitions.map { it.requestType }.toSet().size)
-        assertEquals(10, definitions.map { it.resultType }.toSet().size)
-        assertEquals(10, definitions.map { it.qualificationType }.toSet().size)
-        assertEquals(10, definitions.map { it.rejectionType }.toSet().size)
-        assertEquals(10, definitions.map { it.schema }.toSet().size)
+        assertEquals(9, definitions.map { it.requestType }.toSet().size)
+        assertEquals(9, definitions.map { it.resultType }.toSet().size)
+        assertEquals(9, definitions.map { it.qualificationType }.toSet().size)
+        assertEquals(9, definitions.map { it.rejectionType }.toSet().size)
+        assertEquals(9, definitions.map { it.schema }.toSet().size)
         assertEquals(definitions, CanonicalOperationDefinitions.registry.definitions)
-        assertEquals(OperationLane.REGISTERED_LONG_WORK, CanonicalOperationDefinitions.topologyBuild.lane)
-        assertEquals(
-            OperationEffect.INTELLIJ_READ_AND_PERSISTENCE_WRITE,
-            CanonicalOperationDefinitions.topologyBuild.effect,
-        )
         assertEquals(OperationLane.REGISTERED_LONG_WORK, CanonicalOperationDefinitions.indexSync.lane)
         assertEquals(
             OperationEffect.INTELLIJ_READ_AND_PERSISTENCE_WRITE,

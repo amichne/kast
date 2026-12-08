@@ -4,11 +4,11 @@ import io.github.amichne.kast.kernel.PositiveLimitFailure
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.relation.contract.RelationEndpoint
-import io.github.amichne.kast.topology.contract.SemanticDependencySnapshot
-import io.github.amichne.kast.topology.intellij.SemanticDependencyCaptureFailure
+import io.github.amichne.kast.relation.intellij.dependency.SemanticDependencyCaptureFailure
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceModuleIdentity
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySnapshot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 

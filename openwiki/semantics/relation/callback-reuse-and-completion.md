@@ -7,8 +7,8 @@ tags:
   - kast
   - semantics
 code_sources:
-  - path: topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt
-  - path: topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactStore.kt
+  - path: workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt
+  - path: relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt
   - path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/CallbackSummaryReuse.kt
   - path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackSummaryReadmission.kt
   - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackSupplierInventory.kt
@@ -16,7 +16,7 @@ code_sources:
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryCallbackGraphAdmission.kt
   - path: relation/intellij/src/test/kotlin/io/github/amichne/kast/relation/intellij/CallbackSummaryReuseTest.kt
   - path: relation/contract/src/test/kotlin/io/github/amichne/kast/relation/contract/CallbackSummaryReadmissionTest.kt
-  - path: topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackSupplierStoreTest.kt
+  - path: relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackSupplierStoreTest.kt
   - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt
 sources:
   - id: openwiki-source-b40db0ab2fa6f0ddc8926bd4
@@ -43,12 +43,12 @@ sources:
     resource: repo://relation/intellij/src/test/kotlin/io/github/amichne/kast/relation/intellij/CallbackEvidenceAccessTest.kt
   - id: openwiki-source-832a991b5b9fb99d8fffe3f2
     resource: repo://relation/intellij/src/test/kotlin/io/github/amichne/kast/relation/intellij/ReferenceInventoryReuseTest.kt
-  - id: openwiki-source-3be5d9cf3fcc7a7b479b3444
-    resource: repo://topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt
-generated: { by: "codex", at: "2026-11-03T05:45:59.282Z" }
+  - id: openwiki-source-813c71be95f4777a236afa95
+    resource: repo://workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt
+generated: { by: "codex", at: "2026-12-08T04:20:23.180Z" }
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T20:53:36.158Z
+    at: 2026-12-08T04:20:23.180Z
 ---
 
 # Callback reuse and graph completion
@@ -119,12 +119,12 @@ A measured cache hit or lower work count does not independently prove installed-
 
 - [CallbackSummaryReuseTest.kt](../../../relation/intellij/src/test/kotlin/io/github/amichne/kast/relation/intellij/CallbackSummaryReuseTest.kt)
 - [CallbackSummaryReadmissionTest.kt](../../../relation/contract/src/test/kotlin/io/github/amichne/kast/relation/contract/CallbackSummaryReadmissionTest.kt)
-- [SemanticCallbackSupplierStoreTest.kt](../../../topology/build/src/test/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackSupplierStoreTest.kt)
+- [SemanticCallbackSupplierStoreTest.kt](../../../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackSupplierStoreTest.kt)
 
 ## Source owners
 
-- [SemanticDependencySnapshot.kt](../../../topology/contract/src/main/kotlin/io/github/amichne/kast/topology/contract/SemanticDependencySnapshot.kt)
-- [SemanticCallbackFactStore.kt](../../../topology/build/src/main/kotlin/io/github/amichne/kast/topology/build/SemanticCallbackFactStore.kt)
+- [SemanticDependencySnapshot.kt](../../../workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/dependency/SemanticDependencySnapshot.kt)
+- [SemanticCallbackFactStore.kt](../../../relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/callback/SemanticCallbackFactStore.kt)
 - [CallbackSummaryReuse.kt](../../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/CallbackSummaryReuse.kt)
 - [IntellijCallbackSummaryReadmission.kt](../../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackSummaryReadmission.kt)
 - [CompleteCallbackSupplierInventory.kt](../../../relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackSupplierInventory.kt)

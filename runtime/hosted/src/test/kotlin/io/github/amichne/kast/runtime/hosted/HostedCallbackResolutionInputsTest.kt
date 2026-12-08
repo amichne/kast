@@ -9,13 +9,6 @@ import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.readmitNamedRelations
-import io.github.amichne.kast.topology.contract.CompleteSemanticModuleSources
-import io.github.amichne.kast.topology.contract.SemanticDependencyInventory
-import io.github.amichne.kast.topology.contract.SemanticDependencySnapshot
-import io.github.amichne.kast.topology.contract.SemanticDependencySource
-import io.github.amichne.kast.topology.contract.SemanticModuleDependencies
-import io.github.amichne.kast.topology.contract.SemanticResolutionInputInventory
-import io.github.amichne.kast.topology.contract.SemanticResolutionInputs
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
@@ -27,6 +20,13 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourcePath
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.contract.dependency.CompleteSemanticModuleSources
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencyInventory
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySnapshot
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySource
+import io.github.amichne.kast.workspace.contract.dependency.SemanticModuleDependencies
+import io.github.amichne.kast.workspace.contract.dependency.SemanticResolutionInputInventory
+import io.github.amichne.kast.workspace.contract.dependency.SemanticResolutionInputs
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf

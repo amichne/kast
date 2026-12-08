@@ -4,13 +4,6 @@ package io.github.amichne.kast.kernel
 enum class KastSpanName(val wireName: String) {
     RELATION_READ("kast.relation.read"),
     SYMBOL_DISCOVERY("kast.symbol.discovery"),
-    TOPOLOGY_BUILD("kast.topology.build"),
-    TOPOLOGY_SNAPSHOT_ELIGIBILITY("kast.topology.snapshot.eligibility"),
-    TOPOLOGY_CANDIDATE_ENUMERATION("kast.topology.candidates.enumeration"),
-    TOPOLOGY_SNAPSHOT_READ("kast.topology.snapshot.read"),
-    TOPOLOGY_EXTRACTION("kast.topology.extraction"),
-    TOPOLOGY_REVALIDATION("kast.topology.revalidation"),
-    TOPOLOGY_PUBLICATION("kast.topology.publication"),
 }
 
 /** Low-cardinality terminal failure families; request values can never enter this type. */
@@ -21,13 +14,6 @@ enum class KastSpanFailure {
     SYMBOL_WORKSPACE_NOT_READY,
     SYMBOL_STALE_GENERATION,
     SYMBOL_QUERY_REJECTED,
-    TOPOLOGY_WORKSPACE_NOT_READY,
-    TOPOLOGY_WORKSPACE_MOVED,
-    TOPOLOGY_SNAPSHOT,
-    TOPOLOGY_ENUMERATION,
-    TOPOLOGY_EXTRACTION,
-    TOPOLOGY_COVERAGE,
-    TOPOLOGY_PUBLICATION,
 }
 
 enum class KastSpanCountFailure {
@@ -56,57 +42,6 @@ sealed interface KastSpanMeasurement {
     data class WorkUnitCount(val count: KastSpanCount) : KastSpanMeasurement
 }
 
-/** Closed topology stage names projected into the host-neutral trace boundary. */
-enum class KastTopologyIdentityStage {
-    REFERENCE_TARGET,
-    DIRECT_OVERRIDE,
-}
-
-/** Closed read-epoch cache outcomes projected into the host-neutral trace boundary. */
-enum class KastTopologyCacheDisposition {
-    COMPUTED,
-    REUSED,
-}
-
-/** Closed native declaration-binding failures, with no compiler renderings. */
-enum class KastTopologyBindingFailure {
-    EPOCH_CHANGED,
-    DECLARATION_UNAVAILABLE,
-    ORIGIN_NOT_ADMITTED,
-    ROLE_MISMATCH,
-    MODULE_MISMATCH,
-    DECLARATION_MISMATCH,
-}
-
-/** Detached non-empty source range carried only by a topology diagnostic event. */
-data class KastTopologySourceRange(
-    val startInclusive: Int,
-    val endExclusive: Int,
-) {
-    init {
-        require(startInclusive in 0 until endExclusive)
-    }
-}
-
-/** Bounded, typed span events; values remain trace data and never become metric dimensions. */
-sealed interface KastSpanEvent {
-    /** One complete detached record for a failed topology compiler-identity comparison. */
-    data class TopologyIdentityMismatch(
-        val stage: KastTopologyIdentityStage,
-        val cacheDisposition: KastTopologyCacheDisposition,
-        val sourceFile: String,
-        val sourceOccurrence: KastTopologySourceRange,
-        val targetFile: String,
-        val targetDeclaration: KastTopologySourceRange,
-        val reason: KastTopologyBindingFailure,
-    ) : KastSpanEvent {
-        init {
-            require(sourceFile.isNotBlank())
-            require(targetFile.isNotBlank())
-        }
-    }
-}
-
 /** Expected terminal classification. Rejection remains ordinary span data, not an exception. */
 sealed interface KastSpanCompletion {
     data object Complete : KastSpanCompletion
@@ -120,7 +55,6 @@ sealed interface KastSpanCompletion {
 data class KastSpanObservation(
     val completion: KastSpanCompletion,
     val measurements: Set<KastSpanMeasurement> = emptySet(),
-    val events: Set<KastSpanEvent> = emptySet(),
 )
 
 /** One active trace span whose children retain explicit parentage across coroutine suspension. */

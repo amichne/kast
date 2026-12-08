@@ -24,6 +24,7 @@ import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationScopeFingerprint
 import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
+import io.github.amichne.kast.relation.service.callback.SemanticCallbackFactStore
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
@@ -32,14 +33,6 @@ import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
-import io.github.amichne.kast.topology.build.SemanticCallbackFactStore
-import io.github.amichne.kast.topology.contract.CompleteSemanticModuleSources
-import io.github.amichne.kast.topology.contract.SemanticDependencyInventory
-import io.github.amichne.kast.topology.contract.SemanticDependencySnapshot
-import io.github.amichne.kast.topology.contract.SemanticDependencySource
-import io.github.amichne.kast.topology.contract.SemanticModuleDependencies
-import io.github.amichne.kast.topology.contract.SemanticResolutionInputInventory
-import io.github.amichne.kast.topology.contract.SemanticResolutionInputs
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
@@ -51,6 +44,13 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourcePath
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.contract.dependency.CompleteSemanticModuleSources
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencyInventory
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySnapshot
+import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySource
+import io.github.amichne.kast.workspace.contract.dependency.SemanticModuleDependencies
+import io.github.amichne.kast.workspace.contract.dependency.SemanticResolutionInputInventory
+import io.github.amichne.kast.workspace.contract.dependency.SemanticResolutionInputs
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation

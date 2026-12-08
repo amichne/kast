@@ -13,6 +13,5 @@ internal fun CanonicalOperation.supportsLiveEvidence(): Boolean =
         CanonicalOperation.CHANGE_RECOVER -> true
         CanonicalOperation.WORKSPACE_LIFECYCLE,
         CanonicalOperation.CHANGE,
-        CanonicalOperation.INDEX_SYNC,
-        CanonicalOperation.TOPOLOGY_BUILD -> false
+        CanonicalOperation.INDEX_SYNC -> false
     }

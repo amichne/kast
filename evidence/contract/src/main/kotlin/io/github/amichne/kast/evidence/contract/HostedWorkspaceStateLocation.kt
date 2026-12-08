@@ -40,12 +40,6 @@ value class KastUserStateRoot private constructor(val value: String) {
 }
 
 @JvmInline
-value class TopologyDatabaseLocation internal constructor(private val value: String) {
-    /** Detached text may leave only when the SQLite adapter creates its physical capability. */
-    fun valueAtSqliteBoundary(): String = value
-}
-
-@JvmInline
 value class MutationDatabaseLocation internal constructor(private val value: String) {
     /** Detached text may leave only when the SQLite adapter creates its physical capability. */
     fun valueAtSqliteBoundary(): String = value
@@ -56,18 +50,14 @@ enum class HostedWorkspaceStateLocationFailure {
 }
 
 /** Exact-root durable state authority, deliberately separate from ephemeral endpoint ownership. */
-class HostedWorkspaceStateLocation
-private constructor(
-    val topologyDatabase: TopologyDatabaseLocation,
-    val mutationDatabase: MutationDatabaseLocation,
-) {
+class HostedWorkspaceStateLocation private constructor(val mutationDatabase: MutationDatabaseLocation) {
     companion object {
         /**
          * Proof transition: `(KastUserStateRoot, CanonicalWorkspaceRoot) -> Refinement< HostedWorkspaceStateLocation,
          * HostedWorkspaceStateLocationFailure>`.
          *
-         * Binds both databases to one full SHA-256 root digest under the durable user-state tree. No endpoint socket
-         * path or raw filesystem capability enters this representation.
+         * Binds the mutation database to one full SHA-256 root digest under the durable user-state tree. No endpoint
+         * socket path or raw filesystem capability enters this representation.
          */
         fun locate(
             userStateRoot: KastUserStateRoot,
@@ -79,20 +69,11 @@ private constructor(
                         MessageDigest.getInstance("SHA-256").digest(workspace.value.toByteArray(StandardCharsets.UTF_8))
                     )
             val directory = userStateRoot.child("state/workspaces/$digest")
-            val topology = "$directory/topology.sqlite"
             val mutation = "$directory/mutation.sqlite"
-            if (
-                topology.toByteArray(StandardCharsets.UTF_8).size > MAX_STATE_PATH_BYTES ||
-                    mutation.toByteArray(StandardCharsets.UTF_8).size > MAX_STATE_PATH_BYTES
-            ) {
+            if (mutation.toByteArray(StandardCharsets.UTF_8).size > MAX_STATE_PATH_BYTES) {
                 return Refinement.Rejected(HostedWorkspaceStateLocationFailure.LOCATION_TOO_LONG)
             }
-            return Refinement.Refined(
-                HostedWorkspaceStateLocation(
-                    TopologyDatabaseLocation(topology),
-                    MutationDatabaseLocation(mutation),
-                )
-            )
+            return Refinement.Refined(HostedWorkspaceStateLocation(MutationDatabaseLocation(mutation)))
         }
     }
 }

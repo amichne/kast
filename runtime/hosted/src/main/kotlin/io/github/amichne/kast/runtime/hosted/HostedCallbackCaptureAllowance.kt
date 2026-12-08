@@ -4,7 +4,7 @@ import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.WorkUnitLimit
-import io.github.amichne.kast.topology.intellij.SemanticDependencyCaptureCost
+import io.github.amichne.kast.relation.intellij.dependency.SemanticDependencyCaptureCost
 
 internal enum class HostedCallbackCaptureBudgetFailure {
     WORK_EXHAUSTED,

@@ -26,9 +26,6 @@ class HostedWorkspaceStateFilesTest {
             SqliteMutationRecoveryJournalOpenResult.Opened::class.java,
             SqliteMutationRecoveryJournal.open(state.mutationDatabase),
         )
-        org.junit.jupiter.api.Assertions.assertFalse(
-            Path.of(state.topologyDatabase.valueAtSqliteBoundary()).toFile().exists()
-        )
         assertTrue(Path.of(state.mutationDatabase.valueAtSqliteBoundary()).toFile().isFile)
     }
 
