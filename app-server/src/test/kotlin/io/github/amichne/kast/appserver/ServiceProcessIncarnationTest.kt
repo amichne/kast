@@ -32,8 +32,9 @@ class ServiceProcessIncarnationTest {
     @Test
     @EnabledOnOs(OS.LINUX)
     fun `a real unreaped child is exited`() {
-        // The shell never waits for its exited child, so the child stays unreaped while the shell sleeps.
-        val parent = ProcessBuilder("/bin/sh", "-c", "sleep 0 & echo $!; exec sleep 30").start()
+        // The child outlives the shell's exec, so only `sleep` is its parent, and `sleep` never reaps it.
+        // A child that exits while the shell still runs can be reaped by the shell before the handle is taken.
+        val parent = ProcessBuilder("/bin/sh", "-c", "sleep 1 & echo $!; exec sleep 30").start()
         try {
             val child = parent.inputReader().readLine().toLong()
             val deadline = System.nanoTime() + 10_000_000_000L
