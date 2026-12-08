@@ -394,7 +394,7 @@ def _write(path: Path, value: object) -> None:
 
 
 def _recipe_command(recipe: Path, *arguments: str) -> list[str]:
-    return ["sh", str(recipe), *arguments]
+    return ["sh", str(recipe), *arguments, "--json"]
 
 
 def _run_recipe(recipe: Path, checkout: Path, arguments: Sequence[str]) -> tuple[int, str, float]:

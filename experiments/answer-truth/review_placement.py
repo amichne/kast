@@ -365,7 +365,7 @@ def command_build(arguments: argparse.Namespace) -> None:
             diff = _git(checkout, "diff", "--no-ext-diff", "--no-color")
             started = time.monotonic()
             completed = subprocess.run(
-                ["sh", str(recipe), "affected", "--base", "HEAD", "--relation-in", str(workspace["module_dir"])],
+                ["sh", str(recipe), "affected", "--base", "HEAD", "--relation-in", str(workspace["module_dir"]), "--json"],
                 cwd=checkout,
                 capture_output=True,
                 text=True,

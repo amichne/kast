@@ -66,7 +66,10 @@ class KastRecipeCase(unittest.TestCase):
         self.log = self.directory / "calls.jsonl"
         self.log.write_text("")
 
-    def run_recipe(self, plan: list[dict], *arguments: str) -> tuple[subprocess.CompletedProcess[str], list[dict]]:
+    def run_recipe(
+        self, plan: list[dict], *arguments: str, text: bool = False
+    ) -> tuple[subprocess.CompletedProcess[str], list[dict]]:
+        """Run the recipe with the scripted kast. JSON is the default here; text=True reads the text reply."""
         plan_path = self.directory / "plan.json"
         plan_path.write_text(json.dumps(plan))
         self.log.write_text("")
@@ -77,7 +80,7 @@ class KastRecipeCase(unittest.TestCase):
             "FAKE_KAST_LOG": str(self.log),
         }
         result = subprocess.run(
-            ["sh", str(RECIPE), *arguments], cwd=self.directory, env=environment, capture_output=True, text=True,
+            ["sh", str(RECIPE), *arguments, *([] if text else ["--json"])], cwd=self.directory, env=environment, capture_output=True, text=True,
             stdin=subprocess.DEVNULL, timeout=60,
         )
         calls = [json.loads(line) for line in self.log.read_text().splitlines() if line.strip()]
@@ -177,7 +180,7 @@ class VerdictTest(KastRecipeCase):
         self.assertEqual({"type": "recipe_rejected", "reason": "EVIDENCE_CURSOR_STALLED"}, json.loads(result.stdout))
 
     def test_flags_the_recipe_owns_are_refused_before_any_kast_call(self) -> None:
-        for flag in ("--jq", "--json", "--retain"):
+        for flag in ("--jq", "--retain"):
             result, _ = self.run_recipe([], "verdict", "--ref", "exact:v5:A", flag)
             self.assertEqual(64, result.returncode)
             self.assertEqual({"type": "recipe_rejected", "reason": "FLAG_OWNED_BY_RECIPE"}, json.loads(result.stdout))
@@ -828,6 +831,180 @@ class ImpactTest(KastRecipeCase):
             self.assertEqual(64, result.returncode)
             self.assertEqual(reason, json.loads(result.stdout)["reason"])
 
+
+
+class TextReplyTest(KastRecipeCase):
+    """Without --json, each JSON line a command builds is printed as text. The expected text is written out here."""
+
+    maxDiff = None
+
+    def test_find_prints_each_declaration_its_uses_and_the_unresolved_text(self) -> None:
+        (self.directory / "a.kt").write_text("package demo\nfun value() =\n    1\n")
+        (self.directory / "b.kt").write_text('val x = value()\n// value is documented here\nval s = "value"\n')
+        declarations = {"prefix": ["query", "--name", "value", *FIND_FIELDS],
+                        "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A|demo.value|a.kt|13|32"]]'}
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
+                "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:c|CODE|8"]'}
+        result, _ = self.run_recipe([declarations, uses], "find", "value", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "value: complete.\n"
+            "- demo.value at a.kt lines 2-3, used 1 time.\n"
+            "  - b.kt: 1\n"
+            "Text matches that no declaration or use accounts for, 2:\n"
+            "  - b.kt: 2\n",
+            result.stdout,
+        )
+        result, _ = self.run_recipe([declarations, uses], "find", "value", "--fields", "lines,ref", text=True)
+        self.assertEqual(
+            "value: complete.\n"
+            "- demo.value at a.kt lines 2-3, used 1 time.\n"
+            "  ref: exact:v5:A\n"
+            "  - b.kt:\n"
+            "      1: val x = value()\n"
+            "Text matches that no declaration or use accounts for, 2:\n"
+            "  - b.kt:\n"
+            "      2: // value is documented here\n"
+            '      3: val s = "value"\n',
+            result.stdout,
+        )
+
+    def test_find_without_a_declaration_lists_the_text_and_a_refusal_keeps_its_line(self) -> None:
+        (self.directory / "b.kt").write_text("// other\n")
+        empty = {"prefix": ["query", "--name", "other", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[]]'}
+        result, _ = self.run_recipe([empty], "find", "a.b", "other", text=True)
+        self.assertEqual(64, result.returncode, result.stderr)
+        self.assertEqual(
+            "Refused: NAME_INVALID.\n"
+            "other: not complete. No declaration has this name.\n"
+            "Text matches, 1:\n"
+            "  - b.kt:\n"
+            "      1: // other\n",
+            result.stdout,
+        )
+
+    def test_a_capped_list_says_how_many_entries_it_leaves_out(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (self.directory / "b.kt").write_text("value\nvalue\nvalue\n")
+        declarations = {"prefix": ["query", "--name", "value", *FIND_FIELDS],
+                        "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A|demo.value|a.kt|4"]]'}
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
+                "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        result, _ = self.run_recipe([declarations, uses], "find", "value", "--fields", "lines", "--max-sites", "1",
+                                    text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "value: complete.\n"
+            "- demo.value at a.kt line 1, no uses.\n"
+            "Text matches that no declaration or use accounts for, 3:\n"
+            "  - b.kt:\n"
+            "      1: value\n"
+            "  (2 more not shown; pass --max-sites all to list them.)\n",
+            result.stdout,
+        )
+
+    def test_verdict_and_call_sites_state_completeness_first(self) -> None:
+        plan = [{"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers", "--retain"],
+                 "stdout": f'["null {RESULT}",{VERDICT},[{{"name":"first","signature":null,"ref":"exact:v5:F","file":"a.kt"}}]]'}]
+        result, _ = self.run_recipe(plan, "verdict", "--ref", "exact:v5:A", "--relation", "callers", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Verdict: complete; 4 stored-lambda calls left out, 2 rows.\n"
+            f"Result: {RESULT}\n"
+            "- first in a.kt, ref exact:v5:F\n",
+            result.stdout,
+        )
+        (self.directory / "a.kt").write_text("fun a() = Unit\ncall()\n * See [call].\n")
+        rows = "a.kt|candidate:v5:x|CODE;a.kt|candidate:v5:y|CODE"
+        plan = [
+            {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
+             "stdout": f'["null {RESULT}",{QUALIFIED_VERDICT},"{rows}"]'},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:x"], "stdout": "2"},
+            {"prefix": ["source", "read", "--ref", "candidate:v5:y"], "stdout": "3"},
+        ]
+        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Uses: not complete: status qualified, not exhaustive, 1 failure, 1 site:\n"
+            "- a.kt: 2\n"
+            "Left out: 1 documentation link, 0 imports, 0 callable references, 0 labels.\n",
+            result.stdout,
+        )
+
+    def test_refusals_and_kast_rejections_keep_their_reason_and_status(self) -> None:
+        result, _ = self.run_recipe([], "verdict", "--ref", "exact:v5:A", "--retain", text=True)
+        self.assertEqual((64, "Refused: FLAG_OWNED_BY_RECIPE.\n"), (result.returncode, result.stdout))
+        rejection = '{"type":"rejected","document":{"rejection":{"type":"reference-rejected"},"next_action":"reacquire"}}'
+        result, _ = self.run_recipe([{"prefix": ["query"], "stdout": rejection, "status": 2}], "verdict", "--name", "x",
+                                    text=True)
+        self.assertEqual(2, result.returncode)
+        self.assertEqual(
+            "type: rejected\n"
+            "document:\n"
+            "  rejection:\n"
+            "    type: reference-rejected\n"
+            "  next_action: reacquire\n",
+            result.stdout,
+        )
+
+    def test_dispatch_sites_name_each_target_and_site(self) -> None:
+        dispatch = DispatchSitesTest(methodName="test_supers_become_targets_and_the_workspace_domain_has_no_scope")
+        dispatch.directory, dispatch.fake, dispatch.log = self.directory, self.fake, self.log
+        dispatch.write_sources()
+        result, _ = self.run_recipe(dispatch.plan(), "dispatch-sites", "--ref", "exact:v5:S", "--impl-exclude",
+                                    "*.Fake*", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Dispatch sites of demo.Store.save: complete.\n"
+            "Targets:\n"
+            "  - demo.Store.save (subject) in src/main/Store.kt\n"
+            "  - demo.DiskStore.save (override) in src/main/Disk.kt\n"
+            "Excluded overrides:\n"
+            "  - demo.FakeStore.save in src/test/Fake.kt: EXCLUDED\n"
+            "Sites, 2:\n"
+            "  - src/main/Use.kt:2 binds demo.Store.save (subject) from demo.viaInterface\n"
+            "  - src/test/UseTest.kt:1 binds demo.DiskStore.save (override) from demo.testViaDisk\n"
+            "Left out: 0 documentation links, 1 import, 0 callable references, 0 labels.\n",
+            result.stdout,
+        )
+
+    def test_affected_lists_each_use_the_diff_leaves_and_asks_for_each_to_be_checked(self) -> None:
+        affected = AffectedTest(methodName="test_a_changed_line_lists_the_uses_of_its_declaration")
+        affected.directory = self.directory
+        affected.commit_and_change()
+        listed = AffectedTest.LISTED.replace("RESULT", RESULT).replace("VERDICT", VERDICT)
+        plan = [{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": listed}, affected.uses()]
+        result, _ = self.run_recipe(plan, "affected", "--base", "HEAD", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "For each declaration this diff changes (base HEAD), the code that uses it and that the diff does not "
+            "edit.\n"
+            "\n"
+            "- `a`, function at src/main/a.kt lines 1-3, used 0 times inside the diff. Uses the diff does not edit:\n"
+            "  - src/main/Use.kt:1 (production)\n"
+            "  - src/test/UseTest.kt:2 (test)\n"
+            "\n"
+            "Check every use listed above against the diff. Report each use that the diff breaks as its own finding, "
+            "at that use's file and line.\n",
+            result.stdout,
+        )
+
+    def test_a_qualified_impact_names_where_its_paths_stop(self) -> None:
+        seed = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'
+        retained = "result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b"
+        qualified = f'{{"type":"qualified","document":{{"retention":{{"kind":"retained","reference":"{retained}"}}}}}}'
+        findings = '{"terminal":{"type":"UNRESOLVED_FLOW","cause":"EXTERNAL_CALL"}}'
+        plan = [{"prefix": ["query", "--ref", "exact:v5:A"], "stdout": seed},
+                {"prefix": ["query", "--request", "-", "--jq"], "stdout": qualified, "status": 10},
+                {"prefix": ["query", "--request", "-", "--json"], "stdout": findings, "status": 10}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact qualified; the paths stop at:\n"
+            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 1\n"
+            f"Result: {retained}\n",
+            result.stdout,
+        )
 
 if __name__ == "__main__":
     unittest.main()
