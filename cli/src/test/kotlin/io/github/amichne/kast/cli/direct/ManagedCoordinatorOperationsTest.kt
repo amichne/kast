@@ -126,8 +126,8 @@ class ManagedCoordinatorOperationsTest {
                     hostConflict(HostSettingsComparison.PREPARED),
                     operations.execute(rootA, smallerHeap, prepareRead),
                 )
-                val output = WorkspaceSettings.explicit(mapOf("KAST_OUTPUT_TOON" to "1"))
-                assertEquals("a#1", host(operations.execute(rootA, output, prepareRead)))
+                val debug = WorkspaceSettings.explicit(mapOf("KAST_DEBUG" to "1"))
+                assertEquals("a#1", host(operations.execute(rootA, debug, prepareRead)))
 
                 assertEquals(listOf(rootA), workspaces.preparations.toList())
                 assertEquals(listOf("a#1", "a#1"), workspaces.reads.toList())

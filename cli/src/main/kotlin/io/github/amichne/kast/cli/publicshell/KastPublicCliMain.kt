@@ -15,10 +15,7 @@ import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.costAdvice
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat
-import io.github.amichne.kast.distribution.contract.configuration.selectCliOutputFormat
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
-import io.github.amichne.kast.distribution.output.cliOutputRejection
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
@@ -78,11 +75,6 @@ object KastPublicCliMain {
 
     private fun run(args: Array<String>, prepare: (InputStream, Path) -> PublicPreparedOutput): Int {
         val output = Channels.newOutputStream(FileOutputStream(FileDescriptor.out).channel)
-        val format =
-            when (val selected = selectPublicOutputFormat(args.toList(), System.getenv(PUBLIC_OUTPUT_SETTING))) {
-                is Refinement.Refined -> selected.value
-                is Refinement.Rejected -> return runPublicCliInvocation({ selected.failure }, output).code
-            }
         return runPublicCliInvocation(
                 {
                     prepare(
@@ -91,34 +83,12 @@ object KastPublicCliMain {
                     )
                 },
                 output,
-                format,
             )
             .code
     }
 }
 
 internal fun nativeControlEnvironment(): Map<String, String> = System.getenv()
-
-/** The caller's output setting; [selectPublicOutputFormat] admits it before any command, help included, is prepared. */
-internal const val PUBLIC_OUTPUT_SETTING = "KAST_OUTPUT_TOON"
-
-/** Hook replies and explicit `--json` use JSON; otherwise the caller's TOON setting selects the format. */
-internal fun selectPublicOutputFormat(
-    args: List<String>,
-    toon: String?,
-): Refinement<CliOutputFormat, PublicPreparedOutput> =
-    if (args.firstOrNull() in setOf("hook", "workspace") || "--json" in args) Refinement.Refined(CliOutputFormat.JSON)
-    else
-        when (val selected = selectCliOutputFormat(toon)) {
-            is Refinement.Refined -> selected
-            is Refinement.Rejected ->
-                Refinement.Rejected(
-                    PublicPreparedOutput(
-                        cliOutputRejection(selected.failure, CliOutputFormat.JSON),
-                        PublicShellExit.INPUT,
-                    )
-                )
-        }
 
 internal fun preparePublicCli(
     argv: List<String>,

@@ -11,11 +11,6 @@ import com.github.ajalt.clikt.parameters.options.eagerOption
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parsers.CommandLineParser
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFailure
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat
-import io.github.amichne.kast.distribution.contract.configuration.selectCliOutputFormat
-import io.github.amichne.kast.distribution.output.cliOutputRejection
-import io.github.amichne.kast.kernel.Refinement
 import kotlin.system.exitProcess
 
 fun main(arguments: Array<String>) {
@@ -24,42 +19,20 @@ fun main(arguments: Array<String>) {
         executeInternalInstall(arguments.toList())
         return
     }
-    val output =
-        when (val format = selectManagementEntryOutputFormat(arguments.toList(), System.getenv("KAST_OUTPUT_TOON"))) {
-            is Refinement.Refined -> ManagementOutput(format.value)
-            is Refinement.Rejected -> {
-                println(cliOutputRejection(format.failure, CliOutputFormat.JSON))
-                exitProcess(2)
-            }
-        }
     when (val parsed = parseManagementCommand(arguments.toList())) {
         is ManagementParsing.Selected ->
             try {
-                perform(parsed.command, output)
+                perform(parsed.command)
             } catch (failure: ManagementRejected) {
                 System.err.println("kast: ${failure.stage}: ${failure.reason}")
-                output.rejected("${failure.stage}: ${failure.reason}")
                 exitProcess(1)
             }
         is ManagementParsing.Print -> {
-            if (parsed.error) output.rejected(parsed.text)
             (if (parsed.error) System.err else System.out).println(parsed.text)
             if (parsed.error) exitProcess(2)
         }
     }
 }
-
-/** Semantic format flags also govern startup rejection before the query child is admitted. */
-internal fun selectManagementEntryOutputFormat(
-    arguments: List<String>,
-    environmentSetting: String?,
-): Refinement<CliOutputFormat, CliOutputFailure> =
-    if (
-        (arguments.firstOrNull() in publicQueryNamespaces || arguments.firstOrNull() == "config") &&
-            "--json" in arguments
-    )
-        Refinement.Refined(CliOutputFormat.JSON)
-    else selectCliOutputFormat(environmentSetting)
 
 internal sealed interface ManagementParsing {
     data class Selected(val command: ManagementCommand) : ManagementParsing

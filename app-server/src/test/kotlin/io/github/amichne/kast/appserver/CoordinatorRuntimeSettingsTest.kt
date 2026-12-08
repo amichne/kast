@@ -63,10 +63,9 @@ class CoordinatorRuntimeSettingsTest {
         }
 
     @Test
-    fun `runtime settings projection excludes request presentation and secrets`() {
+    fun `runtime settings projection excludes secrets`() {
         val environment =
             mapOf(
-                ConfigurationParameter.OUTPUT_TOON.key to "1",
                 ConfigurationParameter.JVM_OPTIONS.key to "-Dsecret=value",
                 ConfigurationParameter.GRADLE_USER_HOME.key to "/owned/gradle",
             )

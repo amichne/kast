@@ -20,16 +20,16 @@ class PublicJqCliProcessTest {
         get() = PublicCliProcessFixture(temporary)
 
     @Test
-    fun `plan filters run before JSON and TOON presentation in an uninstalled directory`() {
+    fun `plan filters run before presentation in an uninstalled directory`() {
         val args =
             listOf("query", "plan", "--name", "Order", "--fields", "name,location") + jq(".request.output.fields")
         assertEquals(0 to Json.encodeToString(listOf("name", "location")) + "\n", children.child(args + "--json"))
-        assertEquals(0 to "[2]: name,location\n", children.child(args, environment = mapOf("KAST_OUTPUT_TOON" to "1")))
+        assertEquals(0 to Json.encodeToString(listOf("name", "location")) + "\n", children.child(args))
         assertEquals(0 to "null\n", children.child(args.dropLast(2) + jq("null") + "--json"))
     }
 
     @Test
-    fun `unset format emits JSON projections and structured errors while explicit TOON remains selectable`() {
+    fun `projections and their structured errors are JSON`() {
         val base = listOf("query", "plan", "--name", "Order")
         assertEquals(
             0 to Json.encodeToString(listOf("name")) + "\n",

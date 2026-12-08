@@ -20,7 +20,6 @@ const val CONTROL_COMMAND_PROPERTY = "kast.command"
 internal fun printManagementStatus(
     root: Path,
     json: Boolean,
-    output: ManagementOutput = ManagementOutput(),
     scope: WorkspaceScope = WorkspaceScope.Current,
 ) {
     // The Control executable replaces itself with the JVM, so it names the command the caller ran.
@@ -31,7 +30,7 @@ internal fun printManagementStatus(
             ?.normalize()
             ?.toString() ?: "unavailable"
     val status = readStatus(root, commandPath, scope, Path.of("").toAbsolutePath())
-    if (output.structured(json)) output.publish(status.asJson()) else println(status.asText())
+    if (json) println(status.asJson()) else println(status.asText())
 }
 
 @Serializable

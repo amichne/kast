@@ -50,8 +50,6 @@ dependencies {
     testImplementation(libs.ktor.client.websockets)
     implementation(project(":distribution:cli"))
     implementation(project(":distribution:output"))
-    testImplementation(libs.jtoon)
-    testImplementation(libs.ktoon)
     testImplementation(testFixtures(project(":app-server")))
     testImplementation(testFixtures(project(":distribution:managed")))
     testImplementation(testFixtures(project(":protocol:wire")))

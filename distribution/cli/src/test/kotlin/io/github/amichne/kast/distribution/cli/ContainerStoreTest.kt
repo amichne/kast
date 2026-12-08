@@ -286,7 +286,6 @@ class ContainerStoreTest {
                 mapOf(
                     "HOME" to "/foreign",
                     "KAST_INSTALL_IDEA_HOME" to "/desktop",
-                    "KAST_OUTPUT_TOON" to "0",
                     "KAST_WORKSPACE_PREPARATION_WAIT" to "73000",
                     "JAVA_TOOL_OPTIONS" to "-Duser.home=/foreign",
                     "GRADLE_OPTS" to "unsafe",
@@ -294,7 +293,6 @@ class ContainerStoreTest {
                 ),
             )
         assertEquals(gradle.toString(), env["GRADLE_USER_HOME"])
-        assertEquals("0", env["KAST_OUTPUT_TOON"])
         assertEquals("73000", env["KAST_WORKSPACE_PREPARATION_WAIT"])
         assertEquals(container.home.toString(), env["HOME"])
         assertEquals(container.configuration.toString(), env["KAST_CONFIGURATION_FILE"])

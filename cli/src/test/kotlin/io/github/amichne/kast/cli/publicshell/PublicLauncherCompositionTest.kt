@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli.publicshell
 
-import dev.toonformat.jtoon.JToon
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_FENCE
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
@@ -27,31 +26,22 @@ class PublicLauncherCompositionTest {
     fun `native session hooks preserve the host envelope without project effects`() {
         NativePublicFixture(temporary).use { fixture ->
             val directory = Files.createDirectory(temporary.resolve("non project with spaces"))
-            for (toon in listOf("0", "1", "")) {
-                val label = "hook-$toon"
-                val child =
-                    fixture.start(
-                        label,
-                        listOf(
-                            "--internal-entrypoint=query",
-                            "hook",
-                            "session-start",
-                            "--workspace",
-                            directory.toString(),
-                        ),
-                        environment = mapOf("KAST_OUTPUT_TOON" to toon),
-                    )
-                fixture.assertExit(child, 0, label)
-                val document = oneDocument(Files.readString(temporary.resolve("$label.stdout")))
-                assertEquals(setOf("additionalContext"), document.keys)
-                assertTrue(document.getValue("additionalContext").jsonPrimitive.content.contains("skipped"))
-                assertEquals("", Files.readString(temporary.resolve("$label.stderr")))
-            }
+            val label = "hook"
+            val child =
+                fixture.start(
+                    label,
+                    listOf("--internal-entrypoint=query", "hook", "session-start", "--workspace", directory.toString()),
+                )
+            fixture.assertExit(child, 0, label)
+            val document = oneDocument(Files.readString(temporary.resolve("$label.stdout")))
+            assertEquals(setOf("additionalContext"), document.keys)
+            assertTrue(document.getValue("additionalContext").jsonPrimitive.content.contains("skipped"))
+            assertEquals("", Files.readString(temporary.resolve("$label.stderr")))
         }
     }
 
     @Test
-    fun `actual native executables select TOON and preserve result data and exit status`() {
+    fun `actual native executables preserve result data and exit status`() {
         NativePublicFixture(temporary).use { fixture ->
             for ((index, case) in
                 listOf(
@@ -64,14 +54,7 @@ class PublicLauncherCompositionTest {
                 val (arguments, exit) = case
                 val standard = fixture.start("json-$index", arguments)
                 fixture.assertExit(standard, exit, "json-$index")
-                val toon = fixture.start("toon-$index", arguments, environment = mapOf("KAST_OUTPUT_TOON" to "1"))
-                fixture.assertExit(toon, exit, "toon-$index")
-                val encoded = Files.readString(temporary.resolve("toon-$index.stdout"))
-                assertFalse(encoded.trimStart().startsWith("{"))
-                assertEquals(
-                    Json.parseToJsonElement(Files.readString(temporary.resolve("json-$index.stdout"))),
-                    Json.parseToJsonElement(JToon.decodeToJson(encoded)),
-                )
+                Json.parseToJsonElement(Files.readString(temporary.resolve("json-$index.stdout")))
                 if (arguments.first() in setOf("query", "describe")) {
                     assertExplicitJson(fixture, index, arguments, exit)
                 }
@@ -195,20 +178,13 @@ class PublicLauncherCompositionTest {
     }
 
     private fun assertExplicitJson(fixture: NativePublicFixture, index: Int, arguments: List<String>, exit: Int) {
-        for ((settingIndex, setting) in listOf("1", "", "invalid").withIndex()) {
-            val label = "explicit-json-$index-$settingIndex"
-            val explicit =
-                fixture.start(
-                    label,
-                    arguments + "--json",
-                    environment = mapOf("KAST_OUTPUT_TOON" to setting),
-                )
-            fixture.assertExit(explicit, exit, label)
-            assertEquals(
-                Json.parseToJsonElement(Files.readString(temporary.resolve("json-$index.stdout"))),
-                Json.parseToJsonElement(Files.readString(temporary.resolve("$label.stdout"))),
-            )
-        }
+        val label = "explicit-json-$index"
+        val explicit = fixture.start(label, arguments + "--json")
+        fixture.assertExit(explicit, exit, label)
+        assertEquals(
+            Json.parseToJsonElement(Files.readString(temporary.resolve("json-$index.stdout"))),
+            Json.parseToJsonElement(Files.readString(temporary.resolve("$label.stdout"))),
+        )
     }
 
     private fun semanticArguments(fixture: NativePublicFixture): List<String> =

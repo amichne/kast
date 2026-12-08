@@ -115,7 +115,7 @@ internal class NativePublicFixture(
         arguments: List<String>,
         captureOutput: Boolean = true,
         directory: Path = home,
-        environment: Map<String, String> = mapOf("KAST_OUTPUT_TOON" to "0"),
+        environment: Map<String, String> = emptyMap(),
     ): Process =
         ProcessBuilder(listOf(command.toString()) + arguments)
             .directory(directory.toFile())

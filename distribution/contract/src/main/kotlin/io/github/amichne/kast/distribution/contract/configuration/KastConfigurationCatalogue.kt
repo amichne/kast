@@ -316,12 +316,6 @@ enum class ConfigurationParameter(
         mutability = ConfigurationMutability.DERIVED,
     ),
     ASCII("KAST_ASCII", ConfigurationSyntax.SWITCH, ConfigurationScope.INSTALLATION, defaultValue = "0"),
-    OUTPUT_TOON(
-        "KAST_OUTPUT_TOON",
-        ConfigurationSyntax.SWITCH,
-        ConfigurationScope.REQUEST,
-        defaultValue = CliOutputFormat.DEFAULT.switchValue,
-    ),
     WORKSPACE_PREPARATION_WAIT(
         "KAST_WORKSPACE_PREPARATION_WAIT",
         ConfigurationSyntax.OWNER_INPUT,
@@ -544,14 +538,6 @@ enum class ConfigurationParameter(
                         minimum = 1,
                         finiteValues = listOf("indefinite"),
                         ownerAdmission = "ElapsedTimeAllowance.parseSetting; positive milliseconds or indefinite",
-                    )
-            )
-        if (this == OUTPUT_TOON)
-            return base.copy(
-                admittedRange =
-                    ConfigurationAdmittedRange(
-                        finiteValues = listOf("", "0", "1"),
-                        ownerAdmission = "selectCliOutputFormat; empty selects the default output",
                     )
             )
         val limit = readLimit ?: return base

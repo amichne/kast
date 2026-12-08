@@ -12,6 +12,4 @@ base {
 dependencies {
     api(project(":distribution:contract"))
     implementation(libs.serialization.json)
-    implementation(libs.jtoon)
-    testImplementation(libs.jtoon)
 }

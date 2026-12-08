@@ -1,10 +1,5 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFailure
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat
-import io.github.amichne.kast.distribution.output.cliOutputRejection
-import io.github.amichne.kast.distribution.output.renderCliOutput
-import io.github.amichne.kast.kernel.Refinement
 import java.io.IOException
 
 internal sealed interface OwnedChildOutput {
@@ -41,8 +36,6 @@ internal sealed interface OwnedChildOutput {
             const val BUFFER_BYTES = 8192
         }
     }
-
-    data class Document(val format: CliOutputFormat) : OwnedChildOutput
 
     class Capture : OwnedChildOutput {
         var result: CapturedChildOutput = CapturedChildOutput.Pending
@@ -126,42 +119,5 @@ internal fun deliverOwnedChildOutput(child: Process, output: OwnedChildOutput): 
     when (output) {
         OwnedChildOutput.Inherited -> ChildOutputDelivery.Delivered
         is OwnedChildOutput.Diagnostics -> output.forward(child)
-        is OwnedChildOutput.Document -> deliverChildDocument(child, output.format)
         is OwnedChildOutput.Capture -> output.read(child)
     }
-
-private fun deliverChildDocument(child: Process, format: CliOutputFormat): ChildOutputDelivery =
-    try {
-        val bytes = child.inputStream.readNBytes(MAXIMUM_CHILD_OUTPUT_BYTES + 1)
-        when {
-            bytes.isEmpty() -> ChildOutputDelivery.Delivered
-            bytes.size > MAXIMUM_CHILD_OUTPUT_BYTES -> rejectChildLimit(format)
-            else -> publishChildDocument(bytes.decodeToString(throwOnInvalidSequence = true), format)
-        }
-    } catch (_: CharacterCodingException) {
-        rejectChildEncoding(format)
-    } catch (_: IOException) {
-        ChildOutputDelivery.Rejected.IO
-    }
-
-private fun publishChildDocument(document: String, format: CliOutputFormat): ChildOutputDelivery =
-    when (val rendered = renderCliOutput(document, format)) {
-        is Refinement.Refined -> {
-            System.out.println(rendered.value)
-            System.out.flush()
-            if (System.out.checkError()) ChildOutputDelivery.Rejected.IO else ChildOutputDelivery.Delivered
-        }
-        is Refinement.Rejected -> rejectChildEncoding(format)
-    }
-
-private fun rejectChildEncoding(format: CliOutputFormat): ChildOutputDelivery {
-    System.out.println(cliOutputRejection(CliOutputFailure.OUTPUT_ENCODING_REJECTED, format))
-    return ChildOutputDelivery.Rejected.ENCODING
-}
-
-private fun rejectChildLimit(format: CliOutputFormat): ChildOutputDelivery {
-    System.out.println(cliOutputRejection(CliOutputFailure.OUTPUT_LIMIT_EXCEEDED, format))
-    return ChildOutputDelivery.Rejected.IO
-}
-
-private const val MAXIMUM_CHILD_OUTPUT_BYTES = 16_777_216

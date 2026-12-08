@@ -428,19 +428,6 @@ private fun parse(
             is Refinement.Refined -> Refinement.Refined(ConfigurationValue.MaximumHeap(parsed.value))
             is Refinement.Rejected -> rejected(parameter.key, ConfigurationFailure.INVALID_VALUE)
         }
-    if (parameter == ConfigurationParameter.OUTPUT_TOON)
-        return when (val format = selectCliOutputFormat(raw)) {
-            is Refinement.Refined ->
-                Refinement.Refined(
-                    ConfigurationValue.Switch(
-                        when (format.value) {
-                            CliOutputFormat.JSON -> ConfigurationSwitch.DISABLED
-                            CliOutputFormat.TOON -> ConfigurationSwitch.ENABLED
-                        }
-                    )
-                )
-            is Refinement.Rejected -> rejected(parameter.key, ConfigurationFailure.INVALID_VALUE)
-        }
     val limit = parameter.readLimit
     if (limit != null)
         return when (

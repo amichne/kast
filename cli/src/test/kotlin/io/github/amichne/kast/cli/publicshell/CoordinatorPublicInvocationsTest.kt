@@ -81,21 +81,6 @@ class CoordinatorPublicInvocationsTest {
     }
 
     @Test
-    fun `the caller's TOON setting selects the format and an invalid setting is an input failure`(
-        @TempDir caller: Path
-    ) {
-        val products = CoordinatorPublicInvocations(caller)
-        val arguments = listOf("query", "plan", "--name", "StringFeed")
-        val json = products.invoke(invocation(caller, arguments), unused, noInput)
-        val toon = products.invoke(invocation(caller, arguments, mapOf("KAST_OUTPUT_TOON" to "1")), unused, noInput)
-        val invalid =
-            products.invoke(invocation(caller, arguments, mapOf("KAST_OUTPUT_TOON" to "maybe")), unused, noInput)
-        assertTrue(json.output.startsWith("{"))
-        assertTrue(!toon.output.startsWith("{") && toon.output.contains("type: planned"), toon.output)
-        assertEquals(PublicShellExit.INPUT.code, invalid.exitCode)
-    }
-
-    @Test
     fun `frontend catalog declares the served protocol, the published statuses and only help vectors`() {
         val catalog = PublicFrontendCatalog.document(listOf("lib/kast-cli.jar"))
         assertEquals(PublicInvocationProtocol.version, catalog.invocationProtocol)
@@ -114,28 +99,9 @@ class CoordinatorPublicInvocationsTest {
         }
         assertTrue(catalog.help.none { it.arguments.first() in setOf("hook", "workspace") })
         assertEquals(10_000L, catalog.handshakeMilliseconds)
-        assertEquals("KAST_OUTPUT_TOON", catalog.outputSetting.variable)
-        assertEquals(listOf("", "0", "1"), catalog.outputSetting.admittedValues)
         assertEquals("lib/control.jsa", catalog.control.sharedArchive)
         // Training must be help: it reads no installation state, so the installer can run it in staging.
         assertEquals(listOf("--internal-entrypoint=management", "--help"), catalog.control.archiveTraining)
-    }
-
-    @Test
-    fun `help under an unadmitted output setting is the shell's input rejection, as the frontend forwards it`(
-        @TempDir caller: Path
-    ) {
-        val help = PublicFrontendCatalog.document(listOf("lib/kast-cli.jar")).help.first()
-        val rejected =
-            CoordinatorPublicInvocations(caller)
-                .invoke(invocation(caller, help.arguments, mapOf("KAST_OUTPUT_TOON" to "yes")), unused, noInput)
-        assertEquals(PublicShellExit.INPUT.code, rejected.exitCode)
-        for (value in PublicFrontendCatalog.document(listOf("lib/kast-cli.jar")).outputSetting.admittedValues) {
-            val answered =
-                CoordinatorPublicInvocations(caller)
-                    .invoke(invocation(caller, help.arguments, mapOf("KAST_OUTPUT_TOON" to value)), unused, noInput)
-            assertEquals(PublicShellExit.COMPLETE.code to help.text, answered.exitCode to answered.output)
-        }
     }
 
     /** The authored schema's first query example, as the public shell's own describe command serves it. */

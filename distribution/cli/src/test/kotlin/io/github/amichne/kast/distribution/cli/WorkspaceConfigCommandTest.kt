@@ -7,6 +7,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -206,5 +207,34 @@ class WorkspaceConfigCommandTest {
         Files.writeString(workspace.resolve("settings.gradle.kts"), "")
         val id = MessageDigest.getInstance("SHA-256").digest(workspace.toString().toByteArray()).toHexString()
         return workspace to installation.resolve("config/workspaces/$id/environment")
+    }
+}
+
+/** Runs the management entry as a real child with only HOME set, and returns its status and standard output. */
+private fun managementChild(temporary: Path, args: List<String>): Pair<Int, String> {
+    val stdout = Files.createTempFile(temporary, "stdout", ".txt")
+    val stderr = Files.createTempFile(temporary, "stderr", ".txt")
+    val process =
+        ProcessBuilder(
+                listOf(
+                    Path.of(System.getProperty("java.home"), "bin/java").toString(),
+                    "-cp",
+                    System.getProperty("java.class.path"),
+                    "io.github.amichne.kast.distribution.cli.KastManagementMainKt",
+                ) + args
+            )
+            .directory(temporary.toFile())
+            .redirectOutput(stdout.toFile())
+            .redirectError(stderr.toFile())
+            .apply {
+                environment().clear()
+                environment()["HOME"] = temporary.toString()
+            }
+            .start()
+    try {
+        assertTrue(process.waitFor(20, TimeUnit.SECONDS), Files.readString(stderr))
+        return process.exitValue() to Files.readString(stdout)
+    } finally {
+        if (process.isAlive) process.destroyForcibly().waitFor()
     }
 }

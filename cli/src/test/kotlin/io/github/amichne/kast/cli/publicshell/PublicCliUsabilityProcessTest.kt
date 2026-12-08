@@ -119,20 +119,14 @@ class PublicCliUsabilityProcessTest {
     }
 
     @Test
-    fun `json flag overrides TOON for plans descriptors and input failures`() {
+    fun `json flag keeps the default JSON for plans descriptors and input failures`() {
         for (args in
             listOf(
                 listOf("query", "plan", "--name", "OrderService"),
                 listOf("describe", "query"),
                 listOf("query", "--name", "OrderService", "--fields", "name,name"),
             )) {
-            val expected = children.child(args)
-            for (setting in listOf("1", "", "invalid")) {
-                assertEquals(
-                    expected,
-                    children.child(args + "--json", environment = mapOf("KAST_OUTPUT_TOON" to setting)),
-                )
-            }
+            assertEquals(children.child(args), children.child(args + "--json"))
         }
     }
 

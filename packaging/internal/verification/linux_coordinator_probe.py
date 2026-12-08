@@ -148,7 +148,6 @@ def execute(args: argparse.Namespace) -> None:
         "KAST_INSTALL_ROOT": str(root),
         "TMPDIR": str(work),
         "GRADLE_USER_HOME": str(gradle),
-        "KAST_OUTPUT_TOON": "0",
     }
     probe = Probe(root, home, evidence, python, dependency, environment)
     prior = dict(os.environ)

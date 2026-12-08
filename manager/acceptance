@@ -44,7 +44,6 @@ CASES: list[tuple[str, list[str], bytes | None, dict[str, str]]] = [
     ("request-file", ["query", "--request", "request.json", "--json"], None, {}),
     ("request-stdin", ["query", "--request", "-", "--json"], json.dumps(RUN_REQUEST).encode(), {}),
     ("request-stdin-invalid", ["query", "--request", "-", "--json"], b"{not json", {}),
-    ("toon", ["query", "--name", "StringFeed"], None, {"KAST_OUTPUT_TOON": "1"}),
     ("jq", ["query", "--name", "StringFeed", "--jq", ".document.items[0].name"], None, {}),
     ("jq-invalid", ["query", "--name", "StringFeed", "--jq", ".["], None, {}),
     ("describe", ["describe", "--json"], None, {}),
@@ -52,7 +51,7 @@ CASES: list[tuple[str, list[str], bytes | None, dict[str, str]]] = [
 ]
 
 # Issued references, Host identity and the Host's read epoch belong to one Host incarnation; timings are
-# observations. Each pattern covers the JSON and TOON encodings.
+# observations. Each pattern covers JSON's quoted keys and values.
 NORMALIZERS = [
     (re.compile(r"exact:v\d+:[A-Za-z0-9_-]+"), "exact:REF"),
     (re.compile(r'("?host"?:\s*)"?[0-9a-f-]{36}"?'), r"\1HOST"),

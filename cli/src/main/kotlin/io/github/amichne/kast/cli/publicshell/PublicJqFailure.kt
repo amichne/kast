@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFailure
 import io.github.amichne.kast.protocol.wire.presentation.QueryCompletionPublicReadQuery
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
@@ -21,14 +20,6 @@ internal enum class PublicJqFailure(val exit: PublicShellExit, val guidance: Str
         PublicShellExit.IO,
         "jq stderr exceeded the ${PublicJqLimits.STDERR_BYTES}-byte diagnostic limit. " +
             "Reduce diagnostic output; raw stderr is not published.",
-    ),
-    OUTPUT_VALUE_LOSS(
-        PublicShellExit.PROTOCOL,
-        "TOON cannot preserve this projection exactly. Use --json to preserve jq's JSON values.",
-    ),
-    OUTPUT_ENCODING_REJECTED(
-        PublicShellExit.PROTOCOL,
-        "The projection cannot be encoded in this format. Use --json; TOON projection depth is limited to 128.",
     ),
     NUMERIC_VALUE_LOSS(
         PublicShellExit.PROTOCOL,
@@ -56,7 +47,6 @@ internal enum class PublicJqFailure(val exit: PublicShellExit, val guidance: Str
         PublicShellExit.INPUT,
         "Embedded jq does not admit string interpolation. Use string concatenation or --json | jq.",
     ),
-    INVALID_OUTPUT_FORMAT(PublicShellExit.INPUT, "Select JSON with --json or a valid KAST_OUTPUT_TOON setting."),
     ENGINE_UNAVAILABLE(
         PublicShellExit.RUNTIME,
         "The bundled jq worker could not start. Verify the Kast Control installation; no external jq is required.",
@@ -101,21 +91,10 @@ internal data class PublicJqRejection(
     fun prepared(): PublicPreparedOutput = PublicPreparedOutput(Json.encodeToString(this), failure.exit)
 }
 
-internal fun jqPresentationFailure(
-    failure: CliOutputFailure,
-    projection: PublicOutputContent.Projection,
-): PublicPreparedOutput {
-    val mapped =
-        when (failure) {
-            CliOutputFailure.OUTPUT_VALUE_LOSS -> PublicJqFailure.OUTPUT_VALUE_LOSS
-            CliOutputFailure.OUTPUT_ENCODING_REJECTED -> PublicJqFailure.OUTPUT_ENCODING_REJECTED
-            CliOutputFailure.OUTPUT_LIMIT_EXCEEDED -> PublicJqFailure.BYTE_LIMIT
-            CliOutputFailure.INVALID_OUTPUT_FORMAT -> PublicJqFailure.INVALID_OUTPUT_FORMAT
-        }
-    return jqRejection(mapped, PublicJqStage.PRESENTATION, projection.limits)
+internal fun jqPresentationFailure(projection: PublicOutputContent.Projection): PublicPreparedOutput =
+    jqRejection(PublicJqFailure.BYTE_LIMIT, PublicJqStage.PRESENTATION, projection.limits)
         .copy(recovery = projection.recovery)
         .prepared()
-}
 
 internal fun jqRejection(
     failure: PublicJqFailure,

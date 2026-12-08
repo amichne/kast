@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli.publicshell
 
-import dev.toonformat.jtoon.JToon
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.encodeToString
@@ -44,42 +43,34 @@ class NativeJqCompositionTest {
             val plan = listOf("query", "plan", "--name", "Order", "--fields", "name,location")
             val cases =
                 listOf(
-                    NativeProjection(".request.output.fields", false, "[2]: name,location\n"),
+                    NativeProjection(
+                        ".request.output.fields",
+                        Json.encodeToString(listOf("name", "location")) + "\n",
+                    ),
                     NativeProjection(
                         "[.request.output.fields[] | select(false)]",
-                        false,
                         Json.encodeToString(emptyList<String>()) + "\n",
                     ),
                     NativeProjection(
-                        "{fields:.request.output.fields,empty:[],nil:null,flag:false}",
-                        false,
-                        "fields[2]: name,location\nempty: []\nnil: null\nflag: false\n",
-                    ),
-                    NativeProjection(
                         ".request.output.fields | map(ascii_upcase)",
-                        true,
                         Json.encodeToString(listOf("NAME", "LOCATION")) + "\n",
                     ),
-                    NativeProjection("false", false, "false\n"),
-                    NativeProjection("null", false, "null\n"),
-                    NativeProjection("[128512] | implode", true, Json.encodeToString("😀") + "\n"),
+                    NativeProjection("false", "false\n"),
+                    NativeProjection("null", "null\n"),
+                    NativeProjection("[128512] | implode", Json.encodeToString("😀") + "\n"),
                     NativeProjection(
                         Json.encodeToString("😀") + " | explode | implode",
-                        true,
                         Json.encodeToString("😀") + "\n",
                     ),
-                    NativeProjection(Json.encodeToString("1.25") + " | fromjson", true, "1.25\n"),
+                    NativeProjection(Json.encodeToString("1.25") + " | fromjson", "1.25\n"),
                     NativeProjection(
                         Json.encodeToString("1.2345678901234567890123456789") + " | fromjson",
-                        true,
                         "1.2345678901234567890123456789\n",
                     ),
                 )
             cases.forEachIndexed { index, case ->
                 val label = "projection-$index"
-                val arguments = plan + jq(case.program) + if (case.json) listOf("--json") else emptyList()
-                val child =
-                    fixture.start(label, arguments, environment = mapOf("PATH" to "", "KAST_OUTPUT_TOON" to "1"))
+                val child = fixture.start(label, plan + jq(case.program), environment = mapOf("PATH" to ""))
                 fixture.assertExit(child, 0, label)
                 assertEquals(case.expected, Files.readString(temporary.resolve("$label.stdout")))
                 assertEquals("", Files.readString(temporary.resolve("$label.stderr")))
@@ -89,7 +80,7 @@ class NativeJqCompositionTest {
     }
 
     @Test
-    fun `native filtering reports syntax runtime cardinality and TOON precision failures`() {
+    fun `native filtering reports syntax runtime cardinality and precision failures`() {
         NativePublicFixture(temporary).use { fixture ->
             val plan = listOf("query", "plan", "--name", "Order")
             val cases =
@@ -101,7 +92,6 @@ class NativeJqCompositionTest {
                     "empty" to "OUTPUT_CARDINALITY",
                     "1,2" to "OUTPUT_CARDINALITY",
                     "1.2345678901234567890123456789" to "NUMERIC_LITERAL_LIMIT",
-                    (Json.encodeToString("1.2345678901234567890123456789") + " | fromjson") to "OUTPUT_VALUE_LOSS",
                     "has(4294967296)" to "NUMERIC_LITERAL_LIMIT",
                     "setpath([4294967296]; \"changed\")" to "NUMERIC_LITERAL_LIMIT",
                     "100e2147483647" to "NUMERIC_LITERAL_LIMIT",
@@ -111,20 +101,15 @@ class NativeJqCompositionTest {
                 )
             cases.forEachIndexed { index, (program, failure) ->
                 val label = "rejection-$index"
-                val child =
-                    fixture.start(
-                        label,
-                        plan + jq(program),
-                        environment = mapOf("PATH" to "", "KAST_OUTPUT_TOON" to "1"),
-                    )
+                val child = fixture.start(label, plan + jq(program), environment = mapOf("PATH" to ""))
                 fixture.assertExit(
                     child,
-                    if (failure in setOf("NUMERIC_VALUE_LOSS", "OUTPUT_VALUE_LOSS", "OUTPUT_INVALID")) 6 else 2,
+                    if (failure in setOf("NUMERIC_VALUE_LOSS", "OUTPUT_INVALID")) 6 else 2,
                     label,
                 )
                 val output = Files.readString(temporary.resolve("$label.stdout"))
                 val diagnostic = Files.readString(temporary.resolve("$label.stderr"))
-                val document = Json.parseToJsonElement(JToon.decodeToJson(output)).jsonObject
+                val document = Json.parseToJsonElement(output).jsonObject
                 assertEquals("jq_rejected", document.getValue("type").jsonPrimitive.content)
                 assertEquals(failure, document.getValue("failure").jsonPrimitive.content)
                 assertFalse((output + diagnostic).contains("private native payload"))
@@ -134,5 +119,5 @@ class NativeJqCompositionTest {
 
     private fun jq(program: String): List<String> = listOf("--jq", program)
 
-    private data class NativeProjection(val program: String, val json: Boolean, val expected: String)
+    private data class NativeProjection(val program: String, val expected: String)
 }

@@ -372,7 +372,6 @@ def run_trials(args: argparse.Namespace, work: Path) -> LocalReport:
         "XDG_STATE_HOME": str(home / ".local/state"),
         "TMPDIR": str(work),
         "GRADLE_USER_HOME": str(work / "gradle"),
-        "KAST_OUTPUT_TOON": "0",
     }
     sentinels = (
         home / "preserve",

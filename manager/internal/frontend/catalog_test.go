@@ -24,14 +24,13 @@ func writeCatalog(t *testing.T, root string, document map[string]any) {
 
 func validCatalog() map[string]any {
 	return map[string]any{
-		"schemaVersion":      1,
+		"schemaVersion":      2,
 		"invocationProtocol": 1,
 		"socket":             "state/run/c.sock",
 		"socketAlias": map[string]any{
 			"maximumPathBytes": 102, "directory": "/tmp", "prefix": "kast-uds-", "digestCharacters": 32,
 		},
 		"handshakeMilliseconds": 10000,
-		"outputSetting":         map[string]any{"variable": "KAST_OUTPUT_TOON", "admittedValues": []string{"", "0", "1"}},
 		"publicNamespaces":      []string{"query", "describe"},
 		"control": map[string]any{
 			"mainClass":       "io.github.amichne.kast.cli.KastControlMain",
@@ -60,7 +59,7 @@ func catalogFailure(t *testing.T, err error) CatalogFailure {
 func TestVersionsAreAdmittedBeforeAnyOtherField(t *testing.T) {
 	root := t.TempDir()
 	document := validCatalog()
-	document["schemaVersion"] = 2
+	document["schemaVersion"] = 3
 	document["socket"] = "/absolute/elsewhere"
 	document["exits"] = "not a table"
 	writeCatalog(t, root, document)
@@ -114,7 +113,7 @@ func TestAdditiveMetadataKeepsAnUnchangedFrontendWorking(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if text, ok := catalog.Help([]string{"impact", "--help"}, nil); !ok || text != "kast impact" {
+	if text, ok := catalog.Help([]string{"impact", "--help"}); !ok || text != "kast impact" {
 		t.Fatalf("added help entry unavailable: %q %v", text, ok)
 	}
 }
@@ -126,35 +125,18 @@ func TestHelpMatchesOnlyExactArgumentVectors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := catalog.Help([]string{"query", "--help"}, nil); !ok {
+	if _, ok := catalog.Help([]string{"query", "--help"}); !ok {
 		t.Fatal("exact help vector missed")
 	}
 	for _, near := range [][]string{{"query", "--help", "--json"}, {"query"}, {"--help", "query"}} {
-		if _, ok := catalog.Help(near, nil); ok {
+		if _, ok := catalog.Help(near); ok {
 			t.Fatalf("%v was answered locally instead of by the coordinator", near)
 		}
 	}
 }
 
-func TestHelpForwardsAnOutputSettingTheShellWouldReject(t *testing.T) {
-	root := t.TempDir()
-	writeCatalog(t, root, validCatalog())
-	catalog, err := LoadCatalog(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, value := range []string{"", "0", "1"} {
-		if _, ok := catalog.Help([]string{"query", "--help"}, map[string]string{"KAST_OUTPUT_TOON": value}); !ok {
-			t.Fatalf("admitted output setting %q was not answered locally", value)
-		}
-	}
-	if _, ok := catalog.Help([]string{"query", "--help"}, map[string]string{"KAST_OUTPUT_TOON": "yes"}); ok {
-		t.Fatal("an unadmitted output setting was answered locally instead of rejected by the coordinator")
-	}
-}
-
 func TestMissingTransportBoundsAreMalformed(t *testing.T) {
-	for _, field := range []string{"handshakeMilliseconds", "outputSetting", "control", "socketAlias"} {
+	for _, field := range []string{"handshakeMilliseconds", "control", "socketAlias"} {
 		root := t.TempDir()
 		document := validCatalog()
 		delete(document, field)
@@ -206,7 +188,7 @@ func TestFixedStatusesMatchTheGeneratedCatalog(t *testing.T) {
 			t.Fatalf("generated catalog lacks %s", name)
 		}
 	}
-	if document.HandshakeMilliseconds <= 0 || document.OutputSetting.Variable != "KAST_OUTPUT_TOON" {
-		t.Fatalf("generated catalog lacks transport bounds: %d %+v", document.HandshakeMilliseconds, document.OutputSetting)
+	if document.HandshakeMilliseconds <= 0 {
+		t.Fatalf("generated catalog lacks transport bounds: %d", document.HandshakeMilliseconds)
 	}
 }

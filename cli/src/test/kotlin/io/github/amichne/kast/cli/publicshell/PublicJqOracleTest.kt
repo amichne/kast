@@ -152,15 +152,9 @@ class PublicJqOracleTest {
     }
 
     private fun verifyEncodings(case: JqOracleCase, projection: PublicPreparedOutput) {
-        for (format in io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat.entries) {
-            val rendered = presentPublicOutput(projection, format)
-            assertEquals(PublicShellExit.COMPLETE, rendered.exit, case.name)
-            val document =
-                if (format == io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat.TOON)
-                    dev.toonformat.jtoon.JToon.decodeToJson(rendered.text)
-                else rendered.text
-            assertEquals(case.expectedValues.single(), Json.parseToJsonElement(document), case.name)
-        }
+        val rendered = presentPublicOutput(projection)
+        assertEquals(PublicShellExit.COMPLETE, rendered.exit, case.name)
+        assertEquals(case.expectedValues.single(), Json.parseToJsonElement(rendered.text), case.name)
     }
 
     @Test
@@ -265,26 +259,11 @@ class PublicJqOracleTest {
     }
 
     @Test
-    fun `exact decimal remains JSON and rejects lossy TOON`() {
+    fun `exact decimal remains exact JSON`() {
         val decimal = "1.2345678901234567890123456789"
         val projected =
             ((engine(".").project(PublicPreparedOutput(decimal, PublicShellExit.COMPLETE))) as Refinement.Refined).value
-        assertEquals(
-            decimal,
-            presentPublicOutput(
-                    projected,
-                    io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat.JSON,
-                )
-                .text,
-        )
-        val toon =
-            presentPublicOutput(
-                projected,
-                io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat.TOON,
-            )
-        assertEquals(PublicShellExit.PROTOCOL, toon.exit)
-        assertTrue(toon.text.contains("OUTPUT_VALUE_LOSS"), toon.text)
-        assertTrue(toon.text.contains("--json"), toon.text)
+        assertEquals(decimal, presentPublicOutput(projected).text)
     }
 
     @Test

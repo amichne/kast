@@ -9,7 +9,7 @@ internal class PublicCliProcessFixture(private val temporary: Path) {
     fun child(
         args: List<String>,
         bytes: ByteArray = byteArrayOf(),
-        environment: Map<String, String> = mapOf("KAST_OUTPUT_TOON" to "0"),
+        environment: Map<String, String> = emptyMap(),
         diagnostics: (String) -> Unit = {},
     ): Pair<Int, String> {
         val (process, stdout, stderr) = start(args, environment)
@@ -25,7 +25,7 @@ internal class PublicCliProcessFixture(private val temporary: Path) {
 
     fun start(
         args: List<String>,
-        environment: Map<String, String> = mapOf("KAST_OUTPUT_TOON" to "0"),
+        environment: Map<String, String> = emptyMap(),
     ): Triple<Process, Path, Path> {
         val stdout = Files.createTempFile(temporary, "stdout", ".json")
         val stderr = Files.createTempFile(temporary, "stderr", ".txt")

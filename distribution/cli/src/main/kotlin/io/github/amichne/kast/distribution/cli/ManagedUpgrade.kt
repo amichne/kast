@@ -41,29 +41,20 @@ internal fun upgradeSelectedBuild(
     home: Path,
     command: ManagementCommand.Upgrade,
     environment: Map<String, String>,
-    output: ManagementOutput = ManagementOutput(),
 ) {
-    val selected = command.copy(json = output.structured(command.json))
-    val childOutput =
-        when (output.format) {
-            io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat.JSON ->
-                OwnedChildOutput.Inherited
-            io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat.TOON ->
-                OwnedChildOutput.Document(output.format)
-        }
     val execution =
         ManagedUpgradeExecution(
             installer = { arguments, directory, childEnvironment ->
-                runOwnedPublicQueryChild(arguments, directory, childEnvironment, childOutput)
+                runOwnedPublicQueryChild(arguments, directory, childEnvironment)
             }
         )
-    val outcome = executeManagedUpgrade(root, home, selected, environment, execution)
-    agentRefresh(outcome, selected, home).run(environment)
+    val outcome = executeManagedUpgrade(root, home, command, environment, execution)
+    agentRefresh(outcome, command, home).run(environment)
     when (outcome) {
         is ManagedUpgradeOutcome.ChildExited -> if (outcome.code != 0) kotlin.system.exitProcess(outcome.code)
-        is ManagedUpgradeOutcome.Rejected -> presentUpgradeRejection(outcome.reason, selected.json, "REJECTED", output)
+        is ManagedUpgradeOutcome.Rejected -> presentUpgradeRejection(outcome.reason, command.json, "REJECTED")
         is ManagedUpgradeOutcome.RecoveryRequired ->
-            presentUpgradeRejection(outcome.reason, selected.json, "RECOVERY_REQUIRED", output)
+            presentUpgradeRejection(outcome.reason, command.json, "RECOVERY_REQUIRED")
     }
 }
 
@@ -234,9 +225,8 @@ private fun presentUpgradeRejection(
     reason: BuildSelectionFailure,
     json: Boolean,
     type: String,
-    output: ManagementOutput,
 ) {
-    if (json) output.publish(managementJson.encodeToString(CoreUpgradeRejection(reason, type)))
+    if (json) println(managementJson.encodeToString(CoreUpgradeRejection(reason, type)))
     System.err.println("kast: upgrade: $reason")
     kotlin.system.exitProcess(1)
 }

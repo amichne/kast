@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import kotlinx.serialization.SerialName
@@ -45,7 +44,6 @@ internal fun replayMetadata(
     argv: List<String>,
     stdin: String,
     directory: Path,
-    format: CliOutputFormat,
 ): ReplayAdmissionReceipt {
     val prepared =
         presentPublicOutput(
@@ -56,8 +54,7 @@ internal fun replayMetadata(
                 session = { _, _ ->
                     error("REPLAY_NATIVE_COMPOSITION_FORBIDDEN")
                 },
-            ),
-            format,
+            )
         )
     return ReplayAdmissionReceipt(
         ReplayAdmissionType.METADATA,

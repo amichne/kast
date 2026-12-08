@@ -6,8 +6,6 @@ import io.github.amichne.kast.cli.KastControlMain
 import io.github.amichne.kast.distribution.cli.controlJavaHomes
 import io.github.amichne.kast.distribution.cli.publicQueryNamespaceNames
 import io.github.amichne.kast.distribution.contract.InstallationLayout
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat
-import io.github.amichne.kast.distribution.contract.configuration.selectCliOutputFormat
 import io.github.amichne.kast.distribution.managed.endpoint.InstalledEndpointAliases
 import io.github.amichne.kast.distribution.managed.endpoint.MAXIMUM_UNIX_SOCKET_PATH_BYTES
 import io.github.amichne.kast.kernel.Refinement
@@ -46,7 +44,6 @@ object PublicFrontendCatalog {
                     InstalledEndpointAliases.DIGEST_CHARACTERS,
                 ),
             handshakeMilliseconds = BrokerOperationalLimits.workerControlHandshake.value,
-            outputSetting = PublicFrontendOutputSetting(PUBLIC_OUTPUT_SETTING, admittedOutputSettings()),
             publicNamespaces = publicQueryNamespaceNames(),
             control =
                 PublicFrontendControl(
@@ -71,7 +68,6 @@ internal data class PublicFrontendCatalogDocument(
     val socketAlias: PublicFrontendSocketAlias,
     /** Bounds the connection handshake. Expiry precedes the request, so the coordinator counts as unreachable. */
     val handshakeMilliseconds: Long,
-    val outputSetting: PublicFrontendOutputSetting,
     /** Namespaces the coordinator serves; every other invocation runs the JVM entry. */
     val publicNamespaces: List<String>,
     val control: PublicFrontendControl,
@@ -79,12 +75,6 @@ internal data class PublicFrontendCatalogDocument(
     val exits: Map<String, Int>,
     val help: List<PublicFrontendHelp>,
 )
-
-/**
- * The output setting the public shell admits before preparing help. An absent variable or one of [admittedValues]
- * passes; any other value is forwarded, so the coordinator presents the rejection.
- */
-@Serializable internal data class PublicFrontendOutputSetting(val variable: String, val admittedValues: List<String>)
 
 /**
  * The single JVM entry behind the Control executable. [classPath] is relative to the installation and ordered;
@@ -121,12 +111,8 @@ internal data class PublicFrontendSocketAlias(
     val digestCharacters: Int,
 )
 
-/** An exact argument vector and the document the public shell presents for it, once the output setting is admitted. */
+/** An exact argument vector and the document the public shell presents for it. */
 @Serializable internal data class PublicFrontendHelp(val arguments: List<String>, val text: String)
-
-/** Every listed value must pass the shell's own admission; a value missing from the list is only forwarded. */
-private fun admittedOutputSettings(): List<String> =
-    listOf("", "0", "1").onEach { check(selectCliOutputFormat(it) is Refinement.Refined) }
 
 private fun helpCandidates(): List<List<String>> =
     (PublicCliCommandId.entries.map { it.argv } + PublicCliNamespace.entries.map { listOf(it.word) })
@@ -146,13 +132,9 @@ private fun helpEntry(arguments: List<String>): PublicFrontendHelp? {
             session = { _, _ -> error("help reached a session") },
         )
     check(prepared.content == PublicOutputContent.HELP && prepared.exit == PublicShellExit.COMPLETE)
-    // The frontend applies the output-setting rule to every local help vector, so each must be subject to it.
-    check(selectPublicOutputFormat(arguments, UNADMITTED_OUTPUT_SETTING) is Refinement.Rejected)
-    return PublicFrontendHelp(arguments, presentPublicOutput(prepared, CliOutputFormat.JSON).text)
+    return PublicFrontendHelp(arguments, presentPublicOutput(prepared).text)
 }
 
 private val frontendCatalogJson = Json { encodeDefaults = true }
 
-internal const val FRONTEND_CATALOG_SCHEMA_VERSION = 1
-
-private const val UNADMITTED_OUTPUT_SETTING = "unadmitted"
+internal const val FRONTEND_CATALOG_SCHEMA_VERSION = 2

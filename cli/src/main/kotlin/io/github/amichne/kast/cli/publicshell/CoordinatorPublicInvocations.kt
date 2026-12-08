@@ -8,8 +8,6 @@ import io.github.amichne.kast.appserver.PublicInvocationOutcome
 import io.github.amichne.kast.cli.MAXIMUM_PROTOCOL_TEXT_LENGTH
 import io.github.amichne.kast.cli.direct.InvocationWitness
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
-import io.github.amichne.kast.distribution.contract.configuration.CliOutputFormat
-import io.github.amichne.kast.kernel.Refinement
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.nio.file.Path
@@ -29,15 +27,8 @@ internal class CoordinatorPublicInvocations(private val product: Path) : PublicI
         val arguments = invocation.arguments
         if (arguments.firstOrNull() in processLocalNamespaces) {
             diagnostics.add("kast: hook commands read process-local state and are not served by the coordinator.")
-            return presentPublicOutput(publicFailure(ToolRpcFailure.INVALID_COMMAND), CliOutputFormat.JSON)
-                .outcome(diagnostics)
+            return presentPublicOutput(publicFailure(ToolRpcFailure.INVALID_COMMAND)).outcome(diagnostics)
         }
-        val format =
-            when (val selected = selectPublicOutputFormat(arguments, invocation.environment[PUBLIC_OUTPUT_SETTING])) {
-                is Refinement.Rejected ->
-                    return presentPublicOutput(selected.failure, CliOutputFormat.JSON).outcome(diagnostics)
-                is Refinement.Refined -> selected.value
-            }
         return try {
             presentPublicOutput(
                     preparePublicCli(
@@ -56,15 +47,14 @@ internal class CoordinatorPublicInvocations(private val product: Path) : PublicI
                         },
                         diagnostic = diagnostics::add,
                         jqExecutor = PublicJqWorkers.process,
-                    ),
-                    format,
+                    )
                 )
                 .outcome(diagnostics)
         } catch (interrupted: InterruptedException) {
             throw interrupted
         } catch (_: Exception) {
             // The native worker's defect rule: the failure document is delivered and the status stays DEFECT.
-            presentPublicOutput(publicFailure(ToolRpcFailure.INVOCATION_FAILED), format)
+            presentPublicOutput(publicFailure(ToolRpcFailure.INVOCATION_FAILED))
                 .copy(exit = PublicShellExit.DEFECT)
                 .outcome(diagnostics)
         }
