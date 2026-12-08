@@ -252,9 +252,7 @@ internal class IntellijWorkspaceRefreshPort(
             complete(WorkspaceRefreshEffectResult.ROOT_UNAVAILABLE)
             return
         }
-        val sessions =
-            importedRefreshSessions(project = project, root = root, directory = directory, cache = refreshPlans)
-                .sessions
+        val sessions = refreshPlans.sessions(project, root, directory)
         sessions.forEach(::loadCoveredChildren)
         val pending = java.util.concurrent.atomic.AtomicInteger(sessions.size)
         val settled = Runnable { if (pending.decrementAndGet() == 0) completeFileRefresh(complete) }
@@ -361,10 +359,6 @@ internal class IntellijWorkspaceRefreshPort(
         }
     }
 
-    private fun startFailure(exception: RuntimeException): WorkspaceRefreshEffectResult =
-        if (exception is ProcessCanceledException) WorkspaceRefreshEffectResult.CANCELLED
-        else WorkspaceRefreshEffectResult.FAILED
-
     companion object {
         val GRADLE = ProjectSystemId("GRADLE")
     }
@@ -401,3 +395,7 @@ private fun PublicFailure.startResult(): WorkspaceRefreshEffectResult =
         PublicFailure.DISPOSED -> WorkspaceRefreshEffectResult.DISPOSED
         else -> WorkspaceRefreshEffectResult.FAILED
     }
+
+private fun startFailure(exception: RuntimeException): WorkspaceRefreshEffectResult =
+    if (exception is ProcessCanceledException) WorkspaceRefreshEffectResult.CANCELLED
+    else WorkspaceRefreshEffectResult.FAILED
