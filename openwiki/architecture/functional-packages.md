@@ -56,7 +56,7 @@ code_sources:
 - path: cli/src/main/kotlin/io/github/amichne/kast/cli/projection/CliBoundaryDocuments.kt
 - path: cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/ToolRpcReply.kt
 - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt
-- path: distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/CliOutput.kt
+- path: distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/JsonProjectionDocument.kt
 - path: build-logic/src/main/kotlin/support/ProjectOutput.kt
 - path: diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticEnumeration.kt
 - path: diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/BoundedDiagnosticEnumeration.kt
@@ -109,7 +109,7 @@ code_sources:
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/AdmittedHostedQuery.kt
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T16:41:33.212Z
+    at: 2026-12-08T03:06:47.884Z
 sources:
   - id: openwiki-source-48edfaeb8d917960adc80600
     resource: repo://build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt
@@ -125,7 +125,7 @@ sources:
     resource: repo://settings.gradle.kts
   - id: openwiki-source-0d3b3349cf83bfefc48ef336
     resource: repo://topology/service/build.gradle.kts
-generated: { by: "codex", at: "2026-12-04T16:41:33.212Z" }
+generated: { by: "codex", at: "2026-12-08T03:06:47.884Z" }
 ---
 
 # Functional package coverage
@@ -330,7 +330,7 @@ Directory indexes belong to OpenWiki and regenerate at finalization.
 - [CliBoundaryDocuments.kt](../../cli/src/main/kotlin/io/github/amichne/kast/cli/projection/CliBoundaryDocuments.kt)
 - [ToolRpcReply.kt](../../cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/ToolRpcReply.kt)
 - [KastPublicCliMain.kt](../../cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt)
-- [CliOutput.kt](../../distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/CliOutput.kt)
+- [JsonProjectionDocument.kt](../../distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/JsonProjectionDocument.kt)
 - [DiagnosticEnumeration.kt](../../diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticEnumeration.kt)
 - [BoundedDiagnosticEnumeration.kt](../../diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/BoundedDiagnosticEnumeration.kt)
 - [DiagnosticScanService.kt](../../diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanService.kt)
