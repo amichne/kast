@@ -76,12 +76,20 @@ internal enum class WorkspaceRefreshScopeKind {
     WHOLE_WORKSPACE,
 }
 
+/** Whether read preparation computed its refresh plan or reused the plan of an unchanged model and VFS structure. */
+@Serializable
+internal enum class WorkspaceRefreshPlanning {
+    COMPUTED,
+    REUSED,
+}
+
 /** Bounded counts only; refreshed paths stay out of the Host log. */
 @Serializable
 internal data class WorkspaceRefreshScopeObservation(
     val scope: WorkspaceRefreshScopeKind,
     val recursiveRoots: Int,
     val flatDirectories: Int,
+    val planning: WorkspaceRefreshPlanning,
 )
 
 internal fun WorkspaceRefreshScope.observation(): WorkspaceRefreshScopeObservation =
@@ -91,7 +99,13 @@ internal fun WorkspaceRefreshScope.observation(): WorkspaceRefreshScopeObservati
                 WorkspaceRefreshScopeKind.WHOLE_WORKSPACE,
                 recursiveRoots = 1,
                 flatDirectories = 0,
+                planning = WorkspaceRefreshPlanning.COMPUTED,
             )
         is WorkspaceRefreshScope.Imported ->
-            WorkspaceRefreshScopeObservation(WorkspaceRefreshScopeKind.IMPORTED, recursive.size, flat.size)
+            WorkspaceRefreshScopeObservation(
+                WorkspaceRefreshScopeKind.IMPORTED,
+                recursive.size,
+                flat.size,
+                WorkspaceRefreshPlanning.COMPUTED,
+            )
     }

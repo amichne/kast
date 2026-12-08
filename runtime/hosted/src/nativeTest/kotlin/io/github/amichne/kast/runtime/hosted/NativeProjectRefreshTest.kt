@@ -20,6 +20,10 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshEffectResult
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshModelBoundary
+import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshPlan
+import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshPlanCache
+import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshPlanning
+import io.github.amichne.kast.runtime.hosted.workspace.importedRefreshSessions
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
 import java.nio.file.Files
@@ -125,6 +129,63 @@ class NativeProjectRefreshTest : NativeSmartModeFixtureTest() {
                 VfsUtil.markDirtyAndRefresh(false, true, true, base)
             }
             assertTrue(delivered.toString(), "VFileContentChangeEvent ${fixture.scratch}" in delivered)
+        } finally {
+            Disposer.dispose(query)
+            owner.cancelAndJoin()
+        }
+    }
+
+    fun testReusedPlanFollowsNewSourceRootsAndKeepsDeliveringEdits() = runBlocking {
+        val fixture = importedScopeFixture()
+        val owner = SupervisorJob(coroutineContext[Job])
+        val query = HostedQueryService(project, CoroutineScope(coroutineContext + owner))
+        try {
+            val delivered = recordVfsEvents()
+            val port =
+                IntellijWorkspaceRefreshPort(
+                    project = project,
+                    root = fixture.root,
+                    query = query,
+                    modelInputs = WorkspaceRefreshModelBoundary(HostedGradleRevision()),
+                )
+            suspend fun refresh() {
+                val completed = CompletableDeferred<WorkspaceRefreshEffectResult>()
+                port.startIncremental { completed.complete(it) }
+                assertEquals(WorkspaceRefreshEffectResult.SUCCEEDED, withTimeout(15.seconds) { completed.await() })
+            }
+            refresh()
+            // The declared test root is missing, so the plan refreshes its nearest parent one level deep.
+            val tests = Files.createDirectories(fixture.base.resolve("src/test/kotlin"))
+            Files.writeString(tests.resolve("First.kt"), "\n")
+            refresh()
+            assertTrue(delivered.toString(), "VFileCreateEvent ${fixture.base.resolve("src/test")}" in delivered)
+            // The new root changed the VFS structure, so the next plan covers it recursively.
+            val second = fixture.base.resolve("src/test/kotlin/Second.kt")
+            Files.writeString(second, "\n")
+            refresh()
+            assertTrue(delivered.toString(), "VFileCreateEvent $second" in delivered)
+
+            val cache = WorkspaceRefreshPlanCache()
+            val plans = mutableListOf<WorkspaceRefreshPlan>()
+            runInEdtAndWait {
+                val directory = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(fixture.base))
+                repeat(2) {
+                    plans +=
+                        importedRefreshSessions(
+                            project = project,
+                            root = fixture.root,
+                            directory = directory,
+                            cache = cache,
+                        )
+                }
+            }
+            assertEquals(WorkspaceRefreshPlanning.COMPUTED, plans[0].observation.planning)
+            assertEquals(WorkspaceRefreshPlanning.REUSED, plans[1].observation.planning)
+
+            // A content edit leaves the structure unchanged; the reused plan still refreshes it.
+            Files.writeString(fixture.edited, "class AfterReusedPlan\n")
+            refresh()
+            assertTrue(delivered.toString(), delivered.count { it == "VFileContentChangeEvent ${fixture.edited}" } >= 1)
         } finally {
             Disposer.dispose(query)
             owner.cancelAndJoin()

@@ -51,6 +51,8 @@ internal class IntellijWorkspaceRefreshPort(
 
     private var linkState: LinkState = LinkState.Existing
 
+    private val refreshPlans = WorkspaceRefreshPlanCache()
+
     /** Granted only for a newly created managed Project, never from semantic request admission. */
     fun prepareInitialLink(): Refinement<Unit, PublicFailure> {
         com.intellij.openapi.application.ApplicationManager.getApplication().assertIsDispatchThread()
@@ -250,7 +252,9 @@ internal class IntellijWorkspaceRefreshPort(
             complete(WorkspaceRefreshEffectResult.ROOT_UNAVAILABLE)
             return
         }
-        val sessions = importedRefreshSessions(project, root, directory)
+        val sessions =
+            importedRefreshSessions(project = project, root = root, directory = directory, cache = refreshPlans)
+                .sessions
         sessions.forEach(::loadCoveredChildren)
         val pending = java.util.concurrent.atomic.AtomicInteger(sessions.size)
         val settled = Runnable { if (pending.decrementAndGet() == 0) completeFileRefresh(complete) }
