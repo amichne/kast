@@ -22,7 +22,6 @@ enum class OperationExecutionBudget(operationMillis: Long) {
         fun forOperation(operation: CanonicalOperation): OperationExecutionBudget =
             when (operation) {
                 CanonicalOperation.WORKSPACE_LIFECYCLE,
-                CanonicalOperation.INDEX_SYNC,
                 CanonicalOperation.SOURCE_READ,
                 CanonicalOperation.QUERY_RUN,
                 CanonicalOperation.DIAGNOSTIC_CHECK,

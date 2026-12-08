@@ -26,11 +26,6 @@ import io.github.amichne.kast.protocol.contract.DiagnosticCheckFailure
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckQualification
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckResult
-import io.github.amichne.kast.protocol.contract.IndexSyncCapability
-import io.github.amichne.kast.protocol.contract.IndexSyncQualification
-import io.github.amichne.kast.protocol.contract.IndexSyncRejection
-import io.github.amichne.kast.protocol.contract.IndexSyncRequest
-import io.github.amichne.kast.protocol.contract.IndexSyncResult
 import io.github.amichne.kast.protocol.contract.QueryRunCapability
 import io.github.amichne.kast.protocol.contract.QueryRunFailure
 import io.github.amichne.kast.protocol.contract.QueryRunQualification
@@ -58,21 +53,6 @@ object CanonicalOperationDefinitions {
             OperationScope.WORKSPACE,
             CompletenessPolicy.QUALIFIED_ALLOWED,
             HostedExposure.PUBLIC,
-        )
-    val indexSync =
-        definition(
-            CanonicalOperation.INDEX_SYNC,
-            IndexSyncRequest::class,
-            IndexSyncResult::class,
-            IndexSyncQualification::class,
-            IndexSyncRejection::class,
-            IndexSyncCapability::class,
-            OperationLane.REGISTERED_LONG_WORK,
-            OperationEffect.INTELLIJ_READ_AND_PERSISTENCE_WRITE,
-            OperationCost.PHYSICAL_EFFECT,
-            OperationScope.WORKSPACE,
-            CompletenessPolicy.COMPLETE_REQUIRED,
-            HostedExposure.INTERNAL_ONLY,
         )
 
     val sourceRead =
@@ -196,7 +176,6 @@ object CanonicalOperationDefinitions {
     val all: List<OperationDefinition<*, *, *, *, *>> =
         listOf(
             workspaceLifecycle,
-            indexSync,
             queryRun,
             sourceRead,
             diagnosticCheck,

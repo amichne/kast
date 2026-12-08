@@ -7,7 +7,6 @@ import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.command.CliCommandGraphConstruction
 import io.github.amichne.kast.cli.command.CliCommandGraphFactory
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
-import io.github.amichne.kast.protocol.registry.HostedOperationProjection
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
 import kotlinx.serialization.Serializable
@@ -21,7 +20,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -139,7 +137,6 @@ class InstalledServerProjectionTest {
             io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions.all.map {
                 it.operation.operation.id.value
             }
-        val internalOperations = HostedOperationProjection.internalDefinitions.map { it.operation.id.value }
 
         assertEquals(5, tools.size)
         assertEquals(19, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
@@ -166,7 +163,6 @@ class InstalledServerProjectionTest {
                 .map { it.getValue("name").jsonPrimitive.content }
                 .toSet(),
         )
-        assertFalse(tools.any { it.getValue("operationId").jsonPrimitive.content in internalOperations })
 
         assertEquals(
             linkedMapOf(

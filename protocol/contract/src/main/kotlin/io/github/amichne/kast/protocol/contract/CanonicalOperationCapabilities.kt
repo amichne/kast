@@ -2,8 +2,6 @@ package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.kernel.CapabilityMarker
 
-interface IndexSyncCapability : CapabilityMarker
-
 interface SourceReadCapability : CapabilityMarker
 
 interface QueryRunCapability : CapabilityMarker

@@ -6,7 +6,6 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
-import io.github.amichne.kast.protocol.contract.IndexSyncRequest
 import io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint
 import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint
@@ -163,7 +162,7 @@ class CanonicalRequestDtoSerializationTest {
     fun `all canonical requests own their wire serializer`() {
         val serializers = canonicalRequestSerializers()
 
-        assertEquals(7, serializers.size)
+        assertEquals(6, serializers.size)
         assertFalse(serializers.any { "WireDocument" in it.descriptor.serialName })
     }
 
@@ -276,7 +275,6 @@ class CanonicalRequestDtoSerializationTest {
 
     private fun canonicalRequestSerializers(): List<KSerializer<*>> =
         listOf(
-            IndexSyncRequest.serializer(),
             SourceReadRequest.serializer(),
             QueryRunRequest.serializer(),
             DiagnosticCheckRequest.serializer(),

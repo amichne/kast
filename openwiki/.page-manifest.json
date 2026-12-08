@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/functional-packages.md": {
-      "pageVersion": "sha256:2d9bff24a77b85a04bcb943334902f5f043a7e602079bd29bc9dc43b97062711",
+      "pageVersion": "sha256:59f4afc4f7f3f4ddc4699329a975605dcac5411357d39b389ed528d7a66384a8",
       "completedBy": "codex",
-      "completedRunId": "55991e64-72c6-4a03-88c3-9bbdbf9fb778",
-      "gitHead": "ba37f7323ca4a23caef7ac9265684e1c444ee62a",
-      "sourceFingerprint": "sha256:66e132188471f1c10b7873ec37e0d802b8c5ded957251cba6e9456d501f90b1b"
+      "completedRunId": "5a9d175d-ddb1-4cc8-8ae9-84273e71ade5",
+      "gitHead": "67709767537fd121933caa9a5f006197056654a6",
+      "sourceFingerprint": "sha256:4de2b9a6fa511faff19c7e93985e0e1409ac004a1fe82e1c4b1259457783487f"
     },
     "/openwiki/changes/planning-and-write-admission.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
@@ -198,11 +198,11 @@
       "completedRunId": "0bce3dd5-04f2-4318-9b68-1aa8a006cb93"
     },
     "/openwiki/modules/architecture.md": {
+      "gitHead": "ba37f7323ca4a23caef7ac9265684e1c444ee62a",
+      "sourceFingerprint": "sha256:66e132188471f1c10b7873ec37e0d802b8c5ded957251cba6e9456d501f90b1b",
       "pageVersion": "sha256:f883b7905d406258eae126dd1293983bf0875cd7ce3f806cbe62449ed2d64125",
       "completedBy": "codex",
-      "completedRunId": "55991e64-72c6-4a03-88c3-9bbdbf9fb778",
-      "gitHead": "ba37f7323ca4a23caef7ac9265684e1c444ee62a",
-      "sourceFingerprint": "sha256:66e132188471f1c10b7873ec37e0d802b8c5ded957251cba6e9456d501f90b1b"
+      "completedRunId": "55991e64-72c6-4a03-88c3-9bbdbf9fb778"
     },
     "/openwiki/modules/change.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",
@@ -387,11 +387,11 @@
       "completedRunId": "726f96d4-8e87-4fe2-bb5a-27dbf8487624"
     },
     "/openwiki/topology/live-dependencies-and-reuse.md": {
+      "gitHead": "ba37f7323ca4a23caef7ac9265684e1c444ee62a",
+      "sourceFingerprint": "sha256:66e132188471f1c10b7873ec37e0d802b8c5ded957251cba6e9456d501f90b1b",
       "pageVersion": "sha256:4bb349702b11e3a979f9d4501d8609547c254c5f6bf36468fccd97e0f3a495b8",
       "completedBy": "codex",
-      "completedRunId": "55991e64-72c6-4a03-88c3-9bbdbf9fb778",
-      "gitHead": "ba37f7323ca4a23caef7ac9265684e1c444ee62a",
-      "sourceFingerprint": "sha256:66e132188471f1c10b7873ec37e0d802b8c5ded957251cba6e9456d501f90b1b"
+      "completedRunId": "55991e64-72c6-4a03-88c3-9bbdbf9fb778"
     },
     "/openwiki/transport/codex-hosts-and-framing.md": {
       "gitHead": "58f5f8531dbebe138d46f16897c95c737f615576",

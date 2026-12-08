@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.protocol.registry.HostedOperationProjection
 import io.github.amichne.kast.protocol.registry.SupportToolHost
 import io.github.amichne.kast.protocol.registry.SupportToolIdentity
 import java.util.Collections
@@ -29,7 +28,6 @@ class MintlifyCallableReferenceTest {
             io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions.all.map {
                 it.operation.operation.id.value
             }
-        val internalOperationIds = HostedOperationProjection.internalDefinitions.map { it.operation.id.value }
 
         assertEquals("3.1.0", reference.getValue("openapi").jsonPrimitive.content)
         assertFalse("servers" in reference)
@@ -43,7 +41,6 @@ class MintlifyCallableReferenceTest {
             paths.keys.toList(),
         )
         assertEquals(publicOperationIds.toSet(), tools.map { it.operationId }.toSet())
-        assertFalse(tools.any { it.operationId in internalOperationIds })
         assertTrue(components.size > tools.size * 2)
 
         components.values

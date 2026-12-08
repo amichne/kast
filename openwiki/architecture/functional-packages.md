@@ -48,7 +48,6 @@ code_sources:
 - path: cli/src/main/kotlin/io/github/amichne/kast/cli/command/product/ProductCommands.kt
 - path: cli/src/main/kotlin/io/github/amichne/kast/cli/command/source/SourceCommands.kt
 - path: cli/src/main/kotlin/io/github/amichne/kast/cli/command/tool/PublicToolCommands.kt
-- path: cli/src/main/kotlin/io/github/amichne/kast/cli/command/workspace/IndexCommands.kt
 - path: cli/src/main/kotlin/io/github/amichne/kast/cli/direct/DirectToolDocument.kt
 - path: cli/src/main/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCli.kt
 - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/InstallationManifest.kt
@@ -102,7 +101,7 @@ code_sources:
 - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/AdmittedHostedQuery.kt
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T04:48:33.304Z
+    at: 2026-12-08T05:27:27.659Z
 sources:
   - id: openwiki-source-48edfaeb8d917960adc80600
     resource: repo://build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt
@@ -197,7 +196,6 @@ The retired indexer does not become an active semantic host because its director
 | `cli` | `io.github.amichne.kast.cli.command.product` | [direct MCP](../transport/direct-mcp-and-tool-rpc.md) |
 | `cli` | `io.github.amichne.kast.cli.command.source` | [direct MCP](../transport/direct-mcp-and-tool-rpc.md) |
 | `cli` | `io.github.amichne.kast.cli.command.tool` | [direct MCP](../transport/direct-mcp-and-tool-rpc.md) |
-| `cli` | `io.github.amichne.kast.cli.command.workspace` | [direct MCP](../transport/direct-mcp-and-tool-rpc.md) |
 | `cli` | `io.github.amichne.kast.cli.direct` | [direct MCP](../transport/direct-mcp-and-tool-rpc.md) |
 | `cli` | `io.github.amichne.kast.cli.ide` | [direct MCP](../transport/direct-mcp-and-tool-rpc.md) |
 | `cli` | `io.github.amichne.kast.cli.installation` | [installation and managed files](../distribution/installation-and-managed-files.md) |
@@ -310,7 +308,6 @@ Directory indexes belong to OpenWiki and regenerate at finalization.
 - [ProductCommands.kt](../../cli/src/main/kotlin/io/github/amichne/kast/cli/command/product/ProductCommands.kt)
 - [SourceCommands.kt](../../cli/src/main/kotlin/io/github/amichne/kast/cli/command/source/SourceCommands.kt)
 - [PublicToolCommands.kt](../../cli/src/main/kotlin/io/github/amichne/kast/cli/command/tool/PublicToolCommands.kt)
-- [IndexCommands.kt](../../cli/src/main/kotlin/io/github/amichne/kast/cli/command/workspace/IndexCommands.kt)
 - [DirectToolDocument.kt](../../cli/src/main/kotlin/io/github/amichne/kast/cli/direct/DirectToolDocument.kt)
 - [ExistingIdeCli.kt](../../cli/src/main/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCli.kt)
 - [InstallationManifest.kt](../../cli/src/main/kotlin/io/github/amichne/kast/cli/installation/InstallationManifest.kt)

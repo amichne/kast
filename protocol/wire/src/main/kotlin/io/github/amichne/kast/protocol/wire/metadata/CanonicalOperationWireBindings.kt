@@ -58,16 +58,6 @@ object CanonicalOperationWireBindings {
                     .create(io.github.amichne.kast.protocol.contract.IdeLifecycleFailure.serializer()),
             ),
         )
-    val indexSync =
-        OperationWireBinding(
-            CanonicalOperationDefinitions.indexSync,
-            GeneratedOperationSerializers(
-                CanonicalIndexSerializers.request,
-                CanonicalIndexSerializers.result,
-                CanonicalIndexSerializers.qualification,
-                CanonicalIndexSerializers.rejection,
-            ),
-        )
     val sourceRead =
         OperationWireBinding(
             CanonicalOperationDefinitions.sourceRead,
@@ -159,7 +149,6 @@ object CanonicalOperationWireBindings {
                 OperationWireTable.create(
                     listOf(
                         workspaceLifecycle,
-                        indexSync,
                         queryRun,
                         sourceRead,
                         diagnosticCheck,

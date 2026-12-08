@@ -337,14 +337,6 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
             generatedOutputSchema(io.github.amichne.kast.protocol.contract.ChangeRunDocument.serializer())
         CanonicalOperation.WORKSPACE_LIFECYCLE ->
             generatedOutputSchema(io.github.amichne.kast.protocol.contract.IdeLifecycleResult.serializer())
-        CanonicalOperation.INDEX_SYNC ->
-            outcomeSchema(
-                operation,
-                ServerSchemaProperty(
-                    "state",
-                    enumSchema(listOf("synchronized", "unchanged"), "Index synchronization result."),
-                ),
-            )
         CanonicalOperation.SOURCE_READ -> sourceReadOutputSchema(operation)
         CanonicalOperation.QUERY_RUN -> queryRunDocumentSchema
         CanonicalOperation.DIAGNOSTIC_CHECK ->

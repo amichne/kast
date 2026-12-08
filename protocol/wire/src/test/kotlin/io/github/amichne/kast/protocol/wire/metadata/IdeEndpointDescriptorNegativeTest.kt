@@ -159,14 +159,6 @@ class IdeEndpointDescriptorNegativeTest {
                 )
             ),
         )
-        listOf("index.sync").forEach { internalOperation ->
-            assertRejected(
-                candidate.copy(
-                    capabilities = candidate.capabilities + HostedCapabilityCandidate(internalOperation, emptyList())
-                ),
-                hostedCapabilityFailure(HostedCapabilitySetFailure.CanonicalProjectionMismatch),
-            )
-        }
         assertRejected(
             candidate.copy(capabilities = candidate.capabilities.dropLast(1)),
             hostedCapabilityFailure(HostedCapabilitySetFailure.CanonicalProjectionMismatch),

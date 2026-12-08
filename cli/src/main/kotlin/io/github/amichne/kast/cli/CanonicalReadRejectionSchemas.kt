@@ -14,7 +14,6 @@ internal fun canonicalReadRejectionSchema(operation: CanonicalOperation): JsonOb
                 generatedRequestSchema(io.github.amichne.kast.protocol.contract.SourceReadFailureDetail.serializer()),
             )
         CanonicalOperation.WORKSPACE_LIFECYCLE,
-        CanonicalOperation.INDEX_SYNC,
         CanonicalOperation.QUERY_RUN,
         CanonicalOperation.DIAGNOSTIC_CHECK,
         CanonicalOperation.CHANGE,

@@ -16,9 +16,6 @@ import io.github.amichne.kast.protocol.contract.ChangeRecoverResult
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckFailure
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckQualification
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckResult
-import io.github.amichne.kast.protocol.contract.IndexSyncQualification
-import io.github.amichne.kast.protocol.contract.IndexSyncRejection
-import io.github.amichne.kast.protocol.contract.IndexSyncResult
 import io.github.amichne.kast.protocol.contract.OperationQualification
 import io.github.amichne.kast.protocol.contract.OperationRejection
 import io.github.amichne.kast.protocol.contract.OperationResult
@@ -29,15 +26,6 @@ import io.github.amichne.kast.protocol.contract.SourceReadFailure
 import io.github.amichne.kast.protocol.contract.SourceReadQualification
 import io.github.amichne.kast.protocol.contract.SourceReadResult
 import kotlinx.serialization.Serializable
-
-val indexSyncCliProjector =
-    OperationOutcomeProjector<
-        IndexSyncResult,
-        IndexSyncQualification,
-        IndexSyncRejection,
-    > { outcome ->
-        CanonicalIndexCliDocuments.project(outcome)
-    }
 
 val sourceReadCliProjector =
     OperationOutcomeProjector<

@@ -6,12 +6,11 @@ import org.junit.jupiter.api.Test
 
 class CanonicalOperationDefinitionsTest {
     @Test
-    fun `production registry owns exactly ten distinct typed operation definitions`() {
+    fun `production registry owns exactly nine distinct typed operation definitions`() {
         val definitions = CanonicalOperationDefinitions.all
         val expectedIds =
             listOf(
                 "workspace.lifecycle",
-                "index.sync",
                 "query.run",
                 "source.read",
                 "diagnostic.check",
@@ -23,17 +22,12 @@ class CanonicalOperationDefinitionsTest {
 
         assertEquals(expectedIds, CanonicalOperation.entries.map { it.id.value })
         assertEquals(CanonicalOperation.entries, definitions.map { it.operation })
-        assertEquals(9, definitions.map { it.requestType }.toSet().size)
-        assertEquals(9, definitions.map { it.resultType }.toSet().size)
-        assertEquals(9, definitions.map { it.qualificationType }.toSet().size)
-        assertEquals(9, definitions.map { it.rejectionType }.toSet().size)
-        assertEquals(9, definitions.map { it.schema }.toSet().size)
+        assertEquals(8, definitions.map { it.requestType }.toSet().size)
+        assertEquals(8, definitions.map { it.resultType }.toSet().size)
+        assertEquals(8, definitions.map { it.qualificationType }.toSet().size)
+        assertEquals(8, definitions.map { it.rejectionType }.toSet().size)
+        assertEquals(8, definitions.map { it.schema }.toSet().size)
         assertEquals(definitions, CanonicalOperationDefinitions.registry.definitions)
-        assertEquals(OperationLane.REGISTERED_LONG_WORK, CanonicalOperationDefinitions.indexSync.lane)
-        assertEquals(
-            OperationEffect.INTELLIJ_READ_AND_PERSISTENCE_WRITE,
-            CanonicalOperationDefinitions.indexSync.effect,
-        )
     }
 
     @Test

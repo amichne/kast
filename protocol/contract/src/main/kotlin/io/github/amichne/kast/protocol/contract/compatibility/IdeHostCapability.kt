@@ -23,7 +23,6 @@ data class IdeHostCapability private constructor(val operation: CanonicalOperati
 
         private val byOperation = CanonicalOperation.entries.associateWith(::IdeHostCapability)
 
-        val INDEX_SYNC = byOperation.getValue(CanonicalOperation.INDEX_SYNC)
         val SOURCE_READ = byOperation.getValue(CanonicalOperation.SOURCE_READ)
         val DIAGNOSTIC_CHECK = byOperation.getValue(CanonicalOperation.DIAGNOSTIC_CHECK)
         val CHANGE_PLAN = byOperation.getValue(CanonicalOperation.CHANGE_PLAN)
