@@ -62,7 +62,13 @@ internal fun nativeRelationRequest(
             WorkUnitLimit.parse(10_000L).nativeRefined(),
             ElapsedTimeLimitMillis.parse(60_000L).nativeRefined(),
         )
-    val selection = nativeDiscoverySelection(SymbolSearchScopeRequest(lease, scope), file, offset, resources)
+    val selection =
+        nativeDiscoverySelection(
+            search = SymbolSearchScopeRequest(lease, scope),
+            file = file,
+            offset = offset,
+            resources = resources,
+        )
     val location = selection.candidate.location as SymbolDiscoveryCandidateLocation.Declaration
     val evidence =
         CompilerGroundedSymbolEvidence.fromBoundary(
