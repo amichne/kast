@@ -5,40 +5,42 @@ Run every command from the workspace root.
 
 ## Find options
 
-`kast find deleteByPrefix` prints one JSON line:
+`kast find deleteByPrefix` prints:
 
-```json
-{"name":"deleteByPrefix","complete":true,
- "declarations":[{"declaration":"demo.Store.deleteByPrefix","at":"src/main/kotlin/demo/Store.kt:12-30",
-   "complete":true,"sites_total":3,
-   "sites":{"src/main/kotlin/demo/Cleanup.kt":1,"src/test/kotlin/demo/StoreTest.kt":2}}],
- "text_only_total":1,"text_only":{"src/main/kotlin/demo/Admin.kt":1}}
+```text
+deleteByPrefix: complete.
+- demo.Store.deleteByPrefix at src/main/kotlin/demo/Store.kt lines 12-30, used 3 times.
+  - src/main/kotlin/demo/Cleanup.kt: 1
+  - src/test/kotlin/demo/StoreTest.kt: 2
+Text matches that no declaration or use accounts for, 1:
+  - src/main/kotlin/demo/Admin.kt: 1
 ```
 
-- Name several symbols in one call, such as `kast find save load`. Each name prints its own JSON line.
-- `at` is the declaration's file and line span. Read only those lines when that is all you need.
-- `sites` counts the compiler-resolved uses of each same-named declaration in each file.
-  It leaves out imports, documentation links, callable references such as `::deleteByPrefix`, and labels such as `this@save`.
-- `text_only` counts, per file, the word matches that no declaration or resolved use accounts for,
+- Name several symbols in one call, such as `kast find save load`. Each name prints its own answer.
+- The span after `at` is the declaration's file and lines. Read only those lines when that is all you need.
+- Each file below a declaration counts its compiler-resolved uses there.
+  The count leaves out imports, documentation links, callable references such as `::deleteByPrefix`, and labels such as `this@save`.
+- The text matches count, per file, the word matches that no declaration or resolved use accounts for,
   such as comments, strings, reflection, and Java fields.
-  When no declaration matches, the text is the answer, so `text_only` lists the lines.
-- A rejected or incomplete search sets `complete` to `false` and names its reason in `rejected`,
-  on the answer or on one declaration.
-- Each list shows its first 10 files or lines. `sites_total` and `text_only_total` count every entry.
+  When no declaration matches, the text is the answer, so the lines are listed.
+- A rejected or incomplete search says `not complete` and names its reason, on the answer or on one declaration.
+- Each list shows its first 10 files or lines and says how many more it leaves out. The totals count every entry.
   Pass `--max-sites N` or `--max-sites all` for more.
 - `--fields` adds data only when you ask for it. Pass a comma-separated list:
   - `lines`: each use and text match as `line: text`, grouped by file.
     A file under a Gradle test source set, such as `src/test/` or `src/integrationTest/`, keeps its count.
   - `tests`: the lines of test files too
   - `ref`: each declaration's exact ref, for `kast recipe call-sites` and `kast recipe verdict`
-  - `verdict`: the full verdict of each use list
-  - `counts`: the documentation links, imports, callable references, and labels left out of `sites`
+  - `verdict`: the verdict of each use list
+  - `counts`: the documentation links, imports, callable references, and labels left out of the counts
+- `--json` prints one JSON line per name for a script: `declarations` with `at`, `sites` and `sites_total`, then
+  `text_only` and `text_only_total`.
 - `--in DIR` and `--kind KIND` select among same-named declarations.
   More than 10 is refused with the total and the first 20 candidates by file. Select one, or raise `--max-declarations N`.
 - `--relation-in DIR`, `--relation-source-set NAME`, `--relation-production-only`, and `--relation-exclude-generated`
   scope the uses. `--relation-in DIR` also scopes the text search.
 
-`complete` is `true` only when the declaration search and every use list are complete.
+An answer is complete only when the declaration search and every use list are complete.
 A name with text matches and no declaration is never complete. It can be a Java field, a local, or a library symbol.
 
 ## What only Kast can do
@@ -72,7 +74,7 @@ Read a file directly for its content. Search strings, log messages, comments, do
 
 ## Run queries through `kast recipe`
 
-`kast recipe` runs Kast, reads every result page, and prints one JSON document.
+`kast recipe` runs Kast, reads every result page, and prints one answer as text. `--json` prints the JSON document.
 It runs the `kast-recipe` script in this skill's directory, so `scripts/kast-recipe` takes the same arguments.
 
 ```sh
@@ -81,13 +83,16 @@ kast recipe verdict --name OrderService --in services/orders --source-set main -
 ```
 
 Pass ordinary `kast query` flags. The command adds `--retain`, `--jq`, and a large return budget, so do not pass them.
-Its output has three parts:
+Its answer has three parts:
 
-- `verdict` holds `type`, `status`, `exhaustive`, `failures`, `omissions`, `total`, `excluded_callback_calls`, and `evidence_complete`.
-- `result` is the retained result. Pass it to `--from` or to a set stage.
-- `items` holds every row, read from every page.
+- The `Verdict:` line says `complete` with the row count, or names what keeps the result from being complete:
+  its status, a search that is not exhaustive, failures, omissions, and incomplete evidence.
+  It also counts the stored-lambda calls left out.
+- The `Result:` line names the retained result. Pass it to `--from` or to a set stage.
+- One line per row, read from every page.
 
-A result is **complete** only when `type` and `status` are `complete`, `exhaustive` is `true`, both counts are `0`, and `evidence_complete` is `true`.
+A result is **complete** only when its verdict line says `complete`. With `--json`, that means `verdict.type` and
+`verdict.status` are `complete`, `exhaustive` is `true`, `failures` and `omissions` are `0`, and `evidence_complete` is `true`.
 Match the strength of each claim to the verdict:
 
 | Verdict | Claim |
@@ -96,7 +101,7 @@ Match the strength of each claim to the verdict:
 | Complete and empty | "None exist in this scope, under static compiler resolution." |
 | Qualified or rejected | "At least these." Report the omissions and failures. Never claim absence. |
 
-A Kast rejection prints its document unchanged with Kast's status. A refusal by the recipe prints `recipe_rejected` and its reason.
+A Kast rejection prints its document as an outline, with Kast's status. A refusal by the recipe prints `Refused:` and its reason.
 Never repeat a query to recover output.
 
 ## Select exactly
@@ -128,23 +133,24 @@ Relations are `references`, `callers`, `callees`, `implementations`, `inheritors
 
 A `callers` row names a calling declaration. It is not a call site.
 A call inside a lambda passed to a non-inline parameter runs later, so Kast does not count its enclosing function as a caller.
-`excluded_callback_calls` counts those calls. When it is above `0`, the rows leave that many calls out.
+The verdict counts those calls as stored-lambda calls left out. The rows leave that many calls out.
 To list call sites, use `call-sites`:
 
 ```sh
 kast recipe call-sites --ref "$ref" --relation-in core/src/main/kotlin
 ```
 
-Each site has its `file`, `line`, and `context`. Kast supplies the line. The command omits documentation links and import occurrences, and reports their counts in `documentation_links` and `import_lines`.
-A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it. The command omits these and reports their count in `callable_references`.
-A label such as `this@build` or `return@build` names the function's scope and does not call it. The command omits these and reports their count in `labels`.
+Each file lists the lines of its uses, with the context when it is not ordinary code. Kast supplies the line.
+The command omits documentation links and imports, and counts them on its `Left out:` line.
+A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it. The command omits these and counts them as callable references.
+A label such as `this@build` or `return@build` names the function's scope and does not call it. The command omits these and counts them as labels.
 The scope flags are `--relation-in`, `--relation-source-set`, `--relation-production-only`, and `--relation-exclude-generated`.
 
 ## Build a working set
 
-Every `verdict` keeps its result. Record each `result` reference with the question that it answers.
+Every `verdict` keeps its result. Record each `Result:` reference with the question that it answers.
 
-For `dispatch-sites`, the final site set is a set. Copy only the recipe's site rows and normalize each to its repository-relative `file:line` string.
+For `dispatch-sites`, the final site set is a set. Copy only the recipe's site lines and keep each one's repository-relative `file:line`.
 Remove exact duplicates. Keep no declaration or implementation rows unless the recipe itself reports them as use sites. Return each unique string once.
 A retained result holds every row of the investigation, not only the presented page.
 It is immutable. Later stages reuse it without semantic work.
@@ -189,7 +195,7 @@ Each recipe states its claim. Report the claim only when every result in the rec
 **Callers of both `A` and `B`:**
 
 ```sh
-# Save .result as callersA.
+# Save the Result: reference as callersA.
 kast recipe verdict --ref "$A" --relation callers
 kast recipe verdict --ref "$B" --relation callers --intersect "$callersA"
 ```
@@ -217,7 +223,7 @@ Reflection, dependency injection, and other uses outside static resolution stay 
 **Public functions that no test calls directly:**
 
 ```sh
-# Save .result as tested.
+# Save the Result: reference as tested.
 kast recipe verdict --all --kind function --in services/orders --source-set test --relation callees
 kast recipe verdict --all --kind function --in services/orders --source-set main --visibility public \
   --without "$tested"
@@ -242,14 +248,14 @@ kast recipe affected --base main --relation-in services/orders
 ```
 
 The report maps each changed line to the smallest declaration that holds it. For each such declaration, it lists
-the uses outside the diff as `file:line`, split into `production` and `tests`. `uses_in_diff` counts the uses that
-the diff itself edits. Check every listed use against the diff, as the report's `request` asks, and report each use
-that the diff breaks at that use's own file and line. A review that did this found the omitted call in every
-measured case. A review that only read the lists found it in three cases of four.
+the uses outside the diff as `file:line`, each marked production or test, and counts the uses that the diff itself
+edits. Check every listed use against the diff, as the report's last line asks, and report each use that the diff
+breaks at that use's own file and line. A review that did this found the omitted call in every measured case.
+A review that only read the lists found it in three cases of four.
 
-`complete` is `true` only when every declaration listing and every use list is complete, and no untracked source
-exists. `incomplete` names each file whose listing was qualified or rejected. Changed lines outside any declaration
-count as `unmapped_lines`.
+The report is complete only when every declaration listing and every use list is complete, and no untracked source
+exists. Otherwise it names each file whose listing was qualified or rejected. It counts changed lines outside any
+declaration.
 Record the affected files before the edit. An edit can invalidate refs from this result.
 After the edit, check each affected file or its smallest shared directory:
 
@@ -280,12 +286,12 @@ kast recipe dispatch-sites --name save --file src/main/kotlin/demo/Store.kt --li
 
 It lists the uses of three kinds of target. The `subject` is the selected declaration.
 A `super` is a declaration it overrides or implements. An `override` is a declaration below it that overrides it.
-Each use has `target`, `target_role`, `caller`, `file` and `line`.
+Each site names its `file:line`, the target it binds to with that target's role, and its caller.
 Select an implementation, such as `FooServiceImpl.process`, to find the uses through its interface.
 
 - `--impl-in`, `--impl-source-set`, `--impl-production-only`, `--impl-tests-only` and `--impl-exclude-generated` scope
   the overriding declarations. `--impl-include GLOB` and `--impl-exclude GLOB` select them by qualified name.
-  `excluded_overrides` lists each one left out and why.
+  `Excluded overrides:` lists each one left out and why.
 - `--site-in`, `--site-source-set`, `--site-production-only`, `--site-tests-only` and `--site-exclude-generated` scope
   the uses. Without site flags, uses come from production and test sources.
 - To restrict uses to a package, pass `--site-package PACKAGE`, or `--impl-package PACKAGE` for overrides. Kast reads
@@ -295,7 +301,7 @@ Select an implementation, such as `FooServiceImpl.process`, to find the uses thr
 - A directory that meets no source root, or a source-set name the build does not define, is rejected with
   `SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS` or `SCOPE_SOURCE_SET_NOT_IN_MODEL`. Correct the scope and run again.
   Never report such a rejection as an empty answer.
-- `complete` is `true` only when all three parts are complete.
+- The answer is complete only when all three parts are complete.
 
 Filters choose which declarations' direct uses to list. A use bound to an interface or abstract declaration can still
 run an excluded implementation, such as a fake, at run time. Static resolution cannot narrow it.
@@ -316,9 +322,9 @@ Write `owners.json` with the ref of `A`:
   "terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME"]}}}}
 ```
 
-The first `total` counts use sites. The second counts the declarations that own them.
+The first verdict's row count counts use sites. The second counts the declarations that own them.
 With `--request`, the document owns its retention and budget, so the recipe adds no flag.
-A plain `references` query emits one symbol row for each use, so its `total` counts uses.
+A plain `references` query emits one symbol row for each use, so its row count counts uses.
 
 **Where does the workspace use a library declaration:**
 
@@ -349,8 +355,8 @@ kast recipe impact --ref "$ref" --seed 1
 
 The command takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.
 Choose another call with `--seed N`. Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
-A complete run reports its path count and `result`.
-A qualified run reports its `result` and each `frontier` where paths stopped, with a count. Report those frontiers as limits of the answer.
+A complete run reports its path count and `Result:`.
+A qualified run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
 
 ## Read source
@@ -387,7 +393,7 @@ Keep the first value that works. Do not lower it to search for a minimum.
 ## Failures
 
 A rejection prints its document without the `--jq` projection and exits with a nonzero status.
-A refusal by `kast recipe` or `kast find` prints `recipe_rejected` and its reason instead.
+A refusal by `kast recipe` or `kast find` prints `Refused:` and its reason instead.
 Read `.document.rejection`, `.document.failure`, and `.document.next_action`, then use the [failure guide](public-cli.md#failures).
 Never repeat an identical failed call. Change an input or a prerequisite first.
 Exit `4` with `GRADLE_DISTRIBUTION_UNAVAILABLE` or `GRADLE_JVM_UNAVAILABLE` names a build setup problem for the user.

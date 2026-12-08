@@ -6,16 +6,17 @@ description: Kotlin and Java callers, implementations, absence proofs, and edit 
 # Kast
 
 Run `kast find NAME...` from the workspace root in place of `grep` or `rg` for a class, function, or property name.
-Its output names each declaration with its line span, such as `src/A.kt:12-40`, so you can read just those lines.
-`sites` counts the compiler-resolved uses in each file. `text_only` counts the word matches that Kast did not resolve.
+Its answer names each declaration with its line span, such as `src/A.kt lines 12-40`, so you can read just those lines.
+Below it, each file counts the compiler-resolved uses there. The text matches that Kast did not resolve follow, counted per file.
 Add `--fields lines` for the use lines as `line: text`. Test files stay counts unless you add `tests`.
-Each list shows 10 files, and the totals count every entry.
+Each list shows 10 files and says how many it leaves out; the totals count every entry.
 [Find options](recipes.md#find-options) cover `--max-sites`, the other fields, and scope flags.
 
 A complete answer means "exactly these, in this scope". An empty complete answer proves absence.
 An incomplete answer means "at least these".
 
-For callers, implementations, or the files that an edit affects, get a ref with `kast find NAME --fields ref`:
+For callers, implementations, or the files that an edit affects, get a ref with `kast find NAME --fields ref`.
+Every `kast find` and `kast recipe` answer is text; add `--json` when a script reads it.
 
 ```sh
 kast recipe call-sites --ref "$ref"

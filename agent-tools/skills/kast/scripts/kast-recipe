@@ -4,14 +4,15 @@
 # The agent decides which declaration, which scope, and what a result proves.
 # This command does the mechanical work: projection, every result page, line
 # numbers, documentation-link filtering, and IMPACT request construction.
-# Each command prints one compact JSON document on stdout. A Kast rejection
-# passes through unchanged with Kast's exit status. A recipe refusal prints
-# {"type":"recipe_rejected","reason":TOKEN} and exits 64.
+# Each command builds one compact JSON document per answer and prints it as text
+# on stdout; --json prints the document itself. A Kast rejection passes through
+# with Kast's exit status. A recipe refusal is {"type":"recipe_rejected",
+# "reason":TOKEN}, printed as "Refused: TOKEN.", and exits 64.
 #
 # Every Kast call passes --json: the parsers below read JSON whatever form a
 # command's reply takes by default.
 #
-# Requires only the installed `kast` command and POSIX sh, sed, grep, sort, uniq and paste.
+# Requires only the installed `kast` command and POSIX sh, sed, grep, sort, uniq, paste and awk.
 set -eu
 
 KAST=${KAST_RECIPE_KAST:-kast}
@@ -25,13 +26,15 @@ kast_json() { "$KAST" "$@" --json; }
 usage() {
     cat >&2 <<'EOF'
 Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
+  Every command prints its answer as text. --json, anywhere in the arguments, prints one compact JSON
+  document per answer instead.
   kast-recipe find NAME [NAME...] [--in DIR] [--kind KIND] [--max-declarations N] [--max-sites N|all]
                    [--fields lines,tests,ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
       Find every declaration named NAME with its file and line span, and count its compiler-resolved uses in
       each file. Then count per file the ripgrep word matches of NAME that no declaration or resolved use
       accounts for, such as comments, strings and reflection; with no declaration, list their lines. Each list
       shows its first --max-sites files or lines (default 10) and counts all of them. A rejection marks the
-      answer or one declaration incomplete and names its reason. Several names print one JSON line each.
+      answer or one declaration incomplete and names its reason. Several names print one answer each.
       --fields adds the lines of uses and text matches as "line: text" (a file under src/test*/ or src/*Test/
       keeps its count unless tests is also named), each declaration's ref, its full verdict, or its counts of
       documentation links, imports and callable references. --in and --kind select the declarations;
@@ -57,13 +60,13 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
   kast-recipe affected --base REVISION [RELATION_SCOPE_FLAGS...]
       Read the Kotlin and Java changes between REVISION and the working tree, map each changed line to the smallest
       non-local declaration that holds it, and list each such declaration's uses outside the diff as file:line,
-      split into production and test files. "complete" is true only when every declaration listing and every use
-      list is complete and no untracked source exists. Changed lines inside no declaration count as unmapped_lines.
-      "request" asks the reader to check each listed use against the diff. Run it from the workspace root.
+      split into production and test files. It is complete only when every declaration listing and every use
+      list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
+      by asking the reader to check each listed use against the diff. Run it from the workspace root.
   kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2]
       Follow the value produced by the Nth Kotlin call to REF.
 
-QUERY_FLAGS are ordinary `kast query` flags, without --jq, --json or --retain.
+QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
 --relation-production-only and --relation-exclude-generated.
 EOF
@@ -241,7 +244,7 @@ cmd_verdict() {
     kind=symbols previous="" fields=""
     for argument in "$@"; do
         case "$argument" in
-            --jq|--jq=*|--json|--retain) refuse FLAG_OWNED_BY_RECIPE ;;
+            --jq|--jq=*|--retain) refuse FLAG_OWNED_BY_RECIPE ;;
             --fields=*) fields=${argument#--fields=} ;;
         esac
         if [ "$previous" = "--output" ]; then kind=$argument; fi
@@ -1123,6 +1126,8 @@ affected_file_declarations() {
 }
 
 AFFECTED_REQUEST="Check every use listed in changed against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
+# The same request in the text reply, which lists the uses above it; run d5 measured this wording.
+AFFECTED_TEXT_REQUEST="Check every use listed above against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
 
 cmd_affected() {
     [ "${1:-}" = "--base" ] && [ -n "${2:-}" ] || usage
@@ -1222,7 +1227,374 @@ cmd_affected() {
         "$(json_text "$base")" "$complete" "$reasons" "$entries" "$unmapped" "$deleted" "$untracked" "$AFFECTED_REQUEST"
 }
 
+# The text reply: each JSON line a command prints, read as sentences and lists. JSON stays the form every command
+# builds and composes internally; --json prints it unchanged.
+TEXT_FORM='
+# Each input line is one recipe or Kast JSON document. The output is its text reading; a line that is not one JSON
+# value is printed unchanged, so nothing is lost.
+{
+    s = $0; L = length(s); p = 1; N = 0; bad = 0
+    split("", T); split("", V); split("", C); split("", K); split("", E)
+    root = value()
+    skip()
+    if (bad || p <= L || T[root] != "o") { print; next }
+    render(root)
+}
+
+function node(type) { N++; T[N] = type; C[N] = 0; return N }
+function skip() { while (p <= L && index(" \t\r\n", substr(s, p, 1)) > 0) p++ }
+function value(    c, id, start) {
+    skip()
+    c = substr(s, p, 1)
+    if (c == "{") return object()
+    if (c == "[") return array()
+    if (c == "\"") { id = node("s"); V[id] = text(); return id }
+    start = p
+    while (p <= L && index(",]} \t\r\n", substr(s, p, 1)) == 0) p++
+    if (p == start) { bad = 1; return node("z") }
+    id = node("n"); V[id] = substr(s, start, p - start)
+    if (V[id] == "true" || V[id] == "false") T[id] = "b"
+    else if (V[id] == "null") T[id] = "z"
+    return id
+}
+function object(    id, c, k, v) {
+    id = node("o"); p++; skip()
+    if (substr(s, p, 1) == "}") { p++; return id }
+    while (!bad) {
+        skip(); k = text(); skip()
+        if (substr(s, p, 1) != ":") { bad = 1; break }
+        p++; v = value()
+        C[id]++; K[id, C[id]] = k; E[id, C[id]] = v
+        skip(); c = substr(s, p, 1); p++
+        if (c == "}") return id
+        if (c != ",") bad = 1
+    }
+    return id
+}
+function array(    id, c, v) {
+    id = node("a"); p++; skip()
+    if (substr(s, p, 1) == "]") { p++; return id }
+    while (!bad) {
+        v = value(); C[id]++; E[id, C[id]] = v
+        skip(); c = substr(s, p, 1); p++
+        if (c == "]") return id
+        if (c != ",") bad = 1
+    }
+    return id
+}
+function text(    out, c, e) {
+    if (substr(s, p, 1) != "\"") { bad = 1; return "" }
+    p++; out = ""
+    while (p <= L) {
+        c = substr(s, p, 1)
+        if (c == "\"") { p++; return out }
+        if (c == "\\") {
+            e = substr(s, p + 1, 1); p += 2
+            if (e == "n") out = out "\n"
+            else if (e == "t") out = out "\t"
+            else if (e == "r") out = out "\r"
+            else if (e == "b" || e == "f") out = out " "
+            else if (e == "u") { out = out "\\u" substr(s, p, 4); p += 4 }
+            else out = out e
+            continue
+        }
+        out = out c; p++
+    }
+    bad = 1
+    return out
+}
+
+function get(id, key,    i) { for (i = 1; i <= C[id]; i++) if (K[id, i] == key) return E[id, i]; return 0 }
+function str(id, key,    e) { e = get(id, key); return e ? V[e] : "" }
+function present(id, key,    e) { e = get(id, key); return e && T[e] != "z" }
+function plural(count, one, many) { return count " " (count + 0 == 1 ? one : many) }
+
+function render(root,    type) {
+    type = str(root, "type")
+    if (type == "recipe_rejected") refused(root)
+    else if (type == "affected") affected(root)
+    else if (get(root, "declarations") && get(root, "text_only")) found(root)
+    else if (get(root, "verdicts") && get(root, "targets")) dispatched(root)
+    else if (get(root, "verdict") && get(root, "items")) verdict_document(root)
+    else if (get(root, "verdict") && get(root, "sites")) call_sites(root)
+    else if (get(root, "frontiers") || get(root, "paths")) impact(root)
+    else outline(root, "")
+}
+
+# The verdict as words: "complete", or what keeps it from being complete.
+function verdict_words(v,    words, excluded) {
+    if (!v || T[v] != "o") return "no verdict"
+    if (str(v, "type") == "complete" && str(v, "status") == "complete" && str(v, "exhaustive") == "true" &&
+        str(v, "failures") == "0" && str(v, "omissions") == "0" && str(v, "evidence_complete") == "true")
+        words = "complete"
+    else {
+        words = "not complete: status " str(v, "status")
+        if (str(v, "exhaustive") != "true") words = words ", not exhaustive"
+        if (present(v, "failures") && str(v, "failures") != "0") words = words ", " plural(str(v, "failures"), "failure", "failures")
+        if (present(v, "omissions") && str(v, "omissions") != "0") words = words ", " plural(str(v, "omissions"), "omission", "omissions")
+        if (str(v, "evidence_complete") != "true") words = words ", evidence incomplete"
+    }
+    excluded = str(v, "excluded_callback_calls")
+    if (excluded != "" && excluded != "0") words = words "; " plural(excluded, "stored-lambda call", "stored-lambda calls") " left out"
+    return words
+}
+
+# "file:12-30" as "file lines 12-30", "file:12" as "file line 12".
+function span(at,    colon, range) {
+    colon = match(at, /:[0-9]+(-[0-9]+)?$/)
+    if (!colon) return at
+    range = substr(at, colon + 1)
+    return substr(at, 1, colon - 1) (index(range, "-") ? " lines " : " line ") range
+}
+
+# An object from each file to a count or to its "line: text" entries. Returns the entries it shows.
+function by_file(files, indent,    i, entries, j, shown) {
+    shown = 0
+    for (i = 1; i <= C[files]; i++) {
+        entries = E[files, i]
+        if (T[entries] == "a") {
+            print indent "- " K[files, i] ":"
+            for (j = 1; j <= C[entries]; j++) print indent "    " V[E[entries, j]]
+            shown += C[entries]
+        } else {
+            print indent "- " K[files, i] ": " V[entries]
+            shown += V[entries]
+        }
+    }
+    return shown
+}
+
+function found(root,    name, rejected, declarations, i, d, total, head, shown, counted) {
+    name = str(root, "name")
+    rejected = str(root, "rejected")
+    declarations = get(root, "declarations")
+    head = name ": " (str(root, "complete") == "true" ? "complete." : "not complete" (rejected != "" ? " (" rejected ")" : "") ".")
+    if (C[declarations] == 0) head = head " No declaration has this name."
+    print head
+    for (i = 1; i <= C[declarations]; i++) {
+        d = E[declarations, i]
+        head = "- " str(d, "declaration") " at " span(str(d, "at"))
+        if (present(d, "rejected")) {
+            print head ". Its uses could not be listed: " str(d, "rejected") "."
+        } else {
+            total = str(d, "sites_total")
+            head = head ", " (total + 0 == 0 ? "no uses" : "used " plural(total, "time", "times"))
+            if (str(d, "complete") != "true") head = head ", not proven complete"
+            print head "."
+        }
+        if (present(d, "ref")) print "  ref: " str(d, "ref")
+        if (present(d, "verdict")) print "  verdict: " verdict_words(get(d, "verdict"))
+        if (present(d, "documentation_links"))
+            print "  left out: " plural(str(d, "documentation_links"), "documentation link", "documentation links") ", " \
+                plural(str(d, "import_lines"), "import", "imports") ", " \
+                plural(str(d, "callable_references"), "callable reference", "callable references") \
+                (present(d, "labels") ? ", " plural(str(d, "labels"), "label", "labels") : "")
+        if (present(d, "sites")) more(by_file(get(d, "sites"), "  "), total, "  ")
+    }
+    total = str(root, "text_only_total")
+    if (total + 0 == 0) { if (C[declarations] > 0) print "No other text matches."; return }
+    print (C[declarations] > 0 ? "Text matches that no declaration or use accounts for" : "Text matches") ", " total ":"
+    more(by_file(get(root, "text_only"), "  "), total, "  ")
+}
+
+function more(shown, total, indent) {
+    if (shown < total + 0) print indent "(" (total - shown) " more not shown; pass --max-sites all to list them.)"
+}
+
+function refused(root,    line, candidates, i, c) {
+    line = "Refused" (present(root, "name") ? " " str(root, "name") : "") ": " str(root, "reason")
+    if (present(root, "total")) line = line ", " plural(str(root, "total"), "declaration", "declarations")
+    print line "."
+    candidates = get(root, "candidates")
+    if (candidates && T[candidates] == "o") { print "Candidates:"; by_file(candidates, "  ") }
+    else if (candidates && T[candidates] == "a") {
+        print "Candidates:"
+        for (i = 1; i <= C[candidates]; i++) {
+            c = E[candidates, i]
+            print "  - " str(c, "location") (present(c, "ref") ? " ref " str(c, "ref") : "") \
+                (present(c, "signature") ? " " flat(get(c, "signature")) : "")
+        }
+    }
+    if (present(root, "recovery")) print str(root, "recovery")
+}
+
+function verdict_document(root,    v, items, i, item) {
+    v = get(root, "verdict")
+    items = get(root, "items")
+    print "Verdict: " verdict_words(v) ", " plural(present(v, "total") ? str(v, "total") : C[items], "row", "rows") "."
+    if (present(root, "result")) print "Result: " str(root, "result")
+    for (i = 1; i <= C[items]; i++) {
+        item = E[items, i]
+        if (T[item] != "o") print "- " V[item]
+        else if (get(item, "ref") && get(item, "file") && get(item, "name"))
+            print "- " str(item, "name") (present(item, "signature") ? " " flat(get(item, "signature")) : "") \
+                " in " str(item, "file") ", ref " str(item, "ref")
+        else if (get(item, "target") && get(item, "owner"))
+            print "- " str(item, "file") ": " str(item, "context") " use of " str(item, "target") " in " str(item, "owner")
+        else if (get(item, "caller") && get(item, "file") && C[item] == 2)
+            print "- " str(item, "file") ": from " str(item, "caller")
+        else print "- " flat(item)
+    }
+}
+
+function call_sites(root,    sites, i, site, file, previous, line) {
+    sites = get(root, "sites")
+    print "Uses: " verdict_words(get(root, "verdict")) ", " plural(C[sites], "site", "sites") (C[sites] ? ":" : ".")
+    previous = ""
+    for (i = 1; i <= C[sites]; i++) {
+        site = E[sites, i]
+        file = str(site, "file")
+        if (file != previous) { if (line != "") print line; line = "- " file ": "; previous = file }
+        else line = line ", "
+        line = line str(site, "line") (str(site, "context") == "CODE" ? "" : " (" str(site, "context") ")")
+    }
+    if (line != "") print line
+    left_out(root)
+}
+
+function left_out(root) {
+    print "Left out: " plural(str(root, "documentation_links"), "documentation link", "documentation links") ", " \
+        plural(str(root, "import_lines"), "import", "imports") ", " \
+        plural(str(root, "callable_references"), "callable reference", "callable references") \
+        (present(root, "labels") ? ", " plural(str(root, "labels"), "label", "labels") : "") "."
+}
+
+function dispatched(root,    verdicts, targets, excluded, sites, i, t, site) {
+    verdicts = get(root, "verdicts")
+    print "Dispatch sites of " str(root, "subject") ": " (str(root, "complete") == "true" ? "complete." : "not complete.")
+    if (str(root, "complete") != "true")
+        print "  supers " verdict_words(get(verdicts, "supers")) "; overrides " verdict_words(get(verdicts, "overrides")) \
+            "; sites " verdict_words(get(verdicts, "sites"))
+    targets = get(root, "targets")
+    print "Targets:"
+    for (i = 1; i <= C[targets]; i++) {
+        t = E[targets, i]
+        print "  - " str(t, "target") " (" str(t, "role") ") in " str(t, "file")
+    }
+    excluded = get(root, "excluded_overrides")
+    if (C[excluded] > 0) {
+        print "Excluded overrides:"
+        for (i = 1; i <= C[excluded]; i++) {
+            t = E[excluded, i]
+            print "  - " str(t, "target") " in " str(t, "file") ": " str(t, "reason")
+        }
+    }
+    sites = get(root, "sites")
+    print "Sites, " C[sites] (C[sites] ? ":" : ".")
+    for (i = 1; i <= C[sites]; i++) {
+        site = E[sites, i]
+        print "  - " str(site, "file") ":" str(site, "line") " binds " str(site, "target") " (" str(site, "target_role") ")" \
+            " from " str(site, "caller") (str(site, "context") == "CODE" ? "" : " (" str(site, "context") ")")
+    }
+    left_out(root)
+}
+
+function impact(root,    frontiers, i, f) {
+    if (present(root, "paths")) {
+        print "Impact " str(root, "status") ": " plural(str(root, "paths"), "value path", "value paths") "."
+    } else {
+        print "Impact " str(root, "type") "; the paths stop at:"
+        frontiers = get(root, "frontiers")
+        for (i = 1; i <= C[frontiers]; i++) {
+            f = E[frontiers, i]
+            print "  - " str(f, "frontier") ": " str(f, "count")
+        }
+    }
+    if (present(root, "result")) print "Result: " str(root, "result")
+}
+
+# The review form measured in experiments/answer-truth run d4, then the request that run d5 showed carries its value.
+function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked) {
+    reasons = get(root, "incomplete")
+    head = "For each declaration this diff changes (base " str(root, "base") "), the code that uses it and that the diff does not edit."
+    if (str(root, "complete") != "true") head = head " Not every list is proven complete" (C[reasons] ? ": " joined(reasons) : "") "."
+    print head
+    print ""
+    changed = get(root, "changed")
+    if (C[changed] == 0) print "No changed declaration."
+    for (i = 1; i <= C[changed]; i++) {
+        e = E[changed, i]
+        head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") " lines " str(e, "first") "-" str(e, "last") \
+            ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
+        rejection = get(e, "rejection")
+        if (rejection && T[rejection] != "z") { print head " Its uses could not be listed: " reason(rejection) "."; continue }
+        uses = C[get(e, "production")] + C[get(e, "tests")]
+        if (uses == 0) { print head " No uses outside the diff were found." (str(e, "complete") == "true" ? "" : " This list may be incomplete."); continue }
+        print head " Uses the diff does not edit:" (str(e, "complete") == "true" ? "" : " This list may be incomplete.")
+        list = get(e, "production")
+        for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (production)"
+        list = get(e, "tests")
+        for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (test)"
+    }
+    if (str(root, "unmapped_lines") != "0") print "Changed lines inside no declaration: " str(root, "unmapped_lines") "."
+    deleted = get(root, "deleted_files")
+    if (C[deleted]) print "Deleted files: " joined(deleted) "."
+    untracked = get(root, "untracked_sources")
+    if (C[untracked]) print "Untracked source files, not read: " joined(untracked) "."
+    if (present(root, "request")) { print ""; print affected_request }
+}
+
+function joined(list,    i, out) {
+    out = ""
+    for (i = 1; i <= C[list]; i++) out = out (i > 1 ? ", " : "") (T[E[list, i]] == "o" ? flat(E[list, i]) : V[E[list, i]])
+    return out
+}
+
+# A rejection document as one short reason.
+function reason(id,    document, r) {
+    if (str(id, "type") == "recipe_rejected") return str(id, "reason")
+    document = get(id, "document")
+    r = document ? get(document, "rejection") : 0
+    if (r && T[r] == "o" && present(r, "type")) return str(r, "type")
+    return flat(id)
+}
+
+# One value on one line: scalars as they are, an object as "key value" pairs, an array in brackets.
+function flat(id,    i, out) {
+    if (T[id] == "o") {
+        out = ""
+        for (i = 1; i <= C[id]; i++) if (T[E[id, i]] != "z") out = out (out == "" ? "" : ", ") K[id, i] " " flat(E[id, i])
+        return "{" out "}"
+    }
+    if (T[id] == "a") {
+        out = ""
+        for (i = 1; i <= C[id]; i++) out = out (i > 1 ? ", " : "") flat(E[id, i])
+        return "[" out "]"
+    }
+    return V[id]
+}
+
+# Any other document as an indented outline: "key: value" for a scalar, nested values below their key.
+function outline(id, indent,    i, child, label) {
+    for (i = 1; i <= C[id]; i++) {
+        child = E[id, i]
+        label = T[id] == "o" ? K[id, i] ":" : "-"
+        if (T[child] == "z") continue
+        if (T[child] == "o" || T[child] == "a") {
+            if (C[child] == 0) { print indent label (T[child] == "o" ? " {}" : " []"); continue }
+            print indent label
+            outline(child, indent "  ")
+        } else print indent label " " V[child]
+    }
+}
+'
+
 [ "$#" -gt 0 ] || usage
+# --json belongs to the recipe, never to the query it runs, so it may appear anywhere.
+form=text remaining=$#
+while [ "$remaining" -gt 0 ]; do
+    argument=$1
+    shift
+    remaining=$((remaining - 1))
+    if [ "$argument" = --json ]; then form=json; else set -- "$@" "$argument"; fi
+done
+[ "$#" -gt 0 ] || usage
+if [ "$form" = text ]; then
+    status=0
+    output=$(sh "$0" "$@" --json) || status=$?
+    if [ -n "$output" ]; then printf '%s\n' "$output" | awk -v affected_request="$AFFECTED_TEXT_REQUEST" "$TEXT_FORM"; fi
+    exit "$status"
+fi
 command=$1
 shift
 case "$command" in
