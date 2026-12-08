@@ -44,8 +44,8 @@ class IntellijRelationScopeReuseTest {
     @Test
     fun `another scope, constraint set, or authority compiles again`() {
         val subject = (first.subject as RelationEndpoint.Subject).selector
-        val authored =
-            (first.searchScope as SymbolSearchScope.Workspace).copy(generatedSources = SymbolGeneratedSourcePolicy.EXCLUDE)
+        val workspace = first.searchScope as SymbolSearchScope.Workspace
+        val authored = workspace.copy(generatedSources = SymbolGeneratedSourcePolicy.EXCLUDE)
         val moved =
             RelationRequest.start(
                 SymbolSelector.issue(
