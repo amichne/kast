@@ -111,6 +111,8 @@ enum class IntellijReadCounter {
     RELATION_SCOPE_MODULE_SOURCE_KINDS_EXCLUDED,
     RELATION_SCOPE_LIBRARY_SEARCH_ADMITTED,
     RELATION_SCOPE_LIBRARY_SEARCH_EXCLUDED,
+    /** A relation read rebound a scope that an earlier read under the same authority compiled. */
+    RELATION_SCOPES_REUSED,
     /** Complete read-local source inventory and SDK ID-filter decisions; never distinct index visits. */
     RELATION_FILE_ENUMERATION_NODES,
     RELATION_FILE_ENUMERATION_CHILDREN,

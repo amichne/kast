@@ -36,6 +36,24 @@ internal constructor(
             ),
         )
 
+    /**
+     * The same compiled scope for [question]. A scope depends on its request only through the subject's authority and
+     * root, so equal authority, selected scope, and constraints rebind it without compiling again.
+     */
+    internal fun rebound(question: RelationRequest): CompiledRelationScope =
+        CompiledRelationScope(
+            request = question,
+            sourceRoots = sourceRoots,
+            nativeScope = nativeScope,
+            sourceDomain = sourceDomain,
+            libraryMembership = libraryMembership,
+            libraries = libraries,
+            observation = observation,
+            fileEnumerationPlan = fileEnumerationPlan,
+            selectedScope = selectedScope,
+            constraints = constraints,
+        )
+
     fun forRequest(
         question: RelationRequest
     ): io.github.amichne.kast.kernel.Refinement<

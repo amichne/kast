@@ -28,6 +28,7 @@ object ProjectBoundIntellijRelationPort {
     ): RelationCompilerPort {
         val compiledModel = WorkspaceSearchScopeModelCompilation.Compiled(model)
         val inventories = IntellijReferenceInventoryReuse.Recent(limits)
+        val scopes = IntellijRelationScopeReuse.Retained(observation, CompiledRelationScope::rebound)
         return RelationCompilerPort { request ->
             if (request.unsupportedByBoundHost()) {
                 return@RelationCompilerPort RelationCompilation.Rejected(RelationCompilerRejection.SCOPE_REJECTED)
@@ -39,6 +40,7 @@ object ProjectBoundIntellijRelationPort {
                     limits,
                     summaries,
                     inventories,
+                    scopes,
                 )
             query.read(project, authority, request, compiledModel)
         }

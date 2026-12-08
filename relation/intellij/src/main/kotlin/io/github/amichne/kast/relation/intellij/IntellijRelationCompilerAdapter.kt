@@ -54,6 +54,7 @@ internal class IntellijRelationCompilerQuery(
     private val summaries: io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort =
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort.Disabled,
     private val inventories: IntellijReferenceInventoryReuse = IntellijReferenceInventoryReuse.Disabled,
+    private val scopes: IntellijRelationScopeReuse<CompiledRelationScope> = IntellijRelationScopeReuse.Disabled(),
 ) {
     private fun prepareSummaries(
         request: RelationRequest,
@@ -217,12 +218,14 @@ internal class IntellijRelationCompilerQuery(
         modelCompilation: WorkspaceSearchScopeModelCompilation,
     ): (SymbolSearchScope, SymbolDiscoveryConstraints) -> Refinement<CompiledRelationScope, RelationCompilerRejection> =
         { selected, constraints ->
-            when (
-                val compiled =
-                    scopeCompiler.compile(project, request, modelCompilation, selected, constraints, observation)
-            ) {
-                is IntellijRelationScopeCompilation.Compiled -> Refinement.Refined(compiled.scope)
-                is IntellijRelationScopeCompilation.Rejected -> Refinement.Rejected(compiled.rejection())
+            scopes.compiled(request, selected, constraints) {
+                when (
+                    val compiled =
+                        scopeCompiler.compile(project, request, modelCompilation, selected, constraints, observation)
+                ) {
+                    is IntellijRelationScopeCompilation.Compiled -> Refinement.Refined(compiled.scope)
+                    is IntellijRelationScopeCompilation.Rejected -> Refinement.Rejected(compiled.rejection())
+                }
             }
         }
 
