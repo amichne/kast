@@ -672,9 +672,9 @@ class QueryServiceTest {
     private fun discovery(): QueryDiscoverySyntax =
         QueryDiscoverySyntax(
             QueryMatch.Name(
-                pattern = SymbolDiscoveryPattern.parse("PaymentService").refined(),
-                policy = SymbolDiscoveryMatch.EXACT_NAME,
-                locals = SymbolLocalDeclarationPolicy.INCLUDE,
+                SymbolDiscoveryPattern.parse("PaymentService").refined(),
+                SymbolDiscoveryMatch.EXACT_NAME,
+                SymbolLocalDeclarationPolicy.INCLUDE,
             ),
             QueryScope.Unrestricted,
             QueryDeclarationKinds.from(setOf(CompilerSymbolKind.CLASSLIKE)).refined(),

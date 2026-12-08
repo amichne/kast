@@ -308,9 +308,9 @@ class NativeTraceEffectGapTest : NativeSmartModeFixtureTest() {
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        text = gapText("target"),
-                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                        gapText("target"),
+                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(gapBounded(listOf(gapText("main"))), directory, null),
                     gapBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),

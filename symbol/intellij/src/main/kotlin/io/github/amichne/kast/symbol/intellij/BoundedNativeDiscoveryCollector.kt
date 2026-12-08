@@ -1,6 +1,7 @@
 package io.github.amichne.kast.symbol.intellij
 
 import com.intellij.navigation.NavigationItem
+import com.intellij.openapi.vfs.VirtualFile
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBlockCause
@@ -89,6 +90,18 @@ internal class BoundedNativeDiscoveryCollector(
         return true
     }
 
+    /** Whether [item] in [file] lies outside the compiled scope or is a local declaration the search excludes. */
+    private fun outsideSearch(item: NavigationItem, file: VirtualFile): Boolean {
+        if (!compiledScope.nativeScope.contains(file)) return filtered(IntellijReadCounter.SCOPE_FILTERED)
+        if (request.excludesLocal(item)) return filtered(IntellijReadCounter.DISCOVERY_LOCAL_DECLARATIONS_EXCLUDED)
+        return false
+    }
+
+    private fun filtered(counter: IntellijReadCounter): Boolean {
+        observation.count(counter, contributor)
+        return true
+    }
+
     fun admit(item: NavigationItem, inspectPackage: Boolean = true): IntellijDiscoveryItemAdmission {
         if (!observe()) {
             return IntellijDiscoveryItemAdmission.FILTERED
@@ -101,14 +114,7 @@ internal class BoundedNativeDiscoveryCollector(
                     return IntellijDiscoveryItemAdmission.FILTERED
                 }
             }
-        if (!compiledScope.nativeScope.contains(file)) {
-            observation.count(IntellijReadCounter.SCOPE_FILTERED, contributor)
-            return IntellijDiscoveryItemAdmission.FILTERED
-        }
-        if (request.excludesLocal(item)) {
-            observation.count(IntellijReadCounter.DISCOVERY_LOCAL_DECLARATIONS_EXCLUDED, contributor)
-            return IntellijDiscoveryItemAdmission.FILTERED
-        }
+        if (outsideSearch(item, file)) return IntellijDiscoveryItemAdmission.FILTERED
         when (
             request.constraints.admit(
                 item = item,

@@ -1,6 +1,8 @@
 package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument.EXCLUDE
+import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument.EXACT_NAME
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -19,11 +21,7 @@ class QueryDiscoveryUniverseContractTest {
         val matches =
             listOf(
                 QueryMatchDocument.All,
-                QueryMatchDocument.Name(
-                    text = text("accepted"),
-                    matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                    locals = QueryLocalDeclarationsDocument.EXCLUDE,
-                ),
+                QueryMatchDocument.Name(text("accepted"), EXACT_NAME, EXCLUDE),
             )
         val progresses =
             listOf(
@@ -87,11 +85,7 @@ class QueryDiscoveryUniverseContractTest {
     fun `an enum entry declaration kind keeps its closed wire spelling`() {
         val observation =
             observation(
-                QueryMatchDocument.Name(
-                    text = text("MIGRATION_REJECTED"),
-                    matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                    locals = QueryLocalDeclarationsDocument.EXCLUDE,
-                ),
+                QueryMatchDocument.Name(text("MIGRATION_REJECTED"), EXACT_NAME, EXCLUDE),
                 QueryDiscoveryProgressDocument.Exhausted,
                 kinds = listOf(QueryDeclarationKindDocument.CLASS, QueryDeclarationKindDocument.ENUM_ENTRY),
             )

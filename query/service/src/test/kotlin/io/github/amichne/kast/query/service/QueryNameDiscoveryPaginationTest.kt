@@ -179,9 +179,9 @@ class QueryNameDiscoveryPaginationTest {
             QuerySourceSyntax.Symbols(
                 QueryDiscoverySyntax(
                     QueryMatch.Name(
-                        pattern = SymbolDiscoveryPattern.parse("Application").refined(),
-                        policy = match,
-                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
+                        SymbolDiscoveryPattern.parse("Application").refined(),
+                        match,
+                        SymbolLocalDeclarationPolicy.INCLUDE,
                     ),
                     QueryScope.Unrestricted,
                     QueryDeclarationKinds.from(setOf(CompilerSymbolKind.CLASSLIKE)).refined(),

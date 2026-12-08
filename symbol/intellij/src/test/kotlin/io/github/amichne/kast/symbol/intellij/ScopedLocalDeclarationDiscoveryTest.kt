@@ -98,17 +98,7 @@ class ScopedLocalDeclarationDiscoveryTest {
                 )
             val initial = fixture.request(3, 3, 64_000, null)
             val request =
-                SymbolDiscoveryRequest(
-                    initial.scope,
-                    SymbolDiscoveryTarget.Name(
-                        kind = SymbolNameDiscoveryKind.SYMBOL,
-                        pattern = refinedPattern("shared"),
-                        match = match,
-                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
-                    ),
-                    initial.budget,
-                    initial.constraints,
-                )
+                SymbolDiscoveryRequest(initial.scope, sharedLocals(match), initial.budget, initial.constraints)
             val query =
                 IntellijNativeDiscoveryQuery(
                     environmentState = { IntellijDiscoveryEnvironmentState.READY },
@@ -145,4 +135,13 @@ class ScopedLocalDeclarationDiscoveryTest {
             is Refinement.Refined -> result.value
             is Refinement.Rejected -> error(result.failure.toString())
         }
+
+    /** The name `shared` with locals searched, as the scoped visitor test reads it. */
+    private fun sharedLocals(match: SymbolDiscoveryMatch) =
+        SymbolDiscoveryTarget.Name(
+            kind = SymbolNameDiscoveryKind.SYMBOL,
+            pattern = refinedPattern("shared"),
+            match = match,
+            locals = SymbolLocalDeclarationPolicy.INCLUDE,
+        )
 }

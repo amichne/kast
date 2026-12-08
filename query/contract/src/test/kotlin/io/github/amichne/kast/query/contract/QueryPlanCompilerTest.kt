@@ -144,9 +144,9 @@ class QueryPlanCompilerTest {
         QueryDiscoverySyntax(
             match =
                 QueryMatch.Name(
-                    pattern = SymbolDiscoveryPattern.parse("PaymentService").refined(),
-                    policy = SymbolDiscoveryMatch.EXACT_NAME,
-                    locals = SymbolLocalDeclarationPolicy.INCLUDE,
+                    SymbolDiscoveryPattern.parse("PaymentService").refined(),
+                    SymbolDiscoveryMatch.EXACT_NAME,
+                    SymbolLocalDeclarationPolicy.INCLUDE,
                 ),
             scope = QueryScope.Unrestricted,
             declarationKinds = QueryDeclarationKinds.from(setOf(kind)).refined(),

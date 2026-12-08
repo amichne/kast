@@ -184,9 +184,9 @@ class NativeDeclaredEffectRejectionTest : NativeSmartModeFixtureTest() {
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        text = controlText("target"),
-                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                        controlText("target"),
+                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(controlBounded(listOf(controlText("main"))), directory, null),
                     controlBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),

@@ -41,6 +41,8 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
 
     private fun destination(field: String) = property("ImpactSourceDomain", "ImpactSourceDomain", field)
 
+    // One branch per flag keeps the mapping total; splitting it would only scatter the flags.
+    @Suppress("LongMethod")
     fun schema(flag: PublicCliFlag): JsonObject? =
         when (flag) {
             PublicCliFlag.NAME -> property("SearchSource", "Search", "declarationName")

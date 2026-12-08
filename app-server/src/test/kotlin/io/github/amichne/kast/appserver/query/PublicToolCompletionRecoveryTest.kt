@@ -93,9 +93,9 @@ class PublicToolCompletionRecoveryTest {
         val source =
             QueryFromDocument.Symbols(
                 QueryMatchDocument.Name(
-                    text = text("CacheManager"),
-                    matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                    locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                    text("CacheManager"),
+                    SymbolDiscoveryMatchDocument.EXACT_NAME,
+                    QueryLocalDeclarationsDocument.EXCLUDE,
                 ),
                 QueryScopeDocument(bounded(listOf(text("main"))), null, null),
                 bounded(listOf(QueryDeclarationKindDocument.CLASS)),

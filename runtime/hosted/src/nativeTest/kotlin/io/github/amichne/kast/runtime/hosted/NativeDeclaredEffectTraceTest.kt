@@ -310,9 +310,9 @@ class NativeDeclaredEffectTraceTest : NativeSmartModeFixtureTest() {
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        text = declaredText(case.target.substringAfterLast('.')),
-                        matching = SymbolDiscoveryMatchDocument.EXACT_NAME,
-                        locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                        declaredText(case.target.substringAfterLast('.')),
+                        SymbolDiscoveryMatchDocument.EXACT_NAME,
+                        QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(declaredBounded(listOf(declaredText("main"))), directory, null),
                     declaredBounded(listOf(case.declarationKind)),

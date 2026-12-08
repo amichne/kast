@@ -242,9 +242,9 @@ class QueryContinuationFailureTest {
                     if (index == null) QueryMatchDocument.All
                     else
                         QueryMatchDocument.Name(
-                            text = text("resource$index"),
-                            matching = io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument.EXACT_NAME,
-                            locals = QueryLocalDeclarationsDocument.EXCLUDE,
+                            text("resource$index"),
+                            io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument.EXACT_NAME,
+                            QueryLocalDeclarationsDocument.EXCLUDE,
                         ),
                     QueryScopeDocument(bounded(listOf(text("main"))), null, null),
                     bounded(listOf(QueryDeclarationKindDocument.CLASS)),
