@@ -40,6 +40,10 @@ internal class WorkspaceRefreshPlan(
 internal class WorkspaceRefreshPlanCache {
     private var cached: Pair<WorkspaceRefreshPlanKey, WorkspaceRefreshPlan>? = null
 
+    /** The refresh sessions for [directory], planned once per project model and VFS structure. */
+    fun sessions(project: Project, root: CanonicalWorkspaceRoot, directory: VirtualFile): List<RefreshSessionRoots> =
+        importedRefreshSessions(project = project, root = root, directory = directory, cache = this).sessions
+
     fun plan(key: WorkspaceRefreshPlanKey, compute: () -> WorkspaceRefreshPlan): WorkspaceRefreshPlan {
         val reused = cached?.takeIf { (cachedKey, plan) ->
             cachedKey == key && plan.sessions.all { session -> session.roots.all(VirtualFile::isValid) }
