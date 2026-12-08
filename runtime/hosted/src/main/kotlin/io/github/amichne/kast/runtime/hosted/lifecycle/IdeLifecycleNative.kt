@@ -62,14 +62,14 @@ internal class IdeLifecycleNative(
             inspectLifecycleProject(project, selection)
         }
 
-    private fun observe(
+    private fun observeOwned(
         project: Project,
         root: CanonicalWorkspaceRoot,
         ownership: IdeProjectOwnership,
-    ): IdeProjectTarget {
+    ): ObservedLifecycleProject {
         val id = project.getService(HostedQueryService::class.java).hostLifetime.value
         projects[id] = project
-        return state.observe(id, root, ownership)
+        return state.observeOwned(id, root, ownership)
     }
 
     fun retire(project: Project) {
@@ -157,7 +157,8 @@ internal class IdeLifecycleNative(
         root: CanonicalWorkspaceRoot,
         operation: NativeWorkspacePreparation,
     ): IdeLifecycleResult {
-        val target = observe(project, root, IdeProjectOwnership.BORROWED)
+        val observed = observeOwned(project, root, IdeProjectOwnership.BORROWED)
+        val target = observed.target
         val endpoint = project.getService(HostedEndpointService::class.java)
         if (
             !awaitLifecycleCondition(operation.deadline, operation.nanoTime) {
@@ -169,7 +170,18 @@ internal class IdeLifecycleNative(
         lifecycleVfsFailure(endpoint, operation)?.let {
             return blocked(it)
         }
-        return awaitReady(project, target, operation)
+        val link = withContext(Dispatchers.EDT) { gradleLinkObservation(project, root) }
+        return when (existingProjectPreparation(observed.ownership, link)) {
+            ExistingProjectPreparation.AWAIT_READY -> awaitReady(project, target, operation)
+            ExistingProjectPreparation.INITIAL_LINK -> {
+                state.progress(LifecycleRequest(operation.requestId), operation.enter(IdeLifecycleStage.IMPORTING))
+                val imported =
+                    awaitInitialWorkspaceImport(project, endpoint, root, operation, emptyList()) { initial, resume ->
+                        awaitRefresh(endpoint, target, operation, initial, resume)
+                    }
+                openedAfterImport(imported, target) { awaitReady(project, target, operation) }
+            }
+        }
     }
 
     private fun existingProjects(root: CanonicalWorkspaceRoot): List<Project> =
@@ -205,7 +217,7 @@ internal class IdeLifecycleNative(
                     is Refinement.Refined -> opened.value
                     is Refinement.Rejected -> return blocked(opened.failure)
                 }
-            val target = observe(project, root, IdeProjectOwnership.MANAGED)
+            val target = observeOwned(project, root, IdeProjectOwnership.MANAGED).target
             val endpoint = project.getService(HostedEndpointService::class.java)
             if (
                 !awaitLifecycleCondition(operation.deadline, operation.nanoTime) {
@@ -235,20 +247,6 @@ internal class IdeLifecycleNative(
         } finally {
             withContext(NonCancellable + Dispatchers.EDT) { importScopes.forEach(InitialImportScope::close) }
         }
-    }
-
-    /** A current imported model also settles the Gradle input changes observed before its checksums were read. */
-    private suspend fun admitManagedImportReuse(
-        project: Project,
-        root: CanonicalWorkspaceRoot,
-        endpoint: HostedEndpointService,
-    ): ManagedImportReuse {
-        val comparison = endpoint.lifecycleModelInputComparison()
-        val reuse = managedGradleImportReuse(project, root)
-        com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleNative::class.java)
-            .info("kast_managed_import_reuse outcome=$reuse")
-        if (reuse == ManagedImportReuse.CURRENT && comparison is Refinement.Refined) comparison.value.matched()
-        return reuse
     }
 
     private suspend fun awaitReady(

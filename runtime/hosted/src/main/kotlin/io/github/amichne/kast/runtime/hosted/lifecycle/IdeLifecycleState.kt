@@ -32,7 +32,16 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
     private var shutdown = false
 
     @Synchronized
-    fun observe(project: UUID, root: CanonicalWorkspaceRoot, ownership: IdeProjectOwnership): IdeProjectTarget {
+    fun observe(project: UUID, root: CanonicalWorkspaceRoot, ownership: IdeProjectOwnership): IdeProjectTarget =
+        observeOwned(project, root, ownership).target
+
+    /** Observes [project] and reports the ownership it holds afterwards: a managed project stays managed. */
+    @Synchronized
+    fun observeOwned(
+        project: UUID,
+        root: CanonicalWorkspaceRoot,
+        ownership: IdeProjectOwnership,
+    ): ObservedLifecycleProject {
         val entry =
             projects.getOrPut(project) {
                 ProjectEntry(
@@ -45,7 +54,7 @@ internal class IdeLifecycleState(val host: UUID, private val capacity: Int = 256
             }
         if (ownership == IdeProjectOwnership.MANAGED && entry.ownership == IdeProjectOwnership.BORROWED)
             entry.ownership = ownership
-        return entry.target
+        return ObservedLifecycleProject(entry.target, entry.ownership)
     }
 
     @Synchronized
@@ -278,3 +287,6 @@ internal data class IdeLifecycleInspectionSelection(
     val root: CanonicalWorkspaceRoot,
     val description: IdeProjectDescription,
 )
+
+/** A registered project target and the ownership it holds after one observation. */
+internal data class ObservedLifecycleProject(val target: IdeProjectTarget, val ownership: IdeProjectOwnership)

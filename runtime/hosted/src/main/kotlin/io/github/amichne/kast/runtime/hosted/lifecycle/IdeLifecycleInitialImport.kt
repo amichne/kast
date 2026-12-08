@@ -15,13 +15,6 @@ import io.github.amichne.kast.runtime.hosted.workspace.observeWorkspaceRefresh
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.plugins.gradle.settings.GradleSettings
-
-private enum class InitialImportSelection {
-    INITIAL_LINK,
-    EXISTING_LINK,
-    MISMATCH,
-}
 
 /** Native link selection runs on EDT; model observation and owner submission run on the background boundary. */
 private suspend fun requestInitialWorkspaceImport(
@@ -30,20 +23,11 @@ private suspend fun requestInitialWorkspaceImport(
     root: CanonicalWorkspaceRoot,
     operation: NativeWorkspacePreparation,
 ): WorkspaceRefreshResult {
-    val selection =
-        withContext(Dispatchers.EDT) {
-            val settings = GradleSettings.getInstance(project).linkedProjectsSettings
-            when {
-                settings.isEmpty() -> InitialImportSelection.INITIAL_LINK
-                settings.any { it.externalProjectPath == root.value } -> InitialImportSelection.EXISTING_LINK
-                else -> InitialImportSelection.MISMATCH
-            }
-        }
+    val link = withContext(Dispatchers.EDT) { gradleLinkObservation(project, root) }
     return observeWorkspaceRefresh {
-        when (selection) {
-            InitialImportSelection.INITIAL_LINK ->
-                endpoint.lifecycleInitialImport(operation.requestId, operation.deadline)
-            InitialImportSelection.EXISTING_LINK ->
+        when (link) {
+            GradleLinkObservation.UNLINKED -> endpoint.lifecycleInitialImport(operation.requestId, operation.deadline)
+            GradleLinkObservation.ROOT ->
                 when (val remaining = operation.remaining()) {
                     is Refinement.Rejected ->
                         WorkspaceRefreshResult.Failed(operation.requestId, WorkspaceRefreshFailure.DEADLINE_EXCEEDED)
@@ -56,7 +40,7 @@ private suspend fun requestInitialWorkspaceImport(
                             )
                         )
                 }
-            InitialImportSelection.MISMATCH -> WorkspaceRefreshResult.Rejected(WorkspaceRefreshFailure.UNLINKED_BUILD)
+            GradleLinkObservation.OTHER_ROOT -> WorkspaceRefreshResult.Rejected(WorkspaceRefreshFailure.UNLINKED_BUILD)
         }
     }
 }
