@@ -76,6 +76,7 @@ class KnownFailure(Enum):
     SEMANTIC_CARRIER_CHANGED = "SEMANTIC_CARRIER_CHANGED"
     KNOWLEDGE_PAGE_EDITED = "KNOWLEDGE_PAGE_EDITED"
     KOTLIN_FILE_TOO_LONG = "KOTLIN_FILE_TOO_LONG"
+    CONFIGURATION_SCHEMA_STALE = "CONFIGURATION_SCHEMA_STALE"
     DISK_FULL = "DISK_FULL"
 
 
@@ -122,6 +123,11 @@ def signature(known: KnownFailure) -> Signature:
         case KnownFailure.KOTLIN_FILE_TOO_LONG:
             return Signature("build-logic/src/main/kotlin/conventions/KotlinFileLengthTask.kt", "Kotlin files exceed the",
                              "split a real semantic unit, then run `mise run module :<module>` before ship")
+        case KnownFailure.CONFIGURATION_SCHEMA_STALE:
+            return Signature("packaging/internal/configuration/configuration_ingress.py", "GENERATED_SNAPSHOT_MISMATCH",
+                             "run `mise run gradle :cli:generateConfigurationCatalogue`, copy "
+                             "cli/build/generated/configuration/configuration-schema.json over "
+                             "packaging/configuration-schema.json, and commit")
         case KnownFailure.DISK_FULL:
             return Signature(None, "No space left on device",
                              "free disk space: `mise run gradle --stop`, then remove old worktrees and build outputs")
