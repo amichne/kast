@@ -70,17 +70,27 @@ private fun QueryInvocationPolicy.previewRows(
     issuance: QueryResultIssuance.Issued?,
 ): List<QueryResultItemDocument> {
     val prefix = mutableListOf<QueryResultItemDocument>()
+    var prefixBytes = EMPTY_LIST_BYTES
+    // A compact JSON list is its rows joined by commas inside brackets, so each row is encoded once. The caller
+    // re-encodes the whole prefix and rejects any page whose exact size exceeds the limit.
+    fun withRow(row: QueryResultItemDocument): Long =
+        prefixBytes + (previewBytes(listOf(row)) - EMPTY_LIST_BYTES) + if (prefix.isEmpty()) 0 else 1
     for ((ordinal, row) in candidates.withIndex()) {
+        val alone = withRow(row)
         val fitted =
             when {
-                previewBytes(prefix + row) <= previewBytesLimit.value -> row
+                alone <= previewBytesLimit.value -> row to alone
                 issuance == null || previewBytes(listOf(row)) <= previewBytesLimit.value -> null
                 else ->
-                    deferRow?.invoke(row, issuance.reference, ordinal)?.takeIf {
-                        previewBytes(prefix + it) <= previewBytesLimit.value
+                    deferRow?.invoke(row, issuance.reference, ordinal)?.let { deferred ->
+                        withRow(deferred).takeIf { it <= previewBytesLimit.value }?.let { deferred to it }
                     }
             }
-        prefix += fitted ?: break
+        val (kept, bytes) = fitted ?: break
+        prefix += kept
+        prefixBytes = bytes
     }
     return prefix
 }
+
+private const val EMPTY_LIST_BYTES = 2L
