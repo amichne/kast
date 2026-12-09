@@ -11,9 +11,9 @@ import io.github.amichne.kast.relation.contract.RelationFact
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
+import io.github.amichne.kast.relation.contract.RelationProducer
 import io.github.amichne.kast.relation.contract.RelationProvenance
 import io.github.amichne.kast.relation.contract.RelationRequest
-import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 
 /** Named graph facts preserve endpoint, occurrence, provenance, and callback admission together. */
 internal class IntellijRelationFactEmitter(
@@ -39,8 +39,7 @@ internal class IntellijRelationFactEmitter(
         occurrenceElement: PsiElement,
         relativeRange: com.intellij.openapi.util.TextRange,
         callback: io.github.amichne.kast.relation.contract.RelationCallbackObservation? = null,
-        producerRange: ExactDeclarationTextRange? = null,
-        producerConstructor: RelationEndpoint? = null,
+        producer: RelationProducer = RelationProducer.Unassessed,
     ): Boolean {
         val endpoint =
             when (
@@ -72,7 +71,7 @@ internal class IntellijRelationFactEmitter(
                     return omit(RelationLimitation.UNSUPPORTED_ITEM, occurrenceElement, relativeRange)
             }
         val fact =
-            when (val result = fact(endpoint, occurrence, provenance, producerRange, producerConstructor)) {
+            when (val result = fact(endpoint, occurrence, provenance, producer)) {
                 is Refinement.Refined -> result.value
                 is Refinement.Rejected ->
                     return omit(RelationLimitation.UNSUPPORTED_ITEM, occurrenceElement, relativeRange)
@@ -84,8 +83,7 @@ internal class IntellijRelationFactEmitter(
         endpoint: RelationEndpoint.Resolved,
         occurrence: RelationOccurrence,
         provenance: RelationProvenance,
-        producerRange: ExactDeclarationTextRange?,
-        producerConstructor: RelationEndpoint?,
+        producer: RelationProducer,
     ) =
         if (request.meaning == RelationMeaning.Callees)
             RelationFact.create(request, request.subject, endpoint, occurrence, provenance)
@@ -96,8 +94,7 @@ internal class IntellijRelationFactEmitter(
                 request.subject,
                 occurrence,
                 provenance,
-                producerRange,
-                producerConstructor,
+                producer,
             )
 
     private fun detachOccurrence(

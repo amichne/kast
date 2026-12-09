@@ -50,7 +50,7 @@ sealed interface QueryResultItemDocument {
         val ref: QueryReferenceDocument.ExactSymbol,
         val relation: RelationFactDocument,
         override val rowId: QueryResultRowReference? = null,
-        val producerSeed: QueryImpactProducerDocument? = null,
+        val producer: QueryOccurrenceProducerDocument = QueryOccurrenceProducerDocument.None,
     ) : QueryResultItemDocument
 
     data class ReferenceOccurrence(

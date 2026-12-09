@@ -4,11 +4,15 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.CompilerSymbolEvidenceDocument
+import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryBindingCellDocument
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
 import io.github.amichne.kast.protocol.contract.QueryBindingRowDocumentFailure
+import io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument
+import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
+import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationOmissionDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
@@ -159,7 +163,74 @@ class CanonicalQueryOccurrenceWireBindingTest {
     private fun decode(raw: String): WireDecoding<QueryRunResult> =
         CanonicalQuerySerializers.result.decode(Json.parseToJsonElement(raw), WireValueRole.RESULT)
 
-    private fun occurrenceResult(): QueryRunResult {
+    @Test
+    fun `an occurrence carries its producer seed or the reason it has none and never both`() {
+        val seed =
+            QueryImpactProducerDocument(
+                text("exact:v2:Caller"),
+                text("exact:v2:Callee"),
+                ImpactSourceRangeDocument(ProtocolOffset.parse(2).refined(), ProtocolOffset.parse(5).refined()),
+            )
+        fun item(producer: QueryOccurrenceProducerDocument): Pair<QueryRunResult, Map<String, String>> {
+            val result = occurrenceResult(producer)
+            val item = Json.parseToJsonElement(encodedResult(result)).jsonObject.getValue("items").jsonArray.single()
+            return result to leaves(item.jsonObject.filterKeys { it.startsWith("producer") })
+        }
+        val expectedKeys =
+            mapOf(
+                QueryOccurrenceProducerDocument.None to emptyMap(),
+                QueryOccurrenceProducerDocument.Seed(seed) to
+                    mapOf(
+                        "producerSeed.enclosing" to "exact:v2:Caller",
+                        "producerSeed.callable" to "exact:v2:Callee",
+                        "producerSeed.anchor.start" to "2",
+                        "producerSeed.anchor.end" to "5",
+                    ),
+                QueryOccurrenceProducerDocument.Unavailable(QueryProducerSeedUnavailableDocument.JAVA_CALL_SITE) to
+                    mapOf("producerSeedUnavailable" to "JAVA_CALL_SITE"),
+            )
+        for ((producer, keys) in expectedKeys) {
+            val (result, encoded) = item(producer)
+            assertEquals(keys, encoded)
+            assertEquals(result, (decode(encodedResult(result)) as WireDecoding.Decoded).value)
+        }
+        val seeded = encodedResult(occurrenceResult(QueryOccurrenceProducerDocument.Seed(seed)))
+        val both =
+            seeded.replaceFirst("\"producerSeed\":", "\"producerSeedUnavailable\":\"JAVA_CALL_SITE\",\"producerSeed\":")
+        assertTrue(both != seeded)
+        assertTrue(decode(both) is WireDecoding.Rejected)
+        val unavailable =
+            encodedResult(
+                occurrenceResult(
+                    QueryOccurrenceProducerDocument.Unavailable(QueryProducerSeedUnavailableDocument.CONVENTION_CALL)
+                )
+            )
+        val unknown = unavailable.replaceFirst("\"CONVENTION_CALL\"", "\"NOT_A_REASON\"")
+        assertTrue(unknown != unavailable)
+        assertTrue(decode(unknown) is WireDecoding.Rejected)
+    }
+
+    /** Each primitive under [fields], keyed by its dotted path. */
+    private fun leaves(fields: Map<String, kotlinx.serialization.json.JsonElement>): Map<String, String> =
+        fields
+            .flatMap { (key, value) ->
+                when (value) {
+                    is kotlinx.serialization.json.JsonObject ->
+                        leaves(value).map { (path, leaf) -> "$key.$path" to leaf }
+                    is kotlinx.serialization.json.JsonPrimitive -> listOf(key to value.content)
+                    is kotlinx.serialization.json.JsonArray -> error("A producer field holds no array: $key")
+                }
+            }
+            .toMap()
+
+    private fun encodedResult(result: QueryRunResult): String =
+        (CanonicalQuerySerializers.result.encode(result, WireValueRole.RESULT) as WireValueEncoding.Encoded)
+            .value
+            .toString()
+
+    private fun occurrenceResult(
+        producer: QueryOccurrenceProducerDocument = QueryOccurrenceProducerDocument.None
+    ): QueryRunResult {
         val caller = relationSymbol("Caller")
         val callee = relationSymbol("Callee")
         val fact =
@@ -192,6 +263,7 @@ class CanonicalQueryOccurrenceWireBindingTest {
                         QueryReferenceDocument.ExactSymbol(text("exact:v2:callee")),
                         fact,
                         QueryResultRowReference.parse("result-row:v1:00000000-0000-0000-0000-000000000003").refined(),
+                        producer,
                     )
                 )
             ),

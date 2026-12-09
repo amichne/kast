@@ -102,6 +102,9 @@ internal sealed interface QueryResultItemCliDocument {
         val rowId: String? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val producerSeed: io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val producerSeedUnavailable: io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument? =
+            null,
     ) : QueryResultItemCliDocument
 
     @Serializable
@@ -180,7 +183,9 @@ internal fun QueryResultItemDocument.toCliDocument(): QueryResultItemCliDocument
                 ref.toCliDocument(),
                 relation.toCliDocument(),
                 rowId?.value,
-                producerSeed,
+                (producer as? io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument.Seed)?.seed,
+                (producer as? io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument.Unavailable)
+                    ?.reason,
             )
         is QueryResultItemDocument.ReferenceOccurrence ->
             QueryResultItemCliDocument.ReferenceOccurrence(

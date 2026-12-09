@@ -153,7 +153,9 @@ class CompleteNamedRelationPartitionTest {
                             target,
                             fixture.occurrence(20 + index, 80 + index),
                             RelationProvenance.K2_AUTHORED_SOURCE,
-                            if (meaning == RelationMeaning.Callers) fixture.range(15 + index, 85 + index) else null,
+                            if (meaning == RelationMeaning.Callers)
+                                RelationProducer.Seedable(fixture.range(15 + index, 85 + index), constructor = null)
+                            else RelationProducer.Unassessed,
                         )
                         .value()
                 }
