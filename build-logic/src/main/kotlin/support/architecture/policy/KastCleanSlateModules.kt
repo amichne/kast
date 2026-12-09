@@ -419,6 +419,8 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion"),
                 // The managed Host's exit evidence and progress, written only into its admitted private state directory.
                 JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/HostStateFile"),
+                // Empty watch barrier cookies, written only into one directory of the Host's private system path.
+                JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/NativeWatchCookies"),
             ),
                 // Reads are confined to endpoint ownership; the digest names the canonical root.
                 ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(

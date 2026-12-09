@@ -2,7 +2,6 @@ package io.github.amichne.kast.runtime.hosted.workspace
 
 import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.externalSystem.importing.ImportSpecBuilder
 import com.intellij.openapi.externalSystem.model.ProjectSystemId
 import com.intellij.openapi.externalSystem.service.execution.ProgressExecutionMode
@@ -25,8 +24,6 @@ import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import org.jetbrains.plugins.gradle.service.GradleInstallationManager
 import org.jetbrains.plugins.gradle.service.execution.GradleDaemonJvmHelper
 import org.jetbrains.plugins.gradle.service.project.open.setupGradleSettings
@@ -51,6 +48,8 @@ internal class IntellijWorkspaceRefreshPort(
     private var linkState: LinkState = LinkState.Existing
 
     private val refreshPlans = WorkspaceRefreshPlanCache()
+
+    private val watchFreshness = NativeWatchFreshness()
 
     /** Granted only for a newly created managed Project, never from semantic request admission. */
     fun prepareInitialLink(): Refinement<Unit, PublicFailure> {
@@ -182,24 +181,8 @@ internal class IntellijWorkspaceRefreshPort(
         return observeExistingWorkspaceImport(project, root, complete, boundary::mayHaveStarted)
     }
 
-    private fun observeUnsettledStart(failure: WorkspaceRefreshEffectResult) {
-        // A thrown scheduling call cannot establish that partially started native work terminated.
-        Logger.getInstance(IntellijWorkspaceRefreshPort::class.java)
-            .info("kast_workspace_refresh_start_unsettled outcome=" + Json.encodeToString(failure))
-    }
-
-    override fun readiness(): WorkspaceCapabilityReadiness {
-        val readiness = modelInputs.readiness(query.workspaceReadiness(root))
-        if (readiness !is WorkspaceCapabilityReadiness.Ready || ManagedHeadlessHost.current() == null) return readiness
-        val scanner = com.intellij.openapi.project.UnindexedFilesScannerExecutor.getInstance(project)
-        return if (scanner.hasQueuedTasks || scanner.isRunning.value)
-            WorkspaceCapabilityReadiness.Pending(
-                readiness.identity,
-                io.github.amichne.kast.workspace.contract.WorkspaceReadinessReason.INDEXING,
-                io.github.amichne.kast.workspace.contract.WorkspaceReadinessNextAction.OBSERVE_AGAIN,
-            )
-        else readiness
-    }
+    override fun readiness(): WorkspaceCapabilityReadiness =
+        indexingReadiness(project, modelInputs.readiness(query.workspaceReadiness(root)))
 
     fun needsModelReload(): Boolean = modelInputs.needsModelReload()
 
@@ -226,10 +209,12 @@ internal class IntellijWorkspaceRefreshPort(
 
     /** Automatic read admission waits for an imported-scope refresh without forcing every descendant dirty. */
     override fun startIncremental(complete: (WorkspaceRefreshEffectResult) -> Unit) {
-        ApplicationManager.getApplication().invokeLater {
-            val boundary = WorkspaceRefreshStartBoundary()
-            boundary.run(::startFailure, complete, ::observeUnsettledStart) {
-                startIncrementalOnEdt(complete, boundary)
+        syncNativeWatch { watched ->
+            ApplicationManager.getApplication().invokeLater {
+                val boundary = WorkspaceRefreshStartBoundary()
+                boundary.run(::startFailure, complete, ::observeUnsettledStart) {
+                    startIncrementalOnEdt(complete, boundary, watched)
+                }
             }
         }
     }
@@ -237,6 +222,7 @@ internal class IntellijWorkspaceRefreshPort(
     private fun startIncrementalOnEdt(
         complete: (WorkspaceRefreshEffectResult) -> Unit,
         boundary: WorkspaceRefreshStartBoundary,
+        watched: WatchedStart,
     ) {
         if (project.isDisposed) {
             complete(WorkspaceRefreshEffectResult.DISPOSED)
@@ -253,10 +239,13 @@ internal class IntellijWorkspaceRefreshPort(
         }
         val sessions = refreshPlans.sessions(project, root, directory)
         sessions.forEach(::loadCoveredChildren)
+        val rescan = watchFreshness.decide(watched, sessions)
         val pending = java.util.concurrent.atomic.AtomicInteger(sessions.size)
-        val settled = Runnable { if (pending.decrementAndGet() == 0) completeFileRefresh(complete) }
+        val settled = Runnable { if (pending.decrementAndGet() == 0) rescan.scanned { completeFileRefresh(complete) } }
         val queue = RefreshQueue.getInstance()
         boundary.mayHaveStarted()
+        // A full rescan cannot rely on the watcher: mark every planned root dirty, as the platform does without one.
+        if (rescan.full) sessions.forEach { VfsUtil.markDirty(true, false, *it.roots.toTypedArray()) }
         for (session in sessions) queue.refresh(true, session.recursive, settled, *session.roots.toTypedArray())
     }
 
@@ -275,10 +264,6 @@ internal class IntellijWorkspaceRefreshPort(
                 )
             }
         }
-    }
-
-    private fun observeForcedRefresh(outcome: WorkspaceRefreshEffectResult) {
-        Logger.getInstance(IntellijWorkspaceRefreshPort::class.java).info(outcome.refreshObservation())
     }
 
     private fun reloadModel(complete: (WorkspaceRefreshEffectResult) -> Unit, boundary: WorkspaceRefreshStartBoundary) {

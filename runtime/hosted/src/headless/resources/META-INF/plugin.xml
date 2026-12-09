@@ -9,5 +9,8 @@
   <extensions defaultExtensionNs="com.intellij">
     <appStarter id="kast-headless" implementation="io.github.amichne.kast.runtime.hosted.lifecycle.KastHeadlessStarter"/>
     <projectStorePathCustomizer implementation="io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessProjectStore"/>
+    <!-- The platform turns its native watcher off in a command-line application; the Host runs its own instead. -->
+    <applicationService serviceImplementation="io.github.amichne.kast.runtime.hosted.workspace.NativeWatchBarrier"/>
+    <vfs.local.pluggableFileWatcher implementation="io.github.amichne.kast.runtime.hosted.workspace.KastNativeFileWatcher"/>
   </extensions>
 </idea-plugin>
