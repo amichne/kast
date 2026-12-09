@@ -118,6 +118,10 @@ internal enum class DiagnosticLimitationReasonWireDocument {
     @SerialName("unsupported_file_kind") UNSUPPORTED_FILE_KIND,
     @SerialName("unsupported_diagnostic") UNSUPPORTED_DIAGNOSTIC,
     @SerialName("analysis_unavailable") ANALYSIS_UNAVAILABLE,
+    @SerialName("module_jdk_undeclared") MODULE_JDK_UNDECLARED,
+    @SerialName("module_jdk_unregistered") MODULE_JDK_UNREGISTERED,
+    @SerialName("module_jdk_not_java") MODULE_JDK_NOT_JAVA,
+    @SerialName("module_jdk_without_classes") MODULE_JDK_WITHOUT_CLASSES,
 }
 
 @Serializable

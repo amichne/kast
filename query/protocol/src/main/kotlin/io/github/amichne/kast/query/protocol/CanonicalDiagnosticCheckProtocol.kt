@@ -301,6 +301,13 @@ private fun DiagnosticLimitation.protocolDocument(): DiagnosticLimitationDocumen
                     DiagnosticLimitationReasonDocument.UNSUPPORTED_DIAGNOSTIC
                 DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE ->
                     DiagnosticLimitationReasonDocument.ANALYSIS_UNAVAILABLE
+                DiagnosticLimitationReason.MODULE_JDK_UNDECLARED ->
+                    DiagnosticLimitationReasonDocument.MODULE_JDK_UNDECLARED
+                DiagnosticLimitationReason.MODULE_JDK_UNREGISTERED ->
+                    DiagnosticLimitationReasonDocument.MODULE_JDK_UNREGISTERED
+                DiagnosticLimitationReason.MODULE_JDK_NOT_JAVA -> DiagnosticLimitationReasonDocument.MODULE_JDK_NOT_JAVA
+                DiagnosticLimitationReason.MODULE_JDK_WITHOUT_CLASSES ->
+                    DiagnosticLimitationReasonDocument.MODULE_JDK_WITHOUT_CLASSES
             },
     )
 

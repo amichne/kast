@@ -3,6 +3,7 @@ package io.github.amichne.kast.diagnostic.intellij
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilerRejection
 import io.github.amichne.kast.diagnostic.contract.DiagnosticFact
+import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitationReason
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSeverity
@@ -10,6 +11,8 @@ import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
+import io.github.amichne.kast.workspace.intellij.read.ModuleJdkFailure
+import io.github.amichne.kast.workspace.intellij.read.ModuleJdkText
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -65,6 +68,47 @@ class DiagnosticReadTest {
         val qualified = assertInstanceOf(DiagnosticCompilation.Qualified::class.java, collector.finish())
         assertEquals(emptyList<DiagnosticFact>(), qualified.batch.facts)
         assertEquals(setOf(scope.files.last()), qualified.coverage.limitations.map { it.file }.toSet())
+    }
+
+    @Test
+    fun `each missing jdk cause keeps its own limitation reason`() {
+        val name = ModuleJdkText.of("corp-jdk-17")
+
+        assertEquals(
+            listOf(
+                DiagnosticLimitationReason.MODULE_JDK_UNDECLARED,
+                DiagnosticLimitationReason.MODULE_JDK_UNREGISTERED,
+                DiagnosticLimitationReason.MODULE_JDK_NOT_JAVA,
+                DiagnosticLimitationReason.MODULE_JDK_WITHOUT_CLASSES,
+            ),
+            listOf(
+                    ModuleJdkFailure.Undeclared,
+                    ModuleJdkFailure.Unregistered(name),
+                    ModuleJdkFailure.NotJava(name, ModuleJdkText.of("KotlinSDK")),
+                    ModuleJdkFailure.WithoutClasses(name),
+                )
+                .map(ModuleJdkFailure::limitationReason),
+        )
+    }
+
+    @Test
+    fun `file of a module without a jdk is qualified and its compiler output is never reported`() {
+        val scope = scope("Outcome.kt", "Related.kt")
+        val collector = IntellijDiagnosticCollector(scope)
+
+        collector.recordAnalyzed(scope.files.last())
+        collector.recordLimitation(
+            scope.files.first(),
+            ModuleJdkFailure.Unregistered(ModuleJdkText.of("corp-jdk-17")).limitationReason(),
+        )
+
+        val qualified = assertInstanceOf(DiagnosticCompilation.Qualified::class.java, collector.finish())
+        assertEquals(emptyList<DiagnosticFact>(), qualified.batch.facts)
+        assertEquals(listOf(scope.files.last()), qualified.coverage.analyzedFiles)
+        assertEquals(
+            setOf(DiagnosticLimitation(scope.files.first(), DiagnosticLimitationReason.MODULE_JDK_UNREGISTERED)),
+            qualified.coverage.limitations,
+        )
     }
 
     @Test

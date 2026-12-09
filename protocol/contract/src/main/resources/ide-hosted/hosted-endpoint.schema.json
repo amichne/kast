@@ -2274,11 +2274,15 @@
                   "PSI_UNAVAILABLE",
                   "UNSUPPORTED_FILE_KIND",
                   "UNSUPPORTED_DIAGNOSTIC",
-                  "ANALYSIS_UNAVAILABLE"
+                  "ANALYSIS_UNAVAILABLE",
+                  "MODULE_JDK_UNDECLARED",
+                  "MODULE_JDK_UNREGISTERED",
+                  "MODULE_JDK_NOT_JAVA",
+                  "MODULE_JDK_WITHOUT_CLASSES"
                 ]
               },
               "minItems": 1,
-              "maxItems": 7,
+              "maxItems": 11,
               "uniqueItems": true
             }
           }

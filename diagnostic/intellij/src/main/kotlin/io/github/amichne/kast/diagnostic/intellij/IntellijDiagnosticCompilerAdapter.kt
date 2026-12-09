@@ -1,9 +1,11 @@
 package io.github.amichne.kast.diagnostic.intellij
 
 import com.intellij.openapi.application.readAction
+import com.intellij.openapi.module.Module
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiManager
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilation
@@ -12,10 +14,14 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitationReason
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceFile
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
+import io.github.amichne.kast.workspace.intellij.read.IntellijModuleJdkBindings
 import io.github.amichne.kast.workspace.intellij.read.IntellijProjectFileClassification
 import io.github.amichne.kast.workspace.intellij.read.IntellijProjectFileIndexClassifier
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
+import io.github.amichne.kast.workspace.intellij.read.ModuleJdkBinding
+import io.github.amichne.kast.workspace.intellij.read.ModuleJdkFailure
+import io.github.amichne.kast.workspace.intellij.read.ModuleJdkStage
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.kotlin.analysis.api.analyze
@@ -76,7 +82,12 @@ internal class IntellijDiagnosticCompilerQuery(
                         scope.files.forEach { file ->
                             collector.recordLimitation(file, DiagnosticLimitationReason.INDEXING)
                         }
-                    } else scope.files.forEach { file -> collectFile(project, scope, file, collector) }
+                    } else {
+                        val jdks = mutableMapOf<Module, ModuleJdkBinding>()
+                        scope.files.forEach { file -> collectFile(project, scope, file, collector, jdks) }
+                        if (jdks.isNotEmpty())
+                            IntellijModuleJdkBindings.log(ModuleJdkStage.DIAGNOSTIC_CHECK, jdks.values)
+                    }
                 }
             }
         }
@@ -87,6 +98,7 @@ internal class IntellijDiagnosticCompilerQuery(
         scope: DiagnosticScope,
         file: DiagnosticSourceFile,
         collector: IntellijDiagnosticCollector,
+        jdks: MutableMap<Module, ModuleJdkBinding>,
     ) {
         observation.phase(IntellijReadPhase.DIAGNOSTIC_SCOPE)
         val virtualFile = LocalFileSystem.getInstance().findFileByPath(file.value)
@@ -110,6 +122,20 @@ internal class IntellijDiagnosticCompilerQuery(
             }
             is IntellijProjectFileClassification.Rejected -> {
                 collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
+                return
+            }
+        }
+        // Without a resolved JDK the compiler reports the broken model, not the source; never present that as findings.
+        val module = ProjectFileIndex.getInstance(project).getModuleForFile(virtualFile)
+        if (module == null) {
+            collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
+            return
+        }
+        when (val jdk = jdks.getOrPut(module) { IntellijModuleJdkBindings.observe(module) }) {
+            is ModuleJdkBinding.Resolved,
+            is ModuleJdkBinding.NotRequired -> Unit
+            is ModuleJdkBinding.Unresolved -> {
+                collector.recordLimitation(file, jdk.failure.limitationReason())
                 return
             }
         }
@@ -164,3 +190,12 @@ internal constructor(
             throw cancelled
         }
 }
+
+/** Each missing-JDK cause keeps its own limitation, so the reported qualification names it. */
+internal fun ModuleJdkFailure.limitationReason(): DiagnosticLimitationReason =
+    when (this) {
+        ModuleJdkFailure.Undeclared -> DiagnosticLimitationReason.MODULE_JDK_UNDECLARED
+        is ModuleJdkFailure.Unregistered -> DiagnosticLimitationReason.MODULE_JDK_UNREGISTERED
+        is ModuleJdkFailure.NotJava -> DiagnosticLimitationReason.MODULE_JDK_NOT_JAVA
+        is ModuleJdkFailure.WithoutClasses -> DiagnosticLimitationReason.MODULE_JDK_WITHOUT_CLASSES
+    }

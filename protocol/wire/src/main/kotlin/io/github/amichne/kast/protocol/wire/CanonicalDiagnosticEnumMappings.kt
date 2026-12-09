@@ -65,6 +65,14 @@ private fun DiagnosticLimitationReasonDocument.toWireDocument(): DiagnosticLimit
             DiagnosticLimitationReasonWireDocument.UNSUPPORTED_DIAGNOSTIC
         DiagnosticLimitationReasonDocument.ANALYSIS_UNAVAILABLE ->
             DiagnosticLimitationReasonWireDocument.ANALYSIS_UNAVAILABLE
+        DiagnosticLimitationReasonDocument.MODULE_JDK_UNDECLARED ->
+            DiagnosticLimitationReasonWireDocument.MODULE_JDK_UNDECLARED
+        DiagnosticLimitationReasonDocument.MODULE_JDK_UNREGISTERED ->
+            DiagnosticLimitationReasonWireDocument.MODULE_JDK_UNREGISTERED
+        DiagnosticLimitationReasonDocument.MODULE_JDK_NOT_JAVA ->
+            DiagnosticLimitationReasonWireDocument.MODULE_JDK_NOT_JAVA
+        DiagnosticLimitationReasonDocument.MODULE_JDK_WITHOUT_CLASSES ->
+            DiagnosticLimitationReasonWireDocument.MODULE_JDK_WITHOUT_CLASSES
     }
 
 private fun DiagnosticLimitationReasonWireDocument.toContract(): DiagnosticLimitationReasonDocument =
@@ -80,6 +88,14 @@ private fun DiagnosticLimitationReasonWireDocument.toContract(): DiagnosticLimit
             DiagnosticLimitationReasonDocument.UNSUPPORTED_DIAGNOSTIC
         DiagnosticLimitationReasonWireDocument.ANALYSIS_UNAVAILABLE ->
             DiagnosticLimitationReasonDocument.ANALYSIS_UNAVAILABLE
+        DiagnosticLimitationReasonWireDocument.MODULE_JDK_UNDECLARED ->
+            DiagnosticLimitationReasonDocument.MODULE_JDK_UNDECLARED
+        DiagnosticLimitationReasonWireDocument.MODULE_JDK_UNREGISTERED ->
+            DiagnosticLimitationReasonDocument.MODULE_JDK_UNREGISTERED
+        DiagnosticLimitationReasonWireDocument.MODULE_JDK_NOT_JAVA ->
+            DiagnosticLimitationReasonDocument.MODULE_JDK_NOT_JAVA
+        DiagnosticLimitationReasonWireDocument.MODULE_JDK_WITHOUT_CLASSES ->
+            DiagnosticLimitationReasonDocument.MODULE_JDK_WITHOUT_CLASSES
     }
 
 internal fun DiagnosticCheckRejection.toWireDocument(): DiagnosticCheckRejectionWireDocument =
