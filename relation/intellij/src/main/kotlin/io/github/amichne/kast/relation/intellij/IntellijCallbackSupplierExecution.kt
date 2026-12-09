@@ -4,7 +4,6 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowFailure
 import io.github.amichne.kast.relation.contract.RelationCallableBody
-import org.jetbrains.kotlin.psi.KtFunction
 
 /** Supplier activation remains one operation for ordinary and implementation-selected source flow. */
 internal class IntellijCallbackSupplierExecution(
@@ -42,7 +41,7 @@ internal class IntellijCallbackSupplierExecution(
         evidence: CallbackFormalScanSnapshot,
     ): Refinement<CallbackFormalScanSnapshot, CallbackInvocationFlowFailure> {
         val literal =
-            (origin.call.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary as? KtFunction
+            (origin.call.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary
                 ?: return Refinement.Refined(
                     evidence.withSupplier(setOf(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE))
                 )

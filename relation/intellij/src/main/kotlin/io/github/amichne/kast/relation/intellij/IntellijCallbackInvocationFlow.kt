@@ -126,7 +126,7 @@ internal class NativeCallbackInvocationFlow(
             )
         if (owner !is RelationCallableBody.Anonymous) return observed()
         val ownerLiteral =
-            (literal.parent.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary as? KtFunction
+            (literal.parent.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary
                 ?: return CallbackInvocationFlowRead.Unavailable(
                     CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE
                 )

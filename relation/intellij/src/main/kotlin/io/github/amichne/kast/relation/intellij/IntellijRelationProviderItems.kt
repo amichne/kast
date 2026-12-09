@@ -40,7 +40,8 @@ internal sealed interface CallOwnershipFailure {
 internal sealed interface ContainingDeclaration {
     data class Found(val declaration: PsiNamedElement) : ContainingDeclaration
 
-    data class Deferred(val boundary: PsiElement) : ContainingDeclaration
+    /** A function literal or anonymous function: its body runs only where the compiler proves it is invoked. */
+    data class Deferred(val boundary: org.jetbrains.kotlin.psi.KtFunction) : ContainingDeclaration
 
     data object Unsupported : ContainingDeclaration
 }
@@ -109,7 +110,10 @@ internal fun providerItemDescriptor(
     }
 }
 
-/** Local initializers execute in their enclosing callable; nested callable bodies keep their own owner. */
+/**
+ * Local initializers execute in their enclosing callable; nested callable bodies keep their own owner. A property
+ * accessor body executes as its property, so the property owns it as it owns the property's initializer.
+ */
 internal fun PsiElement.nearestDeclaration(
     observation: IntellijReadObservation = IntellijReadObservation.None
 ): ContainingDeclaration =
@@ -134,8 +138,8 @@ private fun PsiElement.lexicalDeclaration(): ContainingDeclaration {
 
 private fun lexicalDeclarationSite(element: PsiElement): ContainingDeclaration? =
     when (element) {
-        is org.jetbrains.kotlin.psi.KtFunctionLiteral,
-        is org.jetbrains.kotlin.psi.KtPropertyAccessor -> ContainingDeclaration.Deferred(element)
+        is org.jetbrains.kotlin.psi.KtFunctionLiteral -> ContainingDeclaration.Deferred(element)
+        is org.jetbrains.kotlin.psi.KtPropertyAccessor -> ContainingDeclaration.Found(element.property)
         is org.jetbrains.kotlin.psi.KtProperty -> if (!element.isLocal) ContainingDeclaration.Found(element) else null
         is org.jetbrains.kotlin.psi.KtParameter -> null
         // A destructured local names a value; its component call executes in the enclosing callable.

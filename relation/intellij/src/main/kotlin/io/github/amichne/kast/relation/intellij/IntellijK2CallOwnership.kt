@@ -14,7 +14,6 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPropertyAccessorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSamConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
-import org.jetbrains.kotlin.psi.KtFunction
 
 /**
  * Refines lexical ownership without changing the occurrence or resolving its target. Every crossed literal lambda must
@@ -30,11 +29,8 @@ internal fun refineCallOwnership(
         when (lexical) {
             is ContainingDeclaration.Found -> Refinement.Refined(lexical)
             ContainingDeclaration.Unsupported -> Refinement.Rejected(CallOwnershipFailure.UnsupportedBoundary)
-            is ContainingDeclaration.Deferred -> {
-                val literal = lexical.boundary as? KtFunction
-                if (literal == null) Refinement.Rejected(CallOwnershipFailure.UnsupportedBoundary)
-                else observation.observedAnalyze(literal) { refineInlineOwner(lexical) }
-            }
+            is ContainingDeclaration.Deferred ->
+                observation.observedAnalyze(lexical.boundary) { refineInlineOwner(lexical) }
         }
     when (result) {
         is Refinement.Refined -> observation.count(IntellijReadCounter.RELATION_CALL_OWNERS_FOUND)
@@ -77,9 +73,7 @@ private fun KaSession.refineInlineOwner(
 private fun KaSession.inlineEnclosingOwner(
     owner: ContainingDeclaration.Deferred
 ): Refinement<ContainingDeclaration, CallOwnershipFailure> {
-    val functionBody =
-        owner.boundary as? KtFunction ?: return Refinement.Rejected(CallOwnershipFailure.UnsupportedBoundary)
-    return when (val supply = classifyCallbackFunctionSupply(functionBody)) {
+    return when (val supply = classifyCallbackFunctionSupply(owner.boundary)) {
         is IntellijCallbackLambdaSupply.Argument -> inlineArgumentOwner(owner, supply)
         is IntellijCallbackLambdaSupply.Invocation -> directInvocationOwner(supply)
         is IntellijCallbackLambdaSupply.DefaultParameter ->
@@ -177,7 +171,4 @@ private fun excludedCallback(
     owner: ContainingDeclaration.Deferred,
     reason: io.github.amichne.kast.relation.contract.CallbackExclusionReason,
 ): Refinement<Nothing, CallOwnershipFailure> =
-    when (val literal = owner.boundary as? KtFunction) {
-        null -> Refinement.Rejected(CallOwnershipFailure.UnsupportedBoundary)
-        else -> Refinement.Rejected(CallOwnershipFailure.ExcludedCallback(literal, reason))
-    }
+    Refinement.Rejected(CallOwnershipFailure.ExcludedCallback(owner.boundary, reason))

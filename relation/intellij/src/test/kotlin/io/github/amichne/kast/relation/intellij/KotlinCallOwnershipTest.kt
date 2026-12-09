@@ -22,6 +22,7 @@ import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -169,6 +170,45 @@ class KotlinCallOwnershipTest {
                 (deferred.enclosingDeclaration() as ContainingDeclaration.Found).declaration,
             )
             assertNestedOwner(factory)
+        }
+
+    @Test
+    fun `accessor bodies execute as their property while a lambda inside one stays deferred`(@TempDir home: Path) =
+        withParser(home) { factory ->
+            val file =
+                factory.createFile(
+                    """
+                    class Holder {
+                        val expression: String get() = expressionTarget()
+                        val block: String get() { return blockTarget() }
+                        var written: String = initializerTarget()
+                            set(value) { field = setterTarget(value) }
+                        val wrapped: String get() = run { lambdaTarget() }
+                    }
+                    val String.extension: String get() = extensionTarget()
+                    """
+                        .trimIndent()
+                )
+            assertNull(PsiTreeUtil.findChildOfType(file, PsiErrorElement::class.java))
+            val properties = PsiTreeUtil.findChildrenOfType(file, KtProperty::class.java).associateBy { it.name }
+            val calls = PsiTreeUtil.findChildrenOfType(file, KtCallExpression::class.java)
+            fun owner(callee: String) = calls.single { it.calleeExpression?.text == callee }.nearestDeclaration()
+            for ((callee, property) in
+                listOf(
+                    "expressionTarget" to "expression",
+                    "blockTarget" to "block",
+                    "initializerTarget" to "written",
+                    "setterTarget" to "written",
+                    "extensionTarget" to "extension",
+                    "run" to "wrapped",
+                )) {
+                assertSame(properties.getValue(property), (owner(callee) as ContainingDeclaration.Found).declaration)
+            }
+            val deferred = owner("lambdaTarget") as ContainingDeclaration.Deferred
+            assertSame(
+                properties.getValue("wrapped"),
+                (deferred.enclosingDeclaration() as ContainingDeclaration.Found).declaration,
+            )
         }
 
     @Test

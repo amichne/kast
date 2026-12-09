@@ -6,7 +6,6 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowFailure
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.RelationEndpoint
-import org.jetbrains.kotlin.psi.KtFunction
 
 /** Alias transfers preserve source identity; terminal uses obtain their actual owner's execution proof. */
 internal fun ImmutableCallbackEnumeration.readOwner(
@@ -22,7 +21,7 @@ internal fun ImmutableCallbackEnumeration.readOwner(
     obligations += CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION
     if (owners.any { it.body == anonymous }) return Refinement.Refined(Unit)
     val literal =
-        (expression.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary as? KtFunction
+        (expression.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary
             ?: return obligation(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE)
     val binding =
         when (val read = IntellijCallbackOwnerBindingReader(context, summaries).read(literal, anonymous, enclosing)) {

@@ -13,7 +13,6 @@ import io.github.amichne.kast.relation.contract.CompleteCallbackSupplierInventor
 import io.github.amichne.kast.relation.contract.CompleteCallbackSupplierPartition
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
-import org.jetbrains.kotlin.psi.KtFunction
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
 
@@ -151,7 +150,7 @@ internal class IntellijCallbackSupplierInventory(
                 }
             if (owners.any { it.body == body }) return Refinement.Refined(Unit)
             val literal =
-                (call.call.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary as? KtFunction
+                (call.call.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary
                     ?: return Refinement.Rejected(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE)
             val owner =
                 when (
