@@ -168,7 +168,7 @@ def project(schema: dict, *, strict: bool) -> dict:
     length/uniqueness keywords not listed in the targeted supported keyword set.
     The full admission schema and Kotlin canonical admission still enforce them.
     """
-    drop = {'$schema', '$id', 'discriminator', 'examples', 'title', 'x-kotlin-type', 'x-default-owner'}
+    drop = {'$schema', '$id', 'discriminator', 'examples', 'title', 'x-kotlin-type', 'x-kotlin-enum', 'x-default-owner'}
     if strict:
         drop |= {'default', 'uniqueItems', 'minLength', 'maxLength'}
     # Traverse schema positions only; property names are data, never keywords.
@@ -366,7 +366,8 @@ def render_tools(authority: dict) -> dict[Path, str]:
             return 'PublicTool' + union + ('?' if any(s.get('type') == 'null' for s in spec['anyOf']) else '')
         nullable_suffix = '?' if nullable(spec) else ''
         if 'enum' in spec:
-            key = prop[0].upper() + prop[1:]
+            # A property whose closed values differ by owner names its own enum.
+            key = spec.get('x-kotlin-enum', prop[0].upper() + prop[1:])
             values = [item for item in spec['enum'] if item is not None]
             if key in enums and enums[key] != values:
                 raise ValueError(f'Conflicting facade enum {key}')
@@ -390,7 +391,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
     trace_body = []
     source_body = []
     # Closed values that only search sources declare live beside those sources.
-    discovery_enums = {'NameMatch', 'LocalDeclarations', 'DeclarationKinds'}
+    discovery_enums = {'NameMatch', 'LocalDeclarations', 'DeclarationKinds', 'AllDeclarationKinds'}
     discovery_objects = {'DirectoryScope', 'PackageScope', 'LocationSource', 'SearchSource', 'TextSource', 'AllSource',
                          'LibrarySource'}
     for key, spec in objects.items():

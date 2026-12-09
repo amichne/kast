@@ -52,7 +52,7 @@ internal fun collectExactJavaDeclarations(
         index.processElements(JavaStubIndexKeys.METHODS, name, project, javaScope, PsiMethod::class.java) {
             it.isConstructor || admit(it)
         }) &&
-        // No declaration kind selects a plain field. Admission qualifies the match instead of hiding it.
+        // PROPERTY selects a plain field and ENUM_ENTRY an enum constant; another family's field is skipped.
         index.processElements(JavaStubIndexKeys.FIELDS, name, project, javaScope, PsiField::class.java) {
             it.selectionFamily() !in kinds || admit(it)
         }

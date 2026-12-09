@@ -35,7 +35,7 @@ internal data class PublicToolSearchSource(
 @Serializable
 @SerialName("ALL_DECLARATIONS")
 internal data class PublicToolAllSource(
-    val declarationKinds: BoundedProtocolList<PublicToolDeclarationKinds>? = null,
+    val declarationKinds: BoundedProtocolList<PublicToolAllDeclarationKinds>? = null,
     val scope: PublicToolScope? = null,
 ) : PublicToolSource
 
@@ -76,6 +76,16 @@ internal enum class PublicToolLocalDeclarations {
 @Serializable
 internal enum class PublicToolDeclarationKinds {
     @SerialName("CLASS") CLASS,
+    @SerialName("ENUM_ENTRY") ENUM_ENTRY,
+    @SerialName("FUNCTION") FUNCTION,
+    @SerialName("PROPERTY") PROPERTY,
+    @SerialName("TYPE_ALIAS") TYPE_ALIAS,
+}
+
+@Serializable
+internal enum class PublicToolAllDeclarationKinds {
+    @SerialName("CLASS") CLASS,
+    @SerialName("CONSTRUCTOR") CONSTRUCTOR,
     @SerialName("ENUM_ENTRY") ENUM_ENTRY,
     @SerialName("FUNCTION") FUNCTION,
     @SerialName("PROPERTY") PROPERTY,

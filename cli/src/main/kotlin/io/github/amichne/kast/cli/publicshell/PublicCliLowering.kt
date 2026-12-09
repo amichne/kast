@@ -301,7 +301,9 @@ private fun parseSearchSource(
             "fuzzy" -> CliNameMatch.FUZZY
             else -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
         }
-    val kinds = parseKinds(arguments) ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+    val kinds =
+        parseKinds(arguments, CliKind.entries, CliKind::spelling)
+            ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
     return Refinement.Refined(
         CliSource.Search(
             name,
@@ -316,14 +318,14 @@ private fun parseSearchSource(
 private fun parseAllSource(arguments: LexicalArguments): Refinement<CliSource, PublicCliArgumentFailure> {
     if (arguments.has(PublicCliFlag.NAME_MATCH) || arguments.has(PublicCliFlag.LOCALS))
         return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
-    val kinds = parseKinds(arguments) ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+    val kinds =
+        parseKinds(arguments, CliAllKind.entries, CliAllKind::spelling)
+            ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
     return Refinement.Refined(CliSource.All(kinds.takeIf { it.isNotEmpty() }, directoryScope(arguments)))
 }
 
-private fun parseKinds(arguments: LexicalArguments): List<CliKind>? =
-    arguments.values(PublicCliFlag.KIND).map { raw ->
-        CliKind.entries.singleOrNull { it.spelling == raw } ?: return null
-    }
+private fun <K> parseKinds(arguments: LexicalArguments, kinds: List<K>, spelling: (K) -> String): List<K>? =
+    arguments.values(PublicCliFlag.KIND).map { raw -> kinds.singleOrNull { spelling(it) == raw } ?: return null }
 
 private fun directoryScope(arguments: LexicalArguments): CliDirectory? {
     val sets = arguments.values(PublicCliFlag.SOURCE_SET)

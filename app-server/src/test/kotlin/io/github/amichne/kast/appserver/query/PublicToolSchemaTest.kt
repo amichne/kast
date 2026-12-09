@@ -94,7 +94,7 @@ class PublicToolSchemaTest {
     fun `ordered transformations stay ordered and empty fields retain their distinct meaning`() {
         val source =
             PublicToolAllSource(
-                (BoundedProtocolList.create(listOf(PublicToolDeclarationKinds.FUNCTION)) as Refinement.Refined).value
+                (BoundedProtocolList.create(listOf(PublicToolAllDeclarationKinds.FUNCTION)) as Refinement.Refined).value
             )
         val steps =
             (BoundedProtocolList.create(

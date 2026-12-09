@@ -62,7 +62,8 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
       --site-in selects one directory, so it cannot stand for a package that spans source roots.
   kast-recipe affected --base REVISION [RELATION_SCOPE_FLAGS...]
       Read the Kotlin and Java changes between REVISION and the working tree, map each changed line to the smallest
-      non-local declaration that holds it, and list each such declaration's uses outside the diff as file:line,
+      non-local declaration that holds it and to each constructor that holds it, and list each such declaration's
+      uses outside the diff as file:line,
       split into production and test files. Callable references are listed uses. It is complete only when every declaration listing and every use
       list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
       by asking the reader to check each listed use against the diff. Run it from the workspace root.
@@ -1260,17 +1261,22 @@ diff_ranges() {
                 next
             }
             /^@@ / && file != "" {
+                split($2, removed, ",")
                 split($3, added, ",")
                 first = substr(added[1], 2) + 0
                 count = (2 in added) ? added[2] + 0 : 1
                 if (count == 0) { if (first < 1) first = 1; last = first } else last = first + count - 1
-                print file "\t" first "\t" last
+                # An inserted hunk removes no line, so each of its lines is new text.
+                print file "\t" first "\t" last "\t" ((2 in removed && removed[2] + 0 == 0) ? "inserted" : "changed")
             }'
 }
 
 # Rows "ref<TAB>kind<TAB>first<TAB>last<TAB>name" of the smallest non-local declaration that holds each changed line of
-# file $1, once per declaration, then "unmapped<TAB>N" for changed lines inside none. $2 holds the file's changed
-# ranges as "first last" lines; stdin holds the file's declarations as "ref|kind|start|end|name" with UTF-16 offsets.
+# file $1, and of each constructor that holds it, once per declaration, then "unmapped<TAB>N" for changed lines inside
+# none. A constructor's parameters are part of its signature, so a changed constructor property changes the
+# constructor too. An inserted blank line changes no declaration, unless the file has a raw string or text block that
+# it could sit in. $2 holds the file's changed ranges as "first last inserted|changed" lines; stdin holds the file's
+# declarations as "ref|kind|start|end|name" with UTF-16 offsets.
 # A UTF-8 line holds one UTF-16 unit per byte that does not continue a character, and one more per four-byte lead.
 # A declaration inside a function or property is local, so its line maps to the nearest non-local one around it.
 map_declarations() {
@@ -1286,6 +1292,8 @@ map_declarations() {
             next
         }
         {
+            blank[FNR] = $0 ~ /^[ \t\r]*$/
+            if (index($0, "\"\"\"") > 0) raw_string = 1
             text = $0
             continuation = gsub(/[\200-\277]/, "", text)
             text = $0
@@ -1308,18 +1316,23 @@ map_declarations() {
             for (r = 1; r <= n; r++) {
                 if (split(row[r], bound, " ") < 2) continue
                 for (line = bound[1] + 0; line <= bound[2] + 0; line++) {
+                    if (bound[3] == "inserted" && blank[line] && !raw_string) continue
                     best = 0
                     for (d = 1; d <= count; d++)
                         if (!local[d] && first[d] <= line && line <= last[d] &&
                             (best == 0 || end[d] - start[d] < end[best] - start[best])) best = d
                     if (best == 0) unmapped++
-                    else if (!(best in seen)) {
-                        seen[best] = 1
-                        print ref[best] "\t" kind[best] "\t" first[best] "\t" last[best] "\t" name[best]
-                    }
+                    else emit(best)
+                    for (d = 1; d <= count; d++)
+                        if (kind[d] == "constructor" && !local[d] && first[d] <= line && line <= last[d]) emit(d)
                 }
             }
             print "unmapped\t" (unmapped + 0)
+        }
+        function emit(d) {
+            if (d in seen) return
+            seen[d] = 1
+            print ref[d] "\t" kind[d] "\t" first[d] "\t" last[d] "\t" name[d]
         }
         function line_of(target,   low, high, middle) {
             low = 1; high = lines
@@ -1352,11 +1365,13 @@ affected_file_declarations() {
     work=$1 findex=$2 file=$3 changed_ranges=$4
     reasons="" unmapped=0
     : > "$work/f$findex.declarations"
-    file_ranges=$(printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { print $2 " " $3 }')
+    file_ranges=$(printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { print $2 " " $3 " " $4 }')
     row_symbol='.ref + "|" + .kind + "|" + (.location.range.startInclusive|tostring) + "|"
         + (.location.range.endExclusive|tostring) + "|" + .name'
     qualified=false
-    listing=$(SYMBOL=$row_symbol cmd_verdict --all --in "$file" --fields name,location) || {
+    # Every kind, as a constructor is listed only on request: it has no name of its own.
+    listing=$(SYMBOL=$row_symbol cmd_verdict --all --in "$file" --kind class --kind constructor --kind enum-entry \
+        --kind function --kind property --kind type-alias --fields name,location) || {
         # A refused listing keeps the rows it proved. Map with them, and mark every declaration of the file
         # incomplete: a declaration missing from the rows could hold a changed line.
         retained=$(printf '%s' "$listing" |

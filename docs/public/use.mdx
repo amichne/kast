@@ -99,7 +99,7 @@ Review my change against main. Which uses does it leave unedited?
 kast recipe affected --base main
 ```
 
-The report maps each changed line to the smallest declaration that holds it.
+The report maps each changed line to the smallest declaration that holds it, and to each constructor that holds it.
 For each declaration, it lists the uses outside the diff as `file:line`, marked production or test.
 Callable references such as `::isEligible` are listed with the calls.
 Check each listed use against the diff. A use that the diff breaks is a defect at that use's file and line.

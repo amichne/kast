@@ -67,10 +67,17 @@ class NativeJavaInventoryTest : NativeSmartModeFixtureTest() {
         assertEquals(setOf("Bean"), targets.toSet())
     }
 
+    /** A changed field or constructor line maps to that member, not to its whole class. */
+    fun testInventoryIncludesJavaFieldsAndConstructorsAndKotlinConstructors() = runBlocking {
+        val fixture = prepare()
+        assertEquals(Rows.Complete(setOf("label")), fixture.rows(inventory("src/legacy", PROPERTY)))
+        assertEquals(Rows.Complete(setOf("Bean")), fixture.rows(inventory("src/legacy", CONSTRUCTOR)))
+        assertEquals(Rows.Complete(setOf("Consumer")), fixture.rows(inventory("src/app", CONSTRUCTOR)))
+    }
+
     fun testUnselectableJavaDeclarationsLeaveTheirKindsUnproven() = runBlocking {
         val fixture = prepare()
-        assertEquals(Rows.Unproven, fixture.rows(inventory("src/legacy", PROPERTY)))
-        for (kind in listOf(CLASS, FUNCTION)) {
+        for (kind in listOf(CLASS, CONSTRUCTOR, FUNCTION, PROPERTY)) {
             assertEquals("$kind", Rows.Unproven, fixture.rows(inventory("src/special", kind)))
         }
     }
@@ -131,6 +138,7 @@ class NativeJavaInventoryTest : NativeSmartModeFixtureTest() {
 }
 
 private val CLASS = QueryDeclarationKindDocument.CLASS
+private val CONSTRUCTOR = QueryDeclarationKindDocument.CONSTRUCTOR
 private val FUNCTION = QueryDeclarationKindDocument.FUNCTION
 private val PROPERTY = QueryDeclarationKindDocument.PROPERTY
 private val TYPE_ALIAS = QueryDeclarationKindDocument.TYPE_ALIAS
@@ -153,7 +161,7 @@ private val SOURCES =
         "special/Special.java" to
             """
             package special;
-            public enum Special { FIRST; void act() {} }
+            public enum Special { FIRST; private final int rank = 1; Special() {} void act() {} }
             """
                 .trimIndent(),
         "app/Consumer.kt" to

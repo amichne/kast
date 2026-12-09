@@ -197,6 +197,7 @@
             "type": "string",
             "enum": [
               "CLASS",
+              "CONSTRUCTOR",
               "ENUM_ENTRY",
               "FUNCTION",
               "PROPERTY",
@@ -204,8 +205,8 @@
             ]
           },
           "minItems": 1,
-          "maxItems": 5,
-          "description": "null includes all five supported declaration families. Supply a non-empty, non-duplicate list to restrict them. The class family means Kast's supported class-like declarations. Constructors are not included."
+          "maxItems": 6,
+          "description": "null includes every family but CONSTRUCTOR. Supply a non-empty, non-duplicate list to restrict them. The class family means Kast's supported class-like declarations."
         },
         "scope": {
           "anyOf": [
@@ -225,7 +226,7 @@
         "scope"
       ],
       "additionalProperties": false,
-      "description": "Enumerate supported declaration families, with Java classes and methods, in admitted source files, ordered by file identity and source position (FILE_SOURCE_V3). Bounded pages preserve undiscovered files and source positions. Resume the exact continuation to advance the same semantic universe; observations report exhaustion, retained progress, or a terminal cause."
+      "description": "Enumerate supported declaration families, with Java classes, constructors, methods, and fields, in admitted source files, ordered by file identity and source position (FILE_SOURCE_V3). Bounded pages preserve undiscovered files and source positions. Resume the exact continuation to advance the same semantic universe; observations report exhaustion, retained progress, or a terminal cause."
     },
     "ReferenceSource": {
       "type": "object",

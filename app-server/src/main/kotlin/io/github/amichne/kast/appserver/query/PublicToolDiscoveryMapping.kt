@@ -96,6 +96,16 @@ internal fun PublicToolDeclarationKinds.lowerDiscoveryKind(): QueryDeclarationKi
         PublicToolDeclarationKinds.TYPE_ALIAS -> QueryDeclarationKindDocument.TYPE_ALIAS
     }
 
+internal fun PublicToolAllDeclarationKinds.lowerDiscoveryKind(): QueryDeclarationKindDocument =
+    when (this) {
+        PublicToolAllDeclarationKinds.CLASS -> QueryDeclarationKindDocument.CLASS
+        PublicToolAllDeclarationKinds.CONSTRUCTOR -> QueryDeclarationKindDocument.CONSTRUCTOR
+        PublicToolAllDeclarationKinds.ENUM_ENTRY -> QueryDeclarationKindDocument.ENUM_ENTRY
+        PublicToolAllDeclarationKinds.FUNCTION -> QueryDeclarationKindDocument.FUNCTION
+        PublicToolAllDeclarationKinds.PROPERTY -> QueryDeclarationKindDocument.PROPERTY
+        PublicToolAllDeclarationKinds.TYPE_ALIAS -> QueryDeclarationKindDocument.TYPE_ALIAS
+    }
+
 /** The spelling remains unchanged; no qualification stripping, wildcard expansion or fuzzy retry. */
 @JvmInline
 internal value class DeclarationName private constructor(val text: ProtocolText) {

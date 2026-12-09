@@ -73,7 +73,9 @@ internal fun String.isCanonicalQueryFile(): Boolean =
 private fun QueryDiscoveryDocument.isCanonical(): Boolean {
     if (scope.sourceSets?.values?.isUniqueNonEmpty() == false) return false
     if (!declarationKinds.values.isUniqueNonEmpty()) return false
-    if (QueryDeclarationKindDocument.CONSTRUCTOR in declarationKinds.values) return false
+    // A constructor has no name of its own, so only an enumeration lists constructors.
+    if (QueryDeclarationKindDocument.CONSTRUCTOR in declarationKinds.values && match != QueryMatchDocument.All)
+        return false
     if (!match.hasCanonicalMatch()) return false
     val packageName = scope.packageName?.name?.value
     if (packageName != null && !QUERY_PACKAGE_NAME.matches(packageName)) return false

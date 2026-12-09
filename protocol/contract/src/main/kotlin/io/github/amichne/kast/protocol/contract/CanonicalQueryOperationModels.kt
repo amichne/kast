@@ -84,7 +84,7 @@ data class QueryDiscoveryDocument(
     val match: QueryMatchDocument,
     val scope: QueryScopeDocument,
     @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-    @ProtocolAllowedValues("class", "enum-entry", "function", "property", "type-alias")
+    @ProtocolAllowedValues("class", "constructor", "enum-entry", "function", "property", "type-alias")
     val declarationKinds: BoundedProtocolList<QueryDeclarationKindDocument>,
 )
 
@@ -140,7 +140,7 @@ sealed interface QueryFromDocument {
         val match: QueryMatchDocument,
         val scope: QueryScopeDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-        @ProtocolAllowedValues("class", "enum-entry", "function", "property", "type-alias")
+        @ProtocolAllowedValues("class", "constructor", "enum-entry", "function", "property", "type-alias")
         val declarationKinds: BoundedProtocolList<QueryDeclarationKindDocument>,
     ) : QueryFromDocument {
         constructor(

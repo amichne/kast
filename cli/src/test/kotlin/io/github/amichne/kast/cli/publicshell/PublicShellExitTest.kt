@@ -14,10 +14,12 @@ import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryItemFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryKnownMinimum
 import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
+import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
@@ -26,6 +28,7 @@ import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunQualification
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunResult
+import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
 import io.github.amichne.kast.protocol.contract.QueryTerminalReasonDocument
@@ -82,6 +85,33 @@ class PublicShellExitTest {
             10,
             classifyPublicReply(presentToolRpcExit("query_symbols", CliExit.Qualified(qualified.document))).code,
         )
+    }
+
+    @Test
+    fun `a complete constructor listing is a valid reply`() {
+        val rows = (BoundedProtocolList.create<QueryResultItemDocument>(emptyList()) as Refinement.Refined).value
+        val failures = (BoundedProtocolList.create<QueryItemFailureDocument>(emptyList()) as Refinement.Refined).value
+        val listing =
+            QueryFromDocument.Symbols(
+                QueryMatchDocument.All,
+                QueryScopeDocument(directory = null, packageName = null),
+                (BoundedProtocolList.create(listOf(QueryDeclarationKindDocument.CONSTRUCTOR)) as Refinement.Refined)
+                    .value,
+            )
+        val result =
+            sourceRelationshipsResult(rows, failures).let {
+                it.copy(
+                    question = it.question.copy(from = listing),
+                    interpretation = QueryResultInterpretationDocument.QueryResult,
+                )
+            }
+        val basis = EvidenceBasis.Published((EvidenceGeneration.parse(1) as Refinement.Refined).value)
+        val complete =
+            CanonicalQueryCliDocuments.project(
+                OperationOutcome.Complete(EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, basis, result))
+            ) as ProjectedOperationOutcome.Complete
+        val reply = presentToolRpcExit("query_symbols", CliExit.Complete(complete.document))
+        assertEquals(ToolRpcReply.Complete::class, reply::class)
     }
 
     @Test

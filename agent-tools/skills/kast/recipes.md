@@ -21,7 +21,7 @@ Text matches that no declaration or use accounts for, 1:
 - Each file below a declaration counts its compiler-resolved uses there.
   The count leaves out imports, documentation links, callable references such as `::deleteByPrefix`, and labels such as `this@save`.
 - The text matches count, per file, the word matches that no declaration or resolved use accounts for,
-  such as comments, strings, reflection, and Java fields.
+  such as comments, strings, and reflection.
   When no declaration matches, the text is the answer, so the lines are listed.
 - A rejected or incomplete search says `not complete` and names its reason, on the answer or on one declaration.
 - Each list shows its first 10 files or lines and says how many more it leaves out. The totals count every entry.
@@ -43,7 +43,7 @@ Text matches that no declaration or use accounts for, 1:
   scope the uses. `--relation-in DIR` also scopes the text search.
 
 An answer is complete only when the declaration search and every use list are complete.
-A name with text matches and no declaration is never complete. It can be a Java field, a local, or a library symbol.
+A name with text matches and no declaration is never complete. It can be a local or a library symbol.
 
 ## What only Kast can do
 
@@ -217,7 +217,7 @@ kast recipe verdict --all --in legacy --source-set main --relation references \
 Each row names the `legacy/` target, the `app/` file, and the context: `CODE`, `TYPE`, or `IMPORT`.
 A complete, empty result proves that no `main` code in `app/` references a declaration from `legacy/`.
 That claim covers calls, constructions, imports, property reads, and type uses.
-`--all` includes Java classes and methods. A Java field, enum, record, or annotation type in `legacy/` leaves its kinds unproven.
+`--all` includes Java classes, methods, and fields. A Java enum, record, or annotation type in `legacy/` leaves its kinds unproven.
 For calls and constructions only, use `--relation callers`. Its symbol rows name the calling declarations.
 The seed covers classes, enum entries, functions, properties, and type aliases. Constructors count through their class.
 Reflection, dependency injection, and other uses outside static resolution stay outside the claim.
@@ -249,8 +249,11 @@ kast recipe verdict --ref "$ref" --terminal trace
 kast recipe affected --base main --relation-in services/orders
 ```
 
-The report maps each changed line to the smallest declaration that holds it. For each such declaration, it lists
-the uses outside the diff as `file:line`, each marked production or test, and counts the uses that the diff itself
+The report maps each changed line to the smallest declaration that holds it, and to each constructor that holds it.
+A new constructor property such as `val flagged: Boolean = false` therefore also lists the calls of its constructor,
+which a positional Java call breaks. A Java call that the diff already breaks no longer resolves, so the constructor's
+uses are not complete: check its Java callers. A Java field line maps to the field, not its class. An inserted blank line maps
+to nothing. For each such declaration, it lists the uses outside the diff as `file:line`, each marked production or test, and counts the uses that the diff itself
 edits. A callable reference such as `items.any(helper::isEligible)` is a listed use, because a changed signature
 breaks it as it breaks a call. Check every listed use against the diff, as the report's last line asks, and report each use that the diff
 breaks at that use's own file and line. A review that did this found the omitted call in every measured case.
@@ -433,9 +436,10 @@ If Kast cannot answer, use ordinary source reads and state the limitation.
 - Kotlin property syntax calls Java methods: `bean.label` calls `getLabel()`, and `bean.label = x` calls `setLabel(x)`.
   `callees` includes these calls. `callers` and `references` of a Java getter or setter stay qualified if Kotlin code
   in the search scope contains the property name. Report "at least these".
-- Kast cannot select a Java field. A `--name` that matches one stays qualified.
+- `--kind property` selects a Java field, as Kotlin reads it.
   `--kind enum-entry` selects an enum entry or Java enum constant; `--kind class` does not.
-  `--all` includes Java classes and methods, and a Java field leaves its properties unproven.
+  `--all` includes Java classes, methods, and fields.
+- `--kind constructor` lists Kotlin and Java constructors, with `--all` only. `--all` without `--kind` leaves them out.
   A fuzzy name selects Kotlin declarations only.
 - `--name` alone finds workspace source only. A library name, such as `listOfNotNull`, then returns a complete, empty result.
   That result says nothing about its uses. Add `--library PACKAGE` to select the library declaration.
