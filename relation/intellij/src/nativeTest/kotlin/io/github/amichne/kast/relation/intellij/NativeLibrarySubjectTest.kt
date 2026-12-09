@@ -116,16 +116,19 @@ class NativeLibrarySubjectTest : NativeReferenceFixtureTest() {
         assertEquals(setOf("java getter"), references.sites("getParentFile"))
     }
 
-    /**
-     * Kotlin source reads `getName` as the property `name`, and native search enumerates the method name only. A
-     * compiled convention method also answers an operator, which native search misses for compiled declarations.
-     */
-    fun testCompiledJavaAccessorAndConventionUsesFailClosed() {
+    /** Kotlin source reads the compiled `getName` as the property `name`, and K2 selects the getter at that site. */
+    fun testCompiledJavaAccessorListsItsPropertyUses() {
         val fixture = libraryFixture()
-        for (name in listOf("getName", "compareTo")) {
-            val read = fixture.read(RelationMeaning.References) { javaMember("java.io.File", name) }
-            assertTrue("$name must fail closed, received $read", read is RelationCompilation.Qualified)
-        }
+        val references = fixture.complete(RelationMeaning.References) { javaMember("java.io.File", "getName") }
+        assertEquals(setOf("java accessor"), references.sites("name"))
+        val callers = fixture.complete(RelationMeaning.Callers) { javaMember("java.io.File", "getName") }
+        assertEquals(listOf("useJavaAccessor"), callers.facts.map { it.source.name.value })
+    }
+
+    /** A compiled convention method also answers an operator, which native search misses for compiled declarations. */
+    fun testCompiledJavaConventionUsesFailClosed() {
+        val read = libraryFixture().read(RelationMeaning.References) { javaMember("java.io.File", "compareTo") }
+        assertTrue("compareTo must fail closed, received $read", read is RelationCompilation.Qualified)
     }
 
     /** A decompiled body has no calls to read, so an empty callee set would be a false proof. */

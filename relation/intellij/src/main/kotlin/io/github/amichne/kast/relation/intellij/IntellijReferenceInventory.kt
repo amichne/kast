@@ -1,14 +1,21 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiReference
 import io.github.amichne.kast.kernel.ReadLimits
+import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationProviderLocator
 import io.github.amichne.kast.relation.contract.RelationProviderState
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
+import org.jetbrains.kotlin.idea.references.mainReference
 
-/** One authoritative ReferencesSearch under the original native universe; no PSI survives preparation. */
+/**
+ * One authoritative ReferencesSearch under the original native universe, followed for a Java accessor by the Kotlin
+ * names that can call it through property syntax; no PSI survives preparation.
+ */
 internal class IntellijReferenceInventory(
     private val scope: CompiledRelationScope,
     private val locators: IntellijRelationLocators,
@@ -16,7 +23,7 @@ internal class IntellijReferenceInventory(
     private val cancellationCheck: () -> Unit,
     private val limits: ReadLimits,
     private val observation: IntellijReadObservation,
-    private val admitsReference: (com.intellij.psi.PsiReference) -> Boolean = { true },
+    private val admitsReference: (PsiReference) -> Boolean = { true },
 ) {
     fun prepare(subject: PsiNamedElement): RelationInventoryPreparation {
         observation.phase(referenceInventoryPhase(scope.request.meaning))
@@ -24,36 +31,60 @@ internal class IntellijReferenceInventory(
         val admission = NativeRelationScopeAdmission(observation) { collector.admitProviderCallback(cancellationCheck) }
         val exhausted =
             observation.forEachReference(subject, scope.nativeScope, admission, false) { reference ->
-                if (
-                    collector.admitProviderCallback(cancellationCheck) !=
-                        IntellijRelationProviderEnumerationAdmission.READY
-                )
-                    return@forEachReference false
-                when (scope.admitProviderSite(reference.element.containingFile?.virtualFile)) {
-                    RelationProviderScopeAdmission.ADMITTED ->
-                        if (admitsReference(reference))
-                            collector.admitProviderCandidate() == IntellijRelationProviderEnumerationAdmission.READY &&
-                                inventory.append(locators.reference(reference))
-                        else {
-                            observation.count(
-                                io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter.SCOPE_FILTERED
-                            )
-                            true
-                        }
-                    RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED,
-                    RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED -> {
-                        observation.count(
-                            io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter.SCOPE_FILTERED
-                        )
-                        true
-                    }
-                    RelationProviderScopeAdmission.UNAVAILABLE ->
-                        collector.blockPartition(
-                            io.github.amichne.kast.relation.contract.RelationLimitation.PROVIDER_INCOMPLETE
-                        )
+                append(reference, inventory)
+            } && appendPropertyUses(subject, admission, inventory)
+        return inventory.finish(exhausted, RelationProviderState::references)
+    }
+
+    /**
+     * Native reference search lists a property use only when its name equals the accessor's, as for `isActive`. K2
+     * resolves every Kotlin name with a property name of [subject]. A name that selects an accessor with the subject's
+     * name, or that K2 cannot resolve, enters the inventory; confirmation then proves its exact target. A name that K2
+     * resolves to any other declaration spends no candidate capacity.
+     */
+    private fun appendPropertyUses(
+        subject: PsiNamedElement,
+        admission: NativeRelationScopeAdmission,
+        inventory: IntellijRelationInventory<RelationProviderLocator.Reference>,
+    ): Boolean {
+        if (scope.request.meaning == RelationMeaning.TypeUses) return true
+        val projection = locators.projection
+        return projection.javaPropertyNames(subject).all { name ->
+            observation.forEachKotlinName(locators.project, name, scope.nativeScope, admission) { site ->
+                when (val property = projection.javaPropertySite(site)) {
+                    is JavaPropertySite.Accessed ->
+                        property.accessors.none { it.asString() == subject.name } ||
+                            append(site.mainReference, inventory)
+                    JavaPropertySite.Unresolved -> append(site.mainReference, inventory)
+                    JavaPropertySite.NotJavaProperty -> true
                 }
             }
-        return inventory.finish(exhausted, RelationProviderState::references)
+        }
+    }
+
+    private fun append(
+        reference: PsiReference,
+        inventory: IntellijRelationInventory<RelationProviderLocator.Reference>,
+    ): Boolean {
+        if (collector.admitProviderCallback(cancellationCheck) != IntellijRelationProviderEnumerationAdmission.READY)
+            return false
+        return when (scope.admitProviderSite(reference.element.containingFile?.virtualFile)) {
+            RelationProviderScopeAdmission.ADMITTED ->
+                if (admitsReference(reference))
+                    collector.admitProviderCandidate() == IntellijRelationProviderEnumerationAdmission.READY &&
+                        inventory.append(locators.reference(reference))
+                else {
+                    observation.count(IntellijReadCounter.SCOPE_FILTERED)
+                    true
+                }
+            RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED,
+            RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED -> {
+                observation.count(IntellijReadCounter.SCOPE_FILTERED)
+                true
+            }
+            RelationProviderScopeAdmission.UNAVAILABLE ->
+                collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
+        }
     }
 }
 

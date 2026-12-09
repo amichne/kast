@@ -5,14 +5,9 @@
 
 package io.github.amichne.kast.relation.intellij
 
-import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
-import com.intellij.psi.search.GlobalSearchScope
-import com.intellij.psi.search.PsiSearchHelper
-import com.intellij.psi.search.UsageSearchContext
-import com.intellij.util.Processor
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundVariableAccessCall
@@ -20,7 +15,6 @@ import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.analysis.api.symbols.KaSyntheticJavaPropertySymbol
-import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.lexer.KtTokens
@@ -39,65 +33,108 @@ import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.KtValueArgumentName
 import org.jetbrains.kotlin.psi.psiUtil.getQualifiedExpressionForSelectorOrThis
 
-/** The Java accessors that one Kotlin name calls through property syntax; empty when the name is no Java property. */
-internal fun IntellijK2RelationProjection.javaAccessorRoles(site: KtNameReferenceExpression): List<ConventionCallRole> {
-    if (!site.canNameProperty()) return emptyList()
-    return observation.observedAnalyze(site) {
-        if (javaProperty(site.mainReference) == null) emptyList() else accessorRoles(site.accessedExpression())
-    }
+/** The Java accessors that one Kotlin property-syntax site calls. K2 selects the case; syntax alone never does. */
+internal enum class JavaAccessorUse {
+    /** A read, a property reference, or an in-place operator such as `plusAssign` that changes the returned value. */
+    GETTER,
+
+    /** A plain assignment. */
+    SETTER,
+
+    /** A compound assignment or an increment reads the value and writes the result back. */
+    GETTER_AND_SETTER;
+
+    val roles: List<ConventionCallRole>
+        get() =
+            when (this) {
+                GETTER -> listOf(ConventionCallRole.JAVA_GETTER)
+                SETTER -> listOf(ConventionCallRole.JAVA_SETTER)
+                GETTER_AND_SETTER -> listOf(ConventionCallRole.JAVA_GETTER, ConventionCallRole.JAVA_SETTER)
+            }
 }
+
+/** What K2 proves about one Kotlin name that can use Java property syntax. */
+internal sealed interface JavaPropertySite {
+    /** K2 resolves the name to a declaration that is no Java property. */
+    data object NotJavaProperty : JavaPropertySite
+
+    /** K2 resolves the name to nothing, so no fact about the site is proven. */
+    data object Unresolved : JavaPropertySite
+
+    /** K2 resolves the name to a Java property; [accessors] names the accessor that each role of [use] calls. */
+    data class Accessed(val use: JavaAccessorUse, val accessors: List<Name>) : JavaPropertySite
+}
+
+/** The accessors that one Kotlin name calls through Java property syntax. */
+internal fun IntellijK2RelationProjection.javaPropertySite(site: KtNameReferenceExpression): JavaPropertySite =
+    observation.observedAnalyze(site) {
+        val symbols = site.mainReference.resolveToSymbols()
+        val property = symbols.singleOrNull() as? KaSyntheticJavaPropertySymbol
+        when {
+            property != null -> {
+                val use = accessorUse(site.accessedExpression())
+                val accessors = use.roles.mapNotNull { accessor(property, it)?.name }
+                // A role without an accessor leaves the site's target unproven.
+                if (accessors.size == use.roles.size) JavaPropertySite.Accessed(use, accessors)
+                else JavaPropertySite.Unresolved
+            }
+            // An import of overloads selects several declarations, none of which can be a Java property.
+            symbols.isNotEmpty() && symbols.none { it is KaSyntheticJavaPropertySymbol } ->
+                JavaPropertySite.NotJavaProperty
+            else -> JavaPropertySite.Unresolved
+        }
+    }
+
+/** The Java accessors that one Kotlin name calls through property syntax in the body of a callee subject. */
+internal fun IntellijK2RelationProjection.javaAccessorRoles(site: KtNameReferenceExpression): List<ConventionCallRole> =
+    if (!site.canNameProperty()) emptyList()
+    else
+        when (val property = javaPropertySite(site)) {
+            is JavaPropertySite.Accessed -> property.use.roles
+            JavaPropertySite.NotJavaProperty,
+            JavaPropertySite.Unresolved -> emptyList()
+        }
 
 internal fun IntellijK2RelationProjection.resolveJavaAccessor(
     reference: KtReference,
     role: ConventionCallRole,
 ): ConventionCallTarget =
     observation.observedAnalyze(reference.element) {
-        val property = javaProperty(reference)
-        val accessor =
-            if (role == ConventionCallRole.JAVA_SETTER) property?.javaSetterSymbol else property?.javaGetterSymbol
-        when (accessor) {
+        when (val accessor = javaProperty(reference)?.let { accessor(it, role) }) {
             null -> ConventionCallTarget.Selected(IntellijK2ResolvedDeclaration.Unresolved)
             else -> selectedConvention(accessor, role, observation)
         }
     }
 
+/** The declaration of the accessor that [role] selects at a Java property site, compiled or source alike. */
+internal fun IntellijK2RelationProjection.javaAccessorDeclaration(
+    reference: KtReference,
+    role: ConventionCallRole,
+): IntellijK2ResolvedDeclaration =
+    observation.observedAnalyze(reference.element) {
+        when (val accessor = javaProperty(reference)?.let { accessor(it, role) }) {
+            null -> IntellijK2ResolvedDeclaration.Unresolved
+            else -> resolvedSymbolDeclaration(accessor, observation)
+        }
+    }
+
 /**
- * Whether Kotlin source in [searched] can name a property that calls [subject]. Native reference search enumerates uses
- * of the method name only. The compiler's naming rule supplies the property names, and the word index then proves that
- * no Kotlin file contains one.
+ * The property names through which Kotlin can call [subject]. The compiler's naming rule supplies them for a Java
+ * instance accessor and for a Kotlin function that overrides one; every other declaration has none.
  */
-internal fun IntellijK2RelationProjection.hasUnsearchedPropertyUses(
-    project: Project,
-    subject: PsiNamedElement,
-    searched: GlobalSearchScope,
-): Boolean {
-    val names = javaPropertyNames(subject)
-    if (names.isEmpty()) return false
-    val kotlin = GlobalSearchScope.getScopeRestrictedByFileTypes(searched, KotlinFileType.INSTANCE)
-    return names.any { name -> !isAbsentFromCode(project, name, kotlin) }
+internal fun IntellijK2RelationProjection.javaPropertyNames(subject: PsiNamedElement): List<Name> {
+    val names = subject.accessorPropertyNames()
+    // Kotlin keeps the Java property for a function that overrides one of its accessors.
+    return if (subject is KtNamedFunction && names.isNotEmpty() && !overridesJava(subject)) emptyList() else names
 }
 
-private fun isAbsentFromCode(project: Project, name: Name, scope: GlobalSearchScope): Boolean =
-    PsiSearchHelper.getInstance(project)
-        .processCandidateFilesForText(
-            scope,
-            UsageSearchContext.IN_CODE,
-            true,
-            name.asString(),
-            // The first file stops the search and makes the result false.
-            Processor { false },
-        )
-
-private fun IntellijK2RelationProjection.javaPropertyNames(subject: PsiNamedElement): List<Name> =
-    when (subject) {
+/** The property names that the compiler's naming rule derives from an accessor's name, before K2 confirms it. */
+internal fun PsiNamedElement.accessorPropertyNames(): List<Name> =
+    when (this) {
         is PsiMethod ->
-            if (subject.isConstructor || subject.hasModifierProperty(PsiModifier.STATIC)) emptyList()
-            else accessorPropertyNames(subject.name, subject.parameterList.parametersCount)
-        is KtNamedFunction -> {
-            val names = accessorPropertyNames(subject.name.orEmpty(), subject.valueParameters.size)
-            // Kotlin keeps the Java property for a function that overrides one of its accessors.
-            if (names.isNotEmpty() && overridesJava(subject)) names else emptyList()
-        }
+            if (isConstructor || hasModifierProperty(PsiModifier.STATIC)) emptyList()
+            else accessorPropertyNames(name, parameterList.parametersCount)
+        is KtNamedFunction -> accessorPropertyNames(name.orEmpty(), valueParameters.size)
         else -> emptyList()
     }
 
@@ -119,31 +156,43 @@ private fun IntellijK2RelationProjection.overridesJava(function: KtNamedFunction
 
 /** Syntax excludes names that another callee item owns and names that cannot read or write a property. */
 private fun KtNameReferenceExpression.canNameProperty(): Boolean =
-    getReferencedNameElementType() == KtTokens.IDENTIFIER &&
+    canUsePropertySyntax() &&
         when (val owner = parent) {
-            is KtUserType,
-            is KtValueArgumentName -> false
             is KtCallElement -> owner.calleeExpression !== this
             is KtCallableReferenceExpression -> owner.callableReference !== this
+            else -> true
+        }
+
+/**
+ * Syntax excludes only names that can never denote a value: type names, argument names, and operator tokens. The callee
+ * of a call and a property reference can name a Java property, whose getter supplies the invoked or referenced value.
+ */
+internal fun KtNameReferenceExpression.canUsePropertySyntax(): Boolean =
+    getReferencedNameElementType() == KtTokens.IDENTIFIER &&
+        when (parent) {
+            is KtUserType,
+            is KtValueArgumentName -> false
             else -> true
         }
 
 private fun KaSession.javaProperty(reference: KtReference): KaSyntheticJavaPropertySymbol? =
     reference.resolveToSymbol() as? KaSyntheticJavaPropertySymbol
 
+private fun accessor(property: KaSyntheticJavaPropertySymbol, role: ConventionCallRole): KaNamedFunctionSymbol? =
+    if (role == ConventionCallRole.JAVA_SETTER) property.javaSetterSymbol else property.javaGetterSymbol
+
 private fun KtNameReferenceExpression.accessedExpression(): KtExpression {
     val selected: KtExpression = getQualifiedExpressionForSelectorOrThis()
     return generateSequence(selected) { it.parent as? KtParenthesizedExpression }.last()
 }
 
-private fun KaSession.accessorRoles(accessed: KtExpression): List<ConventionCallRole> {
+private fun KaSession.accessorUse(accessed: KtExpression): JavaAccessorUse {
     val operation = accessed.parent
     return when {
         operation is KtBinaryExpression && operation.left === accessed && operation.operationToken == KtTokens.EQ ->
-            listOf(ConventionCallRole.JAVA_SETTER)
-        writesBack(operation as? KtExpression, accessed) ->
-            listOf(ConventionCallRole.JAVA_GETTER, ConventionCallRole.JAVA_SETTER)
-        else -> listOf(ConventionCallRole.JAVA_GETTER)
+            JavaAccessorUse.SETTER
+        writesBack(operation as? KtExpression, accessed) -> JavaAccessorUse.GETTER_AND_SETTER
+        else -> JavaAccessorUse.GETTER
     }
 }
 

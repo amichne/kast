@@ -30,6 +30,7 @@ import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import java.nio.file.Path
 import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.idea.references.KtReference
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
 /** Request-local exact lookup and K2 projection for relation subjects and endpoints. */
@@ -181,12 +182,33 @@ internal class IntellijK2RelationProjection(
 
     fun confirmReferenceTarget(reference: KtReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
         if (reference.namesDeclarationSet()) return confirmDeclarationSetTarget(reference, subject)
+        val site = reference.element
+        if (site is KtNameReferenceExpression && site.canUsePropertySyntax()) {
+            when (val property = javaPropertySite(site)) {
+                is JavaPropertySite.Accessed -> return confirmJavaAccessors(reference, property.use, subject)
+                JavaPropertySite.NotJavaProperty,
+                JavaPropertySite.Unresolved -> Unit
+            }
+        }
         if (!reference.element.isConventionCallSite())
             return confirmResolvedTarget(reference, resolve(reference), subject)
         val targets = resolveConventionTargets(reference).map { confirmResolvedTarget(reference, it, subject) }
         return targets.firstOrNull { it is IntellijReferenceTargetResult.Confirmed }
             ?: if (targets.isEmpty() || IntellijReferenceTargetResult.Unresolved in targets)
                 IntellijReferenceTargetResult.Unresolved
+            else IntellijReferenceTargetResult.Different
+    }
+
+    /** A property site names the subject when the subject is one of the accessors that [use] calls. */
+    private fun confirmJavaAccessors(
+        reference: KtReference,
+        use: JavaAccessorUse,
+        subject: RelationEndpoint,
+    ): IntellijReferenceTargetResult {
+        val targets =
+            use.roles.map { confirmResolvedTarget(reference, javaAccessorDeclaration(reference, it), subject) }
+        return targets.firstOrNull { it is IntellijReferenceTargetResult.Confirmed }
+            ?: if (IntellijReferenceTargetResult.Unresolved in targets) IntellijReferenceTargetResult.Unresolved
             else IntellijReferenceTargetResult.Different
     }
 
