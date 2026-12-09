@@ -37,6 +37,8 @@ sealed interface ReviewedValueRelation {
 
     data class ReorderedElements(val selection: ReviewedCollectionSelection) : ReviewedValueRelation
 
+    data object SingletonElement : ReviewedValueRelation
+
     /** Each admitted argument can contribute to the normal result of a reviewed Int extremum. */
     data class IntExtremum(val input: ReviewedIntExtremumInput) : ReviewedValueRelation
 

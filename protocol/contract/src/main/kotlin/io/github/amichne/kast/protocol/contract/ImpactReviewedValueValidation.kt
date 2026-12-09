@@ -22,11 +22,25 @@ private fun ImpactReviewedValueTransferDocument.admitsRelation(): Boolean =
         is ImpactReviewedValueRelationDocument.MappedValue -> admitsMapped(relation)
         is ImpactReviewedValueRelationDocument.CallbackCorrespondence -> admitsCallback(relation.semantics)
         is ImpactReviewedValueRelationDocument.ReorderedElements -> admitsSorted(relation)
+        ImpactReviewedValueRelationDocument.SingletonElement -> admitsSingletonElement()
         is ImpactReviewedValueRelationDocument.IntExtremum -> admitsIntExtremum(relation)
         is ImpactReviewedValueRelationDocument.TupleConstruction -> admitsTupleConstruction(relation)
         is ImpactReviewedValueRelationDocument.TupleProjection -> admitsTupleProjection(relation)
         is ImpactReviewedValueRelationDocument.AssociationComponent -> admitsAssociation(relation)
     }
+
+private fun ImpactReviewedValueTransferDocument.admitsSingletonElement(): Boolean {
+    val proof = binding.authority as? ImpactReviewedCallValueBindingDocument ?: return false
+    val argument = source.role as? ImpactValueRoleDocument.Argument ?: return false
+    return argument.invocation == proof.invocation &&
+        argument.index.value == 0 &&
+        source.executionOwner.hasSameExecutionIdentity(proof.invocation.executionOwner) &&
+        source.range != proof.invocation.range &&
+        proof.invocation.range.containsExecutionRange(source.range) &&
+        target.isOrdinaryResult(proof) &&
+        target.valuePath.values == listOf(ImpactValuePathSegmentDocument.Element) + source.valuePath.values &&
+        source.conditions.hasSameConditions(target.conditions)
+}
 
 private fun ImpactReviewedValueTransferDocument.admitsIntExtremum(
     relation: ImpactReviewedValueRelationDocument.IntExtremum

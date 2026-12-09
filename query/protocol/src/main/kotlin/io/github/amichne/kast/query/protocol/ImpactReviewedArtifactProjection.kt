@@ -11,6 +11,7 @@ import io.github.amichne.kast.protocol.contract.ImpactReviewedMapArtifactsDocume
 import io.github.amichne.kast.protocol.contract.ImpactReviewedMapSectionsDocument
 import io.github.amichne.kast.protocol.contract.ImpactReviewedMathArtifactsDocument
 import io.github.amichne.kast.protocol.contract.ImpactReviewedScopeArtifactsDocument
+import io.github.amichne.kast.protocol.contract.ImpactReviewedSingletonArtifactsDocument
 import io.github.amichne.kast.protocol.contract.ImpactReviewedSourceLinesDocument
 import io.github.amichne.kast.protocol.contract.ImpactReviewedTupleArtifactsDocument
 import io.github.amichne.kast.protocol.contract.ImpactReviewedTupleSectionsDocument
@@ -50,6 +51,10 @@ internal fun ReviewedLibraryArtifact.impactDocument(): ImpactProjected<ImpactRev
             ReviewedLibraryRule.KOTLIN_2_3_0_APPLY_V1 -> scopeDocument(hashes, ReviewedSourceSection.APPLY)
             ReviewedLibraryRule.KOTLIN_2_3_0_LET_V1 -> scopeDocument(hashes, ReviewedSourceSection.LET)
             ReviewedLibraryRule.KOTLIN_2_3_0_ALSO_V1 -> scopeDocument(hashes, ReviewedSourceSection.ALSO)
+            ReviewedLibraryRule.KOTLIN_2_4_21_SINGLETON_LIST_V1,
+            ReviewedLibraryRule.KOTLIN_2_3_0_SINGLETON_LIST_V1,
+            ReviewedLibraryRule.KOTLIN_2_4_21_SINGLETON_SET_V1,
+            ReviewedLibraryRule.KOTLIN_2_3_0_SINGLETON_SET_V1 -> singletonDocument(hashes)
             ReviewedLibraryRule.KOTLIN_2_3_0_INT_MIN_V1,
             ReviewedLibraryRule.KOTLIN_2_3_0_INT_MAX_V1,
             ReviewedLibraryRule.KOTLIN_2_4_21_INT_MIN_V1,
@@ -83,6 +88,20 @@ private fun ReviewedLibraryArtifact.collectionDocument(
             hashes.implementation,
             sections,
             helpers,
+        )
+    }
+
+private fun ReviewedLibraryArtifact.singletonDocument(
+    hashes: ArtifactHashes
+): ImpactProjected<ImpactReviewedArtifactsDocument> =
+    sourceLines(sourceSections.single()).impactMap { lines ->
+        ImpactReviewedSingletonArtifactsDocument(
+            binaryArtifactSha256 = hashes.binary,
+            sourceArtifactSha256 = hashes.source,
+            sourceEntrySha256 = hashes.entry,
+            facadeSha256 = hashes.facade,
+            implementationSha256 = hashes.implementation,
+            functionLines = lines,
         )
     }
 

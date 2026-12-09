@@ -47,6 +47,8 @@ internal fun nativeReviewedReceiverBinding(
                 ReviewedLibraryOperation.LET -> read
                 ReviewedLibraryOperation.RUN_TOP_LEVEL,
                 ReviewedLibraryOperation.WITH,
+                ReviewedLibraryOperation.SINGLETON_LIST,
+                ReviewedLibraryOperation.SINGLETON_SET,
                 ReviewedLibraryOperation.INT_MIN,
                 ReviewedLibraryOperation.INT_MAX,
                 ReviewedLibraryOperation.TO,
