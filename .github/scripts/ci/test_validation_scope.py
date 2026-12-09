@@ -795,9 +795,22 @@ class SourceInventoryTest(unittest.TestCase):
             "path: build/acceptance-${{ inputs.target }}-${{ inputs.part }}.part.json", acceptance
         )
         installed = acceptance
+        # Each part downloads its own target's view of the sealed record, never every target.
         self.assertIn(
-            "name: ci-product-sealed-${{ github.sha }}-${{ inputs.sealed_run_attempt }}", installed
+            "name: ci-product-sealed-${{ inputs.target }}-${{ github.sha }}-${{ inputs.sealed_run_attempt }}",
+            installed,
         )
+        self.assertNotIn("name: ci-product-sealed-${{ github.sha }}", installed)
+        for target in ("macos-aarch64", "linux-x86_64"):
+            self.assertIn(
+                f"name: ci-product-sealed-{target}-${{{{ github.sha }}}}-${{{{ github.run_attempt }}}}\n"
+                f"          path: build/product-targets/{target}/\n",
+                joined,
+            )
+        # A stalled artifact transfer fails its step instead of holding the runner.
+        for step in installed.split("      - ")[1:]:
+            if "actions/download-artifact@" in step:
+                self.assertIn("timeout-minutes: ", step)
         self.assertIn(
             "runs-on: ${{ inputs.target == 'macos-aarch64' && 'macos-15' || 'ubuntu-24.04' }}", installed
         )
