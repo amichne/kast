@@ -263,8 +263,10 @@ enum class QueryExecutionRejection {
     DISCOVERY_REJECTED,
     /** The discovery scope names a source set the model does not own; correct the source-set name. */
     DISCOVERY_SOURCE_SET_NOT_IN_MODEL,
-    /** The discovery directory meets no readable source root; name a directory under a source root. */
+    /** The discovery directory meets no source root the model imports; no source lies there. */
     DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
+    /** The discovery directory meets only source roots the scope leaves out; widen the scope or name another one. */
+    DISCOVERY_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
     REFERENCE_STALE,
     BUDGET_REJECTED,
     TEXT_MATCH_LIMIT_EXCEEDED,
@@ -343,6 +345,8 @@ sealed interface QueryExecutionResult {
                             QueryExecutionRejection.DISCOVERY_SOURCE_SET_NOT_IN_MODEL
                         SymbolDiscoveryRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS ->
                             QueryExecutionRejection.DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+                        SymbolDiscoveryRejection.SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS ->
+                            QueryExecutionRejection.DISCOVERY_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
                         SymbolDiscoveryRejection.WORKSPACE_NOT_READY,
                         SymbolDiscoveryRejection.STALE_GENERATION,
                         SymbolDiscoveryRejection.SCOPE_REJECTED,

@@ -256,8 +256,13 @@ breaks at that use's own file and line. A review that did this found the omitted
 A review that only read the lists found it in three cases of four.
 
 The report is complete only when every declaration listing and every use list is complete, and no untracked source
-exists. Otherwise it names each file whose listing was qualified or rejected. It counts changed lines outside any
-declaration.
+exists. Otherwise it names each file whose listing was qualified or rejected. A rejected listing keeps the reason
+Kast gave, as in `DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:FILE`, or `unreported`
+when Kast gave none. It counts changed lines outside any declaration.
+A changed Kotlin script outside every source root, such as `build.gradle.kts`, is listed under
+`Kotlin scripts outside every source root`. Kast compiles it apart from the sources, so no source file can use its
+declarations, and it leaves the report complete. A script that Kast rejects for any other reason, such as one in a
+source root that the scope leaves out, keeps its rejection.
 Record the affected files before the edit. An edit can invalidate refs from this result.
 After the edit, check each affected file or its smallest shared directory:
 

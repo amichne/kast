@@ -176,13 +176,17 @@ internal class IntellijSearchScopeCompiler(
         if (constrainedRoots.isEmpty()) {
             return rejected(IntellijSearchScopeFailure.NoReadableSourceRoots)
         }
-        val directoryMeetsRoots =
-            when (val directory = constraints.directory) {
-                null -> true
-                else -> directory.meetsAnyRoot(request.lease.workspaceRoot, constrainedRoots)
-            }
-        if (!directoryMeetsRoots) {
-            return rejected(IntellijSearchScopeFailure.DirectoryOutsideSourceRoots)
+        val directory = constraints.directory
+        if (directory != null && !directory.meetsAnyRoot(request.lease.workspaceRoot, constrainedRoots)) {
+            // Only a directory that meets no imported root proves that no source lies there; one that meets roots
+            // this scope leaves out says nothing about those roots.
+            return rejected(
+                if (directory.meetsAnyRoot(request.lease.workspaceRoot, model.sourceRoots)) {
+                    IntellijSearchScopeFailure.DirectoryInExcludedSourceRoots
+                } else {
+                    IntellijSearchScopeFailure.DirectoryOutsideSourceRoots
+                }
+            )
         }
         // Imported ownership includes Gradle's absent conventional source directories. Retain
         // that ownership, but only seed discovery with roots admitted by the captured IDE model.

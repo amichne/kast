@@ -868,7 +868,7 @@ class AffectedTest(KastRecipeCase):
              "changed": [{"name": "a", "kind": "function", "file": "src/main/a.kt", "first": 1, "last": 3,
                           "complete": True, "production": ["src/main/Use.kt:1"], "tests": ["src/test/UseTest.kt:2"],
                           "uses_in_diff": 0, "verdict": json.loads(VERDICT), "rejection": None}],
-             "unmapped_lines": 0, "deleted_files": [], "untracked_sources": [],
+             "unmapped_lines": 0, "deleted_files": [], "untracked_sources": [], "scripts_outside_source_roots": [],
              "request": "Check every use listed in changed against the diff. Report each use that the diff breaks "
                         "as its own finding, at that use's file and line."},
             document,
@@ -895,9 +895,73 @@ class AffectedTest(KastRecipeCase):
         refused = '{"type":"rejected_document","document":{"status":"rejected"}}'
         document = self.run_affected([{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused,
                                        "status": 10}])
-        self.assertEqual((False, ["DECLARATIONS_REJECTED:src/main/a.kt"], [], 1),
+        self.assertEqual((False, ["DECLARATIONS_REJECTED:unreported:src/main/a.kt"], [], 1),
                          (document["complete"], document["incomplete"], document["changed"], document["unmapped_lines"]))
 
+
+    @staticmethod
+    def execution_rejected(reason: str) -> str:
+        return ('{"type":"rejected_document","document":{"status":"rejected","rejection":'
+                f'{{"type":"execution-rejected","reason":"{reason}"}}}}}}')
+
+    def test_a_rejected_listing_keeps_the_type_and_reason_kast_gave(self) -> None:
+        self.commit_and_change()
+        refused = self.execution_rejected("discovery-source-set-not-in-model")
+        document = self.run_affected([{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused,
+                                       "status": 10}])
+        self.assertEqual(
+            (False, ["DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:src/main/a.kt"], 1),
+            (document["complete"], document["incomplete"], document["unmapped_lines"]))
+
+    def commit_script_change(self) -> None:
+        self.commit_and_change()
+        (self.directory / "src/main/a.kt").write_text(self.SOURCE)
+        (self.directory / "build.gradle.kts").write_text("plugins { kotlin(\"jvm\") }\n")
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+        for command in (["add", "build.gradle.kts"], ["commit", "-q", "-m", "script"]):
+            subprocess.run([*git, *command], cwd=self.directory, check=True, capture_output=True)
+        (self.directory / "build.gradle.kts").write_text("plugins { kotlin(\"jvm\") }\nversion = \"2\"\n")
+
+    def test_a_kotlin_script_outside_every_source_root_is_listed_apart_and_leaves_the_answer_complete(self) -> None:
+        # A build script is compiled apart from the sources, so no source file can use its declarations.
+        self.commit_script_change()
+        refused = self.execution_rejected("discovery-directory-outside-source-roots")
+        document = self.run_affected([{"prefix": ["query", "--all", "--in", "build.gradle.kts"], "stdout": refused,
+                                       "status": 10}])
+        self.assertEqual((True, [], [], 0, ["build.gradle.kts"]),
+                         (document["complete"], document["incomplete"], document["changed"],
+                          document["unmapped_lines"], document["scripts_outside_source_roots"]))
+
+    def test_the_text_reply_names_the_scripts_outside_every_source_root(self) -> None:
+        self.commit_script_change()
+        refused = self.execution_rejected("discovery-directory-outside-source-roots")
+        result, _ = self.run_recipe([{"prefix": ["query", "--all", "--in", "build.gradle.kts"], "stdout": refused,
+                                      "status": 10}], "affected", "--base", "HEAD", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("Kotlin scripts outside every source root, whose declarations no source file can use: "
+                      "build.gradle.kts.\n", result.stdout)
+
+    def test_a_kotlin_script_in_a_root_the_policy_leaves_out_stays_rejected(self) -> None:
+        # Only a directory that meets no imported source root proves that no source file can use the script.
+        self.commit_script_change()
+        refused = self.execution_rejected("discovery-directory-in-excluded-source-roots")
+        document = self.run_affected([{"prefix": ["query", "--all", "--in", "build.gradle.kts"], "stdout": refused,
+                                       "status": 10}])
+        self.assertEqual(
+            (False, ["DECLARATIONS_REJECTED:execution-rejected/discovery-directory-in-excluded-source-roots:"
+                     "build.gradle.kts"], [], 1),
+            (document["complete"], document["incomplete"], document["scripts_outside_source_roots"],
+             document["unmapped_lines"]))
+
+    def test_a_kotlin_source_outside_every_source_root_stays_rejected(self) -> None:
+        self.commit_and_change()
+        refused = self.execution_rejected("discovery-directory-outside-source-roots")
+        document = self.run_affected([{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused,
+                                       "status": 10}])
+        self.assertEqual(
+            (False, ["DECLARATIONS_REJECTED:execution-rejected/discovery-directory-outside-source-roots:src/main/a.kt"],
+             []),
+            (document["complete"], document["incomplete"], document["scripts_outside_source_roots"]))
 
     def test_listings_of_several_files_run_together_and_report_in_file_order(self) -> None:
         self.commit_and_change()
@@ -917,7 +981,7 @@ class AffectedTest(KastRecipeCase):
             self.uses(),
         ])
         self.assertEqual(
-            (False, ["DECLARATIONS_REJECTED:src/main/Use.kt", "DECLARATIONS_QUALIFIED:src/main/a.kt"], 1),
+            (False, ["DECLARATIONS_REJECTED:unreported:src/main/Use.kt", "DECLARATIONS_QUALIFIED:src/main/a.kt"], 1),
             (document["complete"], document["incomplete"], document["unmapped_lines"]),
         )
         [entry] = document["changed"]

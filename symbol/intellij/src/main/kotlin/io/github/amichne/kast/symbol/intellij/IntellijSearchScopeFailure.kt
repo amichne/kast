@@ -22,8 +22,17 @@ sealed interface IntellijSearchScopeFailure {
     /** An exact source-set selection names no source set the complete model owns; emptiness would be vacuous. */
     data object SourceSetsNotInModel : IntellijSearchScopeFailure
 
-    /** The directory restriction meets none of the scope's readable source roots; emptiness would be vacuous. */
+    /**
+     * The directory restriction meets no source root the complete model imports. No source file the model owns lies
+     * there, so no source in the workspace can be found there either.
+     */
     data object DirectoryOutsideSourceRoots : IntellijSearchScopeFailure
+
+    /**
+     * The directory restriction meets imported source roots, but only ones this scope leaves out: another project,
+     * another source set, or a source kind or provenance the policy excludes. Emptiness would be vacuous.
+     */
+    data object DirectoryInExcludedSourceRoots : IntellijSearchScopeFailure
 }
 
 internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
@@ -37,4 +46,6 @@ internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
         IntellijSearchScopeFailure.SourceSetsNotInModel -> IntellijReadCounter.SCOPE_REJECTED_SOURCE_SETS_NOT_IN_MODEL
         IntellijSearchScopeFailure.DirectoryOutsideSourceRoots ->
             IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+        IntellijSearchScopeFailure.DirectoryInExcludedSourceRoots ->
+            IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
     }
