@@ -26,6 +26,8 @@ internal enum class NativeWatchSync {
     COOKIE_UNWRITABLE,
     /** The watcher did not report the cookie within the allowance. */
     TIMED_OUT,
+    /** The last full rescan took less time than the last barrier wait, so this read rescans without waiting. */
+    RESCAN_QUICKER,
 }
 
 /** The watcher a barrier observes: whether its process runs, and the roots it last received. */

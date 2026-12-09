@@ -6,21 +6,21 @@ import com.intellij.openapi.vfs.impl.local.NativeFileWatcherImpl
 import com.intellij.openapi.vfs.local.FileWatcherNotificationSink
 import com.intellij.openapi.vfs.local.PluggableFileWatcher
 
-/** The watch roots the watcher last received, as the platform's canonical paths, and which update delivered them. */
-internal class NativeWatchRoots(
-    private val sentRecursive: List<String>,
-    private val sentFlat: List<String>,
-    val generation: Long,
-) {
-    private val recursive = sentRecursive.map { it.trimEnd('/') }
-    private val flat = sentFlat.map { it.trimEnd('/') }.toSet()
-
-    /** Whether [recursive] and [flat] are exactly the roots this update sent, which the watcher does not send again. */
-    fun same(recursive: List<String>, flat: List<String>): Boolean = sentRecursive == recursive && sentFlat == flat
+/**
+ * The watch roots the watcher last received, as the platform's canonical paths, and the generation that names this
+ * application of them. Every root update and every acknowledgement from the watcher process, including the one after a
+ * process restart, starts a new generation: reports cannot cover a time the process did not watch.
+ */
+internal class NativeWatchRoots(recursive: Collection<String>, flat: Collection<String>, val generation: Long) {
+    private val recursive = recursive.map { it.trimEnd('/') }
+    private val flat = flat.map { it.trimEnd('/') }.toSet()
 
     fun holdsRecursively(path: String): Boolean = recursive.any { path == it || path.startsWith("$it/") }
 
     fun holds(path: String): Boolean = path in flat || holdsRecursively(path)
+
+    /** The same roots under the next generation. */
+    fun next(): NativeWatchRoots = NativeWatchRoots(recursive, flat, generation + 1)
 
     companion object {
         val NONE = NativeWatchRoots(emptyList(), emptyList(), 0)
@@ -33,11 +33,9 @@ internal class NativeWatchRoots(
  * It reports through [NativeWatchBarrier], which lets a read rescan only what changed.
  */
 internal class KastNativeFileWatcher : NativeFileWatcherImpl(), NativeWatchSource {
-    @Volatile
-    var appliedRoots: NativeWatchRoots = NativeWatchRoots.NONE
-        private set
+    @Volatile private var appliedRoots: NativeWatchRoots = NativeWatchRoots.NONE
 
-    private val generations = java.util.concurrent.atomic.AtomicLong()
+    private val rootsLock = Any()
 
     override fun running(): Boolean = isOperational
 
@@ -51,20 +49,26 @@ internal class KastNativeFileWatcher : NativeFileWatcherImpl(), NativeWatchSourc
             super.initialize(sink)
             return
         }
-        super.initialize(BarrierReportingSink(sink, barrier))
+        super.initialize(BarrierReportingSink(sink, barrier, this))
         barrier.attach(this)
     }
 
     override fun setWatchRoots(recursive: List<String>, flat: List<String>, shuttingDown: Boolean) {
         // Recorded before the roots are sent, so coverage is never claimed for roots the platform still applies.
-        val applied = appliedRoots
-        appliedRoots =
-            when {
-                shuttingDown -> NativeWatchRoots.NONE
-                applied.same(recursive, flat) -> applied
-                else -> NativeWatchRoots(recursive.toList(), flat.toList(), generations.incrementAndGet())
-            }
+        // Only the record is locked: the reader thread that acknowledges roots must never wait on a root write.
+        synchronized(rootsLock) {
+            // Generations only grow, so a rescan proved under earlier roots never matches later ones.
+            val generation = appliedRoots.generation + 1
+            appliedRoots =
+                if (shuttingDown) NativeWatchRoots(emptyList(), emptyList(), generation)
+                else NativeWatchRoots(recursive, flat, generation)
+        }
         super.setWatchRoots(recursive, flat, shuttingDown)
+    }
+
+    /** The watcher process applied its roots, after an update or after it restarted. */
+    fun rootsAcknowledged() {
+        synchronized(rootsLock) { appliedRoots = appliedRoots.next() }
     }
 
     private companion object {
@@ -78,9 +82,12 @@ internal class KastNativeFileWatcher : NativeFileWatcherImpl(), NativeWatchSourc
 private class BarrierReportingSink(
     private val platform: FileWatcherNotificationSink,
     private val barrier: NativeWatchBarrier,
+    private val watcher: KastNativeFileWatcher,
 ) : FileWatcherNotificationSink {
-    override fun notifyManualWatchRoots(watcher: PluggableFileWatcher, roots: Collection<String>) =
+    override fun notifyManualWatchRoots(watcher: PluggableFileWatcher, roots: Collection<String>) {
         platform.notifyManualWatchRoots(watcher, roots)
+        if (watcher === this.watcher) this.watcher.rootsAcknowledged()
+    }
 
     override fun notifyMapping(mapping: Collection<Pair<String, String>>) = platform.notifyMapping(mapping)
 
