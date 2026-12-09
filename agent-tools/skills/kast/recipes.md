@@ -290,9 +290,13 @@ It lists the uses of three kinds of target. The `subject` is the selected declar
 A `super` is a declaration it overrides or implements. An `override` is a declaration below it that overrides it.
 Each site names its `file:line`, the target it binds to with that target's role, and its caller.
 Select an implementation, such as `FooServiceImpl.process`, to find the uses through its interface.
+A target without a qualified name, such as an override inside an `object :` expression, is a local declaration.
+Its label names its kind, its name and its `file:line`, as in `local function save at src/test/kotlin/StoreTest.kt:12`.
+A declaration that Kast sends without a signature is refused with `SIGNATURE_UNAVAILABLE`.
 
 - `--impl-in`, `--impl-source-set`, `--impl-production-only`, `--impl-tests-only` and `--impl-exclude-generated` scope
-  the overriding declarations. `--impl-include GLOB` and `--impl-exclude GLOB` select them by qualified name.
+  the overriding declarations. `--impl-include GLOB` and `--impl-exclude GLOB` select them by qualified name. A local
+  override has no qualified name, so `--impl-include` leaves it out and `--impl-exclude` keeps it.
   `Excluded overrides:` lists each one left out and why.
 - `--site-in`, `--site-source-set`, `--site-production-only`, `--site-tests-only` and `--site-exclude-generated` scope
   the uses. Without site flags, uses come from production and test sources.

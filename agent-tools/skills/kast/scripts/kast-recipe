@@ -655,13 +655,53 @@ items_of() {
     printf '%s' "$1" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//' -e 's/^"//' -e 's/"$//' -e 's/","/;/g'
 }
 
-# Split one "ref|qualified|file" row into row_ref, row_name and row_file.
+# One declaration row of dispatch-sites: its ref, its compiler signature variant, a name, its file and its UTF-16
+# start. The variant is "qualified" when the signature carries a qualified name, which is then the name. A local
+# declaration, such as an override inside an object expression, has a signature variant without one; the name is its
+# simple name. "unavailable" means Kast sent no signature.
+DECLARATION_ROW='(.ref + "|" + (if .signature.qualifiedIdentity then "qualified"
+  elif .signature.address then .signature.type else "unavailable" end) + "|"
+  + (.signature.qualifiedIdentity // .name // "") + "|" + .location.file + "|"
+  + ((.location.range.startInclusive // "") | tostring))'
+
+# Split one DECLARATION_ROW into row_ref, row_name (the qualified name, empty for a local declaration), row_file,
+# row_key (file and start: the identity a use names for its target) and row_label. A local declaration's label names
+# its signature variant, its simple name and its file:line, so it never reads as a qualified name. A row without a
+# signature is refused, as is a variant this recipe does not know.
 parse_row() {
     row_ref=${1%%|*} rest=${1#*|}
-    row_name=${rest%%|*} row_file=${rest#*|}
+    row_signature=${rest%%|*} rest=${rest#*|}
+    row_simple=${rest%%|*} rest=${rest#*|}
+    row_file=${rest%%|*} row_start=${rest#*|}
     case "$row_ref" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
-    case "$row_name$row_file" in *'\'*|*'"'*) refuse NAME_NOT_REPRESENTABLE ;; esac
-    [ -n "$row_name" ] || refuse SIGNATURE_UNAVAILABLE
+    case "$row_simple$row_file" in *'\'*|*'"'*|*"$TAB"*) refuse NAME_NOT_REPRESENTABLE ;; esac
+    [ -n "$row_file" ] || refuse PATH_NOT_REPRESENTABLE
+    case "$row_start" in ''|*[!0-9]*) refuse LOCATION_UNAVAILABLE ;; esac
+    row_key="$row_file@$row_start"
+    case "$row_signature" in
+        qualified)
+            [ -n "$row_simple" ] || refuse SIGNATURE_UNAVAILABLE
+            row_name=$row_simple row_label=$row_simple
+            return 0
+            ;;
+        LOCAL_FUNCTION) variant="local function" ;;
+        LOCAL_PROPERTY) variant="local property" ;;
+        ANONYMOUS_OBJECT) variant="anonymous object" ;;
+        unavailable) refuse SIGNATURE_UNAVAILABLE ;;
+        *) refuse SIGNATURE_UNRECOGNIZED ;;
+    esac
+    [ -n "$row_simple" ] || refuse NAME_NOT_REPRESENTABLE
+    row_line=$(site_line "$row_file" "$row_start" "$row_ref") || pass_through "$row_line" $?
+    case "$row_line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+    row_name="" row_label="$variant $row_simple at $row_file:$row_line"
+}
+
+# Record the parsed row as a target with role $1: "key<TAB>role<TAB>label" in $bindings, its entry in $targets and
+# its ref in $refs.
+bind_target() {
+    bindings="$bindings$row_key$TAB$1$TAB$row_label$NEWLINE"
+    targets="${targets:+$targets,}$(printf '{"target":"%s","role":"%s","file":"%s"}' "$row_label" "$1" "$row_file")"
+    refs="${refs:+$refs,}\"$row_ref\""
 }
 
 # True when $1 matches one of the ';'-joined shell patterns in $2.
@@ -730,16 +770,17 @@ cmd_dispatch_sites() {
         esac
         shift 2
     done
-    row='(.ref + "|" + .signature.qualifiedIdentity + "|" + .location.file)'
+    row=$DECLARATION_ROW
 
     # The subject, and every declaration it overrides or implements. A call bound to one of those can dispatch to
-    # the subject at run time.
+    # the subject at run time. Each target is known by its file and start, which every use names for its target.
+    targets="" refs="" bindings=""
     own=$(SYMBOL=$row cmd_verdict --ref "$subject" --fields name,signature,location) || pass_through "$own" $?
     is_complete "$(verdict_of "$own")" || refuse SUBJECT_INCOMPLETE
     parse_row "$(items_of "$own")"
-    subject_name=$row_name
-    targets=$(printf '{"target":"%s","role":"subject","file":"%s"}' "$row_name" "$row_file")
-    refs="\"$subject\"" roles=";$row_name=subject;"
+    subject_name=$row_label
+    row_ref=$subject
+    bind_target subject
     supers=$(SYMBOL=$row cmd_verdict --ref "$subject" --relation supers --fields name,signature,location) ||
         pass_through "$supers" $?
     rows=$(items_of "$supers")
@@ -747,8 +788,7 @@ cmd_dispatch_sites() {
         entry=${rows%%;*}
         case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
         parse_row "$entry"
-        targets="$targets,$(printf '{"target":"%s","role":"super","file":"%s"}' "$row_name" "$row_file")"
-        refs="$refs,\"$row_ref\"" roles="$roles$row_name=super;"
+        bind_target super
     done
 
     # Every declaration below the subject that overrides it, through every level, in the implementation scope.
@@ -765,21 +805,25 @@ cmd_dispatch_sites() {
         entry=${rows%%;*}
         case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
         parse_row "$entry"
+        # The patterns match qualified names. A local declaration has none, so an include pattern never selects it
+        # and an exclude pattern never removes it.
         reason=""
-        if [ -n "$includes" ] && ! matches_any "$row_name" "$includes"; then reason=NOT_INCLUDED; fi
-        if [ -n "$excludes" ] && matches_any "$row_name" "$excludes"; then reason=EXCLUDED; fi
+        if [ -n "$includes" ] && { [ -z "$row_name" ] || ! matches_any "$row_name" "$includes"; }; then
+            reason=NOT_INCLUDED
+        fi
+        if [ -n "$excludes" ] && [ -n "$row_name" ] && matches_any "$row_name" "$excludes"; then reason=EXCLUDED; fi
         if [ -n "$reason" ]; then
-            excluded="${excluded:+$excluded,}$(printf '{"target":"%s","file":"%s","reason":"%s"}' "$row_name" "$row_file" "$reason")"
+            excluded="${excluded:+$excluded,}$(printf '{"target":"%s","file":"%s","reason":"%s"}' "$row_label" "$row_file" "$reason")"
             continue
         fi
-        targets="$targets,$(printf '{"target":"%s","role":"override","file":"%s"}' "$row_name" "$row_file")"
-        refs="$refs,\"$row_ref\"" roles="$roles$row_name=override;"
+        bind_target override
     done
 
     # Every source use of every target, in the site scope. Each row keeps the target it binds to and its owner.
     site='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
       + (.occurrence.occurrence.candidateSelector // .relation.occurrence.candidateSelector) + "|"
-      + (.occurrence.context // "CODE") + "|" + (.occurrence.target.qualifiedIdentity // "") + "|"
+      + (.occurrence.context // "CODE") + "|" + (.occurrence.target.file // "") + "|"
+      + ((.occurrence.target.range.startInclusive // "") | tostring) + "|"
       + (.occurrence.ownership.declaration.qualifiedIdentity // "") + "|"
       + ((.occurrence.occurrence.range.startInclusive // "") | tostring)'
     printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":[%s]},"steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"%s}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"OCCURRENCES"}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
@@ -805,7 +849,8 @@ cmd_dispatch_sites() {
         file=${entry%%|*} tail=${entry#*|}
         candidate=${tail%%|*} tail=${tail#*|}
         context=${tail%%|*} tail=${tail#*|}
-        target=${tail%%|*} tail=${tail#*|}
+        target_file=${tail%%|*} tail=${tail#*|}
+        target_start=${tail%%|*} tail=${tail#*|}
         caller=${tail%%|*}
         case "$tail" in *'|'*) start=${tail#*|} ;; *) start="" ;; esac
         case "$context" in
@@ -813,12 +858,15 @@ cmd_dispatch_sites() {
             CALLABLE_REFERENCE) references=$((references + 1)); continue ;;
             LABEL) labels=$((labels + 1)); continue ;;
         esac
-        case "$file$target$caller" in *'"'*|*'\'*) refuse PATH_NOT_REPRESENTABLE ;; esac
+        case "$file$target_file$caller" in *'"'*|*'\'*|*"$TAB"*) refuse PATH_NOT_REPRESENTABLE ;; esac
         [ -n "$file" ] || refuse PATH_NOT_REPRESENTABLE
         case "$candidate" in candidate:*) ;; *) refuse CANDIDATE_MISSING ;; esac
         case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
-        case "$roles" in *";$target="*) ;; *) refuse TARGET_UNRECOGNIZED ;; esac
-        role=${roles#*;"$target"=} role=${role%%;*}
+        # A use names its target by file and start; that target must be one this answer listed.
+        bound=$(printf '%s' "$bindings" | awk -F "$TAB" -v key="$target_file@$target_start" \
+            '$1 == key { print $2 "\t" $3; exit }')
+        [ -n "$bound" ] || refuse TARGET_UNRECOGNIZED
+        role=${bound%%"$TAB"*} target=${bound#*"$TAB"}
         line=$(site_line "$file" "$start" "$candidate") || pass_through "$line" $?
         case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
         text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE

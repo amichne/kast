@@ -284,19 +284,22 @@ QUALIFIED_VERDICT = (
 
 
 class DispatchSitesTest(KastRecipeCase):
+    # Declaration rows are "ref|signature|name|file|start": the signature variant is "qualified" with the qualified
+    # name, a local variant such as LOCAL_FUNCTION with the simple name, or "unavailable". Site rows are
+    # "file|candidate|context|target file|target start|caller|start"; a site binds to the target at that file and start.
     def plan(self, supers_verdict: str = EMPTY_VERDICT, supers_rows: str = "") -> list[dict]:
-        sites = ("src/main/Use.kt|candidate:v5:i|CODE|demo.Store.save|demo.viaInterface;"
-                 "src/test/UseTest.kt|candidate:v5:d|CODE|demo.DiskStore.save|demo.testViaDisk;"
-                 "src/main/Use.kt|candidate:v5:imp|IMPORT|demo.DiskStore.save|")
+        sites = ("src/main/Use.kt|candidate:v5:i|CODE|src/main/Store.kt|10|demo.viaInterface|;"
+                 "src/test/UseTest.kt|candidate:v5:d|CODE|src/main/Disk.kt|20|demo.testViaDisk|;"
+                 "src/main/Use.kt|candidate:v5:imp|IMPORT|src/main/Disk.kt|20||")
         return [
             {"prefix": ["query", "--ref", "exact:v5:S", "--fields", "name,signature,location", "--retain"],
-             "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:S|demo.Store.save|src/main/Store.kt"]]'},
+             "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:S|qualified|demo.Store.save|src/main/Store.kt|10"]]'},
             {"prefix": ["query", "--ref", "exact:v5:S", "--relation", "supers", "--fields", "name,signature,location",
                         "--retain"],
              "stdout": f'["null {RESULT}",{supers_verdict},[{supers_rows}]]'},
             {"prefix": ["query", "--request"],
-             "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:D|demo.DiskStore.save|src/main/Disk.kt",'
-                       '"exact:v5:F|demo.FakeStore.save|src/test/Fake.kt"]]'},
+             "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:D|qualified|demo.DiskStore.save|src/main/Disk.kt|20",'
+                       '"exact:v5:F|qualified|demo.FakeStore.save|src/test/Fake.kt|30"]]'},
             {"prefix": ["query", "--request"], "stdout": f'["null {RESULT}",{VERDICT},"{sites}"]'},
             {"prefix": ["source", "read", "--ref", "candidate:v5:i"], "stdout": "2"},
             {"prefix": ["source", "read", "--ref", "candidate:v5:d"], "stdout": "1"},
@@ -366,8 +369,8 @@ class DispatchSitesTest(KastRecipeCase):
     def test_supers_become_targets_and_the_workspace_domain_has_no_scope(self) -> None:
         # Selecting an implementation climbs to the declaration it implements; its uses can dispatch here.
         self.write_sources()
-        plan = self.plan(supers_rows='"exact:v5:I|demo.Store.save|src/main/Store.kt"')
-        plan[0]["stdout"] = f'["null {RESULT}",{VERDICT},["exact:v5:S|demo.DiskStore.save|src/main/Disk.kt"]]'
+        plan = self.plan(supers_rows='"exact:v5:I|qualified|demo.Store.save|src/main/Store.kt|10"')
+        plan[0]["stdout"] = f'["null {RESULT}",{VERDICT},["exact:v5:S|qualified|demo.DiskStore.save|src/main/Disk.kt|20"]]'
         plan[2]["stdout"] = f'["null {RESULT}",{EMPTY_VERDICT},[]]'
         result, calls = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -388,6 +391,59 @@ class DispatchSitesTest(KastRecipeCase):
         document = json.loads(result.stdout)
         self.assertFalse(document["complete"])
         self.assertEqual(json.loads(QUALIFIED_VERDICT), document["verdicts"]["supers"])
+
+    def test_a_local_override_is_a_target_labelled_by_its_signature_variant_and_its_sites_bind_to_it(self) -> None:
+        # An override inside an anonymous object is a compiler-resolved declaration without a qualified name.
+        self.write_sources()
+        local_source = ("fun local() {\n    val store = object : Store {\n        override fun save() = Unit\n    }\n"
+                        "    store.save()\n}\n")
+        (self.directory / "src/test/LocalTest.kt").write_text(local_source)
+        local_start = local_source.index("override fun save")
+        call_start = local_source.index("store.save()") + len("store.")
+        plan = self.plan()
+        plan[2]["stdout"] = (f'["null {RESULT}",{VERDICT},["exact:v5:D|qualified|demo.DiskStore.save|src/main/Disk.kt|20",'
+                             f'"exact:v5:L|LOCAL_FUNCTION|save|src/test/LocalTest.kt|{local_start}"]]')
+        sites = (f"src/test/LocalTest.kt|candidate:v5:l|CODE|src/test/LocalTest.kt|{local_start}|demo.local|{call_start}")
+        plan[3]["stdout"] = f'["null {RESULT}",{VERDICT},"{sites}"]'
+        del plan[4:]
+        result, calls = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["exact:v5:S", "exact:v5:D", "exact:v5:L"],
+                         json.loads(calls[3]["request"])["request"]["source"]["symbolRefs"])
+        document = json.loads(result.stdout)
+        label = "local function save at src/test/LocalTest.kt:3"
+        self.assertEqual({"target": label, "role": "override", "file": "src/test/LocalTest.kt"}, document["targets"][2])
+        self.assertEqual([{"file": "src/test/LocalTest.kt", "line": 5, "context": "CODE", "target": label,
+                           "target_role": "override", "caller": "demo.local"}], document["sites"])
+        self.assertTrue(document["complete"])
+
+    def test_include_patterns_name_qualified_declarations_so_a_local_override_is_not_included(self) -> None:
+        self.write_sources()
+        (self.directory / "src/test/LocalTest.kt").write_text("val store = object : Store {\n    override fun save() = Unit\n}\n")
+        plan = self.plan()
+        plan[2]["stdout"] = (f'["null {RESULT}",{VERDICT},["exact:v5:D|qualified|demo.DiskStore.save|src/main/Disk.kt|20",'
+                             '"exact:v5:L|LOCAL_FUNCTION|save|src/test/LocalTest.kt|33"]]')
+        result, calls = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S", "--impl-include", "*.DiskStore.*")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([{"target": "local function save at src/test/LocalTest.kt:2", "file": "src/test/LocalTest.kt",
+                           "reason": "NOT_INCLUDED"}], json.loads(result.stdout)["excluded_overrides"])
+        self.assertEqual(["exact:v5:S", "exact:v5:D"], json.loads(calls[3]["request"])["request"]["source"]["symbolRefs"])
+
+    def test_a_declaration_without_a_signature_is_still_refused(self) -> None:
+        plan = self.plan()[:3]
+        plan[2]["stdout"] = f'["null {RESULT}",{VERDICT},["exact:v5:M|unavailable|save|src/main/M.kt|5"]]'
+        result, _ = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
+        self.assertEqual(64, result.returncode)
+        self.assertEqual({"type": "recipe_rejected", "reason": "SIGNATURE_UNAVAILABLE"}, json.loads(result.stdout))
+
+    def test_a_site_bound_to_no_listed_target_is_refused(self) -> None:
+        self.write_sources()
+        plan = self.plan()
+        plan[3]["stdout"] = f'["null {RESULT}",{VERDICT},"src/main/Use.kt|candidate:v5:i|CODE|src/main/Other.kt|10|demo.x|"]'
+        del plan[4:]
+        result, _ = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
+        self.assertEqual(64, result.returncode)
+        self.assertEqual("TARGET_UNRECOGNIZED", json.loads(result.stdout)["reason"])
 
     def test_unrepresentable_values_and_conflicting_policies_are_refused_before_kast(self) -> None:
         result, _ = self.run_recipe([], "dispatch-sites", "--ref", "exact:v5:S", "--impl-exclude", 'a"b')
