@@ -29,7 +29,7 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
-import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument.EXCLUDE
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationCoverageDocument
@@ -40,7 +40,7 @@ import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
-import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
+import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument.EXACT_NAME
 import io.github.amichne.kast.protocol.contract.SymbolDocument
 import io.github.amichne.kast.protocol.contract.SymbolQualifiedIdentityDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
@@ -312,11 +312,7 @@ class NativeScopedCacheManagerTraceTest : NativeSmartModeFixtureTest() {
         QueryRunRequest.Run(
             from =
                 QueryFromDocument.Symbols(
-                    QueryMatchDocument.Name(
-                        text(name),
-                        SymbolDiscoveryMatchDocument.EXACT_NAME,
-                        QueryLocalDeclarationsDocument.EXCLUDE,
-                    ),
+                    QueryMatchDocument.Name(text(name), EXACT_NAME, EXCLUDE),
                     QueryScopeDocument(bounded(listOf(text("main"))), directory, null),
                     bounded(
                         listOf(if (trace) QueryDeclarationKindDocument.CLASS else QueryDeclarationKindDocument.FUNCTION)
