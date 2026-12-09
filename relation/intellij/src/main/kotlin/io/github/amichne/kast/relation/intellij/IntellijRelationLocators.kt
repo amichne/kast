@@ -27,9 +27,9 @@ private const val CALLEE_REFERENCE = "callee-reference"
 
 /** Detached native sites and exact offset restoration; every live value belongs to the current read attempt. */
 internal class IntellijRelationLocators(
-    private val project: Project,
+    val project: Project,
     private val scope: CompiledRelationScope,
-    private val projection: IntellijK2RelationProjection,
+    val projection: IntellijK2RelationProjection,
     private val cancellationCheck: () -> Unit,
     private val observation: IntellijReadObservation,
 ) {

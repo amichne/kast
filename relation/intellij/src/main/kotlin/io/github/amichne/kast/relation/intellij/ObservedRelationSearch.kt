@@ -1,10 +1,14 @@
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.LocalSearchScope
+import com.intellij.psi.search.PsiSearchHelper
 import com.intellij.psi.search.SearchScope
+import com.intellij.psi.search.UsageSearchContext
 import com.intellij.psi.search.searches.DefinitionsScopedSearch
 import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.util.Processor
@@ -13,6 +17,9 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.search
+import org.jetbrains.kotlin.idea.KotlinFileType
+import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 
 /**
  * Counts the executed lazy query and every callback, including excluded sites. Native executor internals are opaque.
@@ -65,6 +72,48 @@ private fun IntellijReadObservation.referenceSearch(
                     }
                 }
             )
+    }
+
+/**
+ * Enumerates every Kotlin name spelled [name] in [scope]. The word index selects candidate files before any PSI is
+ * read, and only a name that can denote a value reaches [process]. Native reference search filters candidates through
+ * resolution, so it drops a name that the compiler cannot resolve; this enumeration keeps such a name for the caller.
+ */
+internal fun IntellijReadObservation.forEachKotlinName(
+    project: Project,
+    name: Name,
+    scope: GlobalSearchScope,
+    admission: NativeRelationScopeAdmission,
+    process: (KtNameReferenceExpression) -> Boolean,
+): Boolean =
+    try {
+        admission.check()
+        val kotlin = admission.wrap(GlobalSearchScope.getScopeRestrictedByFileTypes(scope, KotlinFileType.INSTANCE))
+        val word = name.asString()
+        search(IntellijReadSearch.REFERENCES) { search ->
+            ProgressManager.checkCanceled()
+            PsiSearchHelper.getInstance(project)
+                .processElementsWithWord(
+                    // The helper offers the occurrence's leaf and then each enclosing element.
+                    { element, _ ->
+                        element !is KtNameReferenceExpression ||
+                            element.getReferencedName() != word ||
+                            run {
+                                search.callbackEntered()
+                                call(IntellijReadCall.REFERENCE_CALLBACK) {
+                                    ProgressManager.checkCanceled()
+                                    !element.canUsePropertySyntax() || process(element)
+                                }
+                            }
+                    },
+                    kotlin,
+                    word,
+                    UsageSearchContext.IN_CODE,
+                    true,
+                )
+        }
+    } catch (_: NativeRelationScopeStopped) {
+        false
     }
 
 internal fun IntellijReadObservation.forEachDefinition(

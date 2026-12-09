@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtContinueExpression
 import org.jetbrains.kotlin.psi.KtExpressionWithLabel
 import org.jetbrains.kotlin.psi.KtLabelReferenceExpression
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtReturnExpression
 import org.jetbrains.kotlin.psi.KtTypeReference
 
@@ -181,7 +182,7 @@ internal fun IntellijRelationPlan.References.admit(
 ): IntellijRelationReferenceAdmission =
     when (val plan = confirmation) {
         is IntellijReferenceConfirmationPlan.ExactSymbol ->
-            if (plan.shape.admits(reference)) {
+            if (plan.shape.admits(reference) || plan.shape.admitsPropertyUse(reference, subject)) {
                 IntellijRelationReferenceAdmission.Admitted.ExactSymbol(reference, endpoint)
             } else {
                 IntellijRelationReferenceAdmission.Skipped
@@ -213,6 +214,17 @@ private fun IntellijExactReferenceShape.admits(reference: KtReference): Boolean 
             IntellijExactReferenceShape.TYPE ->
                 PsiTreeUtil.getParentOfType(reference.element, KtTypeReference::class.java, false) != null
         }
+
+/**
+ * Kotlin property syntax calls a Java accessor without a call expression. Only a name that the compiler's naming rule
+ * derives from the subject's name can do so, which keeps reads of Kotlin properties out of a caller read. K2
+ * confirmation then proves that the name resolves to the Java property and that the site calls the subject.
+ */
+private fun IntellijExactReferenceShape.admitsPropertyUse(reference: KtReference, subject: PsiNamedElement): Boolean {
+    if (this != IntellijExactReferenceShape.CALL) return false
+    val site = reference.element as? KtNameReferenceExpression ?: return false
+    return site.canUsePropertySyntax() && site.getReferencedNameAsName() in subject.accessorPropertyNames()
+}
 
 private fun PsiElement.isJumpLabel(): Boolean {
     if (this !is KtLabelReferenceExpression) return false
