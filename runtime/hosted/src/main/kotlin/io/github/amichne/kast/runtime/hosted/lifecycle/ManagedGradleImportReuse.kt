@@ -8,6 +8,7 @@ import com.intellij.openapi.externalSystem.autoimport.ExternalSystemProjectTrack
 import com.intellij.openapi.externalSystem.service.project.ProjectDataManager
 import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
 import com.intellij.openapi.externalSystem.util.calculateCrc
+import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
@@ -17,6 +18,10 @@ import io.github.amichne.kast.runtime.hosted.isWithin
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_ARGUMENTS
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.intellij.read.IntellijModuleJdkBindings
+import io.github.amichne.kast.workspace.intellij.read.ModuleJdkBinding
+import io.github.amichne.kast.workspace.intellij.read.ModuleJdkFailure
+import io.github.amichne.kast.workspace.intellij.read.ModuleJdkStage
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -65,6 +70,12 @@ internal enum class ManagedImportReuse {
     INPUTS_UNAVAILABLE,
     DIRTY,
     INPUTS_CHANGED,
+
+    /**
+     * A module names a JDK that this profile does not register. A rebuilt generation keeps the imported model but
+     * starts without the retired profile's SDK table, so a toolchain JDK name stays unbound; the import binds it again.
+     */
+    MODULE_JDK_UNRESOLVED,
 }
 
 /** Compare the native import's saved checksums with the current Gradle settings after the VFS refresh. */
@@ -80,8 +91,35 @@ internal suspend fun managedGradleImportReuse(project: Project, root: CanonicalW
     val settings = saved.settingsTracker ?: return ManagedImportReuse.INPUTS_UNAVAILABLE
     if (saved.isDirty || settings.isDirty) return ManagedImportReuse.DIRTY
     if (settings.settingsFiles.isEmpty()) return ManagedImportReuse.INPUTS_UNAVAILABLE
-    return compareGradleSettings(project, root, settings.settingsFiles)
+    val inputs = compareGradleSettings(project, root, settings.settingsFiles)
+    if (inputs != ManagedImportReuse.CURRENT) return inputs
+    return moduleJdkReuse(project)
 }
+
+/**
+ * A saved model whose modules name an unregistered JDK is not reused: the import registers the JDK the build declares,
+ * and unknown.sdk.auto stays off, so no machine JDK stands in. Other missing-JDK causes would survive an import; the
+ * diagnostic boundary qualifies their files instead of re-importing on every open.
+ */
+private suspend fun moduleJdkReuse(project: Project): ManagedImportReuse {
+    val bindings = readAction { ModuleManager.getInstance(project).modules.map(IntellijModuleJdkBindings::observe) }
+    IntellijModuleJdkBindings.log(ModuleJdkStage.IMPORT_REUSE, bindings)
+    return if (bindings.any { it.unregistered() }) ManagedImportReuse.MODULE_JDK_UNRESOLVED
+    else ManagedImportReuse.CURRENT
+}
+
+private fun ModuleJdkBinding.unregistered(): Boolean =
+    when (this) {
+        is ModuleJdkBinding.Resolved,
+        is ModuleJdkBinding.NotRequired -> false
+        is ModuleJdkBinding.Unresolved ->
+            when (failure) {
+                is ModuleJdkFailure.Unregistered -> true
+                ModuleJdkFailure.Undeclared,
+                is ModuleJdkFailure.NotJava,
+                is ModuleJdkFailure.WithoutClasses -> false
+            }
+    }
 
 private suspend fun compareGradleSettings(
     project: Project,
