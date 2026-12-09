@@ -148,10 +148,27 @@ class NativeJavaLocationQueryTest : NativeSmartModeFixtureTest() {
         }
     }
 
-    fun testFieldAndConstructorLocationsRejectCompleteOnly() = runBlocking {
+    fun testFieldAndConstructorSelectThemselves() = runBlocking {
+        val (fixture, _) = prepare()
+        val selections =
+            listOf(
+                request("Endpoint.java", java.indexOf("ignored = 1")) to SymbolKindDocument.PROPERTY,
+                request("Endpoint.java", java.indexOf("Endpoint()")) to SymbolKindDocument.CONSTRUCTOR,
+            ) + fieldJavaByName().map { request("Endpoint.java", 0).copy(from = it) to SymbolKindDocument.PROPERTY }
+        for ((query, kind) in selections) {
+            val outcome = execute(fixture, query)
+            assertTrue(outcome.toString(), outcome is OperationOutcome.Complete)
+            val row = (outcome as OperationOutcome.Complete).evidence.payload.items.values.single()
+            val symbol = row as QueryResultItemDocument.ExactSymbol
+            assertEquals(query.from.toString(), kind, symbol.kind)
+            assertEquals(fixture.projectPath("src/Endpoint.java"), symbol.location?.file?.value)
+        }
+    }
+
+    fun testRecordAndLocalClassLocationsRejectCompleteOnly() = runBlocking {
         val (fixture, _) = prepare()
         val unsupported =
-            listOf("ignored = 1", "Endpoint()", "record Pair", "class Local").map { marker ->
+            listOf("record Pair", "class Local").map { marker ->
                 request("Endpoint.java", java.indexOf(marker))
             } + unsupportedJavaByName().map { request("Endpoint.java", 0).copy(from = it) }
         for (query in unsupported) {

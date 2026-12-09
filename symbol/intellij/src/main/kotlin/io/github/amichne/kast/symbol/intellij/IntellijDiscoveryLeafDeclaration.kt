@@ -4,6 +4,7 @@ import com.intellij.psi.PsiElement
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
@@ -36,6 +37,7 @@ internal fun KtNamedDeclaration.discoveryCompilerKind(): CompilerSymbolKind? =
         is KtEnumEntry -> CompilerSymbolKind.ENUM_ENTRY
         is KtObjectDeclaration -> if (isObjectLiteral()) null else CompilerSymbolKind.CLASSLIKE
         is KtClassOrObject -> CompilerSymbolKind.CLASSLIKE
+        is KtConstructor<*> -> CompilerSymbolKind.CONSTRUCTOR
         is KtNamedFunction -> CompilerSymbolKind.FUNCTION
         is KtProperty -> CompilerSymbolKind.PROPERTY
         is KtTypeAlias -> CompilerSymbolKind.TYPE_ALIAS

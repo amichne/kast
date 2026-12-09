@@ -208,9 +208,8 @@ private fun PublicToolSource.lower(): Refinement<QueryFromDocument, PublicToolIn
                             QueryMatchDocument.All,
                             scope.value,
                             bounded(
-                                (declarationKinds ?: PublicToolDefaults.declarationKinds).values.map {
-                                    it.lowerDiscoveryKind()
-                                }
+                                declarationKinds?.values?.map { it.lowerDiscoveryKind() }
+                                    ?: PublicToolDefaults.declarationKinds.values.map { it.lowerDiscoveryKind() }
                             ),
                         )
                     )

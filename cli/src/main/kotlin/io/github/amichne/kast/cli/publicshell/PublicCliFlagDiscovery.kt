@@ -48,7 +48,8 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.NAME -> property("SearchSource", "Search", "declarationName")
             PublicCliFlag.NAME_MATCH -> property("SearchSource", "Search", "nameMatch")
             PublicCliFlag.LOCALS -> property("SearchSource", "Search", "localDeclarations")
-            PublicCliFlag.KIND -> property("SearchSource", "Search", "declarationKinds")
+            // An enumeration accepts every kind a search accepts, and constructors.
+            PublicCliFlag.KIND -> property("AllSource", "Search", "declarationKinds")
             PublicCliFlag.DIRECTORY -> property("DirectoryScope", "Scope", "relativeDirectoryPath")
             PublicCliFlag.SOURCE_SET -> property("DirectoryScope", "Scope", "sourceSetNames")
             PublicCliFlag.FIELDS -> property("SymbolsOutput", "Symbols", "fields")

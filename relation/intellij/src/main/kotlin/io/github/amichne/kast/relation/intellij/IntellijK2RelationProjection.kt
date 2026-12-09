@@ -17,6 +17,7 @@ import io.github.amichne.kast.kernel.WorkAllowance
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RevalidatedRelationEndpoint
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
+import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
@@ -257,7 +258,31 @@ internal class IntellijK2RelationProjection(
         val declaration =
             reference.resolve()?.navigationElement as? PsiNamedElement
                 ?: return confirmJavadocOverloadTarget(reference, subject) ?: IntellijReferenceTargetResult.Unresolved
-        return when (val result = project(declaration)) {
+        return when (val direct = confirmJavaDeclaration(declaration, subject)) {
+            IntellijReferenceTargetResult.Different ->
+                if (subject.kind != CompilerSymbolKind.CONSTRUCTOR) direct
+                else confirmJavaConstruction(reference, subject) ?: direct
+            is IntellijReferenceTargetResult.Confirmed,
+            IntellijReferenceTargetResult.Unresolved -> direct
+        }
+    }
+
+    /** A Java `new` names its class. Its constructor comes from Java call resolution, and a failed call stays open. */
+    private fun confirmJavaConstruction(
+        reference: PsiReference,
+        subject: RelationEndpoint,
+    ): IntellijReferenceTargetResult? =
+        when (val construction = reference.javaConstruction()) {
+            IntellijJavaConstruction.NotConstruction -> null
+            IntellijJavaConstruction.Unresolved -> IntellijReferenceTargetResult.Unresolved
+            is IntellijJavaConstruction.Called -> confirmJavaDeclaration(construction.constructor, subject)
+        }
+
+    private fun confirmJavaDeclaration(
+        declaration: PsiNamedElement,
+        subject: RelationEndpoint,
+    ): IntellijReferenceTargetResult =
+        when (val result = project(declaration)) {
             IntellijRelationDeclarationProjection.Unsupported -> IntellijReferenceTargetResult.Unresolved
             is IntellijRelationDeclarationProjection.Projected ->
                 when (
@@ -271,7 +296,6 @@ internal class IntellijK2RelationProjection(
                     is Refinement.Rejected -> IntellijReferenceTargetResult.Different
                 }
         }
-    }
 
     fun confirmJavaTarget(reference: PsiReference, subject: RelationEndpoint): IntellijK2TargetConfirmation =
         when (confirmJavaReferenceTarget(reference, subject)) {

@@ -82,7 +82,24 @@ class QueryPlanCompilerTest {
     }
 
     @Test
-    fun `unsupported exhaustive declaration kind is rejected before execution`() {
+    fun `an enumeration lists constructors`() {
+        val discovery = discovery(CompilerSymbolKind.CONSTRUCTOR).copy(match = QueryMatch.All)
+        val admitted =
+            assertInstanceOf(
+                QueryPlanAdmission.Admitted::class.java,
+                QueryPlanCompiler.admit(
+                    QueryPlanSyntax(
+                        QuerySourceSyntax.Symbols(discovery),
+                        emptyList(),
+                        QueryOutputSyntax.Symbols(symbolFields()),
+                    )
+                ),
+            )
+        assertEquals(discovery, assertInstanceOf(AdmittedQueryPlan.Symbols::class.java, admitted.plan).source)
+    }
+
+    @Test
+    fun `a constructor name search is rejected before execution`() {
         val syntax =
             QueryPlanSyntax(
                 source = QuerySourceSyntax.Symbols(discovery(CompilerSymbolKind.CONSTRUCTOR)),

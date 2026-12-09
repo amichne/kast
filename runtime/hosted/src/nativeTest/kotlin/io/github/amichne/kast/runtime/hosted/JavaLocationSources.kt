@@ -164,12 +164,11 @@ internal suspend fun assertWarmJavaNames(
 
 /** Each declaration exists in `Endpoint.java`, and no supported kind can select it. Both exact-name routes meet it. */
 internal fun unsupportedJavaByName() =
-    listOf(null, "src").flatMap { directory ->
-        listOf(
-            javaByName("Pair", QueryDeclarationKindDocument.CLASS, directory),
-            javaByName("ignored", QueryDeclarationKindDocument.PROPERTY, directory),
-        )
-    }
+    listOf(null, "src").map { directory -> javaByName("Pair", QueryDeclarationKindDocument.CLASS, directory) }
+
+/** Kotlin reads the field `ignored` in `Endpoint.java` as a property. Both exact-name routes select it. */
+internal fun fieldJavaByName() =
+    listOf(null, "src").map { directory -> javaByName("ignored", QueryDeclarationKindDocument.PROPERTY, directory) }
 
 /**
  * A field is no function, an enum constant is neither a property nor a class, and another directory or package holds

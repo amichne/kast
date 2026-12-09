@@ -161,9 +161,14 @@ sealed interface QueryPlanAdmission {
 object QueryPlanCompiler {
     fun admit(syntax: QueryPlanSyntax): QueryPlanAdmission {
         val source = syntax.source
+        // A constructor has no name of its own, so only an enumeration lists constructors.
         val declarationKinds =
             when (source) {
-                is QuerySourceSyntax.Symbols -> source.discovery.declarationKinds.values
+                is QuerySourceSyntax.Symbols ->
+                    when (source.discovery.match) {
+                        QueryMatch.All -> emptyList()
+                        is QueryMatch.Name -> source.discovery.declarationKinds.values
+                    }
                 is QuerySourceSyntax.Text -> source.discovery.declarationKinds.values
                 is QuerySourceSyntax.Impact,
                 is QuerySourceSyntax.Location,

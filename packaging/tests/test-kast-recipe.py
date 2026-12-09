@@ -888,6 +888,76 @@ class AffectedTest(KastRecipeCase):
         self.assertEqual((True, ["src/main/Use.kt:1"], ["src/test/UseTest.kt:2"]),
                          (entry["complete"], entry["production"], entry["tests"]))
 
+    def commit_source(self, base: str, changed: str) -> None:
+        """Commit src/main/a.kt as base and leave it changed; uses live in files the diff leaves alone."""
+        for path, text in {"src/main/a.kt": base, "src/main/Use.kt": "use()\n"}.items():
+            (self.directory / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.directory / path).write_text(text)
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+        for command in (["init", "-q"], ["add", "src"], ["commit", "-q", "-m", "base"]):
+            subprocess.run([*git, *command], cwd=self.directory, check=True, capture_output=True)
+        (self.directory / "src/main/a.kt").write_text(changed)
+
+    @staticmethod
+    def row(ref: str, kind: str, text: str, declaration: str, name: str) -> str:
+        start = text.index(declaration)
+        return f"{ref}|{kind}|{start}|{start + len(declaration)}|{name}"
+
+    def listing(self, *rows: str) -> dict:
+        return {"prefix": ["query", "--all", "--in", "src/main/a.kt", "--kind", "class", "--kind", "constructor",
+                           "--kind", "enum-entry", "--kind", "function", "--kind", "property", "--kind", "type-alias"],
+                "stdout": f'["null {RESULT}",{VERDICT},[' + ",".join(f'"{row}"' for row in rows) + "]]"}
+
+    @staticmethod
+    def references(ref: str, rows: str = "") -> dict:
+        return {"prefix": ["query", "--ref", ref, "--relation", "references"],
+                "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]', "unordered": True}
+
+    def test_a_new_constructor_property_also_lists_the_calls_of_its_constructor(self) -> None:
+        # A positional Java call breaks when a parameter is added, even one with a default.
+        base = "class P(\n    val a: Int,\n)\n"
+        changed = "class P(\n    val a: Int,\n    val b: Boolean = false,\n)\n"
+        self.commit_source(base, changed)
+        document = self.run_affected([
+            self.listing(self.row("exact:v5:C", "classlike", changed, changed, "P"),
+                         self.row("exact:v5:K", "constructor", changed, changed[changed.index("("):-1], "P"),
+                         self.row("exact:v5:A", "property", changed, "val a: Int", "a"),
+                         self.row("exact:v5:B", "property", changed, "val b: Boolean = false", "b")),
+            self.references("exact:v5:B"),
+            self.references("exact:v5:K", "src/main/Use.kt|candidate:v5:u|CODE|0"),
+        ])
+        self.assertEqual(
+            [("b", "property", 3, 3, []), ("P", "constructor", 1, 4, ["src/main/Use.kt:1"])],
+            [(e["name"], e["kind"], e["first"], e["last"], e["production"]) for e in document["changed"]],
+        )
+        self.assertTrue(document["complete"])
+
+    def test_an_inserted_blank_line_changes_no_declaration(self) -> None:
+        base = "class C {\n    fun f() = 1\n}\n"
+        changed = "class C {\n    fun f() = 1\n\n    fun g() = 2\n}\n"
+        self.commit_source(base, changed)
+        document = self.run_affected([
+            self.listing(self.row("exact:v5:C", "classlike", changed, changed[:-1], "C"),
+                         self.row("exact:v5:F", "function", changed, "fun f() = 1", "f"),
+                         self.row("exact:v5:G", "function", changed, "fun g() = 2", "g")),
+            self.references("exact:v5:G"),
+        ])
+        self.assertEqual(["g"], [entry["name"] for entry in document["changed"]])
+        self.assertEqual(0, document["unmapped_lines"])
+
+    def test_a_line_made_blank_and_a_blank_line_in_a_file_with_a_raw_string_still_map(self) -> None:
+        # Blanking a line removes its text; a raw string can hold a blank line as part of its value.
+        for base, changed in (("class C {\n    val x = 1\n}\n", "class C {\n\n}\n"),
+                              ('class C {\n    val s = """a"""\n}\n', 'class C {\n\n    val s = """a"""\n}\n')):
+            with self.subTest(changed=changed):
+                self.setUp()
+                self.commit_source(base, changed)
+                document = self.run_affected([
+                    self.listing(self.row("exact:v5:C", "classlike", changed, changed[:-1], "C")),
+                    self.references("exact:v5:C"),
+                ])
+                self.assertEqual(["C"], [entry["name"] for entry in document["changed"]])
+
     def test_a_refused_listing_maps_with_its_proven_rows_and_stays_incomplete(self) -> None:
         self.commit_and_change()
         refused = ('{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"COMPLETION_UNPROVEN",'

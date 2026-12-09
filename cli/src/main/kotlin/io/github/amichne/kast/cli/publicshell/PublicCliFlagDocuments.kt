@@ -89,7 +89,7 @@ internal sealed interface CliSource {
 
     @Serializable
     @SerialName("ALL_DECLARATIONS")
-    data class All(val declarationKinds: List<CliKind>?, val scope: CliDirectory?) : CliSource
+    data class All(val declarationKinds: List<CliAllKind>?, val scope: CliDirectory?) : CliSource
 
     /** An issued retained-result reference, copied unchanged; restoration checks its basis and coverage. */
     @Serializable @SerialName("RESULT") data class Result(val result: String) : CliSource
@@ -225,6 +225,17 @@ internal enum class CliRetention {
 @Serializable
 internal enum class CliKind(val spelling: String) {
     CLASS("class"),
+    ENUM_ENTRY("enum-entry"),
+    FUNCTION("function"),
+    PROPERTY("property"),
+    TYPE_ALIAS("type-alias"),
+}
+
+/** The kinds `--all` lists: the searchable kinds and constructors, which have no name of their own to search. */
+@Serializable
+internal enum class CliAllKind(val spelling: String) {
+    CLASS("class"),
+    CONSTRUCTOR("constructor"),
     ENUM_ENTRY("enum-entry"),
     FUNCTION("function"),
     PROPERTY("property"),

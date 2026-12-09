@@ -4,6 +4,7 @@ import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiEnumConstant
+import com.intellij.psi.PsiField
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiImplicitClass
 import com.intellij.psi.PsiJavaFile
@@ -42,8 +43,13 @@ internal fun PsiNamedElement.javaLocationKind(): CompilerSymbolKind? =
             if (containingClass?.isNamedJavaSourceEnum() == true) CompilerSymbolKind.ENUM_ENTRY else null
         is PsiClass -> if (isNamedJavaSourceClass()) CompilerSymbolKind.CLASSLIKE else null
         is PsiMethod ->
-            if (!isConstructor && containingClass?.isNamedJavaSourceClass() == true) CompilerSymbolKind.FUNCTION
-            else null
+            when {
+                containingClass?.isNamedJavaSourceClass() != true -> null
+                isConstructor -> CompilerSymbolKind.CONSTRUCTOR
+                else -> CompilerSymbolKind.FUNCTION
+            }
+        // Kotlin reads a Java field as a property.
+        is PsiField -> if (containingClass?.isNamedJavaSourceClass() == true) CompilerSymbolKind.PROPERTY else null
         else -> null
     }
 

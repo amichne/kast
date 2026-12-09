@@ -5,6 +5,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiEnumConstant
+import com.intellij.psi.PsiField
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiManager
@@ -32,6 +33,7 @@ import org.jetbrains.kotlin.idea.stubindex.KotlinFunctionShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinPropertyShortNameIndex
 import org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasShortNameIndex
 import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -65,10 +67,7 @@ private class CurrentDeclarationRead(
     private val expected = locator.evidence
 
     fun confirm(): ExactRevalidationCompilation {
-        if (
-            expected.qualifiedIdentity == ExactDeclarationQualifiedIdentity.Unavailable ||
-                expected.kind == CompilerSymbolKind.CONSTRUCTOR
-        )
+        if (expected.qualifiedIdentity == ExactDeclarationQualifiedIdentity.Unavailable)
             return rejectedCurrent(ExactRevalidationRejection.UNSUPPORTED_DECLARATION)
         val file =
             expected.file as? SymbolDiscoveryFileIdentity.Workspace
@@ -123,8 +122,11 @@ private class CurrentDeclarationRead(
         if (psi is PsiJavaFile) return collectJavaCandidates(psi, nativeScope, collector)
         val completed =
             when (expected.kind) {
+                // A constructor has its class's name; the compiler confirms which constructor the ref named.
                 CompilerSymbolKind.CONSTRUCTOR ->
-                    return Refinement.Rejected(ExactRevalidationRejection.UNSUPPORTED_DECLARATION)
+                    KotlinClassShortNameIndex.processElements(name, project, nativeScope) { owner ->
+                        (listOfNotNull(owner.primaryConstructor) + owner.secondaryConstructors).all(collector::collect)
+                    }
                 // The class-name index carries enum entries; compiler confirmation keeps only the expected kind.
                 CompilerSymbolKind.CLASSLIKE,
                 CompilerSymbolKind.ENUM_ENTRY ->
@@ -155,6 +157,8 @@ private class CurrentDeclarationRead(
                         nativeScope,
                         null,
                     )
+                // The method index carries constructors under their class's name.
+                CompilerSymbolKind.CONSTRUCTOR,
                 CompilerSymbolKind.FUNCTION ->
                     cache.processMethodsWithName(name, nativeScope) {
                         it.containingFile != file || collector.collect(it)
@@ -168,8 +172,15 @@ private class CurrentDeclarationRead(
                         nativeScope,
                         null,
                     )
-                CompilerSymbolKind.CONSTRUCTOR,
-                CompilerSymbolKind.PROPERTY,
+                CompilerSymbolKind.PROPERTY ->
+                    cache.processFieldsWithName(
+                        name,
+                        { field ->
+                            field.containingFile != file || field is PsiEnumConstant || collector.collect(field)
+                        },
+                        nativeScope,
+                        null,
+                    )
                 CompilerSymbolKind.TYPE_ALIAS ->
                     return Refinement.Rejected(ExactRevalidationRejection.UNSUPPORTED_DECLARATION)
             }
@@ -254,9 +265,10 @@ private fun PsiNamedElement.hasReacquisitionKind(kind: CompilerSymbolKind): Bool
     when (this) {
         is PsiClass,
         is PsiMethod,
-        is PsiEnumConstant -> javaLocationKind() == kind
+        is PsiField -> javaLocationKind() == kind
         is KtEnumEntry -> kind == CompilerSymbolKind.ENUM_ENTRY
         is KtClassOrObject -> kind == CompilerSymbolKind.CLASSLIKE
+        is KtConstructor<*> -> kind == CompilerSymbolKind.CONSTRUCTOR
         is KtNamedFunction -> kind == CompilerSymbolKind.FUNCTION
         is KtProperty -> kind == CompilerSymbolKind.PROPERTY
         is KtParameter -> kind == CompilerSymbolKind.PROPERTY && hasValOrVar()

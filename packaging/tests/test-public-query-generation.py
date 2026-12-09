@@ -253,6 +253,16 @@ class PublicQueryGenerationTest(unittest.TestCase):
             self.assertEqual(expected_candidate, definitions["ImpactProducer"]["properties"].pop("candidateRef"))
             if "candidateRef" in definitions["ImpactProducer"]["required"]:
                 definitions["ImpactProducer"]["required"].remove("candidateRef")
+            # An enumeration also lists constructors, which have no name for a search to match.
+            all_kinds = definitions["AllSource"]["properties"]["declarationKinds"]
+            self.assertEqual("CONSTRUCTOR", all_kinds["items"]["enum"].pop(1))
+            self.assertEqual(6, all_kinds["maxItems"])
+            all_kinds["maxItems"] = 5
+            all_kinds["description"] = (
+                "null includes all five supported declaration families. Supply a non-empty, non-duplicate list to "
+                "restrict them. The class family means Kast's supported class-like declarations. Constructors are "
+                "not included."
+            )
             # The inventory also reads Java, so its description and ordering version changed.
             definitions['AllSource']['description'] = (
                 'Enumerate the four supported Kotlin declaration families in admitted source files, ordered by '
