@@ -32,12 +32,16 @@ internal class NativeWatchRoots(
  * command-line application, which the Host is; this one honors only the explicit `idea.filewatcher.disabled` property.
  * It reports through [NativeWatchBarrier], which lets a read rescan only what changed.
  */
-internal class KastNativeFileWatcher : NativeFileWatcherImpl() {
+internal class KastNativeFileWatcher : NativeFileWatcherImpl(), NativeWatchSource {
     @Volatile
     var appliedRoots: NativeWatchRoots = NativeWatchRoots.NONE
         private set
 
     private val generations = java.util.concurrent.atomic.AtomicLong()
+
+    override fun running(): Boolean = isOperational
+
+    override fun watchedRoots(): NativeWatchRoots = appliedRoots
 
     override fun isDisabled(): Boolean = java.lang.Boolean.getBoolean(DISABLED_PROPERTY)
 
