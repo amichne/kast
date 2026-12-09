@@ -17,6 +17,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.search
+import java.util.concurrent.ConcurrentLinkedQueue
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -90,28 +91,35 @@ internal fun IntellijReadObservation.forEachKotlinName(
         admission.check()
         val kotlin = admission.wrap(GlobalSearchScope.getScopeRestrictedByFileTypes(scope, KotlinFileType.INSTANCE))
         val word = name.asString()
-        search(IntellijReadSearch.REFERENCES) { search ->
-            ProgressManager.checkCanceled()
-            PsiSearchHelper.getInstance(project)
-                .processElementsWithWord(
-                    // The helper offers the occurrence's leaf and then each enclosing element.
-                    { element, _ ->
-                        element !is KtNameReferenceExpression ||
-                            element.getReferencedName() != word ||
-                            run {
+        // The helper can search several files at once, so the callback only collects; [process] runs serially after.
+        val sites = ConcurrentLinkedQueue<KtNameReferenceExpression>()
+        val exhausted =
+            search(IntellijReadSearch.REFERENCES) { search ->
+                ProgressManager.checkCanceled()
+                PsiSearchHelper.getInstance(project)
+                    .processElementsWithWord(
+                        // The helper offers the occurrence's leaf and then each enclosing element.
+                        { element, _ ->
+                            if (element is KtNameReferenceExpression && element.getReferencedName() == word) {
                                 search.callbackEntered()
-                                call(IntellijReadCall.REFERENCE_CALLBACK) {
-                                    ProgressManager.checkCanceled()
-                                    !element.canUsePropertySyntax() || process(element)
-                                }
+                                if (element.canUsePropertySyntax()) sites += element
                             }
-                    },
-                    kotlin,
-                    word,
-                    UsageSearchContext.IN_CODE,
-                    true,
-                )
-        }
+                            true
+                        },
+                        kotlin,
+                        word,
+                        UsageSearchContext.IN_CODE,
+                        true,
+                    )
+            }
+        exhausted &&
+            sites.sortedWith(compareBy({ it.containingFile.virtualFile?.path.orEmpty() }, { it.textOffset })).all { site
+                ->
+                call(IntellijReadCall.REFERENCE_CALLBACK) {
+                    ProgressManager.checkCanceled()
+                    process(site)
+                }
+            }
     } catch (_: NativeRelationScopeStopped) {
         false
     }
