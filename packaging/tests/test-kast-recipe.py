@@ -874,6 +874,20 @@ class AffectedTest(KastRecipeCase):
             document,
         )
 
+    def test_a_callable_reference_is_a_listed_use(self) -> None:
+        # items.any(helper::a) passes a as a value; a changed signature of a breaks it like a call.
+        self.commit_and_change()
+        listed = self.LISTED.replace("RESULT", RESULT).replace("VERDICT", VERDICT)
+        rows = "src/main/Use.kt|candidate:v5:u|CALLABLE_REFERENCE|0;src/test/UseTest.kt|candidate:v5:t|CODE|1"
+        document = self.run_affected([
+            {"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": listed},
+            {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
+             "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'},
+        ])
+        [entry] = document["changed"]
+        self.assertEqual((True, ["src/main/Use.kt:1"], ["src/test/UseTest.kt:2"]),
+                         (entry["complete"], entry["production"], entry["tests"]))
+
     def test_a_refused_listing_maps_with_its_proven_rows_and_stays_incomplete(self) -> None:
         self.commit_and_change()
         refused = ('{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"COMPLETION_UNPROVEN",'
