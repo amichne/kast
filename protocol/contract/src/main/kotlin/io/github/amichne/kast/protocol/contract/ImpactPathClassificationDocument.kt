@@ -102,6 +102,7 @@ internal fun ImpactReviewedValueRelationDocument.relationship(): ImpactRelations
         is ImpactReviewedValueRelationDocument.EntryProjection -> entry.selection.relationship()
         is ImpactReviewedValueRelationDocument.MappedValue -> entry.selection.relationship()
         is ImpactReviewedValueRelationDocument.IntExtremum -> ImpactRelationshipDocument.DERIVED
+        ImpactReviewedValueRelationDocument.SingletonElement,
         is ImpactReviewedValueRelationDocument.TupleConstruction,
         is ImpactReviewedValueRelationDocument.TupleProjection,
         is ImpactReviewedValueRelationDocument.AssociationComponent -> ImpactRelationshipDocument.EXACT

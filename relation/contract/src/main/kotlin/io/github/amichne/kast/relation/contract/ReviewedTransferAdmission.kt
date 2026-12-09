@@ -101,6 +101,8 @@ internal fun ReviewedCallbackValueBinding.outputSemantics():
         ReviewedLibraryOperation.ITERABLE_FILTER,
         ReviewedLibraryOperation.ITERABLE_SORTED_BY,
         ReviewedLibraryOperation.ITERABLE_ASSOCIATE,
+        ReviewedLibraryOperation.SINGLETON_LIST,
+        ReviewedLibraryOperation.SINGLETON_SET,
         ReviewedLibraryOperation.INT_MIN,
         ReviewedLibraryOperation.INT_MAX,
         ReviewedLibraryOperation.TO,
@@ -270,6 +272,8 @@ internal fun reviewedCallbackOutputPath(
             ReviewedLibraryOperation.ITERABLE_FILTER,
             ReviewedLibraryOperation.ITERABLE_SORTED_BY,
             ReviewedLibraryOperation.ITERABLE_ASSOCIATE,
+            ReviewedLibraryOperation.SINGLETON_LIST,
+            ReviewedLibraryOperation.SINGLETON_SET,
             ReviewedLibraryOperation.INT_MIN,
             ReviewedLibraryOperation.INT_MAX,
             ReviewedLibraryOperation.TO,
@@ -326,3 +330,45 @@ internal fun reviewedAssociationConditions(
                 is Refinement.Rejected -> Refinement.Rejected(ValueFlowUnsupportedCause.UNSUPPORTED_RETURN)
             }
     }
+
+internal fun ReviewedCallValueBinding.singletonElementPath(
+    source: ValueSite
+): Refinement<ValueAccessPath, ValueFlowUnsupportedCause> {
+    val argument =
+        source.role as? ValueRole.Argument ?: return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+    if (selected.operation !in setOf(ReviewedLibraryOperation.SINGLETON_LIST, ReviewedLibraryOperation.SINGLETON_SET))
+        return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+    if (
+        argument.position.value != 0 ||
+            argument.call != invocation ||
+            source.executionOwner != invocation.executionOwner
+    )
+        return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+    if (source.range == occurrence.range || !occurrence.range.containsValueRange(source.range))
+        return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+    return when (val path = source.valuePath.prepend(ValuePathSegment.Element)) {
+        is Refinement.Refined -> path
+        is Refinement.Rejected -> Refinement.Rejected(ValueFlowUnsupportedCause.ACCESS_PATH_DEPTH_EXCEEDED)
+    }
+}
+
+internal fun ReviewedCallValueBinding.intExtremumInput(
+    source: ValueSite
+): Refinement<ReviewedIntExtremumInput, ValueFlowUnsupportedCause> {
+    val argument =
+        source.role as? ValueRole.Argument ?: return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+    val input =
+        ReviewedIntExtremumInput.entries.singleOrNull { it.position == argument.position.value }
+            ?: return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+    if (selected.operation !in INT_EXTREMUM_OPERATIONS)
+        return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+    if (argument.call != invocation || source.executionOwner != invocation.executionOwner)
+        return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+    if (!source.isScalarOperandOf(occurrence)) return Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+    return Refinement.Refined(input)
+}
+
+private val INT_EXTREMUM_OPERATIONS = setOf(ReviewedLibraryOperation.INT_MIN, ReviewedLibraryOperation.INT_MAX)
+
+private fun ValueSite.isScalarOperandOf(occurrence: RelationOccurrence): Boolean =
+    valuePath == ValueAccessPath.Whole && occurrence.range != range && occurrence.range.containsValueRange(range)

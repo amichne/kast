@@ -63,7 +63,12 @@ internal fun nativeRelationRequest(
             ElapsedTimeLimitMillis.parse(60_000L).nativeRefined(),
         )
     val selection =
-        nativeDiscoverySelection(lease = lease, file = file, offset = offset, scope = scope, resources = resources)
+        nativeDiscoverySelection(
+            search = SymbolSearchScopeRequest(lease, scope),
+            file = file,
+            offset = offset,
+            resources = resources,
+        )
     val location = selection.candidate.location as SymbolDiscoveryCandidateLocation.Declaration
     val evidence =
         CompilerGroundedSymbolEvidence.fromBoundary(
@@ -103,28 +108,28 @@ internal fun reissuedNativeRelationRequest(
     val file = evidence.file as io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity.Workspace
     val selection =
         nativeDiscoverySelection(
-            lease = request.subject.lease,
+            search = SymbolSearchScopeRequest(request.subject.lease, request.searchScope),
             file = Path.of(file.path.value),
             offset = evidence.range.startInclusive,
-            scope = request.searchScope,
             resources = budget.resources,
+            name = evidence.name.value,
         )
     return RelationRequest.start(SymbolSelector.issue(selection, evidence).nativeRefined(), meaning, budget)
 }
 
 private fun nativeDiscoverySelection(
-    lease: io.github.amichne.kast.workspace.contract.SemanticReadAuthority,
+    search: SymbolSearchScopeRequest,
     file: Path,
     offset: Int,
-    scope: SymbolSearchScope,
     resources: ResourceBudget,
+    name: String = "target",
 ): SymbolDiscoverySelection {
     val discovery =
         SymbolDiscoveryRequest(
-            SymbolSearchScopeRequest(lease, scope),
+            search,
             SymbolDiscoveryTarget.Name(
                 SymbolNameDiscoveryKind.SYMBOL,
-                SymbolDiscoveryPattern.parse("target").nativeRefined(),
+                SymbolDiscoveryPattern.parse(name).nativeRefined(),
                 SymbolDiscoveryMatch.EXACT_NAME,
             ),
             SymbolDiscoveryBudget(
@@ -136,8 +141,8 @@ private fun nativeDiscoverySelection(
     val candidate =
         SymbolDiscoveryCandidate.fromBoundary(
                 kind = SymbolDiscoveryKind.SYMBOL,
-                rawName = "target",
-                lease = lease,
+                rawName = name,
+                lease = search.lease,
                 nativePath = file,
                 virtualFileUrl = file.toUri().toString(),
                 rawOffset = offset,

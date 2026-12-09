@@ -180,6 +180,8 @@ private fun reviewedReceiverTransfers(
         ReviewedLibraryOperation.LET -> retained.adoptReviewed(nativeReviewedInput(request, binding, literal, context))
         ReviewedLibraryOperation.RUN_TOP_LEVEL,
         ReviewedLibraryOperation.WITH,
+        ReviewedLibraryOperation.SINGLETON_LIST,
+        ReviewedLibraryOperation.SINGLETON_SET,
         ReviewedLibraryOperation.INT_MIN,
         ReviewedLibraryOperation.INT_MAX,
         ReviewedLibraryOperation.TO,

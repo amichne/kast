@@ -112,6 +112,8 @@ internal fun nativeReviewedTupleResult(
         }
     if (binding.invocation != invocation) return Refinement.Rejected(ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE)
     return when (binding.selected.operation) {
+        ReviewedLibraryOperation.SINGLETON_LIST,
+        ReviewedLibraryOperation.SINGLETON_SET -> ReviewedValueTransfer.singletonElement(request.source, binding)
         ReviewedLibraryOperation.INT_MIN,
         ReviewedLibraryOperation.INT_MAX -> ReviewedValueTransfer.intExtremum(request.source, binding)
         ReviewedLibraryOperation.MAP_ENTRY_KEY,
