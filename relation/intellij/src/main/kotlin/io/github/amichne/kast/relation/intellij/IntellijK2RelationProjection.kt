@@ -252,10 +252,20 @@ internal class IntellijK2RelationProjection(
         subject: PsiNamedElement,
         candidate: PsiNamedElement,
         relation: IntellijDefinitionRelation,
-    ): IntellijK2DefinitionConfirmation =
-        observation.observedAnalyze(candidate.kaModule(null)) {
+    ): IntellijK2DefinitionConfirmation {
+        // The session opens on the derived side. Its module depends on the other side's module; the reverse may not
+        // hold.
+        val derived =
+            when (relation) {
+                IntellijDefinitionRelation.SUPERS -> subject
+                IntellijDefinitionRelation.IMPLEMENTATIONS,
+                IntellijDefinitionRelation.INHERITORS,
+                IntellijDefinitionRelation.OVERRIDES -> candidate
+            }
+        return observation.observedAnalyze(derived.kaModule(null)) {
             confirmDefinitionInSession(subject, candidate, relation, workAllowance)
         }
+    }
 
     /** Resolves one Kotlin call/reference target to a source declaration through K2. */
     fun resolve(reference: KtReference): IntellijK2ResolvedDeclaration =

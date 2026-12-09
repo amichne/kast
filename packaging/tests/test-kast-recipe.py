@@ -597,7 +597,7 @@ class SiteLineTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
-            [{"file": "a.kt", "line": 2, "context": "CODE"}, {"file": "a.kt", "line": 1, "context": "CODE"}],
+            [{"file": "a.kt", "line": 1, "context": "CODE"}, {"file": "a.kt", "line": 2, "context": "CODE"}],
             json.loads(result.stdout)["sites"],
         )
 
@@ -651,6 +651,43 @@ class FindTest(KastRecipeCase):
                                     "find", "value", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
         return json.loads(result.stdout)["text_only"]
+
+    def find_lines(self, rows: list[str], *arguments: str) -> dict:
+        """The first declaration of find for uses of exact:v5:A that Kast returns as ROWS, in that order."""
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        lines = "".join(f"val v{number} = value()\n" for number in range(1, 13))
+        (self.directory / "b.kt").write_text(lines)
+        (self.directory / "c.kt").write_text(lines)
+        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
+                "stdout": f'["null {RESULT}",{VERDICT},"{";".join(rows)}"]'}
+        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|15"), uses],
+                                    "find", "value", "--fields", "lines", *arguments)
+        self.assertEqual(0, result.returncode, result.stderr)
+        return json.loads(result.stdout)["declarations"][0]
+
+    @staticmethod
+    def use_on(file: str, line: int) -> str:
+        """A use of value() on LINE of FILE; lines 1 to 9 are 17 characters and later lines 18."""
+        start = sum(17 if number < 10 else 18 for number in range(1, line))
+        return f"{file}|candidate:v5:c|CODE|{start + (9 if line < 10 else 10)}"
+
+    def test_lines_of_a_file_are_ascending_whatever_order_kast_returns(self) -> None:
+        rows = [self.use_on("c.kt", 3), self.use_on("b.kt", 11), self.use_on("b.kt", 2), self.use_on("c.kt", 1),
+                self.use_on("b.kt", 7)]
+        expected = {"b.kt": ["2: val v2 = value()", "7: val v7 = value()", "11: val v11 = value()"],
+                    "c.kt": ["1: val v1 = value()", "3: val v3 = value()"]}
+        self.assertEqual(expected, self.find_lines(rows)["sites"])
+        # The same uses on other page boundaries arrive in another order and list the same.
+        declaration = self.find_lines(list(reversed(rows)))
+        self.assertEqual(expected, declaration["sites"])
+        self.assertEqual(list(expected), list(declaration["sites"]))
+
+    def test_max_sites_keeps_the_first_entries_of_the_listed_order(self) -> None:
+        rows = [self.use_on("c.kt", 3), self.use_on("b.kt", 11), self.use_on("b.kt", 2), self.use_on("c.kt", 1),
+                self.use_on("b.kt", 7)]
+        declaration = self.find_lines(rows, "--max-sites", "2")
+        self.assertEqual({"b.kt": ["2: val v2 = value()", "7: val v7 = value()"]}, declaration["sites"])
+        self.assertEqual(5, declaration["sites_total"])
 
     def test_a_resolved_use_does_not_account_for_another_occurrence_on_its_line(self) -> None:
         source = "val x = value() + other.value\nval y = value()\n"
