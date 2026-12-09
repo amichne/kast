@@ -48,5 +48,6 @@ internal fun RelationReferenceContext.isFileScoped(): Boolean =
         RelationReferenceContext.TYPE,
         RelationReferenceContext.CODE,
         RelationReferenceContext.CALLABLE_REFERENCE,
-        RelationReferenceContext.LABEL -> false
+        RelationReferenceContext.LABEL,
+        RelationReferenceContext.COMPANION -> false
     }

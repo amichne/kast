@@ -81,7 +81,8 @@ internal fun IntellijK2RelationProjection.confirmDeclaration(
             IntellijRelationDeclarationProjection.Unsupported -> return IntellijReferenceTargetResult.Unresolved
         }
     return when (val proof = RelationConfirmedReferenceTarget.fromCompiler(subject, evidence)) {
-        is Refinement.Refined -> IntellijReferenceTargetResult.Confirmed(proof.value)
+        is Refinement.Refined ->
+            IntellijReferenceTargetResult.Confirmed(proof.value, IntellijReferenceNaming.DECLARATION)
         is Refinement.Rejected -> IntellijReferenceTargetResult.Different
     }
 }

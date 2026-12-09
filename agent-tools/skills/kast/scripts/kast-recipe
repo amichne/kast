@@ -177,10 +177,10 @@ AWK_JSON_TEXT='
             return out
         }'
 
-# Each "file|candidate|context|start" row of stdin, one per line, followed by "|LINE|TEXT": the 1-based line that
-# holds UTF-16 offset START and that line without leading space, as JSON string content. One pass reads each file
-# once. LINE and TEXT are empty when the offset is missing or past the end of the file; the caller then asks Kast with
-# site_line.
+# Each "file|candidate|context|start" row of stdin, one per line, followed by "|LINE|COLUMN|TEXT": the 1-based line
+# that holds UTF-16 offset START, the offset of START within that line in UTF-16 units, and that line without leading
+# space, as JSON string content. One pass reads each file once. LINE, COLUMN and TEXT are empty when the offset is
+# missing or past the end of the file; the caller then asks Kast with site_line.
 locate_rows() {
     LC_ALL=C awk -F '|' "$AWK_JSON_TEXT"'
         function load(path,   text, plain, continuation, supplementary, position, n) {
@@ -196,7 +196,7 @@ locate_rows() {
             lines[path] = n; size[path] = position
         }
         {
-            path = $1; start = $4; found = ""; text = ""
+            path = $1; start = $4; found = ""; column = ""; text = ""
             if (start ~ /^[0-9]+$/) {
                 load(path)
                 if (lines[path] > 0 && start + 0 <= size[path]) {
@@ -205,10 +205,11 @@ locate_rows() {
                         middle = int((low + high + 1) / 2)
                         if (offset[path, middle] <= start + 0) low = middle; else high = middle - 1
                     }
-                    found = low; text = line_text[path, low]; sub(/^[[:space:]]+/, "", text); text = json_text(text)
+                    found = low; column = start - offset[path, low]
+                    text = line_text[path, low]; sub(/^[[:space:]]+/, "", text); text = json_text(text)
                 }
             }
-            print $1 "|" $2 "|" $3 "|" $4 "|" found "|" text
+            print $1 "|" $2 "|" $3 "|" $4 "|" found "|" column "|" text
         }'
 }
 
@@ -500,10 +501,11 @@ fill_rows() {
     done
 }
 
-# The sites fields of call-sites from the located rows "file|candidate|context|start|line|text" on stdin, in row
+# The sites fields of call-sites from the located rows "file|candidate|context|start|line|column|text" on stdin, in row
 # order, with $1 holding fill_rows output for the rows locate_rows left without a line. Import-like rows only count;
 # a line whose text opens a comment counts as a documentation link; every other row is a listed site. With
-# SITE_REFERENCES=list, a callable reference is a listed site too. Each accounted line goes to SITE_KEYS. SITE_FORMAT=grouped maps each file to its lines, or to its count when SITE_LINES is unset or
+# SITE_REFERENCES=list, a callable reference is a listed site too. Each accounted occurrence goes to SITE_KEYS as
+# "file:line:column"; a row that Kast placed has no column and accounts for its whole line as "file:line:*". SITE_FORMAT=grouped maps each file to its lines, or to its count when SITE_LINES is unset or
 # the file is a test file without SITE_TESTS; SITE_LIMIT caps listed entries while sites_total counts them all.
 count_sites() {
     # The environment carries values unchanged; awk -v would read the backslashes of escaped text as escapes.
@@ -546,16 +548,17 @@ count_sites() {
         }
         NF == 0 { next }
         {
-            file = $1; candidate = $2; context = $3; line = $5
+            file = $1; candidate = $2; context = $3; line = $5; column = $6
             text = $0
-            for (k = 1; k <= 5; k++) sub(/^[^|]*\|/, "", text)
-            if (NR in filled) { line = fill_line[NR]; text = fill_text[NR] }
+            for (k = 1; k <= 6; k++) sub(/^[^|]*\|/, "", text)
+            if (NR in filled) { line = fill_line[NR]; column = ""; text = fill_text[NR] }
+            if (column !~ /^[0-9]+$/) column = "*"
             if (context == "IMPORT" || context == "ALIASED_IMPORT" || context == "LABEL" ||
                 (context == "CALLABLE_REFERENCE" && !list_references)) {
                 # Kast resolved these too, so find'"'"'s text search must not list their lines as unresolved.
                 if (keys != "") {
                     if (line !~ /^[0-9]+$/) refuse("LINE_UNAVAILABLE")
-                    print file ":" line >> keys
+                    print file ":" line ":" column >> keys
                 }
                 # A callable reference such as ::f names f as a value, and a label such as this@f names its scope;
                 # neither is a call of f.
@@ -568,8 +571,8 @@ count_sites() {
             if (candidate !~ /^candidate:/) refuse("CANDIDATE_MISSING")
             if (context !~ /^[A-Z_]+$/) refuse("CONTEXT_UNRECOGNIZED")
             if (line !~ /^[0-9]+$/) refuse("LINE_UNAVAILABLE")
-            # find records each accounted line, so its text search can list only what Kast did not resolve.
-            if (keys != "") print file ":" line >> keys
+            # find records each accounted occurrence, so its text search can list only what Kast did not resolve.
+            if (keys != "") print file ":" line ":" column >> keys
             if (text ~ /^\*/ || text ~ /^\/\*/ || text ~ /^\/\//) { documentation++; next }
             listed++
             if (format == "grouped") {
@@ -1049,7 +1052,8 @@ find_one() {
             add_entry "$file" "$line: ${qualified:-local}" false
             continue
         fi
-        printf '%s:%s\n' "$file" "$line" >> "$keys"
+        # Kast reports a declaration's range, not its name's position, so a declaration accounts for its first line.
+        printf '%s:%s:*\n' "$file" "$line" >> "$keys"
         # The span lets a reader open only the declaration's lines. A row without an end keeps its first line.
         span=$line
         if [ -n "$end" ]; then
@@ -1092,12 +1096,35 @@ find_one() {
     status=$(cat "$work/hits.status" 2> /dev/null) || refuse TEXT_SEARCH_FAILED
     case "$status" in 0|1) ;; *) refuse TEXT_SEARCH_FAILED ;; esac
     # Each unaccounted hit as "file<TAB>line<TAB>text", file and text as JSON string content, text without leading space.
-    unaccounted=$(sed 's|^\./||' "$work/hits" | LC_ALL=C awk -v keys="$keys" "$AWK_JSON_TEXT"'
+    # A line is unaccounted when any occurrence of the name on it is: each occurrence needs a declaration or a resolved
+    # use at its own position, so one resolved use never hides another occurrence on its line.
+    unaccounted=$(sed 's|^\./||' "$work/hits" | LC_ALL=C awk -v keys="$keys" -v name="$name" "$AWK_JSON_TEXT"'
+        # The offset of byte position AT in TEXT in UTF-16 units, as Kast counts an occurrence within its line.
+        function utf16_column(text, at,   prefix, plain, continuation, supplementary) {
+            prefix = substr(text, 1, at - 1)
+            plain = prefix; continuation = gsub(/[\200-\277]/, "", plain)
+            plain = prefix; supplementary = gsub(/[\360-\367]/, "", plain)
+            return length(prefix) - continuation + supplementary
+        }
+        # True when every word occurrence of NAME in TEXT has a key, and TEXT has at least one.
+        function accounted(place, text,   from, at, position, words) {
+            words = 0; from = 1
+            while ((at = index(substr(text, from), name)) > 0) {
+                position = from + at - 1; from = position + length(name)
+                if (substr(text, position - 1, 1) ~ /[A-Za-z0-9_]/ && position > 1) continue
+                if (substr(text, from, 1) ~ /[A-Za-z0-9_]/) continue
+                words++
+                if (!((place ":" utf16_column(text, position)) in seen)) return 0
+            }
+            return words > 0
+        }
         BEGIN { while ((getline key < keys) > 0) seen[key] = 1 }
         NF {
             split($0, part, ":")
-            if ((part[1] ":" part[2]) in seen) next
-            text = substr($0, length(part[1]) + length(part[2]) + 3); sub(/^[[:space:]]+/, "", text)
+            place = part[1] ":" part[2]
+            text = substr($0, length(part[1]) + length(part[2]) + 3)
+            if ((place ":*") in seen || accounted(place, text)) next
+            sub(/^[[:space:]]+/, "", text)
             print json_text(part[1]) "\t" part[2] "\t" json_text(text)
         }')
     total=$(printf '%s' "$unaccounted" | grep -c .) || true

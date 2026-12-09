@@ -229,7 +229,9 @@ internal class IntellijK2RelationProjection(
             }
         return when (val direct = confirmDeclaration(declaration, subject)) {
             IntellijReferenceTargetResult.Different ->
-                confirmConstructedClassReference(reference, declaration, subject) ?: direct
+                confirmConstructedClassReference(reference, declaration, subject)
+                    ?: confirmCompanionNameReference(reference, declaration, subject)
+                    ?: direct
             is IntellijReferenceTargetResult.Confirmed,
             IntellijReferenceTargetResult.Unresolved -> direct
         }
@@ -314,7 +316,8 @@ internal class IntellijK2RelationProjection(
                             result.evidence,
                         )
                 ) {
-                    is Refinement.Refined -> IntellijReferenceTargetResult.Confirmed(proof.value)
+                    is Refinement.Refined ->
+                        IntellijReferenceTargetResult.Confirmed(proof.value, IntellijReferenceNaming.DECLARATION)
                     is Refinement.Rejected -> IntellijReferenceTargetResult.Different
                 }
         }

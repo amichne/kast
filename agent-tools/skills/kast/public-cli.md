@@ -21,6 +21,10 @@ Semantic results, errors, plans, and descriptors use JSON by default. Keep reque
 
 Use `--relation supers` to climb from a callable or class to its transitive overridden declarations or base classes and interfaces.
 
+With `--relation references --output occurrences`, each occurrence has a `context`.
+`COMPANION` marks a class name that stands for the class's companion, as in `Verdict.error(x)` or `Gateway(x)` through `invoke`.
+It is a use of the class, and the call binds to the companion.
+
 `TRACE` has a fixed topology. `WALK` has an explicit relation and depth.
 `IMPACT` investigates values and their qualified transfers.
 None establishes runtime behavior or unrestricted transitive reachability.

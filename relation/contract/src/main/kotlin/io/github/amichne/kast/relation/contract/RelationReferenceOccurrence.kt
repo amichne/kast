@@ -41,19 +41,6 @@ private constructor(
     }
 }
 
-/** Source context is independent of target identity and declaration ownership. */
-enum class RelationReferenceContext {
-    IMPORT,
-    ALIASED_IMPORT,
-    TYPE,
-    CODE,
-    /** The callable name of a callable reference: the callable is used as a value, not invoked. */
-    CALLABLE_REFERENCE,
-    /** A label that names the declaration, as in `this@f` or `return@f`: neither a call nor a value. */
-    LABEL,
-    FILE_ANNOTATION,
-}
-
 enum class RelationReferenceOccurrenceFailure {
     NON_REFERENCE_MEANING,
     TARGET_MISMATCH,

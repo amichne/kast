@@ -28,7 +28,7 @@ internal class IntellijReferenceOccurrenceEmitter(
 ) {
     fun confirm(reference: PsiReference, result: IntellijReferenceTargetResult): Boolean =
         when (result) {
-            is IntellijReferenceTargetResult.Confirmed -> emitReference(reference, result.target)
+            is IntellijReferenceTargetResult.Confirmed -> emitReference(reference, result.target, result.naming)
             IntellijReferenceTargetResult.Different -> collector.dismissProviderItem()
             IntellijReferenceTargetResult.Unresolved ->
                 omit(RelationLimitation.UNRESOLVED_TARGET, reference.element, reference.rangeInElement)
@@ -37,6 +37,7 @@ internal class IntellijReferenceOccurrenceEmitter(
     private fun emitReference(
         reference: PsiReference,
         target: io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget,
+        naming: IntellijReferenceNaming,
     ): Boolean {
         val element = reference.element
         val nativeFile =
@@ -67,7 +68,7 @@ internal class IntellijReferenceOccurrenceEmitter(
                 OccurrenceProvenance.Unsupported ->
                     return omit(RelationLimitation.UNSUPPORTED_ITEM, element, reference.rangeInElement)
             }
-        val context = element.referenceContext()
+        val context = element.referenceContext().named(naming)
         val ownership = ownership(element, context)
         val confirmed =
             when (

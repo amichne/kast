@@ -633,6 +633,46 @@ class FindTest(KastRecipeCase):
         self.assertEqual({"b.kt": ['1: val x = value() + "a\\b"\t']}, document["declarations"][0]["sites"])
         self.assertEqual({"b.kt": ['2: val s = "value\\"\tok']}, document["text_only"])
 
+    def uses_at(self, source: str, *markers: str) -> dict:
+        """References of exact:v5:A in b.kt, one at the name inside the single occurrence of each marker."""
+        rows = []
+        for marker in markers:
+            self.assertEqual(1, source.count(marker), marker)
+            before = source[:source.index(marker) + marker.index("value")]
+            # Kast reports offsets in UTF-16 units.
+            rows.append(f"b.kt|candidate:v5:c|CODE|{len(before.encode('utf-16-le')) // 2}")
+        return {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
+                "stdout": f'["null {RESULT}",{VERDICT},"{";".join(rows)}"]'}
+
+    def text_only(self, source: str, *markers: str) -> dict:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (self.directory / "b.kt").write_text(source)
+        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|15"), self.uses_at(source, *markers)],
+                                    "find", "value", "--fields", "lines")
+        self.assertEqual(0, result.returncode, result.stderr)
+        return json.loads(result.stdout)["text_only"]
+
+    def test_a_resolved_use_does_not_account_for_another_occurrence_on_its_line(self) -> None:
+        source = "val x = value() + other.value\nval y = value()\n"
+        # Kast resolved the first name on line 1 only: the second occurrence there is still unresolved text.
+        self.assertEqual({"b.kt": ["1: val x = value() + other.value"]},
+                         self.text_only(source, "value() + other", "y = value()"))
+
+    def test_a_line_whose_every_occurrence_is_resolved_is_not_listed(self) -> None:
+        source = "val x = value() + other.value\n// value\n"
+        self.assertEqual({"b.kt": ["2: // value"]}, self.text_only(source, "value() + other", "other.value"))
+
+    def test_an_occurrence_after_text_outside_ascii_keeps_its_position(self) -> None:
+        # Kast counts UTF-16 units: the accented letter is one and the emoji is two, in two and four bytes.
+        source = 'val x = "\u00e9\U0001f600" + value() + other.value\n'
+        self.assertEqual({}, self.text_only(source, "value() + other", "other.value"))
+        self.assertEqual({"b.kt": ['1: val x = "\u00e9\U0001f600" + value() + other.value']},
+                         self.text_only(source, "value() + other"))
+
+    def test_a_name_inside_a_longer_word_is_not_an_occurrence(self) -> None:
+        source = "val x = value() + valueOf + my_value\n"
+        self.assertEqual({}, self.text_only(source, "value() + valueOf"))
+
     def test_resolved_uses_come_first_and_text_lists_only_what_kast_did_not_resolve(self) -> None:
         (self.directory / "a.kt").write_text("package demo\nfun value() =\n    1\n")
         (self.directory / "b.kt").write_text('val x = value()\n// value is documented here\nval s = "value"\n')
@@ -688,7 +728,7 @@ class FindTest(KastRecipeCase):
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text("import demo.value\nval x = value()\n// value here\n")
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:i|IMPORT|7;b.kt|candidate:v5:c|CODE|26"]'}
+                "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:i|IMPORT|12;b.kt|candidate:v5:c|CODE|26"]'}
         result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
                                     "find", "value", "--fields", "ref,verdict,counts,lines")
         self.assertEqual(0, result.returncode, result.stderr)
