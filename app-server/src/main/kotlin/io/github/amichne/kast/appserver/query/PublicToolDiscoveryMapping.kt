@@ -7,8 +7,11 @@ import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
+import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryPackageScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryScopeDocument
+import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
 import io.github.amichne.kast.protocol.contract.isIndexedQueryWord
 
 internal fun PublicToolTextSource.lowerTextSource(): Refinement<QueryFromDocument, PublicToolInputFailure> =
@@ -92,6 +95,62 @@ internal fun PublicToolDeclarationKinds.lowerDiscoveryKind(): QueryDeclarationKi
         PublicToolDeclarationKinds.PROPERTY -> QueryDeclarationKindDocument.PROPERTY
         PublicToolDeclarationKinds.TYPE_ALIAS -> QueryDeclarationKindDocument.TYPE_ALIAS
     }
+
+/** The spelling remains unchanged; no qualification stripping, wildcard expansion or fuzzy retry. */
+@JvmInline
+internal value class DeclarationName private constructor(val text: ProtocolText) {
+    companion object {
+        /** The longest declaration name a search admits. */
+        private const val MAX_NAME_LENGTH = 256
+
+        fun admit(
+            text: ProtocolText,
+            parameter: PublicToolParameter,
+        ): Refinement<DeclarationName, PublicToolInputFailure> =
+            if (text.value.length <= MAX_NAME_LENGTH && Regex("[\\p{L}_][\\p{L}\\p{N}_]*").matches(text.value)) {
+                Refinement.Refined(DeclarationName(text))
+            } else rejected(parameter, PublicToolRule.SIMPLE_NAME)
+    }
+}
+
+internal fun searchSource(
+    name: ProtocolText,
+    match: PublicToolNameMatch,
+    locals: PublicToolLocalDeclarations,
+    scope: PublicToolScope,
+    kinds: List<PublicToolDeclarationKinds>,
+    parameter: PublicToolParameter,
+): Refinement<QueryFromDocument, PublicToolInputFailure> {
+    val admittedName =
+        when (val result = DeclarationName.admit(name, parameter)) {
+            is Refinement.Rejected -> return result
+            is Refinement.Refined -> result.value
+        }
+    val admittedScope =
+        when (val result = scope.lowerDiscoveryScope()) {
+            is Refinement.Rejected -> return result
+            is Refinement.Refined -> result.value
+        }
+    return Refinement.Refined(
+        QueryFromDocument.Symbols(
+            QueryMatchDocument.Name(
+                text = admittedName.text,
+                matching =
+                    when (match) {
+                        PublicToolNameMatch.EXACT -> SymbolDiscoveryMatchDocument.EXACT_NAME
+                        PublicToolNameMatch.FUZZY -> SymbolDiscoveryMatchDocument.FUZZY
+                    },
+                locals =
+                    when (locals) {
+                        PublicToolLocalDeclarations.EXCLUDE -> QueryLocalDeclarationsDocument.EXCLUDE
+                        PublicToolLocalDeclarations.INCLUDE -> QueryLocalDeclarationsDocument.INCLUDE
+                    },
+            ),
+            admittedScope,
+            bounded(kinds.map { it.lowerDiscoveryKind() }),
+        )
+    )
+}
 
 private fun rejected(parameter: PublicToolParameter, rule: PublicToolRule) =
     Refinement.Rejected(PublicToolInputFailure.Parameter(parameter, rule))

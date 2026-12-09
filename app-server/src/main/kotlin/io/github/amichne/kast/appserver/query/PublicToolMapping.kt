@@ -242,59 +242,6 @@ private fun PublicToolRetainedInput.lowerResult(): QueryFromDocument.Result =
         is PublicToolResultSource -> lowerResult()
     }
 
-/** The spelling remains unchanged; no qualification stripping, wildcard expansion or fuzzy retry. */
-@JvmInline
-internal value class DeclarationName private constructor(val text: ProtocolText) {
-    companion object {
-        fun admit(
-            text: ProtocolText,
-            parameter: PublicToolParameter,
-        ): Refinement<DeclarationName, PublicToolInputFailure> =
-            if (text.value.length <= 256 && Regex("[\\p{L}_][\\p{L}\\p{N}_]*").matches(text.value)) {
-                Refinement.Refined(DeclarationName(text))
-            } else rejected(parameter, PublicToolRule.SIMPLE_NAME)
-    }
-}
-
-private fun searchSource(
-    name: ProtocolText,
-    match: PublicToolNameMatch,
-    locals: PublicToolLocalDeclarations,
-    scope: PublicToolScope,
-    kinds: List<PublicToolDeclarationKinds>,
-    parameter: PublicToolParameter,
-): Refinement<QueryFromDocument, PublicToolInputFailure> {
-    val admittedName =
-        when (val result = DeclarationName.admit(name, parameter)) {
-            is Refinement.Rejected -> return result
-            is Refinement.Refined -> result.value
-        }
-    val admittedScope =
-        when (val result = scope.lowerDiscoveryScope()) {
-            is Refinement.Rejected -> return result
-            is Refinement.Refined -> result.value
-        }
-    return Refinement.Refined(
-        QueryFromDocument.Symbols(
-            QueryMatchDocument.Name(
-                text = admittedName.text,
-                matching =
-                    when (match) {
-                        PublicToolNameMatch.EXACT -> SymbolDiscoveryMatchDocument.EXACT_NAME
-                        PublicToolNameMatch.FUZZY -> SymbolDiscoveryMatchDocument.FUZZY
-                    },
-                locals =
-                    when (locals) {
-                        PublicToolLocalDeclarations.EXCLUDE -> QueryLocalDeclarationsDocument.EXCLUDE
-                        PublicToolLocalDeclarations.INCLUDE -> QueryLocalDeclarationsDocument.INCLUDE
-                    },
-            ),
-            admittedScope,
-            bounded(kinds.map { it.lowerDiscoveryKind() }),
-        )
-    )
-}
-
 private fun List<PublicToolStep>.lower(): Refinement<List<QueryStepDocument>, PublicToolInputFailure> {
     val result = mutableListOf<QueryStepDocument>()
     for (step in this) {

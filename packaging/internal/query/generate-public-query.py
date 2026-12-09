@@ -389,6 +389,8 @@ def render_tools(authority: dict) -> dict[Path, str]:
     impact_body = []
     trace_body = []
     source_body = []
+    # Closed values that only search sources declare live beside those sources.
+    discovery_enums = {'NameMatch', 'LocalDeclarations', 'DeclarationKinds'}
     discovery_objects = {'DirectoryScope', 'PackageScope', 'LocationSource', 'SearchSource', 'TextSource', 'AllSource',
                          'LibrarySource'}
     for key, spec in objects.items():
@@ -452,7 +454,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
                 if len(declaration) <= 120:
                     object_body[class_start:] = [annotation + declaration + '\n\n']
     for key, values in enums.items():
-        enum_body = source_body if key == 'Region' else lines
+        enum_body = source_body if key == 'Region' else discovery_body if key in discovery_enums else lines
         enum_body.append(f'@Serializable\ninternal enum class PublicTool{key} {{\n')
         for value in values:
             enum_body.append(f'    @SerialName({json.dumps(value)}) {enum_entry(value)},\n')
