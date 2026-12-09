@@ -2,6 +2,8 @@ package io.github.amichne.kast.workspace.intellij.read
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.module.Module
+import com.intellij.openapi.module.ModuleManager
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.projectRoots.JavaSdkType
 import com.intellij.openapi.roots.InheritedJdkOrderEntry
 import com.intellij.openapi.roots.JdkOrderEntry
@@ -123,8 +125,23 @@ fun classifyModuleJdk(observation: ModuleJdkObservation): ModuleJdkBinding {
 }
 
 /** Live observation of module SDK bindings; IntelliJ values stay inside the caller's read action. */
+/** The JDK binding of a module that a source classification named, or why that module no longer resolves. */
+sealed interface ModuleJdkLookup {
+    data class Observed(val binding: ModuleJdkBinding) : ModuleJdkLookup
+
+    data object ModuleUnavailable : ModuleJdkLookup
+}
+
 object IntellijModuleJdkBindings {
     @RequiresReadLock fun observe(module: Module): ModuleJdkBinding = classifyModuleJdk(observation(module))
+
+    /** Reads the binding of the module that [IntellijProjectFileClassification.Source] proved owns a file. */
+    @RequiresReadLock
+    fun observe(project: Project, owner: IntellijModuleIdentity): ModuleJdkLookup =
+        when (val module = ModuleManager.getInstance(project).findModuleByName(owner.value)) {
+            null -> ModuleJdkLookup.ModuleUnavailable
+            else -> ModuleJdkLookup.Observed(observe(module))
+        }
 
     @RequiresReadLock
     fun observation(module: Module): ModuleJdkObservation {

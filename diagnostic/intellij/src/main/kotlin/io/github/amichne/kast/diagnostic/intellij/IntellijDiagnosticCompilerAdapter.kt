@@ -1,11 +1,9 @@
 package io.github.amichne.kast.diagnostic.intellij
 
 import com.intellij.openapi.application.readAction
-import com.intellij.openapi.module.Module
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiManager
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilation
@@ -14,6 +12,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitationReason
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceFile
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
+import io.github.amichne.kast.workspace.intellij.read.IntellijModuleIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijModuleJdkBindings
 import io.github.amichne.kast.workspace.intellij.read.IntellijProjectFileClassification
 import io.github.amichne.kast.workspace.intellij.read.IntellijProjectFileIndexClassifier
@@ -21,6 +20,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
 import io.github.amichne.kast.workspace.intellij.read.ModuleJdkBinding
 import io.github.amichne.kast.workspace.intellij.read.ModuleJdkFailure
+import io.github.amichne.kast.workspace.intellij.read.ModuleJdkLookup
 import io.github.amichne.kast.workspace.intellij.read.ModuleJdkStage
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
@@ -83,10 +83,11 @@ internal class IntellijDiagnosticCompilerQuery(
                             collector.recordLimitation(file, DiagnosticLimitationReason.INDEXING)
                         }
                     } else {
-                        val jdks = mutableMapOf<Module, ModuleJdkBinding>()
+                        val jdks = mutableMapOf<IntellijModuleIdentity, ModuleJdkLookup>()
                         scope.files.forEach { file -> collectFile(project, scope, file, collector, jdks) }
-                        if (jdks.isNotEmpty())
-                            IntellijModuleJdkBindings.log(ModuleJdkStage.DIAGNOSTIC_CHECK, jdks.values)
+                        val bindings = jdks.values.filterIsInstance<ModuleJdkLookup.Observed>().map { it.binding }
+                        if (bindings.isNotEmpty())
+                            IntellijModuleJdkBindings.log(ModuleJdkStage.DIAGNOSTIC_CHECK, bindings)
                     }
                 }
             }
@@ -98,7 +99,7 @@ internal class IntellijDiagnosticCompilerQuery(
         scope: DiagnosticScope,
         file: DiagnosticSourceFile,
         collector: IntellijDiagnosticCollector,
-        jdks: MutableMap<Module, ModuleJdkBinding>,
+        jdks: MutableMap<IntellijModuleIdentity, ModuleJdkLookup>,
     ) {
         observation.phase(IntellijReadPhase.DIAGNOSTIC_SCOPE)
         val virtualFile = LocalFileSystem.getInstance().findFileByPath(file.value)
@@ -110,32 +111,36 @@ internal class IntellijDiagnosticCompilerQuery(
             collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
             return
         }
-        when (IntellijProjectFileIndexClassifier.classify(project, virtualFile)) {
-            is IntellijProjectFileClassification.Source -> Unit
-            is IntellijProjectFileClassification.NotSource -> {
-                collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
-                return
+        val owner =
+            when (val classified = IntellijProjectFileIndexClassifier.classify(project, virtualFile)) {
+                is IntellijProjectFileClassification.Source -> classified.module
+                is IntellijProjectFileClassification.NotSource -> {
+                    collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
+                    return
+                }
+                is IntellijProjectFileClassification.Library -> {
+                    collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
+                    return
+                }
+                is IntellijProjectFileClassification.Rejected -> {
+                    collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
+                    return
+                }
             }
-            is IntellijProjectFileClassification.Library -> {
-                collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
-                return
-            }
-            is IntellijProjectFileClassification.Rejected -> {
-                collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
-                return
-            }
-        }
         // Without a resolved JDK the compiler reports the broken model, not the source; never present that as findings.
-        val module = ProjectFileIndex.getInstance(project).getModuleForFile(virtualFile)
-        if (module == null) {
-            collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
-            return
-        }
-        when (val jdk = jdks.getOrPut(module) { IntellijModuleJdkBindings.observe(module) }) {
+        val binding =
+            when (val lookup = jdks.getOrPut(owner) { IntellijModuleJdkBindings.observe(project, owner) }) {
+                is ModuleJdkLookup.Observed -> lookup.binding
+                ModuleJdkLookup.ModuleUnavailable -> {
+                    collector.recordLimitation(file, DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
+                    return
+                }
+            }
+        when (binding) {
             is ModuleJdkBinding.Resolved,
             is ModuleJdkBinding.NotRequired -> Unit
             is ModuleJdkBinding.Unresolved -> {
-                collector.recordLimitation(file, jdk.failure.limitationReason())
+                collector.recordLimitation(file, binding.failure.limitationReason())
                 return
             }
         }
