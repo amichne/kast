@@ -1093,9 +1093,32 @@ cmd_impact() {
     case "$seed_index" in ''|*[!0-9]*|0*) refuse SEED_INDEX_INVALID ;; esac
     case "$flow" in KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2) ;; *) refuse FLOW_INVALID ;; esac
     # The seed is copied from Kast's own callers row; no offset or range is computed here.
+    # Without one, the reply is "unseeded SEEDS CAUSE:COUNT,..." from the reasons Kast gives per row.
     seed=$(kast_json query --ref "$ref" --relation callers --output occurrences --max-returned-bytes "$BUDGET" \
-        --jq "[.document.items[]? | select(.producerSeed) | .producerSeed] | .[$seed_index - 1] // null") ||
+        --jq "[.document.items[]? | select(.producerSeed) | .producerSeed] as \$seeds | (\$seeds | .[$seed_index - 1]) //
+            (\"unseeded \" + (\$seeds | length | tostring) + \" \" + ([.document.items[]? |
+            .producerSeedUnavailable // empty] | group_by(.) | map(.[0] + \":\" + (length | tostring)) | join(\",\")))") ||
         pass_through "$seed" $?
+    case "$seed" in
+        '"unseeded '*)
+            seeds=$(printf '%s' "$seed" | sed -n 's/^"unseeded \([0-9]*\) .*"$/\1/p')
+            listed=$(printf '%s' "$seed" | sed -n 's/^"unseeded [0-9]* \([A-Z_:0-9,]*\)"$/\1/p')
+            causes=$(printf '%s' "$listed" | tr ',' '\n' |
+                sed -n 's/^\([A-Z_]*\):\([0-9]*\)$/{"cause":"\1","count":\2}/p' | paste -s -d, -)
+            if [ -n "$listed" ]; then
+                recovery="Callers rows invoke it without a seed: $(printf '%s' "$listed" | sed 's/:/ /g; s/,/, /g')."
+                recovery="$recovery CONVENTION_CALL is operator or convention syntax, JAVA_CALL_SITE a call in Java"
+                recovery="$recovery source, CONSTRUCTOR_UNAVAILABLE a constructor without source."
+                recovery="$recovery Seed from a Kotlin call expression that invokes it."
+            else
+                recovery="No callers row invokes it as a call that produces a value."
+            fi
+            [ "${seeds:-0}" -eq 0 ] || recovery="$recovery Only $seeds callers rows carry a seed; choose --seed 1 to $seeds."
+            printf '{"type":"recipe_rejected","reason":"PRODUCER_SEED_UNAVAILABLE","causes":[%s],"recovery":"%s"}\n' \
+                "$causes" "$recovery"
+            exit 64
+            ;;
+    esac
     [ "$seed" != "null" ] || refuse PRODUCER_SEED_UNAVAILABLE
     request=$(printf '{"request":{"type":"RUN","source":{"type":"IMPACT","seeds":[%s],"declarations":[],"domain":{"type":"WORKSPACE"},"flow":"%s","models":[]},"steps":[],"terminalStep":{"type":"EMIT","output":{"type":"VALUE_PATHS"}},"retention":"RETAIN","executionBudget":{"maxReturnedBytes":%s}}}' "$seed" "$flow" "$BUDGET")
     if output=$(printf '%s' "$request" | kast_json query --request - \

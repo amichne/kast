@@ -855,10 +855,35 @@ class ImpactTest(KastRecipeCase):
         plan = [{"prefix": ["query"], "stdout": "null"}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--seed", "3")
         self.assertEqual("PRODUCER_SEED_UNAVAILABLE", json.loads(result.stdout)["reason"])
+        plan = [{"prefix": ["query"], "stdout": '"unseeded 0 "'}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
+        self.assertEqual(64, result.returncode)
+        self.assertEqual(
+            {"type": "recipe_rejected", "reason": "PRODUCER_SEED_UNAVAILABLE", "causes": [],
+             "recovery": "No callers row invokes it as a call that produces a value."},
+            json.loads(result.stdout),
+        )
         for arguments, reason in ((("--seed", "0"), "SEED_INDEX_INVALID"), (("--flow", "JAVA"), "FLOW_INVALID")):
             result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
             self.assertEqual(64, result.returncode)
             self.assertEqual(reason, json.loads(result.stdout)["reason"])
+
+    def test_a_missing_seed_reports_why_kast_issued_none_for_each_invoking_row(self) -> None:
+        plan = [{"prefix": ["query"], "stdout": '"unseeded 1 CONVENTION_CALL:1,JAVA_CALL_SITE:2"'}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--seed", "2")
+        self.assertEqual(64, result.returncode)
+        document = json.loads(result.stdout)
+        self.assertEqual(
+            ("PRODUCER_SEED_UNAVAILABLE",
+             [{"cause": "CONVENTION_CALL", "count": 1}, {"cause": "JAVA_CALL_SITE", "count": 2}]),
+            (document["reason"], document["causes"]),
+        )
+        self.assertIn("Callers rows invoke it without a seed: CONVENTION_CALL 1, JAVA_CALL_SITE 2.", document["recovery"])
+        self.assertIn("Only 1 callers rows carry a seed; choose --seed 1 to 1.", document["recovery"])
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--seed", "2", text=True)
+        self.assertEqual(64, result.returncode)
+        self.assertEqual("Refused: PRODUCER_SEED_UNAVAILABLE.", result.stdout.splitlines()[0])
+        self.assertIn("JAVA_CALL_SITE 2", result.stdout.splitlines()[1])
 
 
 
