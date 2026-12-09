@@ -227,7 +227,6 @@
     <ID>MagicNumber:ObserverWorkingDirectory.kt:ObserverWorkingDirectory.Companion$4_096</ID>
     <ID>MagicNumber:PersistentBrokerService.kt:BrokerLaunchdServiceLabel.Companion$32</ID>
     <ID>MagicNumber:PublicQueryPackageName.kt:PublicQueryPackageName.Companion$1_048_576</ID>
-    <ID>MagicNumber:PublicToolMapping.kt:DeclarationName.Companion$256</ID>
     <ID>MagicNumber:PublishedBrokerServiceCommand.kt:PublishedBrokerServiceCommand$3</ID>
     <ID>MagicNumber:PublishedBrokerServiceCommand.kt:PublishedBrokerServiceCommand$5</ID>
     <ID>MagicNumber:SavedConfigurationIngress.kt:InstalledSavedConfigurationIngress$4096</ID>

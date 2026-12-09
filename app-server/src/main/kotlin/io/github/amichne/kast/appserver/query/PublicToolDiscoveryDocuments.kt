@@ -60,3 +60,24 @@ internal data class PublicToolTextSource(
     val declarationKinds: BoundedProtocolList<PublicToolDeclarationKinds>? = null,
     val scope: PublicToolScope? = null,
 ) : PublicToolSource
+
+@Serializable
+internal enum class PublicToolNameMatch {
+    @SerialName("EXACT") EXACT,
+    @SerialName("FUZZY") FUZZY,
+}
+
+@Serializable
+internal enum class PublicToolLocalDeclarations {
+    @SerialName("EXCLUDE") EXCLUDE,
+    @SerialName("INCLUDE") INCLUDE,
+}
+
+@Serializable
+internal enum class PublicToolDeclarationKinds {
+    @SerialName("CLASS") CLASS,
+    @SerialName("ENUM_ENTRY") ENUM_ENTRY,
+    @SerialName("FUNCTION") FUNCTION,
+    @SerialName("PROPERTY") PROPERTY,
+    @SerialName("TYPE_ALIAS") TYPE_ALIAS,
+}
