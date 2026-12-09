@@ -444,83 +444,150 @@ cmd_call_sites() {
     fi
     verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
     # find sets SITE_LIMIT to list only the first N entries; every site still counts in sites_total.
-    sites="" documentation=0 imports=0 references=0 labels=0 listed=0
-    entries="" shown=0 test_files="" limit=${SITE_LIMIT:-999999999}
     located=$(printf '%s' "$rows" | tr ';' '\n' | awk 'NF' | locate_rows) || refuse LINE_UNAVAILABLE
+    # Kast places the few rows awk cannot; one awk pass then counts every row, so the cost stays linear in the sites.
+    fills=$(printf '%s\n' "$located" | awk -F '|' 'NF && $5 == "" { print NR "|" $0 }' | fill_rows) ||
+        pass_through "$fills" $?
+    counted=$(printf '%s\n' "$located" | count_sites "$fills") || pass_through "$counted" $?
+    printf '{"verdict":%s,%s}\n' "$verdict" "$counted"
+}
+
+# Rows "index|file|candidate|context|start|..." that locate_rows could not place, as "index|line|text": the line from
+# Kast and, for a counted site, its text as JSON string content. A row is checked before Kast is asked, as in
+# count_sites; an import-like row needs a line only for SITE_KEYS.
+fill_rows() {
     while IFS= read -r row; do
         [ -n "$row" ] || continue
-        file=${row%%|*}
+        index=${row%%|*}
         tail=${row#*|}
+        file=${tail%%|*}
+        tail=${tail#*|}
         candidate=${tail%%|*}
         tail=${tail#*|}
         context=${tail%%|*}
         tail=${tail#*|}
         start=${tail%%|*}
-        tail=${tail#*|}
-        located_line=${tail%%|*}
-        trimmed=${tail#*|}
         case "$context" in
             IMPORT|ALIASED_IMPORT|CALLABLE_REFERENCE|LABEL)
-                # Kast resolved these too, so find's text search must not list their lines as unresolved.
-                if [ -n "${SITE_KEYS:-}" ]; then
-                    line=$located_line
-                    [ -n "$line" ] || line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
-                    case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-                    printf '%s:%s\n' "$file" "$line" >> "$SITE_KEYS"
-                fi
-                # A callable reference such as ::f names f as a value, and a label such as this@f names its scope;
-                # neither is a call of f.
-                case "$context" in
-                    CALLABLE_REFERENCE) references=$((references + 1)) ;;
-                    LABEL) labels=$((labels + 1)) ;;
-                    *) imports=$((imports + 1)) ;;
-                esac
+                [ -n "${SITE_KEYS:-}" ] || continue
+                line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
+                case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+                printf '%s|%s|\n' "$index" "$line"
                 continue
                 ;;
         esac
         case "$file" in *'"'*|*'\'*|'') refuse PATH_NOT_REPRESENTABLE ;; esac
         case "$candidate" in candidate:*) ;; *) refuse CANDIDATE_MISSING ;; esac
         case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
-        line=$located_line
-        if [ -z "$line" ]; then
-            line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
-            case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-            text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
-            trimmed=$(json_text "$(printf '%s' "$text" | sed 's/^[[:space:]]*//')")
-        fi
+        line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
         case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-        # find records each accounted line, so its text search can list only what Kast did not resolve.
-        if [ -n "${SITE_KEYS:-}" ]; then printf '%s:%s\n' "$file" "$line" >> "$SITE_KEYS"; fi
-        case "$trimmed" in
-            '*'*|'/*'*|'//'*) documentation=$((documentation + 1)) ;;
-            *)
-                listed=$((listed + 1))
-                case "${SITE_FORMAT:-}" in
-                    grouped)
-                        if [ -z "${SITE_LINES:-}" ] || { [ -z "${SITE_TESTS:-}" ] && is_test_path "$file"; }; then
-                            add_entry "$file" "" true
-                        else
-                            add_entry "$file" "$line: $trimmed" false
-                        fi
-                        ;;
-                    *)
-                        if [ -n "${SITE_LIMIT:-}" ] && [ "$listed" -gt "$SITE_LIMIT" ]; then continue; fi
-                        site=$(printf '{"file":"%s","line":%s,"context":"%s"}' "$file" "$line" "$context")
-                        sites=${sites:+$sites,}$site
-                        ;;
-                esac
-                ;;
-        esac
-    done <<ROWS
-$located
-ROWS
-    if [ "${SITE_FORMAT:-}" = grouped ]; then
-        sites=$(printf '%s' "$entries" | group_by_file)
-    else
-        sites="[$sites]"
-    fi
-    if [ -n "${SITE_LIMIT:-}" ]; then counted=",\"sites_total\":$listed"; else counted=""; fi
-    printf '{"verdict":%s,"sites":%s,"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s%s}\n' "$verdict" "$sites" "$documentation" "$imports" "$references" "$labels" "$counted"
+        text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
+        printf '%s|%s|%s\n' "$index" "$line" "$(json_text "$(printf '%s' "$text" | sed 's/^[[:space:]]*//')")"
+    done
+}
+
+# The sites fields of call-sites from the located rows "file|candidate|context|start|line|text" on stdin, in row
+# order, with $1 holding fill_rows output for the rows locate_rows left without a line. Import-like rows only count;
+# a line whose text opens a comment counts as a documentation link; every other row is a listed site. Each accounted
+# line goes to SITE_KEYS. SITE_FORMAT=grouped maps each file to its lines, or to its count when SITE_LINES is unset or
+# the file is a test file without SITE_TESTS; SITE_LIMIT caps listed entries while sites_total counts them all.
+count_sites() {
+    # The environment carries values unchanged; awk -v would read the backslashes of escaped text as escapes.
+    SITE_FILLS=$1 SITE_KEYS=${SITE_KEYS:-} SITE_FORMAT=${SITE_FORMAT:-} SITE_LIMIT=${SITE_LIMIT:-} \
+        SITE_LINES=${SITE_LINES:-} SITE_TESTS=${SITE_TESTS:-} LC_ALL=C awk -F '|' '
+        function refuse(reason) {
+            printf "{\"type\":\"recipe_rejected\",\"reason\":\"%s\"}\n", reason
+            failed = 1
+            exit 64
+        }
+        # The Gradle test source set convention of is_test_path; a shell * also matches a slash.
+        function is_test(path,   p) {
+            p = "/" path
+            return p ~ /\/src\/test\// || p ~ /\/src\/test[A-Z].*\// || p ~ /\/src\/.*Test\// || p ~ /\/src\/.*Tests\//
+        }
+        function note(f) { if (!(f in seen)) { seen[f] = 1; order[++file_count] = f } }
+        function add(f, entry, count_only) {
+            if (count_only) {
+                if (f in counted_file) { line_count[f]++; return }
+                if (shown >= cap) return
+                counted_file[f] = 1; note(f); line_count[f]++
+            } else {
+                if (shown >= cap) return
+                note(f); entry_count[f]++; listed_line[f, entry_count[f]] = entry
+            }
+            shown++
+        }
+        BEGIN {
+            fills = ENVIRON["SITE_FILLS"]; keys = ENVIRON["SITE_KEYS"]; format = ENVIRON["SITE_FORMAT"]
+            limit = ENVIRON["SITE_LIMIT"]; with_lines = ENVIRON["SITE_LINES"]; with_tests = ENVIRON["SITE_TESTS"]
+            cap = (limit == "") ? 999999999 : limit + 0
+            n = split(fills, fill, "\n")
+            for (i = 1; i <= n; i++) {
+                if (fill[i] == "") continue
+                row = fill[i]; at = row; sub(/\|.*/, "", at)
+                rest = substr(row, length(at) + 2); found = rest; sub(/\|.*/, "", found)
+                fill_line[at] = found; fill_text[at] = substr(rest, length(found) + 2); filled[at] = 1
+            }
+        }
+        NF == 0 { next }
+        {
+            file = $1; candidate = $2; context = $3; line = $5
+            text = $0
+            for (k = 1; k <= 5; k++) sub(/^[^|]*\|/, "", text)
+            if (NR in filled) { line = fill_line[NR]; text = fill_text[NR] }
+            if (context == "IMPORT" || context == "ALIASED_IMPORT" || context == "CALLABLE_REFERENCE" || context == "LABEL") {
+                # Kast resolved these too, so find'"'"'s text search must not list their lines as unresolved.
+                if (keys != "") {
+                    if (line !~ /^[0-9]+$/) refuse("LINE_UNAVAILABLE")
+                    print file ":" line >> keys
+                }
+                # A callable reference such as ::f names f as a value, and a label such as this@f names its scope;
+                # neither is a call of f.
+                if (context == "CALLABLE_REFERENCE") references++
+                else if (context == "LABEL") labels++
+                else imports++
+                next
+            }
+            if (file == "" || file ~ /["\\]/) refuse("PATH_NOT_REPRESENTABLE")
+            if (candidate !~ /^candidate:/) refuse("CANDIDATE_MISSING")
+            if (context !~ /^[A-Z_]+$/) refuse("CONTEXT_UNRECOGNIZED")
+            if (line !~ /^[0-9]+$/) refuse("LINE_UNAVAILABLE")
+            # find records each accounted line, so its text search can list only what Kast did not resolve.
+            if (keys != "") print file ":" line >> keys
+            if (text ~ /^\*/ || text ~ /^\/\*/ || text ~ /^\/\//) { documentation++; next }
+            listed++
+            if (format == "grouped") {
+                if (with_lines == "" || (with_tests == "" && is_test(file))) add(file, "", 1)
+                else add(file, line ": " text, 0)
+            } else if (limit == "" || listed <= limit + 0) {
+                site[++kept] = sprintf("{\"file\":\"%s\",\"line\":%s,\"context\":\"%s\"}", file, line, context)
+            }
+        }
+        END {
+            if (failed) exit 64
+            if (format == "grouped") {
+                printf "\"sites\":{"
+                for (i = 1; i <= file_count; i++) {
+                    f = order[i]
+                    printf "%s\"%s\":", (i > 1 ? "," : ""), f
+                    if (line_count[f] > 0) printf "%d", line_count[f]
+                    else {
+                        printf "["
+                        for (j = 1; j <= entry_count[f]; j++) printf "%s\"%s\"", (j > 1 ? "," : ""), listed_line[f, j]
+                        printf "]"
+                    }
+                }
+                printf "}"
+            } else {
+                printf "\"sites\":["
+                for (i = 1; i <= kept; i++) printf "%s%s", (i > 1 ? "," : ""), site[i]
+                printf "]"
+            }
+            printf ",\"documentation_links\":%d,\"import_lines\":%d,\"callable_references\":%d,\"labels\":%d",
+                documentation, imports, references, labels
+            if (limit != "") printf ",\"sites_total\":%d", listed
+            printf "\n"
+        }'
 }
 
 NEWLINE='
