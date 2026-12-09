@@ -218,13 +218,7 @@ class SymbolDiscoveryTest {
                     SymbolDiscoveryRequest(
                         scope = scenario.request.scope,
                         budget = scenario.request.budget,
-                        target =
-                            SymbolDiscoveryTarget.Name(
-                                kind = SymbolNameDiscoveryKind.SYMBOL,
-                                pattern = SymbolDiscoveryPattern.parse("Absent").refined(),
-                                match = SymbolDiscoveryMatch.EXACT_NAME,
-                                locals = SymbolLocalDeclarationPolicy.INCLUDE,
-                            ),
+                        target = symbolName("Absent", SymbolDiscoveryMatch.EXACT_NAME),
                     ),
                 ) { _, _ ->
                     error("Known-empty scope must not enumerate the index")
@@ -597,13 +591,7 @@ class SymbolDiscoveryTest {
                 scope = fixture.request.scope,
                 budget = fixture.request.budget,
                 constraints = fixture.request.constraints,
-                target =
-                    SymbolDiscoveryTarget.Name(
-                        kind = SymbolNameDiscoveryKind.SYMBOL,
-                        pattern = SymbolDiscoveryPattern.parse("CollisionItem").refined(),
-                        match = SymbolDiscoveryMatch.EXACT_NAME,
-                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
-                    ),
+                target = symbolName("CollisionItem", SymbolDiscoveryMatch.EXACT_NAME),
             )
         val outcome =
             fixture.query
@@ -636,13 +624,7 @@ class SymbolDiscoveryTest {
                 scope = fixture.request.scope,
                 budget = fixture.request.budget,
                 constraints = fixture.request.constraints,
-                target =
-                    SymbolDiscoveryTarget.Name(
-                        kind = SymbolNameDiscoveryKind.SYMBOL,
-                        pattern = SymbolDiscoveryPattern.parse("CollisionItem").refined(),
-                        match = SymbolDiscoveryMatch.EXACT_NAME,
-                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
-                    ),
+                target = symbolName("CollisionItem", SymbolDiscoveryMatch.EXACT_NAME),
             )
         val outcome =
             fixture.query
@@ -668,13 +650,7 @@ class SymbolDiscoveryTest {
                 scope = fixture.request.scope,
                 budget = fixture.request.budget,
                 constraints = fixture.request.constraints,
-                target =
-                    SymbolDiscoveryTarget.Name(
-                        kind = SymbolNameDiscoveryKind.SYMBOL,
-                        pattern = SymbolDiscoveryPattern.parse("Absent").refined(),
-                        match = SymbolDiscoveryMatch.EXACT_NAME,
-                        locals = SymbolLocalDeclarationPolicy.INCLUDE,
-                    ),
+                target = symbolName("Absent", SymbolDiscoveryMatch.EXACT_NAME),
             )
         val outcome = fixture.query.discoverExactName(fixture.compiledScope, request) { _, _ -> false }.outcome()
         assertTrue(outcome.batch().candidates.isEmpty())
@@ -1041,4 +1017,13 @@ class SymbolDiscoveryTest {
             is Refinement.Refined -> value
             is Refinement.Rejected -> error(failure.toString())
         }
+
+    /** A symbol name target that also searches local declarations, as these fixtures were written to. */
+    private fun symbolName(name: String, match: SymbolDiscoveryMatch): SymbolDiscoveryTarget.Name =
+        SymbolDiscoveryTarget.Name(
+            kind = SymbolNameDiscoveryKind.SYMBOL,
+            pattern = SymbolDiscoveryPattern.parse(name).refined(),
+            match = match,
+            locals = SymbolLocalDeclarationPolicy.INCLUDE,
+        )
 }
