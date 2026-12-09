@@ -100,6 +100,12 @@ enum class ValueFlowUnsupportedCause {
     ACCESS_PATH_DEPTH_EXCEEDED,
     CALL_CONTEXT_DEPTH_EXCEEDED,
     RECURSIVE_SOURCE_CALL,
+
+    /** K2 resolved the step to a Java source member, and the selected flow follows Kotlin only. */
+    JAVA_BOUNDARY,
+
+    /** K2 resolved the call, but a subclass can override the selected body and no proof selects the one that runs. */
+    UNPROVEN_DISPATCH,
 }
 
 enum class ValueFlowTerminal {

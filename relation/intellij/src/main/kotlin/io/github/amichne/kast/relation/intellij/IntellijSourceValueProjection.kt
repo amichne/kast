@@ -2,10 +2,13 @@
 
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiCompiledElement
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.JavaMemberAccess
+import io.github.amichne.kast.relation.contract.JavaMemberReadDecision
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.relation.contract.ValueCallBindingFailure
@@ -29,6 +32,7 @@ import io.github.amichne.kast.relation.contract.ValueSourceOperation
 import io.github.amichne.kast.relation.contract.ValueSourceTransfer
 import io.github.amichne.kast.relation.contract.ValueTransfer
 import io.github.amichne.kast.relation.contract.ValueTransferKind
+import io.github.amichne.kast.relation.contract.readDecision
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateName
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
@@ -61,6 +65,7 @@ internal fun nativeValueSourceArgument(
     if (request.semantics == ValueFlowSemantics.KOTLIN_JAVA_FORWARD_V2 && (callable is PsiMethod || callable == null)) {
         return nativeJavaValueEntry(source = source, element = element, scope = scope, projection = projection)
     }
+    if (callable is PsiMethod) return javaArgumentStop(callable, request.semantics)
     if (callable !is KtNamedFunction) return sourceRejected()
     if (callable.bodyExpression == null) return Refinement.Rejected(ValueFlowUnsupportedCause.EXTERNAL_CALL)
     if (
@@ -77,6 +82,20 @@ internal fun nativeValueSourceArgument(
     return when (val formal = nativeValueFormalParameter(argument, parameter)) {
         is Refinement.Refined -> nativeSourceEntry(source, argument.call, ValueFormalPosition.Parameter(formal.value))
         is Refinement.Rejected -> formal
+    }
+}
+
+/** The Kotlin-only flow resolved the Java callee, and stops there with the boundary rather than an unmodeled call. */
+private fun javaArgumentStop(
+    callable: PsiMethod,
+    semantics: ValueFlowSemantics,
+): Refinement.Rejected<ValueFlowUnsupportedCause> {
+    val access =
+        if (callable is PsiCompiledElement || callable.body == null) JavaMemberAccess.Compiled
+        else JavaMemberAccess.Method
+    return when (val decision = access.readDecision(semantics)) {
+        is JavaMemberReadDecision.Stop -> Refinement.Rejected(decision.cause)
+        JavaMemberReadDecision.ReadField -> sourceRejected()
     }
 }
 
@@ -207,6 +226,16 @@ internal fun nativeValueFieldRead(
             is Refinement.Refined -> value.value
             is Refinement.Rejected -> return value
         }
+    return sourceQualifiedFieldTarget(source, expression, field, projection)
+}
+
+/** A safe call or a smart-cast receiver reads the field only under the receiver's non-null condition. */
+internal fun sourceQualifiedFieldTarget(
+    source: ValueSite,
+    expression: KtQualifiedExpression,
+    field: ValueField,
+    projection: IntellijK2RelationProjection,
+): Refinement<NativeValueFieldRead, ValueFlowUnsupportedCause> {
     val receiver = expression.receiverExpression
     val conditional =
         expression is KtSafeQualifiedExpression ||

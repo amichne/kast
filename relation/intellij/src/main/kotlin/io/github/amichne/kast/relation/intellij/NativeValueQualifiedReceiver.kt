@@ -22,6 +22,20 @@ internal class NativeValueQualifiedReceiver(
     private val source: ValueSite = request.source
 
     fun read(expression: KtExpression, qualified: KtQualifiedExpression) {
+        when (val java = nativeJavaMemberRead(request, expression, qualified, scope, projection)) {
+            NativeJavaMemberRead.NotJava -> Unit
+            is NativeJavaMemberRead.Field -> {
+                when (val read = java.read) {
+                    is Refinement.Refined -> field(read.value)
+                    is Refinement.Rejected -> retained.unresolvedAt(read.failure, qualified)
+                }
+                return
+            }
+            is NativeJavaMemberRead.Stopped -> {
+                retained.unresolvedAt(java.cause, qualified)
+                return
+            }
+        }
         val call = qualified.selectorExpression as? KtCallElement
         if (call == null) {
             when (

@@ -38,6 +38,8 @@ internal fun ValueProducerSeedRejection.impactFailure(): QueryImpactSourceFailur
         ValueProducerSeedRejection.CALL_CONTEXT_DEPTH_EXCEEDED ->
             QueryImpactSourceFailureCode.CALL_CONTEXT_DEPTH_EXCEEDED
         ValueProducerSeedRejection.RECURSIVE_SOURCE_CALL -> QueryImpactSourceFailureCode.RECURSIVE_SOURCE_CALL
+        ValueProducerSeedRejection.JAVA_BOUNDARY -> QueryImpactSourceFailureCode.JAVA_BOUNDARY
+        ValueProducerSeedRejection.UNPROVEN_DISPATCH -> QueryImpactSourceFailureCode.UNPROVEN_DISPATCH
         ValueProducerSeedRejection.AUTHORITY_MOVED -> QueryImpactSourceFailureCode.AUTHORITY_MOVED
         ValueProducerSeedRejection.GRANT_TOO_SMALL -> QueryImpactSourceFailureCode.GRANT_TOO_SMALL
         ValueProducerSeedRejection.OUTSIDE_DOMAIN -> QueryImpactSourceFailureCode.OUTSIDE_DOMAIN

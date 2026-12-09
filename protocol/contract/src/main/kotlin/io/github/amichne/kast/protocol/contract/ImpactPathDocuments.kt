@@ -285,6 +285,8 @@ enum class ImpactFlowUnsupportedDocument {
     CALL_CONTEXT_DEPTH_EXCEEDED,
     RECURSIVE_SOURCE_CALL,
     CALLBACK_PROOF_LIMIT_REACHED,
+    JAVA_BOUNDARY,
+    UNPROVEN_DISPATCH,
 }
 
 @Serializable
