@@ -12,6 +12,8 @@ import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -97,10 +99,69 @@ class NativeWatchFreshnessTest {
     }
 
     @Test
-    fun `the observation encodes every decision field by name`() {
+    fun `a read that skips the barrier still rescans fully and proves the generation`() {
+        val freshness = NativeWatchFreshness()
+        val barrier = barrier()
+        source.roots = covering(generation = 1)
+        val quicker = WatchedStart(NativeWatchSync.RESCAN_QUICKER, barrier)
+        val first = freshness.decide(quicker, sessions)
+        assertEquals(NativeWatchObservation(NativeWatchSync.RESCAN_QUICKER, UNSCANNED, FULL), first.observation)
+        first.scanned {}
         assertEquals(
-            """{"sync":"SYNCED","coverage":"COVERED","rescan":"REPORTED_ONLY"}""",
-            Json.encodeToString(NativeWatchObservation(NativeWatchSync.SYNCED, COVERED, REPORTED_ONLY)),
+            NativeWatchObservation(NativeWatchSync.RESCAN_QUICKER, COVERED, FULL),
+            freshness.decide(quicker, sessions).observation,
+        )
+        assertEquals(REPORTED_ONLY, freshness.synced(barrier).observation.rescan)
+    }
+
+    @Test
+    fun `the barrier is skipped while a full rescan is quicker, and probed again every sixteen reads`() {
+        val clock = Clock()
+        val barrier = NativeWatchBarrier(NativeWatchCookies(state.resolve("cookies")), platform)
+        barrier.attach(source)
+        val freshness = NativeWatchFreshness(barrier = { barrier }, nanoTime = clock::now)
+        val starts = mutableListOf<NativeWatchSync>()
+        freshness.sync { starts += it.sync }
+        assertEquals(listOf(NativeWatchSync.ROOTS_SETTLING), starts)
+        // Without a measured rescan, every read waits for the barrier.
+        freshness.sync { starts += it.sync }
+        clock.now += 50
+        barrier.reportedTree(null)
+        val rescan = freshness.decide(WatchedStart(NativeWatchSync.TIMED_OUT, barrier), sessions)
+        clock.now += 10
+        rescan.scanned {}
+        starts.clear()
+        repeat(16) { freshness.sync { starts += it.sync } }
+        assertEquals(List(15) { NativeWatchSync.RESCAN_QUICKER }, starts.take(15))
+        assertEquals(emptyList<NativeWatchSync>(), starts.drop(15))
+        clock.now += 5
+        barrier.reportedTree(null)
+        assertEquals(NativeWatchSync.SYNCED, starts.last())
+        // The probe took less time than the rescan, so the next read waits for the barrier again.
+        freshness.sync { starts += it.sync }
+        assertEquals(16, starts.size)
+        barrier.reportedTree(null)
+        assertEquals(NativeWatchSync.SYNCED, starts.drop(16).single())
+    }
+
+    @Test
+    fun `a Host without a barrier starts at once without one`() {
+        val starts = mutableListOf<WatchedStart>()
+        NativeWatchFreshness(barrier = { null }).sync { starts += it }
+        assertEquals(NativeWatchSync.NO_WATCHER, starts.single().sync)
+        assertEquals(null, starts.single().barrier)
+    }
+
+    @Test
+    fun `the observation encodes every decision field by name`() {
+        val encoded =
+            Json.parseToJsonElement(
+                    Json.encodeToString(NativeWatchObservation(NativeWatchSync.SYNCED, COVERED, REPORTED_ONLY))
+                )
+                .jsonObject
+        assertEquals(
+            mapOf("sync" to "SYNCED", "coverage" to "COVERED", "rescan" to "REPORTED_ONLY"),
+            encoded.mapValues { it.value.jsonPrimitive.content },
         )
     }
 
@@ -119,11 +180,15 @@ class NativeWatchFreshnessTest {
         override fun watchedRoots(): NativeWatchRoots = roots
     }
 
+    private class Clock {
+        var now = 0L
+    }
+
     private class Platform : NativeWatchPlatform {
-        override fun watch(directory: String) = error("a decision never watches a directory")
+        override fun watch(directory: String) = Unit
 
         override fun settling(): Boolean = false
 
-        override fun expire(arrival: CompletableFuture<Unit>) = error("a decision never writes a cookie")
+        override fun expire(arrival: CompletableFuture<Unit>) = Unit
     }
 }

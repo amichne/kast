@@ -209,7 +209,7 @@ internal class IntellijWorkspaceRefreshPort(
 
     /** Automatic read admission waits for an imported-scope refresh without forcing every descendant dirty. */
     override fun startIncremental(complete: (WorkspaceRefreshEffectResult) -> Unit) {
-        syncNativeWatch { watched ->
+        watchFreshness.sync { watched ->
             ApplicationManager.getApplication().invokeLater {
                 val boundary = WorkspaceRefreshStartBoundary()
                 boundary.run(::startFailure, complete, ::observeUnsettledStart) {
