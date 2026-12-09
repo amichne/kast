@@ -54,19 +54,6 @@ enum class RelationReferenceContext {
     FILE_ANNOTATION,
 }
 
-enum class RelationOwnershipUnavailableCause {
-    UNSUPPORTED_DECLARATION,
-    UNRESOLVED_DECLARATION,
-}
-
-sealed interface RelationReferenceOwnership {
-    data class DeclarationOwned(val declaration: RelationEndpoint.Resolved) : RelationReferenceOwnership
-
-    data class FileScoped(val context: RelationReferenceContext) : RelationReferenceOwnership
-
-    data class Unavailable(val cause: RelationOwnershipUnavailableCause) : RelationReferenceOwnership
-}
-
 enum class RelationReferenceOccurrenceFailure {
     NON_REFERENCE_MEANING,
     TARGET_MISMATCH,
@@ -96,6 +83,8 @@ private constructor(
             target.detachedTextUnits() +
             when (val owner = ownership) {
                 is RelationReferenceOwnership.DeclarationOwned -> owner.declaration.detachedTextUnits()
+                is RelationReferenceOwnership.LocalDeclarationOwned ->
+                    owner.local.detachedTextUnits() + owner.enclosing.detachedTextUnits()
                 is RelationReferenceOwnership.FileScoped,
                 is RelationReferenceOwnership.Unavailable -> 0L
             }
@@ -125,6 +114,11 @@ private constructor(
                         is RelationReferenceOwnership.DeclarationOwned ->
                             owner.declaration.projectedSelectorTextBytes().base64Bytes() +
                                 owner.declaration.projectedDocumentTextBytes()
+                        is RelationReferenceOwnership.LocalDeclarationOwned ->
+                            owner.local.projectedSelectorTextBytes().base64Bytes() +
+                                owner.local.projectedDocumentTextBytes() +
+                                owner.enclosing.projectedSelectorTextBytes().base64Bytes() +
+                                owner.enclosing.projectedDocumentTextBytes()
                         is RelationReferenceOwnership.FileScoped,
                         is RelationReferenceOwnership.Unavailable -> 0L
                     }
@@ -150,23 +144,35 @@ private constructor(
         when (val owner = ownership) {
             is RelationReferenceOwnership.DeclarationOwned ->
                 append("declaration:").append(owner.declaration.fingerprint.value)
+            is RelationReferenceOwnership.LocalDeclarationOwned ->
+                append("local:")
+                    .append(owner.local.fingerprint.value)
+                    .append(":enclosing:")
+                    .append(owner.enclosing.fingerprint.value)
             is RelationReferenceOwnership.FileScoped -> append("file:").append(owner.context.name)
             is RelationReferenceOwnership.Unavailable -> append("unavailable:").append(owner.cause.name)
         }
         append('\u0000').append(authority.revisionKey.value).append('\u0000').append(provenance.name)
     }
 
+    /** The edge starts at the exact owning declaration, which for a local owner is the local declaration itself. */
     fun declarationFact(request: RelationRequest): Refinement<RelationFact, RelationReferenceProjectionFailure> =
         when (val owner = ownership) {
-            is RelationReferenceOwnership.DeclarationOwned ->
-                when (val fact = RelationFact.create(request, owner.declaration, target, occurrence, provenance)) {
-                    is Refinement.Refined -> Refinement.Refined(fact.value)
-                    is Refinement.Rejected -> Refinement.Rejected(RelationReferenceProjectionFailure.REQUEST_MISMATCH)
-                }
+            is RelationReferenceOwnership.DeclarationOwned -> declarationFact(request, owner.declaration)
+            is RelationReferenceOwnership.LocalDeclarationOwned -> declarationFact(request, owner.local)
             is RelationReferenceOwnership.FileScoped ->
                 Refinement.Rejected(RelationReferenceProjectionFailure.FILE_SCOPED)
             is RelationReferenceOwnership.Unavailable ->
                 Refinement.Rejected(RelationReferenceProjectionFailure.OWNERSHIP_UNAVAILABLE)
+        }
+
+    private fun declarationFact(
+        request: RelationRequest,
+        source: RelationEndpoint.Resolved,
+    ): Refinement<RelationFact, RelationReferenceProjectionFailure> =
+        when (val fact = RelationFact.create(request, source, target, occurrence, provenance)) {
+            is Refinement.Refined -> Refinement.Refined(fact.value)
+            is Refinement.Rejected -> Refinement.Rejected(RelationReferenceProjectionFailure.REQUEST_MISMATCH)
         }
 
     companion object {
@@ -340,17 +346,12 @@ private fun RelationRequest.admitOwnership(
     ownership: RelationReferenceOwnership,
 ): Refinement<Unit, RelationReferenceOccurrenceFailure> {
     when (ownership) {
-        is RelationReferenceOwnership.DeclarationOwned -> {
-            if (ownership.declaration.lease != subject.lease) {
-                return Refinement.Rejected(RelationReferenceOccurrenceFailure.OWNER_AUTHORITY_MISMATCH)
+        is RelationReferenceOwnership.DeclarationOwned -> return admitOwner(occurrence, ownership.declaration)
+        is RelationReferenceOwnership.LocalDeclarationOwned ->
+            when (val local = admitOwner(occurrence, ownership.local)) {
+                is Refinement.Rejected -> return local
+                is Refinement.Refined -> return admitOwner(occurrence, ownership.enclosing)
             }
-            if (ownership.declaration.file != occurrence.file) {
-                return Refinement.Rejected(RelationReferenceOccurrenceFailure.OWNER_LOCATION_MISMATCH)
-            }
-            if (!admitsEndpoint(ownership.declaration)) {
-                return Refinement.Rejected(RelationReferenceOccurrenceFailure.OWNER_SCOPE_MISMATCH)
-            }
-        }
         is RelationReferenceOwnership.FileScoped ->
             if (
                 ownership.context != context ||
@@ -366,6 +367,17 @@ private fun RelationRequest.admitOwnership(
     }
     return Refinement.Refined(Unit)
 }
+
+private fun RelationRequest.admitOwner(
+    occurrence: RelationOccurrence,
+    owner: RelationEndpoint.Resolved,
+): Refinement<Unit, RelationReferenceOccurrenceFailure> =
+    when {
+        owner.lease != subject.lease -> Refinement.Rejected(RelationReferenceOccurrenceFailure.OWNER_AUTHORITY_MISMATCH)
+        owner.file != occurrence.file -> Refinement.Rejected(RelationReferenceOccurrenceFailure.OWNER_LOCATION_MISMATCH)
+        !admitsEndpoint(owner) -> Refinement.Rejected(RelationReferenceOccurrenceFailure.OWNER_SCOPE_MISMATCH)
+        else -> Refinement.Refined(Unit)
+    }
 
 private const val REFERENCE_STRUCTURE_BYTES = 1_024L
 /** Two retained, unboxed byte-count proofs; the conservative base structure charge remains intact. */

@@ -38,6 +38,81 @@ class ReferenceOwnershipWireTest {
         }
     }
 
+    @Test
+    fun `local ownership encodes the exact local owner beside its enclosing declaration`() {
+        val value = RelationReferenceOwnershipWireDocument.LocalDeclarationOwned(localSymbol(), enclosingSymbol())
+        val expected = fixture("local-declaration-owned.expected.json")
+
+        assertEquals(
+            wireJson.parseToJsonElement(expected),
+            wireJson.encodeToJsonElement(RelationReferenceOwnershipWireDocument.serializer(), value),
+        )
+        assertEquals(value, wireJson.decodeFromString(RelationReferenceOwnershipWireDocument.serializer(), expected))
+        assertEquals(
+            wireJson.parseToJsonElement(fixture("unavailable-enclosing.expected.json")),
+            wireJson.encodeToJsonElement(
+                RelationReferenceOwnershipWireDocument.serializer(),
+                RelationReferenceOwnershipWireDocument.Unavailable(
+                    RelationOwnershipUnavailableCauseDocument.ENCLOSING_DECLARATION_UNAVAILABLE
+                ),
+            ),
+        )
+        assertThrows(SerializationException::class.java) {
+            wireJson.decodeFromString(
+                RelationReferenceOwnershipWireDocument.serializer(),
+                fixture("local-without-enclosing.invalid.json"),
+            )
+        }
+    }
+
+    private fun localSymbol() =
+        SymbolWireDocument(
+            selector = "exact:v4:local",
+            kind = SymbolKindWireDocument.PROPERTY,
+            name = "handler",
+            qualifiedIdentity = null,
+            file = "/workspace/Source.kt",
+            range = SourceRangeWireDocument(40, 60),
+            compilerEvidence =
+                CompilerSymbolEvidenceWireDocument(
+                    "compiler:local",
+                    CompilerSignatureWireDocument.LocalProperty(
+                        address =
+                            LocalDeclarationAddressWireDocument(
+                                file = LocalDeclarationFileWireDocument.Workspace("/workspace/Source.kt"),
+                                kind = LocalDeclarationKindWireDocument.PROPERTY,
+                                range = SourceRangeWireDocument(40, 60),
+                                ownerIdentity = "canonical-signature-sha256-v1|" + "a".repeat(64),
+                                ownerRange = SourceRangeWireDocument(0, 1_000),
+                                lexicalOwners = emptyList(),
+                            ),
+                        returnType = "fixture.Handler",
+                        mutability = LocalPropertyMutabilityWireDocument.VAL,
+                    ),
+                ),
+        )
+
+    private fun enclosingSymbol() =
+        SymbolWireDocument(
+            selector = "exact:v4:enclosing",
+            kind = SymbolKindWireDocument.FUNCTION,
+            name = "run",
+            qualifiedIdentity = "fixture.Holder.run",
+            file = "/workspace/Source.kt",
+            range = SourceRangeWireDocument(0, 1_000),
+            compilerEvidence =
+                CompilerSymbolEvidenceWireDocument(
+                    "compiler:enclosing",
+                    CompilerSignatureWireDocument.Function(
+                        qualifiedIdentity = "fixture.Holder.run",
+                        receiver = CompilerReceiverWireDocument.Absent,
+                        contextReceivers = emptyList(),
+                        valueParameters = emptyList(),
+                        typeParameterCount = 0,
+                    ),
+                ),
+        )
+
     private fun fixture(name: String): String =
         checkNotNull(javaClass.getResource("/reference-ownership/$name")).readText()
 }

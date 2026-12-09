@@ -293,6 +293,10 @@ Select an implementation, such as `FooServiceImpl.process`, to find the uses thr
 A target without a qualified name, such as an override inside an `object :` expression, is a local declaration.
 Its label names its kind, its name and its `file:line`, as in `local function save at src/test/kotlin/StoreTest.kt:12`.
 A declaration that Kast sends without a signature is refused with `SIGNATURE_UNAVAILABLE`.
+A use inside a local declaration, such as a `val` in a function body or a member of an `object` expression, names the
+nearest declaration with a qualified name and then the local one, as in `from demo.Holder.run (local property held)`.
+When Kast cannot prove which declaration owns a use, the site says so and gives the cause, as in
+`from an owner Kast could not prove (ENCLOSING_DECLARATION_UNAVAILABLE)`.
 
 - `--impl-in`, `--impl-source-set`, `--impl-production-only`, `--impl-tests-only` and `--impl-exclude-generated` scope
   the overriding declarations. `--impl-include GLOB` and `--impl-exclude GLOB` select them by qualified name. A local

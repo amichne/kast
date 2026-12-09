@@ -9,6 +9,10 @@ import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.symbol.contract.LocalDeclarationAddress
+import io.github.amichne.kast.symbol.contract.LocalDeclarationKind
+import io.github.amichne.kast.symbol.contract.LocalPropertyMutability
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBudget
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryByteCount
@@ -16,6 +20,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryByteLimit
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateLocation
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryElapsedNanoseconds
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
@@ -37,6 +42,7 @@ import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class RelationReferenceIdentityTest {
@@ -239,7 +245,7 @@ class RelationReferenceIdentityTest {
                     target,
                     location,
                     RelationReferenceContext.TYPE,
-                    RelationReferenceOwnership.DeclarationOwned(owner),
+                    RelationReferenceOwnership.DeclarationOwned.of(owner).refined(),
                     RelationProvenance.K2_AUTHORED_SOURCE,
                 )
                 .refined()
@@ -249,7 +255,144 @@ class RelationReferenceIdentityTest {
         assertSame(request.subject, edge.target)
         assertSame(location, edge.occurrence)
     }
+
+    @Test
+    fun `a local owner keeps its exact identity beside its qualified enclosing declaration`() {
+        val request = request(RelationMeaning.References)
+        val enclosing = related(request.subject)
+        val local = local(enclosing, 73, 80)
+        val location = RelationOccurrence.fromBoundary(enclosing.file, 76, 79).refined()
+        val ownership = RelationReferenceOwnership.LocalDeclarationOwned.of(local, enclosing).refined()
+        val occurrence =
+            RelationReferenceOccurrence.confirmed(
+                    request,
+                    confirmedTarget(request),
+                    location,
+                    RelationReferenceContext.TYPE,
+                    ownership,
+                    RelationProvenance.K2_AUTHORED_SOURCE,
+                )
+                .refined()
+        val edge = occurrence.declarationFact(request).refined()
+
+        assertSame(local, ownership.local)
+        assertSame(enclosing, ownership.enclosing)
+        // The edge starts at the exact owner; the enclosing declaration only names where that owner lives.
+        assertSame(local, edge.source)
+        assertSame(request.subject, edge.target)
+        assertTrue(
+            occurrence
+                .canonicalProjection()
+                .contains("local:${local.fingerprint.value}:enclosing:${enclosing.fingerprint.value}")
+        )
+    }
+
+    @Test
+    fun `a local declaration is never a qualified declaration owner`() {
+        val enclosing = related(request(RelationMeaning.References).subject)
+
+        assertEquals(
+            Refinement.Rejected(RelationReferenceOwnershipFailure.LOCAL_DECLARATION),
+            RelationReferenceOwnership.DeclarationOwned.of(local(enclosing, 73, 80)),
+        )
+    }
+
+    @Test
+    fun `local ownership rejects a qualified local, a local enclosing, and an enclosing that does not contain it`() {
+        val enclosing = related(request(RelationMeaning.References).subject)
+        val local = local(enclosing, 73, 80)
+        val outside = qualified(enclosing, 90, 99)
+        val elsewhere =
+            SymbolDiscoveryFileIdentity.fromBoundary(
+                    enclosing.lease.workspaceRoot,
+                    Path.of("/workspace/src/Elsewhere.kt"),
+                    "file:///workspace/src/Elsewhere.kt",
+                )
+                .refined()
+
+        assertEquals(
+            Refinement.Rejected(RelationReferenceOwnershipFailure.NON_LOCAL_DECLARATION),
+            RelationReferenceOwnership.LocalDeclarationOwned.of(enclosing, enclosing),
+        )
+        assertEquals(
+            Refinement.Rejected(RelationReferenceOwnershipFailure.LOCAL_ENCLOSING_DECLARATION),
+            RelationReferenceOwnership.LocalDeclarationOwned.of(local(enclosing, 74, 78), local),
+        )
+        assertEquals(
+            Refinement.Rejected(RelationReferenceOwnershipFailure.ENCLOSING_DECLARATION_DOES_NOT_CONTAIN),
+            RelationReferenceOwnership.LocalDeclarationOwned.of(local, outside),
+        )
+        assertEquals(
+            Refinement.Rejected(RelationReferenceOwnershipFailure.ENCLOSING_DECLARATION_DOES_NOT_CONTAIN),
+            RelationReferenceOwnership.LocalDeclarationOwned.of(local, qualified(enclosing, 73, 80)),
+        )
+        // A range that would contain the local in another file still does not contain it.
+        assertEquals(
+            Refinement.Rejected(RelationReferenceOwnershipFailure.ENCLOSING_DECLARATION_DOES_NOT_CONTAIN),
+            RelationReferenceOwnership.LocalDeclarationOwned.of(local, qualified(enclosing, 0, 200, elsewhere)),
+        )
+    }
 }
+
+private fun confirmedTarget(request: RelationRequest): RelationConfirmedReferenceTarget =
+    RelationConfirmedReferenceTarget.fromCompiler(
+            request.subject,
+            CompilerGroundedSymbolEvidence.fromSelector((request.subject as RelationEndpoint.Subject).selector),
+        )
+        .refined()
+
+/** A local property between [start] and [end], whose compiler owner is [owner]. */
+private fun local(owner: RelationEndpoint.Resolved, start: Int, end: Int): RelationEndpoint.Resolved {
+    val address =
+        LocalDeclarationAddress.create(
+                owner.file,
+                LocalDeclarationKind.PROPERTY,
+                ExactDeclarationTextRange.parse(start, end).refined(),
+                owner.compilerIdentity,
+                owner.range,
+                emptyList(),
+            )
+            .refined()
+    return RelationEndpoint.resolve(
+            owner.lease,
+            owner.scope,
+            CompilerGroundedSymbolEvidence.fromBoundary(
+                    owner.file,
+                    start,
+                    end,
+                    "local",
+                    null,
+                    CompilerSymbolKind.PROPERTY,
+                    CanonicalCompilerSignature.localProperty(address, "kotlin.Int", LocalPropertyMutability.VAL)
+                        .refined(),
+                )
+                .refined(),
+        )
+        .refined()
+}
+
+private fun qualified(
+    beside: RelationEndpoint.Resolved,
+    start: Int,
+    end: Int,
+    file: SymbolDiscoveryFileIdentity = beside.file,
+): RelationEndpoint.Resolved =
+    RelationEndpoint.resolve(
+            beside.lease,
+            beside.scope,
+            CompilerGroundedSymbolEvidence.fromBoundary(
+                    file,
+                    start,
+                    end,
+                    "other",
+                    "sample.Other.other",
+                    CompilerSymbolKind.FUNCTION,
+                    CanonicalCompilerSignature.function("sample.Other.other", null, emptyList(), emptyList(), 0)
+                        .refined(),
+                )
+                .refined(),
+        )
+        .refined()
 
 private data class ExpectedBounds(
     val ownership: RelationReferenceOwnership,
@@ -268,7 +411,7 @@ private fun expectedAccountingBounds(request: RelationRequest): List<ExpectedBou
                     5289L,
                 ),
                 ExpectedBounds(
-                    RelationReferenceOwnership.DeclarationOwned(related(request.subject)),
+                    RelationReferenceOwnership.DeclarationOwned.of(related(request.subject)).refined(),
                     2666L,
                     5918L,
                 ),
@@ -286,7 +429,7 @@ private fun expectedAccountingBounds(request: RelationRequest): List<ExpectedBou
                     5287L,
                 ),
                 ExpectedBounds(
-                    RelationReferenceOwnership.DeclarationOwned(related(request.subject)),
+                    RelationReferenceOwnership.DeclarationOwned.of(related(request.subject)).refined(),
                     2662L,
                     5916L,
                 ),

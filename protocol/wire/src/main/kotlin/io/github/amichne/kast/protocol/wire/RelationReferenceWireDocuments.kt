@@ -25,6 +25,11 @@ internal sealed interface RelationReferenceOwnershipWireDocument {
     data class DeclarationOwned(val declaration: SymbolWireDocument) : RelationReferenceOwnershipWireDocument
 
     @Serializable
+    @SerialName("local-declaration-owned")
+    data class LocalDeclarationOwned(val local: SymbolWireDocument, val enclosing: SymbolWireDocument) :
+        RelationReferenceOwnershipWireDocument
+
+    @Serializable
     @SerialName("file-scoped")
     data class FileScoped(val context: RelationReferenceContextDocument) : RelationReferenceOwnershipWireDocument
 
@@ -47,6 +52,11 @@ internal fun RelationReferenceOccurrenceDocument.toWireDocument() =
         when (val proof = ownership) {
             is RelationReferenceOwnershipDocument.DeclarationOwned ->
                 RelationReferenceOwnershipWireDocument.DeclarationOwned(proof.declaration.toWireDocument())
+            is RelationReferenceOwnershipDocument.LocalDeclarationOwned ->
+                RelationReferenceOwnershipWireDocument.LocalDeclarationOwned(
+                    proof.local.toWireDocument(),
+                    proof.enclosing.toWireDocument(),
+                )
             is RelationReferenceOwnershipDocument.FileScoped ->
                 RelationReferenceOwnershipWireDocument.FileScoped(proof.context)
             is RelationReferenceOwnershipDocument.Unavailable ->
@@ -76,6 +86,10 @@ private fun RelationReferenceOwnershipWireDocument.toContract():
         is RelationReferenceOwnershipWireDocument.DeclarationOwned ->
             declaration.toContract().mapConverted {
                 RelationReferenceOwnershipDocument.DeclarationOwned(it)
+            }
+        is RelationReferenceOwnershipWireDocument.LocalDeclarationOwned ->
+            combineConverted(local.toContract(), enclosing.toContract()) { local, enclosing ->
+                RelationReferenceOwnershipDocument.LocalDeclarationOwned(local, enclosing)
             }
         is RelationReferenceOwnershipWireDocument.FileScoped ->
             WireDocumentConversion.Converted(RelationReferenceOwnershipDocument.FileScoped(context))

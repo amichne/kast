@@ -286,11 +286,13 @@ QUALIFIED_VERDICT = (
 class DispatchSitesTest(KastRecipeCase):
     # Declaration rows are "ref|signature|name|file|start": the signature variant is "qualified" with the qualified
     # name, a local variant such as LOCAL_FUNCTION with the simple name, or "unavailable". Site rows are
-    # "file|candidate|context|target file|target start|caller|start"; a site binds to the target at that file and start.
+    # "file|candidate|context|target file|target start|owner|start"; a site binds to the target at that file and start.
+    # The owner is "type/payload": "declaration/<qualified name>", "local/<enclosing qualified name>/<variant>/<name>",
+    # "file/<context>", "unavailable/<cause>" or "none/".
     def plan(self, supers_verdict: str = EMPTY_VERDICT, supers_rows: str = "") -> list[dict]:
-        sites = ("src/main/Use.kt|candidate:v5:i|CODE|src/main/Store.kt|10|demo.viaInterface|;"
-                 "src/test/UseTest.kt|candidate:v5:d|CODE|src/main/Disk.kt|20|demo.testViaDisk|;"
-                 "src/main/Use.kt|candidate:v5:imp|IMPORT|src/main/Disk.kt|20||")
+        sites = ("src/main/Use.kt|candidate:v5:i|CODE|src/main/Store.kt|10|declaration/demo.viaInterface|;"
+                 "src/test/UseTest.kt|candidate:v5:d|CODE|src/main/Disk.kt|20|declaration/demo.testViaDisk|;"
+                 "src/main/Use.kt|candidate:v5:imp|IMPORT|src/main/Disk.kt|20|file/IMPORT|")
         return [
             {"prefix": ["query", "--ref", "exact:v5:S", "--fields", "name,signature,location", "--retain"],
              "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:S|qualified|demo.Store.save|src/main/Store.kt|10"]]'},
@@ -403,7 +405,7 @@ class DispatchSitesTest(KastRecipeCase):
         plan = self.plan()
         plan[2]["stdout"] = (f'["null {RESULT}",{VERDICT},["exact:v5:D|qualified|demo.DiskStore.save|src/main/Disk.kt|20",'
                              f'"exact:v5:L|LOCAL_FUNCTION|save|src/test/LocalTest.kt|{local_start}"]]')
-        sites = (f"src/test/LocalTest.kt|candidate:v5:l|CODE|src/test/LocalTest.kt|{local_start}|demo.local|{call_start}")
+        sites = (f"src/test/LocalTest.kt|candidate:v5:l|CODE|src/test/LocalTest.kt|{local_start}|declaration/demo.local|{call_start}")
         plan[3]["stdout"] = f'["null {RESULT}",{VERDICT},"{sites}"]'
         del plan[4:]
         result, calls = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
@@ -439,11 +441,52 @@ class DispatchSitesTest(KastRecipeCase):
     def test_a_site_bound_to_no_listed_target_is_refused(self) -> None:
         self.write_sources()
         plan = self.plan()
-        plan[3]["stdout"] = f'["null {RESULT}",{VERDICT},"src/main/Use.kt|candidate:v5:i|CODE|src/main/Other.kt|10|demo.x|"]'
+        plan[3]["stdout"] = f'["null {RESULT}",{VERDICT},"src/main/Use.kt|candidate:v5:i|CODE|src/main/Other.kt|10|declaration/demo.x|"]'
         del plan[4:]
         result, _ = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
         self.assertEqual(64, result.returncode)
         self.assertEqual("TARGET_UNRECOGNIZED", json.loads(result.stdout)["reason"])
+
+    def site_plan(self, owner: str) -> list[dict]:
+        plan = self.plan()
+        plan[3]["stdout"] = f'["null {RESULT}",{VERDICT},"src/main/Use.kt|candidate:v5:i|CODE|src/main/Store.kt|10|{owner}|"]'
+        del plan[5:]
+        return plan
+
+    def test_a_use_owned_by_a_local_declaration_names_its_enclosing_declaration_and_the_local(self) -> None:
+        # A val in a function body has no qualified name: the site names the function that contains it, and the val.
+        self.write_sources()
+        result, _ = self.run_recipe(self.site_plan("local/demo.Holder.run/LOCAL_PROPERTY/held"), "dispatch-sites",
+                                    "--ref", "exact:v5:S")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([{"file": "src/main/Use.kt", "line": 2, "context": "CODE", "target": "demo.Store.save",
+                           "target_role": "subject", "caller": "demo.Holder.run", "local_owner": "local property held"}],
+                         json.loads(result.stdout)["sites"])
+        for owner, label in (("local/demo.Holder.run/LOCAL_FUNCTION/use", "local function use"),
+                             ("local/demo.Holder.run/ANONYMOUS_OBJECT/<anonymous-object>", "anonymous object")):
+            result, _ = self.run_recipe(self.site_plan(owner), "dispatch-sites", "--ref", "exact:v5:S")
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual(label, json.loads(result.stdout)["sites"][0]["local_owner"])
+
+    def test_a_use_whose_owner_kast_could_not_prove_keeps_kasts_cause(self) -> None:
+        self.write_sources()
+        result, _ = self.run_recipe(self.site_plan("unavailable/ENCLOSING_DECLARATION_UNAVAILABLE"), "dispatch-sites",
+                                    "--ref", "exact:v5:S")
+        self.assertEqual(0, result.returncode, result.stderr)
+        site = json.loads(result.stdout)["sites"][0]
+        self.assertEqual("", site["caller"])
+        self.assertEqual("ENCLOSING_DECLARATION_UNAVAILABLE", site["owner_unavailable"])
+
+    def test_an_owner_type_or_local_variant_the_recipe_does_not_know_is_refused(self) -> None:
+        self.write_sources()
+        for owner, reason in (("unrecognized/shared-owned", "OWNER_UNRECOGNIZED"),
+                              ("declaration/", "OWNER_UNRECOGNIZED"),
+                              ("local//LOCAL_PROPERTY/held", "OWNER_UNRECOGNIZED"),
+                              ("local/demo.Holder.run/LOCAL_CLASS/Held", "SIGNATURE_UNRECOGNIZED")):
+            # The owner is read before the site's line, so no source read follows.
+            result, _ = self.run_recipe(self.site_plan(owner)[:4], "dispatch-sites", "--ref", "exact:v5:S")
+            self.assertEqual(64, result.returncode, owner)
+            self.assertEqual(reason, json.loads(result.stdout)["reason"], owner)
 
     def test_unrepresentable_values_and_conflicting_policies_are_refused_before_kast(self) -> None:
         result, _ = self.run_recipe([], "dispatch-sites", "--ref", "exact:v5:S", "--impl-exclude", 'a"b')
@@ -1077,6 +1120,17 @@ class TextReplyTest(KastRecipeCase):
             "Left out: 0 documentation links, 1 import, 0 callable references, 0 labels.\n",
             result.stdout,
         )
+
+    def test_dispatch_sites_name_a_local_owner_and_an_unproven_owner(self) -> None:
+        dispatch = DispatchSitesTest(methodName="test_supers_become_targets_and_the_workspace_domain_has_no_scope")
+        dispatch.directory, dispatch.fake, dispatch.log = self.directory, self.fake, self.log
+        dispatch.write_sources()
+        for owner, expected in (
+                ("local/demo.Holder.run/LOCAL_PROPERTY/held", "from demo.Holder.run (local property held)"),
+                ("unavailable/UNRESOLVED_DECLARATION", "from an owner Kast could not prove (UNRESOLVED_DECLARATION)")):
+            result, _ = self.run_recipe(dispatch.site_plan(owner), "dispatch-sites", "--ref", "exact:v5:S", text=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn("  - src/main/Use.kt:2 binds demo.Store.save (subject) " + expected + "\n", result.stdout)
 
     def test_affected_lists_each_use_the_diff_leaves_and_asks_for_each_to_be_checked(self) -> None:
         affected = AffectedTest(methodName="test_a_changed_line_lists_the_uses_of_its_declaration")

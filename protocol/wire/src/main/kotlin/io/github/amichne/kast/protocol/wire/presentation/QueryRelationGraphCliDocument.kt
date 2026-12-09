@@ -114,6 +114,14 @@ internal sealed interface QueryRelationGraphOwnershipCliDocument {
     data class DeclarationOwned(@ProtocolStringConstraint(pattern = "^node:v1:[0-9a-f]{64}$") val declaration: String) :
         QueryRelationGraphOwnershipCliDocument
 
+    /** [local] owns the occurrence and is the edge source; [enclosing] is its nearest qualified container. */
+    @Serializable
+    @SerialName("local-declaration-owned")
+    data class LocalDeclarationOwned(
+        @ProtocolStringConstraint(pattern = "^node:v1:[0-9a-f]{64}$") val local: String,
+        @ProtocolStringConstraint(pattern = "^node:v1:[0-9a-f]{64}$") val enclosing: String,
+    ) : QueryRelationGraphOwnershipCliDocument
+
     @Serializable
     @SerialName("file-scoped")
     data class FileScoped(val context: io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument) :

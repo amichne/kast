@@ -8,6 +8,7 @@ import com.intellij.psi.util.PsiUtilCore
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget
 import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.RelationEndpointResolutionFailure
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationOwnershipUnavailableCause
@@ -15,6 +16,7 @@ import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.relation.contract.RelationReferenceOwnership
 import io.github.amichne.kast.relation.contract.RelationRequest
+import io.github.amichne.kast.symbol.contract.CompilerDeclarationAddress
 
 /** Compiler target proof survives occurrence projection independently of declaration ownership. */
 internal class IntellijReferenceOccurrenceEmitter(
@@ -86,42 +88,73 @@ internal class IntellijReferenceOccurrenceEmitter(
         return collector.acceptReference(confirmed)
     }
 
-    private fun ownership(element: PsiElement, context: RelationReferenceContext): RelationReferenceOwnership {
-        return if (context.isFileScoped()) {
-            io.github.amichne.kast.relation.contract.RelationReferenceOwnership.FileScoped(context)
+    private fun ownership(element: PsiElement, context: RelationReferenceContext): RelationReferenceOwnership =
+        if (context.isFileScoped()) {
+            RelationReferenceOwnership.FileScoped(context)
         } else
             when (val owner = element.nearestSupportedDeclaration(projection)) {
-                is SupportedContainingDeclaration.Found ->
-                    when (
-                        val endpoint =
-                            RelationEndpoint.resolve(
-                                request.subject.lease,
-                                request.searchScope,
-                                owner.projection.evidence,
-                                request.searchConstraints,
-                            )
-                    ) {
-                        is Refinement.Refined ->
-                            io.github.amichne.kast.relation.contract.RelationReferenceOwnership.DeclarationOwned(
-                                endpoint.value
-                            )
-                        is Refinement.Rejected ->
-                            io.github.amichne.kast.relation.contract.RelationReferenceOwnership.Unavailable(
-                                io.github.amichne.kast.relation.contract.RelationOwnershipUnavailableCause
-                                    .UNSUPPORTED_DECLARATION
-                            )
-                    }
+                is SupportedContainingDeclaration.Found -> declarationOwnership(owner.projection)
                 SupportedContainingDeclaration.Unresolved ->
-                    io.github.amichne.kast.relation.contract.RelationReferenceOwnership.Unavailable(
-                        io.github.amichne.kast.relation.contract.RelationOwnershipUnavailableCause
-                            .UNRESOLVED_DECLARATION
-                    )
+                    RelationReferenceOwnership.Unavailable(RelationOwnershipUnavailableCause.UNRESOLVED_DECLARATION)
                 SupportedContainingDeclaration.Unsupported,
                 is SupportedContainingDeclaration.Excluded ->
-                    io.github.amichne.kast.relation.contract.RelationReferenceOwnership.Unavailable(
-                        io.github.amichne.kast.relation.contract.RelationOwnershipUnavailableCause
-                            .UNSUPPORTED_DECLARATION
+                    RelationReferenceOwnership.Unavailable(RelationOwnershipUnavailableCause.UNSUPPORTED_DECLARATION)
+            }
+
+    /**
+     * Proof transition: `Projected -> RelationReferenceOwnership`.
+     *
+     * A qualified owner is declaration-owned. A local owner keeps its exact local identity and gains the nearest
+     * containing declaration whose compiler address is qualified; without that proof the ownership is unavailable.
+     */
+    private fun declarationOwnership(
+        owner: IntellijRelationDeclarationProjection.Projected
+    ): RelationReferenceOwnership {
+        val local =
+            when (val endpoint = resolve(owner)) {
+                is Refinement.Refined -> endpoint.value
+                is Refinement.Rejected ->
+                    return RelationReferenceOwnership.Unavailable(
+                        RelationOwnershipUnavailableCause.UNSUPPORTED_DECLARATION
                     )
             }
+        if (local.signature.declarationAddress !is CompilerDeclarationAddress.Local) {
+            return when (val owned = RelationReferenceOwnership.DeclarationOwned.of(local)) {
+                is Refinement.Refined -> owned.value
+                is Refinement.Rejected ->
+                    RelationReferenceOwnership.Unavailable(RelationOwnershipUnavailableCause.UNSUPPORTED_DECLARATION)
+            }
+        }
+        val enclosing =
+            owner.declaration.parent
+                ?.supportedDeclarations(projection)
+                .orEmpty()
+                .mapNotNull { candidate ->
+                    when (val endpoint = resolve(candidate)) {
+                        is Refinement.Refined -> endpoint.value
+                        is Refinement.Rejected -> null
+                    }
+                }
+                .firstOrNull { it.signature.declarationAddress is CompilerDeclarationAddress.Qualified }
+                ?: return RelationReferenceOwnership.Unavailable(
+                    RelationOwnershipUnavailableCause.ENCLOSING_DECLARATION_UNAVAILABLE
+                )
+        return when (val owned = RelationReferenceOwnership.LocalDeclarationOwned.of(local, enclosing)) {
+            is Refinement.Refined -> owned.value
+            is Refinement.Rejected ->
+                RelationReferenceOwnership.Unavailable(
+                    RelationOwnershipUnavailableCause.ENCLOSING_DECLARATION_UNAVAILABLE
+                )
+        }
     }
+
+    private fun resolve(
+        declaration: IntellijRelationDeclarationProjection.Projected
+    ): Refinement<RelationEndpoint.Resolved, RelationEndpointResolutionFailure> =
+        RelationEndpoint.resolve(
+            request.subject.lease,
+            request.searchScope,
+            declaration.evidence,
+            request.searchConstraints,
+        )
 }

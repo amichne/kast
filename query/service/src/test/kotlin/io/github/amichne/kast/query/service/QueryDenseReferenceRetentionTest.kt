@@ -294,7 +294,7 @@ class QueryDenseReferenceRetentionTest {
                     )
                     .value(),
                 RelationReferenceContext.TYPE,
-                RelationReferenceOwnership.DeclarationOwned(owner(read, locator)),
+                RelationReferenceOwnership.DeclarationOwned.of(owner(read, locator)).value(),
                 RelationProvenance.K2_AUTHORED_SOURCE,
             )
             .value()

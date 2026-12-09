@@ -135,6 +135,11 @@ private fun RelationReferenceOwnership.protocolDocument(
             RelationReferenceOwnershipDocument.DeclarationOwned(
                 proof.declaration.protocolDocument(authority) ?: return null
             )
+        is RelationReferenceOwnership.LocalDeclarationOwned ->
+            RelationReferenceOwnershipDocument.LocalDeclarationOwned(
+                proof.local.protocolDocument(authority) ?: return null,
+                proof.enclosing.protocolDocument(authority) ?: return null,
+            )
         is RelationReferenceOwnership.FileScoped ->
             RelationReferenceOwnershipDocument.FileScoped(proof.context.protocolDocument())
         is RelationReferenceOwnership.Unavailable ->
@@ -144,6 +149,8 @@ private fun RelationReferenceOwnership.protocolDocument(
                         RelationOwnershipUnavailableCauseDocument.UNSUPPORTED_DECLARATION
                     RelationOwnershipUnavailableCause.UNRESOLVED_DECLARATION ->
                         RelationOwnershipUnavailableCauseDocument.UNRESOLVED_DECLARATION
+                    RelationOwnershipUnavailableCause.ENCLOSING_DECLARATION_UNAVAILABLE ->
+                        RelationOwnershipUnavailableCauseDocument.ENCLOSING_DECLARATION_UNAVAILABLE
                 }
             )
     }
