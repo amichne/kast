@@ -5,6 +5,8 @@ import com.intellij.psi.PsiReference
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.relation.contract.RelationProducer
+import io.github.amichne.kast.relation.contract.RelationProducerUnseedable
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
@@ -59,19 +61,48 @@ internal fun CallOwnershipFailure.callbackPolicy(): NativeCallbackPolicy =
         is CallOwnershipFailure.Incomplete -> NativeCallbackPolicy.Unavailable(this)
     }
 
-internal fun producerInvocation(
+/**
+ * Proof transition: `(PsiReference, PsiNamedElement) -> RelationProducer`.
+ *
+ * Separates an occurrence that does not invoke the subject from a value-producing invocation that no producer seed can
+ * select. A Kotlin call to a Java method is a Kotlin call expression, so it is seedable like a call to Kotlin.
+ */
+internal fun IntellijK2RelationProjection.producer(
     reference: PsiReference,
     target: PsiNamedElement,
-): org.jetbrains.kotlin.psi.KtCallExpression? {
-    if (
-        target !is org.jetbrains.kotlin.psi.KtNamedFunction &&
-            target !is org.jetbrains.kotlin.psi.KtConstructor<*> &&
-            target !is org.jetbrains.kotlin.psi.KtClass
-    )
-        return null
+    request: RelationRequest,
+): RelationProducer {
+    // A call through a property or parameter invokes its value, not the subject itself.
+    if (!target.isInvocable()) return RelationProducer.NotInvocation
     val element = reference.element
+    if (element is com.intellij.psi.PsiJavaCodeReferenceElement) return javaCallSiteProducer(element)
     // A convention site is never the callee of the call expression that encloses it.
-    if (element.isConventionCallSite()) return null
+    if (element.isConventionCallSite()) return RelationProducer.Unseedable(RelationProducerUnseedable.CONVENTION_CALL)
+    val call = calleeInvocation(element) ?: return RelationProducer.NotInvocation
+    val invocation = sourceValueRange(call.valueInvocationExpression())
+    return when (target) {
+        is org.jetbrains.kotlin.psi.KtClass ->
+            when (val constructor = constructorEndpoint(call, target, request)) {
+                null -> RelationProducer.Unseedable(RelationProducerUnseedable.CONSTRUCTOR_UNAVAILABLE)
+                else -> RelationProducer.Seedable(invocation, constructor)
+            }
+        is com.intellij.psi.PsiClass,
+        is org.jetbrains.kotlin.psi.KtTypeAlias ->
+            RelationProducer.Unseedable(RelationProducerUnseedable.CONSTRUCTOR_UNAVAILABLE)
+        else -> RelationProducer.Seedable(invocation, constructor = null)
+    }
+}
+
+private fun PsiNamedElement.isInvocable(): Boolean =
+    this is org.jetbrains.kotlin.psi.KtNamedFunction ||
+        this is org.jetbrains.kotlin.psi.KtConstructor<*> ||
+        this is com.intellij.psi.PsiMethod ||
+        this is org.jetbrains.kotlin.psi.KtClass ||
+        this is com.intellij.psi.PsiClass ||
+        this is org.jetbrains.kotlin.psi.KtTypeAlias
+
+/** The Kotlin call expression whose callee is exactly [element], if any. */
+private fun calleeInvocation(element: com.intellij.psi.PsiElement): org.jetbrains.kotlin.psi.KtCallExpression? {
     val call =
         com.intellij.psi.util.PsiTreeUtil.getParentOfType(
             element,
@@ -80,6 +111,17 @@ internal fun producerInvocation(
         ) ?: return null
     if (element !== call && call.calleeExpression?.textRange?.contains(element.textRange) != true) return null
     return call
+}
+
+private fun javaCallSiteProducer(element: com.intellij.psi.PsiJavaCodeReferenceElement): RelationProducer {
+    val invoked =
+        when (val parent = element.parent) {
+            is com.intellij.psi.PsiMethodCallExpression -> parent.methodExpression === element
+            is com.intellij.psi.PsiNewExpression -> parent.classReference === element
+            else -> false
+        }
+    return if (invoked) RelationProducer.Unseedable(RelationProducerUnseedable.JAVA_CALL_SITE)
+    else RelationProducer.NotInvocation
 }
 
 @OptIn(org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class)

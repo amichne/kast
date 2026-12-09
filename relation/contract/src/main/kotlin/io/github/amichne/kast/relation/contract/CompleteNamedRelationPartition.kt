@@ -20,7 +20,8 @@ private constructor(
 ) {
     val endpoints: List<RelationEndpoint> =
         Collections.unmodifiableList(
-            (listOf(subject) + facts.flatMap { listOfNotNull(it.source, it.target, it.producerConstructor) }).distinct()
+            (listOf(subject) + facts.flatMap { listOfNotNull(it.source, it.target, it.producerConstructor()) })
+                .distinct()
         )
     val sourceFiles =
         Collections.unmodifiableSet((endpoints.map { it.file } + facts.map { it.occurrence.file }).toSet())
@@ -150,18 +151,26 @@ private class NamedRelationReadmissions(
             }
         val source = if (request.meaning == RelationMeaning.Callees) request.subject else restored
         val target = if (request.meaning == RelationMeaning.Callees) restored else request.subject
-        val constructor =
-            old.producerConstructor?.let {
-                when (val restoredConstructor = endpoints.endpoint(it)) {
-                    is Refinement.Refined -> restoredConstructor.value
-                    is Refinement.Rejected ->
-                        return Refinement.Rejected(
-                            NamedRelationReadmissionFailure.Endpoint(restoredConstructor.failure)
-                        )
-                }
+        val producer =
+            when (val retained = old.producer) {
+                is RelationProducer.Seedable ->
+                    RelationProducer.Seedable(
+                        retained.invocation,
+                        retained.constructor?.let {
+                            when (val restoredConstructor = endpoints.endpoint(it)) {
+                                is Refinement.Refined -> restoredConstructor.value
+                                is Refinement.Rejected ->
+                                    return Refinement.Rejected(
+                                        NamedRelationReadmissionFailure.Endpoint(restoredConstructor.failure)
+                                    )
+                            }
+                        },
+                    )
+                RelationProducer.Unassessed,
+                RelationProducer.NotInvocation,
+                is RelationProducer.Unseedable -> retained
             }
-        val fact =
-            RelationFact.create(request, source, target, old.occurrence, old.provenance, old.producerRange, constructor)
+        val fact = RelationFact.create(request, source, target, old.occurrence, old.provenance, producer)
         return when (fact) {
             is Refinement.Refined -> fact
             is Refinement.Rejected -> Refinement.Rejected(NamedRelationReadmissionFailure.Fact(fact.failure))
@@ -181,3 +190,6 @@ private class NamedRelationReadmissions(
         }
     }
 }
+
+private fun RelationFact.producerConstructor(): RelationEndpoint? =
+    (producer as? RelationProducer.Seedable)?.constructor

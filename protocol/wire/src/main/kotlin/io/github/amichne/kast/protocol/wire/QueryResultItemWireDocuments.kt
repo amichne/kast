@@ -8,6 +8,7 @@ import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryBindingCellDocument
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
 import io.github.amichne.kast.protocol.contract.QueryExactLocationDocument
+import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRowReference
@@ -71,6 +72,9 @@ internal sealed interface QueryResultItemWireDocument {
         val rowId: String? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val producerSeed: io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val producerSeedUnavailable: io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument? =
+            null,
     ) : QueryResultItemWireDocument
 
     @Serializable
@@ -135,7 +139,8 @@ internal fun QueryResultItemDocument.toWire(): QueryResultItemWireDocument =
                 QueryReferenceWireDocument.ExactSymbol(ref.token.value),
                 relation.toWireDocument(),
                 rowId?.value,
-                producerSeed,
+                (producer as? QueryOccurrenceProducerDocument.Seed)?.seed,
+                (producer as? QueryOccurrenceProducerDocument.Unavailable)?.reason,
             )
         is QueryResultItemDocument.ReferenceOccurrence ->
             QueryResultItemWireDocument.ReferenceOccurrence(
@@ -195,13 +200,15 @@ internal fun QueryResultItemWireDocument.toContract(): WireDocumentConversion<Qu
         is QueryResultItemWireDocument.Occurrence ->
             ref.token.queryItemText().flatMapConverted { token ->
                 relation.toContract().flatMapConverted { fact ->
-                    optionalRowId(rowId).mapConverted { id ->
-                        QueryResultItemDocument.Occurrence(
-                            QueryReferenceDocument.ExactSymbol(token),
-                            fact,
-                            id,
-                            producerSeed,
-                        )
+                    optionalRowId(rowId).flatMapConverted { id ->
+                        occurrenceProducer(producerSeed, producerSeedUnavailable).mapConverted { producer ->
+                            QueryResultItemDocument.Occurrence(
+                                QueryReferenceDocument.ExactSymbol(token),
+                                fact,
+                                id,
+                                producer,
+                            )
+                        }
                     }
                 }
             }
@@ -327,3 +334,16 @@ private fun optionalSignature(
 private fun String.queryItemText() = ProtocolText.parse(this).toWireDocumentConversion()
 
 private fun <Value> List<Value>.queryItemBounded() = BoundedProtocolList.create(this).toWireDocumentConversion()
+
+/** A row carries a seed or the reason it has none, never both. */
+private fun occurrenceProducer(
+    seed: io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument?,
+    unavailable: io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument?,
+): WireDocumentConversion<QueryOccurrenceProducerDocument> =
+    when {
+        seed != null && unavailable != null -> WireDocumentConversion.Rejected
+        seed != null -> WireDocumentConversion.Converted(QueryOccurrenceProducerDocument.Seed(seed))
+        unavailable != null ->
+            WireDocumentConversion.Converted(QueryOccurrenceProducerDocument.Unavailable(unavailable))
+        else -> WireDocumentConversion.Converted(QueryOccurrenceProducerDocument.None)
+    }

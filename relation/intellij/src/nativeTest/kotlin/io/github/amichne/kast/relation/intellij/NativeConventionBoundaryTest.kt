@@ -63,9 +63,14 @@ class NativeConventionBoundaryTest : NativeConventionFixture() {
         assertTrue(callback.policy is CallbackNamedCallPolicy.Excluded)
     }
 
-    fun testOperatorInsideACalleeExpressionClaimsNoProducerInvocation() {
+    fun testOperatorInsideACalleeExpressionNamesWhyItHasNoProducerSeed() {
         val batch = conventionFixture(SOURCE).complete("Money.plus", RelationMeaning.Callers)
-        assertNull(batch.facts.single().producerRange)
+        assertEquals(
+            io.github.amichne.kast.relation.contract.RelationProducer.Unseedable(
+                io.github.amichne.kast.relation.contract.RelationProducerUnseedable.CONVENTION_CALL
+            ),
+            batch.facts.single().producer,
+        )
     }
 
     fun testUnresolvedOperatorLeavesCalleesIncomplete() {

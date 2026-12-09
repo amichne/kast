@@ -5,7 +5,9 @@ import io.github.amichne.kast.protocol.contract.ProtocolSourceText
 import io.github.amichne.kast.protocol.contract.QueryBindingCellDocument
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
 import io.github.amichne.kast.protocol.contract.QueryExactLocationDocument
+import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRowReference
@@ -24,6 +26,8 @@ import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QuerySymbolSource
 import io.github.amichne.kast.query.contract.QueryWalkArrival
+import io.github.amichne.kast.relation.contract.RelationProducer
+import io.github.amichne.kast.relation.contract.RelationProducerUnseedable
 import io.github.amichne.kast.symbol.contract.CanonicalSymbolId
 
 internal class QueryItemProjector(private val authority: QueryReferenceAuthority) {
@@ -160,31 +164,45 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
                 is ExactSelectorIssuance.Rejected -> return null
             }
         val relation = fact.protocolDocument(authority) ?: return null
-        val seed =
-            fact.producerRange?.let { range ->
-                val anchor = range.impactDocument().refinedForQueryOrNull() ?: return null
-                val issued =
-                    authority.issueRangeCandidate(
-                        fact.subject.lease,
-                        fact.occurrence.file,
-                        range.startInclusive,
-                        range.endExclusive,
-                    )
-                if (issued !is CandidateSelectorTokenIssuance.Issued) return null
-                val expected =
-                    fact.producerConstructor?.let { it.protocolDocument(authority)?.selector ?: return null }
-                        ?: relation.target.selector
-                io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument(
-                    relation.source.selector,
-                    expected,
-                    anchor,
-                    issued.selector,
-                )
+        val producer =
+            when (val evidence = fact.producer) {
+                RelationProducer.Unassessed,
+                RelationProducer.NotInvocation -> QueryOccurrenceProducerDocument.None
+                is RelationProducer.Seedable ->
+                    QueryOccurrenceProducerDocument.Seed(producerSeed(fact, evidence, relation) ?: return null)
+                is RelationProducer.Unseedable ->
+                    QueryOccurrenceProducerDocument.Unavailable(evidence.reason.document())
             }
         return QueryResultItemDocument.Occurrence(
             QueryReferenceDocument.ExactSymbol(token),
             relation,
-            producerSeed = seed,
+            producer = producer,
+        )
+    }
+
+    private fun producerSeed(
+        fact: io.github.amichne.kast.relation.contract.RelationFact,
+        evidence: RelationProducer.Seedable,
+        relation: io.github.amichne.kast.protocol.contract.RelationFactDocument,
+    ): io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument? {
+        val range = evidence.invocation
+        val anchor = range.impactDocument().refinedForQueryOrNull() ?: return null
+        val issued =
+            authority.issueRangeCandidate(
+                fact.subject.lease,
+                fact.occurrence.file,
+                range.startInclusive,
+                range.endExclusive,
+            )
+        if (issued !is CandidateSelectorTokenIssuance.Issued) return null
+        val expected =
+            evidence.constructor?.let { it.protocolDocument(authority)?.selector ?: return null }
+                ?: relation.target.selector
+        return io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument(
+            relation.source.selector,
+            expected,
+            anchor,
+            issued.selector,
         )
     }
 
@@ -282,3 +300,11 @@ private sealed interface SourceProjection {
 
     data object Rejected : SourceProjection
 }
+
+private fun RelationProducerUnseedable.document(): QueryProducerSeedUnavailableDocument =
+    when (this) {
+        RelationProducerUnseedable.CONVENTION_CALL -> QueryProducerSeedUnavailableDocument.CONVENTION_CALL
+        RelationProducerUnseedable.JAVA_CALL_SITE -> QueryProducerSeedUnavailableDocument.JAVA_CALL_SITE
+        RelationProducerUnseedable.CONSTRUCTOR_UNAVAILABLE ->
+            QueryProducerSeedUnavailableDocument.CONSTRUCTOR_UNAVAILABLE
+    }

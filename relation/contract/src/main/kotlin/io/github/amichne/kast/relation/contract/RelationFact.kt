@@ -225,8 +225,7 @@ private constructor(
     val authority: SemanticReadIdentity,
     val provenance: RelationProvenance,
     val coverage: RelationFactCoverage,
-    val producerRange: ExactDeclarationTextRange?,
-    val producerConstructor: RelationEndpoint?,
+    val producer: RelationProducer,
 ) : Comparable<RelationFact> {
     override fun compareTo(other: RelationFact): Int = RELATION_FACT_ORDER.compare(this, other)
 
@@ -240,10 +239,15 @@ private constructor(
         appendFactField(authority.revisionKey.value)
         appendFactField(provenance.name)
         appendFactField(coverage.name)
-        producerRange?.let {
-            appendFactField(it.startInclusive.toString())
-            appendFactField(it.endExclusive.toString())
-            producerConstructor?.let { constructor -> appendFactField(constructor.fingerprint.value) }
+        when (producer) {
+            RelationProducer.Unassessed,
+            RelationProducer.NotInvocation -> Unit
+            is RelationProducer.Seedable -> {
+                appendFactField(producer.invocation.startInclusive.toString())
+                appendFactField(producer.invocation.endExclusive.toString())
+                producer.constructor?.let { constructor -> appendFactField(constructor.fingerprint.value) }
+            }
+            is RelationProducer.Unseedable -> appendFactField(producer.reason.name)
         }
     }
 
@@ -262,8 +266,7 @@ private constructor(
             target: RelationEndpoint,
             occurrence: RelationOccurrence,
             provenance: RelationProvenance,
-            producerRange: ExactDeclarationTextRange? = null,
-            producerConstructor: RelationEndpoint? = null,
+            producer: RelationProducer = RelationProducer.Unassessed,
         ): Refinement<RelationFact, RelationFactFailure> {
             if (source.lease != request.subject.lease || target.lease != request.subject.lease) {
                 return Refinement.Rejected(RelationFactFailure.ENDPOINT_LEASE_MISMATCH)
@@ -271,9 +274,7 @@ private constructor(
             if (!request.admitsEndpoint(source) || !request.admitsEndpoint(target)) {
                 return Refinement.Rejected(RelationFactFailure.ENDPOINT_SCOPE_MISMATCH)
             }
-            if (producerRange != null && !producerRange.isCallerInvocation(request, source, occurrence))
-                return Refinement.Rejected(RelationFactFailure.INVOCATION_SCOPE_MISMATCH)
-            if (producerConstructor != null && !producerConstructor.isConstructorOf(target, producerRange))
+            if (!producer.admittedBy(request, source, target, occurrence))
                 return Refinement.Rejected(RelationFactFailure.INVOCATION_SCOPE_MISMATCH)
             val oriented =
                 when (request.meaning) {
@@ -299,8 +300,7 @@ private constructor(
                     authority = request.subject.lease.identity,
                     provenance = provenance,
                     coverage = RelationFactCoverage.EXACT_COMPILER_CONFIRMED,
-                    producerRange = producerRange,
-                    producerConstructor = producerConstructor,
+                    producer = producer,
                 )
             )
         }
@@ -315,24 +315,6 @@ private constructor(
                 { it.occurrence.range.endExclusive },
             )
     }
-}
-
-private fun RelationEndpoint.isConstructorOf(
-    target: RelationEndpoint,
-    invocation: ExactDeclarationTextRange?,
-): Boolean {
-    if (invocation == null || target.kind != CompilerSymbolKind.CLASSLIKE || kind != CompilerSymbolKind.CONSTRUCTOR)
-        return false
-    return lease == target.lease && file == target.file && target.range.containsValueRange(range)
-}
-
-private fun ExactDeclarationTextRange.isCallerInvocation(
-    request: RelationRequest,
-    source: RelationEndpoint,
-    occurrence: RelationOccurrence,
-): Boolean {
-    if (request.meaning != RelationMeaning.Callers || occurrence.file != source.file) return false
-    return source.range.containsValueRange(this) && containsValueRange(occurrence.range)
 }
 
 private fun relationEndpointFingerprint(

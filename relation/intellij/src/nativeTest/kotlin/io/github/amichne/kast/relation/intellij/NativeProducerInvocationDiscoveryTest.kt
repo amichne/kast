@@ -4,6 +4,7 @@ import com.intellij.openapi.application.ApplicationManager
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationProducer
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.relation.contract.ValueProducerSeedRead
 import io.github.amichne.kast.relation.contract.ValueProducerSeedRequest
@@ -43,7 +44,8 @@ class NativeProducerInvocationDiscoveryTest : NativeReferenceFixtureTest() {
                 (read as RelationCompilation.Complete).batch.facts.sortedBy { it.occurrence.range.startInclusive }
             assertEquals(2, facts.size)
             for ((fact, text) in facts.zip(calls)) {
-                val range = requireNotNull(fact.producerRange)
+                val producer = fact.producer as RelationProducer.Seedable
+                val range = producer.invocation
                 assertEquals(caller.indexOf(text), range.startInclusive)
                 assertEquals(caller.indexOf(text) + text.length, range.endExclusive)
                 val owner = fact.source as RelationEndpoint.Resolved
@@ -58,7 +60,7 @@ class NativeProducerInvocationDiscoveryTest : NativeReferenceFixtureTest() {
                                 ),
                             anchor = range,
                             expectedCallable =
-                                (fact.producerConstructor as? RelationEndpoint.Resolved)?.selector()
+                                (producer.constructor as? RelationEndpoint.Resolved)?.selector()
                                     ?: (fact.target as RelationEndpoint.Subject).selector,
                             budget = fixture.request.budget,
                             boundary = RelationSearchBoundary.WORKSPACE_EXPANSION,

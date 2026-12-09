@@ -513,16 +513,10 @@ internal class IntellijK2RelationSearch(
                     is Refinement.Rejected ->
                         return incompleteItem(result.failure, reference.element, reference.rangeInElement)
                 }
-            val call = if (request.meaning == RelationMeaning.Callers) producerInvocation(reference, target) else null
-            val constructor =
-                if (target is org.jetbrains.kotlin.psi.KtClass && call != null)
-                    projection.constructorEndpoint(call, target, request)
-                else null
-            val range =
-                call
-                    ?.takeIf { target !is org.jetbrains.kotlin.psi.KtClass || constructor != null }
-                    ?.let { sourceValueRange(it.valueInvocationExpression()) }
-            return factEmitter.emit(related, reference.element, reference.rangeInElement, callback, range, constructor)
+            val producer =
+                if (request.meaning == RelationMeaning.Callers) projection.producer(reference, target, request)
+                else io.github.amichne.kast.relation.contract.RelationProducer.Unassessed
+            return factEmitter.emit(related, reference.element, reference.rangeInElement, callback, producer)
         }
 
         private fun incompleteCallee(candidate: CalleeProviderItem, limitation: RelationLimitation): Boolean =
