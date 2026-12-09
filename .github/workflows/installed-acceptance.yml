@@ -49,15 +49,18 @@ jobs:
         with:
           python-version: '3.12'
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      # A stalled transfer otherwise holds the runner until the job timeout.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        timeout-minutes: 10
         with:
-          name: ci-product-sealed-${{ github.sha }}-${{ inputs.sealed_run_attempt }}
+          name: ci-product-sealed-${{ inputs.target }}-${{ github.sha }}-${{ inputs.sealed_run_attempt }}
           path: build/product-candidate
       - name: Read the checked-in acceptance baseline pin
         id: baseline
         run: mise run ci:acceptance-baseline --github-output "$GITHUB_OUTPUT"
       - name: Download the pinned baseline
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        timeout-minutes: 15
         with:
           name: ci-product-candidate-${{ steps.baseline.outputs.revision }}-${{ steps.baseline.outputs.run_attempt }}
           run-id: ${{ steps.baseline.outputs.run_id }}

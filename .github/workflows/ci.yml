@@ -379,6 +379,21 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+      # Each installed part installs one native target, so it downloads that target's view only.
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ci-product-sealed-macos-aarch64-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/product-targets/macos-aarch64/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ci-product-sealed-linux-x86_64-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/product-targets/linux-x86_64/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
 
   # The parts together prove every acceptance case for a target. Each has its own runner and HOME.
   installed-macos-upgrade:

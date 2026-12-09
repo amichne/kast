@@ -318,6 +318,38 @@ def seal(
     return complete
 
 
+def target_views(directory: Path, output: Path) -> tuple[product.ProductRecord, ...]:
+    """Copy each target's view of a sealed record: its exact record and only its own bytes.
+
+    Installed acceptance runs on one native target, so each part downloads one view rather
+    than every target's bytes. The views never replace the sealed candidate the join reads.
+    """
+    if output.exists() or output.is_symlink():
+        raise Rejected(Failure.DESTINATION_NOT_EMPTY)
+    record = candidate.read(directory)
+    if isinstance(record, Failure):
+        raise Rejected(Failure.INVALID_RECORD)
+    # Validate in an owned sibling before publishing every view together.
+    with tempfile.TemporaryDirectory(prefix="kast-product-views-", dir=output.parent) as temporary:
+        staged = Path(temporary) / "views"
+        views: list[product.ProductRecord] = []
+        for target in record.targets:
+            view = staged / target.target
+            payload = view / "payload"
+            payload.mkdir(parents=True)
+            for item in target.assets():
+                _ = shutil.copyfile(regular(directory / "payload" / item.name), payload / item.name)
+            _ = shutil.copyfile(
+                regular(directory / "build-record.json"), view / "build-record.json"
+            )
+            admitted = candidate.read_sealed_target(view, target.target)
+            if admitted != record:
+                raise Rejected(Failure.PAYLOAD_MISMATCH)
+            views.append(admitted)
+        staged.rename(output)
+    return tuple(views)
+
+
 def joinable(
     record: product.ProductRecord, revision: str, tree: str, run: int, attempt: int
 ) -> bool:
@@ -380,7 +412,7 @@ def accept(directory: Path, parts: Path, output: Path) -> product.ProductRecord:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("action", choices=("target", "seal", "accept"))
+    _ = parser.add_argument("action", choices=("target", "seal", "views", "accept"))
     _ = parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[3])
     _ = parser.add_argument("--directory", type=Path, required=True)
     _ = parser.add_argument("--output", type=Path)
@@ -433,6 +465,13 @@ def main() -> int:
                 native,
                 control=args.control,
             )
+        elif args.action == "views":
+            if args.output is None:
+                raise Rejected(Failure.INVALID_IDENTITY)
+            record = candidate.read(args.directory)
+            if isinstance(record, Failure) or not joinable(record, revision, tree, run, attempt):
+                raise Rejected(Failure.WRONG_PRODUCER)
+            _ = target_views(args.directory, args.output)
         elif args.action == "accept":
             if args.output is None or args.receipt is None:
                 raise Rejected(Failure.INVALID_IDENTITY)
