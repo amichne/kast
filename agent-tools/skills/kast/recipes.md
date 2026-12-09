@@ -434,8 +434,9 @@ If Kast cannot answer, use ordinary source reads and state the limitation.
 - Operators, loops, destructuring, and delegates call functions without call syntax. `callers` and `callees` include them.
   Incoming reads of operator `next`, `hasNext`, `getValue`, `setValue`, or `set` stay qualified. Report "at least these".
 - Kotlin property syntax calls Java methods: `bean.label` calls `getLabel()`, and `bean.label = x` calls `setLabel(x)`.
-  `callees` includes these calls. `callers` and `references` of a Java getter or setter stay qualified if Kotlin code
-  in the search scope contains the property name. Report "at least these".
+  `callees`, `callers`, and `references` include these uses. A compound assignment such as `bean.total += 1` calls
+  both accessors; `plusAssign` calls the getter only. A property name that the compiler cannot resolve leaves the
+  getter and setter qualified. Report "at least these".
 - `--kind property` selects a Java field, as Kotlin reads it.
   `--kind enum-entry` selects an enum entry or Java enum constant; `--kind class` does not.
   `--all` includes Java classes, methods, and fields.
