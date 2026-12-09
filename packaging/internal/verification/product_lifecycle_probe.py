@@ -1221,7 +1221,7 @@ def execute(
     part: acceptance.Part,
 ) -> acceptance.PartReceipt:
     require_native_target(target)
-    record = candidate.read(directory)
+    record = candidate.read_sealed_target(directory, target)
     if isinstance(record, candidate.candidate.Failure):
         raise ValueError("sealed candidate rejected")
     baseline = require_baseline(baseline_directory, record)

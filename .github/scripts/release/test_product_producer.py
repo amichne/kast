@@ -445,6 +445,60 @@ class ProductProducerTest(unittest.TestCase):
             self.assertEqual(producer.Failure.DESTINATION_NOT_EMPTY, retry.exception.failure)
             self.assertEqual(record_bytes, (output / "build-record.json").read_bytes())
 
+    def test_each_target_view_keeps_the_sealed_record_and_only_its_own_bytes(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            inputs, _ = captured(root)
+            sealed_directory, views_directory = root / "complete", root / "views"
+            sealed = producer.seal(
+                inputs,
+                sealed_directory,
+                "a" * 40,
+                "b" * 40,
+                "0.0.123",
+                product.ProductProducer(123, 1, ".github/workflows/ci.yml"),
+            )
+            views = producer.target_views(sealed_directory, views_directory)
+            self.assertEqual((sealed, sealed), views)
+            record_bytes = (sealed_directory / "build-record.json").read_bytes()
+            self.assertEqual(
+                {"linux-x86_64", "macos-aarch64"},
+                {path.name for path in views_directory.iterdir()},
+            )
+            for target in sealed.targets:
+                view = views_directory / target.target
+                self.assertEqual(record_bytes, (view / "build-record.json").read_bytes())
+                self.assertEqual(
+                    {item.name for item in target.assets()},
+                    {path.name for path in (view / "payload").iterdir()},
+                )
+                self.assertEqual(sealed, candidate.read_sealed_target(view, target.target))
+                other = next(item.target for item in sealed.targets if item != target)
+                self.assertEqual(
+                    candidate.candidate.Failure.PAYLOAD_MISMATCH,
+                    candidate.read_sealed_target(view, other),
+                )
+            self.assertEqual(
+                candidate.candidate.Failure.INVALID_RECORD,
+                candidate.read_sealed_target(views_directory / "linux-x86_64", "windows-x86_64"),
+            )
+            # The complete candidate is not a single-target view.
+            self.assertEqual(
+                candidate.candidate.Failure.PAYLOAD_MISMATCH,
+                candidate.read_sealed_target(sealed_directory, "linux-x86_64"),
+            )
+            changed = views_directory / "macos-aarch64"
+            runtime = sealed.targets[1].runtime.name
+            _ = (changed / "payload" / runtime).write_bytes(b"unqualified replacement")
+            self.assertEqual(
+                candidate.candidate.Failure.PAYLOAD_MISMATCH,
+                candidate.read_sealed_target(changed, "macos-aarch64"),
+            )
+            with self.assertRaises(producer.Rejected) as retry:
+                _ = producer.target_views(sealed_directory, views_directory)
+            self.assertEqual(producer.Failure.DESTINATION_NOT_EMPTY, retry.exception.failure)
+            self.assertEqual(record_bytes, (sealed_directory / "build-record.json").read_bytes())
+
     def test_partial_changed_or_foreign_target_never_exposes_complete_output(self) -> None:
         for fault in (
             "missing-target",

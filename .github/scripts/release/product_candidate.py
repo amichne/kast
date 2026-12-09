@@ -77,7 +77,31 @@ def read(directory: Path, *, accepted: bool = False) -> product.ProductRecord | 
                 _ = acceptance.assets(directory, record)
             except (OSError, ValueError):
                 return candidate.Failure.GATE_NOT_COMPLETE
-        return _retained_bytes(directory, record)
+        return _retained_bytes(directory, record, record.targets)
+    except _READ_FAILURES:
+        return candidate.Failure.INVALID_RECORD
+
+
+def read_sealed_target(directory: Path, target: str) -> product.ProductRecord | candidate.Failure:
+    """Admit one target's view of a sealed CI record: the whole record, only `target`'s bytes.
+
+    Installed acceptance installs only its native target, so its runner fetches only those
+    bytes. The record is the sealed record's exact bytes, so a part receipt names the same
+    digest, and the join still admits every target's bytes from the complete sealed candidate.
+    """
+    try:
+        if not _retained_layout(directory, frozenset()):
+            return candidate.Failure.INVALID_RECORD
+        record = product.decode_product_record((directory / "build-record.json").read_bytes())
+        if isinstance(record, product.Failure):
+            return candidate.Failure.INVALID_RECORD
+        selected = tuple(item for item in record.targets if item.target == target)
+        if len(selected) != 1:
+            return candidate.Failure.INVALID_RECORD
+        names = {path.name for path in (directory / "payload").iterdir()}
+        if names != {asset.name for asset in selected[0].assets()}:
+            return candidate.Failure.PAYLOAD_MISMATCH
+        return _retained_bytes(directory, record, selected)
     except _READ_FAILURES:
         return candidate.Failure.INVALID_RECORD
 
@@ -102,17 +126,17 @@ def read_local(directory: Path, target: str) -> product.LocalProductRecord | can
         names = {path.name for path in (directory / "payload").iterdir()}
         if names != {asset.name for asset in record.assets()}:
             return candidate.Failure.PAYLOAD_MISMATCH
-        return _retained_bytes(directory, record)
+        return _retained_bytes(directory, record, record.targets)
     except _READ_FAILURES:
         return candidate.Failure.INVALID_RECORD
 
 
 def _retained_bytes[Record: (product.ProductRecord, product.LocalProductRecord)](
-    directory: Path, record: Record
+    directory: Path, record: Record, targets: tuple[product.ProductTarget, ...]
 ) -> Record | candidate.Failure:
-    """Bind every retained asset, native receipt, runtime manifest, and bundle manifest."""
+    """Bind each retained asset, native receipt, and runtime and bundle manifest of `targets`."""
     payload = directory / "payload"
-    for asset in record.assets():
+    for asset in (item for target in targets for item in target.assets()):
         path = payload / asset.name
         if (
             path.is_symlink()
@@ -121,7 +145,7 @@ def _retained_bytes[Record: (product.ProductRecord, product.LocalProductRecord)]
             or product.file_digest(path) != asset.sha256
         ):
             return candidate.Failure.PAYLOAD_MISMATCH
-    for target in record.targets:
+    for target in targets:
         receipt_path = payload / target.qualification.receipt.name
         if receipt_path.stat().st_size > 1_048_576:
             return candidate.Failure.INVALID_RECORD
