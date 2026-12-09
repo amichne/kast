@@ -29,10 +29,12 @@ internal class IntellijReferenceInventory(
         observation.phase(referenceInventoryPhase(scope.request.meaning))
         val inventory = IntellijRelationInventory<RelationProviderLocator.Reference>(collector, limits, observation)
         val admission = NativeRelationScopeAdmission(observation) { collector.admitProviderCallback(cancellationCheck) }
+        val aliases = AliasedCompanionUses(locators.projection, scope.request.meaning, subject)
         val exhausted =
             observation.forEachReference(subject, scope.nativeScope, admission, false) { reference ->
+                aliases.observe(reference)
                 append(reference, inventory)
-            } && appendPropertyUses(subject, admission, inventory)
+            } && appendPropertyUses(subject, admission, inventory) && aliases.sites().all { append(it, inventory) }
         return inventory.finish(exhausted, RelationProviderState::references)
     }
 

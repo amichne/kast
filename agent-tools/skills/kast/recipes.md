@@ -20,8 +20,12 @@ Text matches that no declaration or use accounts for, 1:
 - The span after `at` is the declaration's file and lines. Read only those lines when that is all you need.
 - Each file below a declaration counts its compiler-resolved uses there.
   The count leaves out imports, documentation links, callable references such as `::deleteByPrefix`, and labels such as `this@save`.
-- The text matches count, per file, the word matches that no declaration or resolved use accounts for,
-  such as comments, strings, and reflection.
+- A use of a class includes each place where its name stands for its companion: `Verdict.error(x)`, and
+  `Gateway(x)` through the companion's `invoke`. An import alias of the class counts in the same way.
+  `error(x)` without the class name is a use of `error` only.
+- The text matches count, per file, the lines with a word match that no declaration or resolved use accounts for,
+  such as comments, strings, and reflection. Each match needs its own resolved use: a line with one resolved use and
+  one other match is listed.
   When no declaration matches, the text is the answer, so the lines are listed.
 - A rejected or incomplete search says `not complete` and names its reason, on the answer or on one declaration.
 - Each list shows its first 10 files or lines and says how many more it leaves out. The totals count every entry.

@@ -31,9 +31,17 @@ internal sealed interface IntellijRelationDeclarationProjection {
     data object Unsupported : IntellijRelationDeclarationProjection
 }
 
+/** How a confirmed occurrence names its target: as the declaration itself, or as a class name for its companion. */
+internal enum class IntellijReferenceNaming {
+    DECLARATION,
+    COMPANION,
+}
+
 internal sealed interface IntellijReferenceTargetResult {
-    data class Confirmed(val target: io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget) :
-        IntellijReferenceTargetResult
+    data class Confirmed(
+        val target: io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget,
+        val naming: IntellijReferenceNaming,
+    ) : IntellijReferenceTargetResult
 
     data object Different : IntellijReferenceTargetResult
 
