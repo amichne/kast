@@ -804,6 +804,14 @@ require_package_name() {
     esac
 }
 
+# Refuse a dispatch-sites subject of kind $1, which $2 names for a reader. Only a function or a property takes part
+# in overriding, so no call can dispatch to any other kind.
+refuse_subject_kind() {
+    printf '{"type":"recipe_rejected","reason":"SUBJECT_NOT_OVERRIDABLE","kind":"%s","recovery":"The subject is %s. Select a function or a property; for a type, select each member whose calls you need."}\n' \
+        "$1" "$2"
+    exit 64
+}
+
 cmd_dispatch_sites() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     subject=$2
@@ -843,9 +851,22 @@ cmd_dispatch_sites() {
     # The subject, and every declaration it overrides or implements. A call bound to one of those can dispatch to
     # the subject at run time. Each target is known by its file and start, which every use names for its target.
     targets="" refs="" bindings=""
-    own=$(SYMBOL=$row cmd_verdict --ref "$subject" --fields name,signature,location) || pass_through "$own" $?
+    own=$(SYMBOL="(.kind + \"|\" + $row)" cmd_verdict --ref "$subject" --fields name,signature,location) ||
+        pass_through "$own" $?
     is_complete "$(verdict_of "$own")" || refuse SUBJECT_INCOMPLETE
-    parse_row "$(items_of "$own")"
+    own_row=$(items_of "$own")
+    # Only a function or a property can override or be overridden. Every other kind is refused here, before any
+    # relation read: a walk over its overrides would end incomplete without this reason.
+    subject_kind=${own_row%%|*}
+    case "$subject_kind" in
+        function|property) ;;
+        classlike) refuse_subject_kind "$subject_kind" "a class, interface or object" ;;
+        constructor) refuse_subject_kind "$subject_kind" "a constructor" ;;
+        enum-entry) refuse_subject_kind "$subject_kind" "an enum entry" ;;
+        type-alias) refuse_subject_kind "$subject_kind" "a type alias" ;;
+        *) refuse SUBJECT_KIND_UNRECOGNIZED ;;
+    esac
+    parse_row "${own_row#*|}"
     subject_name=$row_label
     row_ref=$subject
     bind_target subject
