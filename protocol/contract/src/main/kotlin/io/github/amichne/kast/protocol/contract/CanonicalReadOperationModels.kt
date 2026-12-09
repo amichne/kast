@@ -329,6 +329,10 @@ enum class DiagnosticLimitationReasonDocument {
     UNSUPPORTED_FILE_KIND,
     UNSUPPORTED_DIAGNOSTIC,
     ANALYSIS_UNAVAILABLE,
+    MODULE_JDK_UNDECLARED,
+    MODULE_JDK_UNREGISTERED,
+    MODULE_JDK_NOT_JAVA,
+    MODULE_JDK_WITHOUT_CLASSES,
 }
 
 data class DiagnosticLimitationDocument(

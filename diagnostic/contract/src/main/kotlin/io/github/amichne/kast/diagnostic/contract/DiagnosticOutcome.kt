@@ -53,6 +53,21 @@ enum class DiagnosticLimitationReason {
     UNSUPPORTED_FILE_KIND,
     UNSUPPORTED_DIAGNOSTIC,
     ANALYSIS_UNAVAILABLE,
+
+    /**
+     * The file's JVM module has no JDK on its analysis classpath because neither the module nor the project names one.
+     * Compiler output for such a file reflects the broken model, not the source.
+     */
+    MODULE_JDK_UNDECLARED,
+
+    /** The file's JVM module names a JDK that the IDE profile does not register, so the name resolves to nothing. */
+    MODULE_JDK_UNREGISTERED,
+
+    /** The file's JVM module is bound to an SDK that is not a Java SDK. */
+    MODULE_JDK_NOT_JAVA,
+
+    /** The file's JVM module is bound to a Java SDK that supplies no class roots, for example a deleted home. */
+    MODULE_JDK_WITHOUT_CLASSES,
 }
 
 data class DiagnosticLimitation(

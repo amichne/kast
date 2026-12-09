@@ -14,6 +14,9 @@ import io.github.amichne.kast.protocol.contract.DiagnosticSeverityDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -83,6 +86,38 @@ class CanonicalReadGeneratedSerializationTest {
                     resultCodec.decode(json(malformed), WireValueRole.RESULT),
                 )
             }
+    }
+
+    @Test
+    fun `missing module jdk causes keep distinct wire reasons`() {
+        val expected =
+            mapOf(
+                DiagnosticLimitationReasonDocument.MODULE_JDK_UNDECLARED to "module_jdk_undeclared",
+                DiagnosticLimitationReasonDocument.MODULE_JDK_UNREGISTERED to "module_jdk_unregistered",
+                DiagnosticLimitationReasonDocument.MODULE_JDK_NOT_JAVA to "module_jdk_not_java",
+                DiagnosticLimitationReasonDocument.MODULE_JDK_WITHOUT_CLASSES to "module_jdk_without_classes",
+            )
+        val codec = CanonicalReadSerializers.diagnosticCheckQualification
+        expected.forEach { (reason, wire) ->
+            val qualification =
+                DiagnosticCheckQualification.create(
+                        DiagnosticKnownCountDocument.parse(0).refinedValue(),
+                        resultLimitReached = false,
+                        analyzedFiles = emptyList(),
+                        limitations = listOf(DiagnosticLimitationDocument(text("src/Outcome.kt"), reason)),
+                    )
+                    .refinedValue()
+
+            val encoded = codec.encode(qualification, WireValueRole.QUALIFICATION) as WireValueEncoding.Encoded
+            val limitation = encoded.value.jsonObject.getValue("limitations").jsonArray.single().jsonObject
+
+            assertEquals("src/Outcome.kt", limitation.getValue("file").jsonPrimitive.content)
+            assertEquals(wire, limitation.getValue("reason").jsonPrimitive.content)
+            assertEquals(
+                WireDecoding.Decoded(qualification),
+                codec.decode(encoded.value, WireValueRole.QUALIFICATION),
+            )
+        }
     }
 
     private fun json(document: String): JsonElement = wireJson.parseToJsonElement(document)
