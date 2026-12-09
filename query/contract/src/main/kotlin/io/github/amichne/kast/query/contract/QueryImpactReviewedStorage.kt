@@ -92,6 +92,7 @@ internal fun ReviewedValueRelation.storageBytes(g: QueryImpactRetainedGraph): Lo
             ReviewedValueRelation.NonNullCallbackResult,
             is ReviewedValueRelation.CallbackCorrespondence,
             is ReviewedValueRelation.ReorderedElements,
+            ReviewedValueRelation.SingletonElement,
             is ReviewedValueRelation.IntExtremum -> 0L
             is ReviewedValueRelation.TupleConstruction -> origin.storageBytes(g)
             is ReviewedValueRelation.TupleProjection -> origin.storageBytes(g)

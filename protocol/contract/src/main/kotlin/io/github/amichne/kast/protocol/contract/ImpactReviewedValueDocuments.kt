@@ -28,6 +28,10 @@ enum class ImpactReviewedValueRuleDocument {
     KOTLIN_2_3_0_ALSO_V1,
     KOTLIN_2_3_0_ITERABLE_SORTED_BY_V1,
     KOTLIN_2_3_0_ITERABLE_ASSOCIATE_V1,
+    KOTLIN_2_3_0_SINGLETON_LIST_V1,
+    KOTLIN_2_4_21_SINGLETON_LIST_V1,
+    KOTLIN_2_3_0_SINGLETON_SET_V1,
+    KOTLIN_2_4_21_SINGLETON_SET_V1,
     KOTLIN_2_3_0_INT_MIN_V1,
     KOTLIN_2_3_0_INT_MAX_V1,
     KOTLIN_2_4_21_INT_MIN_V1,
@@ -125,6 +129,22 @@ data class ImpactReviewedTupleArtifactsDocument(
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
     override val implementationSha256: ProtocolText,
     val sections: ImpactReviewedTupleSectionsDocument,
+) : ImpactReviewedArtifactsDocument, ImpactReviewedJvmArtifactHashes
+
+@Serializable
+@SerialName("SINGLETON_COLLECTION_FACTORY")
+data class ImpactReviewedSingletonArtifactsDocument(
+    @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    override val binaryArtifactSha256: ProtocolText,
+    @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    override val sourceArtifactSha256: ProtocolText,
+    @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    override val sourceEntrySha256: ProtocolText,
+    @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    override val facadeSha256: ProtocolText,
+    @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    override val implementationSha256: ProtocolText,
+    val functionLines: ImpactReviewedSourceLinesDocument,
 ) : ImpactReviewedArtifactsDocument, ImpactReviewedJvmArtifactHashes
 
 @Serializable

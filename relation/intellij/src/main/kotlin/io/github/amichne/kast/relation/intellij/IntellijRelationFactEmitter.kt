@@ -40,6 +40,7 @@ internal class IntellijRelationFactEmitter(
         relativeRange: com.intellij.openapi.util.TextRange,
         callback: io.github.amichne.kast.relation.contract.RelationCallbackObservation? = null,
         producerRange: ExactDeclarationTextRange? = null,
+        producerConstructor: RelationEndpoint? = null,
     ): Boolean {
         val endpoint =
             when (
@@ -71,7 +72,7 @@ internal class IntellijRelationFactEmitter(
                     return omit(RelationLimitation.UNSUPPORTED_ITEM, occurrenceElement, relativeRange)
             }
         val fact =
-            when (val result = fact(endpoint, occurrence, provenance, producerRange)) {
+            when (val result = fact(endpoint, occurrence, provenance, producerRange, producerConstructor)) {
                 is Refinement.Refined -> result.value
                 is Refinement.Rejected ->
                     return omit(RelationLimitation.UNSUPPORTED_ITEM, occurrenceElement, relativeRange)
@@ -84,10 +85,20 @@ internal class IntellijRelationFactEmitter(
         occurrence: RelationOccurrence,
         provenance: RelationProvenance,
         producerRange: ExactDeclarationTextRange?,
+        producerConstructor: RelationEndpoint?,
     ) =
         if (request.meaning == RelationMeaning.Callees)
             RelationFact.create(request, request.subject, endpoint, occurrence, provenance)
-        else RelationFact.create(request, endpoint, request.subject, occurrence, provenance, producerRange)
+        else
+            RelationFact.create(
+                request,
+                endpoint,
+                request.subject,
+                occurrence,
+                provenance,
+                producerRange,
+                producerConstructor,
+            )
 
     private fun detachOccurrence(
         file: VirtualFile,

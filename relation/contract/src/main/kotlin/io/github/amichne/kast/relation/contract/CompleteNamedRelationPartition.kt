@@ -19,7 +19,9 @@ private constructor(
     val facts: List<RelationFact>,
 ) {
     val endpoints: List<RelationEndpoint> =
-        Collections.unmodifiableList((listOf(subject) + facts.flatMap { listOf(it.source, it.target) }).distinct())
+        Collections.unmodifiableList(
+            (listOf(subject) + facts.flatMap { listOfNotNull(it.source, it.target, it.producerConstructor) }).distinct()
+        )
     val sourceFiles =
         Collections.unmodifiableSet((endpoints.map { it.file } + facts.map { it.occurrence.file }).toSet())
     val retainedBytes: Long =
@@ -148,7 +150,18 @@ private class NamedRelationReadmissions(
             }
         val source = if (request.meaning == RelationMeaning.Callees) request.subject else restored
         val target = if (request.meaning == RelationMeaning.Callees) restored else request.subject
-        val fact = RelationFact.create(request, source, target, old.occurrence, old.provenance, old.producerRange)
+        val constructor =
+            old.producerConstructor?.let {
+                when (val restoredConstructor = endpoints.endpoint(it)) {
+                    is Refinement.Refined -> restoredConstructor.value
+                    is Refinement.Rejected ->
+                        return Refinement.Rejected(
+                            NamedRelationReadmissionFailure.Endpoint(restoredConstructor.failure)
+                        )
+                }
+            }
+        val fact =
+            RelationFact.create(request, source, target, old.occurrence, old.provenance, old.producerRange, constructor)
         return when (fact) {
             is Refinement.Refined -> fact
             is Refinement.Rejected -> Refinement.Rejected(NamedRelationReadmissionFailure.Fact(fact.failure))

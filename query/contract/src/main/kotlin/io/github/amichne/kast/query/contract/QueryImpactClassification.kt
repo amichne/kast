@@ -103,6 +103,7 @@ private fun ReviewedValueRelation.relationship(): QueryImpactRelationship =
         is ReviewedValueRelation.EntryProjection -> selection.relationship()
         is ReviewedValueRelation.MappedValue -> selection.relationship()
         is ReviewedValueRelation.IntExtremum -> QueryImpactRelationship.DERIVED
+        ReviewedValueRelation.SingletonElement,
         is ReviewedValueRelation.TupleConstruction,
         is ReviewedValueRelation.TupleProjection,
         is ReviewedValueRelation.AssociationComponent -> QueryImpactRelationship.EXACT

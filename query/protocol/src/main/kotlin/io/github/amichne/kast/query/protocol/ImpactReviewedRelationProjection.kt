@@ -126,6 +126,8 @@ internal fun ReviewedValueRelation.impactDocument(): ImpactProjected<ImpactRevie
             Refinement.Refined(ImpactReviewedValueRelationDocument.CallbackCorrespondence(semantics.impactDocument()))
         is ReviewedValueRelation.ReorderedElements ->
             Refinement.Refined(ImpactReviewedValueRelationDocument.ReorderedElements(selection.impactDocument()))
+        ReviewedValueRelation.SingletonElement ->
+            Refinement.Refined(ImpactReviewedValueRelationDocument.SingletonElement)
         is ReviewedValueRelation.IntExtremum ->
             Refinement.Refined(
                 ImpactReviewedValueRelationDocument.IntExtremum(

@@ -226,6 +226,7 @@ private constructor(
     val provenance: RelationProvenance,
     val coverage: RelationFactCoverage,
     val producerRange: ExactDeclarationTextRange?,
+    val producerConstructor: RelationEndpoint?,
 ) : Comparable<RelationFact> {
     override fun compareTo(other: RelationFact): Int = RELATION_FACT_ORDER.compare(this, other)
 
@@ -242,6 +243,7 @@ private constructor(
         producerRange?.let {
             appendFactField(it.startInclusive.toString())
             appendFactField(it.endExclusive.toString())
+            producerConstructor?.let { constructor -> appendFactField(constructor.fingerprint.value) }
         }
     }
 
@@ -261,6 +263,7 @@ private constructor(
             occurrence: RelationOccurrence,
             provenance: RelationProvenance,
             producerRange: ExactDeclarationTextRange? = null,
+            producerConstructor: RelationEndpoint? = null,
         ): Refinement<RelationFact, RelationFactFailure> {
             if (source.lease != request.subject.lease || target.lease != request.subject.lease) {
                 return Refinement.Rejected(RelationFactFailure.ENDPOINT_LEASE_MISMATCH)
@@ -269,6 +272,8 @@ private constructor(
                 return Refinement.Rejected(RelationFactFailure.ENDPOINT_SCOPE_MISMATCH)
             }
             if (producerRange != null && !producerRange.isCallerInvocation(request, source, occurrence))
+                return Refinement.Rejected(RelationFactFailure.INVOCATION_SCOPE_MISMATCH)
+            if (producerConstructor != null && !producerConstructor.isConstructorOf(target, producerRange))
                 return Refinement.Rejected(RelationFactFailure.INVOCATION_SCOPE_MISMATCH)
             val oriented =
                 when (request.meaning) {
@@ -295,6 +300,7 @@ private constructor(
                     provenance = provenance,
                     coverage = RelationFactCoverage.EXACT_COMPILER_CONFIRMED,
                     producerRange = producerRange,
+                    producerConstructor = producerConstructor,
                 )
             )
         }
@@ -311,17 +317,23 @@ private constructor(
     }
 }
 
+private fun RelationEndpoint.isConstructorOf(
+    target: RelationEndpoint,
+    invocation: ExactDeclarationTextRange?,
+): Boolean {
+    if (invocation == null || target.kind != CompilerSymbolKind.CLASSLIKE || kind != CompilerSymbolKind.CONSTRUCTOR)
+        return false
+    return lease == target.lease && file == target.file && target.range.containsValueRange(range)
+}
+
 private fun ExactDeclarationTextRange.isCallerInvocation(
     request: RelationRequest,
     source: RelationEndpoint,
     occurrence: RelationOccurrence,
 ): Boolean {
     if (request.meaning != RelationMeaning.Callers || occurrence.file != source.file) return false
-    return source.range.containsInvocation(this) && containsInvocation(occurrence.range)
+    return source.range.containsValueRange(this) && containsValueRange(occurrence.range)
 }
-
-private fun ExactDeclarationTextRange.containsInvocation(inner: ExactDeclarationTextRange): Boolean =
-    startInclusive <= inner.startInclusive && endExclusive >= inner.endExclusive
 
 private fun relationEndpointFingerprint(
     lease: SemanticReadAuthority,

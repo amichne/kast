@@ -33,12 +33,34 @@ private constructor(
                 ReviewedLibraryOperation.MAP_ENTRY_VALUE -> "commonMain/kotlin/Collections.kt"
                 ReviewedLibraryOperation.MAP_ENTRY_COMPONENT1,
                 ReviewedLibraryOperation.MAP_ENTRY_COMPONENT2 -> "commonMain/kotlin/collections/Maps.kt"
+                ReviewedLibraryOperation.SINGLETON_LIST -> "jvmMain/kotlin/collections/CollectionsJVM.kt"
+                ReviewedLibraryOperation.SINGLETON_SET -> "jvmMain/kotlin/collections/SetsJVM.kt"
                 ReviewedLibraryOperation.INT_MIN,
                 ReviewedLibraryOperation.INT_MAX -> "jvmMain/kotlin/util/MathJVM.kt"
                 else -> "commonMain/kotlin/util/Tuples.kt"
             }
 
     companion object {
+        fun admitSingleton(
+            target: CompilerGroundedSymbolEvidence,
+            isVararg: Boolean,
+        ): Refinement<ReviewedOrdinaryLibraryCallable, ReviewedCallbackValueFailure> {
+            val signature = target.signature as? CanonicalCompilerSignature.Function ?: return ordinaryMismatch()
+            val file = target.file as? SymbolDiscoveryFileIdentity.External ?: return ordinaryMismatch()
+            if (isVararg || signature.contextReceivers.isNotEmpty()) return ordinaryMismatch()
+            val operation =
+                when {
+                    target.kind == CompilerSymbolKind.FUNCTION &&
+                        signature.matchesSingletonFactory(file, "listOf", "CollectionsKt") ->
+                        ReviewedLibraryOperation.SINGLETON_LIST
+                    target.kind == CompilerSymbolKind.FUNCTION &&
+                        signature.matchesSingletonFactory(file, "setOf", "SetsKt") ->
+                        ReviewedLibraryOperation.SINGLETON_SET
+                    else -> return ordinaryMismatch()
+                }
+            return Refinement.Refined(ReviewedOrdinaryLibraryCallable(target, operation))
+        }
+
         fun admitIntExtremum(
             target: CompilerGroundedSymbolEvidence,
             resultType: CanonicalCompilerType,
@@ -88,6 +110,17 @@ private fun CanonicalCompilerSignature.Function.hasIntExtremumParameters(): Bool
         contextReceivers.isEmpty() &&
         typeParameterCount.value == 0 &&
         valueParameters.map { it.value } == listOf("kotlin/Int", "kotlin/Int")
+
+private fun CanonicalCompilerSignature.Function.matchesSingletonFactory(
+    file: SymbolDiscoveryFileIdentity.External,
+    name: String,
+    facade: String,
+): Boolean =
+    qualifiedIdentity.value == "kotlin.collections.$name" &&
+        receiver == CanonicalCompilerReceiver.Absent &&
+        typeParameterCount.value == 1 &&
+        valueParameters.map { it.value } == listOf("T") &&
+        file.url.value.endsWith("!/kotlin/collections/$facade.class")
 
 private fun ordinaryFunction(
     target: CompilerGroundedSymbolEvidence,

@@ -171,9 +171,12 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
                         range.endExclusive,
                     )
                 if (issued !is CandidateSelectorTokenIssuance.Issued) return null
+                val expected =
+                    fact.producerConstructor?.let { it.protocolDocument(authority)?.selector ?: return null }
+                        ?: relation.target.selector
                 io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument(
                     relation.source.selector,
-                    relation.target.selector,
+                    expected,
                     anchor,
                     issued.selector,
                 )
