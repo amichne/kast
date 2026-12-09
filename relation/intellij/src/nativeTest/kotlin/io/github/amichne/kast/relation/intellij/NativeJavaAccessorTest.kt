@@ -9,8 +9,12 @@ import com.intellij.psi.PsiMethod
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.relation.contract.RelationCompilation
+import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.RelationIncompleteCoverage
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationRequest
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -93,6 +97,66 @@ class NativeJavaAccessorTest : NativeConventionFixture() {
             Rows.Complete(EXPECTED_INCOMING.getValue("getLabel")),
             rows(fixture.relation(RelationMeaning.Callers) { javaMethod("getLabel") }),
         )
+    }
+
+    /** The word index offers several files at once; every property use in every file still reaches the inventory. */
+    fun testPropertyUsesInManyFilesAreAllListed() {
+        val fixture = accessorFixture()
+        val spread = (1..SPREAD_FILES).map { "readsLabelIn$it" }
+        ApplicationManager.getApplication().invokeAndWait {
+            WriteCommandAction.runWriteCommandAction(project) {
+                val directory = fixture.callerFile.parent
+                for (name in spread) {
+                    val text = "package consumer\nfun $name(bean: Bean) = bean.label\n"
+                    directory.createChildData(this, "$name.kt").setBinaryContent(text.toByteArray())
+                }
+            }
+            PsiDocumentManager.getInstance(project).commitAllDocuments()
+            IndexingTestUtil.waitUntilIndexesAreReady(project)
+        }
+        val expected = (EXPECTED_INCOMING.getValue("getLabel") + spread).sorted()
+        repeat(SPREAD_READS) { _ ->
+            assertEquals(expected, drain(fixture, fixture.relation(RelationMeaning.Callers) { javaMethod("getLabel") }))
+        }
+    }
+
+    /** Follows each continuation to the last page; a page limit is not an omission. */
+    private fun drain(fixture: NativeReferenceFixture, first: RelationCompilation): List<String> {
+        val names = mutableListOf<String>()
+        var read = first
+        repeat(SPREAD_FILES) { _ ->
+            when (val page = read) {
+                is RelationCompilation.Complete ->
+                    return (names + page.batch.facts.map { it.source.name.value }).sorted()
+                is RelationCompilation.Qualified -> {
+                    val coverage = page.coverage
+                    assertTrue(
+                        "only the page limit may stop a read: $page",
+                        coverage is RelationIncompleteCoverage.Resumable,
+                    )
+                    names += page.batch.facts.map { it.source.name.value }
+                    val request =
+                        RelationRequest.resume(
+                                subject = page.batch.request.subject as RelationEndpoint.Resolved,
+                                meaning = page.batch.request.meaning,
+                                budget = page.batch.request.budget,
+                                continuation = (coverage as RelationIncompleteCoverage.Resumable).continuation,
+                            )
+                            .nativeRefined()
+                    read = runBlocking {
+                        IntellijRelationCompilerQuery()
+                            .read(
+                                project = project,
+                                currentLease = request.subject.lease,
+                                request = request,
+                                modelCompilation = fixture.model,
+                            )
+                    }
+                }
+                is RelationCompilation.Rejected -> fail("the read was rejected: ${page.reason}")
+            }
+        }
+        error("the pages did not end")
     }
 
     /** The query engine walks and traces callers hop by hop, so each hop past a property use must stay complete. */
@@ -210,6 +274,10 @@ class NativeJavaAccessorTest : NativeConventionFixture() {
 }
 
 private val INCOMING = listOf(RelationMeaning.Callers, RelationMeaning.References)
+
+private const val SPREAD_FILES = 48
+
+private const val SPREAD_READS = 5
 
 /** Callers and references of each Java accessor, by the declaration that holds the use. */
 private val EXPECTED_INCOMING: Map<String, List<String>> =
