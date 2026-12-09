@@ -501,14 +501,31 @@ fill_rows() {
     done
 }
 
-# The sites fields of call-sites from the located rows "file|candidate|context|start|line|column|text" on stdin, in row
-# order, with $1 holding fill_rows output for the rows locate_rows left without a line. Import-like rows only count;
-# a line whose text opens a comment counts as a documentation link; every other row is a listed site. With
-# SITE_REFERENCES=list, a callable reference is a listed site too. Each accounted occurrence goes to SITE_KEYS as
-# "file:line:column"; a row that Kast placed has no column and accounts for its whole line as "file:line:*". SITE_FORMAT=grouped maps each file to its lines, or to its count when SITE_LINES is unset or
-# the file is a test file without SITE_TESTS; SITE_LIMIT caps listed entries while sites_total counts them all.
+# The sites fields of call-sites from the located rows "file|candidate|context|start|line|column|text" on stdin, ordered
+# by file, line and column, with $1 holding fill_rows output for the rows locate_rows left without a line. Import-like
+# rows only count; a line whose text opens a comment counts as a documentation link; every other row is a listed site.
+# With SITE_REFERENCES=list, a callable reference is a listed site too. Each accounted occurrence goes to SITE_KEYS as
+# "file:line:column"; a row that Kast placed has no column and accounts for its whole line as "file:line:*".
+# SITE_FORMAT=grouped maps each file to its lines, or to its count when SITE_LINES is unset or the file is a test file
+# without SITE_TESTS; SITE_LIMIT caps listed entries while sites_total counts them all.
 count_sites() {
     # The environment carries values unchanged; awk -v would read the backslashes of escaped text as escapes.
+    # Rows arrive in Host order, which differs between pages. Each row gets "file<TAB>line<TAB>column<TAB>index<TAB>"
+    # in front and the rows are sorted by it, so a file lists its lines in ascending order and SITE_LIMIT keeps the
+    # first entries of that order. The index is the row number that fill_rows used. Paths and escaped text hold no tab.
+    SITE_FILLS=$1 LC_ALL=C awk -F '|' '
+        BEGIN {
+            n = split(ENVIRON["SITE_FILLS"], fill, "\n")
+            for (i = 1; i <= n; i++) {
+                if (fill[i] == "") continue
+                split(fill[i], part, "|"); fill_line[part[1]] = part[2]
+            }
+        }
+        NF == 0 { next }
+        {
+            line = (NR in fill_line) ? fill_line[NR] : $5
+            printf "%s\t%s\t%s\t%d\t%s\n", $1, line, $6, NR, $0
+        }' | LC_ALL=C sort -t "$TAB" -k 1,1 -k 2,2n -k 3,3n -k 4,4n |
     SITE_FILLS=$1 SITE_KEYS=${SITE_KEYS:-} SITE_FORMAT=${SITE_FORMAT:-} SITE_LIMIT=${SITE_LIMIT:-} \
         SITE_LINES=${SITE_LINES:-} SITE_TESTS=${SITE_TESTS:-} SITE_REFERENCES=${SITE_REFERENCES:-} LC_ALL=C awk -F '|' '
         function refuse(reason) {
@@ -546,12 +563,13 @@ count_sites() {
                 fill_line[at] = found; fill_text[at] = substr(rest, length(found) + 2); filled[at] = 1
             }
         }
-        NF == 0 { next }
         {
+            split($0, sort_key, "\t"); row = sort_key[4] + 0
+            sub(/^[^\t]*\t[^\t]*\t[^\t]*\t[^\t]*\t/, "")
             file = $1; candidate = $2; context = $3; line = $5; column = $6
             text = $0
             for (k = 1; k <= 6; k++) sub(/^[^|]*\|/, "", text)
-            if (NR in filled) { line = fill_line[NR]; column = ""; text = fill_text[NR] }
+            if (row in filled) { line = fill_line[row]; column = ""; text = fill_text[row] }
             if (column !~ /^[0-9]+$/) column = "*"
             if (context == "IMPORT" || context == "ALIASED_IMPORT" || context == "LABEL" ||
                 (context == "CALLABLE_REFERENCE" && !list_references)) {
