@@ -182,14 +182,15 @@ internal open class AutomaticDenseRetentionCase : AutomaticSymbolQueryCase() {
                     )
                     .refined(),
                 RelationReferenceContext.TYPE,
-                RelationReferenceOwnership.DeclarationOwned(
-                    RelationEndpoint.resolve(
-                            fixture.authority,
-                            request.searchScope,
-                            CompilerGroundedSymbolEvidence.fromSelector(fixture.selector),
-                        )
-                        .refined()
-                ),
+                RelationReferenceOwnership.DeclarationOwned.of(
+                        RelationEndpoint.resolve(
+                                fixture.authority,
+                                request.searchScope,
+                                CompilerGroundedSymbolEvidence.fromSelector(fixture.selector),
+                            )
+                            .refined()
+                    )
+                    .refined(),
                 RelationProvenance.K2_AUTHORED_SOURCE,
             )
             .refined()

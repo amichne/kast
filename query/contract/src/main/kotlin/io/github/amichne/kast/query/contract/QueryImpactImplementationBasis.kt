@@ -35,6 +35,14 @@ internal fun ValueFlowObligation.hasForeignBasis(lease: SemanticReadAuthority): 
 private fun RelationFact.hasForeignBasis(lease: SemanticReadAuthority): Boolean =
     subject.lease != lease || source.lease != lease || target.lease != lease || authority != lease.identity
 
+private fun RelationReferenceOwnership.hasForeignBasis(lease: SemanticReadAuthority): Boolean =
+    when (this) {
+        is RelationReferenceOwnership.DeclarationOwned -> declaration.lease != lease
+        is RelationReferenceOwnership.LocalDeclarationOwned -> local.lease != lease || enclosing.lease != lease
+        is RelationReferenceOwnership.FileScoped,
+        is RelationReferenceOwnership.Unavailable -> false
+    }
+
 private fun ValueImplementationDispatch.hasForeignBasis(lease: SemanticReadAuthority): Boolean =
     batch.request.subject.lease != lease ||
         batch.facts.any { it.hasForeignBasis(lease) } ||
@@ -42,13 +50,7 @@ private fun ValueImplementationDispatch.hasForeignBasis(lease: SemanticReadAutho
         batch.callbackObservations.any { it.basis != lease } ||
         batch.callableObservations.any { it.basis != lease } ||
         batch.referenceOccurrences.any {
-            it.target.lease != lease ||
-                it.authority != lease.identity ||
-                when (val owner = it.ownership) {
-                    is RelationReferenceOwnership.DeclarationOwned -> owner.declaration.lease != lease
-                    is RelationReferenceOwnership.FileScoped,
-                    is RelationReferenceOwnership.Unavailable -> false
-                }
+            it.target.lease != lease || it.authority != lease.identity || it.ownership.hasForeignBasis(lease)
         } ||
         when (val covered = coverage) {
             is ValueImplementationCoverage.Exhausted -> false

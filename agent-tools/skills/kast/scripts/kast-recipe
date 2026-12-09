@@ -100,11 +100,21 @@ VERDICT="{type, status: .document.status, exhaustive: .document.coverage.exhaust
   omissions: .document.original_evidence_summary.omission_count,
   total: (.document.row_window.total // (.document.items | length)),
   excluded_callback_calls: ($EXCLUDED), evidence_complete: ($EVIDENCE)}"
-SYMBOL='if .type == "exact-symbol" then {name, signature, ref, file: .location.file}
+# The declaration that owns a reference occurrence. A local owner, such as a val in a function body, has no
+# qualified name: it is named beside the nearest qualified declaration that contains it.
+LOCAL_OWNER='(if .local.compilerEvidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
+  elif .local.compilerEvidence.signature.type == "LOCAL_FUNCTION" then "local function " + .local.name
+  elif .local.compilerEvidence.signature.type == "LOCAL_PROPERTY" then "local property " + .local.name
+  else "local declaration " + .local.name end)'
+OWNER="(.occurrence.ownership | if .type == \"declaration-owned\" then .declaration.qualifiedIdentity
+  elif .type == \"local-declaration-owned\" then .enclosing.qualifiedIdentity + \" (\" + $LOCAL_OWNER + \")\"
+  else null end)"
+SYMBOL="if .type == \"exact-symbol\" then {name, signature, ref, file: .location.file}
   elif .occurrence then {target: .occurrence.target.qualifiedIdentity, file: .occurrence.occurrence.file,
-    context: .occurrence.context, owner: .occurrence.ownership.declaration.qualifiedIdentity}
+    context: .occurrence.context, owner: $OWNER}
+    + (.occurrence.ownership | if .type == \"unavailable\" then {owner_unavailable: .cause} else {} end)
   elif .relation.occurrence then {file: .relation.occurrence.file, caller: .ref}
-  else . end'
+  else . end"
 OCCURRENCE='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
   + (.occurrence.occurrence.candidateSelector // .relation.occurrence.candidateSelector) + "|"
   + (.occurrence.context // "CODE") + "|"
@@ -696,6 +706,37 @@ parse_row() {
     row_name="" row_label="$variant $row_simple at $row_file:$row_line"
 }
 
+# Split one site owner column, "type/payload", into caller (the qualified declaration the use sits in, empty when
+# there is none) and owner_detail (extra JSON fields). A local owner keeps its own label beside its enclosing
+# declaration; an owner Kast could not prove keeps Kast's cause. A type this recipe does not know is refused.
+site_owner() {
+    owner_detail=""
+    case "$1" in
+        declaration/?*) caller=${1#declaration/} ;;
+        local/*)
+            local_rest=${1#local/}
+            caller=${local_rest%%/*} local_rest=${local_rest#*/}
+            local_variant=${local_rest%%/*} local_name=${local_rest#*/}
+            [ -n "$caller" ] || refuse OWNER_UNRECOGNIZED
+            case "$local_variant" in
+                LOCAL_FUNCTION) local_label="local function $local_name" ;;
+                LOCAL_PROPERTY) local_label="local property $local_name" ;;
+                ANONYMOUS_OBJECT) local_label="anonymous object" ;;
+                *) refuse SIGNATURE_UNRECOGNIZED ;;
+            esac
+            [ -n "$local_name" ] || refuse NAME_NOT_REPRESENTABLE
+            owner_detail=$(printf ',"local_owner":"%s"' "$local_label")
+            ;;
+        file/*|none/) caller="" ;;
+        unavailable/?*)
+            caller=""
+            case "${1#unavailable/}" in *[!A-Z_]*) refuse OWNER_UNRECOGNIZED ;; esac
+            owner_detail=$(printf ',"owner_unavailable":"%s"' "${1#unavailable/}")
+            ;;
+        *) refuse OWNER_UNRECOGNIZED ;;
+    esac
+}
+
 # Record the parsed row as a target with role $1: "key<TAB>role<TAB>label" in $bindings, its entry in $targets and
 # its ref in $refs.
 bind_target() {
@@ -824,7 +865,12 @@ cmd_dispatch_sites() {
       + (.occurrence.occurrence.candidateSelector // .relation.occurrence.candidateSelector) + "|"
       + (.occurrence.context // "CODE") + "|" + (.occurrence.target.file // "") + "|"
       + ((.occurrence.target.range.startInclusive // "") | tostring) + "|"
-      + (.occurrence.ownership.declaration.qualifiedIdentity // "") + "|"
+      + ((.occurrence.ownership // {}) | if .type == "declaration-owned" then "declaration/" + (.declaration.qualifiedIdentity // "")
+          elif .type == "local-declaration-owned" then "local/" + (.enclosing.qualifiedIdentity // "") + "/"
+            + (.local.compilerEvidence.signature.type // "") + "/" + (.local.name // "")
+          elif .type == "file-scoped" then "file/" + (.context // "")
+          elif .type == "unavailable" then "unavailable/" + (.cause // "")
+          elif .type == null then "none/" else "unrecognized/" + .type end) + "|"
       + ((.occurrence.occurrence.range.startInclusive // "") | tostring)'
     printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":[%s]},"steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"%s}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"OCCURRENCES"}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
         "$refs" "$(expansion_scope "$site_in" "$site_sets" "$site_policy" "$site_generated" "$site_package")" "$BUDGET" > "$request"
@@ -851,14 +897,15 @@ cmd_dispatch_sites() {
         context=${tail%%|*} tail=${tail#*|}
         target_file=${tail%%|*} tail=${tail#*|}
         target_start=${tail%%|*} tail=${tail#*|}
-        caller=${tail%%|*}
+        owner=${tail%%|*}
         case "$tail" in *'|'*) start=${tail#*|} ;; *) start="" ;; esac
         case "$context" in
             IMPORT|ALIASED_IMPORT) imports=$((imports + 1)); continue ;;
             CALLABLE_REFERENCE) references=$((references + 1)); continue ;;
             LABEL) labels=$((labels + 1)); continue ;;
         esac
-        case "$file$target_file$caller" in *'"'*|*'\'*|*"$TAB"*) refuse PATH_NOT_REPRESENTABLE ;; esac
+        case "$file$target_file$owner" in *'"'*|*'\'*|*"$TAB"*) refuse PATH_NOT_REPRESENTABLE ;; esac
+        site_owner "$owner"
         [ -n "$file" ] || refuse PATH_NOT_REPRESENTABLE
         case "$candidate" in candidate:*) ;; *) refuse CANDIDATE_MISSING ;; esac
         case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
@@ -872,8 +919,8 @@ cmd_dispatch_sites() {
         text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
         case "$(printf '%s' "$text" | sed 's/^[[:space:]]*//')" in
             '*'*|'/*'*|'//'*) documentation=$((documentation + 1)) ;;
-            *) sites=${sites:+$sites,}$(printf '{"file":"%s","line":%s,"context":"%s","target":"%s","target_role":"%s","caller":"%s"}' \
-                "$file" "$line" "$context" "$target" "$role" "$caller") ;;
+            *) sites=${sites:+$sites,}$(printf '{"file":"%s","line":%s,"context":"%s","target":"%s","target_role":"%s","caller":"%s"%s}' \
+                "$file" "$line" "$context" "$target" "$role" "$caller" "$owner_detail") ;;
         esac
     done
     supers_verdict=$(verdict_of "$supers") overrides_verdict=$(verdict_of "$overrides")
@@ -1629,10 +1676,20 @@ function verdict_document(root,    v, items, i, item) {
                 " in " str(item, "file") ", ref " str(item, "ref")
         else if (get(item, "target") && get(item, "owner"))
             print "- " str(item, "file") ": " str(item, "context") " use of " str(item, "target") " in " str(item, "owner")
+        else if (get(item, "target") && present(item, "owner_unavailable"))
+            print "- " str(item, "file") ": " str(item, "context") " use of " str(item, "target") \
+                " in an owner Kast could not prove (" str(item, "owner_unavailable") ")"
         else if (get(item, "caller") && get(item, "file") && C[item] == 2)
             print "- " str(item, "file") ": from " str(item, "caller")
         else print "- " flat(item)
     }
+}
+
+# Where a dispatch site sits: its qualified caller, the local declaration inside it, or the reason Kast could not
+# prove an owner.
+function site_owner(site) {
+    if (present(site, "owner_unavailable")) return "an owner Kast could not prove (" str(site, "owner_unavailable") ")"
+    return str(site, "caller") (present(site, "local_owner") ? " (" str(site, "local_owner") ")" : "")
 }
 
 function call_sites(root,    sites, i, site, file, previous, line) {
@@ -1682,7 +1739,7 @@ function dispatched(root,    verdicts, targets, excluded, sites, i, t, site) {
     for (i = 1; i <= C[sites]; i++) {
         site = E[sites, i]
         print "  - " str(site, "file") ":" str(site, "line") " binds " str(site, "target") " (" str(site, "target_role") ")" \
-            " from " str(site, "caller") (str(site, "context") == "CODE" ? "" : " (" str(site, "context") ")")
+            " from " site_owner(site) (str(site, "context") == "CODE" ? "" : " (" str(site, "context") ")")
     }
     left_out(root)
 }

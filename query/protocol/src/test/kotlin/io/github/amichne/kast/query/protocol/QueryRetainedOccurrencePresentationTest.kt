@@ -52,6 +52,10 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.symbol.contract.LocalDeclarationAddress
+import io.github.amichne.kast.symbol.contract.LocalDeclarationKind
+import io.github.amichne.kast.symbol.contract.LocalPropertyMutability
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSelector
@@ -313,7 +317,8 @@ private class ReferenceAdmissionBoundFixture(
                 .refined()
         val ownerships =
             listOf(
-                RelationReferenceOwnership.DeclarationOwned(owner),
+                RelationReferenceOwnership.DeclarationOwned.of(owner).refined(),
+                RelationReferenceOwnership.LocalDeclarationOwned.of(local(owner, selector, text), owner).refined(),
                 RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
                 RelationReferenceOwnership.FileScoped(RelationReferenceContext.ALIASED_IMPORT),
                 RelationReferenceOwnership.FileScoped(RelationReferenceContext.FILE_ANNOTATION),
@@ -333,7 +338,8 @@ private class ReferenceAdmissionBoundFixture(
             val context =
                 when (ownership) {
                     is RelationReferenceOwnership.FileScoped -> ownership.context
-                    is RelationReferenceOwnership.DeclarationOwned -> RelationReferenceContext.TYPE
+                    is RelationReferenceOwnership.DeclarationOwned,
+                    is RelationReferenceOwnership.LocalDeclarationOwned -> RelationReferenceContext.TYPE
                     is RelationReferenceOwnership.Unavailable -> RelationReferenceContext.CODE
                 }
             RelationReferenceOccurrence.confirmed(
@@ -385,6 +391,41 @@ private class ReferenceAdmissionBoundFixture(
                 )
             else authorityFixture.selector.scope
         return SymbolSelector.issue(authority, scope, evidence)
+    }
+
+    /** A local property strictly inside [owner], whose compiler owner is [owner] itself. */
+    private fun local(
+        owner: RelationEndpoint.Resolved,
+        selector: SymbolSelector,
+        text: String,
+    ): RelationEndpoint.Resolved {
+        val address =
+            LocalDeclarationAddress.create(
+                    owner.file,
+                    LocalDeclarationKind.PROPERTY,
+                    ExactDeclarationTextRange.parse(1, Int.MAX_VALUE - 1).refined(),
+                    owner.compilerIdentity,
+                    owner.range,
+                    emptyList(),
+                )
+                .refined()
+        val evidence =
+            CompilerGroundedSymbolEvidence.fromBoundary(
+                    owner.file,
+                    1,
+                    Int.MAX_VALUE - 1,
+                    text.take(512),
+                    null,
+                    CompilerSymbolKind.PROPERTY,
+                    CanonicalCompilerSignature.localProperty(
+                            address,
+                            "sample.$text".take(1_024),
+                            LocalPropertyMutability.VAL,
+                        )
+                        .refined(),
+                )
+                .refined()
+        return RelationEndpoint.resolve(owner.lease, selector.scope, evidence).refined()
     }
 
     private fun signature(kind: CompilerSymbolKind, identity: String, typeCount: Int): CanonicalCompilerSignature =
@@ -451,6 +492,7 @@ private class ReferenceAdmissionBoundFixture(
     private fun ownershipName(proof: RelationReferenceOccurrence): String =
         when (proof.ownership) {
             is RelationReferenceOwnership.DeclarationOwned -> "declaration-owned"
+            is RelationReferenceOwnership.LocalDeclarationOwned -> "local-declaration-owned"
             is RelationReferenceOwnership.FileScoped -> "file-scoped"
             is RelationReferenceOwnership.Unavailable -> "unavailable"
         }

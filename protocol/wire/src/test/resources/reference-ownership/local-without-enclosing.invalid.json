@@ -1,0 +1,27 @@
+{
+  "type": "local-declaration-owned",
+  "local": {
+    "selector": "exact:v4:local",
+    "kind": "property",
+    "name": "handler",
+    "qualifiedIdentity": null,
+    "file": "/workspace/Source.kt",
+    "range": {"startInclusive": 40, "endExclusive": 60},
+    "compilerEvidence": {
+      "identity": "compiler:local",
+      "signature": {
+        "type": "LOCAL_PROPERTY",
+        "address": {
+          "file": {"type": "WORKSPACE", "path": "/workspace/Source.kt"},
+          "kind": "PROPERTY",
+          "range": {"startInclusive": 40, "endExclusive": 60},
+          "ownerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "ownerRange": {"startInclusive": 0, "endExclusive": 1000},
+          "lexicalOwners": []
+        },
+        "returnType": "fixture.Handler",
+        "mutability": "VAL"
+      }
+    }
+  }
+}

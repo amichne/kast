@@ -193,6 +193,16 @@ internal fun PsiElement.nearestSupportedCallable(
 internal fun PsiElement.nearestSupportedDeclaration(
     projection: IntellijK2RelationProjection
 ): SupportedContainingDeclaration =
+    supportedDeclarations(projection).firstOrNull()?.let(SupportedContainingDeclaration::Found)
+        ?: SupportedContainingDeclaration.Unsupported
+
+/**
+ * Every containing named declaration, nearest first, that projects to a detached compiler-grounded endpoint. The
+ * sequence is lazy: a consumer that stops at the first match projects no outer declaration.
+ */
+internal fun PsiElement.supportedDeclarations(
+    projection: IntellijK2RelationProjection
+): Sequence<IntellijRelationDeclarationProjection.Projected> =
     generateSequence(this as PsiElement?) { it.parent }
         .filterIsInstance<PsiNamedElement>()
         .filter { it is KtNamedDeclaration || it is com.intellij.psi.PsiMember }
@@ -201,8 +211,6 @@ internal fun PsiElement.nearestSupportedDeclaration(
         .filterNot { it is org.jetbrains.kotlin.psi.KtParameter }
         .map(projection::project)
         .filterIsInstance<IntellijRelationDeclarationProjection.Projected>()
-        .firstOrNull()
-        ?.let(SupportedContainingDeclaration::Found) ?: SupportedContainingDeclaration.Unsupported
 
 internal fun KtCallElement.calleeReferences(): KotlinCallReferences {
     val references = calleeReferenceSite()?.references?.filterIsInstance<KtReference>().orEmpty()

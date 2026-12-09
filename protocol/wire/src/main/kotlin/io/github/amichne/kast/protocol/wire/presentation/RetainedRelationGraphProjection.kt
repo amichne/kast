@@ -197,19 +197,9 @@ private class RetainedRelationGraphProjection {
                 is Refinement.Rejected -> return admitted
             }
         val ownership =
-            when (val owner = value.ownership) {
-                is RelationReferenceOwnershipWireDocument.DeclarationOwned -> {
-                    val source =
-                        when (val admitted = node(owner.declaration)) {
-                            is Refinement.Refined -> admitted.value
-                            is Refinement.Rejected -> return admitted
-                        }
-                    QueryRelationGraphOwnershipCliDocument.DeclarationOwned(source)
-                }
-                is RelationReferenceOwnershipWireDocument.FileScoped ->
-                    QueryRelationGraphOwnershipCliDocument.FileScoped(owner.context)
-                is RelationReferenceOwnershipWireDocument.Unavailable ->
-                    QueryRelationGraphOwnershipCliDocument.Unavailable(owner.cause)
+            when (val admitted = ownership(value.ownership)) {
+                is Refinement.Refined -> admitted.value
+                is Refinement.Rejected -> return admitted
             }
         evidence[id] = value
         shareReferenceFact(id, value)
@@ -228,21 +218,58 @@ private class RetainedRelationGraphProjection {
         return Refinement.Refined(id)
     }
 
-    private fun shareReferenceFact(id: String, value: RelationReferenceOccurrenceWireDocument) {
-        val owner = value.ownership
-        if (owner is RelationReferenceOwnershipWireDocument.DeclarationOwned) {
-            referenceConnections.putIfAbsent(
-                RelationFactWireDocument(
-                    value.meaning,
-                    owner.declaration,
-                    value.target,
-                    value.occurrence,
-                    value.provenance,
-                    value.coverage,
-                ),
-                id,
-            )
+    /** Each declaration named by the ownership becomes a node; file and unavailable ownership name none. */
+    private fun ownership(
+        owner: RelationReferenceOwnershipWireDocument
+    ): Refinement<QueryRelationGraphOwnershipCliDocument, QueryRelationGraphIneligibility> =
+        when (owner) {
+            is RelationReferenceOwnershipWireDocument.DeclarationOwned ->
+                when (val source = node(owner.declaration)) {
+                    is Refinement.Refined ->
+                        Refinement.Refined(QueryRelationGraphOwnershipCliDocument.DeclarationOwned(source.value))
+                    is Refinement.Rejected -> source
+                }
+            is RelationReferenceOwnershipWireDocument.LocalDeclarationOwned ->
+                when (val local = node(owner.local)) {
+                    is Refinement.Rejected -> local
+                    is Refinement.Refined ->
+                        when (val enclosing = node(owner.enclosing)) {
+                            is Refinement.Refined ->
+                                Refinement.Refined(
+                                    QueryRelationGraphOwnershipCliDocument.LocalDeclarationOwned(
+                                        local.value,
+                                        enclosing.value,
+                                    )
+                                )
+                            is Refinement.Rejected -> enclosing
+                        }
+                }
+            is RelationReferenceOwnershipWireDocument.FileScoped ->
+                Refinement.Refined(QueryRelationGraphOwnershipCliDocument.FileScoped(owner.context))
+            is RelationReferenceOwnershipWireDocument.Unavailable ->
+                Refinement.Refined(QueryRelationGraphOwnershipCliDocument.Unavailable(owner.cause))
         }
+
+    private fun shareReferenceFact(id: String, value: RelationReferenceOccurrenceWireDocument) {
+        // The relation edge starts at the exact owner, which for a local owner is the local declaration itself.
+        val source =
+            when (val owner = value.ownership) {
+                is RelationReferenceOwnershipWireDocument.DeclarationOwned -> owner.declaration
+                is RelationReferenceOwnershipWireDocument.LocalDeclarationOwned -> owner.local
+                is RelationReferenceOwnershipWireDocument.FileScoped,
+                is RelationReferenceOwnershipWireDocument.Unavailable -> return
+            }
+        referenceConnections.putIfAbsent(
+            RelationFactWireDocument(
+                value.meaning,
+                source,
+                value.target,
+                value.occurrence,
+                value.provenance,
+                value.coverage,
+            ),
+            id,
+        )
     }
 
     private fun identityConflict() = Refinement.Rejected(QueryRelationGraphIneligibility.IDENTITY_CONFLICT)
@@ -250,7 +277,8 @@ private class RetainedRelationGraphProjection {
 
 private fun referenceDirection(owner: RelationReferenceOwnershipWireDocument): QueryRelationGraphDirectionCliDocument =
     when (owner) {
-        is RelationReferenceOwnershipWireDocument.DeclarationOwned ->
+        is RelationReferenceOwnershipWireDocument.DeclarationOwned,
+        is RelationReferenceOwnershipWireDocument.LocalDeclarationOwned ->
             QueryRelationGraphDirectionCliDocument.DECLARATION_TO_TARGET
         is RelationReferenceOwnershipWireDocument.FileScoped ->
             QueryRelationGraphDirectionCliDocument.FILE_CONTEXT_TO_TARGET

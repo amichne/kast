@@ -33,12 +33,15 @@ internal class IntellijRelationOmissionObservation(private val provider: Relatio
                         io.github.amichne.kast.relation.contract.RelationOwnershipUnavailableCause
                             .UNSUPPORTED_DECLARATION,
                         io.github.amichne.kast.relation.contract.RelationOwnershipUnavailableCause
-                            .UNRESOLVED_DECLARATION -> RelationLimitation.UNSUPPORTED_ITEM
+                            .UNRESOLVED_DECLARATION,
+                        io.github.amichne.kast.relation.contract.RelationOwnershipUnavailableCause
+                            .ENCLOSING_DECLARATION_UNAVAILABLE -> RelationLimitation.UNSUPPORTED_ITEM
                     }
                 record(reason, RelationOmissionSample.Located(value.occurrence))
                 setOf(reason)
             }
             is io.github.amichne.kast.relation.contract.RelationReferenceOwnership.DeclarationOwned,
+            is io.github.amichne.kast.relation.contract.RelationReferenceOwnership.LocalDeclarationOwned,
             is io.github.amichne.kast.relation.contract.RelationReferenceOwnership.FileScoped -> emptySet()
         }
 

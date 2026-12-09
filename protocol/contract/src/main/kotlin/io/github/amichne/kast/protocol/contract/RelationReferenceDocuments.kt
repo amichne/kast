@@ -15,10 +15,15 @@ enum class RelationReferenceContextDocument {
 enum class RelationOwnershipUnavailableCauseDocument {
     UNSUPPORTED_DECLARATION,
     UNRESOLVED_DECLARATION,
+    ENCLOSING_DECLARATION_UNAVAILABLE,
 }
 
 sealed interface RelationReferenceOwnershipDocument {
     data class DeclarationOwned(val declaration: SymbolDocument) : RelationReferenceOwnershipDocument
+
+    /** [local] owns the occurrence and has no qualified identity; [enclosing] is the nearest qualified container. */
+    data class LocalDeclarationOwned(val local: SymbolDocument, val enclosing: SymbolDocument) :
+        RelationReferenceOwnershipDocument
 
     data class FileScoped(val context: RelationReferenceContextDocument) : RelationReferenceOwnershipDocument
 

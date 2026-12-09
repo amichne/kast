@@ -64,6 +64,28 @@ class RetainedRelationGraphProjectionTest {
     }
 
     @Test
+    fun `local ownership names both the local source node and its enclosing node`() {
+        val local = symbol("local").copy(qualifiedIdentity = null)
+        val enclosing = symbol("enclosing")
+        val owned =
+            occurrence(100, "unused")
+                .copy(ownership = RelationReferenceOwnershipWireDocument.LocalDeclarationOwned(local, enclosing))
+        val graph = project(listOf(owned)).graph
+        val witness = graph.witnesses.single()
+        val ids = graph.nodes.associate { it.symbol.selector to it.id }
+
+        assertEquals(3, graph.nodes.size)
+        assertEquals(QueryRelationGraphDirectionCliDocument.DECLARATION_TO_TARGET, witness.direction)
+        assertEquals(
+            QueryRelationGraphOwnershipCliDocument.LocalDeclarationOwned(
+                ids.getValue(local.selector),
+                ids.getValue(enclosing.selector),
+            ),
+            witness.ownership,
+        )
+    }
+
+    @Test
     fun `distinct same-name identities and call sites preserve stable IDs across page partitions`() {
         val first = occurrence(100, "owner0")
         val second = occurrence(120, "owner1")
