@@ -4,15 +4,15 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.impl.local.LocalFileSystemImpl
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.Serializable
 
 /** Whether a read may rescan only the paths the native watcher reported, and why not when it may not. */
-@kotlinx.serialization.Serializable
+@Serializable
 internal enum class NativeWatchSync {
     /** The watcher reported a cookie written after the read arrived, so every earlier change is already recorded. */
     SYNCED,
@@ -28,6 +28,38 @@ internal enum class NativeWatchSync {
     TIMED_OUT,
 }
 
+/** The watcher a barrier observes: whether its process runs, and the roots it last received. */
+internal interface NativeWatchSource {
+    fun running(): Boolean
+
+    fun watchedRoots(): NativeWatchRoots
+}
+
+/** The platform effects of a barrier: watching the cookie directory, pending root updates, and the allowance. */
+internal interface NativeWatchPlatform {
+    fun watch(directory: String)
+
+    fun settling(): Boolean
+
+    /** Fails [arrival] if the cookie has not arrived within the allowance. */
+    fun expire(arrival: CompletableFuture<Unit>)
+}
+
+private object IntellijNativeWatchPlatform : NativeWatchPlatform {
+    private const val ALLOWANCE_MILLISECONDS = 2_000L
+
+    override fun watch(directory: String) {
+        LocalFileSystem.getInstance().addRootToWatch(directory, false)
+    }
+
+    override fun settling(): Boolean =
+        (LocalFileSystem.getInstance() as? LocalFileSystemImpl)?.fileWatcher?.isSettingRoots ?: true
+
+    override fun expire(arrival: CompletableFuture<Unit>) {
+        arrival.orTimeout(ALLOWANCE_MILLISECONDS, TimeUnit.MILLISECONDS)
+    }
+}
+
 /**
  * The ordering barrier between the native watcher and a read: a fresh cookie file in a watched, Host-private directory.
  * The watcher reports changes in the order the file system made them, and [KastNativeFileWatcher] passes each report to
@@ -36,25 +68,29 @@ internal enum class NativeWatchSync {
  */
 internal class NativeWatchBarrier(
     private val cookies: NativeWatchCookies = NativeWatchCookies(PathManager.getSystemDir().resolve(COOKIE_DIRECTORY)),
-    private val allowance: Duration = SYNC_ALLOWANCE,
+    private val platform: NativeWatchPlatform = IntellijNativeWatchPlatform,
 ) {
     private val pending = ConcurrentHashMap<String, CompletableFuture<Unit>>()
     private val sequence = AtomicLong()
 
-    @Volatile private var watcher: KastNativeFileWatcher? = null
+    // A cookie left by an earlier Host never shares a name with this one's.
+    private val prefix = "sync-${UUID.randomUUID()}-"
 
-    @Volatile private var directoryWatch: LocalFileSystem.WatchRequest? = null
+    @Volatile private var source: NativeWatchSource? = null
 
-    fun attach(watcher: KastNativeFileWatcher) {
-        this.watcher = watcher
+    @Volatile private var watching = false
+
+    fun attach(source: NativeWatchSource) {
+        this.source = source
     }
 
     /** Calls [done] exactly once, from a watcher, timer or caller thread; never blocks the caller. */
     fun sync(done: (NativeWatchSync) -> Unit) {
-        val running = watcher ?: return done(NativeWatchSync.NO_WATCHER)
-        if (!running.isOperational) return done(NativeWatchSync.WATCHER_STOPPED)
-        if (!watchCookieDirectory() || settling()) return done(NativeWatchSync.ROOTS_SETTLING)
-        val name = COOKIE_PREFIX + sequence.incrementAndGet()
+        val running = source ?: return done(NativeWatchSync.NO_WATCHER)
+        if (!running.running()) return done(NativeWatchSync.WATCHER_STOPPED)
+        if (!watching) return done(watchCookieDirectory())
+        if (platform.settling()) return done(NativeWatchSync.ROOTS_SETTLING)
+        val name = prefix + sequence.incrementAndGet()
         val arrival = CompletableFuture<Unit>()
         pending[name] = arrival
         when (cookies.create(name)) {
@@ -64,11 +100,12 @@ internal class NativeWatchBarrier(
                 return done(NativeWatchSync.COOKIE_UNWRITABLE)
             }
         }
-        arrival.orTimeout(allowance.inWholeMilliseconds, TimeUnit.MILLISECONDS).whenComplete { _, failure ->
+        arrival.whenComplete { _, failure ->
             pending.remove(name)
             cookies.remove(name)
             done(if (failure == null) NativeWatchSync.SYNCED else NativeWatchSync.TIMED_OUT)
         }
+        platform.expire(arrival)
     }
 
     /**
@@ -76,15 +113,15 @@ internal class NativeWatchBarrier(
      * missing. A full rescan proves freshness only for the update it ran under.
      */
     fun coveringGeneration(recursive: Collection<String>, flat: Collection<String>): Long? {
-        val running = watcher ?: return null
-        if (settling()) return null
-        val roots = running.appliedRoots
+        val running = source ?: return null
+        if (platform.settling()) return null
+        val roots = running.watchedRoots()
         return roots.generation.takeIf { recursive.all(roots::holdsRecursively) && flat.all(roots::holds) }
     }
 
     /** A report of one path: the cookie it names has arrived. */
     fun reported(path: String) {
-        if (path.substringBeforeLast('/').endsWith("/$COOKIE_DIRECTORY"))
+        if (path.substringBeforeLast('/') == cookies.directory)
             pending.remove(path.substringAfterLast('/'))?.complete(Unit)
     }
 
@@ -103,21 +140,19 @@ internal class NativeWatchBarrier(
 
     private fun releaseAll() = pending.keys.toList().forEach { pending.remove(it)?.complete(Unit) }
 
-    private fun watchCookieDirectory(): Boolean {
-        if (directoryWatch != null) return true
-        if (cookies.prepare() != NativeWatchCookieWrite.WRITTEN) return false
-        directoryWatch = LocalFileSystem.getInstance().addRootToWatch(cookies.directory, false)
-        // The roots it adds are still being applied; this read keeps the full rescan.
-        return false
-    }
-
-    private fun settling(): Boolean =
-        (LocalFileSystem.getInstance() as? LocalFileSystemImpl)?.fileWatcher?.isSettingRoots ?: true
+    /** The first sync adds the cookie directory to the watch roots; that update is still pending, so it cannot sync. */
+    private fun watchCookieDirectory(): NativeWatchSync =
+        when (cookies.prepare()) {
+            NativeWatchCookieWrite.FAILED -> NativeWatchSync.COOKIE_UNWRITABLE
+            NativeWatchCookieWrite.WRITTEN -> {
+                platform.watch(cookies.directory)
+                watching = true
+                NativeWatchSync.ROOTS_SETTLING
+            }
+        }
 
     companion object {
         const val COOKIE_DIRECTORY = "kast-watch-sync"
-        private const val COOKIE_PREFIX = "sync-"
-        private val SYNC_ALLOWANCE = 2.seconds
 
         /** The barrier of this Host, or null where the managed headless descriptor is not installed. */
         fun current(): NativeWatchBarrier? =

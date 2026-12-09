@@ -242,10 +242,10 @@ internal class IntellijWorkspaceRefreshPort(
         val rescan = watchFreshness.decide(watched, sessions)
         val pending = java.util.concurrent.atomic.AtomicInteger(sessions.size)
         val settled = Runnable { if (pending.decrementAndGet() == 0) rescan.scanned { completeFileRefresh(complete) } }
-        val queue = RefreshQueue.getInstance()
         boundary.mayHaveStarted()
         // A full rescan cannot rely on the watcher: mark every planned root dirty, as the platform does without one.
         if (rescan.full) sessions.forEach { VfsUtil.markDirty(true, false, *it.roots.toTypedArray()) }
+        val queue = RefreshQueue.getInstance()
         for (session in sessions) queue.refresh(true, session.recursive, settled, *session.roots.toTypedArray())
     }
 
