@@ -284,7 +284,7 @@ QUALIFIED_VERDICT = (
 
 
 class DispatchSitesTest(KastRecipeCase):
-    # Declaration rows are "ref|signature|name|file|start": the signature variant is "qualified" with the qualified
+    # Declaration rows are "ref|signature|name|file|start", after "kind|" for the subject: the signature variant is "qualified" with the qualified
     # name, a local variant such as LOCAL_FUNCTION with the simple name, or "unavailable". Site rows are
     # "file|candidate|context|target file|target start|owner|start"; a site binds to the target at that file and start.
     # The owner is "type/payload": "declaration/<qualified name>", "local/<enclosing qualified name>/<variant>/<name>",
@@ -295,7 +295,7 @@ class DispatchSitesTest(KastRecipeCase):
                  "src/main/Use.kt|candidate:v5:imp|IMPORT|src/main/Disk.kt|20|file/IMPORT|")
         return [
             {"prefix": ["query", "--ref", "exact:v5:S", "--fields", "name,signature,location", "--retain"],
-             "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:S|qualified|demo.Store.save|src/main/Store.kt|10"]]'},
+             "stdout": f'["null {RESULT}",{VERDICT},["function|exact:v5:S|qualified|demo.Store.save|src/main/Store.kt|10"]]'},
             {"prefix": ["query", "--ref", "exact:v5:S", "--relation", "supers", "--fields", "name,signature,location",
                         "--retain"],
              "stdout": f'["null {RESULT}",{supers_verdict},[{supers_rows}]]'},
@@ -372,7 +372,7 @@ class DispatchSitesTest(KastRecipeCase):
         # Selecting an implementation climbs to the declaration it implements; its uses can dispatch here.
         self.write_sources()
         plan = self.plan(supers_rows='"exact:v5:I|qualified|demo.Store.save|src/main/Store.kt|10"')
-        plan[0]["stdout"] = f'["null {RESULT}",{VERDICT},["exact:v5:S|qualified|demo.DiskStore.save|src/main/Disk.kt|20"]]'
+        plan[0]["stdout"] = f'["null {RESULT}",{VERDICT},["function|exact:v5:S|qualified|demo.DiskStore.save|src/main/Disk.kt|20"]]'
         plan[2]["stdout"] = f'["null {RESULT}",{EMPTY_VERDICT},[]]'
         result, calls = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -446,6 +446,39 @@ class DispatchSitesTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
         self.assertEqual(64, result.returncode)
         self.assertEqual("TARGET_UNRECOGNIZED", json.loads(result.stdout)["reason"])
+
+    def subject_of_kind(self, kind: str) -> subprocess.CompletedProcess:
+        """dispatch-sites on a subject of KIND, with no relation read planned: one would fail the fake as unexpected."""
+        plan = self.plan()[:1]
+        plan[0]["stdout"] = f'["null {RESULT}",{VERDICT},["{kind}|exact:v5:S|qualified|demo.Store|src/main/Store.kt|10"]]'
+        result, calls = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
+        self.assertEqual(1, len(calls))
+        return result
+
+    def test_a_subject_that_cannot_be_overridden_is_refused_before_any_relation_read(self) -> None:
+        described = {"classlike": "a class, interface or object", "constructor": "a constructor",
+                     "enum-entry": "an enum entry", "type-alias": "a type alias"}
+        for kind, words in described.items():
+            with self.subTest(kind=kind):
+                result = self.subject_of_kind(kind)
+                self.assertEqual(64, result.returncode)
+                document = json.loads(result.stdout)
+                self.assertEqual(("recipe_rejected", "SUBJECT_NOT_OVERRIDABLE", kind),
+                                 (document["type"], document["reason"], document["kind"]))
+                self.assertIn(f"The subject is {words}.", document["recovery"])
+
+    def test_a_subject_kind_the_recipe_does_not_know_is_refused(self) -> None:
+        result = self.subject_of_kind("receiver")
+        self.assertEqual(64, result.returncode)
+        self.assertEqual({"type": "recipe_rejected", "reason": "SUBJECT_KIND_UNRECOGNIZED"}, json.loads(result.stdout))
+
+    def test_a_property_subject_is_read_like_a_function(self) -> None:
+        self.write_sources()
+        plan = self.plan()
+        plan[0]["stdout"] = plan[0]["stdout"].replace("function|", "property|")
+        result, _ = self.run_recipe(plan, "dispatch-sites", "--ref", "exact:v5:S")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("demo.Store.save", json.loads(result.stdout)["subject"])
 
     def site_plan(self, owner: str) -> list[dict]:
         plan = self.plan()

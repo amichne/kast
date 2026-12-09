@@ -306,6 +306,8 @@ Select an implementation, such as `FooServiceImpl.process`, to find the uses thr
 A target without a qualified name, such as an override inside an `object :` expression, is a local declaration.
 Its label names its kind, its name and its `file:line`, as in `local function save at src/test/kotlin/StoreTest.kt:12`.
 A declaration that Kast sends without a signature is refused with `SIGNATURE_UNAVAILABLE`.
+The subject must be a function or a property. A class, constructor, enum entry or type alias is refused with
+`SUBJECT_NOT_OVERRIDABLE` before any relation read. For a type, select each member whose calls you need.
 A use inside a local declaration, such as a `val` in a function body or a member of an `object` expression, names the
 nearest declaration with a qualified name and then the local one, as in `from demo.Holder.run (local property held)`.
 When Kast cannot prove which declaration owns a use, the site says so and gives the cause, as in
@@ -425,7 +427,12 @@ If Kast cannot answer, use ordinary source reads and state the limitation.
 
 ## Pitfalls
 
-- A missing `--in` directory returns a complete, empty result. Confirm the directory before an absence claim.
+- An `--in` directory that does not exist, or that lies outside every imported source root, is rejected with
+  `discovery-directory-outside-source-roots`. Correct the path; the rejection does not prove an absence.
+- A Gradle included build, such as `build-logic`, is outside the workspace that Kast imports. `find` lists a name
+  declared there as a text match only. Read that source directly and state that Kast did not resolve it.
+- `diagnostic check` covers Kotlin files. A Java file, or a directory that holds only Java files, is rejected with
+  `scope-empty`. That rejection does not prove that the Java source compiles.
 - `--in` takes a directory or one file. It limits discovery, not relation destinations.
 - `--kind class` includes interfaces, objects, and enums. Read source before you state the declaration form.
 - Each query can issue a new ref for the same declaration. Copy refs unchanged. Compare file and signature instead.
