@@ -177,7 +177,7 @@ internal class IntellijCallbackFlowContext(
                         }
                     IntellijRelationDeclarationProjection.Unsupported -> null
                 }
-            is ContainingDeclaration.Deferred -> (found.boundary as? KtFunction)?.let(::anonymous)
+            is ContainingDeclaration.Deferred -> anonymous(found.boundary)
             ContainingDeclaration.Unsupported -> null
         }
 

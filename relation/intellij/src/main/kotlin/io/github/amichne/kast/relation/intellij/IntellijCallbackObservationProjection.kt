@@ -172,9 +172,7 @@ internal class IntellijCallbackObservationEmitter(
     ): Refinement<NativeCallbackObservation, RelationLimitation> {
         val immediate = reference.element.nearestDeclaration()
         if (immediate !is ContainingDeclaration.Deferred) return Refinement.Refined(NativeCallbackObservation.None)
-        val literal =
-            immediate.boundary as? org.jetbrains.kotlin.psi.KtFunction
-                ?: return Refinement.Rejected(RelationLimitation.UNSUPPORTED_ITEM)
+        val literal = immediate.boundary
         return when (
             val detached =
                 detachCallbackObservation(

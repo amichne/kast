@@ -7,7 +7,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
-import org.jetbrains.kotlin.psi.KtFunction
 
 /** Auxiliary references can prove callback invocation sites. They cannot emit ordinary named caller edges. */
 internal class IntellijCallbackCallerProjection(
@@ -56,8 +55,8 @@ internal class IntellijCallbackCallerProjection(
     /** An excluded named supplier's inline binary argument has no imported-source formal invocation site. */
     private fun isNamedLibraryInlineArgument(reference: PsiReference): Boolean {
         val deferred = reference.element.nearestDeclaration() as? ContainingDeclaration.Deferred ?: return false
-        val literal = deferred.boundary as? KtFunction ?: return false
-        val supply = classifyCallbackFunctionSupply(literal) as? IntellijCallbackLambdaSupply.Argument ?: return false
+        val supply =
+            classifyCallbackFunctionSupply(deferred.boundary) as? IntellijCallbackLambdaSupply.Argument ?: return false
         val call = supplyingCallbackCall(supply.argument) ?: return false
         if (call.nearestDeclaration() !is ContainingDeclaration.Found) return false
         return when (val mapped = nativeArgumentBinding(call, supply.expression, observation)) {

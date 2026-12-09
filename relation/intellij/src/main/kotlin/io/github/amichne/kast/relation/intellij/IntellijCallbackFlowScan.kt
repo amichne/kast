@@ -23,7 +23,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import org.jetbrains.kotlin.idea.references.KtInvokeFunctionReference
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtCallExpression
-import org.jetbrains.kotlin.psi.KtFunction
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtProperty
@@ -327,7 +326,7 @@ internal class IntellijCallbackFlowScan(
 
     private fun observeOwnerBinding(element: PsiElement, owner: RelationCallableBody, enclosing: RelationEndpoint) {
         if (capacityExhausted || owner !is RelationCallableBody.Anonymous || owner in ownerBindings) return
-        val literal = (element.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary as? KtFunction
+        val literal = (element.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary
         if (literal == null) {
             obligations += CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE
             return

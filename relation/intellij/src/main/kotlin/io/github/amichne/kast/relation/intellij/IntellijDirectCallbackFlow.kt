@@ -7,7 +7,6 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
-import org.jetbrains.kotlin.psi.KtFunction
 
 /** A direct invocation retains its enclosing anonymous owner's supply without inventing a receiving formal. */
 internal fun readDirectCallbackFlow(
@@ -31,7 +30,7 @@ internal fun readDirectCallbackFlow(
         )
     if (owner !is RelationCallableBody.Anonymous) return observed()
     val literal =
-        (prepared.call.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary as? KtFunction
+        (prepared.call.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary
             ?: return observed(setOf(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE))
     val enclosing =
         context.endpoint(lexicalOwner)

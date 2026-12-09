@@ -119,8 +119,7 @@ internal class IntellijDeferredSupplierExecution(private val context: IntellijCa
             is RelationCallableBody.Named -> CallbackDirectExecutionRoute.start(prepared.binding, body)
             is RelationCallableBody.Anonymous -> {
                 val owner =
-                    (supply.call.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary as? KtFunction
-                        ?: return rejected()
+                    (supply.call.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary ?: return rejected()
                 when (val parent = route(owner)) {
                     is Refinement.Refined -> parent.value.append(prepared.binding, body)
                     is Refinement.Rejected -> parent
