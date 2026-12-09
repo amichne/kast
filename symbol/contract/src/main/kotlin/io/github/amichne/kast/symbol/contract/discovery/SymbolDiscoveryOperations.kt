@@ -4,7 +4,10 @@ package io.github.amichne.kast.symbol.contract
 enum class SymbolCompilerRejection {
     SCOPE_REJECTED,
     SCOPE_SOURCE_SET_NOT_IN_MODEL,
+    /** The directory meets no source root the model imports. */
     SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
+    /** The directory meets only imported source roots that the scope leaves out. */
+    SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
     WORKSPACE_INDEX_UNAVAILABLE,
     PROVIDER_UNAVAILABLE,
     INTERNAL_INVARIANT,
@@ -35,7 +38,10 @@ enum class SymbolDiscoveryRejection {
     STALE_GENERATION,
     SCOPE_REJECTED,
     SCOPE_SOURCE_SET_NOT_IN_MODEL,
+    /** The directory meets no source root the model imports. */
     SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
+    /** The directory meets only imported source roots that the scope leaves out. */
+    SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
     WORKSPACE_INDEX_UNAVAILABLE,
     PROVIDER_UNAVAILABLE,
     COMPILER_CONTRACT_VIOLATION,

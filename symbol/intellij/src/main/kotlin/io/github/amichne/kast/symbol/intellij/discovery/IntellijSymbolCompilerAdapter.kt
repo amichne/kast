@@ -31,6 +31,8 @@ class IntellijSymbolCompilerAdapter internal constructor(private val nativeDisco
                             SymbolCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL
                         IntellijSearchScopeFailure.DirectoryOutsideSourceRoots in result.failures ->
                             SymbolCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+                        IntellijSearchScopeFailure.DirectoryInExcludedSourceRoots in result.failures ->
+                            SymbolCompilerRejection.SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
                         else -> SymbolCompilerRejection.SCOPE_REJECTED
                     }
                 )

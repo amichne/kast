@@ -1326,6 +1326,21 @@ map_declarations() {
         }' - "$1"
 }
 
+# The typed reason of a Kast rejection document, as "type/reason" when Kast names a reason, such as
+# execution-rejected/discovery-directory-outside-source-roots, or as the type alone. "unreported" when the document
+# names neither.
+listing_rejection() {
+    rejection=$(printf '%s' "$1" | head -n 1 |
+        sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)","reason":"\([a-z-]*\)".*$/\1\/\2/p')
+    [ -n "$rejection" ] ||
+        rejection=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)".*$/\1/p')
+    printf '%s' "${rejection:-unreported}"
+}
+
+# Kast's reason for a directory that meets no imported source root at all. Discovery reports a directory that meets
+# only roots its policy leaves out with another reason.
+OUTSIDE_EVERY_SOURCE_ROOT=execution-rejected/discovery-directory-outside-source-roots
+
 # One changed file's declarations that hold a changed line, as tab-separated rows in $1/f$2.declarations, with the
 # file's reasons and unmapped line count beside them. It runs in its own subshell, so it only writes files.
 affected_file_declarations() {
@@ -1347,7 +1362,21 @@ affected_file_declarations() {
                 proved=""
         fi
         if [ -z "$proved" ]; then
-            printf '%s' "\"DECLARATIONS_REJECTED:$(json_text "$file")\"" > "$work/f$findex.reasons"
+            rejection=$(listing_rejection "$listing")
+            # A Kotlin script outside every imported source root, such as a build script, is compiled apart from the
+            # sources, so no source file can use its declarations. It is listed on its own and leaves the answer
+            # complete. A script inside a source root keeps the rejection.
+            case "$file" in
+                *.kts)
+                    if [ "$rejection" = "$OUTSIDE_EVERY_SOURCE_ROOT" ]; then
+                        printf '"%s"' "$(json_text "$file")" > "$work/f$findex.script"
+                        : > "$work/f$findex.reasons"
+                        echo 0 > "$work/f$findex.unmapped"
+                        return 0
+                    fi
+                    ;;
+            esac
+            printf '%s' "\"DECLARATIONS_REJECTED:$rejection:$(json_text "$file")\"" > "$work/f$findex.reasons"
             printf '%s\n' "$file_ranges" | awk '{ n += $2 - $1 + 1 } END { print n + 0 }' > "$work/f$findex.unmapped"
             return 0
         fi
@@ -1393,7 +1422,7 @@ cmd_affected() {
     deleted=$(printf '%s\n' "$ranges" | sed -n "s/^deleted$TAB\\(.*\\)\$/\"\\1\"/p" | paste -s -d, -)
     untracked=$(git ls-files --others --exclude-standard -- '*.kt' '*.kts' '*.java' | sed 's/^\(.*\)$/"\1"/' |
         paste -s -d, -)
-    unmapped=0 reasons=""
+    unmapped=0 reasons="" scripts=""
     : > "$work/declarations"
     printf '%s\n' "$changed_ranges" | cut -f1 | awk 'NF && !seen[$0]++' > "$work/files"
     # Each changed file's declarations, eight listings at a time; merged below in file order.
@@ -1410,12 +1439,13 @@ cmd_affected() {
         if [ ! -f "$work/f$index.unmapped" ]; then
             # The listing ended without a result, so none of the file's changed lines is mapped.
             file=$(sed -n "${index}p" "$work/files")
-            printf '%s' "\"DECLARATIONS_REJECTED:$(json_text "$file")\"" > "$work/f$index.reasons"
+            printf '%s' "\"DECLARATIONS_REJECTED:unreported:$(json_text "$file")\"" > "$work/f$index.reasons"
             printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { n += $3 - $2 + 1 }
                 END { print n + 0 }' > "$work/f$index.unmapped"
         fi
         reason=$(cat "$work/f$index.reasons")
         reasons="${reasons:+$reasons${reason:+,}}$reason"
+        [ ! -f "$work/f$index.script" ] || scripts="${scripts:+$scripts,}$(cat "$work/f$index.script")"
         unmapped=$((unmapped + $(cat "$work/f$index.unmapped")))
         [ ! -f "$work/f$index.declarations" ] || cat "$work/f$index.declarations" >> "$work/declarations"
     done
@@ -1467,8 +1497,9 @@ cmd_affected() {
     done < "$work/declarations"
     # The request is the measured part of this report's value: reviews given it found every omitted call they were
     # shown, and the same lists without it found three in four (experiments/answer-truth, run d5).
-    printf '{"type":"affected","base":"%s","complete":%s,"incomplete":[%s],"changed":[%s],"unmapped_lines":%s,"deleted_files":[%s],"untracked_sources":[%s],"request":"%s"}\n' \
-        "$(json_text "$base")" "$complete" "$reasons" "$entries" "$unmapped" "$deleted" "$untracked" "$AFFECTED_REQUEST"
+    printf '{"type":"affected","base":"%s","complete":%s,"incomplete":[%s],"changed":[%s],"unmapped_lines":%s,"deleted_files":[%s],"untracked_sources":[%s],"scripts_outside_source_roots":[%s],"request":"%s"}\n' \
+        "$(json_text "$base")" "$complete" "$reasons" "$entries" "$unmapped" "$deleted" "$untracked" "$scripts" \
+        "$AFFECTED_REQUEST"
 }
 
 # The text reply: each JSON line a command prints, read as sentences and lists. JSON stays the form every command
@@ -1759,7 +1790,7 @@ function impact(root,    frontiers, i, f) {
 }
 
 # The review form measured in experiments/answer-truth run d4, then the request that run d5 showed carries its value.
-function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked) {
+function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked, scripts) {
     reasons = get(root, "incomplete")
     head = "For each declaration this diff changes (base " str(root, "base") "), the code that uses it and that the diff does not edit."
     if (str(root, "complete") != "true") head = head " Not every list is proven complete" (C[reasons] ? ": " joined(reasons) : "") "."
@@ -1786,6 +1817,8 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
     if (C[deleted]) print "Deleted files: " joined(deleted) "."
     untracked = get(root, "untracked_sources")
     if (C[untracked]) print "Untracked source files, not read: " joined(untracked) "."
+    scripts = get(root, "scripts_outside_source_roots")
+    if (C[scripts]) print "Kotlin scripts outside every source root, whose declarations no source file can use: " joined(scripts) "."
     if (present(root, "request")) { print ""; print affected_request }
 }
 
