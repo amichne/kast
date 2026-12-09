@@ -15,7 +15,6 @@ import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.RevalidatedRelationEndpoint
 import io.github.amichne.kast.relation.contract.ValueExecutionOwner
 import io.github.amichne.kast.relation.contract.ValueFlowRejection
-import io.github.amichne.kast.relation.contract.ValueFlowUnsupportedCause
 import io.github.amichne.kast.relation.contract.ValueInvocation
 import io.github.amichne.kast.relation.contract.ValueInvocationSelection
 import io.github.amichne.kast.relation.contract.ValueModelDeclarationRead
@@ -335,29 +334,7 @@ private fun NativeInitialValueFailure.seedRejection(request: ValueProducerSeedRe
 private fun NativeInitialValueFailure.producerCause(): ValueProducerSeedReadFailure =
     when (this) {
         is NativeInitialValueFailure.Native -> cause.seedCause()
-        is NativeInitialValueFailure.Unsupported ->
-            when (cause) {
-                ValueFlowUnsupportedCause.WORK_LIMIT_REACHED -> ValueProducerSeedRejection.WORK_LIMIT_REACHED
-                ValueFlowUnsupportedCause.TIME_LIMIT_REACHED -> ValueProducerSeedRejection.TIME_LIMIT_REACHED
-                ValueFlowUnsupportedCause.BYTE_LIMIT_REACHED -> ValueProducerSeedRejection.BYTE_LIMIT_REACHED
-                ValueFlowUnsupportedCause.RESULT_LIMIT_REACHED -> ValueProducerSeedRejection.GRANT_TOO_SMALL
-                ValueFlowUnsupportedCause.FINALLY_UNSUPPORTED -> ValueProducerSeedRejection.FINALLY_UNSUPPORTED
-                ValueFlowUnsupportedCause.ABRUPT_COMPLETION -> ValueProducerSeedRejection.ABRUPT_COMPLETION
-                ValueFlowUnsupportedCause.EXTERNAL_CALL -> ValueProducerSeedRejection.EXTERNAL_CALL
-                ValueFlowUnsupportedCause.UNMODELED_CALL -> ValueProducerSeedRejection.UNMODELED_CALL
-                ValueFlowUnsupportedCause.MUTABLE_CONTROL_FLOW -> ValueProducerSeedRejection.MUTABLE_CONTROL_FLOW
-                ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION -> ValueProducerSeedRejection.UNSUPPORTED_EXPRESSION
-                ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE -> ValueProducerSeedRejection.UNRESOLVED_REFERENCE
-                ValueFlowUnsupportedCause.UNSUPPORTED_PROPERTY -> ValueProducerSeedRejection.UNSUPPORTED_PROPERTY
-                ValueFlowUnsupportedCause.UNSUPPORTED_RETURN -> ValueProducerSeedRejection.UNSUPPORTED_RETURN
-                ValueFlowUnsupportedCause.NESTED_EXECUTION -> ValueProducerSeedRejection.NESTED_EXECUTION
-                ValueFlowUnsupportedCause.OUTSIDE_DOMAIN -> ValueProducerSeedRejection.OUTSIDE_DOMAIN
-                ValueFlowUnsupportedCause.ACCESS_PATH_DEPTH_EXCEEDED ->
-                    ValueProducerSeedRejection.ACCESS_PATH_DEPTH_EXCEEDED
-                ValueFlowUnsupportedCause.CALL_CONTEXT_DEPTH_EXCEEDED ->
-                    ValueProducerSeedRejection.CALL_CONTEXT_DEPTH_EXCEEDED
-                ValueFlowUnsupportedCause.RECURSIVE_SOURCE_CALL -> ValueProducerSeedRejection.RECURSIVE_SOURCE_CALL
-            }
+        is NativeInitialValueFailure.Unsupported -> cause.producerSeedRejection()
     }
 
 private fun elapsedBudgetReached(started: Long, budget: RelationBudget): Boolean =

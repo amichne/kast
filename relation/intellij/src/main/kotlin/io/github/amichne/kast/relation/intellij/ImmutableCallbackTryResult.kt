@@ -52,6 +52,8 @@ internal fun ValueFlowUnsupportedCause.callbackTryFailure(): CallbackInvocationF
         ValueFlowUnsupportedCause.ACCESS_PATH_DEPTH_EXCEEDED,
         ValueFlowUnsupportedCause.CALL_CONTEXT_DEPTH_EXCEEDED,
         ValueFlowUnsupportedCause.RECURSIVE_SOURCE_CALL,
+        ValueFlowUnsupportedCause.JAVA_BOUNDARY,
+        ValueFlowUnsupportedCause.UNPROVEN_DISPATCH,
         ValueFlowUnsupportedCause.UNMODELED_CALL,
         ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION,
         ValueFlowUnsupportedCause.UNSUPPORTED_PROPERTY,

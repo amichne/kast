@@ -24,4 +24,6 @@ internal fun ValueFlowUnsupportedCause.impactDocument(): ImpactFlowUnsupportedDo
         ValueFlowUnsupportedCause.CALL_CONTEXT_DEPTH_EXCEEDED ->
             ImpactFlowUnsupportedDocument.CALL_CONTEXT_DEPTH_EXCEEDED
         ValueFlowUnsupportedCause.RECURSIVE_SOURCE_CALL -> ImpactFlowUnsupportedDocument.RECURSIVE_SOURCE_CALL
+        ValueFlowUnsupportedCause.JAVA_BOUNDARY -> ImpactFlowUnsupportedDocument.JAVA_BOUNDARY
+        ValueFlowUnsupportedCause.UNPROVEN_DISPATCH -> ImpactFlowUnsupportedDocument.UNPROVEN_DISPATCH
     }

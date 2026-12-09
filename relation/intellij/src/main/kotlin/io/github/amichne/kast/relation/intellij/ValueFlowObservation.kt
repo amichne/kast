@@ -59,6 +59,8 @@ private fun ValueFlowUnsupportedCause.valueFlowTermination(): IntellijReadTermin
         ValueFlowUnsupportedCause.CALL_CONTEXT_DEPTH_EXCEEDED ->
             IntellijReadTermination.VALUE_FLOW_CALL_CONTEXT_DEPTH_EXCEEDED
         ValueFlowUnsupportedCause.RECURSIVE_SOURCE_CALL -> IntellijReadTermination.VALUE_FLOW_RECURSIVE_SOURCE_CALL
+        ValueFlowUnsupportedCause.JAVA_BOUNDARY -> IntellijReadTermination.VALUE_FLOW_JAVA_BOUNDARY
+        ValueFlowUnsupportedCause.UNPROVEN_DISPATCH -> IntellijReadTermination.VALUE_FLOW_UNPROVEN_DISPATCH
     }
 
 private fun ValueFlowRejection.valueFlowTermination(): IntellijReadTermination =

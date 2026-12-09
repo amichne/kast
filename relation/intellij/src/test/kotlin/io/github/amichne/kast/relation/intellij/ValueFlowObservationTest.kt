@@ -55,6 +55,8 @@ class ValueFlowObservationTest {
                 ValueFlowUnsupportedCause.ACCESS_PATH_DEPTH_EXCEEDED to "VALUE_FLOW_ACCESS_PATH_DEPTH_EXCEEDED",
                 ValueFlowUnsupportedCause.CALL_CONTEXT_DEPTH_EXCEEDED to "VALUE_FLOW_CALL_CONTEXT_DEPTH_EXCEEDED",
                 ValueFlowUnsupportedCause.RECURSIVE_SOURCE_CALL to "VALUE_FLOW_RECURSIVE_SOURCE_CALL",
+                ValueFlowUnsupportedCause.JAVA_BOUNDARY to "VALUE_FLOW_JAVA_BOUNDARY",
+                ValueFlowUnsupportedCause.UNPROVEN_DISPATCH to "VALUE_FLOW_UNPROVEN_DISPATCH",
             )
         assertEquals(ValueFlowUnsupportedCause.entries.toSet(), expected.map { it.first }.toSet())
         for ((cause, reason) in expected) {

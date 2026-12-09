@@ -143,6 +143,8 @@ enum class QueryImpactSourceFailureCode(internal val recoveryAction: ReadRecover
     UNSUPPORTED_PROPERTY(ReadRecoveryAction.CORRECT_REQUEST),
     UNSUPPORTED_RETURN(ReadRecoveryAction.CORRECT_REQUEST),
     RESULT_LIMIT_REACHED(ReadRecoveryAction.ADJUST_BUDGET_OR_SCOPE),
+    JAVA_BOUNDARY(ReadRecoveryAction.CORRECT_REQUEST),
+    UNPROVEN_DISPATCH(ReadRecoveryAction.CORRECT_REQUEST),
 }
 
 @Serializable

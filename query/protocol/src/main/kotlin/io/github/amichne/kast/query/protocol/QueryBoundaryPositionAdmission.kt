@@ -216,6 +216,8 @@ internal fun ValueFlowUnsupportedCause.boundaryFailure(): QueryImpactSourceFailu
         ValueFlowUnsupportedCause.CALL_CONTEXT_DEPTH_EXCEEDED ->
             QueryImpactSourceFailureCode.CALL_CONTEXT_DEPTH_EXCEEDED
         ValueFlowUnsupportedCause.RECURSIVE_SOURCE_CALL -> QueryImpactSourceFailureCode.RECURSIVE_SOURCE_CALL
+        ValueFlowUnsupportedCause.JAVA_BOUNDARY -> QueryImpactSourceFailureCode.JAVA_BOUNDARY
+        ValueFlowUnsupportedCause.UNPROVEN_DISPATCH -> QueryImpactSourceFailureCode.UNPROVEN_DISPATCH
         ValueFlowUnsupportedCause.RESULT_LIMIT_REACHED -> QueryImpactSourceFailureCode.RESULT_LIMIT_REACHED
         ValueFlowUnsupportedCause.WORK_LIMIT_REACHED -> QueryImpactSourceFailureCode.WORK_LIMIT_REACHED
         ValueFlowUnsupportedCause.TIME_LIMIT_REACHED -> QueryImpactSourceFailureCode.TIME_LIMIT_REACHED
