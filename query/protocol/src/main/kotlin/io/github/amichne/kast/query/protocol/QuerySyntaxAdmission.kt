@@ -8,49 +8,30 @@ import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
-import io.github.amichne.kast.protocol.contract.QueryDiscoveryDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryJoinModeDocument
-import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
-import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceRejectionReason
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
-import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QuerySourceRejectionReason
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.query.contract.QueryBindingName
 import io.github.amichne.kast.query.contract.QueryCompositionInput
-import io.github.amichne.kast.query.contract.QueryDeclarationKinds
 import io.github.amichne.kast.query.contract.QueryDiscoverySyntax
 import io.github.amichne.kast.query.contract.QueryExactReferences
 import io.github.amichne.kast.query.contract.QueryJoinMode
-import io.github.amichne.kast.query.contract.QueryMatch
 import io.github.amichne.kast.query.contract.QueryPlanAdmissionFailure
 import io.github.amichne.kast.query.contract.QueryPlanSyntax
 import io.github.amichne.kast.query.contract.QueryRetainedResult
-import io.github.amichne.kast.query.contract.QueryScope
 import io.github.amichne.kast.query.contract.QuerySourceSyntax
 import io.github.amichne.kast.query.contract.QueryStepSyntax
-import io.github.amichne.kast.query.contract.QueryTextDiscoverySyntax
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackage
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
-import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWord
-import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
 
 internal sealed interface QuerySyntaxAdmission {
     data class Admitted(val syntax: QueryPlanSyntax) : QuerySyntaxAdmission
@@ -231,72 +212,9 @@ private fun List<QueryReferenceDocument.ExactSymbol>.admitExactReferences(
 private fun ProtocolText.belongsToOtherReferenceFamily(): Boolean =
     value.startsWith("candidate:") || value.startsWith("source-selector-v1:") || value.startsWith("source-selector-v2:")
 
-private fun QueryDiscoveryDocument.syntax(): QueryDiscoverySyntax? {
-    val kinds = declarationKinds.values.uniqueValues()?.mapTo(linkedSetOf()) { it.compilerKind() } ?: return null
-    val admittedKinds = QueryDeclarationKinds.from(kinds).refinedOrNull() ?: return null
-    val admittedScope = scope.syntax() ?: return null
-    val queryMatch =
-        when (val value = match) {
-            QueryMatchDocument.All -> QueryMatch.All
-            is QueryMatchDocument.Name ->
-                QueryMatch.Name(
-                    pattern = SymbolDiscoveryPattern.parse(value.text.value).refinedOrNull() ?: return null,
-                    policy = SymbolDiscoveryMatch.valueOf(value.matching.name),
-                    locals =
-                        when (value.locals) {
-                            QueryLocalDeclarationsDocument.INCLUDE -> SymbolLocalDeclarationPolicy.INCLUDE
-                            QueryLocalDeclarationsDocument.EXCLUDE -> SymbolLocalDeclarationPolicy.EXCLUDE
-                        },
-                )
-            is QueryMatchDocument.TextWord -> return null
-        }
-    return QueryDiscoverySyntax(queryMatch, admittedScope, admittedKinds)
-}
-
 private fun QueryDiscoverySyntax?.admitted(): QueryReferenceSourceAdmission =
     if (this == null) QueryReferenceSourceAdmission.RequestRejected
     else QueryReferenceSourceAdmission.Admitted(QuerySourceSyntax.Symbols(this))
-
-private fun QueryFromDocument.TextWord.syntax(): QueryTextDiscoverySyntax? {
-    val admittedWord = SymbolDiscoveryWord.parse(word.value).refinedOrNull() ?: return null
-    val kinds = declarationKinds.values.uniqueValues()?.mapTo(linkedSetOf()) { it.compilerKind() } ?: return null
-    val admittedKinds = QueryDeclarationKinds.from(kinds).refinedOrNull() ?: return null
-    return QueryTextDiscoverySyntax(admittedWord, scope.syntax() ?: return null, admittedKinds)
-}
-
-private fun QueryScopeDocument.syntax(): QueryScope.Restricted? {
-    val admittedSets =
-        sourceSets?.let { selection ->
-            val names =
-                selection.values.uniqueValues()?.mapTo(linkedSetOf()) {
-                    WorkspaceSourceSetName.parse(it.value).refinedOrNull() ?: return null
-                } ?: return null
-            SymbolDiscoverySourceSets.Exact.from(names).refinedOrNull() ?: return null
-        } ?: SymbolDiscoverySourceSets.All
-    val directory = directory?.let {
-        SymbolDiscoveryDirectoryConstraint(
-            SymbolDiscoveryDirectory.parse(it.path.value).refinedOrNull() ?: return null,
-            SymbolDiscoveryContainment.valueOf(it.containment.name),
-        )
-    }
-    val packageName = packageName?.let {
-        SymbolDiscoveryPackageConstraint(
-            SymbolDiscoveryPackage.parse(it.name.value).refinedOrNull() ?: return null,
-            SymbolDiscoveryContainment.valueOf(it.containment.name),
-        )
-    }
-    return QueryScope.Restricted(admittedSets, directory, packageName)
-}
-
-private fun QueryDeclarationKindDocument.compilerKind(): CompilerSymbolKind =
-    when (this) {
-        QueryDeclarationKindDocument.CLASS -> CompilerSymbolKind.CLASSLIKE
-        QueryDeclarationKindDocument.CONSTRUCTOR -> CompilerSymbolKind.CONSTRUCTOR
-        QueryDeclarationKindDocument.ENUM_ENTRY -> CompilerSymbolKind.ENUM_ENTRY
-        QueryDeclarationKindDocument.FUNCTION -> CompilerSymbolKind.FUNCTION
-        QueryDeclarationKindDocument.PROPERTY -> CompilerSymbolKind.PROPERTY
-        QueryDeclarationKindDocument.TYPE_ALIAS -> CompilerSymbolKind.TYPE_ALIAS
-    }
 
 internal fun QueryPlanAdmissionFailure.protocolRejection(): QueryRunRejection =
     when (this) {
@@ -324,8 +242,6 @@ internal fun queryPosition(raw: Int): ProtocolOffset =
     ProtocolOffset.parse(raw).refinedOrNull() ?: error("A bounded query position cannot be negative")
 
 /** Structural uniqueness only. Semantic non-emptiness belongs to each strong collection type. */
-private fun <Value> List<Value>.uniqueValues(): List<Value>? = takeIf { it.distinct().size == it.size }
-
 private fun <Value, Failure> Refinement<Value, Failure>.refinedOrNull(): Value? =
     when (this) {
         is Refinement.Refined -> value

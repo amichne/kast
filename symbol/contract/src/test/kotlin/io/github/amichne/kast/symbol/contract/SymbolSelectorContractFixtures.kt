@@ -1,0 +1,103 @@
+package io.github.amichne.kast.symbol.contract
+
+import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
+import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.kernel.ResourceBudget
+import io.github.amichne.kast.kernel.ResultLimit
+import io.github.amichne.kast.kernel.WorkUnitLimit
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.SemanticReadLease
+import java.nio.file.Path
+
+/** The selection and compiler evidence that the selector contract cases issue selectors from. */
+internal fun evidence(
+    selection: SymbolDiscoverySelection,
+    parameterType: String,
+): CompilerGroundedSymbolEvidence {
+    val location = selection.candidate.location as SymbolDiscoveryCandidateLocation.Declaration
+    val signature =
+        CanonicalCompilerSignature.function(
+                rawQualifiedIdentity = "sample.Service.call",
+                rawReceiverType = null,
+                rawContextReceiverTypes = emptyList(),
+                rawValueParameterTypes = listOf(parameterType),
+                rawTypeParameterCount = 0,
+            )
+            .refined()
+    return CompilerGroundedSymbolEvidence.fromBoundary(
+            location.file,
+            location.offset.value,
+            location.offset.value + 10,
+            selection.candidate.name.value,
+            "sample.Service.call",
+            CompilerSymbolKind.FUNCTION,
+            signature,
+        )
+        .refined()
+}
+
+internal fun selection(): SymbolDiscoverySelection {
+    val lease =
+        SemanticReadLease(
+            CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
+            EvidenceGeneration.parse(7L).refined(),
+        )
+    val request = selectionRequest(lease)
+    val candidate =
+        SymbolDiscoveryCandidate.fromBoundary(
+                SymbolDiscoveryKind.SYMBOL,
+                "call",
+                lease,
+                Path.of("/workspace/src/Service.kt"),
+                "file:///workspace/src/Service.kt",
+                7,
+            )
+            .refined()
+    val batch =
+        SymbolDiscoveryBatch.create(
+                request,
+                listOf(candidate),
+                candidate.projectedUtf8Size(),
+                SymbolDiscoveryWorkCount.parse(1L).refined(),
+                SymbolDiscoveryTimings(
+                    SymbolDiscoveryElapsedNanoseconds.parse(1L).refined(),
+                    SymbolDiscoveryElapsedNanoseconds.parse(1L).refined(),
+                ),
+            )
+            .refined()
+    return SymbolDiscoverySelection.select(batch, 0).refined()
+}
+
+/** A fuzzy search for `call` that also searches locals, as the selector cases were written against. */
+private fun selectionRequest(lease: SemanticReadLease): SymbolDiscoveryRequest =
+    SymbolDiscoveryRequest(
+        SymbolSearchScopeRequest(
+            lease,
+            SymbolSearchScope.Workspace(
+                SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+                SymbolGeneratedSourcePolicy.INCLUDE,
+                SymbolLibraryPolicy.EXCLUDE,
+            ),
+        ),
+        SymbolDiscoveryTarget.Name(
+            kind = SymbolNameDiscoveryKind.SYMBOL,
+            pattern = SymbolDiscoveryPattern.parse("call").refined(),
+            match = SymbolDiscoveryMatch.FUZZY,
+            locals = SymbolLocalDeclarationPolicy.INCLUDE,
+        ),
+        SymbolDiscoveryBudget(
+            ResourceBudget(
+                ResultLimit.parse(1).refined(),
+                WorkUnitLimit.parse(10L).refined(),
+                ElapsedTimeLimitMillis.parse(1_000L).refined(),
+            ),
+            SymbolDiscoveryByteLimit.parse(10_000L).refined(),
+        ),
+    )
+
+private fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =
+    when (this) {
+        is Refinement.Refined -> value
+        is Refinement.Rejected -> error(failure.toString())
+    }

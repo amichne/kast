@@ -47,7 +47,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryByteLimit
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryElapsedNanoseconds
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryKind
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch.EXACT_NAME
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOperations
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
@@ -64,7 +64,7 @@ import io.github.amichne.kast.symbol.contract.SymbolExactOperations
 import io.github.amichne.kast.symbol.contract.SymbolExactRejection
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
-import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy.INCLUDE
 import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolResolutionResult
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
@@ -671,11 +671,7 @@ class QueryServiceTest {
 
     private fun discovery(): QueryDiscoverySyntax =
         QueryDiscoverySyntax(
-            QueryMatch.Name(
-                SymbolDiscoveryPattern.parse("PaymentService").refined(),
-                SymbolDiscoveryMatch.EXACT_NAME,
-                SymbolLocalDeclarationPolicy.INCLUDE,
-            ),
+            QueryMatch.Name(SymbolDiscoveryPattern.parse("PaymentService").refined(), EXACT_NAME, INCLUDE),
             QueryScope.Unrestricted,
             QueryDeclarationKinds.from(setOf(CompilerSymbolKind.CLASSLIKE)).refined(),
         )
