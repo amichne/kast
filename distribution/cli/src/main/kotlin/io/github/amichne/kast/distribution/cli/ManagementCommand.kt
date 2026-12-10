@@ -87,3 +87,10 @@ internal fun selectDestination(home: String, xdgConfigHome: String?, path: Strin
         } ?: false
     return DestinationSelection.Selected(directory.resolve("kast"), onPath)
 }
+
+/** The one workspace an index command reads or prepares for. Index commands never act on every workspace. */
+internal sealed interface IndexWorkspace {
+    data object Current : IndexWorkspace
+
+    data class Explicit(val directory: Path) : IndexWorkspace
+}

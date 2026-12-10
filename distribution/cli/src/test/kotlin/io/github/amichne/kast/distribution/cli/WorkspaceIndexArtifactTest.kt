@@ -32,7 +32,11 @@ class WorkspaceIndexArtifactTest {
         val artifact = temporary.resolve("index.zip")
         val retired = mutableListOf<ContainerId>()
 
-        val exported = exportWorkspaceIndex(producer, donor.owned, artifact) { retired += it.id; Refinement.Refined(Unit) }
+        val exported =
+            exportWorkspaceIndex(producer, donor.owned, artifact) {
+                retired += it.id
+                Refinement.Refined(Unit)
+            }
 
         assertTrue(exported is WorkspaceIndexExport.Exported, exported.toString())
         assertEquals(listOf(donor.id), retired)
@@ -50,7 +54,10 @@ class WorkspaceIndexArtifactTest {
             importWorkspaceIndex(consumer, runtime, consumer.sharedGradleHome, artifact),
         )
         val recipient = create(consumer, temporary, "recipient", runtime)
-        assertEquals(WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned), seedResult(recipient))
+        assertEquals(
+            WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            seedResult(recipient),
+        )
         assertEquals("settled", Files.readString(recipient.state.resolve("system/index/library-index")))
         assertEquals("file records", Files.readString(recipient.state.resolve("system/caches/records")))
         assertFalse(Files.exists(recipient.state.resolve("system/projects/model")))
@@ -138,7 +145,8 @@ class WorkspaceIndexArtifactTest {
             WorkspaceIndexImport.Defective(IndexArtifactDefect.MANIFEST_MISSING),
             importWorkspaceIndex(store, runtime, store.sharedGradleHome, unordered),
         )
-        val partial = rewritten(exported, temporary.resolve("partial.zip")) { removeAll { it.first.startsWith("system/caches") } }
+        val partial =
+            rewritten(exported, temporary.resolve("partial.zip")) { removeAll { it.first.startsWith("system/caches") } }
         assertEquals(
             WorkspaceIndexImport.Defective(IndexArtifactDefect.STORAGE_INCOMPLETE),
             importWorkspaceIndex(store, runtime, store.sharedGradleHome, partial),
@@ -169,11 +177,16 @@ class WorkspaceIndexArtifactTest {
         recordExit(failing)
         assertEquals(
             WorkspaceIndexExport.Rejected(IndexExportFailure.Retirement(ContainerFailure.SHUTDOWN_FAILED)),
-            exportWorkspaceIndex(store, failing.owned, output) { Refinement.Rejected(ContainerFailure.SHUTDOWN_FAILED) },
+            exportWorkspaceIndex(store, failing.owned, output) {
+                Refinement.Rejected(ContainerFailure.SHUTDOWN_FAILED)
+            },
         )
-        assertEquals(listOf("failing", "running", "store", "unsettled"), Files.list(temporary).use { entries ->
-            entries.map { it.fileName.toString() }.filter { !it.startsWith("payload-") }.sorted().toList()
-        })
+        assertEquals(
+            listOf("failing", "running", "store", "unsettled"),
+            Files.list(temporary).use { entries ->
+                entries.map { it.fileName.toString() }.filter { !it.startsWith("payload-") }.sorted().toList()
+            },
+        )
     }
 }
 
@@ -206,7 +219,9 @@ private fun rewritten(
 ): Path {
     val entries =
         ZipFile(source.toFile()).use { zip ->
-            zip.entries().toList().map { it.name to zip.getInputStream(it).use { input -> String(input.readAllBytes()) } }
+            zip.entries().toList().map {
+                it.name to zip.getInputStream(it).use { input -> String(input.readAllBytes()) }
+            }
         }
     val edited = entries.toMutableList().apply(edit)
     Files.deleteIfExists(target)
@@ -223,7 +238,8 @@ private fun rewritten(
 private fun snapshots(store: ContainerStore): List<String> {
     val seeds = store.root.resolve("shared/seeds")
     if (Files.notExists(seeds)) return emptyList()
-    return Files.list(seeds).use { entries -> entries.map { it.fileName.toString() }.toList() }
+    return Files.list(seeds)
+        .use { entries -> entries.map { it.fileName.toString() }.toList() }
         .filter { !it.endsWith(".lock") }
 }
 

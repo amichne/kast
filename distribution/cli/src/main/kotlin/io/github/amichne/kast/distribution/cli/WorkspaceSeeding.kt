@@ -188,8 +188,9 @@ internal sealed interface WorkspaceSeedTransfer {
 }
 
 /**
- * Gives an unpublished recipient the seed storage at [source]. A filesystem that cannot clone gets a byte copy after the
- * partial clone is discarded. Snapshot captures never copy, so a stopped Host never duplicates its storage on restart.
+ * Gives an unpublished recipient the seed storage at [source]. A filesystem that cannot clone gets a byte copy after
+ * the partial clone is discarded. Snapshot captures never copy, so a stopped Host never duplicates its storage on
+ * restart.
  */
 internal fun transferSeed(
     source: Path,

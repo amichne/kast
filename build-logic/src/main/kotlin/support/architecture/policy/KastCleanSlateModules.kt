@@ -48,10 +48,11 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/distribution/cli/ContainerStore"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedingKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedCloneKt"),
+                JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedCopyKt"),
                 // Index snapshots and JDK copies publish whole private directories beside the shared Gradle cache.
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshots"),
                 // A portable index writes its archive atomically and extracts admitted entries into snapshot staging.
-                JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceIndexArtifactKt"),
+                JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceIndexArchiveKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/SharedJdkStore"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ManagedWorkspaceRemovalKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceReclamationKt"),

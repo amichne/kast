@@ -25,11 +25,17 @@ class WorkspaceSeedSnapshotTest {
         val donor = create(store, temporary, "donor", runtime)
         recordExit(donor, LIFETIME)
         Files.writeString(donor.state.resolve("system/index/library-index"), "stopped")
-        assertEquals(WorkspaceSeedResult.Seeded(donor.id.text, WorkspaceSeedTransfer.Cloned), seedResult(create(store, temporary, "first", runtime)))
+        assertEquals(
+            WorkspaceSeedResult.Seeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            seedResult(create(store, temporary, "first", runtime)),
+        )
         markRunning(donor)
         Files.writeString(donor.state.resolve("system/index/library-index"), "running")
         val second = create(store, temporary, "second", runtime)
-        assertEquals(WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned), seedResult(second))
+        assertEquals(
+            WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            seedResult(second),
+        )
         assertEquals("stopped", Files.readString(second.state.resolve("system/index/library-index")))
         assertFalse(Files.exists(HostExitRecord.path(second.state)))
     }
@@ -46,7 +52,10 @@ class WorkspaceSeedSnapshotTest {
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seedResult(create(store, temporary, "unproven", runtime)))
         prepare(donor, runtime, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
         val restarted = create(store, temporary, "restarted", runtime)
-        assertEquals(WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned), seedResult(restarted))
+        assertEquals(
+            WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            seedResult(restarted),
+        )
         assertEquals("restarted", Files.readString(restarted.state.resolve("system/index/library-index")))
     }
 

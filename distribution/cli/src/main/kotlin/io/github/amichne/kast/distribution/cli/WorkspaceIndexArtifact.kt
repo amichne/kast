@@ -3,24 +3,14 @@ package io.github.amichne.kast.distribution.cli
 import io.github.amichne.kast.distribution.contract.HostExitRecord
 import io.github.amichne.kast.kernel.Refinement
 import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
 import java.io.IOException
 import java.nio.file.Files
-import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
-import java.nio.file.StandardOpenOption
-import java.nio.file.attribute.PosixFilePermissions
 import java.util.UUID
-import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 
 /*
  * A portable workspace index artifact is one ZIP file: `kast-index.json` first, then the index storage
@@ -104,7 +94,9 @@ internal data class WorkspaceIndexManifest(
 
 internal class AdmittedIndexManifest(val target: IndexTarget, val source: WorkspaceSeedSnapshotRecord)
 
-internal fun admitIndexManifest(manifest: WorkspaceIndexManifest): Refinement<AdmittedIndexManifest, IndexArtifactDefect> {
+internal fun admitIndexManifest(
+    manifest: WorkspaceIndexManifest
+): Refinement<AdmittedIndexManifest, IndexArtifactDefect> {
     val storeRoot = absoluteNormalPath(manifest.storeRoot)
     val gradleHome = absoluteNormalPath(manifest.gradleHome)
     if (storeRoot !is Refinement.Refined || gradleHome !is Refinement.Refined)
@@ -134,7 +126,6 @@ internal enum class IndexArtifactDefect {
 
     /** The first entry is not `kast-index.json`. */
     MANIFEST_MISSING,
-
     MANIFEST_INVALID,
 
     /** An entry is outside `system/caches` and `system/index`, names a parent, or repeats. */
@@ -142,25 +133,18 @@ internal enum class IndexArtifactDefect {
 
     /** `system/caches` or `system/index` is absent; they are valid only together. */
     STORAGE_INCOMPLETE,
-
     CAPACITY_EXCEEDED,
 }
 
 @Serializable
 internal sealed interface IndexExportFailure {
     /** The workspace's generation or request lease was not admitted. */
-    @Serializable
-    @SerialName("WORKSPACE")
-    data class Workspace(val failure: ContainerFailure) : IndexExportFailure
+    @Serializable @SerialName("WORKSPACE") data class Workspace(val failure: ContainerFailure) : IndexExportFailure
 
-    @Serializable
-    @SerialName("RETIREMENT")
-    data class Retirement(val failure: ContainerFailure) : IndexExportFailure
+    @Serializable @SerialName("RETIREMENT") data class Retirement(val failure: ContainerFailure) : IndexExportFailure
 
     /** The last Host did not save a SMART index under this runtime, or its storage is not admitted. */
-    @Serializable
-    @SerialName("NOT_SETTLED")
-    data class NotSettled(val failure: ContainerFailure) : IndexExportFailure
+    @Serializable @SerialName("NOT_SETTLED") data class NotSettled(val failure: ContainerFailure) : IndexExportFailure
 
     /** The IDE still holds its configuration lock, so its storage may be unflushed. */
     @Serializable @SerialName("HOST_RUNNING") data object HostRunning : IndexExportFailure
@@ -174,9 +158,7 @@ internal sealed interface WorkspaceIndexExport {
     @SerialName("EXPORTED")
     data class Exported(val manifest: WorkspaceIndexManifest, val artifact: String) : WorkspaceIndexExport
 
-    @Serializable
-    @SerialName("REJECTED")
-    data class Rejected(val failure: IndexExportFailure) : WorkspaceIndexExport
+    @Serializable @SerialName("REJECTED") data class Rejected(val failure: IndexExportFailure) : WorkspaceIndexExport
 }
 
 @Serializable
@@ -191,9 +173,7 @@ internal sealed interface WorkspaceIndexImport {
     /** A capture or a seed held the snapshot; nothing was written. */
     @Serializable @SerialName("BUSY") data object Busy : WorkspaceIndexImport
 
-    @Serializable
-    @SerialName("DEFECTIVE")
-    data class Defective(val defect: IndexArtifactDefect) : WorkspaceIndexImport
+    @Serializable @SerialName("DEFECTIVE") data class Defective(val defect: IndexArtifactDefect) : WorkspaceIndexImport
 
     @Serializable
     @SerialName("STORE_REJECTED")
@@ -212,7 +192,8 @@ internal fun exportWorkspaceIndex(
 ): WorkspaceIndexExport {
     val container =
         when (val generation = containerFiles { store.admitGeneration(owned) }) {
-            is Refinement.Rejected -> return WorkspaceIndexExport.Rejected(IndexExportFailure.Workspace(generation.failure))
+            is Refinement.Rejected ->
+                return WorkspaceIndexExport.Rejected(IndexExportFailure.Workspace(generation.failure))
             is Refinement.Refined -> generation.value
         }
     val leased = containerFiles {
@@ -247,14 +228,16 @@ private fun exportStopped(
     }
     val exit =
         when (settled) {
-            is Refinement.Rejected -> return WorkspaceIndexExport.Rejected(IndexExportFailure.NotSettled(settled.failure))
+            is Refinement.Rejected ->
+                return WorkspaceIndexExport.Rejected(IndexExportFailure.NotSettled(settled.failure))
             is Refinement.Refined -> settled.value
         }
     if (!ideStopped(container)) return WorkspaceIndexExport.Rejected(IndexExportFailure.HostRunning)
     val system = container.state.resolve("system")
     val files =
         when (val selected = containerFiles { workspaceSeedFiles(system, WorkspaceSeedScope.INDEX) }) {
-            is Refinement.Rejected -> return WorkspaceIndexExport.Rejected(IndexExportFailure.NotSettled(selected.failure))
+            is Refinement.Rejected ->
+                return WorkspaceIndexExport.Rejected(IndexExportFailure.NotSettled(selected.failure))
             is Refinement.Refined -> selected.value
         }
     val manifest =
@@ -268,44 +251,6 @@ private fun exportStopped(
     return when (writeIndexArtifact(manifest, system, files, output)) {
         IndexArtifactWrite.WRITTEN -> WorkspaceIndexExport.Exported(manifest, output.toString())
         IndexArtifactWrite.UNWRITABLE -> WorkspaceIndexExport.Rejected(IndexExportFailure.Unwritable)
-    }
-}
-
-private enum class IndexArtifactWrite {
-    WRITTEN,
-    UNWRITABLE,
-}
-
-/** Writes beside [output] and renames, so [output] is either absent, the previous file, or a complete artifact. */
-private fun writeIndexArtifact(
-    manifest: WorkspaceIndexManifest,
-    system: Path,
-    files: List<Path>,
-    output: Path,
-): IndexArtifactWrite {
-    val partial = output.resolveSibling(".${output.fileName}.${UUID.randomUUID()}.partial")
-    return try {
-        ZipOutputStream(BufferedOutputStream(Files.newOutputStream(partial, StandardOpenOption.CREATE_NEW))).use { zip
-            ->
-            zip.putNextEntry(ZipEntry(WorkspaceIndexManifest.ENTRY))
-            zip.write(containerJson.encodeToString(manifest).toByteArray())
-            zip.closeEntry()
-            for (path in files) {
-                val name = "system/" + system.relativize(path).joinToString("/")
-                if (Files.isDirectory(path, NOFOLLOW_LINKS)) {
-                    zip.putNextEntry(ZipEntry("$name/"))
-                } else {
-                    zip.putNextEntry(ZipEntry(name))
-                    Files.copy(path, zip)
-                }
-                zip.closeEntry()
-            }
-        }
-        Files.move(partial, output, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        IndexArtifactWrite.WRITTEN
-    } catch (_: IOException) {
-        Files.deleteIfExists(partial)
-        IndexArtifactWrite.UNWRITABLE
     }
 }
 
@@ -334,163 +279,27 @@ internal fun importWorkspaceIndex(
         val local = IndexTarget(IndexStorage.of(runtime), store.root, gradleHome)
         when (val decision = decideIndexImport(manifest.target, local)) {
             is IndexImportDecision.Rejected -> WorkspaceIndexImport.Mismatched(decision.mismatches)
-            is IndexImportDecision.Accepted ->
-                when (
-                    val installed =
-                        WorkspaceSeedSnapshots(store).install(decision.key, manifest.source) { system ->
-                            extractIndexStorage(zip, system)
-                        }
-                ) {
-                    WorkspaceSeedSnapshotInstall.Installed -> WorkspaceIndexImport.Installed(manifest.source.donor)
-                    WorkspaceSeedSnapshotInstall.Busy -> WorkspaceIndexImport.Busy
-                    is WorkspaceSeedSnapshotInstall.StoreRejected -> WorkspaceIndexImport.StoreRejected(installed.failure)
-                    is WorkspaceSeedSnapshotInstall.FillRejected ->
-                        when (val failure = installed.failure) {
-                            is IndexExtraction.Defect -> WorkspaceIndexImport.Defective(failure.defect)
-                            is IndexExtraction.Store -> WorkspaceIndexImport.StoreRejected(failure.failure)
-                        }
-                }
+            is IndexImportDecision.Accepted -> installIndex(store, decision.key, manifest.source, zip)
         }
     }
 }
 
-/** Reading the artifact and writing the store fail for different reasons, so they stay apart. */
-private sealed interface IndexExtraction {
-    data class Defect(val defect: IndexArtifactDefect) : IndexExtraction
-
-    data class Store(val failure: ContainerFailure) : IndexExtraction
-}
-
-private sealed interface ArtifactEntry {
-    data class Next(val entry: ZipEntry) : ArtifactEntry
-
-    data object End : ArtifactEntry
-}
-
-private fun nextEntry(zip: ZipInputStream): Refinement<ArtifactEntry, IndexArtifactDefect> =
-    try {
-        Refinement.Refined(zip.nextEntry?.let(ArtifactEntry::Next) ?: ArtifactEntry.End)
-    } catch (_: IOException) {
-        Refinement.Rejected(IndexArtifactDefect.UNREADABLE)
-    }
-
-private fun readIndexManifest(zip: ZipInputStream): Refinement<AdmittedIndexManifest, IndexArtifactDefect> {
-    val first =
-        when (val next = nextEntry(zip)) {
-            is Refinement.Rejected -> return next
-            is Refinement.Refined -> next.value
-        }
-    when (first) {
-        ArtifactEntry.End -> return Refinement.Rejected(IndexArtifactDefect.MANIFEST_MISSING)
-        is ArtifactEntry.Next ->
-            if (first.entry.name != WorkspaceIndexManifest.ENTRY)
-                return Refinement.Rejected(IndexArtifactDefect.MANIFEST_MISSING)
-    }
-    val bytes =
-        try {
-            zip.readNBytes(MAXIMUM_MANIFEST_BYTES + 1)
-        } catch (_: IOException) {
-            return Refinement.Rejected(IndexArtifactDefect.UNREADABLE)
-        }
-    if (bytes.size > MAXIMUM_MANIFEST_BYTES) return Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID)
-    val manifest =
-        try {
-            containerJson.decodeFromString<WorkspaceIndexManifest>(bytes.decodeToString(throwOnInvalidSequence = true))
-        } catch (_: SerializationException) {
-            return Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID)
-        } catch (_: IllegalArgumentException) {
-            return Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID)
-        } catch (_: CharacterCodingException) {
-            return Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID)
-        }
-    return admitIndexManifest(manifest)
-}
-
-/** Writes each admitted entry beneath the private `system` directory of a staged snapshot. */
-private fun extractIndexStorage(zip: ZipInputStream, system: Path): Refinement<Unit, IndexExtraction> {
-    val staging = system.parent
-    var entries = 0L
-    while (true) {
-        val entry =
-            when (val next = nextEntry(zip)) {
-                is Refinement.Rejected -> return Refinement.Rejected(IndexExtraction.Defect(next.failure))
-                is Refinement.Refined ->
-                    when (val read = next.value) {
-                        ArtifactEntry.End -> break
-                        is ArtifactEntry.Next -> read.entry
-                    }
+private fun installIndex(
+    store: ContainerStore,
+    key: String,
+    source: WorkspaceSeedSnapshotRecord,
+    zip: ZipInputStream,
+): WorkspaceIndexImport =
+    when (val installed = WorkspaceSeedSnapshots(store).install(key, source) { extractIndexStorage(zip, it) }) {
+        WorkspaceSeedSnapshotInstall.Installed -> WorkspaceIndexImport.Installed(source.donor)
+        WorkspaceSeedSnapshotInstall.Busy -> WorkspaceIndexImport.Busy
+        is WorkspaceSeedSnapshotInstall.StoreRejected -> WorkspaceIndexImport.StoreRejected(installed.failure)
+        is WorkspaceSeedSnapshotInstall.FillRejected ->
+            when (val failure = installed.failure) {
+                is IndexExtraction.Defect -> WorkspaceIndexImport.Defective(failure.defect)
+                is IndexExtraction.Store -> WorkspaceIndexImport.StoreRejected(failure.failure)
             }
-        if (++entries > MAXIMUM_PROFILE_FILES)
-            return Refinement.Rejected(IndexExtraction.Defect(IndexArtifactDefect.CAPACITY_EXCEEDED))
-        val admitted =
-            when (val path = admitIndexEntry(entry.name)) {
-                is Refinement.Rejected -> return Refinement.Rejected(IndexExtraction.Defect(path.failure))
-                is Refinement.Refined -> path.value
-            }
-        val target = admitted.segments.fold(staging, Path::resolve)
-        if (Files.exists(target, NOFOLLOW_LINKS) && !(admitted.directory && Files.isDirectory(target, NOFOLLOW_LINKS)))
-            return Refinement.Rejected(IndexExtraction.Defect(IndexArtifactDefect.ENTRY_REJECTED))
-        when (val written = writeEntry(zip, target, admitted.directory)) {
-            is Refinement.Rejected -> return written
-            is Refinement.Refined -> Unit
-        }
     }
-    return if (WORKSPACE_SEED_STORAGE.all { Files.isDirectory(system.resolve(it), NOFOLLOW_LINKS) })
-        Refinement.Refined(Unit)
-    else Refinement.Rejected(IndexExtraction.Defect(IndexArtifactDefect.STORAGE_INCOMPLETE))
-}
-
-private fun writeEntry(zip: ZipInputStream, target: Path, directory: Boolean): Refinement<Unit, IndexExtraction> {
-    val created = containerFiles {
-        Files.createDirectories(if (directory) target else target.parent, privateDirectory)
-        if (!directory) Files.createFile(target, privateFile)
-        Refinement.Refined(Unit)
-    }
-    when (created) {
-        is Refinement.Rejected -> return Refinement.Rejected(IndexExtraction.Store(created.failure))
-        is Refinement.Refined -> if (directory) return created
-    }
-    // Store effects fail inside containerFiles; only reading the artifact is caught in the copy itself.
-    return when (val copied = containerFiles { Refinement.Refined(copyEntry(zip, target)) }) {
-        is Refinement.Rejected -> Refinement.Rejected(IndexExtraction.Store(copied.failure))
-        is Refinement.Refined -> copied.value
-    }
-}
-
-private fun copyEntry(zip: ZipInputStream, target: Path): Refinement<Unit, IndexExtraction> {
-    Files.newOutputStream(target, StandardOpenOption.WRITE).use { output ->
-        val buffer = ByteArray(COPY_BUFFER_BYTES)
-        while (true) {
-            val count =
-                try {
-                    zip.read(buffer)
-                } catch (_: IOException) {
-                    return Refinement.Rejected(IndexExtraction.Defect(IndexArtifactDefect.UNREADABLE))
-                }
-            if (count < 0) return Refinement.Refined(Unit)
-            output.write(buffer, 0, count)
-        }
-    }
-}
-
-/** One admitted entry path: `system`, a seed storage directory, then plain names. */
-internal class IndexEntryPath private constructor(val segments: List<String>, val directory: Boolean) {
-    companion object {
-        fun admit(name: String): Refinement<IndexEntryPath, IndexArtifactDefect> {
-            val directory = name.endsWith("/")
-            val segments = name.removeSuffix("/").split('/')
-            val valid =
-                segments.size >= 2 &&
-                    segments[0] == "system" &&
-                    segments[1] in WORKSPACE_SEED_STORAGE &&
-                    segments.all { it.isNotEmpty() && it != "." && it != ".." && '\\' !in it && '\u0000' !in it }
-            return if (valid) Refinement.Refined(IndexEntryPath(segments, directory))
-            else Refinement.Rejected(IndexArtifactDefect.ENTRY_REJECTED)
-        }
-    }
-}
-
-private fun admitIndexEntry(name: String) = IndexEntryPath.admit(name)
 
 private fun absoluteNormalPath(text: String): Refinement<Path, IndexArtifactDefect> =
     try {
@@ -507,8 +316,3 @@ private fun canonicalUuid(text: String): Boolean =
     } catch (_: IllegalArgumentException) {
         false
     }
-
-private val privateDirectory = PosixFilePermissions.asFileAttribute(containerDirectoryMode)
-private val privateFile = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))
-private const val MAXIMUM_MANIFEST_BYTES = 64 * 1024
-private const val COPY_BUFFER_BYTES = 64 * 1024

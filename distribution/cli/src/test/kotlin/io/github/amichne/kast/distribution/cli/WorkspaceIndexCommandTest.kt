@@ -24,9 +24,15 @@ class WorkspaceIndexCommandTest {
         )
         assertEquals(
             ManagementParsing.Selected(
-                ManagementCommand.IndexImport(Path.of("/tmp/index.zip"), IndexWorkspace.Explicit(Path.of("/repo")), true)
+                ManagementCommand.IndexImport(
+                    Path.of("/tmp/index.zip"),
+                    IndexWorkspace.Explicit(Path.of("/repo")),
+                    true,
+                )
             ),
-            parseManagementCommand(listOf("index", "import", "--input", "/tmp/index.zip", "--workspace", "/repo", "--json")),
+            parseManagementCommand(
+                listOf("index", "import", "--input", "/tmp/index.zip", "--workspace", "/repo", "--json")
+            ),
         )
         for (rejected in
             listOf(
@@ -67,7 +73,9 @@ class WorkspaceIndexCommandTest {
                     ) + storageFields("manifest.storage"),
                 encoded(WorkspaceIndexExport.Rejected(IndexExportFailure.HostRunning)) to
                     mapOf("type" to "REJECTED", "failure.type" to "HOST_RUNNING"),
-                encoded(WorkspaceIndexExport.Rejected(IndexExportFailure.NotSettled(ContainerFailure.INVALID_RECORD))) to
+                encoded(
+                    WorkspaceIndexExport.Rejected(IndexExportFailure.NotSettled(ContainerFailure.INVALID_RECORD))
+                ) to
                     mapOf("type" to "REJECTED", "failure.type" to "NOT_SETTLED", "failure.failure" to "INVALID_RECORD"),
                 encoded(WorkspaceIndexImport.Installed("b".repeat(64))) to
                     mapOf("type" to "INSTALLED", "donor" to "b".repeat(64)),
