@@ -28,6 +28,10 @@ env:
   KAST_SEMANTIC_FIXTURES: ${{ vars.KAST_SEMANTIC_FIXTURES || 'false' }}
   KAST_MACOS_CHECKS: ${{ vars.KAST_MACOS_CHECKS || 'false' }}
   KAST_NATIVE_COMPILATION: ${{ vars.KAST_MACOS_CHECKS == 'true' && (vars.KAST_NATIVE_COMPILATION || 'true') || 'false' }}
+  # Remote Gradle build cache (settings.gradle.kts). Empty secrets, as in fork pull requests, disable it.
+  S3_BUILD_CACHE_ENDPOINT: ${{ secrets.GRADLE_CACHE_ENDPOINT }}
+  S3_BUILD_CACHE_ACCESS_KEY_ID: ${{ secrets.GRADLE_CACHE_ACCESS_KEY_ID }}
+  S3_BUILD_CACHE_SECRET_KEY: ${{ secrets.GRADLE_CACHE_SECRET_ACCESS_KEY }}
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}${{ inputs.rollout_case && inputs.rollout_case != 'all' && format('-{0}', inputs.rollout_case) || '' }}

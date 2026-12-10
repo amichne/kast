@@ -162,6 +162,16 @@ Cleanup runs after successful builds, and existing encrypted configuration-cache
 The Linux source job stores source task outputs.
 The macOS native job stores outputs from the reset-adapter suites.
 
+### Remote build cache
+
+`setup-gradle` cannot give a merge-queue draft the entries of its pull request run, because GitHub keeps sibling branches apart.
+So `settings.gradle.kts` also uses a remote Gradle build cache in the Cloudflare R2 bucket `kast-gradle-cache`, through the `com.github.burrunan.s3-build-cache` plugin.
+It is active only when `S3_BUILD_CACHE_ENDPOINT`, `S3_BUILD_CACHE_ACCESS_KEY_ID`, and `S3_BUILD_CACHE_SECRET_KEY` are all set.
+`ci.yml` sets them from the repository secrets `GRADLE_CACHE_ENDPOINT`, `GRADLE_CACHE_ACCESS_KEY_ID`, and `GRADLE_CACHE_SECRET_ACCESS_KEY`.
+Every CI branch reads and writes it; a build outside GitHub Actions only reads it.
+Fork pull requests get no secrets, so they use only the local cache.
+A bucket lifecycle rule deletes entries after 14 days.
+
 ### Seed the cache on demand
 
 Agents and maintainers can refresh the shared source cache without a full CI run:
