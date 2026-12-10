@@ -10,15 +10,17 @@ The environment's setup script runs this after the cloud seed restore:
 cd /home/user/kast && config/cloud-session/kast-cloud-tools install
 ```
 
-`install` does two things:
+`install` does three things:
 
 1. It runs `mise install` for the tools that `mise.toml` pins: the Temurin JDK, Node, Go, uv, and jq.
 2. It writes `/etc/profile.d/zz-kast-cloud-tools.sh`. Each login shell of the session then:
-   - puts the mise shims first on `PATH`, so a tool has its pinned version in the checkout and the system version elsewhere;
-   - sets `JAVA_HOME` to the pinned JDK, because a Gradle toolchain does not find a JDK through a shim;
+   - puts the directories of the pinned tools first on `PATH`. It does not use mise shims, because a shim fails in a copy of the checkout whose `mise.toml` mise does not trust, such as a sealed verification copy;
+   - sets `JAVA_HOME` to the pinned JDK, because a Gradle toolchain does not find a JDK through `PATH`;
    - sets `LC_ALL=C.UTF-8`, because some Gradle tests read non-ASCII sources;
    - uses the cloud seed's Gradle home (`config/cloud-seed/README.md`) when `GRADLE_USER_HOME` is not set, so Gradle downloads only what the seed lacks;
    - starts the Docker daemon if it does not run. The image has Docker, but nothing starts its daemon.
+
+3. It writes `/etc/uv/uv.toml` with `system-certs = true`. Sealed verification runs uv with a scrubbed environment, which lacks the session's CA variables. The system certificate store holds the CA of the session's TLS gateway.
 
 The cloud environment saves the result after setup, so a later session starts with the tools. Only the Docker daemon starts again in each session.
 
@@ -38,7 +40,7 @@ The JDK and Node archives come from GitHub release assets and `nodejs.org`, whic
 
 ## Container builds behind the session proxy
 
-A cloud session reaches the network only through a proxy on loopback that intercepts TLS and forwards only HTTPS. When `HTTPS_PROXY` is set, `packaging/internal/verification/run-portable-tests-container.sh` builds the `ci:portable` image on the host network, passes the proxy, and gives the proxy's CA to the build as the `proxy_ca` secret (`KAST_PROXY_CA`, default `~/.ccr/ca-bundle.crt`). With that secret, the image build uses HTTPS for apt. The image keeps neither the CA nor the proxy settings, and the test run stays offline. Elsewhere the build does not change.
+A cloud session reaches the network only through a proxy on loopback that intercepts TLS and forwards only HTTPS. When `HTTPS_PROXY` is set, `packaging/internal/verification/run-portable-tests-container.sh` builds the `ci:portable` image on the host network, passes the proxy, and gives the proxy's CA to the build as the `proxy_ca` secret (`~/.ccr/ca-bundle.crt`). With that secret, the image build uses HTTPS for apt. The image keeps neither the CA nor the proxy settings, and the test run stays offline. Elsewhere the build does not change.
 
 ## Limits
 

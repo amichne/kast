@@ -3,8 +3,9 @@
 # README.md in this directory describes it.
 #
 #   kast-cloud-tools install   Install the tools that mise.toml pins, and write a login profile that puts
-#                              them first on PATH, sets JAVA_HOME to the pinned JDK, sets a UTF-8 locale,
-#                              uses the cloud seed's Gradle home, and starts the Docker daemon.
+#                              their directories first on PATH, sets JAVA_HOME to the pinned JDK, sets a UTF-8 locale,
+#                              uses the cloud seed's Gradle home, and starts the Docker daemon. Make uv
+#                              trust the system certificate store (/etc/uv/uv.toml).
 #                              Run it from the environment's setup script, as root.
 #
 # Settings (each optional):
@@ -14,7 +15,6 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 repository=$(cd "$here/../.." && pwd -P)
 profile=${KAST_CLOUD_PROFILE:-/etc/profile.d/zz-kast-cloud-tools.sh}
-shims=${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims
 # The cloud seed restores this Gradle home (config/cloud-seed/README.md). Gradle runs share it with
 # Kast's daemon, so they download nothing that the seed already holds.
 gradle_home=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces/shared/gradle
@@ -26,14 +26,16 @@ fail() {
 
 install() {
   command -v mise > /dev/null || fail "MISE_MISSING: install mise before kast-cloud-tools"
-  local start=$SECONDS java_home
+  local start=$SECONDS java_home bins
   (cd "$repository" && mise trust -q && mise install)
   java_home=$(cd "$repository" && mise where java)
-  # The shims choose the versions that mise.toml pins inside this checkout, and the system tools
-  # elsewhere. A Gradle toolchain needs JAVA_HOME, which no shim sets, so the profile names the JDK.
+  # The tool directories themselves, not mise shims: a shim fails in a copy of the checkout whose
+  # mise.toml mise does not trust, such as the temporary copies that sealed verification makes.
+  bins=$(cd "$repository" && mise bin-paths | paste -sd:)
+  [[ -n $bins ]] || fail "NO_TOOLS: mise bin-paths printed nothing"
   cat > "$profile" << EOF
 # Written by $repository/config/cloud-session/kast-cloud-tools. Do not edit.
-export PATH="$shims:\$PATH"
+export PATH="$bins:\$PATH"
 export JAVA_HOME="$java_home"
 # Gradle's tests read non-ASCII sources; the container's default locale is POSIX.
 export LC_ALL=C.UTF-8
@@ -46,6 +48,11 @@ if [ "\$(id -u)" = 0 ] && command -v dockerd > /dev/null 2>&1 && [ ! -S /var/run
 fi
 EOF
   chmod 644 "$profile"
+  # Sealed verification runs uv with a scrubbed environment, so uv misses the session's CA variables
+  # and rejects the TLS gateway. The system uv configuration holds without them; the system store
+  # holds the gateway CA.
+  mkdir -p /etc/uv
+  printf 'system-certs = true\n' > /etc/uv/uv.toml
   echo "kast-cloud-tools install seconds=$((SECONDS - start)) java=$java_home profile=$profile"
 }
 

@@ -8,7 +8,7 @@ build=(docker build --file "$repo/packaging/portable.Dockerfile" --tag "$image")
 # The build then shares the host network, uses the proxy, and trusts its CA through a build secret.
 # The test run itself stays offline.
 proxy=${HTTPS_PROXY:-${https_proxy:-}}
-proxy_ca=${KAST_PROXY_CA:-$HOME/.ccr/ca-bundle.crt}
+proxy_ca=$HOME/.ccr/ca-bundle.crt
 if [[ -n $proxy && -s $proxy_ca ]]; then
   build+=(--network host --build-arg "http_proxy=$proxy" --build-arg "https_proxy=$proxy"
     --secret "id=proxy_ca,src=$proxy_ca")
