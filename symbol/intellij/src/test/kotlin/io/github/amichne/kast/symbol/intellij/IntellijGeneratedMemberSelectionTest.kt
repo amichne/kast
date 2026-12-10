@@ -63,6 +63,15 @@ class IntellijGeneratedMemberSelectionTest {
     }
 
     @Test
+    fun `a data class that extends a class may inherit its object members, so they are not claimed`() {
+        val child = IntellijGeneratedMemberOwner(data = true, enum = false, primaryProperties = 1, extendsClass = true)
+
+        for (name in listOf("equals", "hashCode", "toString")) assertNull(child.generatedKind(name), name)
+        assertEquals(CompilerSymbolKind.FUNCTION, child.generatedKind("component1"))
+        assertEquals(CompilerSymbolKind.FUNCTION, child.generatedKind("copy"))
+    }
+
+    @Test
     fun `an enum class generates its values members and a plain class generates none`() {
         val enum = IntellijGeneratedMemberOwner(data = false, enum = true, primaryProperties = 1)
         val plain = IntellijGeneratedMemberOwner(data = false, enum = false, primaryProperties = 2)

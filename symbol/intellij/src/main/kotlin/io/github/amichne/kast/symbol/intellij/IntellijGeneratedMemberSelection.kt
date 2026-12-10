@@ -17,24 +17,28 @@ import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtSuperTypeCallEntry
 
 /** The source shape of a class that decides which members the Kotlin compiler generates for it. */
 internal data class IntellijGeneratedMemberOwner(
     val data: Boolean,
     val enum: Boolean,
     val primaryProperties: Int,
+    val extendsClass: Boolean = false,
 ) {
     /**
      * The kind of the member named [name] that the compiler generates for this owner, or null when it generates none. A
      * data class gets `componentN` for each primary constructor property, `copy`, `equals`, `hashCode` and `toString`;
      * a data object gets the last three; an enum class gets `values`, `valueOf` and `entries`. A member the source
-     * declares itself is a source declaration, so callers ask only after selection found none.
+     * declares itself is a source declaration, so callers ask only after selection found none. A data class that
+     * extends a class may inherit a final `equals`, `hashCode` or `toString`, and then the compiler generates none of
+     * them; without the superclass, the probe does not claim them.
      */
     fun generatedKind(name: String): CompilerSymbolKind? =
         when {
             enum && name in ENUM_FUNCTIONS -> CompilerSymbolKind.FUNCTION
             enum && name == "entries" -> CompilerSymbolKind.PROPERTY
-            data && name in DATA_FUNCTIONS -> CompilerSymbolKind.FUNCTION
+            data && !extendsClass && name in DATA_FUNCTIONS -> CompilerSymbolKind.FUNCTION
             data && primaryProperties > 0 && name == "copy" -> CompilerSymbolKind.FUNCTION
             data && name.componentIndex()?.let { it in 1..primaryProperties } == true -> CompilerSymbolKind.FUNCTION
             else -> null
@@ -94,6 +98,7 @@ private fun KtClassOrObject.generatedMemberOwner(): IntellijGeneratedMemberOwner
         data = hasModifier(KtTokens.DATA_KEYWORD),
         enum = (this as? KtClass)?.isEnum() == true,
         primaryProperties = primaryConstructorParameters.count { it.hasValOrVar() },
+        extendsClass = superTypeListEntries.any { it is KtSuperTypeCallEntry },
     )
 
 /**
