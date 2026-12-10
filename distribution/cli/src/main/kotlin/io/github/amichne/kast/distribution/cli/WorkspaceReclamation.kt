@@ -11,8 +11,12 @@ import kotlinx.serialization.encodeToString
 /** The detached-directory receipt survives erasure; it never authorizes repository removal. */
 @Serializable internal data class WorkspaceReclamation(val workspace: String, val removal: ManagedWorkspaceRemoval)
 
-/** Opportunistic cleanup cannot turn an unrelated unreadable record into a failed semantic request. */
-internal fun reclaimVanishedWorkspaces(store: ContainerStore) {
+/**
+ * Opportunistic cleanup cannot turn an unrelated unreadable record into a failed semantic request. A container that
+ * [retainsWorkspaceSeed] is kept, so that a new workspace can seed from it. A null [runtime] keeps each seed by its own
+ * runtime; the next prepared request reclaims a seed that the installed IDE distribution cannot use.
+ */
+internal fun reclaimVanishedWorkspaces(store: ContainerStore, runtime: AdmittedContainerRuntime? = null) {
     reportReclamation(
         containerFiles {
             if (Files.notExists(store.containers, NOFOLLOW_LINKS)) return@containerFiles Refinement.Refined(Unit)
@@ -24,7 +28,7 @@ internal fun reclaimVanishedWorkspaces(store: ContainerStore) {
             when (val entries = store.enumerate()) {
                 is Refinement.Rejected -> entries
                 is Refinement.Refined -> {
-                    reclaimEntries(store, entries.value)
+                    reclaimEntries(store, entries.value, runtime)
                     Refinement.Refined(Unit)
                 }
             }
@@ -32,9 +36,17 @@ internal fun reclaimVanishedWorkspaces(store: ContainerStore) {
     )
 }
 
-private fun reclaimEntries(store: ContainerStore, entries: List<ContainerStoreEntry>) {
+private fun reclaimEntries(
+    store: ContainerStore,
+    entries: List<ContainerStoreEntry>,
+    runtime: AdmittedContainerRuntime?,
+) {
     for (entry in entries) {
-        if (entry is ContainerStoreEntry.Admitted && Files.notExists(entry.workspace.workspace, NOFOLLOW_LINKS)) {
+        if (
+            entry is ContainerStoreEntry.Admitted &&
+                Files.notExists(entry.workspace.workspace, NOFOLLOW_LINKS) &&
+                !retainsWorkspaceSeed(store, entry.workspace, runtime)
+        ) {
             reportReclamation(reclaimWorkspace(store, entry.workspace))
         }
     }
