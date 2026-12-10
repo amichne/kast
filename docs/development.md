@@ -635,7 +635,7 @@ The task runs file length, Detekt, formatting, and unit tests.
 It runs the native fixture suites of `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted` against the new distribution.
 It also runs the reviewed carrier gate, `verifyKotlinSemanticInputs`, and the verification graph check first.
 
-- A stale graph fails with `STALE_GRAPH`. Run `mise run generated --write verification-graph`, then review the diff of `config/ci/verification-graph.json`.
+- A stale graph fails with `STALE_GRAPH`. It happens only when a module dependency or source root changes. Run `mise run generated --write verification-graph`, then review the diff of `config/ci/verification-graph.json`.
 - A changed fixture carrier fails with `CARRIER_CHANGED` and prints its reviewed and current digests. Review the change, then run `mise run semantic-carrier-review <artifact>...`.
 
 The scoped check does not run the architecture policy. After a Kotlin compiler change, run it once:

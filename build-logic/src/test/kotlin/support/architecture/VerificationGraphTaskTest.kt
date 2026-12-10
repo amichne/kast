@@ -66,7 +66,7 @@ class VerificationGraphTaskTest {
     }
 
     @Test
-    fun `verification graph keeps test fixture consumers and rejects unrelated consumers`() {
+    fun `verification graph keeps test fixture consumers, rejects unrelated consumers, and ignores topology-neutral edits`() {
         fixture()
         val result = runner().build()
         val report = report()
@@ -97,7 +97,10 @@ class VerificationGraphTaskTest {
         val build = directory.resolve("build.gradle")
         build.writeText(build.readText() + "\n// authored graph input changed\n")
         runner().build()
-        assertFalse(report.getValue("inputs") == report().getValue("inputs"))
+        // The graph records topology only: an edit that keeps every dependency needs no regeneration.
+        assertEquals(report, report())
+        assertFalse(report.containsKey("inputs"))
+        assertEquals(2, report.getValue("schemaVersion").jsonPrimitive.content.toInt())
     }
 
     private fun fixture() {

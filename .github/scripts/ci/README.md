@@ -85,6 +85,9 @@ Brackets in the task list name what a task needs beyond the pinned toolchain.
 `[clean commit]` needs a clean committed tree.
 The task's own command enforces its requirement and fails with a reason.
 
+`mise run fast` and `mise run ci:decisions` first fetch any rollout corpus commit (`config/ci/rollout-corpus.json`) that the checkout lacks, so a shallow clone runs the same decision tests as CI.
+A shallow clone fetches each commit at depth 1. If the fetch fails, the task stops with `MISSING_COMMITS` and names `git fetch --unshallow origin`.
+
 `workflow_contract.py` enforces this in the decisions suite.
 It checks task references in workflows, hooks, and guides. GitHub Actions owns job selection, artifact transfer, and result reporting.
 
@@ -113,7 +116,7 @@ Before adding a path, inspect its consumers in Gradle, packaging, generators and
 README and public page installer examples run `packaging/tests/test-installer-entrypoint.py` without Gradle.
 Product scripts, build configuration, unknown paths and mixed documentation/product changes select full validation.
 A reviewed documentation script keeps its direct tests instead of selecting Kotlin product qualification.
-Rejected affected plans report their finite failure code, such as `UNKNOWN_OWNER` or `STALE_GRAPH`.
+Rejected affected plans report their finite failure code, such as `UNKNOWN_OWNER` or `GRAPH_INPUT_CHANGED`.
 Regular file edits, additions and deletions keep both endpoints of the diff.
 Renames are read as deletion plus addition, so an excluded endpoint keeps full validation.
 Symlinks, executable modes, type changes and malformed observations select full validation.
@@ -527,15 +530,19 @@ Main pushes still need candidate qualification before developer promotion.
 `source_validation.py --affected --base <full-sha>` admits an exact plan from the current Git diff.
 The plan binds the source tree, comparison basis, graph digest, manifest digest, tasks, classes, and case identities.
 A supplied `CI_VERIFICATION_PLAN` must equal the recomputed plan.
-Unknown paths, stale graph inputs, and missing history keep broader validation or reject the supplied plan.
+Unknown paths, changed graph inputs, and missing history keep broader validation or reject the supplied plan.
 
 `generateVerificationGraph` collects project dependencies from all configurations and declared source roots.
 The existing `ModuleImpact` owner calculates the consumer closure.
 The production-only `topologyImpact` contract stays separate.
 `verifyVerificationGraph` compares the generated report with `config/ci/verification-graph.json`.
 That file is the `verification-graph` generated artifact: `mise run generated --write verification-graph` refreshes it.
-`mise run module` and the first ship step report a stale graph.
-Source admission examines every recorded input digest before it trusts the graph.
+The file records topology only: each module's consumers and source roots, and no file digests.
+An edit that keeps every dependency and source root, such as a change to an architecture policy file, needs no regeneration.
+Source admission does not trust the graph for a diff that touches a graph input: a build script, `build-logic/`, `buildSrc/`, `gradle/`, settings, `gradle.properties`, `mise.toml`, or the graph itself.
+That plan fails with `GRAPH_INPUT_CHANGED`, and the scope keeps every check.
+Every plan runs `verifyVerificationGraph`, so a recorded graph that differs from the collected topology fails in the same run with `STALE_GRAPH` and the regeneration command.
+`mise run module` and the first ship step report a stale graph earlier.
 Explicit shared-resource consumers cover the natural-task checks and the delivery schema read by public-query generation.
 Hosted protocol consumers include query protocol and CLI checks.
 

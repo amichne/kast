@@ -74,12 +74,15 @@ class VerificationPlanTest(unittest.TestCase):
             "packaging/internal/query/query_delivery_contract.py",
             "packaging/internal/query/generate-public-query.py",
             "packaging/tests/test-public-query-generation.py",
-            "build-logic/src/main/kotlin/kast.public-query-contract.gradle.kts",
             "agent-tools/onboarding.template.md",
             "agent-tools/references/query-schema.json",
         ):
             with self.subTest(path=path):
                 self.assertEqual(selection.Failure.UNKNOWN_OWNER, self.plan(path))
+        self.assertEqual(
+            selection.Failure.GRAPH_INPUT_CHANGED,
+            self.plan("build-logic/src/main/kotlin/kast.public-query-contract.gradle.kts"),
+        )
 
     def test_hosted_failure_fixture_keeps_intellij_encoder_consumer(self):
         plan = self.plan("cli/src/test/resources/hosted-read-failure-encodings.json")
@@ -172,19 +175,51 @@ class VerificationPlanTest(unittest.TestCase):
             selection.admit(document | {"schemaVersion": True}, plan),
         )
 
-    def test_changed_declared_graph_input_cannot_authorize_omissions(self):
+    def test_changed_graph_input_cannot_authorize_omissions(self):
+        source = "kernel/src/main/kotlin/io/github/amichne/kast/kernel/Example.kt"
+        self.assertIsInstance(self.plan(source), selection.Plan)
+        for path in (
+            "build.gradle.kts",
+            "settings.gradle.kts",
+            "gradle.properties",
+            "mise.toml",
+            "gradle/libs.versions.toml",
+            "cli/build.gradle.kts",
+            "build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
+            "build-logic/settings.gradle.kts",
+            "buildSrc/build.gradle.kts",
+            selection.GRAPH,
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(selection.Failure.GRAPH_INPUT_CHANGED, self.plan(source, path))
+
+    def test_graph_input_rule_covers_every_authored_build_input(self):
+        # The authored inputs of `generateVerificationGraph` and its included builds, read from this checkout.
+        authored = [
+            *ROOT.glob("*/**/build.gradle.kts"),
+            *(ROOT / name for name in ("build.gradle.kts", "settings.gradle.kts", "gradle.properties",
+                                       "mise.toml", "gradle/libs.versions.toml")),
+            *(path for directory in ("build-logic", "buildSrc") for path in (ROOT / directory).rglob("*")),
+        ]
+        paths = sorted(
+            path.relative_to(ROOT).as_posix() for path in authored
+            if path.is_file() and not any(part in {"build", ".gradle", "node_modules"} for part in path.relative_to(ROOT).parts)
+        )
+        self.assertIn("build-logic/src/main/kotlin/support/architecture/policy/HostedWorkspaceRefreshAuthority.kt", paths)
+        self.assertEqual([], [path for path in paths if not selection.graph_input(path)])
+
+    def test_recorded_graph_holds_topology_without_input_digests(self):
+        document = json.loads((ROOT / selection.GRAPH).read_text())
+        self.assertEqual({"schemaVersion", "evidence", "consumers"}, set(document))
+        self.assertEqual(2, document["schemaVersion"])
+        self.assertIsInstance(selection.graph(ROOT, MODULES), selection.ConsumerGraph)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / selection.GRAPH).parent.mkdir(parents=True)
-            raw = json.loads((ROOT / selection.GRAPH).read_text())
-            for item in raw["inputs"]:
-                target = root / item["path"]
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes((ROOT / item["path"]).read_bytes())
-            (root / selection.GRAPH).write_text(json.dumps(raw))
-            self.assertIsInstance(selection.graph(root, MODULES), selection.ConsumerGraph)
-            (root / "build.gradle.kts").write_text("// changed dependency or task input\n")
-            self.assertEqual(selection.Failure.STALE_GRAPH, selection.graph(root, MODULES))
+            for legacy in (document | {"schemaVersion": 1}, document | {"inputs": []}):
+                with self.subTest(keys=sorted(legacy)):
+                    (root / selection.GRAPH).write_text(json.dumps(legacy))
+                    self.assertEqual(selection.Failure.INVALID_GRAPH, selection.graph(root, MODULES))
 
 
 class GeneratedGraphTest(unittest.TestCase):

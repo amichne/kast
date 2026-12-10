@@ -1,18 +1,11 @@
 package support.architecture.gradle
 
 import java.nio.file.Files
-import java.security.MessageDigest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.gradle.api.GradleException
-import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputFile
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import support.architecture.ArchitectureObservationParser
@@ -25,25 +18,24 @@ import support.architecture.ModuleImpactAdmission
 internal enum class VerificationGraphEvidence { DECLARED_PRODUCTION_TEST_FIXTURE_CONSUMERS }
 
 @Serializable
-internal data class VerificationInput(val path: String, val sha256: String)
-
-@Serializable
 internal data class VerificationConsumers(val owner: String, val affected: List<String>, val sourceRoots: List<String>)
 
 @Serializable
 internal data class VerificationGraphDocument(
-    val inputs: List<VerificationInput>,
     val consumers: List<VerificationConsumers>,
-    val schemaVersion: Int = 1,
+    val schemaVersion: Int = 2,
     val evidence: VerificationGraphEvidence = VerificationGraphEvidence.DECLARED_PRODUCTION_TEST_FIXTURE_CONSUMERS,
 )
 
-/** Serializes the existing module-closure proof with every declared configuration, including test fixtures. */
-@DisableCachingByDefault(because = "The small report binds current authored build inputs to collected consumers.")
+/**
+ * Serializes the existing module-closure proof with every declared configuration, including test fixtures.
+ *
+ * The report records topology only. It holds no digest of an authored build file, so an edit that keeps
+ * every dependency and source root keeps the recorded graph current. The affected planner rejects a diff
+ * that touches a build input instead (`verification_plan.graph_input`).
+ */
+@DisableCachingByDefault(because = "The small report records the collected consumers of the current build.")
 abstract class GenerateVerificationGraphTask : ModuleBuildFactsConsumer() {
-    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val graphInputs: ConfigurableFileCollection
-    @get:Internal abstract val rootDirectory: DirectoryProperty
     @get:OutputFile abstract val reportFile: RegularFileProperty
 
     @TaskAction
@@ -73,16 +65,8 @@ abstract class GenerateVerificationGraphTask : ModuleBuildFactsConsumer() {
             }
         }
         if (consumers.isEmpty()) throw GradleException("Verification graph has no modules")
-        val root = rootDirectory.get().asFile.toPath()
-        val inputs = graphInputs.files.filter { it.isFile }.map { file ->
-            VerificationInput(
-                root.relativize(file.toPath()).joinToString("/"),
-                MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) },
-            )
-        }.sortedBy { it.path }
-        if (inputs.isEmpty()) throw GradleException("Verification graph has no authored inputs")
         val json = Json { encodeDefaults = true; prettyPrint = true }
         Files.createDirectories(destination.parent)
-        Files.writeString(destination, json.encodeToString(VerificationGraphDocument.serializer(), VerificationGraphDocument(inputs, consumers)) + "\n")
+        Files.writeString(destination, json.encodeToString(VerificationGraphDocument.serializer(), VerificationGraphDocument(consumers)) + "\n")
     }
 }
