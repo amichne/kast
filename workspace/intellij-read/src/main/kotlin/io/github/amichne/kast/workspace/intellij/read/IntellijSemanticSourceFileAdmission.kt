@@ -15,4 +15,11 @@ fun interface IntellijSemanticSourceFileAdmission {
         sourceSets: SymbolDiscoverySourceSets,
         generatedSources: SymbolGeneratedSourcePolicy,
     ): Boolean
+
+    /**
+     * Whether an IDE exclusion covers [path]. Files under an exclusion lie outside every read by design, so their
+     * presence on disk is no evidence that a read missed them. An admission without exclusion evidence answers false,
+     * which keeps such files as evidence against completion.
+     */
+    fun excludes(path: Path): Boolean = false
 }

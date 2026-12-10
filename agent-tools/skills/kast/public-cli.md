@@ -126,6 +126,7 @@ Never repeat an identical failed call. Change an input or a prerequisite first.
 | `IMPORT_FAILED` | Gradle import failed | Report it. Do not repeat preparation until the build changes. |
 | `UNLINKED_BUILD` | The Host does not own the Gradle link | This can follow a failed first import. Report the earlier cause. |
 | `reacquire_authority` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
+| `reimport_workspace` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Tell the user to import the Gradle project again. Repeat the query after that import. |
 | `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seedQuery` for its source uses. |
 
 If Kast cannot answer, use ordinary source reads and state the limitation.

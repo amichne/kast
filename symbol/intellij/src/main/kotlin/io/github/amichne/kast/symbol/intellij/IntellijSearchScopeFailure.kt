@@ -36,6 +36,13 @@ sealed interface IntellijSearchScopeFailure {
 
     /** The directory restriction names a path that does not exist. Emptiness would be vacuous. */
     data object DirectoryAbsent : IntellijSearchScopeFailure
+
+    /**
+     * A selected source root that the imported Gradle model owns holds source files on disk, but the captured IDE model
+     * does not contain that root, so no index covers those files. This happens when a conventional source directory is
+     * created after the workspace import. Emptiness would be vacuous until the workspace is imported again.
+     */
+    data object SourceRootNotImported : IntellijSearchScopeFailure
 }
 
 internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
@@ -52,4 +59,5 @@ internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
         IntellijSearchScopeFailure.DirectoryInExcludedSourceRoots ->
             IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
         IntellijSearchScopeFailure.DirectoryAbsent -> IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_ABSENT
+        IntellijSearchScopeFailure.SourceRootNotImported -> IntellijReadCounter.SCOPE_REJECTED_SOURCE_ROOT_NOT_IMPORTED
     }

@@ -110,6 +110,9 @@ private constructor(
         return false
     }
 
+    /** Whether [path] is an excluded root or lies under one, as the IDE file index reports exclusions. */
+    fun excludes(path: Path): Boolean = generateSequence(path) { it.parent }.any { it in excludedRoots }
+
     private fun admitsProvenance(
         provenance: WorkspaceSourceRootProvenance,
         generatedSources: SymbolGeneratedSourcePolicy,

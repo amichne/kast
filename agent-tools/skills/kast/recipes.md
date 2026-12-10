@@ -431,6 +431,10 @@ If Kast cannot answer, use ordinary source reads and state the limitation.
   imported source root is rejected with `discovery-directory-outside-source-roots`. Correct the path; neither
   rejection proves an absence. A `--relation-in` path that does not exist fails the relation with
   `SCOPE_DIRECTORY_ABSENT`.
+- Source in a conventional source directory created after the workspace import, such as a new `src/main/java`, is
+  not indexed. A query whose scope holds such source is rejected with `discovery-source-root-not-imported` and
+  `next_action` `reimport_workspace`. Import the Gradle project again, then repeat the query. The rejection proves no
+  absence.
 - A Gradle included build, such as `build-logic`, is outside the workspace that Kast imports. `find` lists a name
   declared there as a text match only. Read that source directly and state that Kast did not resolve it.
 - `diagnostic check` covers Kotlin files. A Java file, or a directory that holds only Java files, is rejected with
