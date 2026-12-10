@@ -149,27 +149,16 @@ class WorkspaceSeedingTest {
                 .value
         assertEquals(1, probes)
         // The filesystem, not the platform, decides: Linux reflinks on btrfs and XFS, and macOS clones only on APFS.
+        // A filesystem that cannot clone gets a byte copy; either way the recipient owns only its index storage.
         when (nativeCloneExpectation(temporary)) {
-            WorkspaceSeedClone.Completed -> {
-                val copied = recipient.state.resolve("system/index/library-index")
-                assertEquals("original", Files.readString(copied))
-                Files.writeString(copied, "recipient")
-                assertEquals("original", Files.readString(donor.state.resolve("system/index/library-index")))
-                assertFalse(Files.exists(recipient.state.resolve("system/donor-model")))
-                // A project model belongs to its own workspace; another workspace imports its own.
-                assertFalse(Files.exists(recipient.state.resolve("system/projects")))
-            }
-            // A filesystem that cannot clone gets a byte copy, which the recipient may change on its own too.
-            is WorkspaceSeedClone.Unsupported -> {
-                val copied = recipient.state.resolve("system/index/library-index")
-                assertEquals("original", Files.readString(copied))
-                Files.writeString(copied, "recipient")
-                assertEquals("original", Files.readString(donor.state.resolve("system/index/library-index")))
-                assertFalse(Files.exists(recipient.state.resolve("system/projects")))
-            }
+            WorkspaceSeedClone.Completed,
+            is WorkspaceSeedClone.Unsupported -> assertOwnIndexStorage(donor, recipient)
             is WorkspaceSeedClone.Failed -> fail("the native clone probe reports only completion or refusal")
         }
-        assertEquals(nativeSeedExpectation(temporary) { WorkspaceSeedResult.Seeded(donor.id.text, it) }, seedResult(recipient))
+        assertEquals(
+            nativeSeedExpectation(temporary) { WorkspaceSeedResult.Seeded(donor.id.text, it) },
+            seedResult(recipient),
+        )
         assertFalse(Files.exists(HostExitRecord.path(recipient.state)))
         assertTrue(Files.isRegularFile(recipient.state.resolve("workspace-seed.json")))
         (ContainerQueryLease.acquire(donor) as Refinement.Refined).value.close()
@@ -328,7 +317,10 @@ class WorkspaceSeedingTest {
             (store.create(creation(store, temporary, "newest", gradle, WorkspaceDependencySharing.SHARED), runtime)
                     as Refinement.Refined)
                 .value
-        assertEquals(WorkspaceSeedResult.Seeded(donors.last().id.text, WorkspaceSeedTransfer.Cloned), seedResult(newest))
+        assertEquals(
+            WorkspaceSeedResult.Seeded(donors.last().id.text, WorkspaceSeedTransfer.Cloned),
+            seedResult(newest),
+        )
     }
 }
 
@@ -386,9 +378,10 @@ class WorkspaceSeedFallbackTest {
                         as Refinement.Refined)
                     .value
             assertEquals(1, clones)
-            val system = Files.list(recipient.state.resolve("system")).use { entries ->
-                entries.map { it.fileName.toString() }.sorted().toList()
-            }
+            val system =
+                Files.list(recipient.state.resolve("system")).use { entries ->
+                    entries.map { it.fileName.toString() }.sorted().toList()
+                }
             // A refused clone discards its partial files, then copies the donor's index storage byte for byte.
             assertEquals(if (name == "failed") emptyList() else WORKSPACE_SEED_STORAGE.sorted(), system)
             assertEquals(
@@ -464,7 +457,11 @@ class WorkspaceSeedFallbackTest {
                     assertEquals(setOf("type", "donor", "transfer"), payload.keys)
                     val transfer = payload.getValue("transfer").jsonObject
                     when (payload.getValue("donor").jsonPrimitive.content) {
-                        "a".repeat(64) -> assertEquals(mapOf("type" to "CLONED"), transfer.mapValues { it.value.jsonPrimitive.content })
+                        "a".repeat(64) ->
+                            assertEquals(
+                                mapOf("type" to "CLONED"),
+                                transfer.mapValues { it.value.jsonPrimitive.content },
+                            )
                         "b".repeat(64) ->
                             assertEquals(
                                 mapOf("type" to "COPIED", "cause" to "REFLINK_REFUSED"),
@@ -531,6 +528,16 @@ class WorkspaceSeedFallbackTest {
 }
 
 /** The state region that Gradle keeps at the start of modules-2.lock; sequence zero marks a write in progress. */
+/** The recipient changes its own index copy, and gets neither the donor's other state nor its project model. */
+private fun assertOwnIndexStorage(donor: AdmittedContainer, recipient: AdmittedContainer) {
+    val copied = recipient.state.resolve("system/index/library-index")
+    assertEquals("original", Files.readString(copied))
+    Files.writeString(copied, "recipient")
+    assertEquals("original", Files.readString(donor.state.resolve("system/index/library-index")))
+    assertFalse(Files.exists(recipient.state.resolve("system/donor-model")))
+    assertFalse(Files.exists(recipient.state.resolve("system/projects")))
+}
+
 private fun gradleWriteState(sequence: Long): ByteArray =
     ByteBuffer.allocate(17).put(3).putLong(1).putLong(sequence).array()
 

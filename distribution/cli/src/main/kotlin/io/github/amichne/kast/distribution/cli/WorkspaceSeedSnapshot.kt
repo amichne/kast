@@ -216,7 +216,12 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
 
         fun snapshotKey(storage: IndexStorage, gradleHome: Path): String =
             sha256Text(
-                listOf(storage.platform.publicName, storage.platformBuild, storage.distributionSha256, gradleHome.toString())
+                listOf(
+                        storage.platform.publicName,
+                        storage.platformBuild,
+                        storage.distributionSha256,
+                        gradleHome.toString(),
+                    )
                     .joinToString("\n")
             )
     }

@@ -124,7 +124,8 @@ private fun seedText(result: WorkspaceSeedResult): String =
 private fun transferText(transfer: WorkspaceSeedTransfer): String =
     when (transfer) {
         WorkspaceSeedTransfer.Cloned -> ""
-        is WorkspaceSeedTransfer.Copied -> ", copied because the filesystem cannot clone (${words(transfer.cause.name)})"
+        is WorkspaceSeedTransfer.Copied ->
+            ", copied because the filesystem cannot clone (${words(transfer.cause.name)})"
     }
 
 private fun hostStatusLines(host: HostedServiceStatus): List<String> =
