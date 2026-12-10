@@ -162,26 +162,66 @@ private fun prepareProjectedPublicCli(
                     diagnostic("kast: ${engine.failure.failure}. ${engine.failure.guidance}")
                     engine.failure.prepared()
                 }
-                is Refinement.Refined ->
-                    when (val projected = engine.value.project(prepare())) {
-                        is Refinement.Refined -> projected.value.alsoNoteQualification(diagnostic)
+                is Refinement.Refined -> {
+                    val original = prepare()
+                    when (val projected = engine.value.project(original).presented()) {
+                        is Refinement.Refined -> projected.value.alsoNoteAnswer(diagnostic)
                         is Refinement.Rejected -> {
                             diagnostic("kast: ${projected.failure.failure}. ${projected.failure.guidance}")
-                            projected.failure.prepared()
+                            original.afterProjectionFailure(projected.failure, diagnostic)
                         }
                     }
+                }
             }
     }
 
-/** A projection drops the document's own verdict, so stderr states the qualification the exit status keeps. */
-private fun PublicPreparedOutput.alsoNoteQualification(diagnostic: (String) -> Unit): PublicPreparedOutput {
-    when (qualifiedRows) {
-        PublicQualifiedRows.PRESENT ->
+/** Applies the presentation byte limit here, so a qualified or rejected answer can still fall back to its document. */
+private fun Refinement<PublicPreparedOutput, PublicJqRejection>.presented():
+    Refinement<PublicPreparedOutput, PublicJqRejection> {
+    val projected = (this as? Refinement.Refined)?.value ?: return this
+    val content = projected.content as? PublicOutputContent.Projection ?: return this
+    return if (projected.text.toByteArray(Charsets.UTF_8).size >= content.limits.bytes)
+        Refinement.Rejected(
+            jqRejection(PublicJqFailure.BYTE_LIMIT, PublicJqStage.PRESENTATION, content.limits)
+                .copy(recovery = content.recovery)
+        )
+    else this
+}
+
+/**
+ * A failed filter on a qualified or rejected answer prints that answer's own document, with its verdict, exit status,
+ * and recovery. Any other answer prints the jq rejection.
+ */
+private fun PublicPreparedOutput.afterProjectionFailure(
+    failure: PublicJqRejection,
+    diagnostic: (String) -> Unit,
+): PublicPreparedOutput =
+    when (answer) {
+        PublicSemanticAnswer.ABSENT -> failure.prepared()
+        PublicSemanticAnswer.QUALIFIED,
+        PublicSemanticAnswer.REJECTED -> {
+            diagnostic(
+                "kast: the projection failed, so the original ${answer.name.lowercase()} document follows " +
+                    "with its exit status and recovery."
+            )
+            this
+        }
+    }
+
+/** A projection drops the document's own verdict, so stderr states the verdict the exit status keeps. */
+private fun PublicPreparedOutput.alsoNoteAnswer(diagnostic: (String) -> Unit): PublicPreparedOutput {
+    when (answer) {
+        PublicSemanticAnswer.QUALIFIED ->
             diagnostic(
                 "kast: the projection holds the proven rows of a qualified document. " +
                     "Its coverage is incomplete; the exit status keeps that."
             )
-        PublicQualifiedRows.ABSENT -> Unit
+        PublicSemanticAnswer.REJECTED ->
+            diagnostic(
+                "kast: the projection reads a rejected answer. It proves no result; " +
+                    "the exit status keeps the rejection."
+            )
+        PublicSemanticAnswer.ABSENT -> Unit
     }
     return this
 }
@@ -333,17 +373,22 @@ internal fun preparePublicReply(
             if (classified == PublicShellExit.COMPLETE && reply is ToolRpcReply.Complete)
                 retainedJqRecovery(reply.document)
             else null
-        val qualifiedRows =
-            when (reply) {
-                is ToolRpcReply.Qualified -> PublicQualifiedRows.PRESENT
-                is ToolRpcReply.Catalog,
-                is ToolRpcReply.Complete,
-                is ToolRpcReply.Rejected,
-                is ToolRpcReply.RejectedDocument -> PublicQualifiedRows.ABSENT
-            }
-        PublicPreparedOutput(text, classified, recovery = recovery, qualifiedRows = qualifiedRows)
+        PublicPreparedOutput(text, classified, recovery = recovery, answer = semanticAnswer(reply, classified))
     }
 }
+
+/** A document whose verdict fails classification is protocol evidence, never an answer to project. */
+private fun semanticAnswer(reply: ToolRpcReply, classified: PublicShellExit): PublicSemanticAnswer =
+    if (classified == PublicShellExit.PROTOCOL) PublicSemanticAnswer.ABSENT
+    else
+        when (reply) {
+            is ToolRpcReply.Qualified -> PublicSemanticAnswer.QUALIFIED
+            is ToolRpcReply.RejectedDocument ->
+                if (isSemanticRejection(reply.document)) PublicSemanticAnswer.REJECTED else PublicSemanticAnswer.ABSENT
+            is ToolRpcReply.Catalog,
+            is ToolRpcReply.Complete,
+            is ToolRpcReply.Rejected -> PublicSemanticAnswer.ABSENT
+        }
 
 internal fun publicFailure(failure: ToolRpcFailure): PublicPreparedOutput =
     preparePublicReply(ToolRpcReply.Rejected(failure))
