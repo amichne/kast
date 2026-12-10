@@ -220,8 +220,11 @@ container_tools() {
 # runtime and does not read those options. Gradle reads system properties from the Gradle home, so
 # the trust-store settings go there and Gradle can download what the seed lacks. Proxy settings are
 # left out: their port changes during a session.
+# The setup script runs before the session sets JAVA_TOOL_OPTIONS. Then the system Java trust store
+# stands in: it already holds the gateway CA, and the session refreshes that same file later.
+system_trust_store=/etc/ssl/certs/java/cacerts
 trust_store() {
-  local option key value properties=$gradle_home/gradle.properties
+  local option key value properties=$gradle_home/gradle.properties source=JAVA_TOOL_OPTIONS
   local -a lines=()
   for option in ${JAVA_TOOL_OPTIONS:-}; do
     [[ $option == -Djavax.net.ssl.trustStore*=* ]] || continue
@@ -233,12 +236,16 @@ trust_store() {
       *) ;;
     esac
   done
-  ((${#lines[@]} > 0)) || { echo "kast-cloud-seed: JAVA_TOOL_OPTIONS names no trust store; Gradle keeps its own"; return 0; }
+  if ((${#lines[@]} == 0)) && [[ -f $system_trust_store ]]; then
+    source="the system Java trust store, as JAVA_TOOL_OPTIONS names none"
+    lines=("systemProp.javax.net.ssl.trustStore=$system_trust_store" "systemProp.javax.net.ssl.trustStoreType=JKS")
+  fi
+  ((${#lines[@]} > 0)) || { echo "kast-cloud-seed: no trust store in JAVA_TOOL_OPTIONS or at $system_trust_store; Gradle keeps its own"; return 0; }
   mkdir -p "$gradle_home"
   if [[ -f $properties ]] && grep -q '^systemProp.javax.net.ssl.trustStore' "$properties"; then
     fail "TRUST_STORE_EXISTS: $properties already sets a trust store"
   fi
-  printf '%s\n' "# kast-cloud-seed: the session's trust store, from JAVA_TOOL_OPTIONS" "${lines[@]}" >> "$properties"
+  printf '%s\n' "# kast-cloud-seed: the session's trust store, from $source" "${lines[@]}" >> "$properties"
   echo "kast-cloud-seed: Gradle trusts ${lines[0]#*=}"
 }
 
@@ -372,6 +379,12 @@ restore() {
 verify() {
   local checkout=${1:?USAGE: kast-cloud-seed verify CHECKOUT}
   local start=$SECONDS
+  # Where a system Java trust store exists, restore must name one in the Gradle home: without it,
+  # Gradle on Kast's runtime cannot download through a cloud session's gateway, and the seed hides
+  # that until a dependency is missing from it. A fresh Ubuntu container has none, so CI skips this.
+  if [[ -f $system_trust_store ]] && ! grep -q '^systemProp.javax.net.ssl.trustStore=' "$gradle_home/gradle.properties" 2>/dev/null; then
+    fail "TRUST_STORE_MISSING: $gradle_home/gradle.properties sets no trust store"
+  fi
   prepare "$checkout"
   local container
   container=$(workspace_container "$checkout")
