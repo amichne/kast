@@ -247,6 +247,18 @@ registry_get() { # path, accept header
   curl -fsSL --retry 3 -H "Authorization: Bearer $token" -H "Accept: $2" "https://$registry/v2/$name/$1"
 }
 
+image_types='application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json'
+list_types='application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json'
+
+# Prints image, list or unknown for a manifest document's media type.
+manifest_kind() {
+  case $(jq -r '.mediaType // empty' <<<"$1") in
+    application/vnd.oci.image.manifest.v1+json | application/vnd.docker.distribution.manifest.v2+json) echo image ;;
+    application/vnd.oci.image.index.v1+json | application/vnd.docker.distribution.manifest.list.v2+json) echo list ;;
+    *) echo unknown ;;
+  esac
+}
+
 # Reads IMAGE's manifest and labels and refuses a seed made for other paths. Sets image, manifest,
 # and seed_build for seed_layers.
 seed_open() {
@@ -257,10 +269,26 @@ seed_open() {
   local tag=${rest##*:}
   token=$(curl -fsSL --retry 3 "https://$registry/token?scope=repository:$name:pull" | jq -er .token) \
     || fail "SEED_UNREACHABLE: no pull token for $image"
-  manifest=$(registry_get "manifests/$tag" 'application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json') \
+  manifest=$(registry_get "manifests/$tag" "$image_types,$list_types") \
     || fail "SEED_UNREACHABLE: no manifest for $image"
-  local config labels seed_home seed_store seed_gradle
-  config=$(registry_get "blobs/$(jq -er .config.digest <<<"$manifest")" '*/*')
+  case $(manifest_kind "$manifest") in
+    image) ;;
+    list)
+      # A list (for example one that docker buildx imagetools made) names the seed by platform.
+      local platform
+      platform=$(jq -er '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64") | .digest]
+        | if length == 1 then .[0] else error("not exactly one linux/amd64 seed") end' <<<"$manifest") \
+        || fail "SEED_PLATFORM_MISSING: $image does not list exactly one linux/amd64 seed"
+      manifest=$(registry_get "manifests/$platform" "$image_types") \
+        || fail "SEED_UNREACHABLE: no manifest $platform for $image"
+      [[ $(manifest_kind "$manifest") == image ]] \
+        || fail "SEED_MANIFEST_UNSUPPORTED: $image resolves $platform to a $(manifest_kind "$manifest") manifest"
+      ;;
+    unknown) fail "SEED_MANIFEST_UNSUPPORTED: $image has media type $(jq -r '.mediaType // "none"' <<<"$manifest")" ;;
+  esac
+  local config_digest config labels seed_home seed_store seed_gradle
+  config_digest=$(jq -er .config.digest <<<"$manifest") || fail "SEED_MANIFEST_UNSUPPORTED: $image names no config"
+  config=$(registry_get "blobs/$config_digest" '*/*') || fail "SEED_UNREACHABLE: no config $config_digest for $image"
   labels=$(jq -c '.config.Labels' <<<"$config")
   seed_home=$(jq -er '."io.github.amichne.kast.seed.home"' <<<"$labels")
   seed_store=$(jq -er '."io.github.amichne.kast.seed.store"' <<<"$labels")

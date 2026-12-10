@@ -129,14 +129,9 @@ jobs:
         with:
           install: false
 
-      - name: Sign in to the GitHub container registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Point latest at this seed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: mise run cloud-seed:promote
 
       - name: Delete all but the newest 10 seeds
