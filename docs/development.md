@@ -191,6 +191,13 @@ fractional file times, so their Host indexes every file again, and the launcher 
 The [launch workflow](../.github/workflows/dev-image-run.yml) runs the launcher on chosen commits
 on a GitHub Linux runner.
 
+### Start a Claude cloud session from the cloud seed
+
+A Claude cloud session does not run the development image. It restores the
+[cloud seed](../config/cloud-seed/README.md) in its setup script: the Gradle home and the exported
+index of a recent `main` commit, made at the session's own paths. Its first query then skips the
+Gradle download and library indexing.
+
 ## Test one behavior at a time
 
 Kast's default testing approach is to virtualize the dependencies of one named
