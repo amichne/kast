@@ -38,8 +38,11 @@ internal enum class WorkspaceImportFailureCause {
     BUILD_FAILED,
     /** Gradle finished, but IntelliJ recorded sync errors and kept only part of the model. */
     PARTIAL_MODEL,
-    /** The import finished without an error and without any module. */
-    NO_MODULE,
+    /**
+     * The import finished without an error and without the root build's module. A root build script that does not
+     * compile ends this way while its included builds keep their modules.
+     */
+    ROOT_MODULE_MISSING,
     /**
      * A connection failed before Gradle had what it needed, such as its own distribution through the wrapper or a
      * dependency: the host was unknown, refused the connection or did not answer.
@@ -82,7 +85,7 @@ internal fun importFailureObservation(
     val reported = chain.flatMap(::reportedFailures)
     val cause =
         when {
-            failure == null -> WorkspaceImportFailureCause.NO_MODULE
+            failure == null -> WorkspaceImportFailureCause.ROOT_MODULE_MISSING
             chain.any { it is ExternalSystemPartialResolutionException } -> WorkspaceImportFailureCause.PARTIAL_MODEL
             located != null -> WorkspaceImportFailureCause.BUILD_FAILED
             reported.any { it.isOneOf(TLS_FAILURES) } -> WorkspaceImportFailureCause.TLS_REJECTED

@@ -3,6 +3,7 @@ package io.github.amichne.kast.runtime.hosted
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshEffectResult
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.WorkspaceReadinessDetail
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -20,6 +21,30 @@ class HostedGradleRevisionTest {
         assertEquals(false, revision.pending())
         revision.changed()
         assertEquals(true, revision.pending())
+    }
+
+    @Test
+    fun `a failed import leaves the model incomplete until a later import succeeds`() {
+        val revision = HostedGradleRevision()
+        revision.beginOwnedImport().settled(WorkspaceRefreshEffectResult.FAILED)
+        assertEquals(true, revision.pending())
+        assertEquals(WorkspaceReadinessDetail.ImportedModelIncomplete, revision.pendingEvidence())
+        revision.beginInputComparison().matched()
+        assertEquals(true, revision.pending())
+        revision.beginOwnedImport().settled(WorkspaceRefreshEffectResult.CANCELLED)
+        assertEquals(true, revision.pending())
+        revision.beginOwnedImport().settled(WorkspaceRefreshEffectResult.SUCCEEDED)
+        assertEquals(false, revision.pending())
+        assertEquals(null, revision.pendingEvidence())
+    }
+
+    @Test
+    fun `only a failed import invalidates the model, and an import that did not run keeps it`() {
+        val invalidating =
+            WorkspaceRefreshEffectResult.entries.filter { result ->
+                HostedGradleRevision().also { it.beginOwnedImport().settled(result) }.pending()
+            }
+        assertEquals(listOf(WorkspaceRefreshEffectResult.FAILED), invalidating)
     }
 
     @Test
