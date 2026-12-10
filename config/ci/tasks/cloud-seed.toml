@@ -149,6 +149,21 @@ description = "[container] [github] Point ghcr.io/amichne/kast-cloud-seed:latest
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-docker buildx imagetools create --tag ghcr.io/amichne/kast-cloud-seed:latest \
-  "ghcr.io/amichne/kast-cloud-seed:$(git rev-parse HEAD)"
+# Copy the seed's manifest bytes to latest. docker buildx imagetools would wrap them in a manifest list.
+repository=amichne/kast-cloud-seed
+revision=$(git rev-parse HEAD)
+types='application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json'
+token=$(curl -fsSL -u "${GITHUB_ACTOR:?MISSING_ENV: GITHUB_ACTOR}:${GH_TOKEN:?MISSING_ENV: GH_TOKEN}" \
+  "https://ghcr.io/token?scope=repository:$repository:pull,push" | jq -er .token)
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+registry() { curl -fsSL -H "Authorization: Bearer $token" "$@"; }
+digest() { registry -I -H "Accept: $types" "https://ghcr.io/v2/$repository/manifests/$1" \
+  | tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" { print $2 }'; }
+registry -H "Accept: $types" -o "$work/manifest.json" "https://ghcr.io/v2/$repository/manifests/$revision"
+registry -X PUT -H "Content-Type: $(jq -er .mediaType "$work/manifest.json")" \
+  --data-binary "@$work/manifest.json" "https://ghcr.io/v2/$repository/manifests/latest" > /dev/null
+seed=$(digest "$revision"); latest=$(digest latest)
+[[ -n $seed && $latest == "$seed" ]] || { echo "LATEST_MISMATCH: latest is ${latest:-absent}; the seed of $revision is ${seed:-absent}" >&2; exit 1; }
+echo "cloud-seed:promote latest=$latest ($revision)"
 '''
