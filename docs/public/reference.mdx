@@ -164,7 +164,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
+      - run: |
+          /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
       - run: ~/.local/bin/kast upgrade --version "${{ vars.KAST_VERSION }}"
       - run: ~/.local/bin/kast workspace wait
       - run: ~/.local/bin/kast index export --output kast-index.zip
