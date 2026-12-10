@@ -2,8 +2,9 @@
 # config/cloud-seed/README.md describes the seed.
 #
 # Each task works on the committed HEAD: produce clones it, and the image tag is its commit. A seed
-# holds absolute paths, so produce and verify run in a fresh Ubuntu 24.04 container as root, where
-# HOME and the checkout path are the cloud session's own. Settings, each optional:
+# holds the absolute paths of Kast's store and Gradle home, so produce and verify run in a fresh
+# Ubuntu 24.04 container as root, where HOME is the cloud session's own. verify clones where a
+# session clones; produce uses another checkout path, so verify also proves that path does not matter. Settings, each optional:
 #   CLOUD_SEED_KAST_COMMIT  main commit whose developer build produce installs; default HEAD.
 #   CLOUD_SEED_OUTPUT       build context that produce writes; default build/cloud-seed.
 #   CLOUD_SEED_IMAGE        image that verify restores; default HEAD's tag.
@@ -65,7 +66,7 @@ if [[ ${CLOUD_SEED_COLD:-0} != 1 ]]; then
   done
 fi
 docker run --rm --init --platform linux/amd64 --volume "$PWD:/mnt/kast:ro" --volume "$output:/out" \
-  --env "CLOUD_SEED_KAST_COMMIT=$build" --env "CLOUD_SEED_CHECKOUT=$CLOUD_SEED_SESSION_CHECKOUT" ${from[@]+"${from[@]}"} \
+  --env "CLOUD_SEED_KAST_COMMIT=$build" --env "CLOUD_SEED_CHECKOUT=$CLOUD_SEED_PRODUCE_CHECKOUT" ${from[@]+"${from[@]}"} \
   --env "KAST_HOST_MAX_HEAP_MIB=$CLOUD_SEED_HOST_HEAP_MIB" "$CLOUD_SEED_BASE" bash -euo pipefail -c '
     /mnt/kast/config/cloud-seed/kast-cloud-seed container-tools
     git config --global --add safe.directory "*"
