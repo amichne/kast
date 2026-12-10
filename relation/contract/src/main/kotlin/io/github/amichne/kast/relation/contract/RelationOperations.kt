@@ -136,6 +136,8 @@ enum class RelationCompilerRejection {
     COMPILER_IDENTITY_UNAVAILABLE,
     CONTINUATION_CURSOR_MOVED,
     COMPILER_CONTRACT_VIOLATION,
+    COMPILER_RUNTIME_FAILURE,
+    COMPILER_LINKAGE_FAILURE,
 }
 
 /** Closed output of the request-local compiler relation boundary. */
@@ -234,6 +236,8 @@ enum class RelationReadRejection {
     COMPILER_IDENTITY_UNAVAILABLE,
     CONTINUATION_CURSOR_MOVED,
     COMPILER_CONTRACT_VIOLATION,
+    COMPILER_RUNTIME_FAILURE,
+    COMPILER_LINKAGE_FAILURE,
 }
 
 sealed interface RelationReadResult {

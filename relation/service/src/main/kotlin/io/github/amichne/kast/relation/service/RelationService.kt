@@ -137,6 +137,8 @@ private fun RelationReadResult.traceObservation(): KastSpanObservation =
                         RelationReadRejection.COMPILER_IDENTITY_UNAVAILABLE,
                         RelationReadRejection.CONTINUATION_CURSOR_MOVED,
                         RelationReadRejection.COMPILER_CONTRACT_VIOLATION -> KastSpanFailure.RELATION_QUERY_REJECTED
+                        RelationReadRejection.COMPILER_RUNTIME_FAILURE,
+                        RelationReadRejection.COMPILER_LINKAGE_FAILURE -> KastSpanFailure.RELATION_COMPILER_FAILED
                     }
                 )
             )
@@ -264,6 +266,8 @@ private fun RelationCompilerRejection.toPublicRejection(): RelationReadRejection
         RelationCompilerRejection.COMPILER_IDENTITY_UNAVAILABLE -> RelationReadRejection.COMPILER_IDENTITY_UNAVAILABLE
         RelationCompilerRejection.CONTINUATION_CURSOR_MOVED -> RelationReadRejection.CONTINUATION_CURSOR_MOVED
         RelationCompilerRejection.COMPILER_CONTRACT_VIOLATION -> RelationReadRejection.COMPILER_CONTRACT_VIOLATION
+        RelationCompilerRejection.COMPILER_RUNTIME_FAILURE -> RelationReadRejection.COMPILER_RUNTIME_FAILURE
+        RelationCompilerRejection.COMPILER_LINKAGE_FAILURE -> RelationReadRejection.COMPILER_LINKAGE_FAILURE
     }
 
 private fun RelationCompilation.Qualified.admittedCount(): Boolean =

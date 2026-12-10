@@ -80,4 +80,8 @@ private fun RelationCompilerRejection.document(): ImpactNativeRelationRejectionD
             ImpactNativeRelationRejectionDocument.CONTINUATION_CURSOR_MOVED
         RelationCompilerRejection.COMPILER_CONTRACT_VIOLATION ->
             ImpactNativeRelationRejectionDocument.COMPILER_CONTRACT_VIOLATION
+        RelationCompilerRejection.COMPILER_RUNTIME_FAILURE ->
+            ImpactNativeRelationRejectionDocument.COMPILER_RUNTIME_FAILURE
+        RelationCompilerRejection.COMPILER_LINKAGE_FAILURE ->
+            ImpactNativeRelationRejectionDocument.COMPILER_LINKAGE_FAILURE
     }

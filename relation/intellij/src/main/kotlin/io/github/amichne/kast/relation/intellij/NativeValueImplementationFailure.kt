@@ -23,7 +23,7 @@ internal fun RelationLimitation.nativeImplementationCause(): ValueFlowUnsupporte
         RelationLimitation.PARTITION_INVENTORY_UNAVAILABLE -> ValueFlowUnsupportedCause.UNMODELED_CALL
     }
 
-/** Preserve the received cause; WORKSPACE_INDEX_UNAVAILABLE may already conceal an upstream exception. */
+/** Preserve the received cause: a compiler exception arrives as its own value, apart from an unavailable index. */
 internal fun RelationCompilerRejection.nativeFlowRejection(
     origin: ValueNativeRelationOrigin
 ): ValueFlowRejection.Native = ValueFlowRejection.Native.RelationRejected(origin, this)

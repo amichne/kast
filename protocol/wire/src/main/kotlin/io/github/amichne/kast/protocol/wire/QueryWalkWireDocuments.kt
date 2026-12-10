@@ -113,8 +113,7 @@ internal sealed interface QueryWalkFailureWireDocument {
 
 internal fun QueryWalkFailureDocument.toWireDocument(): QueryWalkFailureWireDocument =
     when (this) {
-        is QueryWalkFailureDocument.OneHop ->
-            QueryWalkFailureWireDocument.OneHop(QueryRelationFailureWireDocument.valueOf(reason.name))
+        is QueryWalkFailureDocument.OneHop -> QueryWalkFailureWireDocument.OneHop(reason.toWireDocument())
         QueryWalkFailureDocument.RequiredEvidenceUnavailable -> QueryWalkFailureWireDocument.RequiredEvidenceUnavailable
         QueryWalkFailureDocument.RequiredEvidenceStale -> QueryWalkFailureWireDocument.RequiredEvidenceStale
         QueryWalkFailureDocument.ReaderContractViolation -> QueryWalkFailureWireDocument.ReaderContractViolation
@@ -123,10 +122,7 @@ internal fun QueryWalkFailureDocument.toWireDocument(): QueryWalkFailureWireDocu
 
 internal fun QueryWalkFailureWireDocument.toContract(): QueryWalkFailureDocument =
     when (this) {
-        is QueryWalkFailureWireDocument.OneHop ->
-            QueryWalkFailureDocument.OneHop(
-                io.github.amichne.kast.protocol.contract.QueryRelationFailureDocument.valueOf(reason.name)
-            )
+        is QueryWalkFailureWireDocument.OneHop -> QueryWalkFailureDocument.OneHop(reason.toContract())
         QueryWalkFailureWireDocument.RequiredEvidenceUnavailable -> QueryWalkFailureDocument.RequiredEvidenceUnavailable
         QueryWalkFailureWireDocument.RequiredEvidenceStale -> QueryWalkFailureDocument.RequiredEvidenceStale
         QueryWalkFailureWireDocument.ReaderContractViolation -> QueryWalkFailureDocument.ReaderContractViolation

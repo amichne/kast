@@ -12,6 +12,33 @@ import org.junit.jupiter.api.Test
 
 class GraphFailurePreservationTest {
     @Test
+    fun `every relation rejection keeps its own name in the protocol document`() {
+        // The names are the contract: the expected value comes from the name, not from the projection under test.
+        assertEquals(
+            RelationReadRejection.entries.map { it.name },
+            RelationReadRejection.entries.map { it.document().name },
+        )
+        assertEquals(RelationReadRejection.entries.size, QueryRelationFailureDocument.entries.size)
+    }
+
+    @Test
+    fun `a compiler failure in a one hop read is not an unavailable index`() {
+        val fixture = RelationPagingFixture.live()
+        val projected =
+            listOf(RelationReadRejection.COMPILER_RUNTIME_FAILURE, RelationReadRejection.COMPILER_LINKAGE_FAILURE).map {
+                QueryItemFailure.Relation(fixture.selector, RelationMeaning.Supers, it).projectIssue(fixture.references)
+                    as QueryItemFailureDocument.Relation
+            }
+        assertEquals(
+            listOf(
+                QueryRelationFailureDocument.COMPILER_RUNTIME_FAILURE,
+                QueryRelationFailureDocument.COMPILER_LINKAGE_FAILURE,
+            ),
+            projected.map { it.reason },
+        )
+    }
+
+    @Test
     fun `actionable one hop causes survive query walk projection independently`() {
         val fixture = RelationPagingFixture.live()
         val causes =

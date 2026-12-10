@@ -19,7 +19,6 @@ import io.github.amichne.kast.protocol.contract.QueryPredicateFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceRejectionReason
 import io.github.amichne.kast.protocol.contract.QueryRefinementLocationDocument
-import io.github.amichne.kast.protocol.contract.QueryRelationFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationOmissionDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunFailure
@@ -118,6 +117,8 @@ internal enum class QueryRelationFailureWireDocument {
     COMPILER_IDENTITY_UNAVAILABLE,
     CONTINUATION_CURSOR_MOVED,
     COMPILER_CONTRACT_VIOLATION,
+    COMPILER_RUNTIME_FAILURE,
+    COMPILER_LINKAGE_FAILURE,
 }
 
 @Serializable
@@ -353,7 +354,7 @@ internal fun QueryItemFailureDocument.toWire(): QueryItemFailureWireDocument =
             QueryItemFailureWireDocument.Relation(
                 ref.toWire() as QueryReferenceWireDocument.ExactSymbol,
                 relation.toWireDocument(),
-                QueryRelationFailureWireDocument.valueOf(reason.name),
+                reason.toWireDocument(),
             )
         is QueryItemFailureDocument.Walk ->
             QueryItemFailureWireDocument.Walk(
@@ -401,7 +402,7 @@ private fun QueryItemFailureWireDocument.toContract(): WireDocumentConversion<Qu
                 QueryItemFailureDocument.Relation(
                     QueryReferenceDocument.ExactSymbol(token),
                     relation.toContract(),
-                    QueryRelationFailureDocument.valueOf(reason.name),
+                    reason.toContract(),
                 )
             }
         is QueryItemFailureWireDocument.Walk ->

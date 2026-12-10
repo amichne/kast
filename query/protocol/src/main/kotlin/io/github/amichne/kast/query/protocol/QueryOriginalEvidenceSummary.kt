@@ -8,7 +8,6 @@ import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
-import io.github.amichne.kast.protocol.contract.QueryRelationFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QuerySourceFailureDocument
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
@@ -50,12 +49,12 @@ internal fun QueryResult.originalEvidenceSummary(request: QueryRunRequest.Run): 
         ),
         finite(
             failures.filterIsInstance<QueryItemFailure.Relation>().map {
-                QueryRelationFailureDocument.valueOf(it.reason.name)
+                it.reason.document()
             }
         ),
         finite(
             walks.filterIsInstance<TraversalRejection.OneHopRejected>().map {
-                QueryRelationFailureDocument.valueOf(it.reason.name)
+                it.reason.document()
             }
         ),
         finite(walks.map { it.summaryKind() }),
