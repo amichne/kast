@@ -15,8 +15,10 @@ import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironme
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.HostedEndpointService
 import io.github.amichne.kast.runtime.hosted.isWithin
+import io.github.amichne.kast.runtime.hosted.workspace.ImportedRootBuild
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_ARGUMENTS
+import io.github.amichne.kast.runtime.hosted.workspace.importedRootBuild
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijModuleJdkBindings
 import io.github.amichne.kast.workspace.intellij.read.ModuleJdkBinding
@@ -40,31 +42,56 @@ private data class ManagedImportIdentity(
 
 private const val LAST_MANAGED_IMPORT = "kast.managed.gradle.import.v1"
 
-private fun managedImportIdentity(project: Project, root: CanonicalWorkspaceRoot): ManagedImportIdentity? {
-    val host = ManagedHeadlessHost.current() ?: return null
+/** The saved imported model of a managed Host, as far as reuse can depend on it. */
+private sealed interface ManagedImport {
+    data object Absent : ManagedImport
+
+    /** An earlier import kept only its included builds; the root build stopped during configuration. */
+    data object RootBuildMissing : ManagedImport
+
+    data class Saved(val identity: ManagedImportIdentity) : ManagedImport
+}
+
+private fun managedImport(project: Project, root: CanonicalWorkspaceRoot): ManagedImport {
+    val host = ManagedHeadlessHost.current() ?: return ManagedImport.Absent
     val model =
         ProjectDataManager.getInstance()
-            .getExternalProjectData(project, IntellijWorkspaceRefreshPort.GRADLE, root.value) ?: return null
+            .getExternalProjectData(project, IntellijWorkspaceRefreshPort.GRADLE, root.value)
+            ?: return ManagedImport.Absent
     val stamp = model.lastSuccessfulImportTimestamp
-    if (stamp <= 0 || stamp != model.lastImportTimestamp || model.externalProjectStructure == null) return null
+    if (stamp <= 0 || stamp != model.lastImportTimestamp) return ManagedImport.Absent
+    when (importedRootBuild(model.externalProjectStructure)) {
+        ImportedRootBuild.NO_STRUCTURE -> return ManagedImport.Absent
+        ImportedRootBuild.ROOT_MODULE_MISSING -> return ManagedImport.RootBuildMissing
+        ImportedRootBuild.IMPORTED -> Unit
+    }
     val environment = host.environment.gradleImportEnvironmentIdentity ?: GradleImportEnvironment.Empty.identity.value
-    return ManagedImportIdentity(
-        root.value,
-        stamp,
-        environment,
-        MANAGED_GRADLE_IMPORT_ARGUMENTS,
-        host.environment.gradleJavaHome.toString(),
+    return ManagedImport.Saved(
+        ManagedImportIdentity(
+            root.value,
+            stamp,
+            environment,
+            MANAGED_GRADLE_IMPORT_ARGUMENTS,
+            host.environment.gradleJavaHome.toString(),
+        )
     )
 }
 
 internal fun recordManagedGradleImport(project: Project, root: CanonicalWorkspaceRoot) {
-    val identity = managedImportIdentity(project, root) ?: return
-    PropertiesComponent.getInstance(project).setValue(LAST_MANAGED_IMPORT, Json.encodeToString(identity))
+    when (val import = managedImport(project, root)) {
+        ManagedImport.Absent,
+        ManagedImport.RootBuildMissing -> Unit
+        is ManagedImport.Saved ->
+            PropertiesComponent.getInstance(project).setValue(LAST_MANAGED_IMPORT, Json.encodeToString(import.identity))
+    }
 }
 
 internal enum class ManagedImportReuse {
     CURRENT,
     NO_IMPORTED_MODEL,
+
+    /** The saved model lacks the root build, so the reads that need it cannot answer; the import must run again. */
+    ROOT_BUILD_MISSING,
     IMPORT_IDENTITY_CHANGED,
     TRACKER_UNAVAILABLE,
     INPUTS_UNAVAILABLE,
@@ -80,7 +107,12 @@ internal enum class ManagedImportReuse {
 
 /** Compare the native import's saved checksums with the current Gradle settings after the VFS refresh. */
 internal suspend fun managedGradleImportReuse(project: Project, root: CanonicalWorkspaceRoot): ManagedImportReuse {
-    val identity = managedImportIdentity(project, root) ?: return ManagedImportReuse.NO_IMPORTED_MODEL
+    val identity =
+        when (val import = managedImport(project, root)) {
+            ManagedImport.Absent -> return ManagedImportReuse.NO_IMPORTED_MODEL
+            ManagedImport.RootBuildMissing -> return ManagedImportReuse.ROOT_BUILD_MISSING
+            is ManagedImport.Saved -> import.identity
+        }
     if (PropertiesComponent.getInstance(project).getValue(LAST_MANAGED_IMPORT) != Json.encodeToString(identity))
         return ManagedImportReuse.IMPORT_IDENTITY_CHANGED
     val gradle = IntellijWorkspaceRefreshPort.GRADLE
