@@ -105,13 +105,58 @@ class FastChecksTest(unittest.TestCase):
             with self.subTest(result=result):
                 check(result, expected, outcome)
 
+    def test_history_fetches_only_absent_corpus_commits(self) -> None:
+        def check(absent: tuple[str, ...], is_shallow: bool, code: int) -> list[tuple[str, ...]]:
+            observed: list[tuple[str, ...]] = []
+            caller = {"GH_TOKEN": "fixture-only"}
+
+            def execute(command: tuple[str, ...], *, cwd: Path, env: Mapping[str, str]) -> int:
+                self.assertEqual(caller, env)
+                observed.append(command)
+                return code
+
+            with redirect_stdout(io.StringIO()) as output:
+                result = fast.ensure_history(
+                    fast.ROOT, caller, execute, lambda _: absent, lambda _: is_shallow
+                )
+            self.assertEqual(fast.Passed.CHECK if code == 0 else fast.Rejected(fast.Failure.PROCESS_FAILED, code), result)
+            if code:
+                self.assertIn("MISSING_COMMITS", output.getvalue())
+                self.assertIn("git fetch --unshallow origin", output.getvalue())
+            return observed
+
+        self.assertEqual([], check((), True, 0))
+        revisions = ("a" * 40, "b" * 40)
+        self.assertEqual(
+            [("git", "fetch", "--quiet", "--no-tags", "--depth=1", "origin", *revisions)],
+            check(revisions, True, 0),
+        )
+        self.assertEqual(
+            [("git", "fetch", "--quiet", "--no-tags", "origin", *revisions)], check(revisions, False, 0)
+        )
+        self.assertEqual(1, len(check(revisions, True, 128)))
+
+    def test_history_reads_the_exact_corpus_commits(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.check_output(("git", "init", "-q"), cwd=root)
+            (root / fast.ROLLOUT_CORPUS).parent.mkdir(parents=True)
+            self.assertEqual((), fast.missing_history(root))
+            (root / fast.ROLLOUT_CORPUS).write_text(
+                '[{"before": "' + "1" * 40 + '", "after": "' + "2" * 40 + '"}, {"before": "short"}]'
+            )
+            self.assertEqual(("1" * 40, "2" * 40), fast.missing_history(root))
+
     def test_unknown_arguments_cannot_start_checks(self) -> None:
         for arguments in (["native"], ["--prod"], ["local", "extra"]):
-            with self.subTest(arguments=arguments), patch.object(fast, "run") as run:
+            with self.subTest(arguments=arguments), patch.object(fast, "run") as run, patch.object(
+                fast, "ensure_history"
+            ) as history:
                 with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as rejected:
                     fast.main(arguments)
                 self.assertEqual(2, rejected.exception.code)
                 run.assert_not_called()
+                history.assert_not_called()
 
 
 class FastChecksProcessTest(unittest.TestCase):

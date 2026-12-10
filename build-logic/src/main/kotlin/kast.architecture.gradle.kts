@@ -9,7 +9,6 @@ plugins {
 
 val moduleProjects = subprojects.filter { it.buildFile.isFile }
 val modulePaths = moduleProjects.map { it.path }
-val moduleBuildFiles = moduleProjects.map { it.buildFile }
 fun moduleArtifacts(variant: String): FileCollection = files(modulePaths.map { module ->
     val configurationName = "${module.trim(':').replace(':', '_')}$variant"
     val scope = configurations.dependencyScope("${configurationName}Dependencies") {
@@ -27,15 +26,7 @@ val generateVerificationGraph = tasks.register<GenerateVerificationGraphTask>("g
     group = "verification"
     description = "Records consumers through production, test, fixture, and generated-contract project dependencies."
     moduleReports.from(moduleFacts)
-    rootDirectory.set(layout.projectDirectory)
     reportFile.set(layout.buildDirectory.file("reports/ci/verification-graph.json"))
-    graphInputs.from(moduleBuildFiles)
-    graphInputs.from(buildFile, "settings.gradle.kts", "settings.gradle", "gradle.properties", "mise.toml", "gradle/libs.versions.toml")
-    for (directory in listOf("build-logic", "build-logic/idea-libraries", "buildSrc")) {
-        graphInputs.from(fileTree(directory) {
-            include("*.gradle.kts", "src/main/**")
-        })
-    }
 }
 
 val verifyKastArchitecture = tasks.register<VerifyKastArchitectureTask>("verifyKastArchitecture") {
