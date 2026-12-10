@@ -5,6 +5,7 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.externalSystem.model.DataNode
 import com.intellij.openapi.externalSystem.model.ProjectKeys
+import com.intellij.openapi.externalSystem.model.project.ProjectData
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskId
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskNotificationEvent
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskNotificationListener
@@ -14,6 +15,7 @@ import com.intellij.openapi.externalSystem.service.internal.ExternalSystemProces
 import com.intellij.openapi.externalSystem.service.internal.ExternalSystemResolveProjectTask
 import com.intellij.openapi.externalSystem.service.notification.ExternalSystemProgressNotificationManager
 import com.intellij.openapi.externalSystem.service.project.ProjectDataManager
+import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -21,14 +23,40 @@ import java.util.concurrent.CompletableFuture
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+/** What an imported project structure proves about the build at its root. */
+internal enum class ImportedRootBuild {
+    NO_STRUCTURE,
+
+    /**
+     * The root build stopped during configuration. Its included builds configure first, so their modules can still be
+     * present; queries need the root build's model.
+     */
+    ROOT_MODULE_MISSING,
+    IMPORTED,
+}
+
 /**
- * A build that stops during configuration still reaches the success callback, with a project node and no module. Every
- * imported Gradle build has at least its root module.
+ * A build that stops during configuration still reaches the success callback. Every imported Gradle build has its root
+ * module, the module linked to the project's own path.
  */
-internal fun importedModelResult(structure: DataNode<*>?): WorkspaceRefreshEffectResult =
-    if (structure == null || structure.children.none { it.key == ProjectKeys.MODULE })
-        WorkspaceRefreshEffectResult.FAILED
-    else WorkspaceRefreshEffectResult.SUCCEEDED
+internal fun importedRootBuild(structure: DataNode<ProjectData>?): ImportedRootBuild {
+    if (structure == null) return ImportedRootBuild.NO_STRUCTURE
+    val root = structure.data.linkedExternalProjectPath
+    return if (
+        ExternalSystemApiUtil.getChildren(structure, ProjectKeys.MODULE).any {
+            it.data.linkedExternalProjectPath == root
+        }
+    )
+        ImportedRootBuild.IMPORTED
+    else ImportedRootBuild.ROOT_MODULE_MISSING
+}
+
+internal fun importedModelResult(structure: DataNode<ProjectData>?): WorkspaceRefreshEffectResult =
+    when (importedRootBuild(structure)) {
+        ImportedRootBuild.NO_STRUCTURE,
+        ImportedRootBuild.ROOT_MODULE_MISSING -> WorkspaceRefreshEffectResult.FAILED
+        ImportedRootBuild.IMPORTED -> WorkspaceRefreshEffectResult.SUCCEEDED
+    }
 
 /** The import callback omits cancellation; the task listener supplies that terminal signal after native work ends. */
 internal class WorkspaceRefreshImportCallback(

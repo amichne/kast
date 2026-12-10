@@ -23,6 +23,27 @@ class ImportedModelResultTest {
     }
 
     @Test
+    fun `an import whose root build stopped during configuration failed despite its included builds`() {
+        project.createChild(
+            ProjectKeys.MODULE,
+            ModuleData(
+                ":build-logic",
+                gradle,
+                "JAVA_MODULE",
+                "build-logic",
+                "/workspace/build-logic",
+                "/workspace/build-logic",
+            ),
+        )
+        project.createChild(
+            ProjectKeys.MODULE,
+            ModuleData(":buildSrc", gradle, "JAVA_MODULE", "buildSrc", "/workspace/buildSrc", "/workspace/buildSrc"),
+        )
+        assertEquals(ImportedRootBuild.ROOT_MODULE_MISSING, importedRootBuild(project))
+        assertEquals(WorkspaceRefreshEffectResult.FAILED, importedModelResult(project))
+    }
+
+    @Test
     fun `an import with its root module succeeded`() {
         project.createChild(
             ProjectKeys.MODULE,
