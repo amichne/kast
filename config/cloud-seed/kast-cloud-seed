@@ -96,7 +96,7 @@ EOF
 
 produce() {
   local source=${1:?USAGE: kast-cloud-seed produce SOURCE OUTPUT} output=${2:?USAGE: kast-cloud-seed produce SOURCE OUTPUT}
-  local checkout=${CLOUD_SEED_CHECKOUT:?MISSING_ENV: set CLOUD_SEED_CHECKOUT to the checkout path of the cloud session}
+  local checkout=${CLOUD_SEED_CHECKOUT:?MISSING_ENV: set CLOUD_SEED_CHECKOUT to the path where produce prepares the checkout}
   local build=${CLOUD_SEED_KAST_COMMIT:?MISSING_ENV: set CLOUD_SEED_KAST_COMMIT to the main commit of the Kast build}
   require curl git jq python3 sha256sum tar uv
   [[ ! -e $store ]] || fail "STORE_EXISTS: $store exists; produce runs only in a fresh container"
