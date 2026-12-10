@@ -420,7 +420,7 @@ Keep the first value that works. Do not lower it to search for a minimum.
 
 ## Failures
 
-A rejection prints its document without the `--jq` projection and exits with a nonzero status.
+A rejected answer exits with a nonzero status. A recipe prints it without its preview rows; its cause and `nextQuery` stay under `.document.rejection.detail`.
 A refusal by `kast recipe` or `kast find` prints `Refused:` and its reason instead.
 Read `.document.rejection`, `.document.failure`, and `.document.next_action`, then use the [failure guide](public-cli.md#failures).
 Never repeat an identical failed call. Change an input or a prerequisite first.

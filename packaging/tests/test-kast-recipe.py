@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -192,6 +193,45 @@ class VerdictTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "verdict", "--name", "x")
         self.assertEqual(2, result.returncode)
         self.assertEqual(json.loads(rejection), json.loads(result.stdout))
+
+    def test_a_rejected_answer_keeps_its_cause_and_next_query_without_its_rows(self) -> None:
+        # Kast projects a rejected answer and keeps exit 10. The recipe's guard reads it as the rejection document
+        # without preview rows or the question, so the cause and its recovery arrive in one call.
+        detail = {
+            "cause": {"type": "CALLBACK_GRAPH_UNPROVEN", "graphFailure": {"type": "STORED_LAMBDA"}},
+            "explanation": "The callback graph has an unresolved proof obligation.",
+            "evidence": {"type": "RETAINED", "result": RESULT, "preview": [{"name": "row"}],
+                         "question": {"output": {"type": "SYMBOLS"}},
+                         "nextQuery": {"request": {"type": "READ_RESULT", "result": RESULT}}},
+        }
+        answer = {"type": "rejected_document",
+                  "document": {"operation": "query.run", "status": "rejected",
+                               "rejection": {"type": "COMPLETION_UNPROVEN", "detail": detail},
+                               "next_action": "adjust_budget_or_scope"}}
+        compact = json.loads(json.dumps(answer))
+        del compact["document"]["rejection"]["detail"]["evidence"]["preview"]
+        del compact["document"]["rejection"]["detail"]["evidence"]["question"]
+        plan = [{"prefix": ["query", "--ref", "exact:v5:A"], "stdout": json.dumps(compact, separators=(",", ":")),
+                 "status": 10}]
+        result, calls = self.run_recipe(plan, "verdict", "--ref", "exact:v5:A", "--relation", "callers")
+        self.assertEqual(10, result.returncode, result.stderr)
+        printed = json.loads(result.stdout)
+        rejection = printed["document"]["rejection"]
+        self.assertEqual("CALLBACK_GRAPH_UNPROVEN", rejection["detail"]["cause"]["type"])
+        self.assertEqual(RESULT, rejection["detail"]["evidence"]["nextQuery"]["request"]["result"])
+        argv = calls[0]["argv"]
+        program = argv[argv.index("--jq") + 1]
+        self.assertTrue(program.startswith('if .document.status == "rejected" then {type, document:'), program)
+        jq = shutil.which("jq")
+        if jq is not None:
+            # The guard itself, under a reference jq: the rejection loses only its rows and question.
+            evaluated = subprocess.run([jq, "-c", program], input=json.dumps(answer), capture_output=True, text=True,
+                                       check=True)
+            self.assertEqual(compact, json.loads(evaluated.stdout))
+            complete = {"type": "complete", "document": {"status": "complete", "items": []}}
+            evaluated = subprocess.run([jq, "-c", program], input=json.dumps(complete), capture_output=True, text=True,
+                                       check=True)
+            self.assertNotIn("rejection", evaluated.stdout)
 
 
 class CallSitesTest(KastRecipeCase):
