@@ -12,6 +12,8 @@ code_sources:
   - path: build-logic/build.gradle.kts
   - path: build-logic/src/main/kotlin/support/tasks/VerificationReportTask.kt
   - path: build-logic/src/test/kotlin/VerificationReportTaskTest.kt
+  - path: build-logic/src/main/kotlin/support/tasks/SealedVerificationTask.kt
+  - path: build-logic/src/test/kotlin/SealedVerificationTaskTest.kt
   - path: build-logic/src/main/kotlin/conventions/VerifyJsonContractsTask.kt
   - path: build-logic/src/main/kotlin/kast.architecture.gradle.kts
   - path: build-logic/src/main/kotlin/support/architecture/ModuleImpact.kt
@@ -43,6 +45,7 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 - [Kotlin quality convention](src/main/kotlin/kast.kotlin-quality.gradle.kts) - format, `Detekt`, and file-length gates.
 - [CompileDependencyFixture.kt](src/main/kotlin/support/tasks/nativefixtures/CompileDependencyFixture.kt) - declared compiler inputs and atomic dependency archives for native fixtures.
 - [VerificationReportTask.kt](src/main/kotlin/support/tasks/VerificationReportTask.kt) - explicit process inputs, local task history, and diagnostic reports.
+- [SealedVerificationTask.kt](src/main/kotlin/support/tasks/SealedVerificationTask.kt) - cacheable script suites run in a sealed copy of their declared repository inputs.
 - [Public query convention](src/main/kotlin/kast.public-query-contract.gradle.kts) - public schema generation parity and its regression gate.
 - [VerifyJsonContractsTask.kt](src/main/kotlin/conventions/VerifyJsonContractsTask.kt) - typed requests for the isolated JSON syntax scanner.
 

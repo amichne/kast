@@ -1,9 +1,7 @@
 package support.tasks
 
-import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
-import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -40,24 +38,9 @@ abstract class VerificationReportTask @Inject constructor(private val execution:
 
     @TaskAction
     fun examine() {
-        val report = reportFile.get().asFile
-        report.parentFile.mkdirs()
-        // A start failure must not leave a previous successful report at this path.
-        report.delete()
-        val output = ByteArrayOutputStream()
-        val result = execution.exec {
-            executable(executableFile.get().asFile)
-            args(arguments.get())
-            workingDir(repositoryDirectory.get().asFile)
-            setEnvironment(environmentVariables.get())
-            standardOutput = output
-            errorOutput = output
-            isIgnoreExitValue = true
-        }
-        report.writeBytes(output.toByteArray())
-        if (result.exitValue != 0) {
-            logger.error(output.toString(Charsets.UTF_8))
-            throw GradleException("$path failed with exit code ${result.exitValue}. Report: $report")
-        }
+        val command = VerificationCommand(
+            executableFile.get().asFile, arguments.get(), repositoryDirectory.get().asFile, environmentVariables.get(),
+        )
+        execution.examine(command, reportFile.get().asFile, path, logger)
     }
 }
