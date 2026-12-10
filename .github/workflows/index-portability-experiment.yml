@@ -17,7 +17,7 @@ env:
   SUBJECT: semantic-fixture
   SUBJECT_REF: a40da6fe1b0517f9dd2f7701911b2d506f34c76b
   KAST_COMMIT: a40da6fe1b0517f9dd2f7701911b2d506f34c76b
-  KAST_VERSION: 0.0.5267
+  EXPECTED_VERSION: 0.0.5267
   KAST_HOST_MAX_HEAP_MIB: "6144"
   KAST_HOST_IDLE_SHUTDOWN: "off"
   EVIDENCE: ${{ github.workspace }}/evidence
@@ -45,7 +45,7 @@ jobs:
         run: |
           bash "$GITHUB_WORKSPACE/$INSTALLER" --commit "$KAST_COMMIT"
           jq -c .product ~/.local/share/kast/management.json
-          test "$(jq -r .product.version ~/.local/share/kast/management.json)" = "$KAST_VERSION"
+          test "$(jq -r .product.version ~/.local/share/kast/management.json)" = "$EXPECTED_VERSION"
           test "$(jq -r .product.sourceRevision ~/.local/share/kast/management.json)" = "$KAST_COMMIT"
       - name: Cold index
         run: |
@@ -126,7 +126,7 @@ jobs:
         run: |
           bash "$GITHUB_WORKSPACE/$INSTALLER" --commit "$KAST_COMMIT"
           jq -c .product ~/.local/share/kast/management.json
-          test "$(jq -r .product.version ~/.local/share/kast/management.json)" = "$KAST_VERSION"
+          test "$(jq -r .product.version ~/.local/share/kast/management.json)" = "$EXPECTED_VERSION"
           test "$(jq -r .product.sourceRevision ~/.local/share/kast/management.json)" = "$KAST_COMMIT"
       - uses: actions/download-artifact@v4
         with:
