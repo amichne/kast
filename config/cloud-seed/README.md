@@ -1,0 +1,37 @@
+# Cloud seed
+
+A Claude cloud session that opens this repository restores a prepared Gradle home and Kast index, so its first query skips the Gradle download and library indexing.
+
+## What the seed holds
+
+`ghcr.io/amichne/kast-cloud-seed:<commit>` is a files-only image. Its layers hold:
+
+- the Gradle home that preparing `<commit>` filled: the Gradle distribution, the dependency cache, artifact transforms, and the rest;
+- the index that `kast index export` wrote for `<commit>`, and a manifest that names the Kast build and the paths.
+
+An index records absolute paths, so the seed is made where a cloud session works: Ubuntu 24.04 on x86-64, as root, with `HOME=/root` and the checkout at `/home/user/kast`. `settings.sh` records these facts. A restore refuses a seed whose paths differ from its own.
+
+The library and JDK index entries do not depend on file modification times. A fresh machine that downloads the same Gradle home again indexes none of those files again.
+
+## Publish
+
+`.github/workflows/cloud-seed.yml` runs after each developer release. It seeds the commit of the newest developer build with that build:
+
+1. `mise run cloud-seed:produce` prepares the commit in a fresh Ubuntu container and writes the image context.
+2. `mise run cloud-seed:build` and `mise run cloud-seed:push` publish `kast-cloud-seed:<commit>`.
+3. `mise run cloud-seed:verify` restores that image in another fresh container, as a session would, and requires that no library or JDK file is indexed again.
+4. `mise run cloud-seed:promote` points `latest` at the verified image.
+
+A push to another branch that changes the seed runs steps 1 to 3 for that branch's head.
+
+## Restore in a cloud session
+
+The environment's setup script runs after the repository is cloned:
+
+```bash
+cd /home/user/kast && config/cloud-seed/kast-cloud-seed restore
+```
+
+`restore` reads the image labels, installs the Kast build that made the seed, downloads the layers in parallel while Kast installs, checks each layer digest, unpacks the Gradle home, and imports the index. The cloud environment saves the result after setup, so later sessions start from it.
+
+The session's first query still imports the Gradle project and indexes the checkout's own files. Those files are new to the index, because a fresh clone gives every file a new modification time.
