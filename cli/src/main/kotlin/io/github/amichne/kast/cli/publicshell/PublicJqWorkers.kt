@@ -54,7 +54,7 @@ internal class PublicJqWorkers(
         if (bytes.size > request.limits.bytes) return rejected(request, PublicJqFailure.BYTE_LIMIT)
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(request.limits.timeoutMillis)
         if (!permits.tryAcquire(remaining(deadline), TimeUnit.NANOSECONDS))
-            return rejected(request, PublicJqFailure.TIME_LIMIT)
+            return rejected(request, PublicJqFailure.WORKER_WAIT_LIMIT)
         try {
             val worker =
                 synchronized(idle) { idle.removeFirstOrNull() }

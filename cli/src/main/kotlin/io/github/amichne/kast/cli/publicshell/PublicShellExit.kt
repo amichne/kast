@@ -102,19 +102,23 @@ private fun classifyOperation(document: JsonObject, grant: PublicElapsedGrant): 
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.QUALIFIED,
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED -> PublicShellExit.SEMANTIC
             }
-        null -> classifyReadRejection(classificationJson.decodeFromJsonElement(document), grant)
+        null -> classifyReadRejection(document, grant)
     }
 
-private fun classifyReadRejection(facts: PublicReadRejectionFacts, grant: PublicElapsedGrant): PublicShellExit =
-    when (facts.failure) {
+private fun classifyReadRejection(document: JsonObject, grant: PublicElapsedGrant): PublicShellExit =
+    when (classificationJson.decodeFromJsonElement<PublicReadFailureFacts>(document).failure) {
         PublicReadFailure.BUDGET_EXCEEDED ->
-            when (facts.detail.cause) {
-                PublicReadCause.CALLER_TIMEOUT ->
-                    when (grant) {
-                        PublicElapsedGrant.EXPLICIT -> PublicShellExit.ELAPSED
-                        PublicElapsedGrant.ABSENT -> PublicShellExit.SEMANTIC
-                    }
+            when (classificationJson.decodeFromJsonElement<PublicReadRejectionFacts>(document).detail.cause) {
+                PublicReadCause.CALLER_TIMEOUT -> grant.expiredExit()
             }
+        // The caller's time ended in the reader queue; it is the same elapsed outcome with a distinct reason.
+        PublicReadFailure.READER_WAIT_EXPIRED -> grant.expiredExit()
+    }
+
+private fun PublicElapsedGrant.expiredExit(): PublicShellExit =
+    when (this) {
+        PublicElapsedGrant.EXPLICIT -> PublicShellExit.ELAPSED
+        PublicElapsedGrant.ABSENT -> PublicShellExit.SEMANTIC
     }
 
 private fun classifyHeader(header: QueryPresentationHeaderDocument, grant: PublicElapsedGrant): PublicShellExit {
@@ -159,14 +163,16 @@ private data class PublicDiagnosticFacts(
 )
 
 /** Recognizes the host's caller timeout before an operation document exists; other shapes fail closed. */
-@Serializable
-private data class PublicReadRejectionFacts(val failure: PublicReadFailure, val detail: PublicReadRejectionDetail)
+@Serializable private data class PublicReadFailureFacts(val failure: PublicReadFailure)
+
+@Serializable private data class PublicReadRejectionFacts(val detail: PublicReadRejectionDetail)
 
 @Serializable private data class PublicReadRejectionDetail(val cause: PublicReadCause)
 
 @Serializable
 private enum class PublicReadFailure {
-    BUDGET_EXCEEDED
+    BUDGET_EXCEEDED,
+    READER_WAIT_EXPIRED,
 }
 
 @Serializable

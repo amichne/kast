@@ -72,6 +72,11 @@ internal enum class PublicJqFailure(val exit: PublicShellExit, val guidance: Str
         PublicShellExit.ELAPSED,
         "jq exceeded --jq-timeout-ms. This deadline covers filtering, not workspace preparation.",
     ),
+    WORKER_WAIT_LIMIT(
+        PublicShellExit.ELAPSED,
+        "Every jq worker was in use for all of --jq-timeout-ms, so the filter did not run. " +
+            "Retry the projection or raise --jq-timeout-ms.",
+    ),
     PROCESS_IO(PublicShellExit.IO, "jq process I/O failed; semantic work is not retried."),
 }
 

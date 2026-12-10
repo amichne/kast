@@ -108,7 +108,7 @@ sealed interface HostedReadRecovery {
 
         @kotlinx.serialization.EncodeDefault
         val instruction: String =
-            "The read queue is full. This request did not start semantic work. Allow an active read to finish before you submit another request."
+            "Every reader or the read queue was in use. This request did not start semantic work. Allow an active read to finish before you submit another request."
     }
 
     @Serializable
@@ -188,7 +188,8 @@ internal fun HostedQueryFailure.recovery(): HostedReadRecovery =
         HostedQueryFailure.CANCELLED -> HostedReadRecovery.Cancelled.Required
         HostedQueryFailure.DIRTY_DOCUMENTS,
         HostedQueryFailure.UNCOMMITTED_DOCUMENTS -> HostedReadRecovery.SaveSource.Required
-        HostedQueryFailure.BUSY -> HostedReadRecovery.WaitForCapacity.Required
+        HostedQueryFailure.BUSY,
+        is HostedQueryFailure.ReaderWaitExpired -> HostedReadRecovery.WaitForCapacity.Required
         HostedQueryFailure.STALE_REQUEST,
         HostedQueryFailure.CONTENT_MOVED,
         HostedQueryFailure.MODEL_MOVED,

@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -47,7 +48,13 @@ class HostedQueryBackpressureTest {
         cancelled.join()
         advanceTimeBy(4_000)
         runCurrent()
-        assertEquals(HostedExecution.Rejected(HostedQueryFailure.BUDGET_EXCEEDED), expired.await())
+        val waited = assertInstanceOf(HostedExecution.Rejected::class.java, expired.await())
+        val reason = assertInstanceOf(HostedQueryFailure.ReaderWaitExpired::class.java, waited.failure)
+        // One traced read holds the only reader; the rejection names it and nothing else.
+        assertEquals(1, reason.holders.traced.size)
+        assertEquals(0, reason.holders.untraced)
+        assertEquals("READER_WAIT_EXPIRED", reason.code())
+        assertEquals(HostedReadRecovery.WaitForCapacity.Required, reason.recovery())
         release.complete(Unit)
         assertEquals(HostedExecution.Completed(1), active.await())
         assertEquals(HostedExecution.Completed(2), executor.execute(executor.endpoint, limits) { 2 })

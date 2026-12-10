@@ -3,6 +3,9 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.kernel.Refinement
 import java.io.IOException
 import java.nio.file.Path
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -47,9 +50,57 @@ class PublicJqWorkersTest {
         assertFalse(missing.failure.prepared().text.contains("private launch failure"))
     }
 
-    private fun request(input: String = "", bytes: String = "16777216"): PublicJqProcessRequest {
+    @Test
+    fun `a request that only waited for a worker says so and starts none`() {
+        val starting = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val starts = AtomicInteger()
+        val workers =
+            PublicJqWorkers(
+                start = {
+                    starts.incrementAndGet()
+                    starting.countDown()
+                    release.await()
+                    throw IOException("the holder never gets a worker")
+                },
+                capacity = 1,
+            )
+        val holder = Executors.newSingleThreadExecutor()
+        try {
+            val held = holder.submit<Refinement<PublicJqCapture, PublicJqRejection>> { workers.execute(request()) }
+            starting.await()
+            val waited = workers.execute(request(timeout = "50")) as Refinement.Rejected
+            assertEquals(PublicJqFailure.WORKER_WAIT_LIMIT, waited.failure.failure)
+            assertEquals(PublicShellExit.ELAPSED, waited.failure.failure.exit)
+            assertEquals(1, starts.get())
+            release.countDown()
+            assertEquals(PublicJqFailure.ENGINE_UNAVAILABLE, (held.get() as Refinement.Rejected).failure.failure)
+        } finally {
+            release.countDown()
+            holder.shutdownNow()
+        }
+    }
+
+    private fun request(
+        input: String = "",
+        bytes: String = "16777216",
+        timeout: String = "5000",
+    ): PublicJqProcessRequest {
         val command =
-            (parsePublicCliArguments(listOf("query", "plan", "--name", "Order", "--jq", ".", "--jq-max-bytes", bytes))
+            (parsePublicCliArguments(
+                    listOf(
+                        "query",
+                        "plan",
+                        "--name",
+                        "Order",
+                        "--jq",
+                        ".",
+                        "--jq-max-bytes",
+                        bytes,
+                        "--jq-timeout-ms",
+                        timeout,
+                    )
+                )
                     as Refinement.Refined)
                 .value
         val options = (command.projection as PublicOutputProjection.Jq).options
