@@ -23,7 +23,27 @@ ROWS=1000
 # find's refusal for too many declarations lists this many candidates; its total counts them all.
 CANDIDATES_SHOWN=20
 
-kast_json() { "$KAST" "$@" --json; }
+# Kast applies --jq to a rejected answer too, and keeps its exit status. The recipe reads a rejection as its document
+# without the preview rows and the question: its cause, explanation, proofDependency, nextQuery, seedQuery and
+# next_action stay, so a caller can act on the cause without another call.
+REJECTED='{type, document: (.document | del(.rejection.detail.evidence.preview, .rejection.detail.evidence.question))}'
+
+# Every Kast call. A --jq program is guarded so that a rejected answer prints as $REJECTED, never as a projection
+# that would read it as rows.
+kast_json() {
+    _kj_left=$# _kj_jq=false
+    while [ "$_kj_left" -gt 0 ]; do
+        _kj_value=$1
+        shift
+        _kj_left=$((_kj_left - 1))
+        if "$_kj_jq"; then
+            _kj_value="if .document.status == \"rejected\" then $REJECTED else ($_kj_value) end"
+        fi
+        if [ "$_kj_value" = --jq ]; then _kj_jq=true; else _kj_jq=false; fi
+        set -- "$@" "$_kj_value"
+    done
+    "$KAST" "$@" --json
+}
 
 usage() {
     cat >&2 <<'EOF'
@@ -82,7 +102,7 @@ refuse() {
     exit 64
 }
 
-# Print a captured Kast or recipe document unchanged and exit with its status.
+# Print a captured Kast or recipe document unchanged and exit with its status. A Kast rejection arrives as $REJECTED.
 pass_through() {
     printf '%s\n' "$1"
     exit "$2"

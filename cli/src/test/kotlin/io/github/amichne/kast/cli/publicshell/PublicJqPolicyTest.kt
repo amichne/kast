@@ -127,7 +127,7 @@ class PublicJqPolicyTest {
             PublicPreparedOutput(
                 Json.encodeToString(StatusDocument(operation = "query.run", status = "qualified")),
                 PublicShellExit.SEMANTIC,
-                qualifiedRows = PublicQualifiedRows.PRESENT,
+                answer = PublicSemanticAnswer.QUALIFIED,
             )
         val prepared = (engine(executor).project(original) as Refinement.Refined).value
         assertEquals(rows, prepared.text)
@@ -137,16 +137,18 @@ class PublicJqPolicyTest {
     }
 
     @Test
-    fun `a qualified reply is marked and a rejected document is not`() {
-        val document =
-            Json.encodeToJsonElement(StatusDocument(operation = "diagnostic", status = "qualified")).jsonObject
+    fun `a qualified reply is marked and a rejected document is marked as a rejection`() {
+        val qualified =
+            Json.encodeToJsonElement(StatusDocument(operation = "diagnostic.check", status = "qualified")).jsonObject
+        val rejected =
+            Json.encodeToJsonElement(StatusDocument(operation = "diagnostic.check", status = "rejected")).jsonObject
         assertEquals(
-            PublicQualifiedRows.PRESENT,
-            preparePublicReply(io.github.amichne.kast.cli.rpc.ToolRpcReply.Qualified(document)).qualifiedRows,
+            PublicSemanticAnswer.QUALIFIED,
+            preparePublicReply(io.github.amichne.kast.cli.rpc.ToolRpcReply.Qualified(qualified)).answer,
         )
         assertEquals(
-            PublicQualifiedRows.ABSENT,
-            preparePublicReply(io.github.amichne.kast.cli.rpc.ToolRpcReply.RejectedDocument(document)).qualifiedRows,
+            PublicSemanticAnswer.REJECTED,
+            preparePublicReply(io.github.amichne.kast.cli.rpc.ToolRpcReply.RejectedDocument(rejected)).answer,
         )
     }
 

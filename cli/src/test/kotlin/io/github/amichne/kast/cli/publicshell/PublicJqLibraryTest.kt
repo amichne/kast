@@ -1,11 +1,14 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.kernel.Refinement
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonUnquotedLiteral
+import kotlinx.serialization.json.encodeToJsonElement
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -144,6 +147,48 @@ class PublicJqLibraryTest {
         assertEquals("-9223372036854775808", evaluate(". + 1", "9223372036854775807"))
     }
 
+    @Test
+    fun `the skill guard reads a rejected answer as its cause and recovery without rows`() {
+        val recipe = Files.readString(Path.of("../agent-tools/skills/kast/scripts/kast-recipe"))
+        val rejected = Regex("""(?m)^REJECTED='([^']*)'$""").find(recipe)?.groupValues?.get(1)
+        checkNotNull(rejected) { "the recipe defines no REJECTED projection" }
+        val guard = "if .document.status == \"rejected\" then $rejected else (.document.items | length) end"
+        val evidence = GuardEvidence(listOf("row"), "question", GuardNextQuery("result:v1:x"))
+        val answer =
+            GuardReply(
+                "rejected_document",
+                GuardDocument(
+                    "rejected",
+                    GuardRejection(
+                        "COMPLETION_UNPROVEN",
+                        GuardDetail("CALLBACK_GRAPH_UNPROVEN", evidence),
+                    ),
+                ),
+            )
+        val expected =
+            answer.copy(
+                document =
+                    answer.document.copy(
+                        rejection =
+                            answer.document.rejection?.copy(
+                                detail =
+                                    GuardDetail(
+                                        "CALLBACK_GRAPH_UNPROVEN",
+                                        evidence.copy(preview = null, question = null),
+                                    )
+                            )
+                    )
+            )
+        assertEquals(guardJson.encodeToJsonElement(expected), parsed(evaluate(guard, guardJson.encodeToString(answer))))
+        // A rejection without retained evidence, such as workspace-not-ready, passes whole.
+        val bare = GuardReply("rejected_document", GuardDocument("rejected", GuardRejection("workspace-not-ready")))
+        assertEquals(guardJson.encodeToJsonElement(bare), parsed(evaluate(guard, guardJson.encodeToString(bare))))
+        val complete = GuardReply("complete", GuardDocument("complete", items = listOf("a", "b")))
+        assertEquals("2", evaluate(guard, guardJson.encodeToString(complete)))
+    }
+
+    private fun parsed(text: String) = Json.parseToJsonElement(text)
+
     private fun evaluate(program: String, input: String): String =
         ((PublicJqProgram.compile(program) as Refinement.Refined).value.evaluate(input, 4096) as Refinement.Refined)
             .value
@@ -157,3 +202,23 @@ class PublicJqLibraryTest {
 }
 
 @Serializable private data class NumericIndex(val items: List<String>, val index: Long)
+
+@Serializable private data class GuardReply(val type: String, val document: GuardDocument)
+
+@Serializable
+private data class GuardDocument(
+    val status: String,
+    val rejection: GuardRejection? = null,
+    val items: List<String>? = null,
+)
+
+@Serializable private data class GuardRejection(val type: String, val detail: GuardDetail? = null)
+
+@Serializable private data class GuardDetail(val cause: String, val evidence: GuardEvidence)
+
+@Serializable
+private data class GuardEvidence(val preview: List<String>?, val question: String?, val nextQuery: GuardNextQuery)
+
+@Serializable private data class GuardNextQuery(val result: String)
+
+@OptIn(ExperimentalSerializationApi::class) private val guardJson = Json { explicitNulls = false }

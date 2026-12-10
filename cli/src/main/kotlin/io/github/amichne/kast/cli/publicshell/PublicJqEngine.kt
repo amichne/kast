@@ -11,10 +11,11 @@ private constructor(
 ) {
     fun project(prepared: PublicPreparedOutput): Refinement<PublicPreparedOutput, PublicJqRejection> {
         if (prepared.content != PublicOutputContent.DOCUMENT) return Refinement.Refined(prepared)
-        // A qualified document keeps its own non-zero exit; every other non-zero exit is evidence left whole.
-        when (prepared.qualifiedRows) {
-            PublicQualifiedRows.PRESENT -> Unit
-            PublicQualifiedRows.ABSENT ->
+        // A qualified or rejected answer keeps its own non-zero exit; every other non-zero exit is evidence left whole.
+        when (prepared.answer) {
+            PublicSemanticAnswer.QUALIFIED,
+            PublicSemanticAnswer.REJECTED -> Unit
+            PublicSemanticAnswer.ABSENT ->
                 if (prepared.exit != PublicShellExit.COMPLETE) return Refinement.Refined(prepared)
         }
         val request = request(PublicJqStage.FILTER, prepared.text)
