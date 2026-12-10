@@ -14,6 +14,7 @@
 # Settings (each optional):
 #   CLOUD_SEED_IMAGE   image reference; default ghcr.io/amichne/kast-cloud-seed:latest
 #   CLOUD_SEED_TEMP    directory for downloaded layers; default a new directory under TMPDIR
+#   CLOUD_SEED_FROM    produce starts from this earlier seed; unset, or CLOUD_SEED_COLD=1, starts cold
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -94,7 +95,7 @@ produce() {
   local source=${1:?USAGE: kast-cloud-seed produce SOURCE OUTPUT} output=${2:?USAGE: kast-cloud-seed produce SOURCE OUTPUT}
   local checkout=${CLOUD_SEED_CHECKOUT:?MISSING_ENV: set CLOUD_SEED_CHECKOUT to the checkout path of the cloud session}
   local build=${CLOUD_SEED_KAST_COMMIT:?MISSING_ENV: set CLOUD_SEED_KAST_COMMIT to the main commit of the Kast build}
-  require curl git jq python3 uv
+  require curl git jq python3 sha256sum tar uv
   [[ ! -e $store ]] || fail "STORE_EXISTS: $store exists; produce runs only in a fresh container"
   local start=$SECONDS
   mkdir -p "$(dirname "$checkout")"
@@ -104,6 +105,24 @@ produce() {
   local installed
   installed=$(jq -c .product "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json")
   [[ $(jq -r .sourceRevision <<<"$installed") == "$build" ]] || fail "KAST_BUILD_MISMATCH: installed $installed"
+  # Start from the previous seed when there is one: its Gradle home always, and its index when the
+  # same Kast build made it. Preparing the commit then downloads and indexes only what changed.
+  local base=none reused_index=false restored=$SECONDS
+  if [[ ${CLOUD_SEED_COLD:-0} != 1 && -n ${CLOUD_SEED_FROM:-} ]]; then
+    seed_open "$CLOUD_SEED_FROM"
+    local temp
+    temp=$(mktemp -d)
+    seed_layers "$temp"
+    rm -rf "$temp"
+    base=$image@$(jq -cj . <<<"$manifest" | sha256sum | cut -d' ' -f1)
+    if [[ $seed_build == "$build" ]]; then
+      seed_import "$checkout"
+      reused_index=true
+    else
+      rm -f "$seed_dir/kast-index.zip"
+    fi
+  fi
+  restored=$(elapsed "$restored")
   local prepared=$SECONDS
   prepare "$checkout"
   prepared=$(elapsed "$prepared")
@@ -150,9 +169,13 @@ produce() {
     --arg gradleHome "$gradle_home" \
     --arg checkout "$checkout" \
     --argjson preparedSeconds "$prepared" \
+    --arg base "$base" \
+    --argjson reusedIndex "$reused_index" \
+    --argjson restoredSeconds "$restored" \
     --argjson queued "{\"library\":$library,\"jdk\":$jdk,\"module\":$module,\"other\":$other}" \
     '{schemaVersion: 1, kastCommit: $kastCommit, product: $product, sourceRevision: $sourceRevision,
       home: $home, user: $user, storeRoot: $storeRoot, gradleHome: $gradleHome, checkout: $checkout,
+      base: $base, reusedIndex: $reusedIndex, restoredSeconds: $restoredSeconds,
       preparedSeconds: $preparedSeconds, queued: $queued}' > "$output/seed/manifest.json"
   du -sh "$output"/layers/* "$output/seed/kast-index.zip"
   echo "kast-cloud-seed produce seconds=$(elapsed "$start") manifest=$(jq -c . "$output/seed/manifest.json")"
@@ -201,51 +224,36 @@ registry_get() { # path, accept header
   curl -fsSL --retry 3 -H "Authorization: Bearer $token" -H "Accept: $2" "https://$registry/v2/$name/$1"
 }
 
-restore() {
-  require curl jq python3 sha256sum tar
-  local image=${CLOUD_SEED_IMAGE:-ghcr.io/amichne/kast-cloud-seed:latest}
-  local start=$SECONDS
+# Reads IMAGE's manifest and labels and refuses a seed made for other paths. Sets image, manifest,
+# and seed_build for seed_layers.
+seed_open() {
+  image=$1
   registry=${image%%/*}
   local rest=${image#*/}
   name=${rest%:*}
   local tag=${rest##*:}
   token=$(curl -fsSL --retry 3 "https://$registry/token?scope=repository:$name:pull" | jq -er .token) \
     || fail "SEED_UNREACHABLE: no pull token for $image"
-  local manifest
   manifest=$(registry_get "manifests/$tag" 'application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json') \
     || fail "SEED_UNREACHABLE: no manifest for $image"
-  local config
+  local config labels seed_home seed_store seed_gradle
   config=$(registry_get "blobs/$(jq -er .config.digest <<<"$manifest")" '*/*')
-  local labels
   labels=$(jq -c '.config.Labels' <<<"$config")
-  local seed_home seed_store seed_gradle build
   seed_home=$(jq -er '."io.github.amichne.kast.seed.home"' <<<"$labels")
   seed_store=$(jq -er '."io.github.amichne.kast.seed.store"' <<<"$labels")
   seed_gradle=$(jq -er '."io.github.amichne.kast.seed.gradle-home"' <<<"$labels")
-  build=$(jq -er '."io.github.amichne.kast.seed.kast-commit"' <<<"$labels")
+  seed_build=$(jq -er '."io.github.amichne.kast.seed.kast-commit"' <<<"$labels")
   [[ $seed_home == "$HOME" && $seed_store == "$store" && $seed_gradle == "$gradle_home" ]] \
     || fail "SEED_PATH_MISMATCH: the seed was made for HOME=$seed_home store=$seed_store gradle=$seed_gradle; here HOME=$HOME store=$store gradle=$gradle_home"
   if [[ -e $gradle_home ]] && [[ -n $(ls -A "$gradle_home") ]]; then
-    fail "SEED_TARGET_EXISTS: $gradle_home is not empty; restore runs before Kast's first use"
+    fail "SEED_TARGET_EXISTS: $gradle_home is not empty; a seed is restored before Kast's first use"
   fi
+}
 
-  local temp=${CLOUD_SEED_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/kast-cloud-seed.XXXXXX")}
-  mkdir -p "$temp"
-  trap 'rm -rf -- "$temp"' EXIT
-
-  # Install Kast while the layers download; both need the network, and neither needs the other.
-  local installer=$SECONDS
-  (
-    if [[ -e ${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json ]] \
-      && [[ $(jq -r .product.sourceRevision "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json") == "$build" ]]; then
-      echo "kast-cloud-seed: Kast $build is already installed"
-    else
-      bash "$repository/install.sh" --commit "$build" --replace-existing
-    fi
-  ) > "$temp/install.log" 2>&1 &
-  local install_pid=$!
-
-  local download=$SECONDS digest
+# Downloads the layers of the opened seed in parallel into TEMP, checks each digest, and unpacks it
+# at /: the Gradle home, and the index at $seed_dir.
+seed_layers() {
+  local temp=$1 digest pid
   local -a pids=()
   while read -r digest; do
     (
@@ -257,23 +265,51 @@ restore() {
     ) &
     pids+=($!)
   done < <(jq -r '.layers[].digest' <<<"$manifest")
-  local pid
   for pid in "${pids[@]}"; do wait "$pid" || fail "SEED_LAYER_FAILED: a layer of $image did not restore"; done
+}
+
+# Imports the restored index for WORKSPACE and removes the artifact.
+seed_import() {
+  local document
+  document=$("$kast" index import --workspace "$1" --input "$seed_dir/kast-index.zip" --json) \
+    || fail "KAST_IMPORT_FAILED: $document"
+  echo "$document"
+  rm -f "$seed_dir/kast-index.zip"
+}
+
+restore() {
+  require curl jq python3 sha256sum tar
+  local start=$SECONDS
+  seed_open "${CLOUD_SEED_IMAGE:-ghcr.io/amichne/kast-cloud-seed:latest}"
+  local temp=${CLOUD_SEED_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/kast-cloud-seed.XXXXXX")}
+  mkdir -p "$temp"
+  trap 'rm -rf -- "$temp"' EXIT
+
+  # Install Kast while the layers download; both need the network, and neither needs the other.
+  local installer=$SECONDS
+  (
+    if [[ -e ${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json ]] \
+      && [[ $(jq -r .product.sourceRevision "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json") == "$seed_build" ]]; then
+      echo "kast-cloud-seed: Kast $seed_build is already installed"
+    else
+      bash "$repository/install.sh" --commit "$seed_build" --replace-existing
+    fi
+  ) > "$temp/install.log" 2>&1 &
+  local install_pid=$!
+
+  local download=$SECONDS
+  seed_layers "$temp"
   download=$(elapsed "$download")
-  wait "$install_pid" || { cat "$temp/install.log" >&2; fail "KAST_INSTALL_FAILED: Kast $build"; }
+  wait "$install_pid" || { cat "$temp/install.log" >&2; fail "KAST_INSTALL_FAILED: Kast $seed_build"; }
   installer=$(elapsed "$installer")
-  [[ $(jq -r .product.sourceRevision "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json") == "$build" ]] \
-    || fail "KAST_BUILD_MISMATCH: expected $build"
+  [[ $(jq -r .product.sourceRevision "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json") == "$seed_build" ]] \
+    || fail "KAST_BUILD_MISMATCH: expected $seed_build"
 
   trust_store
   local imported=$SECONDS
-  local imported_document
-  imported_document=$("$kast" index import --workspace "$repository" --input "$seed_dir/kast-index.zip" --json) \
-    || fail "KAST_IMPORT_FAILED: $imported_document"
-  echo "$imported_document"
-  rm -f "$seed_dir/kast-index.zip"
+  seed_import "$repository"
   imported=$(elapsed "$imported")
-  echo "kast-cloud-seed restore image=$image build=$build downloadSeconds=$download installSeconds=$installer importSeconds=$imported seconds=$(elapsed "$start")"
+  echo "kast-cloud-seed restore image=$image build=$seed_build downloadSeconds=$download installSeconds=$installer importSeconds=$imported seconds=$(elapsed "$start")"
 }
 
 verify() {

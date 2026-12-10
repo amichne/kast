@@ -60,6 +60,8 @@ jobs:
         if: steps.build.outputs.skip != 'true'
         with:
           ref: ${{ steps.build.outputs.revision }}
+          # produce starts from the seed of the nearest ancestor that has one.
+          fetch-depth: 200
           persist-credentials: false
 
       - name: Prepare the commit in a fresh Ubuntu container
