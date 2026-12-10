@@ -14,7 +14,7 @@ Choose the route that matches your change:
 ## Prepare the toolchain
 
 Use Java 25 or newer and the Python version in [`.python-version`](../.python-version).
-The project [mise configuration](../mise.toml) pins Temurin 25.0.4 and Go 1.27.4 and sets
+The project [mise configuration](../mise.toml) pins Temurin 25.0.4 and Go 1.27.5 and sets
 `JAVA_HOME` to that JDK. With mise shell activation,
 entering this checkout selects the JVM automatically. For scripts and shells
 without activation, run commands through mise:
