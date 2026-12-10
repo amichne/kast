@@ -68,6 +68,7 @@ private fun RelationCompilerRejection.document(): ImpactNativeRelationRejectionD
             ImpactNativeRelationRejectionDocument.SCOPE_SOURCE_SET_NOT_IN_MODEL
         RelationCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS ->
             ImpactNativeRelationRejectionDocument.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+        RelationCompilerRejection.SCOPE_DIRECTORY_ABSENT -> ImpactNativeRelationRejectionDocument.SCOPE_DIRECTORY_ABSENT
         RelationCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE ->
             ImpactNativeRelationRejectionDocument.WORKSPACE_INDEX_UNAVAILABLE
         RelationCompilerRejection.STALE_SELECTOR -> ImpactNativeRelationRejectionDocument.STALE_SELECTOR

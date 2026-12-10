@@ -1,6 +1,28 @@
 package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.protocol.contract.QueryRelationFailureDocument
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal enum class QueryRelationFailureWireDocument {
+    WORKSPACE_NOT_READY,
+    WORKSPACE_ROOT_MISMATCH,
+    STALE_GENERATION,
+    SCOPE_REJECTED,
+    SCOPE_SOURCE_SET_NOT_IN_MODEL,
+    SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
+    SCOPE_DIRECTORY_ABSENT,
+    WORKSPACE_INDEX_UNAVAILABLE,
+    STALE_SELECTOR,
+    OUTSIDE_SCOPE,
+    AMBIGUOUS_SUBJECT,
+    UNSUPPORTED_SUBJECT,
+    COMPILER_IDENTITY_UNAVAILABLE,
+    CONTINUATION_CURSOR_MOVED,
+    COMPILER_CONTRACT_VIOLATION,
+    COMPILER_RUNTIME_FAILURE,
+    COMPILER_LINKAGE_FAILURE,
+}
 
 /** Both directions name every value, so the contract and the wire cannot drift apart by one name. */
 internal fun QueryRelationFailureDocument.toWireDocument(): QueryRelationFailureWireDocument =
@@ -13,6 +35,7 @@ internal fun QueryRelationFailureDocument.toWireDocument(): QueryRelationFailure
             QueryRelationFailureWireDocument.SCOPE_SOURCE_SET_NOT_IN_MODEL
         QueryRelationFailureDocument.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS ->
             QueryRelationFailureWireDocument.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+        QueryRelationFailureDocument.SCOPE_DIRECTORY_ABSENT -> QueryRelationFailureWireDocument.SCOPE_DIRECTORY_ABSENT
         QueryRelationFailureDocument.WORKSPACE_INDEX_UNAVAILABLE ->
             QueryRelationFailureWireDocument.WORKSPACE_INDEX_UNAVAILABLE
         QueryRelationFailureDocument.STALE_SELECTOR -> QueryRelationFailureWireDocument.STALE_SELECTOR
@@ -41,6 +64,7 @@ internal fun QueryRelationFailureWireDocument.toContract(): QueryRelationFailure
             QueryRelationFailureDocument.SCOPE_SOURCE_SET_NOT_IN_MODEL
         QueryRelationFailureWireDocument.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS ->
             QueryRelationFailureDocument.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+        QueryRelationFailureWireDocument.SCOPE_DIRECTORY_ABSENT -> QueryRelationFailureDocument.SCOPE_DIRECTORY_ABSENT
         QueryRelationFailureWireDocument.WORKSPACE_INDEX_UNAVAILABLE ->
             QueryRelationFailureDocument.WORKSPACE_INDEX_UNAVAILABLE
         QueryRelationFailureWireDocument.STALE_SELECTOR -> QueryRelationFailureDocument.STALE_SELECTOR

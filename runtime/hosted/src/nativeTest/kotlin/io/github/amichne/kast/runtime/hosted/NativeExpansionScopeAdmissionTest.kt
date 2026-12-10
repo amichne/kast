@@ -33,6 +33,7 @@ import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.query.protocol.QueryInvocationPolicy
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
 
@@ -61,9 +62,15 @@ class NativeExpansionScopeAdmissionTest : NativeSmartModeFixtureTest() {
 
     fun testVacuousDestinationScopesRejectWithTheirCause() = runBlocking {
         val case = prepare()
+        // A directory that exists outside every source root, and one that does not exist: two causes.
+        Files.createDirectories(case.root.resolve("sample.web"))
         assertEquals(
             listOf(QueryRelationFailureDocument.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS),
             case.relationReasons(destinations(directory = "sample.web")),
+        )
+        assertEquals(
+            listOf(QueryRelationFailureDocument.SCOPE_DIRECTORY_ABSENT),
+            case.relationReasons(destinations(directory = "src/main/sample/typo")),
         )
         assertEquals(
             listOf(QueryRelationFailureDocument.SCOPE_SOURCE_SET_NOT_IN_MODEL),
@@ -73,17 +80,25 @@ class NativeExpansionScopeAdmissionTest : NativeSmartModeFixtureTest() {
 
     fun testVacuousDiscoveryDirectoryRejectsWithItsCause() = runBlocking {
         val fixture = fixture()
-        val outcome =
+        Files.createDirectories(Path.of(fixture.lease.workspaceRoot.value).resolve("sample/api"))
+        suspend fun rejection(directory: String) =
             fixture
                 .protocol()
-                .execute(request = discovery("sample/api"), lease = fixture.lease, budget = budget, policy = policy)
+                .execute(request = discovery(directory), lease = fixture.lease, budget = budget, policy = policy)
         assertEquals(
             OperationOutcome.Rejected(
                 QueryRunRejection.ExecutionRejected(
                     QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS
                 )
             ),
-            outcome,
+            rejection("sample/api"),
+        )
+        // Inside a source root the path would be read, so only its absence can refuse it.
+        assertEquals(
+            OperationOutcome.Rejected(
+                QueryRunRejection.ExecutionRejected(QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_ABSENT)
+            ),
+            rejection("src/main/sample/typo"),
         )
     }
 
@@ -91,7 +106,7 @@ class NativeExpansionScopeAdmissionTest : NativeSmartModeFixtureTest() {
         private val fixture: NativeScopedTraceFixture,
         private val target: QueryResultItemDocument.ExactSymbol,
     ) {
-        private val root = Path.of(fixture.lease.workspaceRoot.value)
+        val root: Path = Path.of(fixture.lease.workspaceRoot.value)
 
         suspend fun referenceFiles(scope: QueryExpansionScopeDocument): Set<String> {
             val outcome = references(scope)

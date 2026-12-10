@@ -179,7 +179,7 @@ class RelationModuleSearchScopeTest {
         selected: SymbolSearchScope,
         constraints: SymbolDiscoveryConstraints,
     ): Set<IntellijRelationScopeFailure> =
-        (IntellijRelationScopeCompiler()
+        (IntellijRelationScopeCompiler(EveryDirectoryPresent)
                 .compile(
                     RelationScopeSdkFixture().project,
                     request,
@@ -226,7 +226,7 @@ class RelationModuleSearchScopeTest {
         selected: SymbolSearchScope,
         constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
     ): GlobalSearchScope =
-        (IntellijRelationScopeCompiler()
+        (IntellijRelationScopeCompiler(EveryDirectoryPresent)
                 .compile(
                     sdk.project,
                     request,

@@ -8,6 +8,8 @@ enum class SymbolCompilerRejection {
     SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
     /** The directory meets only imported source roots that the scope leaves out. */
     SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
+    /** The directory or file does not exist. */
+    SCOPE_DIRECTORY_ABSENT,
     WORKSPACE_INDEX_UNAVAILABLE,
     PROVIDER_UNAVAILABLE,
     INTERNAL_INVARIANT,
@@ -42,6 +44,8 @@ enum class SymbolDiscoveryRejection {
     SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
     /** The directory meets only imported source roots that the scope leaves out. */
     SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
+    /** The directory or file does not exist. */
+    SCOPE_DIRECTORY_ABSENT,
     WORKSPACE_INDEX_UNAVAILABLE,
     PROVIDER_UNAVAILABLE,
     COMPILER_CONTRACT_VIOLATION,

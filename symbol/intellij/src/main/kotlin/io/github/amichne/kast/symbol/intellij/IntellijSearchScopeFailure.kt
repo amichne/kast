@@ -33,6 +33,9 @@ sealed interface IntellijSearchScopeFailure {
      * another source set, or a source kind or provenance the policy excludes. Emptiness would be vacuous.
      */
     data object DirectoryInExcludedSourceRoots : IntellijSearchScopeFailure
+
+    /** The directory restriction names a path that does not exist. Emptiness would be vacuous. */
+    data object DirectoryAbsent : IntellijSearchScopeFailure
 }
 
 internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
@@ -48,4 +51,5 @@ internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
             IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_OUTSIDE_SOURCE_ROOTS
         IntellijSearchScopeFailure.DirectoryInExcludedSourceRoots ->
             IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
+        IntellijSearchScopeFailure.DirectoryAbsent -> IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_ABSENT
     }

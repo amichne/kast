@@ -14,6 +14,7 @@ internal fun RelationReadRejection.document(): QueryRelationFailureDocument =
             QueryRelationFailureDocument.SCOPE_SOURCE_SET_NOT_IN_MODEL
         RelationReadRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS ->
             QueryRelationFailureDocument.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+        RelationReadRejection.SCOPE_DIRECTORY_ABSENT -> QueryRelationFailureDocument.SCOPE_DIRECTORY_ABSENT
         RelationReadRejection.WORKSPACE_INDEX_UNAVAILABLE -> QueryRelationFailureDocument.WORKSPACE_INDEX_UNAVAILABLE
         RelationReadRejection.STALE_SELECTOR -> QueryRelationFailureDocument.STALE_SELECTOR
         RelationReadRejection.OUTSIDE_SCOPE -> QueryRelationFailureDocument.OUTSIDE_SCOPE

@@ -93,7 +93,7 @@ class CallbackEvidenceAccessTest {
     fun `owned test and generated evidence do not broaden selected production results`() {
         val sdk = RelationScopeSdkFixture(sourceContains = { true })
         val selected = explicit(SymbolGeneratedSourcePolicy.EXCLUDE)
-        val compiler = IntellijRelationScopeCompiler()
+        val compiler = IntellijRelationScopeCompiler(EveryDirectoryPresent)
         val result = compile(sdk, selected, compiler)
         val evidence = evidence(sdk, result, compiler).sources
         assertFalse(result.nativeScope.isSearchInModuleContent(sdk.module("receiver.test"), true))
@@ -111,10 +111,11 @@ class CallbackEvidenceAccessTest {
     fun `source admission receives the generated-source policy of the scope being compiled`() {
         val sdk = RelationScopeSdkFixture(sourceContains = { true })
         val policies = mutableListOf<SymbolGeneratedSourcePolicy>()
-        val compiler = IntellijRelationScopeCompiler { _, _, policy ->
-            policies += policy
-            true
-        }
+        val compiler =
+            IntellijRelationScopeCompiler(EveryDirectoryPresent) { _, _, policy ->
+                policies += policy
+                true
+            }
         val selected = compile(sdk, explicit(SymbolGeneratedSourcePolicy.EXCLUDE), compiler)
         val client = EnumerationTestFile(root.resolve("client/Client.kt"), 0)
         assertEquals(RelationProviderScopeAdmission.ADMITTED, selected.admitProviderSite(client))
@@ -130,7 +131,10 @@ class CallbackEvidenceAccessTest {
     @Test
     fun `callback evidence rejects unowned files and preserves injected source admission`() {
         val sdk = RelationScopeSdkFixture(sourceContains = { true })
-        val compiler = IntellijRelationScopeCompiler { path, _, _ -> path.fileName.toString() != "Denied.kt" }
+        val compiler =
+            IntellijRelationScopeCompiler(EveryDirectoryPresent) { path, _, _ ->
+                path.fileName.toString() != "Denied.kt"
+            }
         val evidence = evidence(sdk, compile(sdk, base, compiler), compiler).sources
         for ((index, path) in listOf("unowned/Other.kt", "client/Denied.kt").withIndex()) {
             assertEquals(
@@ -177,7 +181,7 @@ class CallbackEvidenceAccessTest {
     private fun compile(
         sdk: RelationScopeSdkFixture,
         request: RelationRequest,
-        compiler: IntellijRelationScopeCompiler = IntellijRelationScopeCompiler(),
+        compiler: IntellijRelationScopeCompiler = IntellijRelationScopeCompiler(EveryDirectoryPresent),
     ): CompiledRelationScope =
         when (val result = compiler.compile(sdk.project, request, model)) {
             is IntellijRelationScopeCompilation.Compiled -> result.scope

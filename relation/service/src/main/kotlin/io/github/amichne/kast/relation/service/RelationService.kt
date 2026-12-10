@@ -129,6 +129,7 @@ private fun RelationReadResult.traceObservation(): KastSpanObservation =
                         RelationReadRejection.SCOPE_REJECTED,
                         RelationReadRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL,
                         RelationReadRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
+                        RelationReadRejection.SCOPE_DIRECTORY_ABSENT,
                         RelationReadRejection.WORKSPACE_INDEX_UNAVAILABLE,
                         RelationReadRejection.STALE_SELECTOR,
                         RelationReadRejection.OUTSIDE_SCOPE,
@@ -258,6 +259,7 @@ private fun RelationCompilerRejection.toPublicRejection(): RelationReadRejection
         RelationCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL -> RelationReadRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL
         RelationCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS ->
             RelationReadRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+        RelationCompilerRejection.SCOPE_DIRECTORY_ABSENT -> RelationReadRejection.SCOPE_DIRECTORY_ABSENT
         RelationCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE -> RelationReadRejection.WORKSPACE_INDEX_UNAVAILABLE
         RelationCompilerRejection.STALE_SELECTOR -> RelationReadRejection.STALE_SELECTOR
         RelationCompilerRejection.OUTSIDE_SCOPE -> RelationReadRejection.OUTSIDE_SCOPE

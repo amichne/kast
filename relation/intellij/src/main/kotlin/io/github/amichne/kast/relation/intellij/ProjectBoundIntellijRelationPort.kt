@@ -35,7 +35,7 @@ object ProjectBoundIntellijRelationPort {
             }
             val query =
                 IntellijRelationCompilerQuery(
-                    IntellijRelationScopeCompiler(fileAdmission::admits),
+                    IntellijRelationScopeCompiler(fileAdmission = fileAdmission::admits),
                     observation,
                     limits,
                     summaries,
