@@ -15,7 +15,8 @@ description = "[github] Name the newest developer build and the commit to seed; 
 run = '''
 #!/usr/bin/env bash
 # A seed's subject is the commit of the newest developer build, so a session installs the build that
-# made the index. A branch push seeds its own head with that build. An existing seed is skipped.
+# made the index. A branch push seeds its own head with that build. An existing seed is not produced
+# again, but the workflow still verifies and promotes it.
 set -euo pipefail
 repository=${GITHUB_REPOSITORY:-amichne/kast}
 tag=$(gh release list --repo "$repository" --limit 30 --json tagName \
