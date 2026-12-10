@@ -402,10 +402,9 @@ class ExactDiffTest(unittest.TestCase):
         self.git("commit", "-qm", message)
         return self.git("rev-parse", "HEAD")
 
-    def test_collected_roots_bind_real_diff_plans_and_reject_stale_graphs(self):
+    def test_collected_roots_bind_real_diff_plans_and_reject_changed_graph_inputs(self):
         repository = Path(__file__).resolve().parents[3]
-        graph = json.loads((repository / verification_plan.GRAPH).read_text())
-        for path in [item["path"] for item in graph["inputs"]] + [verification_plan.GRAPH, verification_plan.MANIFEST]:
+        for path in (verification_plan.GRAPH, verification_plan.MANIFEST):
             self.write(path, (repository / path).read_text())
         fixture = "workspace/contract/src/testFixtures/kotlin/WorkspaceFixture.kt"
         adapter = "relation/intellij/src/nativeTest/kotlin/ReceiverTest.kt"
@@ -424,10 +423,10 @@ class ExactDiffTest(unittest.TestCase):
         self.assertEqual(self.git("rev-parse", "HEAD^{tree}"), result.plan.sourceTree)
         self.assertEqual(base, result.plan.comparisonBasis)
         self.write("build.gradle.kts", "// changed graph declaration\n")
-        stale = self.commit("stale graph")
-        result = select("pull_request", head, stale, self.root, affected=True)
+        changed = self.commit("changed graph input")
+        result = select("pull_request", head, changed, self.root, affected=True)
         self.assertEqual(ALL_CHECKS, result.checks)
-        self.assertEqual(verification_plan.Failure.STALE_GRAPH, result.reason)
+        self.assertEqual(verification_plan.Failure.GRAPH_INPUT_CHANGED, result.reason)
         self.assertIsNone(result.plan)
 
     def test_plan_rejection_preserves_the_finite_failure_in_scope_diagnostics(self):

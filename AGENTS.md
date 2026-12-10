@@ -73,7 +73,7 @@ Go is only in `manager/`. A new top-level directory needs a declaration.
 - Complete source gate: `mise run ci:source`. It needs a clean committed tree and uses stable version `0.0.0`.
 - Build and tests: `mise run build`.
 - Declare each workflow once in the task files included by `mise.toml`. Use its mise task name in guides, hooks, and CI.
-- Consumer graph: `config/ci/verification-graph.json` is a generated artifact. After dependency changes, run `mise run generated --write verification-graph` and examine the diff. `mise run module` reports a stale graph.
+- Consumer graph: `config/ci/verification-graph.json` is a generated artifact. It records module topology only, so an edit that keeps dependencies and source roots does not make it stale. After dependency or source-root changes, run `mise run generated --write verification-graph` and examine the diff. `mise run module` reports a stale graph.
 - The opt-in CI rollout compares frozen changes before affected selection becomes the default. Read `.github/scripts/ci/README.md` for its evidence limits.
 - Cross-platform CI handoff: `.github/scripts/ci/release_handoff.py` binds the assembled release to source identity and digest. Linux assembles it; the Mac product job exercises that exact Control product.
 - For agent evaluations, use the [natural-task evaluation](experiments/natural-tasks/README.md).
