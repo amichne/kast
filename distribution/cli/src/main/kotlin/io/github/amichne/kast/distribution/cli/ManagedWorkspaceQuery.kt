@@ -143,7 +143,7 @@ private constructor(
                         configuration.sourceOf(ConfigurationParameter.GRADLE_IMPORT_VARIABLES),
                     )
                 )
-            if (access == WorkspaceAccess.PREPARE) reclaimVanishedWorkspaces(store)
+            if (access == WorkspaceAccess.PREPARE) reclaimVanishedWorkspaces(store, product.runtime)
             val workspace =
                 when (val selected = admitWorkspace(store, root, product, configuration, waiting, access, inherited)) {
                     is Refinement.Rejected -> return selected

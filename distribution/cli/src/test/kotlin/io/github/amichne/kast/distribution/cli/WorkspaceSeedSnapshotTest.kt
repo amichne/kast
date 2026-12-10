@@ -13,6 +13,7 @@ import java.nio.file.Path
 import kotlin.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -102,6 +103,50 @@ class WorkspaceSeedSnapshotTest {
         assertEquals(WorkspaceSeedSnapshotOutcome.Captured, WorkspaceSeedSnapshots(store).capture(donor, ::copyIndex))
         val other = containerRuntimeFixture(store, "other Host", distribution = "b".repeat(64))
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seedResult(create(store, temporary, "other", other)))
+    }
+
+    @Test
+    fun `a copied settled index outlives its missing workspace until the snapshot holds it`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
+        val runtime = containerRuntimeFixture(store)
+        // A development image or CI cache carries this container to a machine without its workspace path.
+        val copied = create(store, temporary, "copied", runtime)
+        recordExit(copied, LIFETIME)
+        Files.writeString(copied.state.resolve("system/index/library-index"), "copied")
+        assertEquals(Refinement.Refined(Unit), store.recordRetirement(copied))
+        Files.delete(copied.workspace)
+        reclaimVanishedWorkspaces(store, runtime)
+        assertTrue(Files.isDirectory(copied.directory))
+        val recipient = create(store, temporary, "recipient", runtime)
+        assertEquals(WorkspaceSeedResult.Seeded(copied.id.text), seedResult(recipient))
+        assertEquals("copied", Files.readString(recipient.state.resolve("system/index/library-index")))
+        // The snapshot now holds the copied index, so the container itself is no longer needed.
+        reclaimVanishedWorkspaces(store, runtime)
+        assertFalse(Files.exists(copied.directory))
+        assertTrue(Files.isDirectory(recipient.directory))
+    }
+
+    @Test
+    fun `a vanished workspace whose index can seed nothing is reclaimed`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
+        val runtime = containerRuntimeFixture(store)
+        val creation =
+            (store.admitCreation(
+                    ContainerCommand.Create("private", null, null, false),
+                    Files.createDirectory(temporary.resolve("private")).toRealPath(),
+                    WorkspaceDependencySharing.PRIVATE,
+                ) as Refinement.Refined)
+                .value
+        val private = (store.create(creation, runtime) as Refinement.Refined).value
+        val unsettled = create(store, temporary, "unsettled", runtime)
+        val other = create(store, temporary, "other", containerRuntimeFixture(store, "other Host", distribution = "b".repeat(64)))
+        for (container in listOf(private, unsettled, other)) {
+            if (container != unsettled) recordExit(container, LIFETIME)
+            assertEquals(Refinement.Refined(Unit), store.recordRetirement(container))
+            Files.delete(container.workspace)
+        }
+        reclaimVanishedWorkspaces(store, runtime)
+        for (container in listOf(private, unsettled, other)) assertFalse(Files.exists(container.directory))
     }
 }
 
