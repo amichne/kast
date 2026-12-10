@@ -9,7 +9,9 @@ A Claude cloud session that opens this repository restores a prepared Gradle hom
 - the Gradle home that preparing `<commit>` filled: the Gradle distribution, the dependency cache, artifact transforms, and the rest;
 - the index that `kast index export` wrote for `<commit>`, and a manifest that names the Kast build and the paths.
 
-An index records absolute paths, so the seed is made where a cloud session works: Ubuntu 24.04 on x86-64, as root, with `HOME=/root` and the checkout at `/home/user/kast`. `settings.sh` records these facts. A restore refuses a seed whose paths differ from its own.
+An index records the absolute paths of Kast's store and Gradle home, which are under `HOME`. So the seed is made where a cloud session works: Ubuntu 24.04 on x86-64, as root, with `HOME=/root`. `settings.sh` records these facts. A restore refuses a seed whose store or Gradle home path differs from its own.
+
+The checkout path is not part of the seed. A session indexes the files of its fresh clone again in any case, and the index for other workspaces holds no project storage. `settings.sh` derives the session's checkout, `/home/user/<repository name>`, from the repository. `produce` prepares the checkout at another path on purpose, so each verification also proves that the seed does not depend on the checkout path.
 
 The library and JDK index entries do not depend on file modification times. A fresh machine that downloads the same Gradle home again indexes none of those files again.
 
@@ -37,6 +39,8 @@ cd /home/user/kast && config/cloud-seed/kast-cloud-seed restore
 ```
 
 `restore` reads the image labels, installs the Kast build that made the seed, downloads the layers in parallel while Kast installs, checks each layer digest, unpacks the Gradle home, and imports the index. The cloud environment saves the result after setup, so later sessions start from it.
+
+`restore` also writes a trust store to the Gradle home's `gradle.properties`. Kast's Gradle daemon runs on Kast's own runtime, which does not trust the CA of the session's network gateway, so without it Gradle cannot download a dependency that the seed lacks. The trust store comes from `JAVA_TOOL_OPTIONS`. The setup script runs before the session sets that variable, so there `restore` uses `/etc/ssl/certs/java/cacerts`, which already holds the gateway CA. `verify` fails with `TRUST_STORE_MISSING` where that file exists and the Gradle home names no trust store.
 
 The session's first query still imports the Gradle project and indexes the checkout's own files. Those files are new to the index, because a fresh clone gives every file a new modification time.
 
