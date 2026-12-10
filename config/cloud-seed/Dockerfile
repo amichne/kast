@@ -15,9 +15,11 @@ ARG KAST_COMMIT
 ARG SEED_HOME
 ARG SEED_STORE
 ARG SEED_GRADLE_HOME
+ARG SEED_FORMAT
 LABEL org.opencontainers.image.source=https://github.com/amichne/kast \
       org.opencontainers.image.revision=$REVISION \
       io.github.amichne.kast.seed.kast-commit=$KAST_COMMIT \
       io.github.amichne.kast.seed.home=$SEED_HOME \
       io.github.amichne.kast.seed.store=$SEED_STORE \
-      io.github.amichne.kast.seed.gradle-home=$SEED_GRADLE_HOME
+      io.github.amichne.kast.seed.gradle-home=$SEED_GRADLE_HOME \
+      io.github.amichne.kast.seed.format=$SEED_FORMAT

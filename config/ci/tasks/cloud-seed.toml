@@ -97,6 +97,7 @@ docker build --file config/cloud-seed/Dockerfile --provenance=false --sbom=false
   --build-arg "SEED_HOME=$(jq -r .home "$manifest")" \
   --build-arg "SEED_STORE=$(jq -r .storeRoot "$manifest")" \
   --build-arg "SEED_GRADLE_HOME=$(jq -r .gradleHome "$manifest")" \
+  --build-arg "SEED_FORMAT=$(jq -er .format "$manifest")" \
   --tag "ghcr.io/amichne/kast-cloud-seed:$revision" "$output"
 docker image ls "ghcr.io/amichne/kast-cloud-seed:$revision"
 '''
