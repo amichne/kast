@@ -86,9 +86,9 @@ class WorkspaceImportFailureTest {
     }
 
     @Test
-    fun `an empty model and another exception stay distinct`() {
+    fun `a model without its root build and another exception stay distinct`() {
         assertEquals(
-            WorkspaceImportFailureCause.NO_MODULE,
+            WorkspaceImportFailureCause.ROOT_MODULE_MISSING,
             importFailureObservation(null, root, WorkspaceImportSyncErrors()).cause,
         )
         assertEquals(
