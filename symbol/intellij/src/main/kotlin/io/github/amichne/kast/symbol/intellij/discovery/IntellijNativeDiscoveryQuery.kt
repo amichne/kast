@@ -33,6 +33,8 @@ internal enum class IntellijNativeDiscoveryRejection {
     DUMB_MODE,
     PROJECT_DISPOSED,
     NO_NATIVE_PROVIDERS,
+    /** The exact name selects no source declaration; the compiler generates it for a class in the selected file. */
+    NAME_COMPILER_GENERATED,
     INTERNAL_INVARIANT,
 }
 

@@ -15,6 +15,12 @@ enum class SymbolCompilerRejection {
      * contain, so the IDE has not indexed them. Emptiness would be vacuous until the workspace is imported again.
      */
     SCOPE_SOURCE_ROOT_NOT_IMPORTED,
+    /**
+     * The exact name has no source declaration in the selected file, but a class declared there gets a member of that
+     * name from the compiler (a data class `componentN`, `copy`, `equals`, `hashCode` or `toString`, or an enum class
+     * `values`, `valueOf` or `entries`). The member exists, yet no source declaration can be selected.
+     */
+    NAME_COMPILER_GENERATED,
     WORKSPACE_INDEX_UNAVAILABLE,
     PROVIDER_UNAVAILABLE,
     INTERNAL_INVARIANT,
@@ -56,6 +62,12 @@ enum class SymbolDiscoveryRejection {
      * contain, so the IDE has not indexed them. Emptiness would be vacuous until the workspace is imported again.
      */
     SCOPE_SOURCE_ROOT_NOT_IMPORTED,
+    /**
+     * The exact name has no source declaration in the selected file, but a class declared there gets a member of that
+     * name from the compiler (a data class `componentN`, `copy`, `equals`, `hashCode` or `toString`, or an enum class
+     * `values`, `valueOf` or `entries`). The member exists, yet no source declaration can be selected.
+     */
+    NAME_COMPILER_GENERATED,
     WORKSPACE_INDEX_UNAVAILABLE,
     PROVIDER_UNAVAILABLE,
     COMPILER_CONTRACT_VIOLATION,

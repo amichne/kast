@@ -87,6 +87,7 @@ private fun QueryExecutionRejectionDocument.recoveryAction(): ReadRecoveryAction
         QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
         QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
         QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_ABSENT,
+        QueryExecutionRejectionDocument.DISCOVERY_NAME_COMPILER_GENERATED,
         QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,
         QueryExecutionRejectionDocument.BUDGET_REJECTED -> ReadRecoveryAction.CORRECT_REQUEST
         QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED -> ReadRecoveryAction.REIMPORT_WORKSPACE

@@ -640,6 +640,20 @@ class DeclarationSelectorTest(KastRecipeCase):
         self.assertIn("--relation-source-set SET", rejection["recovery"])
         self.assertEqual(1, len(calls))
 
+    def test_a_compiler_generated_name_stops_with_the_owning_class_recovery(self) -> None:
+        self.discovery["stdout"] = ('{"type":"rejected_document","document":{"status":"rejected","rejection":'
+                                    '{"type":"execution-rejected","reason":"discovery-name-compiler-generated"},'
+                                    '"next_action":"correct_request"}}')
+        self.discovery["status"] = 10
+        result, calls = self.run_recipe([self.discovery], "call-sites", "--name", "submit", "--file", "A File.kt")
+        self.assertEqual(64, result.returncode, result.stdout)
+        rejection = json.loads(result.stdout)
+        self.assertEqual(("recipe_rejected", "COMPILER_GENERATED"), (rejection["type"], rejection["reason"]))
+        self.assertIn("data class", rejection["explanation"])
+        self.assertIn("no source declaration", rejection["explanation"])
+        self.assertIn("--kind class", rejection["recovery"])
+        self.assertEqual(1, len(calls))
+
     def test_incomplete_selection_cannot_authorize_a_relation(self) -> None:
         self.discovery["stdout"] = self.discovery["stdout"].replace('"exhaustive":true', '"exhaustive":false')
         result, _ = self.run_recipe([self.discovery], "call-sites", "--name", "submit", "--file", "A File.kt")
