@@ -62,13 +62,20 @@ private constructor(
                                                     request.scope.scope.generatedSources,
                                                 )
                                             },
-                                        ) { path ->
-                                            fileAdmission.admits(
-                                                path,
-                                                request.constraints.sourceSets,
-                                                request.scope.scope.generatedSources,
-                                            )
-                                        }
+                                            fileAdmission = { path ->
+                                                fileAdmission.admits(
+                                                    path,
+                                                    request.constraints.sourceSets,
+                                                    request.scope.scope.generatedSources,
+                                                )
+                                            },
+                                            // Discovery answers absence, so an owned root the IDE never imported
+                                            // must not hide source that was created after the import.
+                                            unimportedRoots =
+                                                IntellijUnimportedRootCheck.Observed(
+                                                    DiskUnimportedSourceObserver(fileAdmission::excludes)
+                                                ),
+                                        )
                                     ),
                                     observation,
                                     limits,

@@ -71,6 +71,8 @@ class SymbolDiscoveryService(
                             SymbolDiscoveryRejection.SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
                         SymbolCompilerRejection.SCOPE_DIRECTORY_ABSENT ->
                             SymbolDiscoveryRejection.SCOPE_DIRECTORY_ABSENT
+                        SymbolCompilerRejection.SCOPE_SOURCE_ROOT_NOT_IMPORTED ->
+                            SymbolDiscoveryRejection.SCOPE_SOURCE_ROOT_NOT_IMPORTED
                         SymbolCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE ->
                             SymbolDiscoveryRejection.WORKSPACE_INDEX_UNAVAILABLE
                         SymbolCompilerRejection.PROVIDER_UNAVAILABLE -> SymbolDiscoveryRejection.PROVIDER_UNAVAILABLE
@@ -143,6 +145,7 @@ private fun SymbolDiscoveryResult.traceObservation(): KastSpanObservation =
                         SymbolDiscoveryRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
                         SymbolDiscoveryRejection.SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
                         SymbolDiscoveryRejection.SCOPE_DIRECTORY_ABSENT,
+                        SymbolDiscoveryRejection.SCOPE_SOURCE_ROOT_NOT_IMPORTED,
                         SymbolDiscoveryRejection.WORKSPACE_INDEX_UNAVAILABLE,
                         SymbolDiscoveryRejection.PROVIDER_UNAVAILABLE,
                         SymbolDiscoveryRejection.COMPILER_CONTRACT_VIOLATION -> KastSpanFailure.SYMBOL_QUERY_REJECTED

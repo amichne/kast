@@ -84,6 +84,7 @@ internal class IntellijSearchScopeCompiler(
     private val sourceRootAdmission: (Path) -> Boolean = { true },
     private val observation: IntellijReadObservation = IntellijReadObservation.None,
     private val directoryObserver: SymbolDiscoveryDirectoryObserver = DiskDirectoryObserver,
+    private val unimportedRoots: IntellijUnimportedRootCheck = IntellijUnimportedRootCheck.NotRequired,
     private val fileAdmission: (Path) -> Boolean = { true },
 ) {
     /** Compiles the native scope from the exact lease, imported ownership, and source policy. */
@@ -208,6 +209,17 @@ internal class IntellijSearchScopeCompiler(
                     sourceRootAdmission(Path.of(it.sourceRoot.value))
                 }
             }
+        if (
+            unimportedRoots.holdsSource(
+                request.lease.workspaceRoot,
+                constraints.directory,
+                constrainedRoots - readableRoots.toSet(),
+                observation,
+            )
+        ) {
+            // Gradle owns the root, but the IDE never imported it, so no index covers its files.
+            return rejected(IntellijSearchScopeFailure.SourceRootNotImported)
+        }
         if (readableRoots.isEmpty() && request.scope.libraryPolicy() == SymbolLibraryPolicy.EXCLUDE) {
             observation.count(IntellijReadCounter.SCOPE_KNOWN_EMPTY)
             return IntellijSearchScopeCompilation.Compiled(
@@ -299,61 +311,6 @@ internal class IntellijSearchScopeCompiler(
         observation.count(failure.counter())
         return IntellijSearchScopeCompilation.Rejected(setOf(failure))
     }
-}
-
-internal sealed interface IntellijScopedQueryResult<out Value> {
-    data class Completed<Value>(val value: Value) : IntellijScopedQueryResult<Value>
-
-    data class Rejected(val failures: Set<IntellijSearchScopeFailure>) : IntellijScopedQueryResult<Nothing>
-}
-
-internal class IntellijSearchScopeQueryAdapter(
-    private val compiler: IntellijSearchScopeCompiler = IntellijSearchScopeCompiler()
-) {
-    /**
-     * Compiles the detached policy before invoking [query]. Rejected ownership never enters native PSI or index work,
-     * and the callback receives only the proof-carrying compiled capability.
-     */
-    fun <Value> execute(
-        project: Project,
-        request: SymbolSearchScopeRequest,
-        modelCompilation: WorkspaceSearchScopeModelCompilation,
-        query: (CompiledIntellijSearchScope) -> Value,
-    ): IntellijScopedQueryResult<Value> =
-        executeCompilation(
-            compilation = compiler.compile(project, request, modelCompilation),
-            query = query,
-        )
-
-    internal fun <Value> execute(
-        request: SymbolSearchScopeRequest,
-        modelCompilation: WorkspaceSearchScopeModelCompilation,
-        baseScope: GlobalSearchScope,
-        nativePath: (VirtualFile) -> IntellijVirtualFilePath,
-        libraryMembership: (VirtualFile) -> IntellijLibraryMembership,
-        query: (CompiledIntellijSearchScope) -> Value,
-    ): IntellijScopedQueryResult<Value> =
-        executeCompilation(
-            compilation =
-                compiler.compile(
-                    request,
-                    modelCompilation,
-                    baseScope,
-                    nativePath,
-                    libraryMembership,
-                ),
-            query = query,
-        )
-
-    private fun <Value> executeCompilation(
-        compilation: IntellijSearchScopeCompilation,
-        query: (CompiledIntellijSearchScope) -> Value,
-    ): IntellijScopedQueryResult<Value> =
-        when (compilation) {
-            is IntellijSearchScopeCompilation.Compiled ->
-                IntellijScopedQueryResult.Completed(query(compilation.capability))
-            is IntellijSearchScopeCompilation.Rejected -> IntellijScopedQueryResult.Rejected(compilation.failures)
-        }
 }
 
 private fun SymbolSourceKindPolicy.includes(kind: WorkspaceSourceRootKind): Boolean =

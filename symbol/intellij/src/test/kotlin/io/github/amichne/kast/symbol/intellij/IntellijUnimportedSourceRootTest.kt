@@ -1,0 +1,241 @@
+package io.github.amichne.kast.symbol.intellij
+
+import com.intellij.openapi.module.Module
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.search.GlobalSearchScope
+import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryPresence
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
+import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolSearchScope
+import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
+import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
+import io.github.amichne.kast.workspace.contract.SemanticReadLease
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
+import java.nio.file.Files
+import java.nio.file.Path
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+/**
+ * Gradle owns `app/src/main/java` from the import, but the IDE model holds only roots that existed then. Source created
+ * there later is not indexed, so an empty discovery answer would claim an absence nobody examined.
+ */
+class IntellijUnimportedSourceRootTest {
+    @Test
+    fun `source in an owned root the IDE never imported rejects the workspace scope`() {
+        val observer = ScriptedObserver(mapOf(JAVA_ROOT to IntellijUnimportedSourcePresence.PRESENT))
+        val observation = CountingObservation()
+
+        val result = compile(observer, observation = observation)
+
+        assertEquals(
+            setOf(IntellijSearchScopeFailure.SourceRootNotImported),
+            (result as IntellijSearchScopeCompilation.Rejected).failures,
+        )
+        assertEquals(listOf(JAVA_ROOT to SymbolDiscoveryContainment.DESCENDANTS), observer.asked)
+        assertEquals(
+            mapOf(IntellijReadCounter.SCOPE_REJECTED_SOURCE_ROOT_NOT_IMPORTED to 1),
+            observation.scopeCounts(),
+        )
+    }
+
+    @Test
+    fun `a directory restriction inside the unimported root also rejects`() {
+        val requested = JAVA_ROOT.resolve("demo")
+        val observer = ScriptedObserver(mapOf(requested to IntellijUnimportedSourcePresence.PRESENT))
+
+        val result = compile(observer, directory("app/src/main/java/demo"))
+
+        assertEquals(
+            setOf(IntellijSearchScopeFailure.SourceRootNotImported),
+            (result as IntellijSearchScopeCompilation.Rejected).failures,
+        )
+        assertEquals(listOf(requested to SymbolDiscoveryContainment.DESCENDANTS), observer.asked)
+    }
+
+    @Test
+    fun `an unimported root without source keeps the current compiled scope`() {
+        val observer = ScriptedObserver(mapOf(JAVA_ROOT to IntellijUnimportedSourcePresence.ABSENT))
+
+        val result = compile(observer)
+
+        val compiled = (result as IntellijSearchScopeCompilation.Compiled).capability
+        assertEquals(listOf(KOTLIN_ROOT), compiled.sourceRoots.map { Path.of(it.sourceRoot.value) })
+        assertEquals(listOf(JAVA_ROOT to SymbolDiscoveryContainment.DESCENDANTS), observer.asked)
+    }
+
+    @Test
+    fun `a directory restriction that misses the unimported root never reads it`() {
+        val observer = ScriptedObserver(emptyMap())
+
+        val result = compile(observer, directory("app/src/main/kotlin"))
+
+        assertTrue(result is IntellijSearchScopeCompilation.Compiled)
+        assertEquals(emptyList<Pair<Path, SymbolDiscoveryContainment>>(), observer.asked)
+    }
+
+    @Test
+    fun `disk observer finds source and ignores non-source, build, hidden and excluded files`(@TempDir temp: Path) {
+        val root = Files.createDirectories(temp.resolve("src/main/java"))
+        val observer = DiskUnimportedSourceObserver { false }
+        assertEquals(IntellijUnimportedSourcePresence.ABSENT, observer.observe(temp.resolve("absent"), DESCENDANTS))
+        assertEquals(IntellijUnimportedSourcePresence.ABSENT, observer.observe(root, DESCENDANTS))
+
+        Files.writeString(root.resolve("README.md"), "notes")
+        Files.writeString(root.resolve("settings.gradle.kts"), "")
+        write(root.resolve("build/generated/Out.kt"))
+        write(root.resolve(".cache/Hidden.java"))
+        assertEquals(IntellijUnimportedSourcePresence.ABSENT, observer.observe(root, DESCENDANTS))
+
+        val excludedDirectory = root.resolve("vendor")
+        write(excludedDirectory.resolve("Vendored.kt"))
+        val excluding = DiskUnimportedSourceObserver { it.startsWith(excludedDirectory) }
+        assertEquals(IntellijUnimportedSourcePresence.ABSENT, excluding.observe(root, DESCENDANTS))
+        assertEquals(IntellijUnimportedSourcePresence.PRESENT, observer.observe(root, DESCENDANTS))
+        assertEquals(
+            IntellijUnimportedSourcePresence.ABSENT,
+            observer.observe(root, SymbolDiscoveryContainment.DIRECT),
+        )
+
+        write(root.resolve("NewDeclaration.java"))
+        assertEquals(
+            IntellijUnimportedSourcePresence.PRESENT,
+            observer.observe(root, SymbolDiscoveryContainment.DIRECT),
+        )
+        assertEquals(
+            IntellijUnimportedSourcePresence.ABSENT,
+            DiskUnimportedSourceObserver { it.startsWith(root) }.observe(root, DESCENDANTS),
+        )
+    }
+
+    private fun write(file: Path) {
+        Files.createDirectories(file.parent)
+        Files.writeString(file, "class X")
+    }
+
+    private fun compile(
+        observer: IntellijUnimportedSourceObserver,
+        constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
+        observation: IntellijReadObservation = IntellijReadObservation.None,
+    ): IntellijSearchScopeCompilation {
+        val model = model()
+        return IntellijSearchScopeCompiler(
+                constraints,
+                // The captured IDE model holds only the Kotlin root that existed at import.
+                sourceRootAdmission = { it == KOTLIN_ROOT },
+                observation = observation,
+                directoryObserver = { SymbolDiscoveryDirectoryPresence.PRESENT },
+                unimportedRoots = IntellijUnimportedRootCheck.Observed(observer),
+            )
+            .compile(
+                SymbolSearchScopeRequest(
+                    lease = SemanticReadLease(model.workspaceRoot, EvidenceGeneration.parse(7).refined()),
+                    scope =
+                        SymbolSearchScope.Workspace(
+                            SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+                            SymbolGeneratedSourcePolicy.EXCLUDE,
+                            SymbolLibraryPolicy.EXCLUDE,
+                        ),
+                ),
+                WorkspaceSearchScopeModelCompilation.Compiled(model),
+                ALL_FILES,
+                { IntellijVirtualFilePath.Unavailable },
+                { IntellijLibraryMembership.NOT_LIBRARY },
+            )
+    }
+
+    private fun directory(path: String): SymbolDiscoveryConstraints =
+        SymbolDiscoveryConstraints(
+            directory = SymbolDiscoveryDirectoryConstraint(SymbolDiscoveryDirectory.parse(path).refined(), DESCENDANTS),
+            packageName = null,
+        )
+
+    private fun model(): WorkspaceSearchScopeModel =
+        when (
+            val compilation =
+                WorkspaceSearchScopeModel.compile(
+                    CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
+                    ImportedWorkspaceModelState.COMPLETE,
+                    listOf(boundary(KOTLIN_ROOT), boundary(JAVA_ROOT)),
+                )
+        ) {
+            is WorkspaceSearchScopeModelCompilation.Compiled -> compilation.model
+            is WorkspaceSearchScopeModelCompilation.Rejected -> error(compilation.failures)
+        }
+
+    private fun boundary(root: Path): WorkspaceSourceRootBoundary =
+        WorkspaceSourceRootBoundary(
+            ideaModuleName = "app.main",
+            linkedBuildRoot = Path.of("/workspace"),
+            gradleProjectPath = ":app",
+            sourceSetName = "main",
+            sourceRoot = root,
+            sourceKind = WorkspaceSourceRootKind.PRODUCTION,
+            provenance = WorkspaceSourceRootProvenance.AUTHORED,
+        )
+
+    /** Answers only the selections it was given; any other read is a fixture violation. */
+    private class ScriptedObserver(private val answers: Map<Path, IntellijUnimportedSourcePresence>) :
+        IntellijUnimportedSourceObserver {
+        val asked = mutableListOf<Pair<Path, SymbolDiscoveryContainment>>()
+
+        override fun observe(
+            selection: Path,
+            containment: SymbolDiscoveryContainment,
+        ): IntellijUnimportedSourcePresence {
+            asked += selection to containment
+            return answers[selection] ?: error("Unexpected observation of $selection")
+        }
+    }
+
+    private class CountingObservation : IntellijReadObservation {
+        private val counts = mutableMapOf<IntellijReadCounter, Int>()
+
+        override fun count(counter: IntellijReadCounter, contributor: IntellijReadContributor, amount: Int) {
+            counts[counter] = (counts[counter] ?: 0) + amount
+        }
+
+        override fun terminated(reason: IntellijReadTermination, contributor: IntellijReadContributor) = Unit
+
+        fun scopeCounts(): Map<IntellijReadCounter, Int> = counts.filterKeys { it.name.startsWith("SCOPE_") }
+    }
+
+    private fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =
+        when (this) {
+            is Refinement.Refined -> value
+            is Refinement.Rejected -> error(failure.toString())
+        }
+
+    private companion object {
+        val KOTLIN_ROOT: Path = Path.of("/workspace/app/src/main/kotlin")
+        val JAVA_ROOT: Path = Path.of("/workspace/app/src/main/java")
+        val DESCENDANTS = SymbolDiscoveryContainment.DESCENDANTS
+
+        val ALL_FILES =
+            object : GlobalSearchScope() {
+                override fun contains(file: VirtualFile): Boolean = true
+
+                override fun isSearchInModuleContent(aModule: Module): Boolean = true
+
+                override fun isSearchInLibraries(): Boolean = false
+            }
+    }
+}

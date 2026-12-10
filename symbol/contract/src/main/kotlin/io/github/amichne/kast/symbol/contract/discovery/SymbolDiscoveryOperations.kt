@@ -10,6 +10,11 @@ enum class SymbolCompilerRejection {
     SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
     /** The directory or file does not exist. */
     SCOPE_DIRECTORY_ABSENT,
+    /**
+     * Source files lie in a source root that the imported Gradle model owns but the captured IDE model does not
+     * contain, so the IDE has not indexed them. Emptiness would be vacuous until the workspace is imported again.
+     */
+    SCOPE_SOURCE_ROOT_NOT_IMPORTED,
     WORKSPACE_INDEX_UNAVAILABLE,
     PROVIDER_UNAVAILABLE,
     INTERNAL_INVARIANT,
@@ -46,6 +51,11 @@ enum class SymbolDiscoveryRejection {
     SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
     /** The directory or file does not exist. */
     SCOPE_DIRECTORY_ABSENT,
+    /**
+     * Source files lie in a source root that the imported Gradle model owns but the captured IDE model does not
+     * contain, so the IDE has not indexed them. Emptiness would be vacuous until the workspace is imported again.
+     */
+    SCOPE_SOURCE_ROOT_NOT_IMPORTED,
     WORKSPACE_INDEX_UNAVAILABLE,
     PROVIDER_UNAVAILABLE,
     COMPILER_CONTRACT_VIOLATION,
