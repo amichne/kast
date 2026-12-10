@@ -87,6 +87,7 @@ internal enum class QueryExecutionRejectionWireDocument {
     @SerialName("discovery-directory-outside-source-roots") DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
     @SerialName("discovery-directory-in-excluded-source-roots") DISCOVERY_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
     @SerialName("discovery-directory-absent") DISCOVERY_DIRECTORY_ABSENT,
+    @SerialName("discovery-source-root-not-imported") DISCOVERY_SOURCE_ROOT_NOT_IMPORTED,
     @SerialName("reference-stale") REFERENCE_STALE,
     @SerialName("invocation-time-limit") INVOCATION_TIME_LIMIT,
     @SerialName("invocation-work-limit") INVOCATION_WORK_LIMIT,

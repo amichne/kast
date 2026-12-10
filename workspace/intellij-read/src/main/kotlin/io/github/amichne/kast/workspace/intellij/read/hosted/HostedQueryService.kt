@@ -11,12 +11,15 @@ import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeHostCompatibilityCandidate
 import io.github.amichne.kast.protocol.contract.IdeHostCompatibilityPolicy
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.workspace.contract.*
 import io.github.amichne.kast.workspace.intellij.read.AdmittedIdeProjectSession
 import io.github.amichne.kast.workspace.intellij.read.ExistingProjectAdmission
 import io.github.amichne.kast.workspace.intellij.read.IntellijSemanticSourceFileAdmission
 import io.github.amichne.kast.workspace.intellij.read.ProjectReadEpochDiagnostics
 import io.github.amichne.kast.workspace.intellij.read.readHostedConfiguration
+import java.nio.file.Path
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 
@@ -178,8 +181,20 @@ private constructor(
                                 authority = authority,
                                 model = sourceScope.model,
                                 sourceFiles =
-                                    IntellijSemanticSourceFileAdmission { path, sourceSets, generatedSources ->
-                                        sourceScope.contains(path, sourceSets, progress.observation, generatedSources)
+                                    object : IntellijSemanticSourceFileAdmission {
+                                        override fun admits(
+                                            path: Path,
+                                            sourceSets: SymbolDiscoverySourceSets,
+                                            generatedSources: SymbolGeneratedSourcePolicy,
+                                        ): Boolean =
+                                            sourceScope.contains(
+                                                path,
+                                                sourceSets,
+                                                progress.observation,
+                                                generatedSources,
+                                            )
+
+                                        override fun excludes(path: Path): Boolean = sourceScope.excludes(path)
                                     },
                                 observation = progress.observation,
                                 limits = progress.limits,

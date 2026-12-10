@@ -11,6 +11,11 @@ enum class QueryExecutionRejection {
     DISCOVERY_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
     /** The discovery directory or file does not exist; correct the path. */
     DISCOVERY_DIRECTORY_ABSENT,
+    /**
+     * Source files lie in a source root that the imported Gradle model owns but the IDE has not imported, so no index
+     * covers them. Import the workspace again before you trust an empty or partial answer.
+     */
+    DISCOVERY_SOURCE_ROOT_NOT_IMPORTED,
     REFERENCE_STALE,
     BUDGET_REJECTED,
     TEXT_MATCH_LIMIT_EXCEEDED,

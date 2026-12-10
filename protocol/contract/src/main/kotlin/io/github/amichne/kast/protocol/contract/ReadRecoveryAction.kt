@@ -11,6 +11,8 @@ enum class ReadRecoveryAction {
     @SerialName("correct_request") CORRECT_REQUEST,
     @SerialName("adjust_budget_or_scope") ADJUST_BUDGET_OR_SCOPE,
     @SerialName("wait_for_workspace") WAIT_FOR_WORKSPACE,
+    /** Source on disk lies outside the imported model; import (sync) the workspace's build model again. */
+    @SerialName("reimport_workspace") REIMPORT_WORKSPACE,
     @SerialName("wait_for_checkpoint") WAIT_FOR_CHECKPOINT,
     @SerialName("save_source") SAVE_SOURCE,
     @SerialName("report_failure") REPORT_FAILURE,
@@ -87,6 +89,7 @@ private fun QueryExecutionRejectionDocument.recoveryAction(): ReadRecoveryAction
         QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_ABSENT,
         QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,
         QueryExecutionRejectionDocument.BUDGET_REJECTED -> ReadRecoveryAction.CORRECT_REQUEST
+        QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED -> ReadRecoveryAction.REIMPORT_WORKSPACE
         QueryExecutionRejectionDocument.CONTINUATION_IN_USE -> ReadRecoveryAction.WAIT_FOR_CHECKPOINT
         QueryExecutionRejectionDocument.CONTINUATION_CAPACITY_EXCEEDED,
         QueryExecutionRejectionDocument.TEXT_MATCH_LIMIT_EXCEEDED,
