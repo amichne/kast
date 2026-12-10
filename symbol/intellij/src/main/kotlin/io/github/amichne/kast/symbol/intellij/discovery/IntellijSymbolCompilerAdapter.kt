@@ -48,6 +48,8 @@ class IntellijSymbolCompilerAdapter internal constructor(private val nativeDisco
                             SymbolCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE
                         IntellijNativeDiscoveryRejection.NO_NATIVE_PROVIDERS ->
                             SymbolCompilerRejection.PROVIDER_UNAVAILABLE
+                        IntellijNativeDiscoveryRejection.NAME_COMPILER_GENERATED ->
+                            SymbolCompilerRejection.NAME_COMPILER_GENERATED
                         IntellijNativeDiscoveryRejection.INTERNAL_INVARIANT ->
                             SymbolCompilerRejection.INTERNAL_INVARIANT
                     }

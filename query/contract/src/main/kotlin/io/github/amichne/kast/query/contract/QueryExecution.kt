@@ -335,6 +335,8 @@ sealed interface QueryExecutionResult {
                             QueryExecutionRejection.DISCOVERY_DIRECTORY_ABSENT
                         SymbolDiscoveryRejection.SCOPE_SOURCE_ROOT_NOT_IMPORTED ->
                             QueryExecutionRejection.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED
+                        SymbolDiscoveryRejection.NAME_COMPILER_GENERATED ->
+                            QueryExecutionRejection.DISCOVERY_NAME_COMPILER_GENERATED
                         SymbolDiscoveryRejection.WORKSPACE_NOT_READY,
                         SymbolDiscoveryRejection.STALE_GENERATION,
                         SymbolDiscoveryRejection.SCOPE_REJECTED,

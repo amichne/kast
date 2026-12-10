@@ -236,7 +236,8 @@ data class SymbolDiscoveryDirectoryConstraint(
         observer: SymbolDiscoveryDirectoryObserver,
     ): SymbolDiscoveryDirectoryPresence = observer.observe(requestedPath(workspace))
 
-    private fun requestedPath(workspace: CanonicalWorkspaceRoot): Path =
+    /** The absolute, normalized path this restriction names inside [workspace]. */
+    fun requestedPath(workspace: CanonicalWorkspaceRoot): Path =
         Path.of(workspace.value).resolve(directory.value).normalize()
 
     /**

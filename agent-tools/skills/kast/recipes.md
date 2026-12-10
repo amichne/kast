@@ -438,6 +438,12 @@ If Kast cannot answer, use ordinary source reads and state the limitation.
   not indexed. A query whose scope holds such source is rejected with `discovery-source-root-not-imported` and
   `next_action` `reimport_workspace`. Import the Gradle project again, then repeat the query. The rejection proves no
   absence.
+- A member the compiler generates has no source declaration: `componentN`, `copy`, `equals`, `hashCode` and
+  `toString` of a data class, and `values`, `valueOf` and `entries` of an enum class. An exact name with `--in FILE`
+  that selects only such a member of a class declared in that file is rejected with
+  `discovery-name-compiler-generated` and `next_action` `correct_request`; the recipe reports `COMPILER_GENERATED`.
+  The member exists. Select the owning class with `--kind class`, or, for `componentN`, the constructor property it
+  returns. Neither answer is proven to list destructuring sites. A name that no class generates still answers empty.
 - A Gradle included build, such as `build-logic`, is outside the workspace that Kast imports. `find` lists a name
   declared there as a text match only. Read that source directly and state that Kast did not resolve it.
 - `diagnostic check` covers Kotlin files. A Java file, or a directory that holds only Java files, is rejected with

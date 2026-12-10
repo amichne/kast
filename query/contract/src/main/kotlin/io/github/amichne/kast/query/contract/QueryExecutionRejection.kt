@@ -16,6 +16,12 @@ enum class QueryExecutionRejection {
      * covers them. Import the workspace again before you trust an empty or partial answer.
      */
     DISCOVERY_SOURCE_ROOT_NOT_IMPORTED,
+    /**
+     * The exact name has no source declaration in the selected file, but the compiler generates a member of that name
+     * for a data or enum class declared there. The member exists without a declaration to select; select its owning
+     * class or the constructor property it reads instead.
+     */
+    DISCOVERY_NAME_COMPILER_GENERATED,
     REFERENCE_STALE,
     BUDGET_REJECTED,
     TEXT_MATCH_LIMIT_EXCEEDED,
