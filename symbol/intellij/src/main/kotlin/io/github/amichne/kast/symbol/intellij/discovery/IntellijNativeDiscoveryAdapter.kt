@@ -59,13 +59,7 @@ internal class IntellijNativeDiscoveryAdapter(
                             when (val target = request.target) {
                                 is SymbolDiscoveryTarget.All,
                                 is SymbolDiscoveryTarget.Name ->
-                                    IntellijNativeDiscoveryQuery(
-                                            environmentState = { project.discoveryEnvironmentState() },
-                                            cancellationCheck = ProgressManager::checkCanceled,
-                                            observation = observation,
-                                            limits = limits,
-                                        )
-                                        .discoverNative(project, compiledScope, request, allowance)
+                                    discoverIndexed(project, compiledScope, request, allowance)
                                 is SymbolDiscoveryTarget.TextDeclarations,
                                 is SymbolDiscoveryTarget.Location,
                                 is SymbolDiscoveryTarget.Text ->
@@ -92,6 +86,23 @@ internal class IntellijNativeDiscoveryAdapter(
             }
         }
     }
+
+    /** A Kotlin-only selection learns from the file-type index whether its scope holds Java source it cannot read. */
+    private fun discoverIndexed(
+        project: Project,
+        compiledScope: CompiledIntellijSearchScope,
+        request: SymbolDiscoveryRequest,
+        allowance: IntellijDeclarationDiscoveryAllowance,
+    ): IntellijNativeDiscoveryExecution =
+        IntellijJavaDeclarationUniverse(NativeIntellijJavaSourcePresence(project)).discover(compiledScope, request) {
+            IntellijNativeDiscoveryQuery(
+                    environmentState = { project.discoveryEnvironmentState() },
+                    cancellationCheck = ProgressManager::checkCanceled,
+                    observation = observation,
+                    limits = limits,
+                )
+                .discoverNative(project, compiledScope, request, allowance)
+        }
 
     internal suspend fun observePage(read: suspend () -> IntellijNativeDiscoveryResult): IntellijNativeDiscoveryResult =
         read().also { result ->
