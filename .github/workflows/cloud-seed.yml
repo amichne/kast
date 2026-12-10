@@ -1,0 +1,146 @@
+# Cloud seed: after each developer release, prepare its commit as a Claude cloud session would, and
+# publish the Gradle home and index as ghcr.io/amichne/kast-cloud-seed. config/cloud-seed/README.md
+# describes the seed and the setup script that restores it.
+name: Cloud seed
+
+on:
+  workflow_run:
+    workflows: [Developer release]
+    types: [completed]
+    branches: [main]
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/cloud-seed.yml
+      - config/ci/tasks/cloud-seed.toml
+      - config/cloud-seed/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: cloud-seed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seed:
+    name: Produce and push the seed (linux-x86_64)
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write # push ghcr.io/amichne/kast-cloud-seed
+    outputs:
+      revision: ${{ steps.build.outputs.revision }}
+      skip: ${{ steps.build.outputs.skip }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # The seed's subject is the commit of the newest developer build, so the session installs the
+      # same Kast build that made the index. A branch push seeds its own head with that build.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the task runner
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install: false
+
+      - name: Select the newest developer build
+        id: build
+        run: mise run cloud-seed:select
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.build.outputs.skip != 'true'
+        with:
+          ref: ${{ steps.build.outputs.revision }}
+          persist-credentials: false
+
+      - name: Prepare the commit in a fresh Ubuntu container
+        if: steps.build.outputs.skip != 'true'
+        env:
+          CLOUD_SEED_KAST_COMMIT: ${{ steps.build.outputs.build }}
+          CLOUD_SEED_OUTPUT: ${{ runner.temp }}/cloud-seed
+        run: mise run cloud-seed:produce
+
+      - name: Build the seed image
+        if: steps.build.outputs.skip != 'true'
+        env:
+          CLOUD_SEED_OUTPUT: ${{ runner.temp }}/cloud-seed
+        run: mise run cloud-seed:build
+
+      - name: Sign in to the GitHub container registry
+        if: steps.build.outputs.skip != 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the seed image
+        if: steps.build.outputs.skip != 'true'
+        run: mise run cloud-seed:push
+
+  verify:
+    name: Restore the seed as a cloud session (linux-x86_64)
+    needs: seed
+    if: needs.seed.outputs.skip != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.seed.outputs.revision }}
+          persist-credentials: false
+
+      - name: Install the task runner
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install: false
+
+      # The restore signs in to nothing: a cloud session pulls the public image anonymously.
+      - name: Restore and require that no library or JDK file is indexed again
+        run: mise run cloud-seed:verify
+
+  promote:
+    name: Point latest at the verified seed
+    needs: [seed, verify]
+    if: github.ref == 'refs/heads/main' && needs.seed.outputs.skip != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write # retag ghcr.io/amichne/kast-cloud-seed and delete old versions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.seed.outputs.revision }}
+          persist-credentials: false
+
+      - name: Install the task runner
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install: false
+
+      - name: Sign in to the GitHub container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Point latest at this seed
+        run: mise run cloud-seed:promote
+
+      - name: Delete all but the newest 10 seeds
+        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
+        with:
+          package-name: kast-cloud-seed
+          package-type: container
+          min-versions-to-keep: 10
