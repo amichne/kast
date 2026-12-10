@@ -102,26 +102,6 @@ internal enum class QueryPredicateFailureWireDocument {
 }
 
 @Serializable
-internal enum class QueryRelationFailureWireDocument {
-    WORKSPACE_NOT_READY,
-    WORKSPACE_ROOT_MISMATCH,
-    STALE_GENERATION,
-    SCOPE_REJECTED,
-    SCOPE_SOURCE_SET_NOT_IN_MODEL,
-    SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
-    WORKSPACE_INDEX_UNAVAILABLE,
-    STALE_SELECTOR,
-    OUTSIDE_SCOPE,
-    AMBIGUOUS_SUBJECT,
-    UNSUPPORTED_SUBJECT,
-    COMPILER_IDENTITY_UNAVAILABLE,
-    CONTINUATION_CURSOR_MOVED,
-    COMPILER_CONTRACT_VIOLATION,
-    COMPILER_RUNTIME_FAILURE,
-    COMPILER_LINKAGE_FAILURE,
-}
-
-@Serializable
 internal sealed interface QueryRunRejectionWireDocument {
     @Serializable
     @SerialName("COMPLETION_UNSUPPORTED")

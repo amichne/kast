@@ -230,12 +230,21 @@ data class SymbolDiscoveryDirectoryConstraint(
     val directory: SymbolDiscoveryDirectory,
     val containment: SymbolDiscoveryContainment,
 ) {
+    /** The absolute path this restriction names, which [observer] reports as present or absent. */
+    fun presence(
+        workspace: CanonicalWorkspaceRoot,
+        observer: SymbolDiscoveryDirectoryObserver,
+    ): SymbolDiscoveryDirectoryPresence = observer.observe(requestedPath(workspace))
+
+    private fun requestedPath(workspace: CanonicalWorkspaceRoot): Path =
+        Path.of(workspace.value).resolve(directory.value).normalize()
+
     /**
      * Whether a file under one of [roots] can satisfy this restriction. A restriction that meets no root selects no
      * source, so an empty answer under it would be vacuous rather than a proven absence.
      */
     fun meetsAnyRoot(workspace: CanonicalWorkspaceRoot, roots: List<ModelOwnedSourceRoot>): Boolean {
-        val requested = Path.of(workspace.value).resolve(directory.value).normalize()
+        val requested = requestedPath(workspace)
         return roots.any { root ->
             val source = Path.of(root.sourceRoot.value)
             when (containment) {
@@ -244,6 +253,20 @@ data class SymbolDiscoveryDirectoryConstraint(
             }
         }
     }
+}
+
+/** Whether the path a directory restriction names exists, as observed once where the scope is compiled. */
+enum class SymbolDiscoveryDirectoryPresence {
+    PRESENT,
+    ABSENT,
+}
+
+/**
+ * The one effect a directory restriction needs. A restriction on a path that does not exist selects nothing, so an
+ * empty answer under it would not prove an absence; the scope compiler asks before it reads any index.
+ */
+fun interface SymbolDiscoveryDirectoryObserver {
+    fun observe(path: Path): SymbolDiscoveryDirectoryPresence
 }
 
 data class SymbolDiscoveryPackageConstraint(

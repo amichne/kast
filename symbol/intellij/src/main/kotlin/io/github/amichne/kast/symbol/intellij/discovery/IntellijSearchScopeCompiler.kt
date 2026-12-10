@@ -5,6 +5,8 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryObserver
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryPresence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
@@ -81,6 +83,7 @@ internal class IntellijSearchScopeCompiler(
     private val constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
     private val sourceRootAdmission: (Path) -> Boolean = { true },
     private val observation: IntellijReadObservation = IntellijReadObservation.None,
+    private val directoryObserver: SymbolDiscoveryDirectoryObserver = DiskDirectoryObserver,
     private val fileAdmission: (Path) -> Boolean = { true },
 ) {
     /** Compiles the native scope from the exact lease, imported ownership, and source policy. */
@@ -177,6 +180,13 @@ internal class IntellijSearchScopeCompiler(
             return rejected(IntellijSearchScopeFailure.NoReadableSourceRoots)
         }
         val directory = constraints.directory
+        if (directory != null) {
+            when (directory.presence(request.lease.workspaceRoot, directoryObserver)) {
+                SymbolDiscoveryDirectoryPresence.PRESENT -> Unit
+                // A path that does not exist is a request to correct, wherever it would lie among the roots.
+                SymbolDiscoveryDirectoryPresence.ABSENT -> return rejected(IntellijSearchScopeFailure.DirectoryAbsent)
+            }
+        }
         if (directory != null && !directory.meetsAnyRoot(request.lease.workspaceRoot, constrainedRoots)) {
             // Only a directory that meets no imported root proves that no source lies there; one that meets roots
             // this scope leaves out says nothing about those roots.

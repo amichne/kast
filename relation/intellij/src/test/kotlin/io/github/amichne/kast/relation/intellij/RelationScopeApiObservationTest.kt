@@ -250,7 +250,7 @@ class RelationScopeApiObservationTest {
         constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
         fileAdmission: (Path, SymbolDiscoverySourceSets, SymbolGeneratedSourcePolicy) -> Boolean = { _, _, _ -> true },
     ): CompiledRelationScope =
-        (IntellijRelationScopeCompiler(fileAdmission)
+        (IntellijRelationScopeCompiler(EveryDirectoryPresent, fileAdmission)
                 .compile(
                     sdk.project,
                     request,

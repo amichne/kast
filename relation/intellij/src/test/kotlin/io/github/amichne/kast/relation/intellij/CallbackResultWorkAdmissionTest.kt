@@ -152,7 +152,9 @@ class CallbackResultWorkAdmissionTest {
                         )
                     },
                 )
-            return when (val compiled = IntellijRelationScopeCompiler().compile(sdk.project, request, model)) {
+            return when (
+                val compiled = IntellijRelationScopeCompiler(EveryDirectoryPresent).compile(sdk.project, request, model)
+            ) {
                 is IntellijRelationScopeCompilation.Compiled -> compiled.scope
                 is IntellijRelationScopeCompilation.Rejected -> error("Invalid fixture scope: ${compiled.failures}")
             }

@@ -9,6 +9,8 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryObserver
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryPresence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
@@ -78,7 +80,7 @@ class IntellijSearchScopeVacuityTest {
     @Test
     fun `policy excluded and unavailable models reject with their own cause`() {
         val model = model(boundary())
-        val compiler = IntellijSearchScopeCompiler()
+        val compiler = IntellijSearchScopeCompiler(directoryObserver = EveryDirectoryPresent)
         val excluded = model(boundary(provenance = WorkspaceSourceRootProvenance.GENERATED))
         val unavailable =
             WorkspaceSearchScopeModel.compile(
@@ -184,12 +186,52 @@ class IntellijSearchScopeVacuityTest {
         )
     }
 
+    @Test
+    fun `a directory that does not exist rejects as absent wherever it would lie among the roots`() {
+        val observation = CountingObservation()
+        val asked = mutableListOf<Path>()
+        val nothingExists = SymbolDiscoveryDirectoryObserver { path ->
+            asked.add(path)
+            SymbolDiscoveryDirectoryPresence.ABSENT
+        }
+        // Inside a readable root, inside an excluded root, and outside every root: the same correctable cause.
+        val absent =
+            listOf("app/src/main/kotlin/demo/typo", "app/build/generated/ksp/main/kotlin/typo", "typo").map {
+                directoryScope(
+                    it,
+                    SymbolDiscoveryContainment.DESCENDANTS,
+                    observation,
+                    directoryObserver = nothingExists,
+                )
+            }
+        for (result in absent) {
+            assertEquals(
+                setOf(IntellijSearchScopeFailure.DirectoryAbsent),
+                (result as IntellijSearchScopeCompilation.Rejected).failures,
+            )
+        }
+        assertEquals(
+            listOf(
+                    "/workspace/app/src/main/kotlin/demo/typo",
+                    "/workspace/app/build/generated/ksp/main/kotlin/typo",
+                    "/workspace/typo",
+                )
+                .map(Path::of),
+            asked,
+        )
+        assertEquals(
+            mapOf(IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_ABSENT to absent.size),
+            observation.scopeCounts(),
+        )
+    }
+
     /** One authored production root, one authored test root and one generated production root. */
     private fun directoryScope(
         directory: String,
         containment: SymbolDiscoveryContainment,
         observation: CountingObservation,
         sourceKinds: SymbolSourceKindPolicy = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+        directoryObserver: SymbolDiscoveryDirectoryObserver = EveryDirectoryPresent,
     ): IntellijSearchScopeCompilation {
         val model =
             model(
@@ -216,6 +258,7 @@ class IntellijSearchScopeVacuityTest {
                     packageName = null,
                 ),
                 observation = observation,
+                directoryObserver = directoryObserver,
             )
             .compile(
                 request(model)

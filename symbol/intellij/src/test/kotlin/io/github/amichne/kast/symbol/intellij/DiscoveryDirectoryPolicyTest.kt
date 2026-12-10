@@ -138,6 +138,7 @@ class DiscoveryDirectoryPolicyTest {
             (IntellijSearchScopeCompiler(
                         constraints,
                         observation = observation,
+                        directoryObserver = EveryDirectoryPresent,
                         fileAdmission = {
                             detachedChecks++
                             true

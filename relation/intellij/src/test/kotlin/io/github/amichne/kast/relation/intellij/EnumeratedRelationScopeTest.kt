@@ -9,6 +9,8 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryObserver
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryPresence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
@@ -63,7 +65,7 @@ internal class EnumeratedRelationScopeTest : RelationFileEnumerationFixture() {
         for (target in targets) {
             val sdk = RelationScopeSdkFixture()
             val compiled =
-                (IntellijRelationScopeCompiler().compile(sdk.project, request, model, target)
+                (IntellijRelationScopeCompiler(EveryDirectoryPresent).compile(sdk.project, request, model, target)
                         as IntellijRelationScopeCompilation.Compiled)
                     .scope
             val lookups = mutableListOf<Path>()
@@ -91,7 +93,7 @@ internal class EnumeratedRelationScopeTest : RelationFileEnumerationFixture() {
     fun `vacuous directory and source-set scopes reject with their own cause instead of proving absence`() {
         val observation = EnumerationObservation()
         fun compile(constraints: SymbolDiscoveryConstraints): IntellijRelationScopeCompilation =
-            IntellijRelationScopeCompiler()
+            IntellijRelationScopeCompiler(EveryDirectoryPresent)
                 .compile(
                     RelationScopeSdkFixture().project,
                     request,
@@ -153,11 +155,43 @@ internal class EnumeratedRelationScopeTest : RelationFileEnumerationFixture() {
     }
 
     @Test
+    fun `a relation directory that does not exist rejects as absent inside a root and outside every root`() {
+        val observation = EnumerationObservation()
+        val nothingExists = SymbolDiscoveryDirectoryObserver { SymbolDiscoveryDirectoryPresence.ABSENT }
+        val absent =
+            listOf("app/src/demo/typo", "typo").map { directory ->
+                IntellijRelationScopeCompiler(nothingExists)
+                    .compile(
+                        RelationScopeSdkFixture().project,
+                        request,
+                        model,
+                        sourceScope,
+                        SymbolDiscoveryConstraints(
+                            SymbolDiscoveryDirectoryConstraint(
+                                (SymbolDiscoveryDirectory.parse(directory) as Refinement.Refined).value,
+                                SymbolDiscoveryContainment.DESCENDANTS,
+                            ),
+                            null,
+                        ),
+                        observation,
+                    ) as IntellijRelationScopeCompilation.Rejected
+            }
+        for (rejected in absent) {
+            assertEquals(setOf(IntellijRelationScopeFailure.DirectoryAbsent), rejected.failures)
+            assertEquals(RelationCompilerRejection.SCOPE_DIRECTORY_ABSENT, rejected.rejection())
+        }
+        assertEquals(
+            mapOf(IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_ABSENT to absent.size.toLong()),
+            observation.counts.filterKeys { it.name.startsWith("SCOPE_") },
+        )
+    }
+
+    @Test
     fun `production scope refinement retains ownership and original scope on declined inventory`() {
         val observation = EnumerationObservation()
         val sdk = RelationScopeSdkFixture(sourceContains = { it === a || it === b })
         val compiled =
-            (IntellijRelationScopeCompiler()
+            (IntellijRelationScopeCompiler(EveryDirectoryPresent)
                     .compile(
                         sdk.project,
                         request,

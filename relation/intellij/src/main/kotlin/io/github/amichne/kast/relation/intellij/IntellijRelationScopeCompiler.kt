@@ -9,6 +9,8 @@ import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryObserver
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryPresence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
@@ -57,9 +59,10 @@ internal enum class RelationProviderScopeAdmission {
  * file.
  */
 internal class IntellijRelationScopeCompiler(
+    private val directoryObserver: SymbolDiscoveryDirectoryObserver = RelationDiskDirectoryObserver,
     private val fileAdmission: (Path, SymbolDiscoverySourceSets, SymbolGeneratedSourcePolicy) -> Boolean = { _, _, _ ->
         true
-    }
+    },
 ) {
     /**
      * Proof transition: `(Project, RelationRequest, WorkspaceSearchScopeModelCompilation) ->
@@ -123,13 +126,17 @@ internal class IntellijRelationScopeCompiler(
         if (readableRoots.isEmpty()) {
             return rejected(IntellijRelationScopeFailure.NoReadableSourceRoots, observation)
         }
-        val directoryMeetsRoots =
-            when (val directory = constraints.directory) {
-                null -> true
-                else -> directory.meetsAnyRoot(model.workspaceRoot, readableRoots)
+        val directory = constraints.directory
+        if (directory != null) {
+            when (directory.presence(model.workspaceRoot, directoryObserver)) {
+                // A path that does not exist is a request to correct, wherever it would lie among the roots.
+                SymbolDiscoveryDirectoryPresence.ABSENT ->
+                    return rejected(IntellijRelationScopeFailure.DirectoryAbsent, observation)
+                SymbolDiscoveryDirectoryPresence.PRESENT ->
+                    if (!directory.meetsAnyRoot(model.workspaceRoot, readableRoots)) {
+                        return rejected(IntellijRelationScopeFailure.DirectoryOutsideSourceRoots, observation)
+                    }
             }
-        if (!directoryMeetsRoots) {
-            return rejected(IntellijRelationScopeFailure.DirectoryOutsideSourceRoots, observation)
         }
 
         val pathPolicy =
