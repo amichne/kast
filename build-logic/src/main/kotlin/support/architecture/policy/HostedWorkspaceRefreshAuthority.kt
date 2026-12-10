@@ -11,7 +11,7 @@ internal object HostedWorkspaceRefreshAuthority {
     private const val BUILDER = "com/intellij/openapi/externalSystem/importing/ImportSpecBuilder"
     private val managedArguments = JvmMember.of(BUILDER, "withArguments", "(Ljava/lang/String;)L$BUILDER;")
     private val quietImport = JvmMember.of(specOwner.internalName, "quietWorkspaceImport",
-        "(Lcom/intellij/openapi/project/Project;Ljava/util/concurrent/CompletableFuture;Z)L$BUILDER;")
+        "(Lcom/intellij/openapi/project/Project;Ljava/util/concurrent/CompletableFuture;ZLio/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStore;)L$BUILDER;")
     private val privateGradleSettings = JvmMember.of(owner.internalName, "privateGradleSettings",
         "(Lio/github/amichne/kast/runtime/hosted/lifecycle/ManagedHeadlessHost;Ljava/nio/file/Path;)Lio/github/amichne/kast/kernel/Refinement;")
     private val privateGradleTargets = setOf(

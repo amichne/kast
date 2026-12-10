@@ -330,6 +330,9 @@ internal class IntellijWorkspaceRefreshPort(
                     project,
                     preparedCallback.nativeCompletion,
                     managedHeadless = ManagedHeadlessHost.current() != null,
+                    trustStore =
+                        if (ManagedHeadlessHost.current() != null) managedGradleTrustStore(Path.of(root.value))
+                        else ManagedGradleTrustStore.Absent,
                 )
             importTicket.set(modelInputs.beginOwnedImport())
             boundary.mayHaveStarted()
@@ -356,6 +359,7 @@ internal fun quietWorkspaceImport(
     project: Project,
     completion: java.util.concurrent.CompletableFuture<Void>,
     managedHeadless: Boolean = false,
+    trustStore: ManagedGradleTrustStore = ManagedGradleTrustStore.Absent,
 ): ImportSpecBuilder =
     ImportSpecBuilder(project, IntellijWorkspaceRefreshPort.GRADLE)
         .use(ProgressExecutionMode.IN_BACKGROUND_ASYNC)
@@ -367,5 +371,6 @@ internal fun quietWorkspaceImport(
         .apply {
             // JetGradlePlugin mutates excluded tasks after settings evaluation during IDE import.
             // Scope compatibility to the managed import; saved Gradle settings stay authoritative elsewhere.
-            if (managedHeadless) withArguments(MANAGED_GRADLE_IMPORT_ARGUMENTS)
+            // The trust store argument stays out of the saved import identity: it does not change the model.
+            if (managedHeadless) withArguments(managedGradleImportArguments(trustStore))
         }
