@@ -7,6 +7,7 @@
 #   CLOUD_SEED_KAST_COMMIT  main commit whose developer build produce installs; default HEAD.
 #   CLOUD_SEED_OUTPUT       build context that produce writes; default build/cloud-seed.
 #   CLOUD_SEED_IMAGE        image that verify restores; default HEAD's tag.
+#   CLOUD_SEED_COLD         1 makes produce start without the previous seed.
 
 ["cloud-seed:select"]
 extends = "fixed"
@@ -48,8 +49,22 @@ mkdir -p "$output"
 if [[ ${GITHUB_ACTIONS:-} == true ]]; then
   sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 fi
+# The previous seed is the producer's cache: its Gradle home, and its index when the Kast build is
+# the same. The first that exists wins: this branch's own newest seed, the seed of the nearest
+# first-parent ancestor, then latest. Kast indexes again only the files that differ, and Gradle
+# downloads only what the Gradle home lacks. CLOUD_SEED_COLD=1, or no published seed, starts cold.
+from=()
+if [[ ${CLOUD_SEED_COLD:-0} != 1 ]]; then
+  for candidate in $(cloud_seed_branch_tag) $(cloud_seed_ancestor) "$CLOUD_SEED_REPOSITORY:latest"; do
+    if docker manifest inspect "$candidate" >/dev/null 2>&1; then
+      from=(--env "CLOUD_SEED_FROM=$candidate")
+      echo "cloud-seed:produce starts from $candidate"
+      break
+    fi
+  done
+fi
 docker run --rm --init --platform linux/amd64 --volume "$PWD:/mnt/kast:ro" --volume "$output:/out" \
-  --env "CLOUD_SEED_KAST_COMMIT=$build" --env "CLOUD_SEED_CHECKOUT=$CLOUD_SEED_SESSION_CHECKOUT" \
+  --env "CLOUD_SEED_KAST_COMMIT=$build" --env "CLOUD_SEED_CHECKOUT=$CLOUD_SEED_SESSION_CHECKOUT" ${from[@]+"${from[@]}"} \
   --env "KAST_HOST_MAX_HEAP_MIB=$CLOUD_SEED_HOST_HEAP_MIB" "$CLOUD_SEED_BASE" bash -euo pipefail -c '
     /mnt/kast/config/cloud-seed/kast-cloud-seed container-tools
     git config --global --add safe.directory "*"
@@ -71,6 +86,11 @@ revision=$(git rev-parse HEAD)
   echo "SEED_REVISION_MISMATCH: $manifest was produced from $(jq -r .sourceRevision "$manifest"), HEAD is $revision" >&2
   exit 1
 }
+# produce wrote the context as root in its container, with /root closed to others. COPY gives every
+# file to root in the image whoever owns it here, so this user takes ownership to send the context.
+if [[ -n $(find "$output" ! -user "$(id -u)" -print -quit) ]]; then
+  sudo chown -R "$(id -u):$(id -g)" "$output"
+fi
 docker build --file config/cloud-seed/Dockerfile --provenance=false --sbom=false \
   --build-arg "REVISION=$revision" \
   --build-arg "KAST_COMMIT=$(jq -r .kastCommit "$manifest")" \
@@ -83,11 +103,17 @@ docker image ls "ghcr.io/amichne/kast-cloud-seed:$revision"
 
 ["cloud-seed:push"]
 extends = "fixed"
-description = "[container] [github] Push the seed image of HEAD with its commit tag"
+description = "[container] [github] Push the seed image of HEAD with its commit tag, and off main with its branch tag"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-docker push "ghcr.io/amichne/kast-cloud-seed:$(git rev-parse HEAD)"
+source config/cloud-seed/settings.sh
+docker push "$CLOUD_SEED_REPOSITORY:$(git rev-parse HEAD)"
+branch_tag=$(cloud_seed_branch_tag)
+if [[ -n $branch_tag ]]; then
+  docker tag "$CLOUD_SEED_REPOSITORY:$(git rev-parse HEAD)" "$branch_tag"
+  docker push "$branch_tag"
+fi
 '''
 
 ["cloud-seed:verify"]
