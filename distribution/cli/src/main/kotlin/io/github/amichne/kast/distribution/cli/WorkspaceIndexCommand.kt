@@ -14,13 +14,6 @@ import java.nio.file.Path
 import kotlin.system.exitProcess
 import kotlinx.serialization.encodeToString
 
-/** The one workspace an index command reads or prepares for. Index commands never act on every workspace. */
-internal sealed interface IndexWorkspace {
-    data object Current : IndexWorkspace
-
-    data class Explicit(val directory: Path) : IndexWorkspace
-}
-
 internal fun workspaceIndexCommand(): ManagementNode =
     object : ManagementNode("index") {
             override fun selection(): ManagementCommand? = null
@@ -32,7 +25,8 @@ internal fun workspaceIndexCommand(): ManagementNode =
         .subcommands(IndexExportCommand(), IndexImportCommand())
 
 private abstract class IndexNode(name: String) : ManagementNode(name) {
-    private val workspace by option("--workspace", help = "Select the Gradle workspace. The default is the current directory.").path()
+    private val workspace by
+        option("--workspace", help = "Select the Gradle workspace. The default is the current directory.").path()
     protected val json by option("--json", help = "Print one typed result.").flag()
 
     protected fun selectedWorkspace(): IndexWorkspace =
@@ -80,7 +74,8 @@ internal fun executeIndexExport(root: Path, command: ManagementCommand.IndexExpo
     else
         when (outcome) {
             is WorkspaceIndexExport.Exported -> println(indexExportReport(outcome))
-            is WorkspaceIndexExport.Rejected -> System.err.println("kast: index export: ${indexExportFailure(outcome.failure)}")
+            is WorkspaceIndexExport.Rejected ->
+                System.err.println("kast: index export: ${indexExportFailure(outcome.failure)}")
         }
     when (outcome) {
         is WorkspaceIndexExport.Exported -> Unit
@@ -114,7 +109,8 @@ internal fun executeIndexImport(root: Path, command: ManagementCommand.IndexImpo
             is WorkspaceIndexImport.Mismatched,
             WorkspaceIndexImport.Busy,
             is WorkspaceIndexImport.Defective,
-            is WorkspaceIndexImport.StoreRejected -> System.err.println("kast: index import: ${indexImportFailure(outcome)}")
+            is WorkspaceIndexImport.StoreRejected ->
+                System.err.println("kast: index import: ${indexImportFailure(outcome)}")
         }
     when (outcome) {
         is WorkspaceIndexImport.Installed -> Unit
@@ -244,7 +240,9 @@ internal fun indexImportFailure(outcome: WorkspaceIndexImport): String =
                     append("\n  ")
                     when (mismatch) {
                         is IndexMismatch.Storage ->
-                            append("IDE: artifact ${storageText(mismatch.artifact)}, here ${storageText(mismatch.local)}")
+                            append(
+                                "IDE: artifact ${storageText(mismatch.artifact)}, here ${storageText(mismatch.local)}"
+                            )
                         is IndexMismatch.StoreRoot ->
                             append("workspace store: artifact ${mismatch.artifact}, here ${mismatch.local}")
                         is IndexMismatch.GradleHome ->
@@ -258,4 +256,6 @@ internal fun indexImportFailure(outcome: WorkspaceIndexImport): String =
     }
 
 private fun storageText(storage: IndexStorage): String =
-    "${storage.platform.publicName} ${storage.platformBuild} (${storage.distributionSha256.take(12)})"
+    "${storage.platform.publicName} ${storage.platformBuild} (${storage.distributionSha256.take(DIGEST_PREFIX_CHARS)})"
+
+private const val DIGEST_PREFIX_CHARS = 12
