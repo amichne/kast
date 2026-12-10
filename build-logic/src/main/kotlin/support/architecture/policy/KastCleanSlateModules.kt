@@ -429,6 +429,8 @@ internal object KastCleanSlateModules {
                 ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(
                     JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion"),
                     JvmClassName("io/github/amichne/kast/runtime/hosted/DeadHostedEndpointOwner\$Companion"),
+                    // Only the two gradle.properties files of a managed import, for a trust store they already name.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStoreKt"),
                 ),
                 ForbiddenEffect.SOURCE_CONTENT_HASH to setOf(JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion")),
                 ForbiddenEffect.GRADLE_IMPORT to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.specOwner),

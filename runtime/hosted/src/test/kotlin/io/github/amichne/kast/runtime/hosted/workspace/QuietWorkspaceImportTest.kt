@@ -62,5 +62,17 @@ class QuietWorkspaceImportTest {
             quietWorkspaceImport(project, completion, managedHeadless = true).build().arguments,
         )
         assertEquals(null, quietWorkspaceImport(project, completion, managedHeadless = false).build().arguments)
+        assertEquals(
+            "-Dorg.gradle.isolated-projects=false -Didea.gradle.download.sources.force=false " +
+                "-Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts",
+            quietWorkspaceImport(
+                    project,
+                    completion,
+                    managedHeadless = true,
+                    trustStore = ManagedGradleTrustStore.System(java.nio.file.Path.of("/etc/ssl/certs/java/cacerts")),
+                )
+                .build()
+                .arguments,
+        )
     }
 }
