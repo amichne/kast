@@ -92,7 +92,6 @@ jobs:
   verify:
     name: Restore the seed as a cloud session (linux-x86_64)
     needs: seed
-    if: needs.seed.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -113,7 +112,7 @@ jobs:
   promote:
     name: Point latest at the verified seed
     needs: [seed, verify]
-    if: github.ref == 'refs/heads/main' && needs.seed.outputs.skip != 'true'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

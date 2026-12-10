@@ -24,6 +24,8 @@ The library and JDK index entries do not depend on file modification times. A fr
 
 A push to another branch that changes the seed runs steps 1 to 3 for that branch's head, and also tags the image `branch-<name>`.
 
+When the commit already has a seed, steps 1 and 2 are skipped. Steps 3 and 4 still run, because a seed that exists may have failed verification, and `latest` may not point at it yet.
+
 Step 1 starts from the previous seed: the branch's own tag, then the seed of the nearest first-parent ancestor, then `latest`. It restores that seed's Gradle home, and its index when the same Kast build made it, so preparing the commit downloads and indexes only what changed. The repository's Actions cache is not used: main CI's Gradle caches already fill it. `CLOUD_SEED_COLD=1` starts from nothing.
 
 ## Restore in a cloud session
