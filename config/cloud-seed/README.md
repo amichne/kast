@@ -37,3 +37,15 @@ cd /home/user/kast && config/cloud-seed/kast-cloud-seed restore
 `restore` reads the image labels, installs the Kast build that made the seed, downloads the layers in parallel while Kast installs, checks each layer digest, unpacks the Gradle home, and imports the index. The cloud environment saves the result after setup, so later sessions start from it.
 
 The session's first query still imports the Gradle project and indexes the checkout's own files. Those files are new to the index, because a fresh clone gives every file a new modification time.
+
+## Measured cost
+
+A cloud session restored the seed for `ee773bb34` on 2026-12-10:
+
+| Step | Wall time |
+|---|---|
+| `kast-cloud-seed restore` (download and install overlap) | 62 s |
+| first preparation: Gradle import and checkout indexing; no library or JDK file indexed again | 98 s |
+| first `kast find` | 5.5 s |
+
+The store holds 7.7 GB, of which the Gradle home is 4.0 GB.
