@@ -52,10 +52,15 @@ An explicit `CALLERS` query can reject with `CALLBACK_GRAPH_UNPROVEN` when Kast 
 Do not report the enclosing function as a caller from that evidence.
 
 The rejection keeps the proven callers as retained evidence.
-For an exact `CALLERS` query over the workspace, `.document.rejection.detail.evidence.seedQuery` holds a second request.
+For an exact `CALLERS` query over the workspace or a `SOURCE_DOMAIN`, `.document.rejection.detail.evidence.seedQuery` holds a second request.
 Save that object and pass it with `kast query --request FILE`.
 It finds every source use of the same symbols, with the declaration that contains each use.
+It keeps the same `expansionScope`.
 It is a separate question. It does not name who runs a stored lambda.
+
+With a `SOURCE_DOMAIN`, `.document.rejection.detail.proofDependency` names the stored lambda as a proof dependency.
+It is not a destination, and it can lie outside the scope.
+A declaration inside the scope can invoke that lambda, so the lambda decides which callers the scope has.
 
 ## Compose retained results
 

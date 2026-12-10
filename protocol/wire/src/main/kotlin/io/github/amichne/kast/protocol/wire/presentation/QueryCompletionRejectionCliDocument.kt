@@ -41,8 +41,10 @@ internal data class QueryCompletionRejectionCliDocument(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val originalFailure: QueryOriginalFailureDocument? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val diagnosticReadId: io.github.amichne.kast.protocol.contract.QueryDiagnosticReadIdentity? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val proofDependency: QueryCompletionProofDependencyCliDocument? = null,
 ) {
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val explanation: String = completionExplanation(cause, stop)
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+    val explanation: String = completionExplanation(cause, stop, destinationScoped = proofDependency != null)
 }
 
 @Serializable
@@ -79,7 +81,11 @@ internal sealed interface QueryCompletionEvidenceCliDocument {
 }
 
 /** Explain the failed proof without changing coverage, evidence, or recovery authority. */
-private fun completionExplanation(cause: QueryCompletionCauseDocument, stop: QueryInvocationStop): String =
+private fun completionExplanation(
+    cause: QueryCompletionCauseDocument,
+    stop: QueryInvocationStop,
+    destinationScoped: Boolean,
+): String =
     when (cause) {
         QueryCompletionCauseDocument.IncompleteExecution ->
             when (stop) {
@@ -101,11 +107,23 @@ private fun completionExplanation(cause: QueryCompletionCauseDocument, stop: Que
         QueryCompletionCauseDocument.OmittedEvidence ->
             "The query omitted evidence that the complete verdict needs. Inspect the omission reasons."
         is QueryCompletionCauseDocument.CallbackGraphUnproven ->
-            "The callback graph has an unresolved proof obligation, so calls inside stored lambdas have no proven caller. Inspect graphFailure before you change resource limits. A seedQuery, if present, finds every source use of the same symbols without naming a caller."
+            CALLBACK_EXPLANATION + if (destinationScoped) SCOPED_CALLBACK_EXPLANATION else ""
         is QueryCompletionCauseDocument.InvestigationUnproven ->
             "The value investigation has an unresolved proof obligation. Inspect investigationFailure before you change resource limits."
         is QueryCompletionCauseDocument.RetentionUnavailable -> "The query did not retain its output."
     } + " This does not establish that the requested data is absent."
+
+private const val CALLBACK_EXPLANATION =
+    "The callback graph has an unresolved proof obligation, so calls inside stored lambdas have no proven caller." +
+        " Inspect graphFailure before you change resource limits." +
+        " A seedQuery, if present, finds every source use of the same symbols without naming a caller."
+
+/** Why a callback outside the destination scope still decides caller attribution inside it. */
+private const val SCOPED_CALLBACK_EXPLANATION =
+    " The destination scope limits which callers are reported, not which callbacks the proof needs." +
+        " A stored lambda outside destination can be invoked by a declaration inside it," +
+        " and that declaration would then be a caller." +
+        " proofDependency names that callback. The seedQuery keeps the same destination scope."
 
 /** Copyable query_symbols arguments, encoded from retained result identity and its original output. */
 @Serializable data class QueryCompletionPublicReadQuery(val request: QueryCompletionPublicReadRequest)
@@ -203,6 +221,7 @@ internal fun QueryRunRejection.CompletionUnproven.toCompletionCli() =
         policyProgress,
         originalFailure,
         diagnosticReadId,
+        completionProofDependency(cause, (evidence as? QueryCompletionEvidenceDocument.Retained)?.question),
     )
 
 fun QueryOutputDocument.toCompletionPublicOutput(): QueryCompletionPublicReadOutput =
