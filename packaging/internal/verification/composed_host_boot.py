@@ -84,6 +84,7 @@ class BootFailure(StrEnum):
     PLUGINS_UNREPORTED = "PLUGINS_UNREPORTED"
     PLUGIN_NOT_LOADED = "PLUGIN_NOT_LOADED"
     PLATFORM_KIND_LIST_EMPTY = "PLATFORM_KIND_LIST_EMPTY"
+    OS_TRUST_UNAVAILABLE = "OS_TRUST_UNAVAILABLE"
     HOST_EXITED = "HOST_EXITED"
     ENDPOINT_TIMEOUT = "ENDPOINT_TIMEOUT"
     EXCHANGE_FAILED = "EXCHANGE_FAILED"
@@ -111,6 +112,8 @@ class HostLogFacts:
     plugin_exceptions: int = 0
     platform_kind_list_empty: bool = False
     import_succeeded: bool = False
+    # ConfirmingTrustManager fell back to the JBR roots: TLS ignores the OS trust store.
+    os_trust_unavailable: bool = False
 
 
 def _plugins(text: str) -> frozenset[str]:
@@ -124,7 +127,7 @@ def read_host_log(lines: Iterable[str]) -> HostLogFacts:
     essential: list[str] = []
     unresolved: list[str] = []
     exceptions = 0
-    kinds_empty = imported = in_essential = False
+    kinds_empty = imported = in_essential = trust_unavailable = False
     for line in lines:
         if "Missing essential plugin" in line:
             in_essential = True
@@ -145,6 +148,7 @@ def read_host_log(lines: Iterable[str]) -> HostLogFacts:
             custom = _plugins(value)
         exceptions += "PluginException" in line
         kinds_empty |= "Platform kind list is empty" in line
+        trust_unavailable |= "Unable to build system trusted certificates manager" in line
         _, marker, value = line.partition("kast_workspace_import ")
         if marker:
             imported |= _import_succeeded(value)
@@ -157,6 +161,7 @@ def read_host_log(lines: Iterable[str]) -> HostLogFacts:
         exceptions,
         kinds_empty,
         imported,
+        trust_unavailable,
     )
 
 
@@ -239,6 +244,8 @@ def judge(
         return BootRejected(BootFailure.PLUGIN_NOT_LOADED, tuple(sorted(absent)))
     if facts.platform_kind_list_empty:
         return BootRejected(BootFailure.PLATFORM_KIND_LIST_EMPTY)
+    if facts.os_trust_unavailable:
+        return BootRejected(BootFailure.OS_TRUST_UNAVAILABLE)
     match exchange:
         case BootRejected():
             return exchange
