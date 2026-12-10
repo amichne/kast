@@ -154,10 +154,10 @@ internal class IntellijRelationCompilerQuery(
             throw cancelled
         } catch (failure: RuntimeException) {
             observation.unexpected(IntellijReadUnexpectedFailure.capture(IntellijReadStage.RELATION, failure, limits))
-            RelationCompilation.Rejected(RelationCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE)
+            RelationCompilation.Rejected(RelationCompilerRejection.COMPILER_RUNTIME_FAILURE)
         } catch (failure: LinkageError) {
             observation.unexpected(IntellijReadUnexpectedFailure.capture(IntellijReadStage.RELATION, failure, limits))
-            RelationCompilation.Rejected(RelationCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE)
+            RelationCompilation.Rejected(RelationCompilerRejection.COMPILER_LINKAGE_FAILURE)
         }
     }
 

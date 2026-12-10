@@ -62,4 +62,8 @@ private fun io.github.amichne.kast.relation.contract.RelationCompilerRejection.i
             io.github.amichne.kast.protocol.contract.ImpactRelationCompilerFailureDocument.CONTINUATION_CURSOR_MOVED
         io.github.amichne.kast.relation.contract.RelationCompilerRejection.COMPILER_CONTRACT_VIOLATION ->
             io.github.amichne.kast.protocol.contract.ImpactRelationCompilerFailureDocument.COMPILER_CONTRACT_VIOLATION
+        io.github.amichne.kast.relation.contract.RelationCompilerRejection.COMPILER_RUNTIME_FAILURE ->
+            io.github.amichne.kast.protocol.contract.ImpactRelationCompilerFailureDocument.COMPILER_RUNTIME_FAILURE
+        io.github.amichne.kast.relation.contract.RelationCompilerRejection.COMPILER_LINKAGE_FAILURE ->
+            io.github.amichne.kast.protocol.contract.ImpactRelationCompilerFailureDocument.COMPILER_LINKAGE_FAILURE
     }

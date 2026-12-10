@@ -83,7 +83,7 @@ enum class ImpactNativeRelationOriginDocument {
     RETURN_CALLER_REFERENCES,
 }
 
-/** Received cause only. Index unavailability does not prove that the nested adapter saw no exception. */
+/** Received cause only. A compiler exception in the nested adapter has its own two values. */
 @Serializable
 enum class ImpactNativeRelationRejectionDocument {
     WORKSPACE_ROOT_MISMATCH,
@@ -99,4 +99,6 @@ enum class ImpactNativeRelationRejectionDocument {
     COMPILER_IDENTITY_UNAVAILABLE,
     CONTINUATION_CURSOR_MOVED,
     COMPILER_CONTRACT_VIOLATION,
+    COMPILER_RUNTIME_FAILURE,
+    COMPILER_LINKAGE_FAILURE,
 }

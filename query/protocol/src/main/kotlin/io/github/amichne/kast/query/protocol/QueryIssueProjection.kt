@@ -7,7 +7,6 @@ import io.github.amichne.kast.protocol.contract.QueryItemFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryRefinementLocationDocument
-import io.github.amichne.kast.protocol.contract.QueryRelationFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationOmissionDocument
 import io.github.amichne.kast.protocol.contract.QuerySourceFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryWalkFailureDocument
@@ -65,7 +64,7 @@ internal fun QueryItemFailure.projectIssue(authority: QueryReferenceAuthority): 
             QueryItemFailureDocument.Relation(
                 selector.exactReference(authority) ?: return null,
                 meaning.protocolDocument(),
-                QueryRelationFailureDocument.valueOf(reason.name),
+                reason.document(),
             )
         is QueryItemFailure.Walk ->
             QueryItemFailureDocument.Walk(
@@ -91,8 +90,7 @@ private fun QueryItemFailure.Refinement.projectRefinement(): QueryItemFailureDoc
 
 private fun TraversalRejection.walkFailure(): QueryWalkFailureDocument =
     when (this) {
-        is TraversalRejection.OneHopRejected ->
-            QueryWalkFailureDocument.OneHop(QueryRelationFailureDocument.valueOf(reason.name))
+        is TraversalRejection.OneHopRejected -> QueryWalkFailureDocument.OneHop(reason.document())
         TraversalRejection.RequiredEvidenceUnavailable -> QueryWalkFailureDocument.RequiredEvidenceUnavailable
         TraversalRejection.RequiredEvidenceStale -> QueryWalkFailureDocument.RequiredEvidenceStale
         TraversalRejection.ReaderContractViolation -> QueryWalkFailureDocument.ReaderContractViolation
