@@ -94,6 +94,25 @@ internal fun captureStoppedHostSnapshot(
     WorkspaceSeedSnapshots(store).capture(container, clone)
 }
 
+/**
+ * A copied workspace store (a development image or a CI cache) can hold a settled index whose workspace path does not
+ * exist on this machine. That index is kept until the seed snapshot holds it, so a new workspace seeds from it instead
+ * of indexing again. Only a shared container is kept: the snapshot never holds the index of a private one. A container
+ * whose storage does not match [runtime] can seed nothing.
+ */
+internal fun retainsWorkspaceSeed(
+    store: ContainerStore,
+    owned: AdmittedWorkspace,
+    runtime: AdmittedContainerRuntime?,
+): Boolean =
+    owned.dependencySharing == WorkspaceDependencySharing.SHARED &&
+        when (val donor = containerFiles { store.admitGeneration(owned) }) {
+            is Refinement.Rejected -> false
+            is Refinement.Refined ->
+                containerFiles { admitSeedStorage(donor.value, runtime ?: donor.value.runtime) } is
+                    Refinement.Refined && !WorkspaceSeedSnapshots(store).holds(donor.value)
+        }
+
 private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Refinement<Unit, ContainerFailure> {
     when (result) {
         is WorkspaceSeedResult.CloneFailed,

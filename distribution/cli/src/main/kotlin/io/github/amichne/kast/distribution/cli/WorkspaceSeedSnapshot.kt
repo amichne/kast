@@ -50,6 +50,18 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
         return outcome
     }
 
+    /** True when the complete snapshot holds the index that the donor's last Host saved. */
+    fun holds(donor: AdmittedContainer): Boolean =
+        when (val exit = containerFiles { readContainerRecord<HostExitRecord>(HostExitRecord.path(donor.state)) }) {
+            is Refinement.Rejected -> false
+            is Refinement.Refined -> {
+                val snapshot = root.resolve(snapshotKey(donor.runtime, donor.gradleHome))
+                val held = containerFiles { Refinement.Refined(readSnapshot(snapshot)) }
+                held is Refinement.Refined &&
+                    held.value == WorkspaceSeedSnapshotRecord(donor.id.text, exit.value.hostLifetime)
+            }
+        }
+
     /** Seeds an unpublished workspace. Null means that no complete snapshot could be read. */
     fun seed(staged: StagedContainerCreation, clone: (Path, Path) -> WorkspaceSeedClone): WorkspaceSeedResult? {
         val key = snapshotKey(staged.container.runtime, staged.creation.gradleHome)
