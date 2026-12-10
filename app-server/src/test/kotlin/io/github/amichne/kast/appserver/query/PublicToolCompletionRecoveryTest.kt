@@ -16,7 +16,11 @@ import io.github.amichne.kast.protocol.contract.QueryCompletionCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionLimitationsDocument
+import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
+import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
+import io.github.amichne.kast.protocol.contract.QueryDiscoveryInclusionPolicyDocument
+import io.github.amichne.kast.protocol.contract.QueryDiscoverySourcePolicyDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryInvocationStop
@@ -24,6 +28,7 @@ import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
 import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryPackageScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
@@ -45,7 +50,10 @@ import io.github.amichne.kast.protocol.contract.SymbolKindDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -156,6 +164,85 @@ class PublicToolCompletionRecoveryTest {
     }
 
     @Test
+    fun `unproven scoped callers keep the exact destination scope in their source uses`() {
+        val refs =
+            QueryFromDocument.References(bounded(listOf(QueryReferenceDocument.ExactSymbol(text("exact:v2:target")))))
+        val output = QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME)))
+        val destinations =
+            listOf(
+                QueryExpansionScopeDocument.Sources(
+                    sourceSets = bounded(listOf(text("main"))),
+                    directory = null,
+                    sourcePolicy = QueryDiscoverySourcePolicyDocument.PRODUCTION_ONLY,
+                    generatedSources = QueryDiscoveryInclusionPolicyDocument.EXCLUDE,
+                ),
+                QueryExpansionScopeDocument.Sources(
+                    directory =
+                        QueryDirectoryScopeDocument(text("app/src/main/kotlin"), QueryContainmentDocument.DIRECT),
+                    sourcePolicy = QueryDiscoverySourcePolicyDocument.PRODUCTION_AND_TEST,
+                    generatedSources = QueryDiscoveryInclusionPolicyDocument.INCLUDE,
+                    packageName = QueryPackageScopeDocument(text("sample.app"), QueryContainmentDocument.DESCENDANTS),
+                ),
+            )
+        for (destination in destinations) {
+            val callers = QueryStepDocument.Related(RelationKindDocument.CALLERS, destination)
+            val question = QueryQuestionDocument(refs, bounded(listOf(callers)), output)
+            val detail = strictDetail(question, emptyList(), unprovenCallbackGraph())
+            val evidence = detail.getValue("evidence").jsonObject
+            assertTrue(evidence.containsKey("seedQuery"), "A scoped caller without proof needs a route to its uses")
+            val admitted =
+                PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, evidence.getValue("seedQuery"))
+                    as Refinement.Refined
+            val run = (admitted.value.canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run
+            assertEquals(refs, run.from)
+            assertEquals(
+                listOf(QueryStepDocument.Related(RelationKindDocument.REFERENCES, destination)),
+                run.steps.values,
+            )
+            assertEquals(QueryOutputDocument.Occurrences, run.output)
+
+            val dependency = detail.getValue("proofDependency").jsonObject
+            assertEquals("PROOF_DEPENDENCY", dependency.getValue("role").jsonPrimitive.content)
+            assertEquals("src/Zips.kt", callbackFile(dependency.getValue("evidence").jsonObject))
+            val scoped = seedStep(evidence).getValue("expansionScope")
+            assertEquals(scoped, dependency.getValue("destination"), "The destination is the one seedQuery keeps")
+            val explanation = detail.getValue("explanation").jsonPrimitive.content
+            assertTrue(explanation.contains("outside destination can be invoked by a declaration inside it"))
+        }
+    }
+
+    @Test
+    fun `a workspace caller question has no destination to separate from its proof dependency`() {
+        val refs =
+            QueryFromDocument.References(bounded(listOf(QueryReferenceDocument.ExactSymbol(text("exact:v2:target")))))
+        val callers = QueryStepDocument.Related(RelationKindDocument.CALLERS)
+        val output = QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME)))
+        val detail =
+            strictDetail(
+                QueryQuestionDocument(refs, bounded(listOf(callers)), output),
+                emptyList(),
+                unprovenCallbackGraph(),
+            )
+        assertFalse(detail.containsKey("proofDependency"))
+        assertFalse(seedStep(detail.getValue("evidence").jsonObject).containsKey("expansionScope"))
+        assertFalse(detail.getValue("explanation").jsonPrimitive.content.contains("destination"))
+    }
+
+    private fun seedStep(evidence: JsonObject): JsonObject =
+        evidence
+            .getValue("seedQuery")
+            .jsonObject
+            .getValue("request")
+            .jsonObject
+            .getValue("steps")
+            .jsonArray
+            .single()
+            .jsonObject
+
+    private fun callbackFile(subject: JsonObject): String =
+        subject.getValue("occurrence").jsonObject.getValue("file").jsonPrimitive.content
+
+    @Test
     fun `source uses are not suggested for another cause, relation, domain, or discovery`() {
         val refs =
             QueryFromDocument.References(bounded(listOf(QueryReferenceDocument.ExactSymbol(text("exact:v2:target")))))
@@ -196,7 +283,13 @@ class PublicToolCompletionRecoveryTest {
         question: QueryQuestionDocument,
         rows: List<QueryResultItemDocument>,
         cause: QueryCompletionCauseDocument = QueryCompletionCauseDocument.IncompleteExecution,
-    ): kotlinx.serialization.json.JsonObject {
+    ): JsonObject = strictDetail(question, rows, cause).getValue("evidence").jsonObject
+
+    private fun strictDetail(
+        question: QueryQuestionDocument,
+        rows: List<QueryResultItemDocument>,
+        cause: QueryCompletionCauseDocument,
+    ): JsonObject {
         val retained =
             QueryCompletionEvidenceDocument.Retained(
                 resultReference(),
@@ -227,8 +320,6 @@ class PublicToolCompletionRecoveryTest {
             .getValue("rejection")
             .jsonObject
             .getValue("detail")
-            .jsonObject
-            .getValue("evidence")
             .jsonObject
     }
 
