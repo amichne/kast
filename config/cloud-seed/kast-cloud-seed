@@ -74,7 +74,8 @@ prepare() {
   "$kast" config show --workspace "$checkout" --json >/dev/null
   "$kast" workspace wait --workspace "$checkout"
   document=$("$kast" query --workspace "$checkout" --name KastDirectToolSession --in cli/src/main \
-    --source-set main --fields name,location --max-results 2 --json)
+    --source-set main --fields name,location --max-results 2 --json) \
+    || fail "KAST_QUERY_FAILED: $document"
   python3 -I - "$document" <<'EOF'
 import json, sys
 document = json.loads(sys.argv[1])
@@ -109,8 +110,10 @@ produce() {
   read -r library jdk module other < <(queued_by_class "$(workspace_container "$checkout")/state/log/indexing-diagnostic")
 
   mkdir -p "$output/seed"
-  "$kast" index export --output "$output/seed/kast-index.zip" --json > "$output/seed/export.json"
-  "$kast" stop --all >/dev/null 2>&1 || true
+  local exported
+  exported=$("$kast" index export --workspace "$checkout" --output "$output/seed/kast-index.zip" --json) \
+    || fail "KAST_EXPORT_FAILED: $exported"
+  printf '%s\n' "$exported" > "$output/seed/export.json"
 
   # Files that only describe one Gradle process or duplicate build outputs do not travel.
   rm -rf "$gradle_home/daemon" "$gradle_home/caches/build-cache-1" "$gradle_home/.tmp"
@@ -164,6 +167,33 @@ container_tools() {
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
     ca-certificates curl git jq procps python3 unzip xz-utils >/dev/null
   curl -LsSf "https://astral.sh/uv/$uv_version/install.sh" | env UV_INSTALL_DIR=/usr/local/bin INSTALLER_NO_MODIFY_PATH=1 sh
+}
+
+# A cloud session reaches the network through a gateway that signs TLS with its own CA. The JVM
+# options of the session name a trust store that holds it; Kast's Gradle daemon runs on Kast's own
+# runtime and does not read those options. Gradle reads system properties from the Gradle home, so
+# the trust-store settings go there and Gradle can download what the seed lacks. Proxy settings are
+# left out: their port changes during a session.
+trust_store() {
+  local option key value properties=$gradle_home/gradle.properties
+  local -a lines=()
+  for option in ${JAVA_TOOL_OPTIONS:-}; do
+    [[ $option == -Djavax.net.ssl.trustStore*=* ]] || continue
+    key=${option#-D}
+    value=${key#*=}
+    key=${key%%=*}
+    case $key in
+      javax.net.ssl.trustStore | javax.net.ssl.trustStoreType) lines+=("systemProp.$key=$value") ;;
+      *) ;;
+    esac
+  done
+  ((${#lines[@]} > 0)) || { echo "kast-cloud-seed: JAVA_TOOL_OPTIONS names no trust store; Gradle keeps its own"; return 0; }
+  mkdir -p "$gradle_home"
+  if [[ -f $properties ]] && grep -q '^systemProp.javax.net.ssl.trustStore' "$properties"; then
+    fail "TRUST_STORE_EXISTS: $properties already sets a trust store"
+  fi
+  printf '%s\n' "# kast-cloud-seed: the session's trust store, from JAVA_TOOL_OPTIONS" "${lines[@]}" >> "$properties"
+  echo "kast-cloud-seed: Gradle trusts ${lines[0]#*=}"
 }
 
 # Anonymous pull of a public ghcr.io image: a bearer token for the repository, then the manifest.
@@ -235,8 +265,12 @@ restore() {
   [[ $(jq -r .product.sourceRevision "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json") == "$build" ]] \
     || fail "KAST_BUILD_MISMATCH: expected $build"
 
+  trust_store
   local imported=$SECONDS
-  "$kast" index import --input "$seed_dir/kast-index.zip" --json
+  local imported_document
+  imported_document=$("$kast" index import --workspace "$repository" --input "$seed_dir/kast-index.zip" --json) \
+    || fail "KAST_IMPORT_FAILED: $imported_document"
+  echo "$imported_document"
   rm -f "$seed_dir/kast-index.zip"
   imported=$(elapsed "$imported")
   echo "kast-cloud-seed restore image=$image build=$build downloadSeconds=$download installSeconds=$installer importSeconds=$imported seconds=$(elapsed "$start")"
