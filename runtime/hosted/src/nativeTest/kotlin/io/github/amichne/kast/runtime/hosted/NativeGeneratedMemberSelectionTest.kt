@@ -16,6 +16,7 @@ import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryPackageScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
@@ -53,6 +54,17 @@ class NativeGeneratedMemberSelectionTest : NativeSmartModeFixtureTest() {
         assertEquals(Rows.Complete(emptySet()), fixture.rows(exact("missingName", "src/model/GroupInfo.kt")))
         // A plain class gets no component functions.
         assertEquals(Rows.Complete(emptySet()), fixture.rows(exact("component1", "src/model/Plain.kt")))
+        // Only the canonical spelling is generated.
+        assertEquals(Rows.Complete(emptySet()), fixture.rows(exact("component01", "src/model/GroupInfo.kt")))
+    }
+
+    fun testAPackageRestrictionThatExcludesTheFileKeepsTheEmptyAnswer() = runBlocking {
+        val fixture = prepare()
+        assertEquals(
+            Rows.Complete(emptySet()),
+            fixture.rows(exact("component1", "src/model/GroupInfo.kt", packageName = "other")),
+        )
+        assertEquals(Rows.Generated, fixture.rows(exact("component1", "src/model/GroupInfo.kt", packageName = "model")))
     }
 
     fun testAMemberTheSourceDeclaresStaysSelectable() = runBlocking {
@@ -154,7 +166,7 @@ private val policy =
         previewBytes = CanonicalQueryCliDocuments::previewBytes,
     )
 
-private fun exact(name: String, file: String) =
+private fun exact(name: String, file: String, packageName: String? = null) =
     QueryRunRequest.Run(
         from =
             QueryFromDocument.Symbols(
@@ -166,7 +178,9 @@ private fun exact(name: String, file: String) =
                 QueryScopeDocument(
                     packetQueryList(listOf(packetQueryText("main"))),
                     QueryDirectoryScopeDocument(packetQueryText(file), QueryContainmentDocument.DESCENDANTS),
-                    null,
+                    packageName?.let {
+                        QueryPackageScopeDocument(packetQueryText(it), QueryContainmentDocument.DIRECT)
+                    },
                 ),
                 packetQueryList(listOf(QueryDeclarationKindDocument.FUNCTION)),
             ),

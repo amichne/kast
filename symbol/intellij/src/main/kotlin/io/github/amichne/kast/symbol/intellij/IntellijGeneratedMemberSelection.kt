@@ -7,6 +7,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
@@ -43,7 +44,13 @@ internal data class IntellijGeneratedMemberOwner(
         val ENUM_FUNCTIONS = setOf("values", "valueOf")
         val DATA_FUNCTIONS = setOf("equals", "hashCode", "toString")
 
-        fun String.componentIndex(): Int? = removePrefix("component").takeIf { it != this }?.toIntOrNull()
+        /**
+         * Only the canonical spelling `componentN`, N a positive decimal without a leading zero or sign, is generated.
+         */
+        fun String.componentIndex(): Int? =
+            removePrefix("component").takeIf { it != this && it.matches(CANONICAL_INDEX) }?.toIntOrNull()
+
+        val CANONICAL_INDEX = Regex("[1-9][0-9]*")
     }
 }
 
@@ -55,6 +62,7 @@ internal fun interface IntellijGeneratedMemberProbe {
         name: String,
         kinds: Set<CompilerSymbolKind>,
         locals: SymbolLocalDeclarationPolicy,
+        packageName: SymbolDiscoveryPackageConstraint?,
     ): Boolean
 }
 
@@ -66,10 +74,14 @@ internal class NativeIntellijGeneratedMemberProbe(private val project: Project) 
         name: String,
         kinds: Set<CompilerSymbolKind>,
         locals: SymbolLocalDeclarationPolicy,
+        packageName: SymbolDiscoveryPackageConstraint?,
     ): Boolean {
         val virtualFile = LocalFileSystem.getInstance().findFileByNioFile(file) ?: return false
         if (virtualFile.isDirectory || !scope.nativeScope.contains(virtualFile)) return false
         val source = PsiManager.getInstance(project).findFile(virtualFile) as? KtFile ?: return false
+        // Ordinary discovery filters a file outside the requested package, so its owners cannot change the answer.
+        val admission = packageName.admitPackage { IntellijPackageEvidence.Known(source.packageFqName.asString()) }
+        if (admission != IntellijDiscoveryItemAdmission.ADMITTED) return false
         return PsiTreeUtil.collectElementsOfType(source, KtClassOrObject::class.java).any { owner ->
             (locals == SymbolLocalDeclarationPolicy.INCLUDE || !owner.isLocal) &&
                 owner.generatedMemberOwner().generatedKind(name) in kinds
@@ -111,6 +123,7 @@ internal class IntellijGeneratedMemberSelection(private val probe: IntellijGener
                     name.pattern.value,
                     request.requestedDeclarationKinds(),
                     name.locals,
+                    request.constraints.packageName,
                 )
         return if (generated) {
             IntellijNativeDiscoveryExecution.Rejected(IntellijNativeDiscoveryRejection.NAME_COMPILER_GENERATED)

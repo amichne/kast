@@ -46,7 +46,18 @@ class IntellijGeneratedMemberSelectionTest {
         for (name in listOf("component1", "component2", "copy", "equals", "hashCode", "toString")) {
             assertEquals(CompilerSymbolKind.FUNCTION, pair.generatedKind(name), name)
         }
-        for (name in listOf("component0", "component3", "componentX", "component", "values", "entries", "other")) {
+        for (name in
+            listOf(
+                "component0",
+                "component3",
+                "component01",
+                "component+1",
+                "componentX",
+                "component",
+                "values",
+                "entries",
+                "other",
+            )) {
             assertNull(pair.generatedKind(name), name)
         }
     }
@@ -135,7 +146,7 @@ class IntellijGeneratedMemberSelectionTest {
     )
 
     private fun selection(generates: Boolean, probes: MutableList<Probe> = mutableListOf()) =
-        IntellijGeneratedMemberSelection { _, file, name, kinds, locals ->
+        IntellijGeneratedMemberSelection { _, file, name, kinds, locals, _ ->
             probes += Probe(file, name, kinds, locals)
             generates
         }
