@@ -334,6 +334,16 @@ Unchanged inputs reuse their reports through Gradle task history.
 Source, policy, tool, environment, and report changes rerun their consumers.
 Failed commands preserve their diagnostics and remain failures on later invocations.
 
+Most script suites run sealed, so another checkout, worktree, or CI run restores their results from the build cache.
+A sealed suite runs in a temporary copy of only its declared repository files, outside the repository.
+If it reads an undeclared file, that file is absent and the suite fails, whichever process makes the read.
+A suite that names the repository by absolute path is refused before it starts.
+Repository directories are removed from its `PATH`.
+When a sealed suite fails on a missing file, declare that file in its `sealedInputs`.
+Host tools stay outside the seal: the executable, runtime files, `PATH`, `HOME`, and operating system version are part of the cache key.
+`frontendTest` and the documentation checks with host environments keep local task history only.
+Go's own test cache already reuses `frontendTest` work across worktrees.
+
 The scoped loop supplies local evidence for selected owners.
 Before a push, the optional pre-commit hooks run affected source obligations on the committed source.
 Live installation and release-catalog reads keep their existing freshness rules.

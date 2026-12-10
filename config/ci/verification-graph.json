@@ -261,12 +261,20 @@
             "sha256": "271dac5d38fe26382d78b5ae17e83e54f1d8bfee143119d1a53c46a477c5ff67"
         },
         {
+            "path": "build-logic/src/main/kotlin/support/tasks/SealedVerificationTask.kt",
+            "sha256": "7c612f0f10e3164a2111791eb59ff7005c4cc77f8cc4f6cf7ce380917adc5d2f"
+        },
+        {
             "path": "build-logic/src/main/kotlin/support/tasks/SyncRuntimeLibsTask.kt",
             "sha256": "baec3e4f0a06158b3f9b3934006171229f2447190f655e0911a1ae86c54a0e7d"
         },
         {
+            "path": "build-logic/src/main/kotlin/support/tasks/VerificationCommand.kt",
+            "sha256": "46c04cb3183df0fe2494e410701d320fd9af2bfeab3f17084abeedf0b2786cb0"
+        },
+        {
             "path": "build-logic/src/main/kotlin/support/tasks/VerificationReportTask.kt",
-            "sha256": "ddc2811efc94e7280dc24c535d1ec3be6c5e24851da3b299a017c21acf42bd34"
+            "sha256": "ccfd4385fc40d4ec11dd8a2adf582fb1bd84fadb418f6ef5cb720a55dc681370"
         },
         {
             "path": "build-logic/src/main/kotlin/support/tasks/VerifyClasspathLayoutTask.kt",
@@ -330,7 +338,7 @@
         },
         {
             "path": "build.gradle.kts",
-            "sha256": "0df1cb84b27aec0c566ae05482aa24b38ed13c2c8fe41b59995059caf3836bec"
+            "sha256": "0e13dfe8bc72d713eae1365704f1dc62e7f4fb417dea080de9d5c4c88a2df21d"
         },
         {
             "path": "buildSrc/build.gradle.kts",
