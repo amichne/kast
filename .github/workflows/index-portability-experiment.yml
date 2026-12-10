@@ -1,0 +1,165 @@
+# Throwaway experiment, never for main: does an exported Kast index keep its library and JDK indexes on a fresh Linux
+# machine whose Gradle home and JDK were downloaded again at the same paths?
+#
+# Pass criterion, fixed before the run: in each fresh-runner consumer, the library and JDK providers queue at most
+# 1% of the files they queued in the producer's cold run. The same-runner control separates a broken copy seed from a
+# fresh-machine effect.
+name: Index portability experiment
+
+on:
+  push:
+    branches: [experiment/index-portability]
+
+permissions:
+  contents: read
+
+env:
+  SUBJECT: semantic-fixture
+  SUBJECT_REF: a40da6fe1b0517f9dd2f7701911b2d506f34c76b
+  KAST_COMMIT: a40da6fe1b0517f9dd2f7701911b2d506f34c76b
+  KAST_VERSION: 0.0.5267
+  KAST_HOST_MAX_HEAP_MIB: "6144"
+  KAST_HOST_IDLE_SHUTDOWN: "off"
+  EVIDENCE: ${{ github.workspace }}/evidence
+  RUN: ${{ github.workspace }}/tools/experiments/index-portability/run.sh
+
+jobs:
+  producer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - name: Free disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SUBJECT_REF }}
+          path: subject
+      - name: Install Kast
+        env:
+          INSTALLER: subject/install.sh
+        run: |
+          bash "$GITHUB_WORKSPACE/$INSTALLER" --commit "$KAST_COMMIT"
+          jq -c .product ~/.local/share/kast/management.json
+          test "$(jq -r .product.version ~/.local/share/kast/management.json)" = "$KAST_VERSION"
+          test "$(jq -r .product.sourceRevision ~/.local/share/kast/management.json)" = "$KAST_COMMIT"
+      - name: Cold index
+        run: |
+          root="$("$RUN" root "$GITHUB_WORKSPACE/subject")"
+          echo "root=$root"
+          "$RUN" wait producer-cold "$root" "$EVIDENCE"
+      - name: Collect cold evidence
+        if: always()
+        run: |
+          "$RUN" collect producer-cold "$("$RUN" root "$GITHUB_WORKSPACE/subject")" "$EVIDENCE"
+      - name: Export
+        run: |
+          root="$("$RUN" root "$GITHUB_WORKSPACE/subject")"
+          mkdir -p "$RUNNER_TEMP/index" "$EVIDENCE"
+          start="$(date +%s)"
+          (cd "$root" && ~/.local/bin/kast index export --output "$RUNNER_TEMP/index/kast-index.zip" --json) \
+            | tee "$EVIDENCE/export.json"
+          echo "export seconds: $(( $(date +%s) - start ))"
+          ls -l "$RUNNER_TEMP/index/kast-index.zip" | tee "$EVIDENCE/export-size.txt"
+          df -h /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kast-index
+          path: ${{ runner.temp }}/index/kast-index.zip
+          compression-level: 0
+          retention-days: 3
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SUBJECT_REF }}
+          path: control/subject
+      - name: Same-runner control
+        run: |
+          root="$("$RUN" root "$GITHUB_WORKSPACE/control/subject")"
+          (cd "$root" && ~/.local/bin/kast index import --input "$RUNNER_TEMP/index/kast-index.zip" --json) \
+            | tee "$EVIDENCE/control-import.json"
+          "$RUN" wait producer-control "$root" "$EVIDENCE"
+          "$RUN" assert-seed "$root" SEEDED SNAPSHOT_SEEDED
+      - name: Collect control evidence
+        if: always()
+        run: |
+          "$RUN" collect producer-control "$("$RUN" root "$GITHUB_WORKSPACE/control/subject")" "$EVIDENCE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-producer
+          path: ${{ env.EVIDENCE }}
+          retention-days: 7
+
+  consumer:
+    needs: producer
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [same-path, other-path]
+    steps:
+      - name: Free disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+      - name: Choose checkout path
+        run: |
+          case "${{ matrix.arm }}" in
+            same-path) echo "SUBJECT_PATH=subject" >> "$GITHUB_ENV" ;;
+            other-path) echo "SUBJECT_PATH=elsewhere/subject" >> "$GITHUB_ENV" ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SUBJECT_REF }}
+          path: ${{ env.SUBJECT_PATH }}
+      - name: Install Kast
+        env:
+          INSTALLER: ${{ env.SUBJECT_PATH }}/install.sh
+        run: |
+          bash "$GITHUB_WORKSPACE/$INSTALLER" --commit "$KAST_COMMIT"
+          jq -c .product ~/.local/share/kast/management.json
+          test "$(jq -r .product.version ~/.local/share/kast/management.json)" = "$KAST_VERSION"
+          test "$(jq -r .product.sourceRevision ~/.local/share/kast/management.json)" = "$KAST_COMMIT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: kast-index
+          path: ${{ runner.temp }}/index
+      - name: Import
+        run: |
+          root="$("$RUN" root "$GITHUB_WORKSPACE/$SUBJECT_PATH")"
+          mkdir -p "$EVIDENCE"
+          (cd "$root" && ~/.local/bin/kast index import --input "$RUNNER_TEMP/index/kast-index.zip" --json) \
+            | tee "$EVIDENCE/import.json"
+      - name: Index after import
+        run: |
+          root="$("$RUN" root "$GITHUB_WORKSPACE/$SUBJECT_PATH")"
+          "$RUN" wait "consumer-${{ matrix.arm }}" "$root" "$EVIDENCE"
+          "$RUN" assert-seed "$root" SNAPSHOT_SEEDED
+      - name: Collect evidence
+        if: always()
+        run: |
+          "$RUN" collect "consumer-${{ matrix.arm }}" "$("$RUN" root "$GITHUB_WORKSPACE/$SUBJECT_PATH")" "$EVIDENCE"
+      - uses: actions/download-artifact@v4
+        if: always()
+        with:
+          name: evidence-producer
+          path: ${{ runner.temp }}/producer
+      - name: Compare dependency files with the producer
+        if: always()
+        run: |
+          "$RUN" compare "$RUNNER_TEMP/producer/producer-cold/inventory.tsv" \
+            "$EVIDENCE/consumer-${{ matrix.arm }}/inventory.tsv" | tee "$EVIDENCE/inventory-comparison.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-consumer-${{ matrix.arm }}
+          path: ${{ env.EVIDENCE }}
+          retention-days: 7
