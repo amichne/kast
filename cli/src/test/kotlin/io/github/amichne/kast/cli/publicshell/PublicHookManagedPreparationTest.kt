@@ -26,6 +26,26 @@ import org.junit.jupiter.api.io.TempDir
 
 class PublicHookManagedPreparationTest {
     @Test
+    fun `workspace wait reports the unknown caller key before requesting preparation`(@TempDir temporary: Path) {
+        val fixture = HookInstallation(temporary.toRealPath())
+        val context = fixture.context(mapOf("KAST_DEV_CHECKOUT" to "/x"))
+        val output =
+            preparePublicHook(
+                listOf("workspace", "wait", "--workspace", fixture.workspace.toString(), "--wait", "60000"),
+                ByteArrayInputStream(byteArrayOf()),
+            ) { root, wait ->
+                prepareInstalledHook(root, wait, {}, context) { _, _, _ -> error("Unexpected preparation request") }
+            }
+        assertEquals(PublicShellExit.RUNTIME, output.exit)
+        val document = Json.parseToJsonElement(output.text).jsonObject
+        assertEquals("PREPARATION_REJECTED", document.getValue("failure").jsonPrimitive.content)
+        val cause = document.getValue("cause").jsonObject
+        assertEquals("configuration", cause.getValue("type").jsonPrimitive.content)
+        assertEquals("KAST_DEV_CHECKOUT", cause.getValue("key").jsonPrimitive.content)
+        assertEquals("UNKNOWN_KEY", cause.getValue("failure").jsonPrimitive.content)
+    }
+
+    @Test
     fun `explicit workspace wait preserves the coordinator product rejection`(@TempDir temporary: Path) {
         val fixture = HookInstallation(temporary.toRealPath())
         val context = fixture.context()
