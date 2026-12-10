@@ -111,6 +111,27 @@ class ReadRecoveryActionTest {
     }
 
     @Test
+    fun `a compiler generated name names its reason and asks for a corrected selection`() {
+        val outcome =
+            CanonicalQueryCliDocuments.project(
+                OperationOutcome.Rejected(
+                    QueryRunRejection.ExecutionRejected(
+                        QueryExecutionRejectionDocument.DISCOVERY_NAME_COMPILER_GENERATED
+                    )
+                )
+            )
+        with(LiveReadOutputSchemaTest()) {
+            val document = outcome.document()
+            val rejection = document.getValue("rejection").jsonObject
+            assertEquals("rejected", document.getValue("status").jsonPrimitive.content)
+            assertEquals("execution-rejected", rejection.getValue("type").jsonPrimitive.content)
+            assertEquals("discovery-name-compiler-generated", rejection.getValue("reason").jsonPrimitive.content)
+            assertEquals("correct_request", document.getValue("next_action").jsonPrimitive.content)
+            assertAdmits(CanonicalOperation.QUERY_RUN, document)
+        }
+    }
+
+    @Test
     fun `every query failure derives the same action after wire decoding with or without admission`() {
         val offset = (ProtocolOffset.parse(0) as Refinement.Refined).value
         val report = ExecutionBudgetReport.from(hostedSchemaBudgetGrant(ExecutionBudgetDocument()))

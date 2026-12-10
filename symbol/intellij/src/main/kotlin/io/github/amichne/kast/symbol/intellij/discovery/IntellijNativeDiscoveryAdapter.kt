@@ -87,22 +87,30 @@ internal class IntellijNativeDiscoveryAdapter(
         }
     }
 
-    /** A Kotlin-only selection learns from the file-type index whether its scope holds Java source it cannot read. */
+    /**
+     * A Kotlin-only selection learns from the file-type index whether its scope holds Java source it cannot read. An
+     * exact name that selects nothing in one file learns whether the compiler generates it for a class declared there.
+     */
     private fun discoverIndexed(
         project: Project,
         compiledScope: CompiledIntellijSearchScope,
         request: SymbolDiscoveryRequest,
         allowance: IntellijDeclarationDiscoveryAllowance,
-    ): IntellijNativeDiscoveryExecution =
-        IntellijJavaDeclarationUniverse(NativeIntellijJavaSourcePresence(project)).discover(compiledScope, request) {
-            IntellijNativeDiscoveryQuery(
-                    environmentState = { project.discoveryEnvironmentState() },
-                    cancellationCheck = ProgressManager::checkCanceled,
-                    observation = observation,
-                    limits = limits,
-                )
-                .discoverNative(project, compiledScope, request, allowance)
+    ): IntellijNativeDiscoveryExecution {
+        val generated = IntellijGeneratedMemberSelection(NativeIntellijGeneratedMemberProbe(project))
+        val java = IntellijJavaDeclarationUniverse(NativeIntellijJavaSourcePresence(project))
+        return generated.discover(compiledScope, request) {
+            java.discover(compiledScope, request) {
+                IntellijNativeDiscoveryQuery(
+                        environmentState = { project.discoveryEnvironmentState() },
+                        cancellationCheck = ProgressManager::checkCanceled,
+                        observation = observation,
+                        limits = limits,
+                    )
+                    .discoverNative(project, compiledScope, request, allowance)
+            }
         }
+    }
 
     internal suspend fun observePage(read: suspend () -> IntellijNativeDiscoveryResult): IntellijNativeDiscoveryResult =
         read().also { result ->
