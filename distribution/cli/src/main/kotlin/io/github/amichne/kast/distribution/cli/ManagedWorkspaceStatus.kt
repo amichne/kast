@@ -148,7 +148,6 @@ private fun workspaceSeedStatus(container: AdmittedContainer): Observation<Works
                         WorkspaceSeedResult.NotRequested,
                         WorkspaceSeedResult.NoEligibleDonor,
                         WorkspaceSeedResult.DonorsBusy,
-                        is WorkspaceSeedResult.UnsupportedFilesystem,
                         is WorkspaceSeedResult.CloneFailed,
                         is WorkspaceSeedResult.SelectionRejected,
                         is WorkspaceSeedResult.CleanupRejected -> true

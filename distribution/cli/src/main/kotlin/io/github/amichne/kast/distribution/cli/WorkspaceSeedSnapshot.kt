@@ -71,10 +71,8 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
                 val record = readSnapshot(snapshot) ?: return@withSnapshotLock Refinement.Refined(null)
                 val target = staged.staging.resolve("state/system")
                 Refinement.Refined(
-                    when (val copied = clone(snapshot.resolve("system"), target)) {
-                        WorkspaceSeedClone.Completed -> WorkspaceSeedResult.SnapshotSeeded(record.donor)
-                        is WorkspaceSeedClone.Unsupported -> WorkspaceSeedResult.UnsupportedFilesystem(copied.cause)
-                        is WorkspaceSeedClone.Failed -> WorkspaceSeedResult.CloneFailed(copied.stage)
+                    transferSeed(snapshot.resolve("system"), target, WorkspaceSeedScope.INDEX, clone) {
+                        WorkspaceSeedResult.SnapshotSeeded(record.donor, it)
                     }
                 )
             }
@@ -107,6 +105,46 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
                 return WorkspaceSeedSnapshotOutcome.CaptureFailed
             }
         }
+        publish(key, staging, source)
+        return WorkspaceSeedSnapshotOutcome.Captured
+    }
+
+    /**
+     * Installs a snapshot whose index storage [fill] writes into an empty private `system` directory, as an imported
+     * index artifact does. A rejected fill leaves the current snapshot as it is.
+     */
+    fun <F> install(
+        key: String,
+        source: WorkspaceSeedSnapshotRecord,
+        fill: (Path) -> Refinement<Unit, F>,
+    ): WorkspaceSeedSnapshotInstall<F> {
+        val installed = containerFiles {
+            withSnapshotLock(key) {
+                discardLeftovers(key)
+                val staging = root.resolve(".staging-$key-${UUID.randomUUID()}")
+                val system = Files.createDirectories(staging.resolve("system"), privateMode)
+                Refinement.Refined(
+                    when (val filled = fill(system)) {
+                        is Refinement.Rejected -> {
+                            discard(staging)
+                            WorkspaceSeedSnapshotInstall.FillRejected(filled.failure)
+                        }
+                        is Refinement.Refined -> {
+                            publish(key, staging, source)
+                            WorkspaceSeedSnapshotInstall.Installed
+                        }
+                    }
+                )
+            }
+        }
+        return when (installed) {
+            is Refinement.Rejected -> WorkspaceSeedSnapshotInstall.StoreRejected(installed.failure)
+            is Refinement.Refined -> installed.value ?: WorkspaceSeedSnapshotInstall.Busy
+        }
+    }
+
+    private fun publish(key: String, staging: Path, source: WorkspaceSeedSnapshotRecord) {
+        val current = root.resolve(key)
         // The record is written last, so a directory without one never held a complete snapshot.
         writeContainerRecord(staging.resolve(SNAPSHOT_RECORD), source)
         // Each rename is atomic: a reader sees the old complete snapshot, the new one, or none.
@@ -114,7 +152,6 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
         if (Files.exists(current, NOFOLLOW_LINKS)) Files.move(current, retired, StandardCopyOption.ATOMIC_MOVE)
         Files.move(staging, current, StandardCopyOption.ATOMIC_MOVE)
         discard(retired)
-        return WorkspaceSeedSnapshotOutcome.Captured
     }
 
     private fun readSnapshot(snapshot: Path): WorkspaceSeedSnapshotRecord? {
@@ -175,13 +212,11 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
 
         /** Index storage is valid for one IDE distribution; the Gradle home decides how much a recipient reuses. */
         fun snapshotKey(runtime: AdmittedContainerRuntime, gradleHome: Path): String =
+            snapshotKey(IndexStorage.of(runtime), gradleHome)
+
+        fun snapshotKey(storage: IndexStorage, gradleHome: Path): String =
             sha256Text(
-                listOf(
-                        runtime.manifest.platform.publicName,
-                        runtime.manifest.platformBuild,
-                        runtime.manifest.distributionSha256,
-                        gradleHome.toString(),
-                    )
+                listOf(storage.platform.publicName, storage.platformBuild, storage.distributionSha256, gradleHome.toString())
                     .joinToString("\n")
             )
     }
@@ -202,6 +237,17 @@ internal sealed interface WorkspaceSeedSnapshotOutcome {
     data class UnsupportedFilesystem(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedSnapshotOutcome
 
     @Serializable @SerialName("CAPTURE_FAILED") data object CaptureFailed : WorkspaceSeedSnapshotOutcome
+}
+
+internal sealed interface WorkspaceSeedSnapshotInstall<out F> {
+    data object Installed : WorkspaceSeedSnapshotInstall<Nothing>
+
+    /** A capture or a seed holds the snapshot; nothing was written. */
+    data object Busy : WorkspaceSeedSnapshotInstall<Nothing>
+
+    data class FillRejected<F>(val failure: F) : WorkspaceSeedSnapshotInstall<F>
+
+    data class StoreRejected(val failure: ContainerFailure) : WorkspaceSeedSnapshotInstall<Nothing>
 }
 
 @Serializable
