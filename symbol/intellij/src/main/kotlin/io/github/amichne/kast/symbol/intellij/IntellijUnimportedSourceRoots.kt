@@ -1,5 +1,6 @@
 package io.github.amichne.kast.symbol.intellij
 
+import com.intellij.openapi.progress.ProgressManager
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -18,15 +19,53 @@ import java.nio.file.attribute.BasicFileAttributes
 internal enum class IntellijUnimportedSourcePresence {
     PRESENT,
     ABSENT,
+
+    /**
+     * The probe spent its budget before it found source or finished the tree. Absence was not proven, so the check
+     * fails closed exactly as for [PRESENT]: the query is rejected with the same reimport recovery rather than
+     * reporting an emptiness nobody examined.
+     */
+    UNDETERMINED,
+}
+
+/**
+ * Deepest-owner qualification for the probe, the same rule [IntellijModelPathPolicy.SourceRoots] applies to reads. A
+ * file is evidence only when its deepest owning root is one of the selected unimported roots; a file that a deeper,
+ * unselected or imported root owns is outside this check, even when it lies below a selected root.
+ */
+internal class IntellijUnimportedSourceOwnership(selected: List<Path>, owners: List<Path>) {
+    private val selectedRoots = selected.distinct()
+    private val policy = IntellijModelPathPolicy.SourceRoots(selectedRoots, (owners + selected).distinct())
+
+    /** Whether [file]'s deepest owning root is a selected unimported root. */
+    fun owns(file: Path): Boolean = policy.contains(file)
+
+    /**
+     * Whether nothing below [directory] can be evidence: its deepest owner is not selected, and no selected root lies
+     * beneath it to take ownership back.
+     */
+    fun prunes(directory: Path): Boolean =
+        !policy.contains(directory) && selectedRoots.none { it != directory && it.startsWith(directory) }
+
+    companion object {
+        /** Every file below [roots] is evidence: the roots are the only owners. */
+        fun only(vararg roots: Path): IntellijUnimportedSourceOwnership =
+            IntellijUnimportedSourceOwnership(roots.toList(), roots.toList())
+    }
 }
 
 /**
  * The one effect the unimported-root check needs. The imported Gradle model owns conventional source directories
  * whether or not they exist, while the IDE model holds only the ones present at import. A directory created later is
- * owned but not indexed; this observer reports whether such a directory now holds source.
+ * owned but not indexed; this observer reports whether such a directory now holds source that [ownership] assigns to a
+ * selected unimported root.
  */
 internal fun interface IntellijUnimportedSourceObserver {
-    fun observe(selection: Path, containment: SymbolDiscoveryContainment): IntellijUnimportedSourcePresence
+    fun observe(
+        selection: Path,
+        containment: SymbolDiscoveryContainment,
+        ownership: IntellijUnimportedSourceOwnership,
+    ): IntellijUnimportedSourcePresence
 }
 
 /** Whether a scope compilation must prove that no owned but unimported source root holds source. */
@@ -37,13 +76,15 @@ internal sealed interface IntellijUnimportedRootCheck {
     data class Observed(val observer: IntellijUnimportedSourceObserver) : IntellijUnimportedRootCheck
 
     /**
-     * Whether a selected root that the IDE model does not admit holds source on disk inside the directory restriction.
-     * Only roots that already passed ownership, policy, and source-set selection reach this check.
+     * Whether a selected root that the IDE model does not admit holds source on disk inside the directory restriction,
+     * or could not be proven free of it. Only roots that already passed ownership, policy, and source-set selection
+     * reach this check; [owners] are every imported root, so deeper owners keep their files.
      */
     fun holdsSource(
         workspace: CanonicalWorkspaceRoot,
         directory: SymbolDiscoveryDirectoryConstraint?,
         unadmitted: List<ModelOwnedSourceRoot>,
+        owners: List<ModelOwnedSourceRoot>,
         observation: IntellijReadObservation,
     ): Boolean {
         val observer =
@@ -51,6 +92,12 @@ internal sealed interface IntellijUnimportedRootCheck {
                 NotRequired -> return false
                 is Observed -> observer
             }
+        if (unadmitted.isEmpty()) return false
+        val ownership =
+            IntellijUnimportedSourceOwnership(
+                unadmitted.map { Path.of(it.sourceRoot.value) },
+                owners.map { Path.of(it.sourceRoot.value) },
+            )
         val requested = directory?.let { Path.of(workspace.value).resolve(it.directory.value).normalize() }
         return unadmitted.any { root ->
             val path = Path.of(root.sourceRoot.value)
@@ -64,51 +111,81 @@ internal sealed interface IntellijUnimportedRootCheck {
                 }
             selection != null &&
                 observation.call(IntellijReadCall.DISCOVERY_SCOPE_ROOT_ADMISSION) {
-                    observer.observe(selection.first, selection.second)
-                } == IntellijUnimportedSourcePresence.PRESENT
+                    observer.observe(selection.first, selection.second, ownership)
+                } != IntellijUnimportedSourcePresence.ABSENT
         }
     }
 }
 
 /**
- * Reads the disk below one selection, stopping at the first source file. Hidden directories, `build` outputs, and IDE
- * exclusions are skipped: files there are outside every read by design.
+ * Reads the disk below one selection, stopping at the first source file its ownership assigns to a selected root.
+ * Hidden directories, `build` outputs, IDE exclusions, and subtrees that only unselected owners hold are skipped: files
+ * there are outside every read of this scope. The walk runs inside the admitted read action, so it checks platform
+ * cancellation at every entry and visits at most [budget] entries; a walk that exhausts the budget is
+ * [IntellijUnimportedSourcePresence.UNDETERMINED].
  */
-internal class DiskUnimportedSourceObserver(private val excluded: (Path) -> Boolean) :
-    IntellijUnimportedSourceObserver {
-    override fun observe(selection: Path, containment: SymbolDiscoveryContainment): IntellijUnimportedSourcePresence {
+internal class DiskUnimportedSourceObserver(
+    private val excluded: (Path) -> Boolean,
+    private val budget: Int = MAX_VISITED_ENTRIES,
+    private val cancellation: () -> Unit = ProgressManager::checkCanceled,
+) : IntellijUnimportedSourceObserver {
+    override fun observe(
+        selection: Path,
+        containment: SymbolDiscoveryContainment,
+        ownership: IntellijUnimportedSourceOwnership,
+    ): IntellijUnimportedSourcePresence {
+        cancellation()
         if (excluded(selection)) return IntellijUnimportedSourcePresence.ABSENT
-        if (Files.isRegularFile(selection)) return presence(isSource(selection))
+        if (Files.isRegularFile(selection)) return presence(isSource(selection) && ownership.owns(selection))
         if (!Files.isDirectory(selection)) return IntellijUnimportedSourcePresence.ABSENT
-        var found = false
+        var result = IntellijUnimportedSourcePresence.ABSENT
+        var visited = 0
         val depth =
             when (containment) {
                 SymbolDiscoveryContainment.DIRECT -> 1
                 SymbolDiscoveryContainment.DESCENDANTS -> Int.MAX_VALUE
             }
+
+        /** Counts one entry and checks cancellation; false once the budget is spent. */
+        fun admitted(): Boolean {
+            cancellation()
+            if (++visited <= budget) return true
+            result = IntellijUnimportedSourcePresence.UNDETERMINED
+            return false
+        }
+
         Files.walkFileTree(
             selection,
             emptySet(),
             depth,
             object : SimpleFileVisitor<Path>() {
                 override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult =
-                    if (dir != selection && (skippedDirectory(dir) || excluded(dir))) FileVisitResult.SKIP_SUBTREE
-                    else FileVisitResult.CONTINUE
+                    when {
+                        !admitted() -> FileVisitResult.TERMINATE
+                        ownership.prunes(dir) -> FileVisitResult.SKIP_SUBTREE
+                        dir != selection && (skippedDirectory(dir) || excluded(dir)) -> FileVisitResult.SKIP_SUBTREE
+                        else -> FileVisitResult.CONTINUE
+                    }
 
                 override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-                    if (attrs.isRegularFile && isSource(file) && !excluded(file)) {
-                        found = true
+                    if (!admitted()) return FileVisitResult.TERMINATE
+                    if (attrs.isRegularFile && isEvidence(file, ownership)) {
+                        result = IntellijUnimportedSourcePresence.PRESENT
                         return FileVisitResult.TERMINATE
                     }
                     return FileVisitResult.CONTINUE
                 }
 
                 // An unreadable entry is no evidence of source; readable siblings still decide.
-                override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult = FileVisitResult.CONTINUE
+                override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult =
+                    if (admitted()) FileVisitResult.CONTINUE else FileVisitResult.TERMINATE
             },
         )
-        return presence(found)
+        return result
     }
+
+    private fun isEvidence(file: Path, ownership: IntellijUnimportedSourceOwnership): Boolean =
+        isSource(file) && ownership.owns(file) && !excluded(file)
 
     private fun presence(found: Boolean): IntellijUnimportedSourcePresence =
         if (found) IntellijUnimportedSourcePresence.PRESENT else IntellijUnimportedSourcePresence.ABSENT
@@ -121,5 +198,13 @@ internal class DiskUnimportedSourceObserver(private val excluded: (Path) -> Bool
     private fun isSource(file: Path): Boolean {
         val name = file.fileName?.toString() ?: return false
         return name.endsWith(".kt") || name.endsWith(".java") || name.endsWith(".kts") && !name.endsWith(".gradle.kts")
+    }
+
+    companion object {
+        /**
+         * Entries (directories, files, and unreadable entries) one probe may visit. A source root that holds source
+         * reaches a file long before this; a larger tree without one is not proven empty and fails closed.
+         */
+        const val MAX_VISITED_ENTRIES: Int = 10_000
     }
 }
