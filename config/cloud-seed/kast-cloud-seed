@@ -283,7 +283,9 @@ restore() {
   seed_open "${CLOUD_SEED_IMAGE:-ghcr.io/amichne/kast-cloud-seed:latest}"
   local temp=${CLOUD_SEED_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/kast-cloud-seed.XXXXXX")}
   mkdir -p "$temp"
-  trap 'rm -rf -- "$temp"' EXIT
+  # The path is fixed now: the trap runs after this function's locals are gone.
+  # shellcheck disable=SC2064
+  trap "rm -rf -- $(printf '%q' "$temp")" EXIT
 
   # Install Kast while the layers download; both need the network, and neither needs the other.
   local installer=$SECONDS
