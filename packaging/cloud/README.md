@@ -59,14 +59,16 @@ from a fresh task instance.
 ### Index seeding across worktrees
 
 A new worktree can start from the indexes of a stopped sibling workspace instead of
-indexing every library again. On Linux this needs a filesystem that shares blocks
-through `ioctl(FICLONE)`: btrfs, XFS formatted with reflink (`mkfs.xfs -m reflink=1`),
-or overlayfs over either. Keep the whole Kast data directory, which holds
-`kast-workspaces`, on one such filesystem. On ext4, tmpfs, XFS without reflink, or
-overlayfs over them, Kast records `UNSUPPORTED_FILESYSTEM` with cause
-`REFLINK_REFUSED` and the new Host indexes from empty. Kast never falls back to a
-byte copy or a hard link. Read the workspace seed result in `kast status` to confirm
-which case applies. The seeding rules
+indexing every library again. On Linux a filesystem that shares blocks through
+`ioctl(FICLONE)` makes this cheap: btrfs, XFS formatted with reflink
+(`mkfs.xfs -m reflink=1`), or overlayfs over either. Keep the whole Kast data
+directory, which holds `kast-workspaces`, on one such filesystem. On ext4, tmpfs,
+XFS without reflink, or overlayfs over them, the new workspace copies the index
+byte for byte, and its seed result records transfer `COPIED` with cause
+`REFLINK_REFUSED`. Kast never uses a hard link. The saved snapshot itself is only
+refreshed by a clone, so on these filesystems it keeps an imported index artifact
+(`kast index import`) until a clone can replace it. Read the workspace seed result
+in `kast status` to confirm which case applies. The seeding rules
 still require a settled donor stop and the same IDE distribution. No native Linux
 measurement of the startup saving exists yet.
 

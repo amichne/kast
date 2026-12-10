@@ -111,14 +111,20 @@ private fun workspaceHostText(host: Observation<LoadedApplicationHost>): String 
 private fun seedText(result: WorkspaceSeedResult): String =
     when (result) {
         WorkspaceSeedResult.NotRequested -> "not requested"
-        is WorkspaceSeedResult.Seeded -> "from workspace ${result.donor}"
-        is WorkspaceSeedResult.SnapshotSeeded -> "from the saved snapshot of workspace ${result.donor}"
+        is WorkspaceSeedResult.Seeded -> "from workspace ${result.donor}${transferText(result.transfer)}"
+        is WorkspaceSeedResult.SnapshotSeeded ->
+            "from the saved snapshot of workspace ${result.donor}${transferText(result.transfer)}"
         WorkspaceSeedResult.NoEligibleDonor -> "no eligible donor"
         WorkspaceSeedResult.DonorsBusy -> "donors busy"
-        is WorkspaceSeedResult.UnsupportedFilesystem -> "unsupported filesystem (${words(result.cause.name)})"
         is WorkspaceSeedResult.CloneFailed -> "clone failed (${words(result.stage.name)})"
         is WorkspaceSeedResult.SelectionRejected -> "selection rejected (${words(result.failure.name)})"
         is WorkspaceSeedResult.CleanupRejected -> "cleanup rejected (${words(result.failure.name)})"
+    }
+
+private fun transferText(transfer: WorkspaceSeedTransfer): String =
+    when (transfer) {
+        WorkspaceSeedTransfer.Cloned -> ""
+        is WorkspaceSeedTransfer.Copied -> ", copied because the filesystem cannot clone (${words(transfer.cause.name)})"
     }
 
 private fun hostStatusLines(host: HostedServiceStatus): List<String> =

@@ -84,8 +84,8 @@ class ContainerGenerationTest {
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seedResult(other))
 
         val current = rebuilt(Files.createDirectory(temporary.resolve("same-ide")))
-        val seeded = WorkspaceSeedResult.Seeded(current.id.text)
-        val expected = nativeSeedExpectation(temporary, seeded)
+        val seeded = WorkspaceSeedResult.Seeded(current.id.text, WorkspaceSeedTransfer.Cloned)
+        val expected = nativeSeedExpectation(temporary) { WorkspaceSeedResult.Seeded(current.id.text, it) }
         assertEquals(expected, seedResult(current))
         if (expected != seeded) return
         val system = current.state.resolve("system")
