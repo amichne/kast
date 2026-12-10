@@ -169,6 +169,11 @@ enum class SymbolDiscoveryQualification {
     UNSCOPED_PROVIDER,
     UNSUPPORTED_ITEM,
     EXACT_DEFINITION_UNAVAILABLE,
+    /**
+     * The scope holds Java source, but the selection reads Kotlin declarations only, as a fuzzy name does. The returned
+     * Kotlin declarations stand; the absence of any other declaration is unproven.
+     */
+    JAVA_DECLARATIONS_UNREAD,
 }
 
 enum class SymbolDiscoveryQualificationFailure {

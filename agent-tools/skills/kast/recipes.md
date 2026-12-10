@@ -222,6 +222,7 @@ Each row names the `legacy/` target, the `app/` file, and the context: `CODE`, `
 A complete, empty result proves that no `main` code in `app/` references a declaration from `legacy/`.
 That claim covers calls, constructions, imports, property reads, and type uses.
 `--all` includes Java classes, methods, and fields. A Java enum, record, or annotation type in `legacy/` leaves its kinds unproven.
+Keep `--all`: a fuzzy name selects Kotlin declarations only, so Java source in `legacy/` leaves that seed unproven.
 For calls and constructions only, use `--relation callers`. Its symbol rows name the calling declarations.
 The seed covers classes, enum entries, functions, properties, and type aliases. Constructors count through their class.
 Reflection, dependency injection, and other uses outside static resolution stay outside the claim.
@@ -236,6 +237,8 @@ kast recipe verdict --all --kind function --in services/orders --source-set main
 ```
 
 This proves direct test calls to functions only. Constructors and properties stay outside the claim.
+`--all --kind function` includes Java methods in `services/orders`. A fuzzy name in place of `--all` selects Kotlin
+functions only, so Java source there leaves either result unproven.
 `callees` cannot read a Java method, so a Java test leaves the first result unproven.
 Indirect calls, reflection, and framework entry points also stay outside it.
 
@@ -458,7 +461,8 @@ If Kast cannot answer, use ordinary source reads and state the limitation.
   `--kind enum-entry` selects an enum entry or Java enum constant; `--kind class` does not.
   `--all` includes Java classes, methods, and fields.
 - `--kind constructor` lists Kotlin and Java constructors, with `--all` only. `--all` without `--kind` leaves them out.
-  A fuzzy name selects Kotlin declarations only.
+  A fuzzy name selects Kotlin declarations only. When its scope holds Java source, the result is qualified with the
+  discovery stop `java-declarations-unread` and proves no absence. Java source outside the scope does not qualify it.
 - `--name` alone finds workspace source only. A library name, such as `listOfNotNull`, then returns a complete, empty result.
   That result says nothing about its uses. Add `--library PACKAGE` to select the library declaration.
 - Static resolution excludes reflection, dependency injection, and runtime dispatch that the compiler cannot see.
