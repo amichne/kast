@@ -18,6 +18,7 @@ env:
   SUBJECT_REF: a40da6fe1b0517f9dd2f7701911b2d506f34c76b
   PRODUCT_COMMIT: a40da6fe1b0517f9dd2f7701911b2d506f34c76b
   EXPECTED_VERSION: 0.0.5267
+  UV_VERSION: 0.12.9
   KAST_HOST_MAX_HEAP_MIB: "6144"
   KAST_HOST_IDLE_SHUTDOWN: "off"
   EVIDENCE: ${{ github.workspace }}/evidence
@@ -39,6 +40,10 @@ jobs:
         with:
           ref: ${{ env.SUBJECT_REF }}
           path: subject
+      - name: Put uv on PATH for the subject build
+        run: |
+          curl -LsSf "https://astral.sh/uv/$UV_VERSION/install.sh" | env UV_INSTALL_DIR="$HOME/.uv/bin" sh
+          echo "$HOME/.uv/bin" >> "$GITHUB_PATH"
       - name: Install Kast
         env:
           INSTALLER: subject/install.sh
@@ -120,6 +125,10 @@ jobs:
         with:
           ref: ${{ env.SUBJECT_REF }}
           path: ${{ env.SUBJECT_PATH }}
+      - name: Put uv on PATH for the subject build
+        run: |
+          curl -LsSf "https://astral.sh/uv/$UV_VERSION/install.sh" | env UV_INSTALL_DIR="$HOME/.uv/bin" sh
+          echo "$HOME/.uv/bin" >> "$GITHUB_PATH"
       - name: Install Kast
         env:
           INSTALLER: ${{ env.SUBJECT_PATH }}/install.sh
