@@ -22,6 +22,7 @@ mcp-kotlin = "0.16.0"
 jackson-jq = "1.6.5"
 jackson2 = "2.23.0"
 asm = "9.11.1"
+commons-compress = "1.28.0"
 
 [libraries]
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
@@ -32,6 +33,8 @@ reviewed-scope-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version
 reviewed-value-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "reviewed-value-stdlib" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 clikt-core = { module = "com.github.ajalt.clikt:clikt-core", version.ref = "clikt" }
+# Reads and writes the tar stream of a portable workspace index artifact.
+commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commons-compress" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }

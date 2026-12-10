@@ -22,6 +22,7 @@ dependencies {
     implementation(project(":evidence:sqlite"))
     implementation(project(":protocol:registry"))
     implementation(libs.clikt.core)
+    implementation(libs.commons.compress)
     testImplementation(libs.json.schema.validator)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.jupiter.engine)
