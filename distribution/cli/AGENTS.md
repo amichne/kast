@@ -29,7 +29,7 @@ code_sources:
 # Native management CLI
 
 This module owns management commands. `cli` composes them into the single native Control executable.
-The public management verbs are `config`, `install`, `status`, `stop`, `versions`, `upgrade`, and `uninstall`.
+The public management verbs are `config`, `install`, `status`, `stop`, `index`, `versions`, `upgrade`, and `uninstall`.
 The Go Control serves `upgrade` and `uninstall` before this parser starts. Their commands here supply help and await removal.
 Route `query`, `result`, `source`, and `describe` through the selected `bin/kast-query-complete` launcher with unchanged argv.
 Hooks use the internal query entry point, not a public management verb.
@@ -90,6 +90,9 @@ With either policy, saved settings can select an external Gradle home through `G
 Builds run with the user's permissions and can use inherited credentials.
 `stop` retires the selected workspace generation temporarily. Later explicit requests may prepare it again.
 `stop` tries every admitted Host and reports one outcome per workspace. It does not retire the coordinator, because that needs the installation shutdown fence.
+`index export` stops one workspace Host under its request lease and writes its settled index storage as one ZIP.
+`index import` installs such a file as the seed snapshot only when the IDE distribution, workspace store and Gradle home match.
+It names every mismatch and never creates a workspace or grants trust. A recipient copies seed storage where the filesystem refuses to clone; snapshot captures only clone.
 Vanished-root reclamation requires an absent root, the exact retired Host generation, no query lease, and settled `.kast` evidence.
 Interrupted deletion retains its exterior `.removing-ID.json` receipt. Unknown ownership or process state blocks reclamation.
 
