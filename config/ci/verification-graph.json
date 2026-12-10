@@ -430,7 +430,7 @@
         },
         {
             "path": "mise.toml",
-            "sha256": "46f49e2d8b2bc84ca6e126c74e758fdf5613c2f1d0d88594f43f93ba5ff9acfc"
+            "sha256": "a166e2957d55de7cc27c3c74a8d04d69a21ad2a654a46392c5d3932c99b75377"
         },
         {
             "path": "protocol/contract/build.gradle.kts",

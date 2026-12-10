@@ -1,0 +1,265 @@
+#!/usr/bin/env bash
+# Cloud seed: the Gradle home and the exported Kast index that a cloud session restores, so its first
+# query skips the Gradle download and library indexing. README.md in this directory describes it.
+#
+#   kast-cloud-seed produce SOURCE OUTPUT   Inside a fresh container whose HOME is the cloud session's
+#                                           HOME, prepare a copy of the checkout SOURCE, export its
+#                                           index, and write the image layers and manifest to OUTPUT.
+#   kast-cloud-seed restore                 In a cloud session, download the seed image, install the
+#                                           Kast build it was made with, restore the Gradle home, and
+#                                           import the index. Run it from the setup script.
+#   kast-cloud-seed verify CHECKOUT         After restore, prepare CHECKOUT and require that no
+#                                           library or JDK file is queued for indexing.
+#
+# Settings (each optional):
+#   CLOUD_SEED_IMAGE   image reference; default ghcr.io/amichne/kast-cloud-seed:latest
+#   CLOUD_SEED_TEMP    directory for downloaded layers; default a new directory under TMPDIR
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+repository=$(cd "$here/../.." && pwd -P)
+store=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces
+gradle_home=$store/shared/gradle
+kast=$HOME/.local/bin/kast
+seed_dir=/opt/kast-cloud-seed
+
+fail() {
+  echo "$1" >&2
+  exit "${2:-1}"
+}
+
+require() {
+  local tool
+  for tool in "$@"; do
+    command -v "$tool" >/dev/null || fail "MISSING_TOOL: $tool is not on PATH" 2
+  done
+}
+
+elapsed() { echo $((SECONDS - $1)); }
+
+# IntelliJ writes one JSON document per scan. Each lists, per provider, the files it queued for
+# indexing. Prints "<library> <jdk> <module> <other>" summed over every scan of the workspace.
+queued_by_class() {
+  python3 -I - "$1" <<'EOF'
+import json, pathlib, sys
+counts = {"library": 0, "jdk": 0, "module": 0, "other": 0}
+for path in pathlib.Path(sys.argv[1]).rglob("diagnostic-*.json"):
+    history = json.loads(path.read_text()).get("projectIndexingActivityHistory", {})
+    for entry in history.get("scanningStatistics") or []:
+        name = entry.get("providerName", "")
+        kind = ("library" if name.startswith("Library ") else "jdk" if name.startswith("JDK ")
+                else "module" if name.startswith("Module ") else "other")
+        counts[kind] += entry.get("numberOfFilesForIndexing", 0)
+print(counts["library"], counts["jdk"], counts["module"], counts["other"])
+EOF
+}
+
+workspace_container() {
+  local root record
+  root=$(cd "$1" && pwd -P)
+  for record in "$store"/containers/*/container.json; do
+    [[ -e $record ]] || continue
+    if [[ $(jq -r .workspace "$record") == "$root" ]]; then
+      dirname "$record"
+      return 0
+    fi
+  done
+  fail "MISSING_WORKSPACE: Kast recorded no workspace for $root"
+}
+
+# Prepares CHECKOUT and answers one compiler query, so the index holds a complete workspace.
+prepare() {
+  local checkout=$1 document
+  export KAST_WORKSPACE_PREPARATION_WAIT=indefinite
+  "$kast" config show --workspace "$checkout" --json >/dev/null
+  "$kast" workspace wait --workspace "$checkout"
+  document=$("$kast" query --workspace "$checkout" --name KastDirectToolSession --in cli/src/main \
+    --source-set main --fields name,location --max-results 2 --json)
+  python3 -I - "$document" <<'EOF'
+import json, sys
+document = json.loads(sys.argv[1])
+body = document.get("document", {})
+files = [item.get("location", {}).get("file") for item in body.get("items", [])]
+expected = "cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"
+if (document.get("type") != "complete" or body.get("failures") != [] or body.get("omissions") != []
+        or files != [expected]):
+    print("KAST_QUERY_INCOMPLETE: expected one complete result in " + expected, file=sys.stderr)
+    print(json.dumps(document), file=sys.stderr)
+    sys.exit(1)
+EOF
+}
+
+produce() {
+  local source=${1:?USAGE: kast-cloud-seed produce SOURCE OUTPUT} output=${2:?USAGE: kast-cloud-seed produce SOURCE OUTPUT}
+  local checkout=${CLOUD_SEED_CHECKOUT:?MISSING_ENV: set CLOUD_SEED_CHECKOUT to the checkout path of the cloud session}
+  local build=${CLOUD_SEED_KAST_COMMIT:?MISSING_ENV: set CLOUD_SEED_KAST_COMMIT to the main commit of the Kast build}
+  require curl git jq python3 uv
+  [[ ! -e $store ]] || fail "STORE_EXISTS: $store exists; produce runs only in a fresh container"
+  local start=$SECONDS
+  mkdir -p "$(dirname "$checkout")"
+  cp -a "$source" "$checkout"
+  git config --global --add safe.directory "$checkout"
+  bash "$checkout/install.sh" --commit "$build"
+  local installed
+  installed=$(jq -c .product "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json")
+  [[ $(jq -r .sourceRevision <<<"$installed") == "$build" ]] || fail "KAST_BUILD_MISMATCH: installed $installed"
+  local prepared=$SECONDS
+  prepare "$checkout"
+  prepared=$(elapsed "$prepared")
+  read -r library jdk module other < <(queued_by_class "$(workspace_container "$checkout")/state/log/indexing-diagnostic")
+
+  mkdir -p "$output/seed"
+  "$kast" index export --output "$output/seed/kast-index.zip" --json > "$output/seed/export.json"
+  "$kast" stop --all >/dev/null 2>&1 || true
+
+  # Files that only describe one Gradle process or duplicate build outputs do not travel.
+  rm -rf "$gradle_home/daemon" "$gradle_home/caches/build-cache-1" "$gradle_home/.tmp"
+  find "$gradle_home" -name '*.lock' -type f -delete
+
+  # One layer per large, independently changing part, so a session downloads them in parallel.
+  layer() { # name, then paths under the Gradle home
+    local name=$1
+    shift
+    local part
+    for part in "$@"; do
+      [[ -e $gradle_home/$part ]] || continue
+      mkdir -p "$output/layers/$name$(dirname "$gradle_home/$part")"
+      mv "$gradle_home/$part" "$output/layers/$name$gradle_home/$part"
+    done
+  }
+  layer distribution wrapper
+  layer modules caches/modules-2
+  local -a transforms
+  mapfile -t transforms < <(cd "$gradle_home" && find caches -mindepth 2 -maxdepth 2 -name transforms)
+  layer transforms "${transforms[@]}"
+  mkdir -p "$output/layers/rest$(dirname "$gradle_home")"
+  mv "$gradle_home" "$output/layers/rest$gradle_home"
+  # The image copies every layer directory, including one with nothing in it.
+  mkdir -p "$output/layers/distribution" "$output/layers/modules" "$output/layers/transforms"
+
+  jq -n \
+    --arg kastCommit "$build" \
+    --argjson product "$installed" \
+    --arg sourceRevision "$(git -C "$checkout" rev-parse HEAD)" \
+    --arg home "$HOME" \
+    --arg user "$(id -un)" \
+    --arg storeRoot "$store" \
+    --arg gradleHome "$gradle_home" \
+    --arg checkout "$checkout" \
+    --argjson preparedSeconds "$prepared" \
+    --argjson queued "{\"library\":$library,\"jdk\":$jdk,\"module\":$module,\"other\":$other}" \
+    '{schemaVersion: 1, kastCommit: $kastCommit, product: $product, sourceRevision: $sourceRevision,
+      home: $home, user: $user, storeRoot: $storeRoot, gradleHome: $gradleHome, checkout: $checkout,
+      preparedSeconds: $preparedSeconds, queued: $queued}' > "$output/seed/manifest.json"
+  du -sh "$output"/layers/* "$output/seed/kast-index.zip"
+  echo "kast-cloud-seed produce seconds=$(elapsed "$start") manifest=$(jq -c . "$output/seed/manifest.json")"
+}
+
+# Installs what produce and verify need in a fresh ubuntu container. A cloud session already has them.
+container_tools() {
+  local uv_version
+  uv_version=$(sed -nE 's/^uv = "([^"]+)"$/\1/p' "$repository/mise.toml")
+  [[ -n $uv_version ]] || fail "MISSING_PIN: mise.toml pins no uv version"
+  apt-get update -qq
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+    ca-certificates curl git jq procps python3 unzip xz-utils >/dev/null
+  curl -LsSf "https://astral.sh/uv/$uv_version/install.sh" | env UV_INSTALL_DIR=/usr/local/bin INSTALLER_NO_MODIFY_PATH=1 sh
+}
+
+# Anonymous pull of a public ghcr.io image: a bearer token for the repository, then the manifest.
+registry_get() { # path, accept header
+  curl -fsSL --retry 3 -H "Authorization: Bearer $token" -H "Accept: $2" "https://$registry/v2/$name/$1"
+}
+
+restore() {
+  require curl jq python3 sha256sum tar
+  local image=${CLOUD_SEED_IMAGE:-ghcr.io/amichne/kast-cloud-seed:latest}
+  local start=$SECONDS
+  registry=${image%%/*}
+  local rest=${image#*/}
+  name=${rest%:*}
+  local tag=${rest##*:}
+  token=$(curl -fsSL --retry 3 "https://$registry/token?scope=repository:$name:pull" | jq -er .token) \
+    || fail "SEED_UNREACHABLE: no pull token for $image"
+  local manifest
+  manifest=$(registry_get "manifests/$tag" 'application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json') \
+    || fail "SEED_UNREACHABLE: no manifest for $image"
+  local config
+  config=$(registry_get "blobs/$(jq -er .config.digest <<<"$manifest")" '*/*')
+  local labels
+  labels=$(jq -c '.config.Labels' <<<"$config")
+  local seed_home seed_store seed_gradle build
+  seed_home=$(jq -er '."io.github.amichne.kast.seed.home"' <<<"$labels")
+  seed_store=$(jq -er '."io.github.amichne.kast.seed.store"' <<<"$labels")
+  seed_gradle=$(jq -er '."io.github.amichne.kast.seed.gradle-home"' <<<"$labels")
+  build=$(jq -er '."io.github.amichne.kast.seed.kast-commit"' <<<"$labels")
+  [[ $seed_home == "$HOME" && $seed_store == "$store" && $seed_gradle == "$gradle_home" ]] \
+    || fail "SEED_PATH_MISMATCH: the seed was made for HOME=$seed_home store=$seed_store gradle=$seed_gradle; here HOME=$HOME store=$store gradle=$gradle_home"
+  if [[ -e $gradle_home ]] && [[ -n $(ls -A "$gradle_home") ]]; then
+    fail "SEED_TARGET_EXISTS: $gradle_home is not empty; restore runs before Kast's first use"
+  fi
+
+  local temp=${CLOUD_SEED_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/kast-cloud-seed.XXXXXX")}
+  mkdir -p "$temp"
+  trap 'rm -rf -- "$temp"' EXIT
+
+  # Install Kast while the layers download; both need the network, and neither needs the other.
+  local installer=$SECONDS
+  (
+    if [[ -e ${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json ]] \
+      && [[ $(jq -r .product.sourceRevision "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json") == "$build" ]]; then
+      echo "kast-cloud-seed: Kast $build is already installed"
+    else
+      bash "$repository/install.sh" --commit "$build" --replace-existing
+    fi
+  ) > "$temp/install.log" 2>&1 &
+  local install_pid=$!
+
+  local download=$SECONDS digest
+  local -a pids=()
+  while read -r digest; do
+    (
+      registry_get "blobs/$digest" '*/*' > "$temp/${digest#sha256:}.tar.gz"
+      [[ $(sha256sum "$temp/${digest#sha256:}.tar.gz" | cut -d' ' -f1) == "${digest#sha256:}" ]] \
+        || fail "SEED_DIGEST_MISMATCH: layer $digest"
+      tar -xzf "$temp/${digest#sha256:}.tar.gz" -C / --no-same-owner
+      rm -f "$temp/${digest#sha256:}.tar.gz"
+    ) &
+    pids+=($!)
+  done < <(jq -r '.layers[].digest' <<<"$manifest")
+  local pid
+  for pid in "${pids[@]}"; do wait "$pid" || fail "SEED_LAYER_FAILED: a layer of $image did not restore"; done
+  download=$(elapsed "$download")
+  wait "$install_pid" || { cat "$temp/install.log" >&2; fail "KAST_INSTALL_FAILED: Kast $build"; }
+  installer=$(elapsed "$installer")
+  [[ $(jq -r .product.sourceRevision "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json") == "$build" ]] \
+    || fail "KAST_BUILD_MISMATCH: expected $build"
+
+  local imported=$SECONDS
+  "$kast" index import --input "$seed_dir/kast-index.zip" --json
+  rm -f "$seed_dir/kast-index.zip"
+  imported=$(elapsed "$imported")
+  echo "kast-cloud-seed restore image=$image build=$build downloadSeconds=$download installSeconds=$installer importSeconds=$imported seconds=$(elapsed "$start")"
+}
+
+verify() {
+  local checkout=${1:?USAGE: kast-cloud-seed verify CHECKOUT}
+  local start=$SECONDS
+  prepare "$checkout"
+  local container
+  container=$(workspace_container "$checkout")
+  echo "seed record: $(cat "$container/state/workspace-seed.json")"
+  [[ $(jq -r .result.type "$container/state/workspace-seed.json") == SNAPSHOT_SEEDED ]] \
+    || fail "SEED_NOT_APPLIED: the workspace did not start from the restored index"
+  read -r library jdk module other < <(queued_by_class "$container/state/log/indexing-diagnostic")
+  echo "kast-cloud-seed verify seconds=$(elapsed "$start") queued library=$library jdk=$jdk module=$module other=$other"
+  ((library == 0 && jdk == 0)) || fail "SEED_NOT_REUSED: library or JDK files were indexed again"
+}
+
+case ${1:-} in
+  container-tools) container_tools ;;
+  produce) produce "${@:2}" ;;
+  restore) restore ;;
+  verify) verify "${@:2}" ;;
+  *) fail "USAGE: kast-cloud-seed container-tools | produce SOURCE OUTPUT | restore | verify CHECKOUT" 2 ;;
+esac
