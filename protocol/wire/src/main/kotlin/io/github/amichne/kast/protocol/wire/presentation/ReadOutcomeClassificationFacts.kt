@@ -62,46 +62,7 @@ internal fun sourceClassificationFacts(document: JsonObject): SourceClassificati
 private fun QueryRejectionCliDocument.invocationStop(): QueryInvocationStop? =
     when (this) {
         is QueryRejectionCliDocument.CompletionUnproven -> detail.stop
-        is QueryRejectionCliDocument.ExecutionRejected ->
-            when (reason) {
-                QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT -> QueryInvocationStop.TIME_LIMIT
-                QueryExecutionRejectionDocument.INVOCATION_WORK_LIMIT,
-                QueryExecutionRejectionDocument.INVOCATION_RETAINED_BYTES_LIMIT,
-                QueryExecutionRejectionDocument.INVOCATION_CANCELLED,
-                QueryExecutionRejectionDocument.RESULT_UNAVAILABLE,
-                QueryExecutionRejectionDocument.RESULT_STALE_BASIS,
-                QueryExecutionRejectionDocument.RESULT_ROW_UNAVAILABLE,
-                QueryExecutionRejectionDocument.RESULT_CURSOR_OUT_OF_RANGE,
-                QueryExecutionRejectionDocument.EVIDENCE_CURSOR_OUT_OF_RANGE,
-                QueryExecutionRejectionDocument.RESULT_FIELD_UNAVAILABLE,
-                QueryExecutionRejectionDocument.TEXT_MATCH_LIMIT_EXCEEDED,
-                QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE,
-                QueryExecutionRejectionDocument.UNKNOWN_BINDING_NAME,
-                QueryExecutionRejectionDocument.OUTPUT_KIND_MISMATCH,
-                QueryExecutionRejectionDocument.CONTINUATION_UNAVAILABLE,
-                QueryExecutionRejectionDocument.CONTINUATION_MISMATCH,
-                QueryExecutionRejectionDocument.CONTINUATION_STALE_BASIS,
-                QueryExecutionRejectionDocument.CONTINUATION_IN_USE,
-                QueryExecutionRejectionDocument.CONTINUATION_CAPACITY_EXCEEDED,
-                QueryExecutionRejectionDocument.CONTINUATION_OWNER_RETIRED,
-                QueryExecutionRejectionDocument.CONTINUATION_CLAIM_UNAVAILABLE,
-                QueryExecutionRejectionDocument.CONTINUATION_EXPIRED,
-                QueryExecutionRejectionDocument.CONTINUATION_EVICTED,
-                QueryExecutionRejectionDocument.CONTINUATION_DEPENDENCY_UNAVAILABLE,
-                QueryExecutionRejectionDocument.PUBLISHED_PAGE_MISMATCH,
-                QueryExecutionRejectionDocument.NON_ADVANCING_CONTINUATION,
-                QueryExecutionRejectionDocument.REQUEST_REJECTED,
-                QueryExecutionRejectionDocument.DISCOVERY_REJECTED,
-                QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL,
-                QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
-                QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
-                QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_ABSENT,
-                QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED,
-                QueryExecutionRejectionDocument.REFERENCE_STALE,
-                QueryExecutionRejectionDocument.BUDGET_REJECTED,
-                QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,
-                QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION -> null
-            }
+        is QueryRejectionCliDocument.ExecutionRejected -> reason.invocationStop()
         is QueryRejectionCliDocument.CompletionUnsupported,
         is QueryRejectionCliDocument.ReferenceRejected,
         is QueryRejectionCliDocument.SourceRejected,
@@ -109,6 +70,48 @@ private fun QueryRejectionCliDocument.invocationStop(): QueryInvocationStop? =
         is QueryRejectionCliDocument.ImpactSourceRejected,
         is QueryRejectionCliDocument.ImpactPresentationRejected,
         QueryRejectionCliDocument.WorkspaceNotReady -> null
+    }
+
+private fun QueryExecutionRejectionDocument.invocationStop(): QueryInvocationStop? =
+    when (this) {
+        QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT -> QueryInvocationStop.TIME_LIMIT
+        QueryExecutionRejectionDocument.INVOCATION_WORK_LIMIT,
+        QueryExecutionRejectionDocument.INVOCATION_RETAINED_BYTES_LIMIT,
+        QueryExecutionRejectionDocument.INVOCATION_CANCELLED,
+        QueryExecutionRejectionDocument.RESULT_UNAVAILABLE,
+        QueryExecutionRejectionDocument.RESULT_STALE_BASIS,
+        QueryExecutionRejectionDocument.RESULT_ROW_UNAVAILABLE,
+        QueryExecutionRejectionDocument.RESULT_CURSOR_OUT_OF_RANGE,
+        QueryExecutionRejectionDocument.EVIDENCE_CURSOR_OUT_OF_RANGE,
+        QueryExecutionRejectionDocument.RESULT_FIELD_UNAVAILABLE,
+        QueryExecutionRejectionDocument.TEXT_MATCH_LIMIT_EXCEEDED,
+        QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE,
+        QueryExecutionRejectionDocument.UNKNOWN_BINDING_NAME,
+        QueryExecutionRejectionDocument.OUTPUT_KIND_MISMATCH,
+        QueryExecutionRejectionDocument.CONTINUATION_UNAVAILABLE,
+        QueryExecutionRejectionDocument.CONTINUATION_MISMATCH,
+        QueryExecutionRejectionDocument.CONTINUATION_STALE_BASIS,
+        QueryExecutionRejectionDocument.CONTINUATION_IN_USE,
+        QueryExecutionRejectionDocument.CONTINUATION_CAPACITY_EXCEEDED,
+        QueryExecutionRejectionDocument.CONTINUATION_OWNER_RETIRED,
+        QueryExecutionRejectionDocument.CONTINUATION_CLAIM_UNAVAILABLE,
+        QueryExecutionRejectionDocument.CONTINUATION_EXPIRED,
+        QueryExecutionRejectionDocument.CONTINUATION_EVICTED,
+        QueryExecutionRejectionDocument.CONTINUATION_DEPENDENCY_UNAVAILABLE,
+        QueryExecutionRejectionDocument.PUBLISHED_PAGE_MISMATCH,
+        QueryExecutionRejectionDocument.NON_ADVANCING_CONTINUATION,
+        QueryExecutionRejectionDocument.REQUEST_REJECTED,
+        QueryExecutionRejectionDocument.DISCOVERY_REJECTED,
+        QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL,
+        QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
+        QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
+        QueryExecutionRejectionDocument.DISCOVERY_DIRECTORY_ABSENT,
+        QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED,
+        QueryExecutionRejectionDocument.DISCOVERY_NAME_COMPILER_GENERATED,
+        QueryExecutionRejectionDocument.REFERENCE_STALE,
+        QueryExecutionRejectionDocument.BUDGET_REJECTED,
+        QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,
+        QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION -> null
     }
 
 @Serializable

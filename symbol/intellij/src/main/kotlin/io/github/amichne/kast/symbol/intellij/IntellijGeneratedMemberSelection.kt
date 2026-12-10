@@ -1,0 +1,121 @@
+package io.github.amichne.kast.symbol.intellij
+
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.psi.PsiManager
+import com.intellij.psi.util.PsiTreeUtil
+import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOutcome
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
+import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
+import io.github.amichne.kast.symbol.contract.SymbolNameDiscoveryKind
+import java.nio.file.Path
+import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtFile
+
+/** The source shape of a class that decides which members the Kotlin compiler generates for it. */
+internal data class IntellijGeneratedMemberOwner(
+    val data: Boolean,
+    val enum: Boolean,
+    val primaryProperties: Int,
+) {
+    /**
+     * The kind of the member named [name] that the compiler generates for this owner, or null when it generates none. A
+     * data class gets `componentN` for each primary constructor property, `copy`, `equals`, `hashCode` and `toString`;
+     * a data object gets the last three; an enum class gets `values`, `valueOf` and `entries`. A member the source
+     * declares itself is a source declaration, so callers ask only after selection found none.
+     */
+    fun generatedKind(name: String): CompilerSymbolKind? =
+        when {
+            enum && name in ENUM_FUNCTIONS -> CompilerSymbolKind.FUNCTION
+            enum && name == "entries" -> CompilerSymbolKind.PROPERTY
+            data && name in DATA_FUNCTIONS -> CompilerSymbolKind.FUNCTION
+            data && primaryProperties > 0 && name == "copy" -> CompilerSymbolKind.FUNCTION
+            data && name.componentIndex()?.let { it in 1..primaryProperties } == true -> CompilerSymbolKind.FUNCTION
+            else -> null
+        }
+
+    private companion object {
+        val ENUM_FUNCTIONS = setOf("values", "valueOf")
+        val DATA_FUNCTIONS = setOf("equals", "hashCode", "toString")
+
+        fun String.componentIndex(): Int? = removePrefix("component").takeIf { it != this }?.toIntOrNull()
+    }
+}
+
+/** Whether a class declared in one file gets a compiler-generated member with a name and one of the kinds. */
+internal fun interface IntellijGeneratedMemberProbe {
+    fun generates(
+        scope: CompiledIntellijSearchScope,
+        file: Path,
+        name: String,
+        kinds: Set<CompilerSymbolKind>,
+        locals: SymbolLocalDeclarationPolicy,
+    ): Boolean
+}
+
+/** Reads the PSI of one file inside the compiled scope. It reads no index and no other file. */
+internal class NativeIntellijGeneratedMemberProbe(private val project: Project) : IntellijGeneratedMemberProbe {
+    override fun generates(
+        scope: CompiledIntellijSearchScope,
+        file: Path,
+        name: String,
+        kinds: Set<CompilerSymbolKind>,
+        locals: SymbolLocalDeclarationPolicy,
+    ): Boolean {
+        val virtualFile = LocalFileSystem.getInstance().findFileByNioFile(file) ?: return false
+        if (virtualFile.isDirectory || !scope.nativeScope.contains(virtualFile)) return false
+        val source = PsiManager.getInstance(project).findFile(virtualFile) as? KtFile ?: return false
+        return PsiTreeUtil.collectElementsOfType(source, KtClassOrObject::class.java).any { owner ->
+            (locals == SymbolLocalDeclarationPolicy.INCLUDE || !owner.isLocal) &&
+                owner.generatedMemberOwner().generatedKind(name) in kinds
+        }
+    }
+}
+
+private fun KtClassOrObject.generatedMemberOwner(): IntellijGeneratedMemberOwner =
+    IntellijGeneratedMemberOwner(
+        data = hasModifier(KtTokens.DATA_KEYWORD),
+        enum = (this as? KtClass)?.isEnum() == true,
+        primaryProperties = primaryConstructorParameters.count { it.hasValOrVar() },
+    )
+
+/**
+ * An exact name that selects no declaration in one file may still name a member the compiler generates for a class
+ * declared there, such as a data class `component1`. That member exists, so an empty answer would read as "no such
+ * member". Selection is rejected with a reason that says the member is compiler-generated instead.
+ */
+internal class IntellijGeneratedMemberSelection(private val probe: IntellijGeneratedMemberProbe) {
+    /** Runs [enumerate] first; only its complete empty answer for an exact name in one file reaches the probe. */
+    fun discover(
+        scope: CompiledIntellijSearchScope,
+        request: SymbolDiscoveryRequest,
+        enumerate: () -> IntellijNativeDiscoveryExecution,
+    ): IntellijNativeDiscoveryExecution {
+        val execution = enumerate()
+        val outcome = (execution as? IntellijNativeDiscoveryExecution.Produced)?.outcome
+        if (outcome !is SymbolDiscoveryOutcome.Complete || outcome.batch.candidates.isNotEmpty()) return execution
+        val name = request.target as? SymbolDiscoveryTarget.Name ?: return execution
+        val directory = request.constraints.directory ?: return execution
+        val generated =
+            name.match == SymbolDiscoveryMatch.EXACT_NAME &&
+                name.kind == SymbolNameDiscoveryKind.SYMBOL &&
+                request.remainder == null &&
+                probe.generates(
+                    scope,
+                    directory.requestedPath(request.scope.lease.workspaceRoot),
+                    name.pattern.value,
+                    request.requestedDeclarationKinds(),
+                    name.locals,
+                )
+        return if (generated) {
+            IntellijNativeDiscoveryExecution.Rejected(IntellijNativeDiscoveryRejection.NAME_COMPILER_GENERATED)
+        } else {
+            execution
+        }
+    }
+}

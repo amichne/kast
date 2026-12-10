@@ -334,6 +334,12 @@ cmd_verdict() {
     printf '{"verdict":%s,"result":%s,"items":[%s]}\n' "$verdict" "$handle" "$items"
 }
 
+# Kast found no source declaration of the name in the file, but the compiler generates one for a class there.
+refuse_generated() {
+    printf '%s\n' '{"type":"recipe_rejected","reason":"COMPILER_GENERATED","explanation":"The name is a member the Kotlin compiler generates for a class declared in the selected file: componentN, copy, equals, hashCode or toString of a data class, or values, valueOf or entries of an enum class. The member exists, but it has no source declaration to select.","recovery":"Select the owning class instead: verdict --name CLASS --file FILE --kind class, then call-sites --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."}'
+    exit 64
+}
+
 # Discover through the regular paged verdict. Only opaque exact refs cross
 # the shell list boundary. Kast's JSON encoder owns file names and signatures.
 select_declaration() {
@@ -348,8 +354,13 @@ select_declaration() {
         usage
     fi
     case "$selector_line" in 0*|*[!0-9]*) usage ;; esac
-    discovery=$(SYMBOL='.ref' cmd_verdict "$@" --fields name,signature,location) ||
-        pass_through "$discovery" $?
+    discovery=$(SYMBOL='.ref' cmd_verdict "$@" --fields name,signature,location) || {
+        status=$?
+        case "$discovery" in
+            *'"reason":"discovery-name-compiler-generated"'*) refuse_generated ;;
+        esac
+        pass_through "$discovery" $status
+    }
     case "$discovery" in
         '{"verdict":{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'*'"evidence_complete":true}'*) ;;
         *) refuse SELECTION_INCOMPLETE ;;
