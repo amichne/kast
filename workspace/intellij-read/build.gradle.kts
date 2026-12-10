@@ -66,13 +66,10 @@ private val workspaceContractFriendPath = providers.provider {
     repositoryRoot.dir("workspace/contract/build/classes/kotlin/main")
 }
 
+// Friend paths are internal to the task key: the contract classes already enter it as classpath.
 tasks.withType<KotlinCompile>().configureEach {
     dependsOn(":workspace:contract:compileKotlin")
-    compilerOptions.freeCompilerArgs.add(
-        workspaceContractFriendPath.map { directory ->
-            "-Xfriend-paths=${directory.asFile.absolutePath}"
-        }
-    )
+    friendPaths.from(workspaceContractFriendPath)
 }
 
 tasks.withType<Test>().configureEach {

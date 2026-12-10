@@ -306,6 +306,7 @@ fun registerHostedNativeFixtures(taskName: String, selectedClasses: List<String>
                 }
             )
             .withPathSensitivity(PathSensitivity.RELATIVE)
+            .ignoreEmptyDirectories()
         dependsOn("detektNativeTest")
         dependsOn(nativeFixtureIdea.contents)
         if (selectedClasses.isNotEmpty()) {
@@ -320,19 +321,14 @@ fun registerHostedNativeFixtures(taskName: String, selectedClasses: List<String>
         )
         jvmArgumentProviders.add(
             objects.newInstance<NativeFixtureJvmArguments>().apply {
-                productInfo.set(nativeIdeaHome.map { it.file("product-info.json") })
+                ideaHome.set(nativeIdeaHome)
+                // Each suite owns its IDE directories; the configuration cache may run suites of one project together.
+                suiteDirectory.set(layout.buildDirectory.dir("native-test/$taskName"))
                 pinnedBuild.set(nativePlatformBuild)
                 osName.set(providers.systemProperty("os.name"))
             }
         )
         systemProperty("java.awt.headless", "true")
-        systemProperty("idea.home.path", nativeIdeaHome.get().asFile.absolutePath)
-        // Each suite owns its IDE directories; the configuration cache may run suites of one project together.
-        val ideaRoot = layout.buildDirectory.dir("native-test/$taskName").get().asFile
-        systemProperty("idea.config.path", ideaRoot.resolve("config").absolutePath)
-        systemProperty("idea.system.path", ideaRoot.resolve("system").absolutePath)
-        systemProperty("idea.log.path", ideaRoot.resolve("log").absolutePath)
-        systemProperty("idea.plugins.path", nativeIdeaHome.get().dir("plugins").asFile.absolutePath)
         systemProperty("idea.load.plugins.id", "com.intellij.java,org.jetbrains.kotlin,org.toml.lang")
         systemProperty("idea.is.unit.test", "true")
         systemProperty("idea.force.use.core.classloader", "true")
