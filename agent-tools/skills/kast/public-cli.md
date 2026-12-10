@@ -111,7 +111,9 @@ Omitted `--fields`, empty `--fields ''`, and explicit fields have distinct meani
 
 ## Failures
 
-A rejection prints its document without the `--jq` projection and exits with a nonzero status.
+`--jq` projects complete, qualified, and rejected answers. The exit status keeps the verdict, so a nonzero status with projected output is still a qualified or rejected answer.
+On a rejected answer, project the cause and its recovery, for example `--jq '.document | {rejection, next_action}'`; a retained rejection names `nextQuery` under `.document.rejection.detail.evidence`.
+If the filter fails on a qualified or rejected answer, Kast prints the original document instead. Command, runtime, I/O, and protocol failures always print their whole document.
 Read `.document.rejection`, `.document.failure`, and `.document.next_action`.
 Never repeat an identical failed call. Change an input or a prerequisite first.
 

@@ -67,6 +67,20 @@ internal fun classifyPublicReply(
             else classifyDocument(reply.document, grant)
     }
 
+/**
+ * Whether a rejected document is an admitted semantic answer: a query, source read, or diagnostic check that reports
+ * its own rejection. Host, boundary, runtime, and moved-read documents are failure evidence, not answers.
+ */
+internal fun isSemanticRejection(document: JsonObject): Boolean =
+    !isMovedHostedRead(document.toString()) &&
+        try {
+            val facts = classificationJson.decodeFromJsonElement<PublicAnswerFacts>(document)
+            facts.operation != null &&
+                facts.status == io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED
+        } catch (_: SerializationException) {
+            false
+        }
+
 private fun classifyDocument(document: JsonObject, grant: PublicElapsedGrant): PublicShellExit =
     try {
         val shape = classificationJson.decodeFromJsonElement<PublicOutcomeShape>(document)
@@ -154,6 +168,12 @@ private fun classifyHeaderDelivery(header: QueryPresentationHeaderDocument): Pub
                     if (header.detail == null) PublicShellExit.DELIVERY else PublicShellExit.COMPLETE
             }
     }
+
+@Serializable
+private data class PublicAnswerFacts(
+    val operation: PublicSemanticOperation? = null,
+    val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus? = null,
+)
 
 @Serializable private data class PublicOperationFacts(val operation: PublicSemanticOperation? = null)
 

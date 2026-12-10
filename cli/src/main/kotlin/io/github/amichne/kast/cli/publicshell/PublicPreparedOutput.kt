@@ -12,12 +12,16 @@ internal sealed interface PublicOutputContent {
 }
 
 /**
- * Whether the reply is a qualified document. Its rows are proven and its coverage is not, so `--jq` may project them
- * while the exit status keeps the qualification.
+ * The admitted semantic answer that a non-zero reply carries, if any. `--jq` projects a qualified or rejected answer
+ * while the exit status keeps its verdict; every other non-zero reply is failure evidence that stays whole.
  */
-internal enum class PublicQualifiedRows {
+internal enum class PublicSemanticAnswer {
+    /** No admitted semantic answer, or a complete one whose exit status alone admits projection. */
     ABSENT,
-    PRESENT,
+    /** Proven rows whose coverage is incomplete. */
+    QUALIFIED,
+    /** A semantic rejection: its cause and recovery are the answer. */
+    REJECTED,
 }
 
 /** What the shell prints, its exit status, and what an optional `--jq` projection may read. */
@@ -26,5 +30,5 @@ internal data class PublicPreparedOutput(
     val exit: PublicShellExit,
     val content: PublicOutputContent = PublicOutputContent.DOCUMENT,
     val recovery: io.github.amichne.kast.protocol.wire.presentation.QueryCompletionPublicReadQuery? = null,
-    val qualifiedRows: PublicQualifiedRows = PublicQualifiedRows.ABSENT,
+    val answer: PublicSemanticAnswer = PublicSemanticAnswer.ABSENT,
 )
