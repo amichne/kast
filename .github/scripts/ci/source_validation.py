@@ -21,8 +21,9 @@ from validation_scope import PRODUCT_MODULES, ROOT, select
 VERSION = "0.0.0"
 COMMAND = (
     "./gradlew",
-    "--max-workers=2",
-    "-Dorg.gradle.jvmargs=-Xmx5g",
+    # A standard Linux runner has 4 vCPUs and 16 GB; the native fixture shards need a worker each.
+    "--max-workers=4",
+    "-Dorg.gradle.jvmargs=-Xmx6g",
     f"-Pversion={VERSION}",
     f"-PcontrolVersion={VERSION}",
     f"-PhostedPluginVersion={VERSION}",
@@ -60,8 +61,11 @@ SOURCE_REQUIRED = frozenset(
         ":symbol:intellij:semanticCoverageFixtureTest",
         ":relation:intellij:dependencyFixtureTest",
         ":runtime:hosted:dependencyFixtureTest",
-        ":relation:intellij:nativeFixtureTest",
-        ":runtime:hosted:nativeFixtureTest",
+        ":relation:intellij:nativeFixtureShard1",
+        ":relation:intellij:nativeFixtureShard2",
+        ":relation:intellij:nativeFixtureShard3",
+        ":runtime:hosted:nativeFixtureShard1",
+        ":runtime:hosted:nativeFixtureShard2",
         ":symbol:intellij:nativeFixtureTest",
         ":cli:udsTest",
         ":app-server:verifyPublicQueryGeneration",

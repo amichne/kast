@@ -245,7 +245,8 @@ On eligible main runs, other native-compilation values reject the CI selection.
 
 ## Native compiler fixture gate
 
-`check` and `scopedCheck` in `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted` depend on that module's `nativeFixtureTest`.
+`check` and `scopedCheck` in `:symbol:intellij` depend on that module's `nativeFixtureTest`.
+In `:relation:intellij` (3 shards) and `:runtime:hosted` (2 shards), they depend on the `nativeFixtureShard` tasks instead. The shards divide the same classes by source file name, and the last shard runs every class that no other shard includes. Each shard is a separate IDE process with its own directory, so the shards run in parallel.
 Each suite runs every native test class of its module headless in the pinned IntelliJ Platform.
 The `Source obligations` job on Linux runs these suites, because it already provisions the native IDE home for the dependency fixtures.
 `source_validation.py` requires the three task paths in the complete source graph.
@@ -485,7 +486,7 @@ This preserves type-resolved analysis and obligations that `scopedCheck` alone o
 | Root | JSON contracts, architecture, configuration ingress, documentation, host protocol, component release tests |
 | Semantic manifest when enabled | Declared cases, exact inventory, input hashes, compiler witnesses, rejection controls |
 | Relation and hosted fixtures | Independent copies of the shared dependency archive |
-| Relation, symbol, and hosted IntelliJ owners | The complete `nativeFixtureTest` suite |
+| Relation, symbol, and hosted IntelliJ owners | The complete native fixture suite (`nativeFixtureTest`, or its shards) |
 | CLI | JVM native-adapter tests, query delivery contracts and schemas, presentation |
 | App Server | Public query generation |
 | Installation scripts | Offline lifecycle, recovery, removal, cleanup, system Python, local installation and installer fixtures |

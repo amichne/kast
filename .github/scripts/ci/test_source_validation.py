@@ -32,8 +32,10 @@ def expected_obligations():
         ":cli:udsTest", ":app-server:verifyPublicQueryGeneration",
         ":relation:intellij:semanticCoverageFixtureTest", ":runtime:hosted:semanticCoverageFixtureTest",
         ":symbol:intellij:semanticCoverageFixtureTest", ":relation:intellij:dependencyFixtureTest",
-        ":runtime:hosted:dependencyFixtureTest", ":relation:intellij:nativeFixtureTest",
-        ":runtime:hosted:nativeFixtureTest", ":symbol:intellij:nativeFixtureTest",
+        ":runtime:hosted:dependencyFixtureTest", ":relation:intellij:nativeFixtureShard1",
+        ":relation:intellij:nativeFixtureShard2", ":relation:intellij:nativeFixtureShard3",
+        ":runtime:hosted:nativeFixtureShard1", ":runtime:hosted:nativeFixtureShard2",
+        ":symbol:intellij:nativeFixtureTest",
         ":productGateVersionTest", ":installerFixtureTest",
         ":installationRecoveryTest",
         ":installationSystemPythonTest", ":localInstallationTest", ":installerRemovalTest",
@@ -165,8 +167,9 @@ class SourceValidationTest(unittest.TestCase):
         self.assertNotIn(":symbol:intellij:semanticCoverageFixtureTest", required)
         self.assertNotIn(":relation:intellij:semanticCoverageFixtureTest", required)
         # An affected owner keeps its whole native fixture suite; an unaffected owner does not run it.
-        self.assertIn(":runtime:hosted:nativeFixtureTest", required)
-        self.assertNotIn(":relation:intellij:nativeFixtureTest", required)
+        self.assertIn(":runtime:hosted:nativeFixtureShard1", required)
+        self.assertIn(":runtime:hosted:nativeFixtureShard2", required)
+        self.assertNotIn(":relation:intellij:nativeFixtureShard1", required)
         self.assertNotIn(":symbol:intellij:nativeFixtureTest", required)
 
     def test_direct_file_consumers_keep_full_owner_obligations_and_cases(self):
