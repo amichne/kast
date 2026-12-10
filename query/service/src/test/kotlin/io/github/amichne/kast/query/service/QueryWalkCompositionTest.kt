@@ -334,7 +334,7 @@ private fun assertImmutableWalkSnapshot(retained: QueryRetainedResult, cursor: Q
     }
 }
 
-private fun QueryServiceTest.walkPlan(selected: SymbolSelector, depth: Int = 3, distinct: Boolean = false) =
+internal fun QueryServiceTest.walkPlan(selected: SymbolSelector, depth: Int = 3, distinct: Boolean = false) =
     admittedPlan(
         QuerySourceSyntax.ExactReferences(QueryExactReferences.from(listOf(selected)).refined()),
         listOf(
@@ -347,7 +347,7 @@ private fun QueryServiceTest.walkPlan(selected: SymbolSelector, depth: Int = 3, 
         QueryOutputSyntax.TraversalRecords,
     )
 
-private fun QueryServiceTest.walkService(
+internal fun QueryServiceTest.walkService(
     traversal: suspend (TraversalPlan) -> TraversalResult,
     describe: (SymbolSelector) -> SymbolDescriptionResult = {
         SymbolDescriptionResult.Described(SymbolDescription.from(it))
@@ -364,7 +364,7 @@ private fun QueryServiceTest.walkService(
         clock = clock,
     )
 
-private fun walkRecord(plan: TraversalPlan, offset: Int, name: String = "Related"): TraversalRecord {
+internal fun walkRecord(plan: TraversalPlan, offset: Int, name: String = "Related"): TraversalRecord {
     val selected = plan.start
     val evidence =
         CompilerGroundedSymbolEvidence.fromBoundary(
@@ -404,7 +404,7 @@ private fun walkRecord(plan: TraversalPlan, offset: Int, name: String = "Related
         .refined()
 }
 
-private fun page(
+internal fun page(
     plan: TraversalPlan,
     records: List<TraversalRecord>,
     sequence: Long,
