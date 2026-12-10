@@ -26,7 +26,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -112,15 +112,15 @@ def missing_history(root: Path) -> tuple[str, ...]:
         return ()  # The rollout tests report an absent or invalid corpus themselves.
     if not isinstance(document, list):
         return ()
-    revisions = sorted(
-        {
-            row[key]
-            for row in document
-            if isinstance(row, dict)
-            for key in ("before", "after")
-            if isinstance(row.get(key), str) and re.fullmatch(r"[0-9a-f]{40}", row[key])
-        }
-    )
+    found: set[str] = set()
+    for row in cast(list[object], document):
+        if not isinstance(row, dict):
+            continue
+        for key in ("before", "after"):
+            value = cast(dict[str, object], row).get(key)
+            if isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value):
+                found.add(value)
+    revisions = sorted(found)
     return tuple(
         revision
         for revision in revisions
