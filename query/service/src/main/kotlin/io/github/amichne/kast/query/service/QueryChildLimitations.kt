@@ -16,7 +16,8 @@ internal fun permanentDiscoveryLimitations(qualifications: Set<SymbolDiscoveryQu
                 SymbolDiscoveryQualification.PROVIDER_FAILURE,
                 SymbolDiscoveryQualification.UNSCOPED_PROVIDER,
                 SymbolDiscoveryQualification.UNSUPPORTED_ITEM,
-                SymbolDiscoveryQualification.EXACT_DEFINITION_UNAVAILABLE -> null
+                SymbolDiscoveryQualification.EXACT_DEFINITION_UNAVAILABLE,
+                SymbolDiscoveryQualification.JAVA_DECLARATIONS_UNREAD -> null
             }
         }
 

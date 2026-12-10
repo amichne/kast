@@ -306,7 +306,8 @@ private fun SymbolDiscoveryQualification.observedTermination(): IntellijReadTerm
         SymbolDiscoveryQualification.TIME_LIMIT_REACHED -> IntellijReadTermination.TIME_LIMIT
         SymbolDiscoveryQualification.RESULT_LIMIT_REACHED -> IntellijReadTermination.RESULT_LIMIT
         SymbolDiscoveryQualification.BYTE_LIMIT_REACHED -> IntellijReadTermination.BYTE_LIMIT
-        SymbolDiscoveryQualification.UNSUPPORTED_ITEM -> IntellijReadTermination.UNSUPPORTED_ITEM
+        SymbolDiscoveryQualification.UNSUPPORTED_ITEM,
+        SymbolDiscoveryQualification.JAVA_DECLARATIONS_UNREAD -> IntellijReadTermination.UNSUPPORTED_ITEM
         SymbolDiscoveryQualification.UNSCOPED_PROVIDER -> IntellijReadTermination.UNSCOPED_PROVIDER
         SymbolDiscoveryQualification.PROVIDER_FAILURE -> IntellijReadTermination.PROVIDER_FAILURE
         SymbolDiscoveryQualification.DUMB_MODE_TRANSITION -> IntellijReadTermination.INDEXING
