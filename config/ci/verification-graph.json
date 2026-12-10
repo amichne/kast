@@ -230,7 +230,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
-            "sha256": "c378f116291c698c27fbde5030816d6c2de66223779b5fb7ac9ae67f3f2e4cba"
+            "sha256": "98948b95cdeb0225e9682e09f013a1f53905a83f9b9a006e2f2cae83c083aac2"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/KastQueryModules.kt",
