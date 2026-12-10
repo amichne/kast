@@ -15,12 +15,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -36,6 +38,7 @@ class Mode(StrEnum):
 
 
 class Stage(StrEnum):
+    HISTORY = "history"
     CI_DECISIONS = "ci-decisions"
     CANDIDATE = "candidate"
     RELEASE_PREFLIGHT = "release-preflight"
@@ -95,6 +98,82 @@ def isolated_environment(owned: Path) -> dict[str, str]:
         "LC_ALL": "C",
         "TZ": "UTC",
     }
+
+
+# The rollout tests replay frozen patches between these exact commits.
+ROLLOUT_CORPUS = "config/ci/rollout-corpus.json"
+
+
+def missing_history(root: Path) -> tuple[str, ...]:
+    """Corpus commits that this checkout lacks, such as in a shallow cloud clone."""
+    try:
+        document: object = json.loads((root / ROLLOUT_CORPUS).read_bytes())
+    except (OSError, ValueError):
+        return ()  # The rollout tests report an absent or invalid corpus themselves.
+    if not isinstance(document, list):
+        return ()
+    revisions = sorted(
+        {
+            row[key]
+            for row in document
+            if isinstance(row, dict)
+            for key in ("before", "after")
+            if isinstance(row.get(key), str) and re.fullmatch(r"[0-9a-f]{40}", row[key])
+        }
+    )
+    return tuple(
+        revision
+        for revision in revisions
+        if subprocess.run(
+            ("git", "cat-file", "-e", f"{revision}^{{commit}}"),
+            cwd=root,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        ).returncode
+    )
+
+
+def shallow(root: Path) -> bool:
+    result = subprocess.run(
+        ("git", "rev-parse", "--is-shallow-repository"),
+        cwd=root,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout.strip() == "true"
+
+
+def ensure_history(
+    root: Path,
+    environment: Mapping[str, str],
+    executor: Executor = execute,
+    missing: Callable[[Path], tuple[str, ...]] = missing_history,
+    is_shallow: Callable[[Path], bool] = shallow,
+) -> Passed | Rejected:
+    """Fetch only the absent corpus commits, so a shallow clone runs the same decision tests as CI."""
+    absent = missing(root)
+    if not absent:
+        return Passed.CHECK
+    # A shallow clone needs only each commit and its tree; a complete clone must stay complete.
+    depth = ("--depth=1",) if is_shallow(root) else ()
+    result = run_stage(
+        Stage.HISTORY,
+        ("git", "fetch", "--quiet", "--no-tags", *depth, "origin", *absent),
+        root,
+        environment,
+        executor,
+    )
+    if isinstance(result, Rejected):
+        print(
+            f"fast-checks: history MISSING_COMMITS {' '.join(absent)}; "
+            "run `git fetch --unshallow origin` and retry",
+            flush=True,
+        )
+    return result
 
 
 def run_stage(
@@ -198,6 +277,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
         "pre-push: cheap checks followed by the full product gate",
     )
     args = parser.parse_args(arguments)
+    # The fetch uses the caller's Git credentials; every check below runs isolated.
+    history = ensure_history(ROOT, os.environ.copy())
+    if isinstance(history, Rejected):
+        return history.exit_code
     return run(Mode(args.mode), ROOT, os.environ.copy())
 
 
