@@ -16,6 +16,7 @@ project_root() {
     kast) echo "$checkout" ;;
     semantic-fixture)
       local root="$checkout/fixtures/semantic-fixture"
+      mkdir -p "$root/noise0"
       if [[ ! -e "$root/gradle/wrapper/gradle-wrapper.properties" ]]; then
         mkdir -p "$root/gradle"
         cp -R "$checkout/gradle/wrapper" "$root/gradle/wrapper"
