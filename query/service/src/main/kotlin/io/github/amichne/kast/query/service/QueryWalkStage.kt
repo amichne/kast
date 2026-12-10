@@ -6,15 +6,20 @@ import io.github.amichne.kast.query.contract.QueryItemFailure
 import io.github.amichne.kast.query.contract.QueryLimitation
 import io.github.amichne.kast.query.contract.QueryOccurrence
 import io.github.amichne.kast.query.contract.QueryOutputSyntax
+import io.github.amichne.kast.query.contract.QueryRelationOmission
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QueryWalkArrival
 import io.github.amichne.kast.query.contract.QueryWalkObservation
 import io.github.amichne.kast.query.contract.merge
+import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.relation.contract.RelationOmissionEvidence
+import io.github.amichne.kast.relation.contract.RelationProviderKind
 import io.github.amichne.kast.traversal.contract.TraversalBudget
 import io.github.amichne.kast.traversal.contract.TraversalContinuation
 import io.github.amichne.kast.traversal.contract.TraversalOperations
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalPosition
+import io.github.amichne.kast.traversal.contract.TraversalQualification
 import io.github.amichne.kast.traversal.contract.TraversalRecord
 import io.github.amichne.kast.traversal.contract.TraversalResult
 
@@ -28,12 +33,14 @@ internal sealed interface QueryWalkStageResult {
         val continuation: TraversalContinuation?,
         val observation: QueryWalkObservation?,
         val occurrences: List<QueryOccurrence> = emptyList(),
+        val omissions: List<QueryRelationOmission> = emptyList(),
     ) : QueryWalkStageResult
 }
 
 internal fun QueryWalkStageResult.Read.nextTasks(task: PipelineTask.Walk): List<PipelineTask> =
     symbols.map { PipelineTask.Symbol(it, task.stage.next) } +
         occurrences.map(PipelineTask::Occurrence) +
+        omissions.map(PipelineTask::Omission) +
         observation?.evidenceUnits().orEmpty().map(PipelineTask::WalkObservation) +
         listOfNotNull(continuation?.let { task.copy(cursor = it) })
 
@@ -79,7 +86,12 @@ internal class QueryWalkStage(
             }
         val result = traversal.run(plan)
         if (!result.matchesPlan(plan)) return QueryWalkStageResult.ContractRejected
-        return result.toStageResult(task, state).forOccurrenceOutput(task)
+        val omissions =
+            when (val admitted = result.terminalOmissions(task)) {
+                is Refinement.Refined -> admitted.value
+                is Refinement.Rejected -> return QueryWalkStageResult.ContractRejected
+            }
+        return result.toStageResult(task, state).copy(omissions = omissions).forOccurrenceOutput(task)
     }
 }
 
@@ -97,6 +109,47 @@ private fun QueryWalkStageResult.Read.forOccurrenceOutput(task: PipelineTask.Wal
     }
     return copy(symbols = emptyList(), occurrences = references.map(QueryOccurrence::Reference) + declarations)
 }
+
+/**
+ * A walk that ends on a relation limitation keeps each reason as an omission of the walk's start, so the evidence
+ * summary counts it. A resumable page repeats its reasons on the next page, so only the terminal page records them.
+ */
+private fun TraversalResult.terminalOmissions(
+    task: PipelineTask.Walk
+): Refinement<List<QueryRelationOmission>, io.github.amichne.kast.query.contract.QueryRelationOmissionFailure> =
+    when (this) {
+        is TraversalResult.Complete -> Refinement.Refined(emptyList())
+        is TraversalResult.Rejected -> Refinement.Refined(emptyList())
+        is TraversalResult.Qualified ->
+            when (val terminal = qualification) {
+                is TraversalQualification.Resumable -> Refinement.Refined(emptyList())
+                is TraversalQualification.TerminalIncomplete ->
+                    terminal.relationLimitations.sortedBy(RelationLimitation::ordinal).fold(
+                        Refinement.Refined(emptyList<QueryRelationOmission>())
+                            as
+                            Refinement<
+                                List<QueryRelationOmission>,
+                                io.github.amichne.kast.query.contract.QueryRelationOmissionFailure,
+                            >
+                    ) { admitted, reason ->
+                        when (admitted) {
+                            is Refinement.Rejected -> admitted
+                            is Refinement.Refined ->
+                                when (val omission = task.omission(reason)) {
+                                    is Refinement.Refined -> Refinement.Refined(admitted.value + omission.value)
+                                    is Refinement.Rejected -> omission
+                                }
+                        }
+                    }
+            }
+    }
+
+private fun PipelineTask.Walk.omission(reason: RelationLimitation) =
+    QueryRelationOmission.create(
+        value.selector,
+        stage.meaning,
+        RelationOmissionEvidence.unmeasured(RelationProviderKind.forMeaning(stage.meaning), reason),
+    )
 
 private fun TraversalResult.matchesPlan(requested: TraversalPlan): Boolean =
     when (this) {
@@ -142,8 +195,7 @@ private fun TraversalResult.toStageResult(
             state.observeTime()
             QueryWalkStageResult.Read(
                 page.records.map { it.toQuerySymbol(task.value, state) },
-                (qualification as? io.github.amichne.kast.traversal.contract.TraversalQualification.Resumable)
-                    ?.continuation,
+                (qualification as? TraversalQualification.Resumable)?.continuation,
                 QueryWalkObservation.from(this),
             )
         }

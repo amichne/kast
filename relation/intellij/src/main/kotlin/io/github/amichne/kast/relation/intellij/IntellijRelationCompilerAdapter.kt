@@ -192,7 +192,11 @@ internal class IntellijRelationCompilerQuery(
                 val lookup =
                     observation.call(IntellijReadCall.RELATION_SUBJECT_RESTORE) {
                         when (val found = projection.subject(scopes.subject, request.subject)) {
-                            is IntellijRelationSubjectLookup.Found -> found.admitBinary(request.meaning)
+                            is IntellijRelationSubjectLookup.Found ->
+                                when (val ofKind = found.admitKind(request.meaning)) {
+                                    is IntellijRelationSubjectLookup.Found -> ofKind.admitBinary(request.meaning)
+                                    is IntellijRelationSubjectLookup.Rejected -> ofKind
+                                }
                             is IntellijRelationSubjectLookup.Rejected -> found
                         }
                     }

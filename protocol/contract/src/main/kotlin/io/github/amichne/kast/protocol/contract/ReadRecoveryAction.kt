@@ -48,7 +48,7 @@ fun QueryRunFailure.recoveryAction(): ReadRecoveryAction =
     when (val rejection = reason()) {
         QueryRunRejection.WorkspaceNotReady -> ReadRecoveryAction.WAIT_FOR_WORKSPACE
         is QueryRunRejection.CompletionUnsupported -> ReadRecoveryAction.CORRECT_REQUEST
-        is QueryRunRejection.CompletionUnproven -> ReadRecoveryAction.REPORT_FAILURE
+        is QueryRunRejection.CompletionUnproven -> rejection.recoveryAction()
         is QueryRunRejection.ReferenceRejected -> rejection.reason.recoveryAction()
         is QueryRunRejection.StepReferenceRejected -> rejection.reason.recoveryAction()
         is QueryRunRejection.SourceRejected -> ReadRecoveryAction.CORRECT_REQUEST
