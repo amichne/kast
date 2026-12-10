@@ -1,4 +1,5 @@
 import conventions.KotlinFileLengthTask
+import dev.detekt.gradle.Detekt
 
 plugins {
     id("com.diffplug.spotless")
@@ -37,6 +38,13 @@ detekt {
     )
     buildUponDefaultConfig = true
     parallel = true
+}
+
+// The plugin's base path convention is the absolute root directory, a task input, so every checkout
+// computed its own cache key. Clearing the convention drops the input. A passing analysis reports no
+// finding, so its reports name no path.
+tasks.withType<Detekt>().configureEach {
+    basePath.convention(null as String?)
 }
 
 val checkMainKotlinFileLength = tasks.register<KotlinFileLengthTask>("checkMainKotlinFileLength") {

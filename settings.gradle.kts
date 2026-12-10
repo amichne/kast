@@ -32,18 +32,42 @@ if (!semanticFixturesEnabled) {
     logger.lifecycle("semantic-fixtures: ENABLED")
 }
 
+// Agreement to the scans.gradle.com terms decides publication: an agreeing build publishes every
+// invocation (`--no-scan` skips one), and any other build publishes only on `--scan`.
+// GitHub Actions agrees for the repository; elsewhere, `kastBuildScanTerms=yes` is a personal opt-in.
+enum class BuildScanTerms(val answer: String) { AGREED("yes"), NOT_AGREED("no") }
+
+val buildScanTerms = providers.gradleProperty("kastBuildScanTerms").map { value ->
+    when (value) {
+        "yes" -> BuildScanTerms.AGREED
+        "no" -> BuildScanTerms.NOT_AGREED
+        else -> error("kastBuildScanTerms must be yes or no")
+    }
+}.orElse(providers.environmentVariable("GITHUB_ACTIONS").map { value ->
+    when (value) {
+        "true" -> BuildScanTerms.AGREED
+        else -> error("GITHUB_ACTIONS must be true when set")
+    }
+}).getOrElse(BuildScanTerms.NOT_AGREED)
+
 develocity {
     buildScan {
-        publishing.onlyIf { false }
+        // A block-local value, so the deferred condition captures no script state.
+        val publishesEveryBuild = when (buildScanTerms) {
+            BuildScanTerms.AGREED -> true
+            BuildScanTerms.NOT_AGREED -> false
+        }
+        publishing.onlyIf { publishesEveryBuild }
         termsOfUseUrl.set("https://gradle.com/help/legal-terms-of-use")
-        termsOfUseAgree.set(providers.gradleProperty("kastBuildScanTerms").orElse("no"))
+        termsOfUseAgree.set(buildScanTerms.answer)
         uploadInBackground.set(false)
         obfuscation {
             username { "redacted" }
             hostname { "redacted" }
             ipAddresses { emptyList() }
         }
-        if (gradle.startParameter.isBuildScan) {
+        if (publishesEveryBuild || gradle.startParameter.isBuildScan) {
+            tag(if (providers.environmentVariable("GITHUB_ACTIONS").isPresent) "CI" else "local")
             value("sourceRevision", providers.gradleProperty("kastSourceRevision").orElse(providers.exec {
                 commandLine("git", "rev-parse", "HEAD")
                 workingDir(settingsDir)
@@ -51,6 +75,10 @@ develocity {
             listOf("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB", "GITHUB_SHA").forEach { key ->
                 providers.environmentVariable(key).orNull?.let { value(key, it) }
             }
+            val actionsRun = providers.environmentVariable("GITHUB_SERVER_URL")
+                .zip(providers.environmentVariable("GITHUB_REPOSITORY")) { server, repository -> "$server/$repository" }
+                .zip(providers.environmentVariable("GITHUB_RUN_ID")) { repository, run -> "$repository/actions/runs/$run" }
+            actionsRun.orNull?.let { link("GitHub Actions run", it) }
         }
     }
 }

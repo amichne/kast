@@ -275,16 +275,24 @@ An ordinary `help` command does not collect module facts or compile module sourc
 Use `--no-isolated-projects` to compare behavior during a Gradle plugin investigation.
 Keep the task selection and cache state identical for timing comparisons.
 
-Build Scan publication is opt-in.
-After you accept the public service terms, request a scan with:
+Build Scans go to the public service at scans.gradle.com, and anyone with a scan's link can read it.
+Agreement to the [service terms](https://gradle.com/help/legal-terms-of-use) decides publication.
+GitHub Actions agrees for the repository, so every CI Gradle invocation publishes a scan.
+The `setup-gradle` job summary links each one.
+
+Locally, publication is a personal opt-in.
+After you accept the terms, add `kastBuildScanTerms=yes` to `~/.gradle/gradle.properties` to publish every build.
+Skip one build with `--no-scan`.
+Without the opt-in, request a single scan with:
 
 ```shell
 mise run gradle help --scan -PkastBuildScanTerms=yes
 ```
 
-The public service receives build metadata, dependency details, and console output.
+Any value other than `yes` or `no` fails the build.
+The public service receives build metadata, dependency details, task input fingerprints, and console output.
 The settings redact the username, host names, and IP addresses.
-The scan records the source revision and supplied GitHub run identifiers.
+The scan records the source revision, a `CI` or `local` tag, and in CI the run identifiers and a link to the run.
 An uncommitted edit still needs a separate diff record for exact source identity.
 
 For build-logic edits, select the needed test class:

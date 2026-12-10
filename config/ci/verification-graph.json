@@ -34,7 +34,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/conventions/VerifyJsonContractsTask.kt",
-            "sha256": "21f1c9cbc08a60d09efc1270311d9f5cc28cd1e1539d544ee5dcf65d53000951"
+            "sha256": "acc7f313f41ee7a4fce97aa3b6b16affc8049bc1003269b0a4b30957402918aa"
         },
         {
             "path": "build-logic/src/main/kotlin/conventions/jsoncontracts/JsonContractBaseline.kt",
@@ -70,7 +70,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/kast.kotlin-quality.gradle.kts",
-            "sha256": "d50b0724a8be0f66b857d99e819cbd77c70a6889579e888edbebda2eb94ce5fd"
+            "sha256": "b46059c148c8dee6e0a32eb422c4af97f11119e9684fd34eb0fa0366d923543b"
         },
         {
             "path": "build-logic/src/main/kotlin/kast.module-facts.gradle.kts",
@@ -314,7 +314,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/tasks/nativefixtures/NativeFixtureJvmArguments.kt",
-            "sha256": "422457beafbe5cecee065cf1e2c9379a89adc7f8db7bb35b552a9d38a644169d"
+            "sha256": "97e2ff99b7e3b41f9a204ffb158462bf2666cc4d227488db8a737c2422cd7af6"
         },
         {
             "path": "build-logic/src/main/kotlin/support/tasks/nativefixtures/SharedNativeFixtureIdea.kt",
@@ -386,7 +386,7 @@
         },
         {
             "path": "distribution/cli/build.gradle.kts",
-            "sha256": "976115088b748fadc7bdc0e49f8a96a4f394382b8fb5fac300ac93a4d1c2888d"
+            "sha256": "92e46ecd22d9a4024910ee2c9f8c47723f68f6f63d9b8310eecacb27dd23d358"
         },
         {
             "path": "distribution/contract/build.gradle.kts",
@@ -454,7 +454,7 @@
         },
         {
             "path": "relation/intellij/build.gradle.kts",
-            "sha256": "d73ddaf8aafaa99024b80371539c789f9d3137fd941f25db6ea0259ee649b653"
+            "sha256": "162b210c94d1c8dfa72f051df61674e385de3ee21b1aea6ca0bb9ffbda62c6bf"
         },
         {
             "path": "relation/service/build.gradle.kts",
@@ -462,11 +462,11 @@
         },
         {
             "path": "runtime/hosted/build.gradle.kts",
-            "sha256": "3409e82c68ba296bd47af92278fb5f668f3680a5272d86c8390508ecc0cbf09c"
+            "sha256": "524bf18e1ee10a935dce19d13abecf9fdcc06da58990069257e8b373e36cd6a0"
         },
         {
             "path": "settings.gradle.kts",
-            "sha256": "c4ec34c469876cabfc7ac1aaebbc8fb7be3aeba1f8b8c9a2e6576003c33ad067"
+            "sha256": "59f9518cd77ec910a5c6a36c4d884c250d6afe46ee8d34242d4ba14f750a3c8d"
         },
         {
             "path": "source/contract/build.gradle.kts",
@@ -486,7 +486,7 @@
         },
         {
             "path": "symbol/intellij/build.gradle.kts",
-            "sha256": "57b2ce99e618f8fa6ffcf0b3275104abbf0354251147730c91626f3a67491137"
+            "sha256": "7bef64a0880a8e4df39f81e2b408cc89b489f94c2dc36791618d8861b2ca06db"
         },
         {
             "path": "symbol/service/build.gradle.kts",
@@ -506,7 +506,7 @@
         },
         {
             "path": "workspace/intellij-read/build.gradle.kts",
-            "sha256": "e3c946147086d36b5aeffdb21faa90d51b849e9652a0fde08e2dde09e3f8da44"
+            "sha256": "02b493b5d33b8cb858143e6f17deea548b268a69e3b53b966d590b88caad95b5"
         }
     ],
     "consumers": [
