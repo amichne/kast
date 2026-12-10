@@ -10,7 +10,7 @@ The environment's setup script runs this after the cloud seed restore:
 cd /home/user/kast && config/cloud-session/kast-cloud-tools install
 ```
 
-`install` does three things:
+`install` does four things:
 
 1. It runs `mise install` for the tools that `mise.toml` pins: the Temurin JDK, Node, Go, uv, and jq.
 2. It writes `/etc/profile.d/zz-kast-cloud-tools.sh`. Each login shell of the session then:
@@ -21,6 +21,10 @@ cd /home/user/kast && config/cloud-session/kast-cloud-tools install
    - starts the Docker daemon if it does not run. The image has Docker, but nothing starts its daemon.
 
 3. It writes `/etc/uv/uv.toml` with `system-certs = true`. Sealed verification runs uv with a scrubbed environment, which lacks the session's CA variables. The system certificate store holds the CA of the session's TLS gateway.
+
+4. It links each pinned tool into `~/.local/bin`.
+
+The agent's shell in a session is not a login shell, so it does not read `/etc/profile.d`. Its shell snapshot also sets `PATH` after any startup file. So the environment sets `BASH_ENV=/etc/profile.d/zz-kast-cloud-tools.sh`, which each `bash -c` reads for `JAVA_HOME`, `LC_ALL`, `GRADLE_USER_HOME`, and the Docker daemon. The links in `~/.local/bin` give the pinned tools on the snapshot's `PATH`, where that directory comes before the image's tools.
 
 The cloud environment saves the result after setup, so a later session starts with the tools. Only the Docker daemon starts again in each session.
 
