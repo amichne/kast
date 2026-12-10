@@ -61,7 +61,7 @@ internal fun seedGeneration(
             is Refinement.Rejected -> WorkspaceSeedResult.NoEligibleDonor
             is Refinement.Refined ->
                 if (ideStopped(previous))
-                    cloneSeed(previous, staging) { source, destination ->
+                    cloneSeed(previous, staging, WorkspaceSeedScope.WORKSPACE) { source, destination ->
                             clone(source, destination, WorkspaceSeedScope.WORKSPACE)
                         }
                         .also {
@@ -115,8 +115,7 @@ internal fun retainsWorkspaceSeed(
 
 private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Refinement<Unit, ContainerFailure> {
     when (result) {
-        is WorkspaceSeedResult.CloneFailed,
-        is WorkspaceSeedResult.UnsupportedFilesystem -> {
+        is WorkspaceSeedResult.CloneFailed -> {
             val cleanup = containerFiles { discardWorkspaceSeed(staging.resolve("state/system")) }
             when (cleanup) {
                 is Refinement.Rejected -> {
@@ -148,19 +147,21 @@ private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Ref
 internal sealed interface WorkspaceSeedResult {
     @Serializable @SerialName("NOT_REQUESTED") data object NotRequested : WorkspaceSeedResult
 
-    @Serializable @SerialName("SEEDED") data class Seeded(val donor: String) : WorkspaceSeedResult
+    @Serializable
+    @SerialName("SEEDED")
+    data class Seeded(val donor: String, val transfer: WorkspaceSeedTransfer) : WorkspaceSeedResult
 
-    /** No stopped donor was available; `donor` names the workspace whose stopped Host saved the snapshot. */
-    @Serializable @SerialName("SNAPSHOT_SEEDED") data class SnapshotSeeded(val donor: String) : WorkspaceSeedResult
+    /**
+     * No stopped donor was available; `donor` names the workspace whose stopped Host saved the snapshot, or the
+     * exporting workspace of an imported index artifact.
+     */
+    @Serializable
+    @SerialName("SNAPSHOT_SEEDED")
+    data class SnapshotSeeded(val donor: String, val transfer: WorkspaceSeedTransfer) : WorkspaceSeedResult
 
     @Serializable @SerialName("NO_ELIGIBLE_DONOR") data object NoEligibleDonor : WorkspaceSeedResult
 
     @Serializable @SerialName("DONORS_BUSY") data object DonorsBusy : WorkspaceSeedResult
-
-    /** No clone was made; `cause` names why. */
-    @Serializable
-    @SerialName("UNSUPPORTED_FILESYSTEM")
-    data class UnsupportedFilesystem(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedResult
 
     @Serializable
     @SerialName("CLONE_FAILED")
@@ -174,6 +175,42 @@ internal sealed interface WorkspaceSeedResult {
     @SerialName("CLEANUP_REJECTED")
     data class CleanupRejected(val failure: ContainerFailure) : WorkspaceSeedResult
 }
+
+/** How a recipient received its storage. A copy holds its own disk blocks; a clone shares the donor's. */
+@Serializable
+internal sealed interface WorkspaceSeedTransfer {
+    @Serializable @SerialName("CLONED") data object Cloned : WorkspaceSeedTransfer
+
+    /** The filesystem could not clone for `cause`, so the storage was copied byte for byte. */
+    @Serializable
+    @SerialName("COPIED")
+    data class Copied(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedTransfer
+}
+
+/**
+ * Gives an unpublished recipient the seed storage at [source]. A filesystem that cannot clone gets a byte copy after the
+ * partial clone is discarded. Snapshot captures never copy, so a stopped Host never duplicates its storage on restart.
+ */
+internal fun transferSeed(
+    source: Path,
+    destination: Path,
+    scope: WorkspaceSeedScope,
+    clone: (Path, Path) -> WorkspaceSeedClone,
+    seeded: (WorkspaceSeedTransfer) -> WorkspaceSeedResult,
+): WorkspaceSeedResult =
+    when (val cloned = clone(source, destination)) {
+        WorkspaceSeedClone.Completed -> seeded(WorkspaceSeedTransfer.Cloned)
+        is WorkspaceSeedClone.Failed -> WorkspaceSeedResult.CloneFailed(cloned.stage)
+        is WorkspaceSeedClone.Unsupported ->
+            when (val discarded = containerFiles { discardWorkspaceSeed(destination) }) {
+                is Refinement.Rejected -> WorkspaceSeedResult.CleanupRejected(discarded.failure)
+                is Refinement.Refined ->
+                    when (val copied = copyWorkspaceSystem(source, destination, scope)) {
+                        is Refinement.Rejected -> WorkspaceSeedResult.CloneFailed(copied.failure)
+                        is Refinement.Refined -> seeded(WorkspaceSeedTransfer.Copied(cloned.cause))
+                    }
+            }
+    }
 
 @Serializable
 internal data class WorkspaceSeedRecord(val result: WorkspaceSeedResult, @Required val schemaVersion: Int = 1)
@@ -247,7 +284,7 @@ private fun seedFromStoppedDonor(
             probe.inspect(donor.runtime.home, donor.state, donor.home) != WorkspaceSeedEndpoint.HOST_UNAVAILABLE
     )
         return Refinement.Refined(WorkspaceSeedResult.NoEligibleDonor)
-    val seeded = cloneSeed(donor, staged.staging, clone)
+    val seeded = cloneSeed(donor, staged.staging, WorkspaceSeedScope.INDEX, clone)
     WorkspaceSeedSnapshots(store).capture(donor, clone)
     return Refinement.Refined(seeded)
 }
@@ -255,16 +292,15 @@ private fun seedFromStoppedDonor(
 private fun cloneSeed(
     donor: AdmittedContainer,
     staging: Path,
+    scope: WorkspaceSeedScope,
     clone: (Path, Path) -> WorkspaceSeedClone,
 ): WorkspaceSeedResult =
-    when (val copied = clone(donor.state.resolve("system"), staging.resolve("state/system"))) {
-        WorkspaceSeedClone.Completed -> WorkspaceSeedResult.Seeded(donor.id.text)
-        is WorkspaceSeedClone.Unsupported -> WorkspaceSeedResult.UnsupportedFilesystem(copied.cause)
-        is WorkspaceSeedClone.Failed -> WorkspaceSeedResult.CloneFailed(copied.stage)
+    transferSeed(donor.state.resolve("system"), staging.resolve("state/system"), scope, clone) {
+        WorkspaceSeedResult.Seeded(donor.id.text, it)
     }
 
 /** The IDE removes its configuration lock after it flushes its storage. An unknown layout proves nothing. */
-private fun ideStopped(donor: AdmittedContainer): Boolean =
+internal fun ideStopped(donor: AdmittedContainer): Boolean =
     when (val launch = SelectedIdeInstallation.resolve(donor.runtime.home)) {
         is SelectedIdeLaunch.Unavailable -> false
         is SelectedIdeLaunch.Resolved ->
@@ -287,6 +323,13 @@ private fun seedCandidate(
         is Refinement.Refined -> admitSeedStorage(donor.value, runtime)
     }
 }
+
+/** A container's own index is settled when its last Host saved it as SMART under the container's own runtime. */
+internal fun admitSettledIndex(container: AdmittedContainer): Refinement<Unit, ContainerFailure> =
+    when (val admitted = admitSeedStorage(container, container.runtime)) {
+        is Refinement.Rejected -> admitted
+        is Refinement.Refined -> Refinement.Refined(Unit)
+    }
 
 /**
  * Index and file system storage belongs to one IDE distribution. Kast contributes no index, gist, or file type, so its

@@ -20,6 +20,8 @@ internal fun perform(command: ManagementCommand) {
         is ManagementCommand.Config -> publishWorkspaceConfig(root, command, environment)
         is ManagementCommand.Status -> printManagementStatus(root, command.json, command.scope)
         is ManagementCommand.Stop -> executeWorkspaceStop(root, command, environment)
+        is ManagementCommand.IndexExport -> executeIndexExport(root, command, environment)
+        is ManagementCommand.IndexImport -> executeIndexImport(root, command, environment)
         is ManagementCommand.InstallSkill ->
             presentProvisioning(exportCliSkill(root, Path.of(command.output ?: ".agents/skills")), command.json)
         is ManagementCommand.Versions -> printSelectableBuilds(command.json)

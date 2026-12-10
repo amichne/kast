@@ -51,7 +51,7 @@ func namesFormat(argument string) bool {
 
 // childServed names the management commands that may run as a child. A command that replaces or removes the
 // installation keeps the process that its lifecycle owners observe.
-var childServed = []string{"status", "stop", "versions", "config", "install", "workspace"}
+var childServed = []string{"status", "stop", "index", "versions", "config", "install", "workspace"}
 
 func (c *Catalog) runsAsChild(parsed invocation) bool {
 	if parsed.entry != "management" {

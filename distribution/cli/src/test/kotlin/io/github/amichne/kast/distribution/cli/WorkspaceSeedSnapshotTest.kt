@@ -25,11 +25,11 @@ class WorkspaceSeedSnapshotTest {
         val donor = create(store, temporary, "donor", runtime)
         recordExit(donor, LIFETIME)
         Files.writeString(donor.state.resolve("system/index/library-index"), "stopped")
-        assertEquals(WorkspaceSeedResult.Seeded(donor.id.text), seedResult(create(store, temporary, "first", runtime)))
+        assertEquals(WorkspaceSeedResult.Seeded(donor.id.text, WorkspaceSeedTransfer.Cloned), seedResult(create(store, temporary, "first", runtime)))
         markRunning(donor)
         Files.writeString(donor.state.resolve("system/index/library-index"), "running")
         val second = create(store, temporary, "second", runtime)
-        assertEquals(WorkspaceSeedResult.SnapshotSeeded(donor.id.text), seedResult(second))
+        assertEquals(WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned), seedResult(second))
         assertEquals("stopped", Files.readString(second.state.resolve("system/index/library-index")))
         assertFalse(Files.exists(HostExitRecord.path(second.state)))
     }
@@ -46,7 +46,7 @@ class WorkspaceSeedSnapshotTest {
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seedResult(create(store, temporary, "unproven", runtime)))
         prepare(donor, runtime, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
         val restarted = create(store, temporary, "restarted", runtime)
-        assertEquals(WorkspaceSeedResult.SnapshotSeeded(donor.id.text), seedResult(restarted))
+        assertEquals(WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned), seedResult(restarted))
         assertEquals("restarted", Files.readString(restarted.state.resolve("system/index/library-index")))
     }
 
@@ -118,7 +118,7 @@ class WorkspaceSeedSnapshotTest {
         reclaimVanishedWorkspaces(store, runtime)
         assertTrue(Files.isDirectory(copied.directory))
         val recipient = create(store, temporary, "recipient", runtime)
-        assertEquals(WorkspaceSeedResult.Seeded(copied.id.text), seedResult(recipient))
+        assertEquals(WorkspaceSeedResult.Seeded(copied.id.text, WorkspaceSeedTransfer.Cloned), seedResult(recipient))
         assertEquals("copied", Files.readString(recipient.state.resolve("system/index/library-index")))
         // The snapshot now holds the copied index, so the container itself is no longer needed.
         reclaimVanishedWorkspaces(store, runtime)

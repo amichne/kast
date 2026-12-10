@@ -13,6 +13,12 @@ internal sealed interface ManagementCommand {
 
     data class Stop(val scope: WorkspaceScope, val json: Boolean) : ManagementCommand
 
+    /** Stops one workspace's Host and writes its settled index storage to [output]. */
+    data class IndexExport(val output: Path, val workspace: IndexWorkspace, val json: Boolean) : ManagementCommand
+
+    /** Installs an index artifact as the seed snapshot that new workspaces start from. */
+    data class IndexImport(val input: Path, val workspace: IndexWorkspace, val json: Boolean) : ManagementCommand
+
     data object Version : ManagementCommand
 
     /** Exports the canonical Kast agent skill; each agent installs the Kast plugin with its own commands. */

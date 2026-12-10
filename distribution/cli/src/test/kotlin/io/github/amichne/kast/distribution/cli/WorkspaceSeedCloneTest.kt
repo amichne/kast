@@ -207,10 +207,14 @@ internal fun nativeCloneExpectation(directory: Path): WorkspaceSeedClone =
     }
 
 /** The seed receipt that a native clone in [directory] should leave, given the receipt of a completed clone. */
-internal fun nativeSeedExpectation(directory: Path, seeded: WorkspaceSeedResult): WorkspaceSeedResult =
+/** A filesystem that cannot clone makes the recipient copy instead; [seeded] names the donor either way. */
+internal fun nativeSeedExpectation(
+    directory: Path,
+    seeded: (WorkspaceSeedTransfer) -> WorkspaceSeedResult,
+): WorkspaceSeedResult =
     when (val clone = nativeCloneExpectation(directory)) {
-        WorkspaceSeedClone.Completed -> seeded
-        is WorkspaceSeedClone.Unsupported -> WorkspaceSeedResult.UnsupportedFilesystem(clone.cause)
+        WorkspaceSeedClone.Completed -> seeded(WorkspaceSeedTransfer.Cloned)
+        is WorkspaceSeedClone.Unsupported -> seeded(WorkspaceSeedTransfer.Copied(clone.cause))
         is WorkspaceSeedClone.Failed -> WorkspaceSeedResult.CloneFailed(clone.stage)
     }
 

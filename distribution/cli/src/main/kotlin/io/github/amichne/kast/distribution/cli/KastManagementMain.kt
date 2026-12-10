@@ -49,6 +49,7 @@ internal fun parseManagementCommand(arguments: List<String>): ManagementParsing 
                 workspaceConfigCommand(),
                 StatusCommand(),
                 StopCommand(),
+                workspaceIndexCommand(),
                 InstallCommand(),
                 VersionsCommand(),
                 UpgradeCommand(),

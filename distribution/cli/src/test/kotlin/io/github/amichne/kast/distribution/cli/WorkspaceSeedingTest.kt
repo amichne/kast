@@ -159,11 +159,17 @@ class WorkspaceSeedingTest {
                 // A project model belongs to its own workspace; another workspace imports its own.
                 assertFalse(Files.exists(recipient.state.resolve("system/projects")))
             }
-            is WorkspaceSeedClone.Unsupported ->
-                Files.list(recipient.state.resolve("system")).use { assertEquals(0, it.count()) }
+            // A filesystem that cannot clone gets a byte copy, which the recipient may change on its own too.
+            is WorkspaceSeedClone.Unsupported -> {
+                val copied = recipient.state.resolve("system/index/library-index")
+                assertEquals("original", Files.readString(copied))
+                Files.writeString(copied, "recipient")
+                assertEquals("original", Files.readString(donor.state.resolve("system/index/library-index")))
+                assertFalse(Files.exists(recipient.state.resolve("system/projects")))
+            }
             is WorkspaceSeedClone.Failed -> fail("the native clone probe reports only completion or refusal")
         }
-        assertEquals(nativeSeedExpectation(temporary, WorkspaceSeedResult.Seeded(donor.id.text)), seedResult(recipient))
+        assertEquals(nativeSeedExpectation(temporary) { WorkspaceSeedResult.Seeded(donor.id.text, it) }, seedResult(recipient))
         assertFalse(Files.exists(HostExitRecord.path(recipient.state)))
         assertTrue(Files.isRegularFile(recipient.state.resolve("workspace-seed.json")))
         (ContainerQueryLease.acquire(donor) as Refinement.Refined).value.close()
@@ -210,7 +216,7 @@ class WorkspaceSeedingTest {
                 .value
         assertEquals(1, probes)
         val result = seedResult(recipient)
-        assertEquals(nativeSeedExpectation(temporary, WorkspaceSeedResult.Seeded(eligible.id.text)), result)
+        assertEquals(nativeSeedExpectation(temporary) { WorkspaceSeedResult.Seeded(eligible.id.text, it) }, result)
     }
 
     @Test
@@ -238,7 +244,7 @@ class WorkspaceSeedingTest {
         donor("other-ide", containerRuntimeFixture(store, "other Host", distribution = "b".repeat(64)))
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seeded("first"))
         val same = donor("same-ide", containerRuntimeFixture(store, "earlier Host"))
-        assertEquals(WorkspaceSeedResult.Seeded(same.id.text), seeded("second"))
+        assertEquals(WorkspaceSeedResult.Seeded(same.id.text, WorkspaceSeedTransfer.Cloned), seeded("second"))
     }
 
     @Test
@@ -316,13 +322,13 @@ class WorkspaceSeedingTest {
             (store.create(creation(store, temporary, "tied", gradle, WorkspaceDependencySharing.SHARED), runtime)
                     as Refinement.Refined)
                 .value
-        assertEquals(WorkspaceSeedResult.Seeded(donors.first().id.text), seedResult(tied))
+        assertEquals(WorkspaceSeedResult.Seeded(donors.first().id.text, WorkspaceSeedTransfer.Cloned), seedResult(tied))
         Files.setLastModifiedTime(HostExitRecord.path(donors.last().state), FileTime.fromMillis(2000))
         val newest =
             (store.create(creation(store, temporary, "newest", gradle, WorkspaceDependencySharing.SHARED), runtime)
                     as Refinement.Refined)
                 .value
-        assertEquals(WorkspaceSeedResult.Seeded(donors.last().id.text), seedResult(newest))
+        assertEquals(WorkspaceSeedResult.Seeded(donors.last().id.text, WorkspaceSeedTransfer.Cloned), seedResult(newest))
     }
 }
 
@@ -346,7 +352,7 @@ class WorkspaceSeedFallbackTest {
     }
 
     @Test
-    fun `partial clones and unsupported filesystems publish only empty system state`(@TempDir temporary: Path) {
+    fun `a partial clone publishes empty system state and a refused clone copies instead`(@TempDir temporary: Path) {
         for ((name, cloneResult) in
             listOf(
                 "failed" to WorkspaceSeedClone.Failed(WorkspaceSeedCloneStage.CLONE),
@@ -380,10 +386,18 @@ class WorkspaceSeedFallbackTest {
                         as Refinement.Refined)
                     .value
             assertEquals(1, clones)
-            Files.list(recipient.state.resolve("system")).use { assertEquals(0, it.count()) }
+            val system = Files.list(recipient.state.resolve("system")).use { entries ->
+                entries.map { it.fileName.toString() }.sorted().toList()
+            }
+            // A refused clone discards its partial files, then copies the donor's index storage byte for byte.
+            assertEquals(if (name == "failed") emptyList() else WORKSPACE_SEED_STORAGE.sorted(), system)
             assertEquals(
                 if (name == "failed") WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.CLONE)
-                else WorkspaceSeedResult.UnsupportedFilesystem(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
+                else
+                    WorkspaceSeedResult.Seeded(
+                        donor.id.text,
+                        WorkspaceSeedTransfer.Copied(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
+                    ),
                 seedResult(recipient),
             )
         }
@@ -425,12 +439,14 @@ class WorkspaceSeedFallbackTest {
         val results =
             listOf(
                 WorkspaceSeedResult.NotRequested to "NOT_REQUESTED",
-                WorkspaceSeedResult.Seeded("a".repeat(64)) to "SEEDED",
-                WorkspaceSeedResult.SnapshotSeeded("a".repeat(64)) to "SNAPSHOT_SEEDED",
+                WorkspaceSeedResult.Seeded("a".repeat(64), WorkspaceSeedTransfer.Cloned) to "SEEDED",
+                WorkspaceSeedResult.SnapshotSeeded("a".repeat(64), WorkspaceSeedTransfer.Cloned) to "SNAPSHOT_SEEDED",
                 WorkspaceSeedResult.NoEligibleDonor to "NO_ELIGIBLE_DONOR",
                 WorkspaceSeedResult.DonorsBusy to "DONORS_BUSY",
-                WorkspaceSeedResult.UnsupportedFilesystem(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED) to
-                    "UNSUPPORTED_FILESYSTEM",
+                WorkspaceSeedResult.Seeded(
+                    "b".repeat(64),
+                    WorkspaceSeedTransfer.Copied(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
+                ) to "SEEDED",
                 WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.CLONE) to "CLONE_FAILED",
                 WorkspaceSeedResult.SelectionRejected(ContainerFailure.FOREIGN_STATE) to "SELECTION_REJECTED",
                 WorkspaceSeedResult.CleanupRejected(ContainerFailure.FILESYSTEM_UNAVAILABLE) to "CLEANUP_REJECTED",
@@ -444,12 +460,20 @@ class WorkspaceSeedFallbackTest {
             assertEquals(name, payload.getValue("type").jsonPrimitive.content)
             when (name) {
                 "SEEDED",
-                "SNAPSHOT_SEEDED" -> assertEquals("a".repeat(64), payload.getValue("donor").jsonPrimitive.content)
-                "CLONE_FAILED" -> assertEquals("CLONE", payload.getValue("stage").jsonPrimitive.content)
-                "UNSUPPORTED_FILESYSTEM" -> {
-                    assertEquals(setOf("type", "cause"), payload.keys)
-                    assertEquals("REFLINK_REFUSED", payload.getValue("cause").jsonPrimitive.content)
+                "SNAPSHOT_SEEDED" -> {
+                    assertEquals(setOf("type", "donor", "transfer"), payload.keys)
+                    val transfer = payload.getValue("transfer").jsonObject
+                    when (payload.getValue("donor").jsonPrimitive.content) {
+                        "a".repeat(64) -> assertEquals(mapOf("type" to "CLONED"), transfer.mapValues { it.value.jsonPrimitive.content })
+                        "b".repeat(64) ->
+                            assertEquals(
+                                mapOf("type" to "COPIED", "cause" to "REFLINK_REFUSED"),
+                                transfer.mapValues { it.value.jsonPrimitive.content },
+                            )
+                        else -> fail("unexpected donor")
+                    }
                 }
+                "CLONE_FAILED" -> assertEquals("CLONE", payload.getValue("stage").jsonPrimitive.content)
                 "SELECTION_REJECTED" -> assertEquals("FOREIGN_STATE", payload.getValue("failure").jsonPrimitive.content)
                 "CLEANUP_REJECTED" ->
                     assertEquals("FILESYSTEM_UNAVAILABLE", payload.getValue("failure").jsonPrimitive.content)
