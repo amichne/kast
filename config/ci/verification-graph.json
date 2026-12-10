@@ -218,7 +218,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/HostedWorkspaceRefreshAuthority.kt",
-            "sha256": "5ad33f64e2eb58c19031fbf4454e7f3c83a6e440b3cd992573f6eb92f61b6a3b"
+            "sha256": "0c9a2a0c1bde3973d860bfa1fa9583542f5ac2a2453a67109aadfba17986b65f"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/InstallationPathDerivationRule.kt",
@@ -230,7 +230,7 @@
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
-            "sha256": "8a6ad2cfc420c8d1c74cc0f81228a90c1c159eeb3cd0b7ecaaa1d66d8f06bce9"
+            "sha256": "092ae1c46b4f285daa20a231dec8de767c806e741d58b9826a155128b0af6abd"
         },
         {
             "path": "build-logic/src/main/kotlin/support/architecture/policy/KastQueryModules.kt",
