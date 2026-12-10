@@ -23,6 +23,9 @@ store=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces
 gradle_home=$store/shared/gradle
 kast=$HOME/.local/bin/kast
 seed_dir=/opt/kast-cloud-seed
+# The layout of a seed's layers. A restore admits only this format; produce starts cold from another.
+# 2: layer directories carry the modes of the directories they stand for.
+seed_format=2
 
 fail() {
   echo "$1" >&2
@@ -110,16 +113,20 @@ produce() {
   local base=none reused_index=false restored=$SECONDS
   if [[ ${CLOUD_SEED_COLD:-0} != 1 && -n ${CLOUD_SEED_FROM:-} ]]; then
     seed_open "$CLOUD_SEED_FROM"
-    local temp
-    temp=$(mktemp -d)
-    seed_layers "$temp"
-    rm -rf "$temp"
-    base=$image@$(jq -cj . <<<"$manifest" | sha256sum | cut -d' ' -f1)
-    if [[ $seed_build == "$build" ]]; then
-      seed_import "$checkout"
-      reused_index=true
+    if [[ $opened_format != "$seed_format" ]]; then
+      echo "kast-cloud-seed: $image has format $opened_format, not $seed_format; starting cold"
     else
-      rm -f "$seed_dir/kast-index.zip"
+      local temp
+      temp=$(mktemp -d)
+      seed_layers "$temp"
+      rm -rf "$temp"
+      base=$image@$(jq -cj . <<<"$manifest" | sha256sum | cut -d' ' -f1)
+      if [[ $seed_build == "$build" ]]; then
+        seed_import "$checkout"
+        reused_index=true
+      else
+        rm -f "$seed_dir/kast-index.zip"
+      fi
     fi
   fi
   restored=$(elapsed "$restored")
@@ -154,12 +161,15 @@ produce() {
   local -a transforms
   mapfile -t transforms < <(cd "$gradle_home" && find caches -mindepth 2 -maxdepth 2 -name transforms)
   layer transforms "${transforms[@]}"
-  mkdir -p "$output/layers/rest$(dirname "$gradle_home")"
-  mv "$gradle_home" "$output/layers/rest$gradle_home"
   # The image copies every layer directory, including one with nothing in it.
   mkdir -p "$output/layers/distribution" "$output/layers/modules" "$output/layers/transforms"
+  same_modes "$output/layers/distribution" "$output/layers/modules" "$output/layers/transforms"
+  mkdir -p "$output/layers/rest$(dirname "$gradle_home")"
+  mv "$gradle_home" "$output/layers/rest$gradle_home"
+  same_modes "$output/layers/rest"
 
   jq -n \
+    --argjson format "$seed_format" \
     --arg kastCommit "$build" \
     --argjson product "$installed" \
     --arg sourceRevision "$(git -C "$checkout" rev-parse HEAD)" \
@@ -173,12 +183,25 @@ produce() {
     --argjson reusedIndex "$reused_index" \
     --argjson restoredSeconds "$restored" \
     --argjson queued "{\"library\":$library,\"jdk\":$jdk,\"module\":$module,\"other\":$other}" \
-    '{schemaVersion: 1, kastCommit: $kastCommit, product: $product, sourceRevision: $sourceRevision,
+    '{schemaVersion: 1, format: $format, kastCommit: $kastCommit, product: $product, sourceRevision: $sourceRevision,
       home: $home, user: $user, storeRoot: $storeRoot, gradleHome: $gradleHome, checkout: $checkout,
       base: $base, reusedIndex: $reusedIndex, restoredSeconds: $restoredSeconds,
       preparedSeconds: $preparedSeconds, queued: $queued}' > "$output/seed/manifest.json"
   du -sh "$output"/layers/* "$output/seed/kast-index.zip"
   echo "kast-cloud-seed produce seconds=$(elapsed "$start") manifest=$(jq -c . "$output/seed/manifest.json")"
+}
+
+# A layer's directories that mkdir made take the mode of the directory they stand for, while it
+# still exists. Kast admits its store only as a private directory (700), so a layer must not
+# widen it, or any directory above it.
+same_modes() {
+  local layer directory real
+  for layer in "$@"; do
+    while IFS= read -r -d '' directory; do
+      real=${directory#"$layer"}
+      if [[ -n $real && -d $real ]]; then chmod --reference="$real" "$directory"; fi
+    done < <(find "$layer" -type d -print0)
+  done
 }
 
 # Installs what produce and verify need in a fresh ubuntu container. A cloud session already has them.
@@ -243,6 +266,7 @@ seed_open() {
   seed_store=$(jq -er '."io.github.amichne.kast.seed.store"' <<<"$labels")
   seed_gradle=$(jq -er '."io.github.amichne.kast.seed.gradle-home"' <<<"$labels")
   seed_build=$(jq -er '."io.github.amichne.kast.seed.kast-commit"' <<<"$labels")
+  opened_format=$(jq -r '."io.github.amichne.kast.seed.format" // "none"' <<<"$labels")
   [[ $seed_home == "$HOME" && $seed_store == "$store" && $seed_gradle == "$gradle_home" ]] \
     || fail "SEED_PATH_MISMATCH: the seed was made for HOME=$seed_home store=$seed_store gradle=$seed_gradle; here HOME=$HOME store=$store gradle=$gradle_home"
   if [[ -e $gradle_home ]] && [[ -n $(ls -A "$gradle_home") ]]; then
@@ -260,7 +284,8 @@ seed_layers() {
       registry_get "blobs/$digest" '*/*' > "$temp/${digest#sha256:}.tar.gz"
       [[ $(sha256sum "$temp/${digest#sha256:}.tar.gz" | cut -d' ' -f1) == "${digest#sha256:}" ]] \
         || fail "SEED_DIGEST_MISMATCH: layer $digest"
-      tar -xzf "$temp/${digest#sha256:}.tar.gz" -C / --no-same-owner
+      # A directory that exists, such as HOME or Kast's store, keeps its own owner and mode.
+      tar -xzf "$temp/${digest#sha256:}.tar.gz" -C / --no-same-owner --no-overwrite-dir
       rm -f "$temp/${digest#sha256:}.tar.gz"
     ) &
     pids+=($!)
@@ -281,6 +306,8 @@ restore() {
   require curl jq python3 sha256sum tar
   local start=$SECONDS
   seed_open "${CLOUD_SEED_IMAGE:-ghcr.io/amichne/kast-cloud-seed:latest}"
+  [[ $opened_format == "$seed_format" ]] \
+    || fail "SEED_FORMAT_UNSUPPORTED: $image has format $opened_format; this script restores format $seed_format"
   local temp=${CLOUD_SEED_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/kast-cloud-seed.XXXXXX")}
   mkdir -p "$temp"
   # The path is fixed now: the trap runs after this function's locals are gone.
