@@ -28,6 +28,7 @@ Run `kast COMMAND --help` for the options of any command, and `kast describe` fo
 | `kast status` | Show installation and workspace state without starting anything. |
 | `kast config` | Show, explain, and edit the saved settings of one workspace. |
 | `kast stop` | Stop workspace Hosts. The next query starts them again. |
+| `kast index export`, `kast index import` | Write a workspace's index to one file, or start new workspaces from such a file. |
 | `kast versions`, `kast upgrade` | List published builds and install one. |
 | `kast uninstall`, `kast reset` | Remove Kast, or reset a damaged installation. |
 
@@ -124,7 +125,56 @@ A running Host keeps its settings. Stop it to apply a change at the next query.
 
 `SHARED` keeps Gradle distributions, dependencies, and build cache in one Kast-owned Gradle home across workspaces. `PRIVATE` gives the workspace its own.
 Setting `GRADLE_USER_HOME` selects your own Gradle home instead. Treat it as trusted input: it can hold credentials and init scripts.
-On macOS, a new workspace can start from the index of a stopped, compatible workspace, so it skips indexing its libraries again.
+A new workspace can start from the index of a stopped, compatible workspace, so it skips indexing its libraries again.
+Where the filesystem can clone files (APFS, btrfs, XFS with reflink), the copy shares disk blocks. On other filesystems, such as ext4, Kast copies the bytes.
+
+## Reuse an index on another machine
+
+`kast index export` writes the index of one workspace to a single file. `kast index import` installs that file, and the next workspace that Kast prepares starts from it. Use this to index a project once, for example in CI on `main`, and to skip that work on other machines.
+
+```shell
+kast workspace wait                        # index the workspace
+kast index export --output kast-index.zip  # stop its Host, then write the file
+
+# On another machine, before the first query in the workspace:
+kast index import --input kast-index.zip
+kast workspace wait
+```
+
+Export stops the workspace Host first, so the file holds a complete index. The file holds index storage only, not the project model of the workspace.
+
+An index records absolute paths. The import applies only where these facts are the same as on the machine that exported it:
+
+| Fact | Usually the same when |
+| --- | --- |
+| IDE distribution | Both machines run the same Kast build on the same operating system and processor. |
+| Workspace store | Both machines use the same home directory, such as `/home/runner` on GitHub-hosted runners. |
+| Gradle home | Both machines use the same `GRADLE_USER_HOME` setting, or both use the default. |
+
+If a fact is different, the import names each difference and installs nothing. The workspace path can be different. Kast then indexes only the files of the workspace again, not its libraries.
+A workspace that is already prepared keeps its own index. To use an imported index there, remove that workspace's state first, or import before its first query.
+
+### Publish an index from GitHub Actions
+
+This job indexes each commit on `main` and uploads the index as a workflow artifact. The repository variable `KAST_VERSION` pins the Kast release, so that a job that restores the index installs the same IDE distribution.
+
+```yaml
+jobs:
+  kast-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
+      - run: ~/.local/bin/kast upgrade --version "${{ vars.KAST_VERSION }}"
+      - run: ~/.local/bin/kast workspace wait
+      - run: ~/.local/bin/kast index export --output kast-index.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kast-index-${{ github.sha }}
+          path: kast-index.zip
+```
+
+To restore it, install the same Kast build, download the artifact for the commit you check out, and run `kast index import --input kast-index.zip` before the first query.
 
 ## Stop, remove, and reset
 
