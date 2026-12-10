@@ -1159,6 +1159,7 @@
             "WRONG_ENDPOINT",
             "WRONG_PROJECT",
             "BUSY",
+            "READER_WAIT_EXPIRED",
             "STALE_REQUEST",
             "INVALID_SELECTION",
             "DECLARATION_NOT_FOUND",
@@ -1255,6 +1256,27 @@
                       "field": {
                         "type": "string",
                         "maxLength": 64
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "holders",
+                      "untracedHolders"
+                    ],
+                    "properties": {
+                      "holders": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "untracedHolders": {
+                        "type": "integer",
+                        "minimum": 0
                       }
                     }
                   },

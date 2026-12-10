@@ -8,6 +8,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable internal data class StageDetail(val stage: String)
 
+/** Read ids of the reads that held the readers; each id matches a read receipt in the Host log. */
+@Serializable internal data class ReaderHoldersDetail(val holders: List<String>, val untracedHolders: Int)
+
 @Serializable internal data class ParameterDetail(val cause: String, val parameter: String)
 
 @Serializable internal data class BoundsDetail(val cause: String, val inner: String, val outer: String)

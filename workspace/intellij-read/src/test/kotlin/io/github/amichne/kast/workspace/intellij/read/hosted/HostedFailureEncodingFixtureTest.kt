@@ -17,6 +17,7 @@ import io.github.amichne.kast.workspace.contract.ProjectReadEpochObservationFail
 import io.github.amichne.kast.workspace.contract.ProjectReadEpochObservationStage
 import io.github.amichne.kast.workspace.contract.VfsPassiveReadAdmissionFailure
 import io.github.amichne.kast.workspace.contract.VfsPassiveReadUnavailableCause
+import io.github.amichne.kast.workspace.contract.WorkspaceReadOperationIdentity
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
@@ -212,6 +213,18 @@ class HostedFailureEncodingFixtureTest {
                     LiveSemanticReadFailure.entries.map(HostedQueryFailure::LiveAuthority)
                 HostedQueryFailure.NamedSourceScope::class ->
                     namedScopeFailures().map(HostedQueryFailure::NamedSourceScope)
+                HostedQueryFailure.ReaderWaitExpired::class ->
+                    listOf(
+                        HostedQueryFailure.ReaderWaitExpired(
+                            HostedReaderHolders.of(
+                                listOf(
+                                    WorkspaceReadOperationIdentity.Traced(
+                                        java.util.UUID.fromString("00000000-0000-4000-8000-000000000001")
+                                    )
+                                )
+                            )
+                        )
+                    )
                 else -> error("Uncovered hosted failure variant: $type")
             }
         }

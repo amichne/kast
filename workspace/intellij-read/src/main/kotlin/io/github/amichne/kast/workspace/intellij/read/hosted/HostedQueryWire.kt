@@ -151,6 +151,7 @@ internal fun HostedQueryFailure.code(): String =
         HostedQueryFailure.WRONG_ENDPOINT -> "WRONG_ENDPOINT"
         HostedQueryFailure.WRONG_PROJECT -> "WRONG_PROJECT"
         HostedQueryFailure.BUSY -> "BUSY"
+        is HostedQueryFailure.ReaderWaitExpired -> "READER_WAIT_EXPIRED"
         HostedQueryFailure.STALE_REQUEST -> "STALE_REQUEST"
         HostedQueryFailure.INVALID_SELECTION -> "INVALID_SELECTION"
         HostedQueryFailure.DECLARATION_NOT_FOUND -> "DECLARATION_NOT_FOUND"
@@ -189,6 +190,8 @@ internal fun HostedQueryFailure.code(): String =
 internal fun HostedQueryFailure.detail(): JsonElement =
     when (this) {
         HostedQueryFailure.CALLER_TIMEOUT -> Json.encodeToJsonElement(CauseDetail("CALLER_TIMEOUT"))
+        is HostedQueryFailure.ReaderWaitExpired ->
+            Json.encodeToJsonElement(ReaderHoldersDetail(holders.traced.map { it.toString() }, holders.untraced))
         is HostedQueryFailure.Configuration ->
             when (val failure = cause) {
                 io.github.amichne.kast.kernel.ReadLimitFailure.UnknownParameter ->

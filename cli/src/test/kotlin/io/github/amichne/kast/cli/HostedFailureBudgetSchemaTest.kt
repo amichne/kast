@@ -183,6 +183,7 @@ class HostedFailureBudgetSchemaTest {
             "WRONG_ENDPOINT",
             "WRONG_PROJECT",
             "BUSY",
+            "READER_WAIT_EXPIRED",
             "STALE_REQUEST",
             "INVALID_SELECTION",
             "DECLARATION_NOT_FOUND",

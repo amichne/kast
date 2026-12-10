@@ -65,6 +65,15 @@ class PublicFailureRegressionTest {
     }
 
     @Test
+    fun `a deadline that ends in the reader queue retains elapsed policy`() {
+        val document = CanonicalJsonDocument.generated(ReaderWaitFixture.serializer()).create(ReaderWaitFixture())
+        val reply = presentToolRpcExit("query_symbols", CliExit.OperationRejected(document))
+        assertInstanceOf(ToolRpcReply.RejectedDocument::class.java, reply)
+        assertEquals(124, classifyPublicReply(reply, PublicElapsedGrant.EXPLICIT).code)
+        assertEquals(10, classifyPublicReply(reply, PublicElapsedGrant.ABSENT).code)
+    }
+
+    @Test
     fun `elapsed classification requires both budget failure and caller timeout cause`() {
         val cases =
             listOf(
@@ -135,3 +144,19 @@ private data class CallerTimeoutFixture(
 )
 
 @Serializable private data class CallerTimeoutDetailFixture(@Required val cause: String = "CALLER_TIMEOUT")
+
+/** The Host's rejection of a read whose deadline ended while it waited for a reader. */
+@Serializable
+private data class ReaderWaitFixture(
+    @Required val failure: String = "READER_WAIT_EXPIRED",
+    @Required val detail: ReaderWaitDetailFixture = ReaderWaitDetailFixture(),
+    @Required val stage: String = "REQUEST_ADMISSION",
+    @Required val schemaVersion: Int = 1,
+    @Required val outcome: String = "rejected",
+)
+
+@Serializable
+private data class ReaderWaitDetailFixture(
+    @Required val holders: List<String> = listOf("00000000-0000-4000-8000-000000000001"),
+    @Required val untracedHolders: Int = 0,
+)

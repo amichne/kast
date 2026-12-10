@@ -77,7 +77,9 @@ internal class HostedQueryLifetime {
                 }
             when (val wait = deadline.run { changed.first { it !== previous } }) {
                 is Refinement.Refined -> Unit
-                is Refinement.Rejected -> return HostedQueryAdmission.Rejected(wait.failure)
+                // The deadline ended in the queue, before any semantic work; the holders name the cause.
+                is Refinement.Rejected ->
+                    return HostedQueryAdmission.Rejected(HostedQueryFailure.ReaderWaitExpired(holders()))
             }
         }
     }
@@ -107,6 +109,13 @@ internal class HostedQueryLifetime {
                     waiting.remove(waiter)
                     AdmissionTurn.Ready(begin(requested, limits, waiter.identity))
                 } else AdmissionTurn.Wait(changed.value)
+        }
+
+    @Synchronized
+    private fun holders(): HostedReaderHolders =
+        when (val current = state) {
+            is State.Active -> HostedReaderHolders.of(current.permits.map { it.identity })
+            is State.Retired -> HostedReaderHolders.of(current.permits.map { it.identity })
         }
 
     private sealed interface AdmissionTurn {
@@ -190,6 +199,9 @@ sealed interface HostedQueryFailure {
     data object WRONG_PROJECT : HostedQueryFailure
 
     data object BUSY : HostedQueryFailure
+
+    /** The request's deadline ended while it waited for a reader. It started no semantic work. */
+    data class ReaderWaitExpired(val holders: HostedReaderHolders) : HostedQueryFailure
 
     data object STALE_REQUEST : HostedQueryFailure
 
