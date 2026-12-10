@@ -11,6 +11,7 @@ import support.tasks.GenerateComponentReleaseTask
 import support.tasks.ReleaseComponent
 import support.tasks.GenerateControlMetadataTask
 import support.tasks.GenerateAgentToolsTask
+import support.tasks.SealedVerificationTask
 import support.tasks.VerificationReportTask
 import support.tasks.VerifyControlDistributionTask
 import kotlinx.serialization.json.Json
@@ -338,6 +339,17 @@ tasks.withType<VerificationReportTask>().configureEach {
     sourceFiles.from("mise.toml", ".python-version")
 }
 
+// A sealed suite sees only its declared repository inputs, so a cached result never hides an undeclared read.
+tasks.withType<SealedVerificationTask>().configureEach {
+    sealedInputs.from(layout.projectDirectory)
+    sealedInputs.include("mise.toml", ".python-version")
+    val repository = layout.projectDirectory.asFile
+    environmentVariables.putAll(validationEnvironment.map { environment ->
+        environment + ("PATH" to support.tasks.sealedSearchPath(environment.getValue("PATH"), repository))
+    })
+    reportFile.set(layout.buildDirectory.file("reports/validation/$name.txt"))
+}
+
 val frontendTest = tasks.register<VerificationReportTask>("frontendTest") {
     group = "verification"
     description = "Verifies the Go frontend module, formatting, analysis, race tests, and cgo-free release targets."
@@ -350,18 +362,29 @@ val frontendTest = tasks.register<VerificationReportTask>("frontendTest") {
 }
 tasks.named("check") { dependsOn(frontendTest) }
 
+// The release candidate modules import the CI outcome and scope modules.
+val releaseCandidateModules = listOf(".github/scripts/release/*.py", ".github/scripts/ci/*.py")
+
+// The installer bootstrap embeds these support members, so every suite that generates it reads them.
+val installerBootstrapMembers = listOf(
+    "packaging/composed_bundle.py", "packaging/managed_headless.py", "packaging/managed-install-v1",
+    "packaging/pyproject.toml", "packaging/uv.lock", "packaging/internal/*/*.py", "packaging/internal/*/*.sh",
+    "packaging/internal/*/*.lock", "packaging/internal/bootstrap/bootstrap.sh.in",
+)
+
 val offlineInstallerChecks = setOf(
     "testCheckoutInstaller", "installerEntrypointTest", "installerFixtureTest", "installerRemovalTest",
     "installationSystemPythonTest", "installationRecoveryTest", "localInstallationTest",
 )
 
-val packagingTestModulePath = listOf(
+val packagingTestModules = listOf(
     "packaging/internal/bootstrap", "packaging/internal/composition", "packaging/internal/installation",
     "packaging/internal/product", "packaging/internal/runtime",
     "packaging/internal/query", "packaging/internal/verification", "packaging/internal/configuration",
     "packaging", "packaging/tests",
 )
-    .joinToString(java.io.File.pathSeparator) { layout.projectDirectory.dir(it).asFile.absolutePath }
+val packagingTestModulePath =
+    packagingTestModules.joinToString(java.io.File.pathSeparator) { layout.projectDirectory.dir(it).asFile.absolutePath }
 
 val offlineInstallerTools = providers.exec {
     workingDir(layout.projectDirectory)
@@ -371,21 +394,25 @@ val offlineInstallerTools = providers.exec {
         "import json; from installer_fixture import admitted_tools; print(json.dumps({name: str(path) for name, path in admitted_tools().items()}))")
 }.standardOutput.asText.map { Json.decodeFromString<Map<String, String>>(it) }
 
-tasks.withType<VerificationReportTask>().configureEach {
+tasks.withType<SealedVerificationTask>().configureEach {
     if (name in offlineInstallerChecks) {
-        environmentVariables.put("PYTHONPATH", packagingTestModulePath)
-        sourceFiles.from(fileTree("packaging") { include("composed_bundle.py", "managed_headless.py", "internal/*/*.py", "internal/*/*.sh", "tests/*.py") })
-        sourceFiles.from("build.gradle.kts", "distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/ControlDistributionLimits.kt")
+        rootPathEnvironment.put("PYTHONPATH", packagingTestModules)
+        sealedInputs.include(installerBootstrapMembers)
+        sealedInputs.include("packaging/tests/*.py")
+        sealedInputs.include("build.gradle.kts", "distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/ControlDistributionLimits.kt")
         inputs.property("installerToolPaths", offlineInstallerTools)
         runtimeFiles.from("/bin/bash", offlineInstallerTools.map { tools -> tools.values.map { path -> java.io.File(path) } })
     }
 }
 
-val managedInstallationTest = tasks.register<VerificationReportTask>("managedInstallationTest") {
+val managedInstallationTest = tasks.register<SealedVerificationTask>("managedInstallationTest") {
     group = "verification"
     description = "Proves immutable selection, managed replacement, and recorded recovery."
-    sourceFiles.from(fileTree("packaging") { include("composed_bundle.py", "managed_headless.py", "internal/*/*.py", "internal/*/*.sh", "tests/*.py", "pyproject.toml", "uv.lock") })
-    sourceFiles.from("install.sh", "packaging/internal/bootstrap/bootstrap.sh.in")
+    sealedInputs.include(installerBootstrapMembers)
+    sealedInputs.include("packaging/tests/*.py", "install.sh")
+    // Release and acceptance cases read the producer modules, the pinned acceptance baseline and the build's versions.
+    sealedInputs.include(releaseCandidateModules)
+    sealedInputs.include("config/ci/acceptance-baseline.json", "gradle/libs.versions.toml", "build.gradle.kts")
     executableFile.set(validationExecutable("uv"))
     arguments.set(listOf("run", "--locked", "--project", "packaging", "pytest",
         "packaging/tests/test-managed-installation.py", "packaging/tests/test-managed-release.py",
@@ -398,12 +425,15 @@ val managedInstallationTest = tasks.register<VerificationReportTask>("managedIns
         "packaging/tests/test_local_product_install.py", "packaging/tests/test_harness_launchd.py", "-q"))
 }
 
-val developerPublicationTest = tasks.register<VerificationReportTask>("developerPublicationTest") {
+val developerPublicationTest = tasks.register<SealedVerificationTask>("developerPublicationTest") {
     group = "verification"
     description = "Proves qualified publication and concurrent discovery admission."
-    sourceFiles.from(fileTree(".github/scripts/release") { include("*.py", "pyproject.toml", "uv.lock") })
-    sourceFiles.from(".github/scripts/release/publish-release.sh", ".github/scripts/release/admit-source.sh")
-    sourceFiles.from(fileTree(".github/scripts/ci") { include("*.py") })
+    sealedInputs.include(releaseCandidateModules)
+    sealedInputs.include(".github/scripts/release/pyproject.toml", ".github/scripts/release/uv.lock",
+        ".github/scripts/release/*.sh")
+    // Publication admission reads the workflows, task manifests and packaged product modules it qualifies.
+    sealedInputs.include(".github/workflows/*.yml", "config/ci/tasks/*.toml", "packaging/composed_bundle.py",
+        "packaging/managed_headless.py", "packaging/internal/*/*.py")
     executableFile.set(validationExecutable("uv"))
     arguments.set(listOf("run", "--locked", "--project", ".github/scripts/release", "pytest",
         ".github/scripts/release/test_build_candidate.py",
@@ -416,73 +446,76 @@ val developerPublicationTest = tasks.register<VerificationReportTask>("developer
 
 tasks.named("check") { dependsOn(managedInstallationTest, developerPublicationTest) }
 
-val testCheckoutInstaller = tasks.register<VerificationReportTask>("testCheckoutInstaller") {
+val testCheckoutInstaller = tasks.register<SealedVerificationTask>("testCheckoutInstaller") {
     group = "verification"
     description = "Verifies retired entrypoints and canonical product admission boundaries."
-    inputs.files("install.sh", "packaging/internal/bootstrap/generate_bootstrap.py", "packaging/tests/test-install-checkout.py")
+    sealedInputs.include("install.sh", "packaging/internal/bootstrap/generate_bootstrap.py", "packaging/tests/test-install-checkout.py")
     executableFile.set(validationExecutable("python3"))
-    arguments.set(listOf(layout.projectDirectory.file("packaging/tests/test-install-checkout.py").asFile.absolutePath))
+    arguments.set(listOf("packaging/tests/test-install-checkout.py"))
 }
 
-val installerEntrypointTest = tasks.register<VerificationReportTask>("installerEntrypointTest") {
+val installerEntrypointTest = tasks.register<SealedVerificationTask>("installerEntrypointTest") {
     group = "verification"
     description = "Pins the documented Bash -c installer invocation and argument delivery contract."
-    inputs.files("install.sh", "README.md", "docs/public/index.mdx", "docs/public/reference.mdx",
+    sealedInputs.include("install.sh", "README.md", "docs/public/index.mdx", "docs/public/reference.mdx",
         "packaging/tests/test-installer-entrypoint.py")
-    sourceFiles.from("packaging/pyproject.toml", "packaging/uv.lock")
+    // Installed-product acceptance cases import the shipped candidate modules.
+    sealedInputs.include(releaseCandidateModules)
+    sealedInputs.include("packaging/pyproject.toml", "packaging/uv.lock")
     executableFile.set(validationExecutable("uv"))
-    arguments.set(listOf("run", "--locked", "--project", "packaging", "python",
-        layout.projectDirectory.file("packaging/tests/test-installer-entrypoint.py").asFile.absolutePath))
+    arguments.set(listOf("run", "--locked", "--project", "packaging", "python", "packaging/tests/test-installer-entrypoint.py"))
 }
 
-val installerFixtureTest = tasks.register<VerificationReportTask>("installerFixtureTest") {
+val installerFixtureTest = tasks.register<SealedVerificationTask>("installerFixtureTest") {
     group = "verification"
     description = "Proves installer fixtures isolate their home and remove only owned roots."
-    inputs.files("packaging/tests/installer_fixture.py", "packaging/tests/test-installer-fixture.py")
+    sealedInputs.include("packaging/tests/installer_fixture.py", "packaging/tests/test-installer-fixture.py")
     executableFile.set(validationExecutable("python3"))
-    arguments.set(listOf(layout.projectDirectory.file("packaging/tests/test-installer-fixture.py").asFile.absolutePath))
+    arguments.set(listOf("packaging/tests/test-installer-fixture.py"))
 }
 
-val installerRemovalTest = tasks.register<VerificationReportTask>("installerRemovalTest") {
+val installerRemovalTest = tasks.register<SealedVerificationTask>("installerRemovalTest") {
     group = "verification"
-    inputs.files("install.sh", "packaging/tests/test-installer-removal.py")
-    sourceFiles.from("packaging/pyproject.toml", "packaging/uv.lock")
+    sealedInputs.include("install.sh", "packaging/tests/test-installer-removal.py")
+    sealedInputs.include("packaging/pyproject.toml", "packaging/uv.lock")
     executableFile.set(validationExecutable("uv"))
-    arguments.set(listOf("run", "--locked", "--project", "packaging", "python",
-        layout.projectDirectory.file("packaging/tests/test-installer-removal.py").asFile.absolutePath))
+    arguments.set(listOf("run", "--locked", "--project", "packaging", "python", "packaging/tests/test-installer-removal.py"))
 }
 
-val installationSystemPythonTest = tasks.register<VerificationReportTask>("installationSystemPythonTest") {
+val installationSystemPythonTest = tasks.register<SealedVerificationTask>("installationSystemPythonTest") {
     group = "verification"
     description = "Proves offline recovery works with macOS system Python, independently of the development interpreter."
-    inputs.files("packaging/internal/installation/installation-recovery.py", "packaging/internal/installation/installation-lifecycle.py", "packaging/internal/installation/managed_update_journal.py", "packaging/tests/test-installation-recovery.py")
+    sealedInputs.include("packaging/internal/installation/installation-recovery.py", "packaging/internal/installation/installation-lifecycle.py", "packaging/internal/installation/managed_update_journal.py", "packaging/tests/test-installation-recovery.py")
+    sealedInputs.include("distribution/contract/src/test/resources/replacement-receipt/*.json")
     executableFile.set(layout.file(providers.provider { java.io.File("/usr/bin/python3") }))
-    arguments.set(listOf(layout.projectDirectory.file("packaging/tests/test-installation-recovery.py").asFile.absolutePath))
+    arguments.set(listOf("packaging/tests/test-installation-recovery.py"))
 }
 
-val installationRecoveryTest = tasks.register<VerificationReportTask>("installationRecoveryTest") {
+val installationRecoveryTest = tasks.register<SealedVerificationTask>("installationRecoveryTest") {
     group = "verification"
-    inputs.files("packaging/internal/installation/installation-recovery.py", "packaging/internal/installation/installation-lifecycle.py", "packaging/internal/installation/managed_update_journal.py", "packaging/tests/test-installation-recovery.py")
+    sealedInputs.include("packaging/internal/installation/installation-recovery.py", "packaging/internal/installation/installation-lifecycle.py", "packaging/internal/installation/managed_update_journal.py", "packaging/tests/test-installation-recovery.py")
+    sealedInputs.include("distribution/contract/src/test/resources/replacement-receipt/*.json")
     executableFile.set(validationExecutable("python3"))
-    arguments.set(listOf(layout.projectDirectory.file("packaging/tests/test-installation-recovery.py").asFile.absolutePath))
+    arguments.set(listOf("packaging/tests/test-installation-recovery.py"))
 }
 
-val localInstallationTest = tasks.register<VerificationReportTask>("localInstallationTest") {
+val localInstallationTest = tasks.register<SealedVerificationTask>("localInstallationTest") {
     group = "verification"
-    inputs.files("packaging/install-local.sh", "packaging/tests/test-install-local.py")
+    sealedInputs.include("packaging/install-local.sh", "packaging/tests/test-install-local.py")
     executableFile.set(validationExecutable("python3"))
-    arguments.set(listOf(layout.projectDirectory.file("packaging/tests/test-install-local.py").asFile.absolutePath))
+    arguments.set(listOf("packaging/tests/test-install-local.py"))
 }
 
-val productGateVersionTest = tasks.register<Exec>("productGateVersionTest") {
+val productGateVersionTest = tasks.register<SealedVerificationTask>("productGateVersionTest") {
     group = "verification"
     description = "Proves local gates bind clean source to staged build identity."
-    inputs.files(
+    sealedInputs.include(
         ".github/scripts/release/admit-source.sh",
         "distribution/release/run_product_gate.py",
         "distribution/release/test_run_product_gate.py",
     )
-    commandLine("python3", layout.projectDirectory.file("distribution/release/test_run_product_gate.py"))
+    executableFile.set(validationExecutable("python3"))
+    arguments.set(listOf("distribution/release/test_run_product_gate.py"))
 }
 
 val documentationDependencyEnvironment = providers.provider {
@@ -537,12 +570,18 @@ val verifyDocumentationMarkdown = tasks.register<VerificationReportTask>("verify
     arguments.set(listOf("run", "check", "--prefix", "docs/internal/tooling/markdown"))
 }
 
-val documentationToolingTest = tasks.register<VerificationReportTask>("documentationToolingTest") {
+val documentationToolingTest = tasks.register<SealedVerificationTask>("documentationToolingTest") {
     group = "verification"
     description = "Exercises local glossary grammar, scope and projection rejection."
+    // The markdown dependencies are a sealed input; the Python task fills uv's cache for the sealed project environment.
     dependsOn(verifyDocumentationMarkdown, documentationPythonDependencies)
-    inputs.files(fileTree("docs/internal") { exclude("**/.venv/**", "**/__pycache__/**", "**/.pytest_cache/**", "**/.ruff_cache/**", "**/node_modules/**") })
-    inputs.files("docs/glossary.json", "docs/GLOSSARY.md", ".agents/repository-surfaces.json", "bin/kast-repo")
+    sealedInputs.include("docs/internal/**", "docs/glossary.json", "docs/GLOSSARY.md", ".agents/repository-surfaces.json",
+        "bin/kast-repo", "README.md", "AGENTS.md")
+    // Repository navigation admits only paths that Git does not ignore.
+    sealedInputs.include("**/.gitignore")
+    sealedInputs.exclude("**/.git/**", "**/build/**", "**/.gradle/**", "**/.kotlin/**", "**/out/**", "**/.idea/**")
+    gitWorkTree.set(objects.newInstance<support.tasks.SealedGitWorkTree>().apply { git.set(validationExecutable("git")) })
+    runtimeFiles.from(validationExecutable("node"), validationExecutable("npm"), documentationPython)
     executableFile.set(validationExecutable("uv"))
     arguments.set(listOf("run", "--locked", "--project", "docs/internal/tooling", "pytest", "-c", "docs/internal/tooling/pyproject.toml", "docs/internal/tooling", "docs/internal/tests"))
 }
@@ -564,7 +603,7 @@ val verifyDocumentationGlossary = tasks.register<VerificationReportTask>("verify
 }
 
 tasks.withType<VerificationReportTask>().configureEach {
-    if (name in setOf("verifyDocumentationMarkdown", "documentationToolingTest", "verifyDocumentationGlossary")) {
+    if (name in setOf("verifyDocumentationMarkdown", "verifyDocumentationGlossary")) {
         runtimeFiles.from(validationExecutable("node"), validationExecutable("uv"), validationExecutable("npm"))
         runtimeFiles.from("docs/internal/tooling/markdown/node_modules")
         if (name != "verifyDocumentationMarkdown") {
@@ -645,11 +684,12 @@ val configurationIngressTest = tasks.register<Exec>("configurationIngressTest") 
     commandLine("python3", layout.projectDirectory.file("packaging/tests/test-configuration-ingress.py"))
 }
 
-val kastRecipeTest = tasks.register<Exec>("kastRecipeTest") {
+val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
     group = "verification"
     description = "Runs the shipped kast-recipe command against a strictly scripted kast executable."
-    inputs.files("agent-tools/skills/kast/scripts/kast-recipe", "packaging/tests/test-kast-recipe.py")
-    commandLine("python3", layout.projectDirectory.file("packaging/tests/test-kast-recipe.py"))
+    sealedInputs.include("agent-tools/skills/kast/scripts/kast-recipe", "packaging/tests/test-kast-recipe.py")
+    executableFile.set(validationExecutable("python3"))
+    arguments.set(listOf("packaging/tests/test-kast-recipe.py"))
 }
 
 val verifyConfigurationIngress = tasks.register<Exec>("verifyConfigurationIngress") {
