@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  SUBJECT: semantic-fixture
+  SUBJECT: kast
   SUBJECT_REF: a40da6fe1b0517f9dd2f7701911b2d506f34c76b
   PRODUCT_COMMIT: a40da6fe1b0517f9dd2f7701911b2d506f34c76b
   EXPECTED_VERSION: 0.0.5267
