@@ -99,7 +99,7 @@ class SourceValidationTest(unittest.TestCase):
                 report = json.loads((destination / "source-execution.json").read_text())
             self.assertEqual(source.Outcome.SOURCE_VALIDATED, evidence.outcome)
             self.assertEqual(list(skipped), report["skippedTasks"])
-            self.assertEqual(2, report["schemaVersion"])
+            self.assertEqual(3, report["schemaVersion"])
             self.assertIn(":verifyKotlinSemanticInputs", evidence.graph.tasks)
             self.assertIn(":relation:intellij:dependencyFixtureTest", evidence.graph.tasks)
             for task in skipped:
@@ -335,6 +335,67 @@ class SourceValidationTest(unittest.TestCase):
         executed.assert_not_called()
         self.assertEqual(source.Outcome.GRAPH_REJECTED, evidence.outcome)
         self.assertNotEqual(0, evidence.exitCode)
+
+    def native_run(self, graph, **selection):
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(os.environ, {"JAVA_HOME": "/source-jdk"}),
+            patch.object(source, "source_identity", return_value=("a" * 40, "b" * 40)),
+            patch.object(source.gradle_graph, "run", side_effect=graph_process(graph)) as planned,
+            patch.object(source.subprocess, "Popen") as executed,
+            redirect_stdout(io.StringIO()),
+        ):
+            executed.return_value.stdout = io.StringIO("")
+            executed.return_value.wait.return_value = 0
+            destination = Path(temporary)
+            evidence = source.run(ROOT, destination, **selection)
+            report = json.loads((destination / "source-execution.json").read_text())
+        return evidence, report, planned, executed
+
+    def test_deferred_native_fixtures_leave_the_source_graph_and_are_recorded(self):
+        deferred = source.NATIVE_FIXTURE_TASKS
+        remaining = expected_obligations() - set(deferred)
+        evidence, report, planned, executed = self.native_run(graph_output(remaining), deferred=deferred)
+        self.assertEqual(source.Outcome.SOURCE_VALIDATED, evidence.outcome)
+        self.assertEqual(list(deferred), report["deferredTasks"])
+        command = executed.call_args.args[0]
+        self.assertIn("sourceValidationGate", command)
+        for task in deferred:
+            with self.subTest(task=task):
+                self.assertIn(task, command)
+                self.assertEqual("-x", command[command.index(task) - 1])
+        self.assertEqual(command, planned.call_args.args[0][:-1])
+
+    def test_a_native_fixture_target_runs_only_that_suite(self):
+        target = ":relation:intellij:nativeFixtureShard2"
+        evidence, report, _planned, executed = self.native_run(graph_output({target}), target=target)
+        self.assertEqual(source.Outcome.SOURCE_VALIDATED, evidence.outcome)
+        command = executed.call_args.args[0]
+        self.assertIn(target, command)
+        self.assertNotIn("sourceValidationGate", command)
+        self.assertEqual(source.COMMAND[:6], command[:6])
+        self.assertEqual(source.COMMAND[7:], command[7:])
+        self.assertEqual([], report["deferredTasks"])
+
+    def test_an_unselected_native_fixture_target_starts_no_gradle(self):
+        target = ":symbol:intellij:nativeFixtureTest"
+        # An affected plan without the symbol owner omits its suite from the obligations.
+        with patch.object(source, "SOURCE_REQUIRED", source.SOURCE_REQUIRED - {target}):
+            evidence, report, planned, executed = self.native_run("", target=target)
+        self.assertEqual(source.Outcome.NOT_REQUIRED, evidence.outcome)
+        self.assertEqual(0, evidence.exitCode)
+        self.assertEqual("NOT_REQUIRED", report["outcome"])
+        planned.assert_not_called()
+        executed.assert_not_called()
+
+    def test_native_fixture_selection_rejects_other_tasks(self):
+        for selection in ({"target": ":cli:test"}, {"deferred": (":cli:test",)},
+                          {"target": source.NATIVE_FIXTURE_TASKS[0], "deferred": source.NATIVE_FIXTURE_TASKS}):
+            with self.subTest(selection=selection), self.assertRaises(ValueError):
+                source.run(ROOT, Path("/nonexistent"), **selection)
+
+    def test_every_native_fixture_task_is_a_source_obligation(self):
+        self.assertLessEqual(set(source.NATIVE_FIXTURE_TASKS), set(source.SOURCE_REQUIRED))
 
     def test_source_obligations_include_every_owner_and_specialized_check(self):
         self.assertTrue(inspect_graph(graph_output(expected_obligations())).accepted)

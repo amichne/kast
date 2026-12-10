@@ -257,9 +257,13 @@ On eligible main runs, other native-compilation values reject the CI selection.
 
 `check` and `scopedCheck` in `:symbol:intellij` depend on that module's `nativeFixtureTest`.
 In `:relation:intellij` (3 shards) and `:runtime:hosted` (2 shards), they depend on the `nativeFixtureShard` tasks instead. The shards divide the same classes by source file name, and the last shard runs every class that no other shard includes. Each shard is a separate IDE process with its own directory, so the shards run in parallel.
+The suites are CPU-bound, so in CI each one runs on its own runner in the `Native fixtures` matrix job: `mise run ci:source --native-fixture <task>`.
+The `Source obligations` job passes `--defer-native-fixtures`, which excludes those tasks with `-x` and records them as `deferredTasks` in `source-execution.json`.
+A matrix entry whose suite is outside the selected obligations records `NOT_REQUIRED` and succeeds without Gradle.
+`Source validation` requires both `Source obligations` and every `Native fixtures` entry.
 Each suite runs every native test class of its module headless in the pinned IntelliJ Platform.
-The `Source obligations` job on Linux runs these suites, because it already provisions the native IDE home for the dependency fixtures.
-`source_validation.py` requires the three task paths in the complete source graph.
+Each `Native fixtures` runner provisions its own native IDE home.
+`source_validation.py` lists the six suite tasks in `NATIVE_FIXTURE_TASKS`; the complete source graph requires them when no job defers them.
 
 Selection follows the affected-owner plan:
 
@@ -273,7 +277,7 @@ They run the semantic case classes too, but only the semantic accountant establi
 
 On a 2026 Apple silicon laptop with warm compilation, the three suites took 5 minutes 54 seconds of wall time for 783 cases.
 Their test time was 319 seconds for 558 relation cases, 126 seconds for 201 hosted cases, and 57 seconds for 24 symbol cases.
-The relation suite runs in one fork and bounds the wall time.
+Before the split, the relation suite ran in one fork and bounded the wall time.
 In the complete Linux gate of pull request 1376, the relation suite took 15 minutes, the hosted suite 6 minutes, and the symbol suite 2 minutes, with overlap.
 That `Source obligations` job took 22 minutes, against 10 minutes before the gate, within its 60-minute limit.
 
