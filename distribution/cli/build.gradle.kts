@@ -32,10 +32,16 @@ tasks.named<Test>("test") {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     // ManagementFileLockTest runs the production Python management_lock in a child process.
+    // Python writes bytecode caches beside the source while other tasks run; they are not source.
     inputs
-        .files(layout.projectDirectory.dir("../../packaging/internal/installation"))
+        .files(
+            fileTree(layout.projectDirectory.dir("../../packaging/internal/installation")) {
+                exclude("**/__pycache__/**")
+            }
+        )
         .withPropertyName("pythonInstallation")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+        .ignoreEmptyDirectories()
     // Recorded-line readers must admit the platform build of the pinned acceptance baseline.
     inputs
         .file(layout.projectDirectory.file("../../config/ci/acceptance-baseline.json"))

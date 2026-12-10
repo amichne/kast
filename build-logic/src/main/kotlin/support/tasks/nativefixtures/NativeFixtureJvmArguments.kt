@@ -5,10 +5,13 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.gradle.api.GradleException
-import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.process.CommandLineArgumentProvider
@@ -81,10 +84,23 @@ internal object NativeFixtureLaunchPolicy {
     }
 }
 
+/**
+ * Launch arguments for one native fixture suite.
+ *
+ * The pinned build and the product metadata carry the platform's identity in the task key. The home and suite
+ * directories are locations, internal to the key, so another checkout or machine restores the same result.
+ */
 abstract class NativeFixtureJvmArguments : CommandLineArgumentProvider {
+    /** An extracted platform of the pinned build. */
+    @get:Internal abstract val ideaHome: DirectoryProperty
+
+    /** The suite's own IDE configuration, system and log directories; working state, never task output. */
+    @get:Internal abstract val suiteDirectory: DirectoryProperty
+
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
-    abstract val productInfo: RegularFileProperty
+    val productInfo: Provider<RegularFile>
+        get() = ideaHome.file("product-info.json")
 
     @get:Input abstract val pinnedBuild: Property<String>
 
@@ -96,8 +112,20 @@ abstract class NativeFixtureJvmArguments : CommandLineArgumentProvider {
                 productInfo.get().asFile.readText(), pinnedBuild.get(), osName.get(),
             )
         ) {
-            is NativeFixtureLaunchDecision.Ready -> decision.moduleAccess.arguments
+            is NativeFixtureLaunchDecision.Ready -> decision.moduleAccess.arguments + directoryArguments()
             is NativeFixtureLaunchDecision.Rejected ->
                 throw GradleException("Native fixture launch rejected: ${decision.failure}")
         }
+
+    private fun directoryArguments(): List<String> {
+        val home = ideaHome.get().asFile
+        val suite = suiteDirectory.get().asFile
+        return listOf(
+            "-Didea.home.path=${home.absolutePath}",
+            "-Didea.plugins.path=${home.resolve("plugins").absolutePath}",
+            "-Didea.config.path=${suite.resolve("config").absolutePath}",
+            "-Didea.system.path=${suite.resolve("system").absolutePath}",
+            "-Didea.log.path=${suite.resolve("log").absolutePath}",
+        )
+    }
 }

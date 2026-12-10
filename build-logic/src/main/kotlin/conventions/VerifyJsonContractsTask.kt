@@ -11,6 +11,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
+import org.gradle.api.tasks.IgnoreEmptyDirectories
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
@@ -24,7 +25,11 @@ import org.gradle.process.ExecOperations
 @CacheableTask
 abstract class VerifyJsonContractsTask @Inject constructor(private val execution: ExecOperations) : DefaultTask() {
     @get:Internal abstract val repositoryDirectory: DirectoryProperty
-    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sourceFiles: ConfigurableFileCollection
+    // Tool caches create directories in the tree while other tasks run; only Kotlin files are evidence.
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    @get:IgnoreEmptyDirectories
+    abstract val sourceFiles: ConfigurableFileCollection
     @get:InputFile @get:PathSensitive(PathSensitivity.RELATIVE) abstract val baselineFile: RegularFileProperty
     @get:Classpath abstract val parserClasspath: ConfigurableFileCollection
     @get:OutputFile abstract val reportFile: RegularFileProperty
