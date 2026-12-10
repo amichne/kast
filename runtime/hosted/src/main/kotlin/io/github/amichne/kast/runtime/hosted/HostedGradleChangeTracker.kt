@@ -64,14 +64,24 @@ internal class HostedGradleRevision {
     private var imported = 0L
     private var latestOwnedImportCovered: Long? = null
 
+    /**
+     * The revision a failed owned import covered. IntelliJ can apply the partial model of a failed import, so no input
+     * match discharges it; only a later successful import does.
+     */
+    private var failedImportCovered: Long? = null
+
     @Synchronized fun current(): Long = current
 
-    @Synchronized fun pending(): Boolean = current > imported
+    @Synchronized fun pending(): Boolean = failedImportCovered != null || current > imported
 
     @Synchronized
-    fun pendingEvidence(): WorkspaceReadinessDetail.PendingModelInputs? =
-        if (current > imported) WorkspaceReadinessDetail.PendingModelInputs(current, imported, latestOwnedImportCovered)
-        else null
+    fun pendingEvidence(): WorkspaceReadinessDetail? =
+        when {
+            failedImportCovered != null -> WorkspaceReadinessDetail.ImportedModelIncomplete
+            current > imported ->
+                WorkspaceReadinessDetail.PendingModelInputs(current, imported, latestOwnedImportCovered)
+            else -> null
+        }
 
     @Synchronized
     fun changed() {
@@ -90,6 +100,17 @@ internal class HostedGradleRevision {
     @Synchronized
     private fun acknowledge(startedAt: Long) {
         imported = maxOf(imported, startedAt)
+    }
+
+    @Synchronized
+    private fun importSucceeded(startedAt: Long) {
+        acknowledge(startedAt)
+        if (failedImportCovered?.let { startedAt >= it } == true) failedImportCovered = null
+    }
+
+    @Synchronized
+    private fun importFailed(startedAt: Long) {
+        failedImportCovered = maxOf(failedImportCovered ?: startedAt, startedAt)
     }
 
     /**
@@ -116,7 +137,18 @@ internal class HostedGradleRevision {
         fun settled(result: WorkspaceRefreshEffectResult) {
             if (result == WorkspaceRefreshEffectResult.RETIRED) return
             if (!settled.compareAndSet(false, true)) return
-            if (result == WorkspaceRefreshEffectResult.SUCCEEDED) owner.acknowledge(covered)
+            when (result) {
+                WorkspaceRefreshEffectResult.SUCCEEDED -> owner.importSucceeded(covered)
+                WorkspaceRefreshEffectResult.FAILED -> owner.importFailed(covered)
+                // These imports did not run to a model, so the model they found stays as it was.
+                WorkspaceRefreshEffectResult.BUSY,
+                WorkspaceRefreshEffectResult.UNSAVED_DOCUMENTS,
+                WorkspaceRefreshEffectResult.UNLINKED_BUILD,
+                WorkspaceRefreshEffectResult.ROOT_UNAVAILABLE,
+                WorkspaceRefreshEffectResult.CANCELLED,
+                WorkspaceRefreshEffectResult.DISPOSED,
+                WorkspaceRefreshEffectResult.RETIRED -> Unit
+            }
         }
 
         companion object {
