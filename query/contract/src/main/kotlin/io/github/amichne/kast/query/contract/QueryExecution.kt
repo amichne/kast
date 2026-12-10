@@ -333,6 +333,8 @@ sealed interface QueryExecutionResult {
                             QueryExecutionRejection.DISCOVERY_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
                         SymbolDiscoveryRejection.SCOPE_DIRECTORY_ABSENT ->
                             QueryExecutionRejection.DISCOVERY_DIRECTORY_ABSENT
+                        SymbolDiscoveryRejection.SCOPE_SOURCE_ROOT_NOT_IMPORTED ->
+                            QueryExecutionRejection.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED
                         SymbolDiscoveryRejection.WORKSPACE_NOT_READY,
                         SymbolDiscoveryRejection.STALE_GENERATION,
                         SymbolDiscoveryRejection.SCOPE_REJECTED,
