@@ -95,36 +95,42 @@ class IntellijUnimportedSourceRootTest {
     @Test
     fun `disk observer finds source and ignores non-source, build, hidden and excluded files`(@TempDir temp: Path) {
         val root = Files.createDirectories(temp.resolve("src/main/java"))
-        val observer = DiskUnimportedSourceObserver { false }
-        assertEquals(IntellijUnimportedSourcePresence.ABSENT, observer.observe(temp.resolve("absent"), DESCENDANTS))
-        assertEquals(IntellijUnimportedSourcePresence.ABSENT, observer.observe(root, DESCENDANTS))
+        val owned = IntellijUnimportedSourceOwnership.only(root)
+        val observer = disk { false }
+        assertEquals(
+            IntellijUnimportedSourcePresence.ABSENT,
+            observer.observe(temp.resolve("absent"), DESCENDANTS, owned),
+        )
+        assertEquals(IntellijUnimportedSourcePresence.ABSENT, observer.observe(root, DESCENDANTS, owned))
 
         Files.writeString(root.resolve("README.md"), "notes")
         Files.writeString(root.resolve("settings.gradle.kts"), "")
         write(root.resolve("build/generated/Out.kt"))
         write(root.resolve(".cache/Hidden.java"))
-        assertEquals(IntellijUnimportedSourcePresence.ABSENT, observer.observe(root, DESCENDANTS))
+        assertEquals(IntellijUnimportedSourcePresence.ABSENT, observer.observe(root, DESCENDANTS, owned))
 
         val excludedDirectory = root.resolve("vendor")
         write(excludedDirectory.resolve("Vendored.kt"))
-        val excluding = DiskUnimportedSourceObserver { it.startsWith(excludedDirectory) }
-        assertEquals(IntellijUnimportedSourcePresence.ABSENT, excluding.observe(root, DESCENDANTS))
-        assertEquals(IntellijUnimportedSourcePresence.PRESENT, observer.observe(root, DESCENDANTS))
+        val excluding = disk { it.startsWith(excludedDirectory) }
+        assertEquals(IntellijUnimportedSourcePresence.ABSENT, excluding.observe(root, DESCENDANTS, owned))
+        assertEquals(IntellijUnimportedSourcePresence.PRESENT, observer.observe(root, DESCENDANTS, owned))
         assertEquals(
             IntellijUnimportedSourcePresence.ABSENT,
-            observer.observe(root, SymbolDiscoveryContainment.DIRECT),
+            observer.observe(root, SymbolDiscoveryContainment.DIRECT, owned),
         )
 
         write(root.resolve("NewDeclaration.java"))
         assertEquals(
             IntellijUnimportedSourcePresence.PRESENT,
-            observer.observe(root, SymbolDiscoveryContainment.DIRECT),
+            observer.observe(root, SymbolDiscoveryContainment.DIRECT, owned),
         )
         assertEquals(
             IntellijUnimportedSourcePresence.ABSENT,
-            DiskUnimportedSourceObserver { it.startsWith(root) }.observe(root, DESCENDANTS),
+            disk { it.startsWith(root) }.observe(root, DESCENDANTS, owned),
         )
     }
+
+    private fun disk(excluded: (Path) -> Boolean) = DiskUnimportedSourceObserver(excluded, cancellation = {})
 
     private fun write(file: Path) {
         Files.createDirectories(file.parent)
@@ -200,6 +206,7 @@ class IntellijUnimportedSourceRootTest {
         override fun observe(
             selection: Path,
             containment: SymbolDiscoveryContainment,
+            ownership: IntellijUnimportedSourceOwnership,
         ): IntellijUnimportedSourcePresence {
             asked += selection to containment
             return answers[selection] ?: error("Unexpected observation of $selection")

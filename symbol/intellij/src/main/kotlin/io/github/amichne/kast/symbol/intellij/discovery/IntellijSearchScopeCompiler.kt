@@ -214,10 +214,12 @@ internal class IntellijSearchScopeCompiler(
                 request.lease.workspaceRoot,
                 constraints.directory,
                 constrainedRoots - readableRoots.toSet(),
+                model.sourceRoots,
                 observation,
             )
         ) {
-            // Gradle owns the root, but the IDE never imported it, so no index covers its files.
+            // Gradle owns the root, but the IDE never imported it, so no index covers its files. A probe that could
+            // not finish within its budget fails closed here too.
             return rejected(IntellijSearchScopeFailure.SourceRootNotImported)
         }
         if (readableRoots.isEmpty() && request.scope.libraryPolicy() == SymbolLibraryPolicy.EXCLUDE) {
