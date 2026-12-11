@@ -4,31 +4,12 @@ title: "Kast cli"
 description: "Owns the public semantic CLI, private process modes, direct tool sessions, installation workflows, and typed output projections."
 resource: "repo://cli"
 tags: [kast, navigation]
-timestamp: "2026-12-07T21:00:00Z"
-source_revision: b7c260246c7dd4dcfb3b79b5c247639dcec740ec
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: build.gradle.kts
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqNumberFactory.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqProgram.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqUnicode.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqWorker.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliArguments.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiscovery.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliHelp.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliSchemaPage.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiagnostics.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliInvocation.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqEngine.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqWorkers.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqRecovery.kt
-  - path: cli/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativeJqCompositionTest.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicInvocationOwner.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicHook.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
   - path: cli/build.gradle.kts
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/KastDaemonMain.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/KastServiceMain.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt
@@ -37,19 +18,41 @@ code_sources:
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedHeadlessShutdown.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedHostBridge.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessCapture.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessState.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessObservation.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessState.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/mcp/KastMcpMain.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/mcp/McpRunnerInvocationOwner.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/mcp/McpStructuredResults.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliArguments.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiagnostics.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiscovery.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliHelp.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliInvocation.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliSchemaPage.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicHook.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicInvocationOwner.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqEngine.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqNumberFactory.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqProgram.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqRecovery.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqUnicode.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqWorker.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqWorkers.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/QueryCostPlan.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/QuerySessionRejectionDetail.kt
+  - path: cli/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativeJqCompositionTest.kt
+  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-15 | hash: b96782f52fd4 -->
-
 # CLI
+
+## Scope
+
+Use this tree for JVM invocation and output. Check [Go dispatch](../manager/internal/frontend/AGENTS.md) when an installed command behaves differently.
+
+`PublicShellExit` assigns status 10 to semantic failure, 11 to delivery failure and 124 to elapsed time.
 
 ## Purpose
 
@@ -102,8 +105,10 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 
 ## Navigation Hints
 
-- The native `distribution/cli` module owns `versions`, `upgrade`, and `install` command admission.
-- Product installation and upgrade run in the Python installer; the prior Control retires itself through `kast-management --internal-install managed-retire`.
+- Trace product installation and upgrade through [Go dispatch](../manager/internal/frontend/AGENTS.md) and `manager/internal/install`.
+- For skill export, use [the install routing rule](../manager/internal/frontend/AGENTS.claims#install-routing) and the [JVM parser](../distribution/cli/AGENTS.md).
+- The outgoing Control retires through `--internal-install managed-retire`.
+
 - `ManagedHeadlessShutdown` inspects, settles, and stops the managed headless Host through `ManagedHostBridge`, then awaits the same process's exit.
   A Host still settling at the deadline is fenced and serves nothing, so its admitted process is asked to exit and awaited. A refused settlement is never signalled.
 - `ManagedHostBridge` binds the selected launcher, profile, process start, and Host lifetime before an effect.

@@ -4,12 +4,9 @@ title: "Kast app-server"
 description: "Owns the shared coordinator, workspace preparation, host adapters, Codex transport, and public tool admission."
 resource: "repo://app-server"
 tags: [kast, navigation]
-timestamp: "2026-11-06T09:45:06Z"
-source_revision: 35bf4cc5420244babe898ff72330a6a0102015ce
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleDeployment.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/ManagedSemanticDeployment.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLaunchPlatform.kt
   - path: app-server/README.md
   - path: app-server/build.gradle.kts
   - path: app-server/docs/compatibility.md
@@ -17,10 +14,13 @@ code_sources:
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeDocuments.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeSocketClient.kt
+  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLaunchPlatform.kt
+  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleDeployment.kt
+  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/ManagedSemanticDeployment.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/provider/KastInvocationInput.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceExecutionAccess.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/runtime/DaemonUpgradeGate.kt
+  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceExecutionAccess.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparations.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/storage/PrivateRecordFiles.kt
   - path: app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json
@@ -28,10 +28,13 @@ code_sources:
   - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContractTest.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-11-06 | hash: 2645752e4b93 -->
-
 # app-server
+
+## Scope
+
+Start here for session coordination. Apply the [host rules](src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md) to transport changes and the [query rules](src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md) to public syntax.
+
+`CodexIntegrationRun` distinguishes a broker rejection from a Codex integration failure and a completed process exit.
 
 ## Purpose
 

@@ -1,48 +1,51 @@
 ---
 type: Engineering Guide
-title: "Native management CLI engineering rules"
+title: "JVM management CLI engineering rules"
 description: "Defines public command scope, installation ownership, guarded lifecycle transitions, and CLI guidance provisioning."
 resource: "repo://distribution/cli"
 tags: [kast, navigation]
-timestamp: "2026-11-19T20:59:55Z"
-source_revision: 348282de6cd53ba9d39bd2a695c5b8011acd5103
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt
-  - path: distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/WorkspaceDependencySharing.kt
   - path: distribution/cli/build.gradle.kts
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceInstallationReset.kt
+  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/BuildCatalog.kt
+  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/BuildSelection.kt
+  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt
   - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceDaemonRuntime.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/NativeForceDaemonRuntime.kt
-  - path: distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/NativeControlInvocation.kt
+  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceInstallationReset.kt
   - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
+  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementBuilds.kt
   - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementCommand.kt
   - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementStatus.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/BuildSelection.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/BuildCatalog.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementBuilds.kt
+  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/NativeForceDaemonRuntime.kt
   - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/PassiveApplicationHost.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/SkillExport.kt
   - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicInstallationReset.kt
   - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicQueryDispatch.kt
+  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/SkillExport.kt
+  - path: distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/NativeControlInvocation.kt
+  - path: distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/WorkspaceDependencySharing.kt
 ---
 
-# Native management CLI
+# JVM management CLI
 
-This module owns management commands. `cli` composes them into the single native Control executable.
-The public management verbs are `config`, `install`, `status`, `stop`, `index`, `versions`, `upgrade`, and `uninstall`.
-The Go Control serves `upgrade` and `uninstall` before this parser starts. Their commands here supply help and await removal.
-Route `query`, `result`, `source`, and `describe` through the selected `bin/kast-query-complete` launcher with unchanged argv.
-Hooks use the internal query entry point, not a public management verb.
-The query process mode owns semantic options, admission, output, and public-shell exit policy.
-Keep native dispatch thin and preserve management independence from JVM startup.
-Forward signals only to the owned query child and reap that child.
-Child termination does not prove native semantic settlement.
-Compatibility launchers select private modes of the same native executable. Control ships no JVM libraries.
+## Scope
+
+Use this module for JVM command parsing and lifecycle admission. Keep private installation calls distinct from public syntax.
+
+The JVM management entry handles a leading `--internal-install` before calling `parseManagementCommand`.
+
+Start with [Control dispatch](../../manager/internal/frontend/AGENTS.md) to determine whether a request reaches this module.
+For JVM calls, trace `KastControlMain` into `KastManagementMain.kt`, then follow the selected `ManagementCommand`.
+The parser forwards public query namespaces to the [semantic CLI](../../cli/AGENTS.md). Keep the argument vector intact.
+Use the [Go installation rule](../../manager/internal/frontend/AGENTS.claims#install-routing) when tracing `install skill` or a build selector.
+Keep process exit, signal delivery and semantic settlement separate.
 
 Keep receipt facts separate from passive runtime state.
-Status must not start Java, prepare workspaces, or contact release servers.
+Keep status passive. Do not start a Host, prepare workspaces or contact release servers.
 Admit release manifests before effects.
 Preserve foreign files. Use the existing installer and shutdown owner for replacement and removal.
+
+For public removal, start in [Go reset](../../manager/internal/reset/). The following constraints apply to the Kotlin cleanup implementation.
 
 Explicit `uninstall --force` bypasses old payload and receipt ownership admission.
 It still needs a canonical deletion scope, an exterior reset fence, and a stable lock.
@@ -65,7 +68,7 @@ Report kept storage when retirement or cleanup rejects. OS refusal is a finite f
 The exterior lock stays stable across directory deletion and later reset tries.
 
 Kast writes no agent harness configuration. The Go Control owns `kast agent`, which runs an agent's own commands on the plugin in `share/kast/agent-tools`.
-`kast install skill [--output <directory>]` exports the canonical skill. It is the only `install` target.
+`kast install skill [--output <directory>]` exports the canonical skill. This is the JVM parser’s skill export path.
 Identical content returns without writes. Changed, extra, or linked entries reject without overwriting bytes.
 
 Public reset removes the fixed historical paths in `PublicResetScope` and known launcher backups after process retirement.
@@ -120,4 +123,3 @@ The Control archive holds the Go executable at `share/kast/libexec/kast-manageme
 - [ManagementCommand.kt](src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementCommand.kt)
 - [ManagementStatus.kt](src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementStatus.kt)
 - [ForceInstallationReset.kt](src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceInstallationReset.kt)
-

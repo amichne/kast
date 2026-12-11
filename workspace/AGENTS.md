@@ -4,15 +4,15 @@ title: "Kast workspace"
 description: "Defines workspace identity and read authority, then admits bounded semantic reads from projects open in IntelliJ IDEA."
 resource: "repo://workspace"
 tags: [kast, navigation]
-timestamp: "2026-10-19T00:21:06Z"
-source_revision: 50f064f1779433c49f3d513919b3474b7cc3ed0e
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: workspace/contract/build.gradle.kts
   - path: workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/CanonicalSemanticProjectRoot.kt
   - path: workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt
   - path: workspace/intellij-read/build.gradle.kts
-  - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/IntellijLocalCompilerOwner.kt
   - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/DetachedModelCapture.kt
+  - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/IntellijLocalCompilerOwner.kt
   - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/IntellijReadObservation.kt
   - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedQueryExecutor.kt
   - path: workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadPublicationAdmission.kt
@@ -22,10 +22,13 @@ code_sources:
   - path: workspace/intellij-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadTransactionTest.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: ba0248f76aa7 -->
-
 # workspace
+
+## Scope
+
+Use this tree to decide which read authority a caller holds. Check lifetime and publication before handing results to [runtime](../runtime/AGENTS.md).
+
+`SemanticReadAuthority.requirePublished` accepts a published lease and rejects live authority with `LIVE_AUTHORITY`.
 
 ## Purpose
 

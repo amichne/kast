@@ -4,30 +4,35 @@ title: "Kast build-logic"
 description: "Defines Gradle conventions, effect ownership, architecture gates, and generated contracts."
 resource: "repo://build-logic"
 tags: [kast, navigation]
-timestamp: "2026-10-26T11:36:07Z"
-source_revision: 371fb8bfcb7c2c22a12ab373b3d7c49d1fbb528a
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: build-logic/src/main/kotlin/support/tasks/verification/VerifyDistributionTasks.kt
-  - path: build-logic/src/main/kotlin/support/tasks/nativefixtures/CompileDependencyFixture.kt
   - path: build-logic/build.gradle.kts
-  - path: build-logic/src/main/kotlin/support/tasks/VerificationReportTask.kt
-  - path: build-logic/src/test/kotlin/VerificationReportTaskTest.kt
-  - path: build-logic/src/main/kotlin/support/tasks/SealedVerificationTask.kt
-  - path: build-logic/src/test/kotlin/SealedVerificationTaskTest.kt
   - path: build-logic/src/main/kotlin/conventions/VerifyJsonContractsTask.kt
   - path: build-logic/src/main/kotlin/kast.architecture.gradle.kts
-  - path: build-logic/src/main/kotlin/support/architecture/ModuleImpact.kt
-  - path: build-logic/src/main/kotlin/support/architecture/gradle/TopologyImpactTask.kt
-  - path: build-logic/src/main/kotlin/support/architecture/gradle/GenerateVerificationGraphTask.kt
   - path: build-logic/src/main/kotlin/kast.kotlin-quality.gradle.kts
   - path: build-logic/src/main/kotlin/kast.public-query-contract.gradle.kts
+  - path: build-logic/src/main/kotlin/support/architecture/ModuleImpact.kt
+  - path: build-logic/src/main/kotlin/support/architecture/gradle/GenerateVerificationGraphTask.kt
+  - path: build-logic/src/main/kotlin/support/architecture/gradle/TopologyImpactTask.kt
+  - path: build-logic/src/main/kotlin/support/architecture/knowledge/ModuleKnowledgeProjection.kt
   - path: build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt
+  - path: build-logic/src/main/kotlin/support/tasks/SealedVerificationTask.kt
+  - path: build-logic/src/main/kotlin/support/tasks/VerificationReportTask.kt
+  - path: build-logic/src/main/kotlin/support/tasks/nativefixtures/CompileDependencyFixture.kt
+  - path: build-logic/src/main/kotlin/support/tasks/verification/VerifyDistributionTasks.kt
+  - path: build-logic/src/test/kotlin/SealedVerificationTaskTest.kt
+  - path: build-logic/src/test/kotlin/VerificationReportTaskTest.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: bd814345dab3 -->
-
 # build-logic
+
+## Scope
+
+Change Gradle conventions and module policy here. For claim validation use the [ledger workflow](../.agents/marketplaces.md).
+
+`generateKastModuleKnowledge` takes its guide inventory from Git’s index, selecting files named `AGENTS.md`.
+The projection orders governing guides from the root to the module directory and lists guides strictly below the module separately.
 
 ## Purpose
 

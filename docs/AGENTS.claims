@@ -1,0 +1,3 @@
+claim site-pages "The Kast navigation group lists `index`, `use` and `reference` in that order."
+  in docs/AGENTS.md#scope
+  pins key docs/public/docs.json#/navigation/groups/0

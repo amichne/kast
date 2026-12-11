@@ -41,7 +41,7 @@ The accepted terminology profile uses a separate product-name vocabulary and the
 
 ## Two independent profiles
 
-The [supplied starter](../../../config/vale/readability/starter-provenance.json) supplies the six unchanged prose rules and their native tests.
+The [supplied starter](https://github.com/amichne/kast/blob/b02a9b21dd41c86159d43566b0ad151f0c0f0889/config/vale/readability/starter-provenance.json) supplies the six unchanged prose rules and their native tests.
 Stage A has no vocabulary, spelling rule, or terminology style.
 It covers narrow repetition and punctuation defects, sentence length, paragraph density, section length, and reading-grade suggestions.
 Section length supplies a structural signal. It does not assess the logical order of a page.

@@ -503,9 +503,9 @@ Semantic and measurement scripts use locked, dependency-free uv execution; their
 | --- | --- |
 | One admitted runtime installation | [InstalledClientContext](../../cli/src/main/kotlin/io/github/amichne/kast/cli/direct/InstalledClientContext.kt) |
 | Shared session/record context | [KastDirectToolSession](../../cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt), [OneShotInvocationRecord](../../cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/OneShotInvocationRecord.kt) |
-| Query-only Java removal | [InstallationWorkflow](../../cli/src/main/kotlin/io/github/amichne/kast/cli/installation/InstallationWorkflow.kt) |
+| Query-only Java removal | [InstallationWorkflow](https://github.com/amichne/kast/blob/0e0a54ff98835b8503b1fc1473bd22048125b8ba/cli/src/main/kotlin/io/github/amichne/kast/cli/installation/InstallationWorkflow.kt) |
 | Exact native/JVM ownership | [LifecycleProcesses](../../distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/LifecycleProcesses.kt) |
-| Shared status/retirement admission | [OneShotObservation](../../distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/OneShotObservation.kt), [InstallationRequestRetirement](../../distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/InstallationRequestRetirement.kt) |
+| Shared status/retirement admission | [OneShotObservation](../../distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/OneShotObservation.kt), [InstallationRequestRetirement](https://github.com/amichne/kast/blob/624dece163df7da6ffd499cae30ff559535d3e81/distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/InstallationRequestRetirement.kt) |
 | Selected lifecycle home | [InstallationLifecycle](../../distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/InstallationLifecycle.kt) |
 | Recursive output schema | [InstalledServerProjectionDocuments](../../cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt) |
 | Public timeout classification | [PublicShellExit](../../cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt) |

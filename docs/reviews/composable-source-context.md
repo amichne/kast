@@ -22,7 +22,7 @@ code_sources:
 Public contract 15 exposes structural source reads from issued exact references, occurrence candidates, and source selectors.
 The existing `RUN` coordinator owns discovery, relationship expansion, stage order, and exact output.
 Successive `READ_SOURCE` requests select a region and text size without caller-supplied coordinates.
-The [public procedure](../public/reference/query-pipelines.mdx#read-source-around-an-occurrence) gives the request choices.
+The [public procedure](https://github.com/amichne/kast/blob/d88daa3d3a6eca60d9db21242cee8e00c5e45aab/docs/public/reference/query-pipelines.mdx#read-source-around-an-occurrence) gives the request choices.
 
 Exact reads restore the original reference and reject stale authority without first-page reacquisition.
 Source selectors preserve their snapshot and source scope through re-entry.

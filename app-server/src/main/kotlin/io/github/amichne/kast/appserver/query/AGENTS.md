@@ -4,26 +4,33 @@ title: "Public query engineering rules"
 description: "Defines schema ownership, typed query admission, strict completion, and distinct retained-output capabilities."
 resource: "repo://app-server/src/main/kotlin/io/github/amichne/kast/appserver/query"
 tags: [kast, navigation]
-timestamp: "2026-10-22T05:40:00Z"
-source_revision: ebc805014ada9e3eb1b85ef611e41bd176af8d80
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDetailMapping.kt
+  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceMapping.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolTrace.kt
   - path: app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json
+  - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicRunnerControlledExecutionTest.kt
   - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionPolicyTest.kt
   - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTraceContractTest.kt
-  - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicRunnerControlledExecutionTest.kt
   - path: packaging/internal/query/generate-public-query.py
   - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt
 ---
 
 # Public query interface
 
-`PublicToolCatalog` selects `COMMON` or `COMPLETE` once per direct session.
+## Scope
+
+Edit the authored tool schema for grammar changes. Check the [generator rules](../../../../../../../../../../packaging/internal/query/AGENTS.md) before changing a projection.
+
 The generator projects `COMMON` from canonical schema paths in `catalogs.COMMON`.
+
+## Admission
+
+`PublicToolCatalog` selects `COMMON` or `COMPLETE` once per direct session.
 Admit with the selected catalog and preserve it in `AdmittedPublicTool`.
 Reject unsupported variants before native work.
 `COMPLETE` keeps the advanced grammar.
@@ -116,8 +123,8 @@ supports a weaker generation schema. Passing a JSON Schema is not a capability.
 
 ## Completion and trace
 
-Every public `RUN` uses `COMPLETE_ONLY` under `COMPILER_RESOLVED_STATIC_V1`.
-A run that applies a callback effect pack uses `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` instead, and its completion names each applied pack and rule.
+Public `RUN` uses `COMPLETE_ONLY`. Keep the default `COMPILER_RESOLVED_STATIC_V1` model unless the run applies a callback effect pack.
+Follow the [pack requirement](../../../../../../../../../../protocol/AGENTS.claims#completion-packs) and retain the rules used by each pack.
 Completion needs exhausted execution, no item failures, and no omitted evidence.
 Callback graphs and original impact investigations keep their own proof obligations.
 Unproved completion preserves typed rejection and recovery evidence.
