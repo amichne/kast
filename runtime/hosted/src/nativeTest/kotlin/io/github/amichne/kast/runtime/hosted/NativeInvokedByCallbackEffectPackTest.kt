@@ -1,0 +1,217 @@
+package io.github.amichne.kast.runtime.hosted
+
+import com.intellij.openapi.module.JavaModuleType
+import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
+import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
+import io.github.amichne.kast.protocol.contract.QueryRunResult
+import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
+import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
+import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
+import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
+import io.github.amichne.kast.workspace.contract.MovingLiveReadAuthorityFixture
+import kotlinx.coroutines.runBlocking
+
+/**
+ * A storing DSL keeps its lambda and a member runs it later, which the compiler cannot follow. An `INVOKED_BY` rule
+ * closes CALLERS under `--packs` and names the member as the invoker; a callable that never lets the lambda leave
+ * refutes the rule.
+ */
+internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackFixtureTest() {
+    override fun getModuleType() = JavaModuleType.getModuleType()
+
+    fun testAStoringDslRejectsWithoutPacksAndNamesItsInvokerWithThem(): Unit = runBlocking {
+        val fixture = prepare(StepsCase.STORING.files, "steps-invoked-by.json")
+        assertCallbackGraphUnproven(fixture, request())
+        assertInvokerCloses(complete(fixture), StepsNames.MEMBER)
+    }
+
+    /** A package owner rules a top-level `step`; the read finds its top-level `run` by the rule's member name. */
+    fun testATopLevelStoringDslNamesItsTopLevelInvoker(): Unit = runBlocking {
+        val fixture = prepare(TOP_LEVEL_FILES, "steps-top-level.json")
+        assertCallbackGraphUnproven(fixture, request())
+        assertInvokerCloses(complete(fixture), StepsNames.TOP_LEVEL)
+    }
+
+    /**
+     * The rule says only `run` invokes the lambda. A call the compiler proved inside `step` refutes it; closing the
+     * answer would drop that call.
+     */
+    fun testADslThatRunsAndStoresItsLambdaContradictsTheRule(): Unit = runBlocking {
+        assertContradicted(StepsCase.RUNNING_AND_STORING)
+    }
+
+    /**
+     * An exhaustive scan that shows the lambda never leaves `step` refutes the rule; the rule stays in the evidence.
+     */
+    fun testACallableThatIgnoresTheLambdaContradictsTheRule(): Unit = runBlocking {
+        assertContradicted(StepsCase.DISCARDING)
+    }
+
+    fun testACallableThatOnlyRunsTheLambdaInPlaceContradictsTheRule(): Unit = runBlocking {
+        assertContradicted(StepsCase.RUNNING_ONLY)
+    }
+
+    private suspend fun assertContradicted(case: StepsCase) {
+        val fixture = prepare(case.files, "steps-invoked-by.json")
+        val (protocol, admitted) = admit(fixture)
+        val rejection = assertCallbackGraphUnproven(fixture, admitted, protocol)
+        val evidence = rejection.evidence as QueryCompletionEvidenceDocument.Retained
+        val read =
+            protocol.execute(request = evidence.readRequest(), lease = fixture.lease, budget = budget, policy = policy)
+        val result = (read as OperationOutcome.Qualified).evidence.payload
+        val flow =
+            result.relationObservations.values.flatMap { it.callbackObservations.values }.single().flow
+                as QueryCallbackFlowDocument.Observed
+        assertEquals("$case", listOf(QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED), flow.obligations.values)
+        val binding = flow.binding as QueryCallbackBindingDocument.DeclaredInvoker
+        assertEquals("steps.step", binding.rule.rule.value)
+        // The refuted rule supplied nothing, so the basis names the pack and no rule.
+        assertEquals(
+            listOf("acme-steps" to emptyList<String>()),
+            result.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+        )
+    }
+
+    fun testAMemberTheOwnerLacksRejectsTheRunBeforeExecution(): Unit = runBlocking {
+        val failure = bindingFailure(prepare(StepsCase.STORING.files, "steps-unresolved-member.json"))
+        val unresolved = failure as QueryCallbackEffectPackFailureDocument.RuleUnresolved
+        assertEquals("steps.step", unresolved.rule.rule.value)
+        assertEquals("acme-steps", unresolved.rule.pack.value)
+    }
+
+    /** The invoker rule, like an in-place rule, never reaches the Host's shared fact store. */
+    fun testAnInvokerPackRunLeavesTheNextRunWithoutPacksUnchanged(): Unit = runBlocking {
+        val fixture = prepare(StepsCase.STORING.files, "steps-invoked-by.json")
+        val summaries = fixture.hostedSummaries(MovingLiveReadAuthorityFixture(fixture.lease.workspaceRoot).admit())
+        val unpacked = fixture.protocol(summaries = summaries)
+        val before = assertCallbackGraphUnproven(fixture, request(), unpacked)
+        val first = complete(fixture, summaries)
+        val after = assertCallbackGraphUnproven(fixture, request(), unpacked)
+        assertEquals(before.model, after.model)
+        assertEquals(before.cause, after.cause)
+        assertEquals(
+            (before.evidence as QueryCompletionEvidenceDocument.Retained).question,
+            (after.evidence as QueryCompletionEvidenceDocument.Retained).question,
+        )
+        assertEquals(first.question, complete(fixture, summaries).question)
+    }
+
+    private fun assertInvokerCloses(complete: QueryRunResult, names: StepsNames) {
+        // The lambda is not a named caller; its relationship is the callback observation, which names the invoker.
+        assertTrue(complete.items.values.isEmpty())
+        val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
+        assertEquals(
+            "consumer.build",
+            declaredIdentity(callback.lexicalOwner.compilerTarget.compilerEvidence.signature),
+        )
+        val flow = callback.flow as QueryCallbackFlowDocument.Observed
+        assertTrue(flow.obligations.values.isEmpty())
+        assertEquals(QueryCallbackInvocationScanDocument.EXHAUSTIVE, flow.scan)
+        val binding = flow.binding as QueryCallbackBindingDocument.DeclaredInvoker
+        assertEquals(names.step, declaredIdentity(binding.target.compilerEvidence.signature))
+        assertEquals(names.run, declaredIdentity(binding.invoker.compilerEvidence.signature))
+        assertEquals("consumer.build", declaredIdentity(binding.owner.compilerTarget.compilerEvidence.signature))
+        assertEquals("steps.step", binding.rule.rule.value)
+        val completion = complete.question.completion
+        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, completion.model)
+        val rule = completion.packs.values.single().rules.values.single()
+        assertEquals("steps.step", rule.id.value)
+        assertEquals("${names.step}(()->kotlin/Unit)", rule.declaration.value)
+        assertEquals(QueryAppliedCallbackEffectOriginDocument.Workspace, rule.origin)
+    }
+}
+
+private const val STEPS_TARGETS =
+    """
+package proof
+
+fun target(): Int = 1
+"""
+
+private const val STEPS_CALLER =
+    """
+package consumer
+
+import steps.Steps
+
+fun build(steps: Steps) {
+    steps.step { proof.target() }
+}
+"""
+
+/** The qualified names of `step` and `run`, as members of `Steps` or as top-level functions in `steps`. */
+private enum class StepsNames(val step: String, val run: String) {
+    MEMBER("steps.Steps.step", "steps.Steps.run"),
+    TOP_LEVEL("steps.step", "steps.run"),
+}
+
+private val TOP_LEVEL_FILES =
+    listOf(
+        "Targets.kt" to STEPS_TARGETS,
+        "Steps.kt" to
+            """
+package steps
+
+private val blocks = mutableListOf<() -> Unit>()
+
+fun step(block: () -> Unit) {
+    blocks.add(block)
+}
+
+fun run() {
+    for (block in blocks) block()
+}
+""",
+        "Caller.kt" to
+            """
+package consumer
+
+import steps.step
+
+fun build() {
+    step { proof.target() }
+}
+""",
+    )
+
+private enum class StepsCase(step: String) {
+    /** `step` keeps the lambda; `run` invokes every kept lambda later. */
+    STORING("blocks.add(block)"),
+
+    /** `step` runs the lambda once and keeps it for `run`, which refutes a rule that says only `run` invokes it. */
+    RUNNING_AND_STORING("block()\n        blocks += block"),
+
+    /** `step` never uses the lambda, which refutes a rule that says `run` invokes it. */
+    DISCARDING(""),
+
+    /** `step` runs the lambda itself and never keeps it, which also refutes the rule. */
+    RUNNING_ONLY("block()");
+
+    val files: List<Pair<String, String>> =
+        listOf(
+            "Targets.kt" to STEPS_TARGETS,
+            "Steps.kt" to
+                """
+package steps
+
+class Steps {
+    private val blocks = mutableListOf<() -> Unit>()
+
+    fun step(block: () -> Unit) {
+        $step
+    }
+
+    fun run() {
+        for (block in blocks) block()
+    }
+}
+""",
+            "Caller.kt" to STEPS_CALLER,
+        )
+}

@@ -97,7 +97,7 @@ internal class NativeCallbackInvocationFlow(
         val effect =
             when (val declared = supply.rule.effect) {
                 is DeclaredCallbackEffect.InPlace -> declared
-                is DeclaredCallbackEffect.InvokedBy -> return compiled
+                is DeclaredCallbackEffect.InvokedBy -> return invokedBy(compiled, supply, declared)
             }
         val verdict = compiled.declaredVerdict(effect)
         val contract =
@@ -124,6 +124,38 @@ internal class NativeCallbackInvocationFlow(
             DeclaredCallbackEffectVerdict.CompilerProven,
             DeclaredCallbackEffectVerdict.StillFailing -> compiled
         }
+    }
+
+    /** Closes an escaping parameter with the member the rule names; a refuting read keeps the rule and fails. */
+    private fun invokedBy(
+        compiled: CallbackInvocationFlowRead,
+        supply: DeclaredCallbackSupply,
+        effect: DeclaredCallbackEffect.InvokedBy,
+    ): CallbackInvocationFlowRead {
+        val verdict = compiled.invokedByVerdict()
+        val (obligations, scan) =
+            when (verdict) {
+                DeclaredCallbackEffectVerdict.CompilerProven,
+                DeclaredCallbackEffectVerdict.StillFailing -> return compiled
+                DeclaredCallbackEffectVerdict.Closable ->
+                    emptySet<CallbackInvocationFlowCause>() to
+                        io.github.amichne.kast.relation.contract.CallbackInvocationScan.EXHAUSTIVE
+                is DeclaredCallbackEffectVerdict.Contradicted ->
+                    verdict.evidence + CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED to
+                        io.github.amichne.kast.relation.contract.CallbackInvocationScan.INCOMPLETE
+            }
+        val binding =
+            when (val built = context.declaredInvoker(supply, effect)) {
+                is Refinement.Refined -> built.value
+                is Refinement.Rejected -> return compiled
+            }
+        return context.observed(
+            body = body,
+            binding = CallbackBindingEvidence.DeclaredInvoker(binding),
+            invocations = emptyList(),
+            obligations = obligations,
+            scan = scan,
+        )
     }
 
     private fun readPrepared(prepared: CallbackBindingPreparation): CallbackInvocationFlowRead =

@@ -52,6 +52,7 @@ private fun QueryCallbackFlowDocument.hasNavigationRootProof(): Boolean =
                     is QueryCallbackBindingDocument.Direct -> scan == QueryCallbackInvocationScanDocument.NOT_APPLICABLE
                     is QueryCallbackBindingDocument.Default,
                     is QueryCallbackBindingDocument.DependencyContract,
+                    is QueryCallbackBindingDocument.DeclaredInvoker,
                     is QueryCallbackBindingDocument.DeferredDependency,
                     is QueryCallbackBindingDocument.Unavailable -> false
                 }
@@ -109,6 +110,7 @@ private class NavigationWitnesses {
                     is QueryCallbackBindingDocument.DeferredDependency -> deferred(binding.execution)
                     is QueryCallbackBindingDocument.Default,
                     is QueryCallbackBindingDocument.DependencyContract,
+                    is QueryCallbackBindingDocument.DeclaredInvoker,
                     is QueryCallbackBindingDocument.Unavailable -> Unit
                 }
             }

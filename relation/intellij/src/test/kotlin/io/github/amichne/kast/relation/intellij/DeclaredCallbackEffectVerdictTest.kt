@@ -47,6 +47,35 @@ class DeclaredCallbackEffectVerdictTest {
         }
     }
 
+    /**
+     * An invoked-by rule claims the parameter leaves the callable, so escape is what it closes, not what refutes it.
+     */
+    @Test
+    fun `an invoker rule closes escape, is refuted only by a contradiction, and leaves every other cause`() {
+        val escaping =
+            closable +
+                setOf(
+                    CallbackInvocationFlowCause.STORED_CALLBACK,
+                    CallbackInvocationFlowCause.RETURNED_CALLBACK,
+                    CallbackInvocationFlowCause.PARAMETER_ESCAPES,
+                )
+        for (cause in CallbackInvocationFlowCause.entries) {
+            val expected =
+                when (cause) {
+                    in escaping -> DeclaredCallbackEffectVerdict.Closable
+                    CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED ->
+                        DeclaredCallbackEffectVerdict.Contradicted(setOf(cause))
+                    else -> DeclaredCallbackEffectVerdict.StillFailing
+                }
+            assertEquals(expected, CallbackInvocationFlowRead.Unavailable(cause).invokedByVerdict(), cause.name)
+        }
+        assertEquals(
+            DeclaredCallbackEffectVerdict.StillFailing,
+            CallbackInvocationFlowRead.ContractRejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
+                .invokedByVerdict(),
+        )
+    }
+
     @Test
     fun `a rejected contract read is never closed by a rule`() {
         assertEquals(

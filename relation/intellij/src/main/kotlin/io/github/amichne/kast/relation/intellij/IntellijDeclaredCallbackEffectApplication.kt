@@ -28,6 +28,7 @@ import org.jetbrains.kotlin.psi.KtFunction
 /** The callable a literal is supplied to, when a bound pack rule names that exact callable and parameter. */
 internal data class DeclaredCallbackSupply(
     val call: KtCallElement,
+    val declaration: PsiNamedElement,
     val target: CompilerGroundedSymbolEvidence,
     val rule: DeclaredCallbackEffectRule,
     val inline: Boolean,
@@ -65,9 +66,10 @@ internal fun IntellijCallbackFlowContext.declaredSupply(
         val parameter = resolved.valueArgumentMapping[argument.expression]?.symbol ?: return@observedAnalyze null
         val symbol = resolved.signature.symbol as? KaNamedFunctionSymbol ?: return@observedAnalyze null
         val rule = declaredRule(context, symbol, parameter, effects) ?: return@observedAnalyze null
-        val target = supplyTarget(context, symbol) ?: return@observedAnalyze null
+        val declaration = symbol.psi as? PsiNamedElement ?: return@observedAnalyze null
+        val target = supplyTarget(context, symbol, declaration) ?: return@observedAnalyze null
         val inline = symbol.isInline && !parameter.isNoinline && !parameter.isCrossinline
-        DeclaredCallbackSupply(call, target, rule, inline)
+        DeclaredCallbackSupply(call, declaration, target, rule, inline)
     }
 }
 
@@ -96,11 +98,11 @@ private fun KaSession.declaredRule(
 }
 
 /** The workspace or library declaration a pack contract targets. */
-private fun KaSession.supplyTarget(
+internal fun KaSession.supplyTarget(
     context: IntellijCallbackFlowContext,
     symbol: KaNamedFunctionSymbol,
+    declaration: PsiNamedElement,
 ): CompilerGroundedSymbolEvidence? {
-    val declaration = symbol.psi as? PsiNamedElement ?: return null
     val file = declaration.containingFile?.virtualFile ?: return null
     return contractTarget(context, symbol, declaration, file)
 }
@@ -153,6 +155,7 @@ private fun CallbackInvocationFlow.declaredVerdict(
         is CallbackBindingEvidence.Default,
         is CallbackBindingEvidence.Direct,
         is CallbackBindingEvidence.DeferredDependency,
+        is CallbackBindingEvidence.DeclaredInvoker,
         is CallbackBindingEvidence.Unavailable -> scanVerdict(effect)
     }
 
@@ -187,8 +190,13 @@ private fun CallbackDependencyInvocationKind.requiresInvocation(): Boolean =
     }
 
 /** Refuting causes win over closable ones; any cause a rule may not close keeps the original failure. */
-private fun Set<CallbackInvocationFlowCause>.declaredVerdict(): DeclaredCallbackEffectVerdict {
-    val classes = associateWith { it.declaredClass() }
+private fun Set<CallbackInvocationFlowCause>.declaredVerdict(): DeclaredCallbackEffectVerdict =
+    declaredVerdict(CallbackInvocationFlowCause::declaredClass)
+
+internal fun Set<CallbackInvocationFlowCause>.declaredVerdict(
+    classify: (CallbackInvocationFlowCause) -> DeclaredCauseClass
+): DeclaredCallbackEffectVerdict {
+    val classes = associateWith(classify)
     val refuting = classes.filterValues { it == DeclaredCauseClass.REFUTES }.keys
     return when {
         refuting.isNotEmpty() -> DeclaredCallbackEffectVerdict.Contradicted(refuting)
@@ -198,7 +206,7 @@ private fun Set<CallbackInvocationFlowCause>.declaredVerdict(): DeclaredCallback
     }
 }
 
-private enum class DeclaredCauseClass {
+internal enum class DeclaredCauseClass {
     /** Missing proof that the declared effect supplies. */
     CLOSABLE,
     /** Stronger evidence that the callable does not run the parameter in place. */

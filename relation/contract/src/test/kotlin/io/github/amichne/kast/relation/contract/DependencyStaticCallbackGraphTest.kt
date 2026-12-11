@@ -1,6 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
@@ -66,6 +67,154 @@ class DependencyStaticCallbackGraphTest {
             assertTrue(graph.nodes.none { it is StaticCallbackNode.Formal })
             assertEquals(body, (graph.edges.last() as StaticCallbackEdge.BodyTarget).source.body)
         }
+
+    /** The invoker is evidence on the edge, not a node, so a library member leaves the graph inside the workspace. */
+    @Test
+    fun `declared invoker graph keeps a library invoker as evidence`(): Unit =
+        with(fixture) {
+            val invoker = libraryInvoker()
+            val binding = declaredInvoker(invoker).value()
+            val graph = CompleteStaticCallbackGraph.admit(observation(invokerFlow(binding).value())).value()
+            assertEquals(
+                listOf(StaticCallbackEdge.DeclaredInvokerSupply::class, StaticCallbackEdge.BodyTarget::class),
+                graph.edges.map { it::class },
+            )
+            val supply = graph.edges.first() as StaticCallbackEdge.DeclaredInvokerSupply
+            assertSame(binding, supply.evidence)
+            assertEquals(invoker, supply.evidence.invoker)
+            assertEquals(supplyingOwner, supply.source.callable)
+            assertTrue(graph.nodes.none { it is StaticCallbackNode.Named && it.callable.file == invoker.file })
+        }
+
+    @Test
+    fun `declared invoker rejects a rule that names another effect, member, or parameter`(): Unit =
+        with(fixture) {
+            val invoker = libraryInvoker()
+            val inPlace = DeclaredCallbackEffect.InPlace.of(CallbackDependencyInvocationKind.EXACTLY_ONCE).value()
+            val otherMember = DeclaredCallbackEffect.InvokedBy(target.evidence.compilerIdentity, invoker.name)
+            listOf(
+                    invokerRule(effect = inPlace),
+                    invokerRule(effect = otherMember),
+                    invokerRule(
+                        effect = DeclaredCallbackEffect.InvokedBy(invoker.compilerIdentity, target.evidence.name)
+                    ),
+                    invokerRule(position = 2, invoker = invoker),
+                )
+                .forEach { rule ->
+                    assertEquals(
+                        CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
+                        declaredInvoker(invoker, rule).failure(),
+                    )
+                }
+            assertEquals(
+                CallbackInvocationFlowFailure.INVOCATION_OUTSIDE_OWNER,
+                CallbackDeclaredInvoker.fromPack(
+                        lease.identity,
+                        occurrence(5_000, 5_010),
+                        supplyingOwner,
+                        target.evidence,
+                        invoker,
+                        invokerRule(invoker = invoker),
+                    )
+                    .failure(),
+            )
+        }
+
+    /** A refuted rule keeps its binding and names the contradiction; the graph stays unresolved. */
+    @Test
+    fun `contradicted declared invoker is admitted evidence but no graph`(): Unit =
+        with(fixture) {
+            val binding = declaredInvoker(libraryInvoker()).value()
+            val flow =
+                invokerFlow(
+                        binding,
+                        setOf(
+                            CallbackInvocationFlowCause.STORED_CALLBACK,
+                            CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED,
+                        ),
+                        CallbackInvocationScan.INCOMPLETE,
+                    )
+                    .value()
+            assertTrue(CompleteStaticCallbackGraph.admit(observation(flow)) is Refinement.Rejected)
+            assertEquals(
+                CallbackInvocationFlowFailure.INVALID_SCAN_PROOF,
+                invokerFlow(
+                        binding,
+                        setOf(CallbackInvocationFlowCause.STORED_CALLBACK),
+                        CallbackInvocationScan.INCOMPLETE,
+                    )
+                    .failure(),
+            )
+        }
+
+    private fun CallbackInvocationFlowFixture.libraryInvoker() =
+        CompilerGroundedSymbolEvidence.fromBoundary(
+                SymbolDiscoveryFileIdentity.External(
+                    io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl.parse(
+                            "jar:///steps.jar!/steps/Steps.class"
+                        )
+                        .value()
+                ),
+                10,
+                40,
+                "run",
+                "steps.Steps.run",
+                target.evidence.kind,
+                io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.function(
+                        rawQualifiedIdentity = "steps.Steps.run",
+                        rawReceiverType = null,
+                        rawContextReceiverTypes = emptyList(),
+                        rawValueParameterTypes = emptyList(),
+                        rawTypeParameterCount = 0,
+                    )
+                    .value(),
+            )
+            .value()
+
+    private fun CallbackInvocationFlowFixture.invokerRule(
+        position: Int = 1,
+        invoker: CompilerGroundedSymbolEvidence = libraryInvoker(),
+        effect: DeclaredCallbackEffect = DeclaredCallbackEffect.InvokedBy(invoker.compilerIdentity, invoker.name),
+    ) =
+        DeclaredCallbackEffectRule(
+            identity =
+                DeclaredCallbackEffectRuleIdentity(
+                    pack = DeclaredCallbackEffectPackId.parse("acme-steps").value(),
+                    version = DeclaredCallbackEffectPackVersion.parse(1).value(),
+                    digest = DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).value(),
+                    rule = DeclaredCallbackEffectRuleId.parse("steps.step").value(),
+                ),
+            callable = target.evidence.compilerIdentity,
+            position = ValueArgumentPosition.parse(position).value(),
+            effect = effect,
+        )
+
+    private fun CallbackInvocationFlowFixture.declaredInvoker(
+        invoker: CompilerGroundedSymbolEvidence,
+        rule: DeclaredCallbackEffectRule = invokerRule(invoker = invoker),
+    ) =
+        CallbackDeclaredInvoker.fromPack(
+            lease.identity,
+            occurrence(20, 80),
+            supplyingOwner,
+            target.evidence,
+            invoker,
+            rule,
+        )
+
+    private fun CallbackInvocationFlowFixture.invokerFlow(
+        binding: CallbackDeclaredInvoker,
+        obligations: Set<CallbackInvocationFlowCause> = emptySet(),
+        scan: CallbackInvocationScan = CallbackInvocationScan.EXHAUSTIVE,
+    ) =
+        CallbackInvocationFlow.fromCompiler(
+            lease.identity,
+            body,
+            CallbackBindingEvidence.DeclaredInvoker(binding),
+            emptyList(),
+            obligations,
+            scan,
+        )
 
     private fun CallbackInvocationFlowFixture.observation(
         flow: CallbackInvocationFlow,

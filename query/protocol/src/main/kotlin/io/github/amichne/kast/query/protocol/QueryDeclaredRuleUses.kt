@@ -12,6 +12,7 @@ import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
 import io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -37,14 +38,12 @@ private fun RelationCallbackObservation.declaredRuleUse(): QueryCallbackEffectRu
     val flow = (flow as? CallbackInvocationFlowRead.Observed)?.flow ?: return null
     // A refuted rule stays in the evidence that refuted it; it did not supply the answer, so it is not a use.
     if (CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in flow.obligations) return null
-    val contract = (flow.binding as? CallbackBindingEvidence.DependencyContract)?.binding ?: return null
-    val authority = contract.authority as? CallbackDependencyContractAuthority.DeclaredByPack ?: return null
+    val (identity, target) = flow.binding.declaredRule() ?: return null
     // Dropping a use would erase the pack basis of an answer that depends on it, so a rejection is a defect.
-    val rule =
-        authority.rule.protocolRuleReference() ?: error("Admitted pack rule ${authority.rule} has no protocol form")
-    val declaration = ProtocolText.parse(contract.target.declarationText()).refinedOrDefect()
+    val rule = identity.protocolRuleReference() ?: error("Admitted pack rule $identity has no protocol form")
+    val declaration = ProtocolText.parse(target.declarationText()).refinedOrDefect()
     val origin =
-        when (val file = contract.target.file) {
+        when (val file = target.file) {
             is SymbolDiscoveryFileIdentity.Workspace -> QueryAppliedCallbackEffectOriginDocument.Workspace
             is SymbolDiscoveryFileIdentity.External ->
                 QueryAppliedCallbackEffectOriginDocument.Library(ProtocolText.parse(file.url.value).refinedOrDefect())
@@ -54,6 +53,23 @@ private fun RelationCallbackObservation.declaredRuleUse(): QueryCallbackEffectRu
         QueryAppliedCallbackEffectRuleDocument(rule.rule, declaration, origin),
     )
 }
+
+/** The pack rule a binding applied, with the declaration it bound; compiler and binary bindings applied none. */
+private fun CallbackBindingEvidence.declaredRule():
+    Pair<DeclaredCallbackEffectRuleIdentity, CompilerGroundedSymbolEvidence>? =
+    when (this) {
+        is CallbackBindingEvidence.DependencyContract ->
+            when (val authority = binding.authority) {
+                is CallbackDependencyContractAuthority.DeclaredByPack -> authority.rule to binding.target
+                is CallbackDependencyContractAuthority.Binary -> null
+            }
+        is CallbackBindingEvidence.DeclaredInvoker -> binding.rule to binding.target
+        is CallbackBindingEvidence.Bound,
+        is CallbackBindingEvidence.Default,
+        is CallbackBindingEvidence.Direct,
+        is CallbackBindingEvidence.DeferredDependency,
+        is CallbackBindingEvidence.Unavailable -> null
+    }
 
 /** A rule binds a named function, so its readable form is the qualified name and erased parameter types. */
 private fun CompilerGroundedSymbolEvidence.declarationText(): String =

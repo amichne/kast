@@ -107,6 +107,7 @@ private fun callbackResultSites(
                                 is QueryCallbackBindingDocument.Bound,
                                 is QueryCallbackBindingDocument.Default,
                                 is QueryCallbackBindingDocument.DependencyContract,
+                                is QueryCallbackBindingDocument.DeclaredInvoker,
                                 is QueryCallbackBindingDocument.DeferredDependency,
                                 is QueryCallbackBindingDocument.Unavailable -> emptyList()
                             }

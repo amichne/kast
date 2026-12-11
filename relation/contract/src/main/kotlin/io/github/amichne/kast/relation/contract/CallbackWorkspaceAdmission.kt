@@ -135,6 +135,11 @@ private class CallbackWorkspaceFiles {
                 files += value.binding.occurrence.file
                 files += value.binding.owner.file
             }
+            // The target and the invoker may be library declarations; only the supplying call must be in the workspace.
+            is CallbackBindingEvidence.DeclaredInvoker -> {
+                files += value.binding.occurrence.file
+                files += value.binding.owner.file
+            }
             is CallbackBindingEvidence.Unavailable -> Unit
         }
     }
