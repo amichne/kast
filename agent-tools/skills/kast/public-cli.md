@@ -38,18 +38,24 @@ To compare a `WALK` with a `CALLERS` query, give both the same `expansionScope`.
 
 Kast attributes some calls differently from IntelliJ IDEA.
 IntelliJ call hierarchy and find usages name the function that encloses the call text.
-A Kast caller is a function that runs the call in place, including through an inline lambda.
+A Kast caller is a declaration that runs the call. Each caller row has an `attribution`:
 
-A lambda passed to a `fun interface` constructor, a class constructor, or a non-inline parameter is stored.
-Its enclosing function does not run it.
+| `attribution.kind` | The row names | Proof |
+| --- | --- | --- |
+| `lexical` | The function that contains the call and runs it in its body, also through an inline lambda. | The compiler. |
+| `callback-in-place` | The function that contains a lambda that runs before its callee returns. | `proof.kind` is `compiler-scan`, `binary-contract`, or `pack-rule`. |
+| `callback-invoker` | The member that a pack rule names as the code that later runs the stored lambda. | `rule` names the pack rule. |
+| `callback-deferred` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |
+
+When Kast cannot prove when a lambda runs, the lambda is stored: for example, a lambda passed to a `fun interface` constructor, a class constructor, or a non-inline parameter.
 For `fun build() = Gateway { target() }`, IntelliJ reports `build` as a caller of `target`. Kast does not.
-Kast records the call in `relation_observations[].callback_observations`.
+Kast records the call in `relation_observations[].callback_observations`, and `excluded_callback_calls` counts it.
 Its `named_policy` has type `EXCLUDED` and reason `NON_INLINE_ARGUMENT`.
 The actual caller is the code that later invokes the interface method.
 
 `TRACE` includes these calls as source relationships.
-An explicit `CALLERS` query can reject with `CALLBACK_GRAPH_UNPROVEN` when Kast cannot prove who invokes the stored lambda.
-Do not report the enclosing function as a caller from that evidence.
+An explicit `CALLERS` query can reject with `CALLBACK_GRAPH_UNPROVEN` when Kast cannot prove who runs a stored lambda.
+Do not report the enclosing function as a caller from that evidence. A pack rule whose invoker is a library member does not close the answer.
 
 The rejection keeps the proven callers as retained evidence.
 For an exact `CALLERS` query over the workspace or a `SOURCE_DOMAIN`, `.document.rejection.detail.evidence.seedQuery` holds a second request.
@@ -65,6 +71,7 @@ A declaration inside the scope can invoke that lambda, so the lambda decides whi
 If the workspace has a `kast-packs.json`, its callback effect packs can declare who runs a stored lambda.
 Run `kast packs check` first: it lists each pack and what a `--packs` query does with each rule, without running a query.
 A `BOUND` rule closes the answer; a `COMPILER_PROVEN`, `CONTRADICTED`, or `UNPROVEN` rule does not.
+A bound `INVOKED_BY` rule gives a `callback-invoker` row. A bound `IN_PLACE` rule gives a `callback-in-place` row with proof `pack-rule`.
 Then repeat the query with `--packs`, or `--packs=ID` for one pack. A rule is the workspace's claim, not compiler proof.
 An answer that used one reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and names each applied rule; say so when you report it.
 Do not write a pack yourself unless the user asks.

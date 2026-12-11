@@ -131,7 +131,7 @@ Where the filesystem can clone files (APFS, btrfs, XFS with reflink), the copy s
 
 ## Callback effect packs
 
-Kast cannot always prove who runs a lambda that a function stores, so a `CALLERS` query can reject with `CALLBACK_GRAPH_UNPROVEN`.
+Kast cannot always prove who runs a lambda that a function stores. When it cannot, the call has no `CALLERS` row, and a `CALLERS` query can reject with `CALLBACK_GRAPH_UNPROVEN`.
 A callback effect pack is a workspace file whose rules say how a named Kotlin function uses one function-typed parameter.
 A query applies packs only when you pass `--packs`.
 
@@ -160,6 +160,7 @@ Each pack has an id, a version, and its rules:
 
 An `IN_PLACE` effect says the function runs the parameter before it returns. Its `invocation` is `EXACTLY_ONCE`, `AT_MOST_ONCE`, `AT_LEAST_ONCE`, or `UNKNOWN`.
 An `INVOKED_BY` effect says the function stores the parameter, and only the named member of the same owner runs it. `CALLERS` then names that member.
+The row has `attribution.kind` `callback-invoker` and names the rule. An `IN_PLACE` rule gives a `callback-in-place` row with proof `pack-rule`.
 The [manifest schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-manifest.schema.json) and [pack schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-pack.schema.json) define both files.
 
 ```shell

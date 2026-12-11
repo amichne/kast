@@ -87,7 +87,7 @@ kast recipe verdict --ref "$ref" --relation implementations
   kast recipe dispatch-sites --ref "$ref" --impl-production-only
   ```
 
-A `callers` row names the calling function, not the call site. A call inside a lambda that runs later does not make its enclosing function a caller. The verdict counts those calls separately.
+A `callers` row names the calling declaration, not the call site. A call inside a lambda that runs later makes a row only when Kast proves which declaration runs the lambda. The verdict counts the other calls separately.
 
 ## Review a change
 

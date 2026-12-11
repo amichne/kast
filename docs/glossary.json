@@ -622,6 +622,35 @@
       "rejectedForms": []
     },
     {
+      "id": "caller-attribution",
+      "term": "caller attribution",
+      "definition": "The typed reason that a `CALLERS` row names its declaration: `lexical`, `callback-in-place`, `callback-invoker`, or `callback-deferred`.",
+      "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
+      "example": "A bound `INVOKED_BY` rule gives a `callback-invoker` row that names the rule.",
+      "distinction": "An attribution other than `lexical` needs the callback observation that proves it. A call that has no proof has no row and stays in `excluded_callback_calls`.",
+      "justification": "The cited Kast source defines the attribution variants and the rule that decides which declaration a callback edge names.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/blob/f5a08205891e88a9d0a0198759744db324b6a927/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt",
+          "locator": "RelationCallerAttribution",
+          "examined": "2026-12-11",
+          "meaning": "The closed set of reasons a caller fact names its source: the call text, an in-place lambda with its proof, a declared invoker with its rule, or a lazy delegate."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt",
+          "locator": "RelationCallerAttribution"
+        },
+        {
+          "path": "relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackCallerRow.kt",
+          "locator": "callerRow"
+        }
+      ],
+      "related": ["callback-effect-pack"],
+      "rejectedForms": []
+    },
+    {
       "id": "semantic-completion",
       "term": "semantic completion",
       "definition": "Execution has exhausted its work under the compiler-static model. No item has failed, and no evidence is omitted. Callback graphs and original investigation ledgers also meet their proof rules.",
