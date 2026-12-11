@@ -5,7 +5,8 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
-import com.intellij.psi.PsiNamedElement
+import com.intellij.openapi.roots.ProjectFileIndex
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPack
@@ -211,32 +212,28 @@ object IntellijCallbackEffectRuleBinder {
                     ?.declaredMemberScope
                     ?.callables(Name.identifier(name))
                     ?.filterIsInstance<KaNamedFunctionSymbol>()
-                    ?.mapNotNull { boundCallable(it, parameters) }
+                    ?.mapNotNull { boundCallable(project, it, parameters) }
                     ?.toList()
                     .orEmpty()
             }
         }
         val topLevel = functions.mapNotNull { declaration ->
             analyze(declaration) {
-                (declaration.symbol as? KaNamedFunctionSymbol)?.let { boundCallable(it, parameters) }
+                (declaration.symbol as? KaNamedFunctionSymbol)?.let { boundCallable(project, it, parameters) }
             }
         }
         return members + topLevel
     }
 
     /**
-     * K2 reads a compiled Kotlin declaration through its decompiled stub and may report it as source, so the file
-     * decides between workspace and library. Java and synthesized origins cannot carry a rule.
+     * The project model decides between workspace and library: K2 reports a decompiled declaration, and a library
+     * declaration read from attached sources, as source. Java and synthesized origins cannot carry a rule.
      */
-    private fun KaNamedFunctionSymbol.ruleOrigin(): CallbackEffectRuleOrigin? =
+    private fun KaNamedFunctionSymbol.ruleOrigin(project: Project): CallbackEffectRuleOrigin? =
         when (origin) {
-            KaSymbolOrigin.SOURCE ->
-                when ((psi as? PsiNamedElement)?.isBinaryDeclaration()) {
-                    true -> CallbackEffectRuleOrigin.LIBRARY
-                    false -> CallbackEffectRuleOrigin.WORKSPACE
-                    null -> null
-                }
-            KaSymbolOrigin.LIBRARY -> CallbackEffectRuleOrigin.LIBRARY
+            KaSymbolOrigin.SOURCE,
+            KaSymbolOrigin.LIBRARY ->
+                psi?.containingFile?.virtualFile?.let { ProjectFileIndex.getInstance(project).ruleOrigin(it) }
             KaSymbolOrigin.SOURCE_MEMBER_GENERATED,
             KaSymbolOrigin.JAVA_SOURCE,
             KaSymbolOrigin.JAVA_LIBRARY,
@@ -252,8 +249,20 @@ object IntellijCallbackEffectRuleBinder {
             KaSymbolOrigin.NATIVE_FORWARD_DECLARATION -> null
         }
 
+    /** A file in neither a library nor the project content cannot carry a rule. */
+    private fun ProjectFileIndex.ruleOrigin(file: VirtualFile): CallbackEffectRuleOrigin? =
+        when {
+            isInLibrary(file) -> CallbackEffectRuleOrigin.LIBRARY
+            isInContent(file) -> CallbackEffectRuleOrigin.WORKSPACE
+            else -> null
+        }
+
     /** A function matches when its erased value-parameter types equal the rule's, in order. */
-    private fun KaSession.boundCallable(function: KaNamedFunctionSymbol, parameters: List<String>): BoundCallable? {
+    private fun KaSession.boundCallable(
+        project: Project,
+        function: KaNamedFunctionSymbol,
+        parameters: List<String>,
+    ): BoundCallable? {
         val erased = function.valueParameters.map { erasedName(it.returnType) ?: return null }
         if (erased != parameters) return null
         val projection =
@@ -262,7 +271,7 @@ object IntellijCallbackEffectRuleBinder {
                 is IntellijCompilerProjectionResult.LocalRejected,
                 IntellijCompilerProjectionResult.Unsupported -> return null
             }
-        val origin = function.ruleOrigin() ?: return null
+        val origin = function.ruleOrigin(project) ?: return null
         return BoundCallable(projection.identity, function.valueParameters.size, origin)
     }
 

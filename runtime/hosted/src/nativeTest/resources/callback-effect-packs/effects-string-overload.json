@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "pack": { "id": "acme-effects", "version": 1 },
+  "callbacks": [
+    {
+      "id": "effects.string",
+      "callable": { "owner": "effects", "name": "exactlyOnce", "parameters": ["kotlin.String", "kotlin.Function0"] },
+      "parameter": 1,
+      "effect": { "type": "IN_PLACE", "invocation": "AT_MOST_ONCE" }
+    }
+  ]
+}

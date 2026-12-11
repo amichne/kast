@@ -1,62 +1,29 @@
 package io.github.amichne.kast.runtime.hosted
 
-import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.application.PathManager
-import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.module.JavaModuleType
-import com.intellij.openapi.projectRoots.JavaSdk
-import com.intellij.openapi.roots.ModuleRootModificationUtil
-import com.intellij.openapi.roots.OrderRootType
-import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.psi.PsiDocumentManager
-import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
-import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.CALLBACK_EFFECT_MANIFEST_FILE
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
-import io.github.amichne.kast.protocol.contract.QueryRunRejection
-import io.github.amichne.kast.protocol.contract.QueryRunRequest
-import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
-import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
-import io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort
-import io.github.amichne.kast.relation.intellij.CallbackEffectRuleBinding
-import io.github.amichne.kast.relation.intellij.CallbackEffectRuleOrigin
-import io.github.amichne.kast.relation.intellij.IntellijCallbackEffectRuleBinder
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.resourceBytes
-import io.github.amichne.kast.runtime.hosted.packs.HostedCallbackEffectSelection
-import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
-import io.github.amichne.kast.runtime.hosted.packs.bind
-import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.MovingLiveReadAuthorityFixture
-import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
-import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
 
 /**
  * A non-inline helper whose lambda the compiler cannot follow leaves CALLERS unproven; a workspace pack that declares
  * the effect closes it under `--packs`, and stronger compiler evidence refutes a wrong rule.
  */
-class NativeCallbackEffectPackTest : NativeSmartModeFixtureTest() {
+internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
 
     fun testEveryHelperRejectsWithoutPacksAndCompletesWithItsRule(): Unit = runBlocking {
@@ -176,184 +143,7 @@ class NativeCallbackEffectPackTest : NativeSmartModeFixtureTest() {
         )
     }
 
-    /** A binary `callsInPlace` contract outranks a pack: an agreeing rule binds the library but supplies nothing. */
-    fun testAPackRuleMatchingABinaryContractKeepsTheBinaryAuthority(): Unit = runBlocking {
-        DeclaredEffectArchive.compile().use { archive ->
-            val fixture = prepareBinary(archive, "effects-exactly-once.json")
-            val selected =
-                (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
-                        as Refinement.Refined)
-                    .value as HostedCallbackEffectSelection.Selected
-            val bindings =
-                (IntellijCallbackEffectRuleBinder.inspect(project, selected.packs) as Refinement.Refined).value
-            assertEquals(
-                CallbackEffectRuleOrigin.LIBRARY,
-                (bindings.single() as CallbackEffectRuleBinding.Bound).origin,
-            )
-            val result = complete(fixture)
-            val flow =
-                result.relationObservations.values.flatMap { it.callbackObservations.values }.single().flow
-                    as QueryCallbackFlowDocument.Observed
-            assertTrue(flow.obligations.values.isEmpty())
-            val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
-            val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.Binary
-            assertEquals(archive.classDigest, authority.classDigest.value)
-            assertEquals(
-                listOf("acme-effects" to emptyList<String>()),
-                result.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
-            )
-        }
-    }
-
-    /** A rule that declares a different count than the binary contract is refuted by it. */
-    fun testAPackRuleDisagreeingWithABinaryContractIsContradicted(): Unit = runBlocking {
-        DeclaredEffectArchive.compile().use { archive ->
-            val fixture = prepareBinary(archive, "effects-at-most-once.json")
-            val (protocol, admitted) = admit(fixture)
-            val rejection = assertCallbackGraphUnproven(fixture, admitted, protocol)
-            val retained = rejection.evidence as QueryCompletionEvidenceDocument.Retained
-            val read =
-                protocol.execute(
-                    request = retained.readRequest(),
-                    lease = fixture.lease,
-                    budget = budget,
-                    policy = policy,
-                )
-            val flow =
-                (read as OperationOutcome.Qualified)
-                    .evidence
-                    .payload
-                    .relationObservations
-                    .values
-                    .flatMap { it.callbackObservations.values }
-                    .single()
-                    .flow as QueryCallbackFlowDocument.Observed
-            assertEquals(listOf(QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED), flow.obligations.values)
-            val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
-            val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack
-            assertEquals("effects.exactly", authority.rule.rule.value)
-            assertEquals("AT_MOST_ONCE", binding.invocationKind.name)
-        }
-    }
-
-    /** The R1 `exactlyOnce` lambda call against the compiled archive that declares `callsInPlace(EXACTLY_ONCE)`. */
-    private fun prepareBinary(archive: DeclaredEffectArchive, pack: String): NativeScopedTraceFixture =
-        prepare(
-            listOf(
-                "Targets.kt" to DeclaredEffectArchive.resource("Targets.kt").toString(Charsets.UTF_8),
-                "Caller.kt" to DeclaredTraceCase.exactlyLambdaFunction.source,
-            ),
-            pack,
-            listOf(archive.jar),
-        )
-
-    private suspend fun bindingFailure(fixture: NativeScopedTraceFixture): QueryCallbackEffectPackFailureDocument {
-        val selected =
-            (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
-                    as Refinement.Refined)
-                .value
-        val rejected = selected.bind(project)
-        assertTrue("Expected a binding rejection, received $rejected", rejected is Refinement.Rejected)
-        return ((rejected as Refinement.Rejected).failure as QueryRunRejection.CallbackEffectPackRejected).cause
-    }
-
-    private suspend fun complete(
-        fixture: NativeScopedTraceFixture,
-        summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
-    ): QueryRunResult {
-        val (protocol, admitted) = admit(fixture, summaries)
-        val outcome = protocol.execute(request = admitted, lease = fixture.lease, budget = budget, policy = policy)
-        assertTrue("Expected a complete answer under the pack, received $outcome", outcome is OperationOutcome.Complete)
-        return (outcome as OperationOutcome.Complete).evidence.payload
-    }
-
-    private suspend fun admit(
-        fixture: NativeScopedTraceFixture,
-        summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
-    ): Pair<CanonicalQueryProtocol, QueryRunRequest> {
-        val selected =
-            (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
-                    as Refinement.Refined)
-                .value
-        val admitted = (selected.bind(project) as Refinement.Refined).value
-        return fixture.protocol(effects = admitted.effects, summaries = summaries) to admitted.request
-    }
-
-    private suspend fun assertCallbackGraphUnproven(
-        fixture: NativeScopedTraceFixture,
-        request: QueryRunRequest,
-        protocol: CanonicalQueryProtocol = fixture.protocol(),
-    ): QueryRunRejection.CompletionUnproven {
-        val outcome = protocol.execute(request = request, lease = fixture.lease, budget = budget, policy = policy)
-        assertTrue("Expected a typed rejection, received $outcome", outcome is OperationOutcome.Rejected)
-        val reason = (outcome as OperationOutcome.Rejected).reason as QueryRunRejection.CompletionUnproven
-        assertEquals(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN, reason.reason)
-        return reason
-    }
-
-    private fun NativeScopedTraceFixture.workspacePath(): Path = Path.of(lease.workspaceRoot.value)
-
-    private fun prepare(case: PackCase, pack: String): NativeScopedTraceFixture = prepare(case.files, pack, emptyList())
-
-    private fun prepare(
-        sources: List<Pair<String, String>>,
-        pack: String,
-        libraries: List<Path>,
-    ): NativeScopedTraceFixture {
-        lateinit var fixture: NativeScopedTraceFixture
-        ApplicationManager.getApplication().invokeAndWait {
-            val base = getOrCreateProjectBaseDir()
-            val directory =
-                WriteCommandAction.writeCommandAction(project).compute<VirtualFile, RuntimeException> {
-                    base.createChildDirectory(this, "src").createChildDirectory(this, "backend-service-clients")
-                }
-            configureModule(base, directory, libraries)
-            val files =
-                WriteCommandAction.writeCommandAction(project).compute<List<VirtualFile>, RuntimeException> {
-                    sources.map { (name, text) ->
-                        directory.createChildData(this, name).also { it.setBinaryContent(text.toByteArray()) }
-                    }
-                }
-            val packs = base.toNioPath().resolve("kast/packs").also(Files::createDirectories)
-            Files.write(base.toNioPath().resolve(CALLBACK_EFFECT_MANIFEST_FILE), resourceBytes("kast-packs.json"))
-            Files.write(packs.resolve("mocking.json"), resourceBytes(pack))
-            PsiDocumentManager.getInstance(project).commitAllDocuments()
-            IndexingTestUtil.waitUntilIndexesAreReady(project)
-            val root = CanonicalWorkspaceRoot.fromCanonicalPath(base.toNioPath()).traceRefined()
-            val model =
-                WorkspaceSearchScopeModel.compile(
-                    root,
-                    ImportedWorkspaceModelState.COMPLETE,
-                    listOf(
-                        WorkspaceSourceRootBoundary(
-                            ideaModuleName = module.name,
-                            linkedBuildRoot = base.toNioPath(),
-                            gradleProjectPath = ":effect-packs",
-                            sourceSetName = "main",
-                            sourceRoot = directory.toNioPath(),
-                            sourceKind = WorkspaceSourceRootKind.PRODUCTION,
-                            provenance = WorkspaceSourceRootProvenance.AUTHORED,
-                        )
-                    ),
-                ) as WorkspaceSearchScopeModelCompilation.Compiled
-            fixture = NativeScopedTraceFixture(project = project, root = root, model = model.model, files = files)
-        }
-        return fixture
-    }
-
-    private fun configureModule(base: VirtualFile, source: VirtualFile, libraries: List<Path>) {
-        val sdk = JavaSdk.getInstance().createJdk("effect-pack-jdk", System.getProperty("java.home"), false)
-        registerTestProjectJdk(sdk)
-        ModuleRootModificationUtil.updateModel(module) { model ->
-            model.sdk = sdk
-            model.addContentEntry(base).addSourceFolder(source, false)
-            val roots = model.moduleLibraryTable.createLibrary("effect-pack-stdlib").modifiableModel
-            val stdlib = Path.of(PathManager.getHomePath(), "plugins/Kotlin/kotlinc/lib/kotlin-stdlib.jar")
-            roots.addRoot("jar://$stdlib!/", OrderRootType.CLASSES)
-            libraries.forEach { roots.addRoot("jar://$it!/", OrderRootType.CLASSES) }
-            roots.commit()
-        }
-    }
+    private fun prepare(case: PackCase, pack: String): NativeScopedTraceFixture = prepare(case.files, pack)
 }
 
 private const val TARGETS =
