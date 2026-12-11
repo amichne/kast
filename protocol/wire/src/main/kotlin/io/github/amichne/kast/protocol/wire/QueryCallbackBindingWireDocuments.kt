@@ -143,30 +143,7 @@ internal fun QueryCallbackBindingDocument.callbackWire(): QueryCallbackBindingWi
             QueryCallbackBindingWireDocument.Default(parameter.callbackWire(), defaultValue.callbackWire())
         is QueryCallbackBindingDocument.Direct ->
             QueryCallbackBindingWireDocument.Direct(basis, occurrence.callbackWire(), owner.callbackWire())
-        is QueryCallbackBindingDocument.DependencyContract ->
-            when (val authority = authority) {
-                is QueryCallbackDependencyContractAuthorityDocument.Binary ->
-                    QueryCallbackBindingWireDocument.DependencyContract(
-                        basis,
-                        occurrence.callbackWire(),
-                        owner.callbackWire(),
-                        target.callbackWire(),
-                        position.value,
-                        authority.classDigest.value,
-                        authority.provenance,
-                        invocationKind,
-                    )
-                is QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack ->
-                    QueryCallbackBindingWireDocument.DeclaredDependencyContract(
-                        basis,
-                        occurrence.callbackWire(),
-                        owner.callbackWire(),
-                        target.callbackWire(),
-                        position.value,
-                        authority.rule,
-                        invocationKind,
-                    )
-            }
+        is QueryCallbackBindingDocument.DependencyContract -> dependencyContractWire()
         is QueryCallbackBindingDocument.Unavailable -> QueryCallbackBindingWireDocument.Unavailable(cause)
         is QueryCallbackBindingDocument.DeferredDependency ->
             QueryCallbackBindingWireDocument.DeferredDependency(
@@ -185,6 +162,32 @@ internal fun QueryCallbackBindingDocument.callbackWire(): QueryCallbackBindingWi
                     binary.modeDispatch.value,
                 ),
                 execution.callbackWire(),
+            )
+    }
+
+/** A binary contract keeps its exact wire shape; a pack contract names its rule in its own variant. */
+private fun QueryCallbackBindingDocument.DependencyContract.dependencyContractWire(): QueryCallbackBindingWireDocument =
+    when (val authority = authority) {
+        is QueryCallbackDependencyContractAuthorityDocument.Binary ->
+            QueryCallbackBindingWireDocument.DependencyContract(
+                basis,
+                occurrence.callbackWire(),
+                owner.callbackWire(),
+                target.callbackWire(),
+                position.value,
+                authority.classDigest.value,
+                authority.provenance,
+                invocationKind,
+            )
+        is QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack ->
+            QueryCallbackBindingWireDocument.DeclaredDependencyContract(
+                basis,
+                occurrence.callbackWire(),
+                owner.callbackWire(),
+                target.callbackWire(),
+                position.value,
+                authority.rule,
+                invocationKind,
             )
     }
 

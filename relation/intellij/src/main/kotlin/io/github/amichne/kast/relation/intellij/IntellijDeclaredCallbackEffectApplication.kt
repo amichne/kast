@@ -2,11 +2,13 @@
 
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
 import io.github.amichne.kast.relation.contract.CallbackDependencyContract
 import io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority
 import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
+import io.github.amichne.kast.relation.contract.CallbackInvocationFlow
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
@@ -17,7 +19,9 @@ import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtFunction
 
@@ -60,28 +64,45 @@ internal fun IntellijCallbackFlowContext.declaredSupply(
         val resolved = call.resolveCall() ?: return@observedAnalyze null
         val parameter = resolved.valueArgumentMapping[argument.expression]?.symbol ?: return@observedAnalyze null
         val symbol = resolved.signature.symbol as? KaNamedFunctionSymbol ?: return@observedAnalyze null
-        val position =
-            when (val parsed = ValueArgumentPosition.parse(symbol.valueParameters.indexOf(parameter))) {
-                is Refinement.Refined -> parsed.value
-                is Refinement.Rejected -> return@observedAnalyze null
-            }
-        val identity =
-            when (val projected = symbol.compilerProjection(this, observation = context.observation)) {
-                is IntellijCompilerProjectionResult.Projected -> projected.projection.identity
-                is IntellijCompilerProjectionResult.LocalRejected,
-                IntellijCompilerProjectionResult.Unsupported -> return@observedAnalyze null
-            }
-        val rule =
-            when (val found = effects.find(identity, position)) {
-                DeclaredCallbackEffectLookup.Undeclared -> return@observedAnalyze null
-                is DeclaredCallbackEffectLookup.Declared -> found.rule
-            }
-        val declaration = symbol.psi as? com.intellij.psi.PsiNamedElement ?: return@observedAnalyze null
-        val file = declaration.containingFile?.virtualFile ?: return@observedAnalyze null
-        val target = contractTarget(context, symbol, declaration, file) ?: return@observedAnalyze null
+        val rule = declaredRule(context, symbol, parameter, effects) ?: return@observedAnalyze null
+        val target = supplyTarget(context, symbol) ?: return@observedAnalyze null
         val inline = symbol.isInline && !parameter.isNoinline && !parameter.isCrossinline
         DeclaredCallbackSupply(call, target, rule, inline)
     }
+}
+
+/** The bound rule naming [symbol] and the position of [parameter], when one exists. */
+private fun KaSession.declaredRule(
+    context: IntellijCallbackFlowContext,
+    symbol: KaNamedFunctionSymbol,
+    parameter: KaValueParameterSymbol,
+    effects: DeclaredCallbackEffects,
+): DeclaredCallbackEffectRule? {
+    val position =
+        when (val parsed = ValueArgumentPosition.parse(symbol.valueParameters.indexOf(parameter))) {
+            is Refinement.Refined -> parsed.value
+            is Refinement.Rejected -> return null
+        }
+    val identity =
+        when (val projected = symbol.compilerProjection(this, observation = context.observation)) {
+            is IntellijCompilerProjectionResult.Projected -> projected.projection.identity
+            is IntellijCompilerProjectionResult.LocalRejected,
+            IntellijCompilerProjectionResult.Unsupported -> return null
+        }
+    return when (val found = effects.find(identity, position)) {
+        DeclaredCallbackEffectLookup.Undeclared -> null
+        is DeclaredCallbackEffectLookup.Declared -> found.rule
+    }
+}
+
+/** The workspace or library declaration a pack contract targets. */
+private fun KaSession.supplyTarget(
+    context: IntellijCallbackFlowContext,
+    symbol: KaNamedFunctionSymbol,
+): CompilerGroundedSymbolEvidence? {
+    val declaration = symbol.psi as? PsiNamedElement ?: return null
+    val file = declaration.containingFile?.virtualFile ?: return null
+    return contractTarget(context, symbol, declaration, file)
 }
 
 /** Builds the pack contract for [supply]; its owner and occurrence are those of the supplying call. */
@@ -120,38 +141,40 @@ internal fun CallbackInvocationFlowRead.declaredVerdict(
         is CallbackInvocationFlowRead.Immutable,
         is CallbackInvocationFlowRead.ContractRejected -> DeclaredCallbackEffectVerdict.StillFailing
         is CallbackInvocationFlowRead.Unavailable -> setOf(cause).declaredVerdict()
-        is CallbackInvocationFlowRead.Observed -> {
-            val flow = flow
-            when (val binding = flow.binding) {
-                is CallbackBindingEvidence.DependencyContract ->
-                    when (val authority = binding.binding.authority) {
-                        is CallbackDependencyContractAuthority.Binary ->
-                            if (binding.binding.invocationKind == effect.invocation)
-                                DeclaredCallbackEffectVerdict.CompilerProven
-                            else
-                                DeclaredCallbackEffectVerdict.Contradicted(
-                                    setOf(CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED)
-                                )
-                        is CallbackDependencyContractAuthority.DeclaredByPack ->
-                            DeclaredCallbackEffectVerdict.StillFailing
-                    }
-                is CallbackBindingEvidence.Bound,
-                is CallbackBindingEvidence.Default,
-                is CallbackBindingEvidence.Direct,
-                is CallbackBindingEvidence.DeferredDependency,
-                is CallbackBindingEvidence.Unavailable ->
-                    when {
-                        flow.obligations.isNotEmpty() -> flow.obligations.declaredVerdict()
-                        flow.invocations.isNotEmpty() -> DeclaredCallbackEffectVerdict.CompilerProven
-                        flow.scan != CallbackInvocationScan.EXHAUSTIVE -> DeclaredCallbackEffectVerdict.StillFailing
-                        effect.invocation.requiresInvocation() ->
-                            DeclaredCallbackEffectVerdict.Contradicted(
-                                setOf(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN)
-                            )
-                        else -> DeclaredCallbackEffectVerdict.CompilerProven
-                    }
-            }
-        }
+        is CallbackInvocationFlowRead.Observed -> flow.declaredVerdict(effect)
+    }
+
+private fun CallbackInvocationFlow.declaredVerdict(
+    effect: DeclaredCallbackEffect.InPlace
+): DeclaredCallbackEffectVerdict =
+    when (val binding = binding) {
+        is CallbackBindingEvidence.DependencyContract -> binding.binding.contractVerdict(effect)
+        is CallbackBindingEvidence.Bound,
+        is CallbackBindingEvidence.Default,
+        is CallbackBindingEvidence.Direct,
+        is CallbackBindingEvidence.DeferredDependency,
+        is CallbackBindingEvidence.Unavailable -> scanVerdict(effect)
+    }
+
+/** A binary contract that agrees with the rule proves the answer; one that disagrees refutes the rule. */
+private fun CallbackDependencyContract.contractVerdict(
+    effect: DeclaredCallbackEffect.InPlace
+): DeclaredCallbackEffectVerdict =
+    when (authority) {
+        is CallbackDependencyContractAuthority.Binary ->
+            if (invocationKind == effect.invocation) DeclaredCallbackEffectVerdict.CompilerProven
+            else DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED))
+        is CallbackDependencyContractAuthority.DeclaredByPack -> DeclaredCallbackEffectVerdict.StillFailing
+    }
+
+private fun CallbackInvocationFlow.scanVerdict(effect: DeclaredCallbackEffect.InPlace): DeclaredCallbackEffectVerdict =
+    when {
+        obligations.isNotEmpty() -> obligations.declaredVerdict()
+        invocations.isNotEmpty() -> DeclaredCallbackEffectVerdict.CompilerProven
+        scan != CallbackInvocationScan.EXHAUSTIVE -> DeclaredCallbackEffectVerdict.StillFailing
+        effect.invocation.requiresInvocation() ->
+            DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN))
+        else -> DeclaredCallbackEffectVerdict.CompilerProven
     }
 
 private fun CallbackDependencyInvocationKind.requiresInvocation(): Boolean =

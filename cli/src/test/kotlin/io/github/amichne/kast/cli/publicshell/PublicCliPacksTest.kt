@@ -26,9 +26,11 @@ class PublicCliPacksTest {
         val packs = run("query", "--name", "Steps", "--packs=acme-steps,acme-mocking").packs
         assertEquals(
             listOf("acme-mocking", "acme-steps"),
-            ((packs as QueryCallbackEffectPacksDocument.Named).selection() as CallbackEffectPackSelection.Named).ids.map {
-                it.value
-            },
+            ((packs as QueryCallbackEffectPacksDocument.Named).selection() as CallbackEffectPackSelection.Named)
+                .ids
+                .map {
+                    it.value
+                },
         )
     }
 

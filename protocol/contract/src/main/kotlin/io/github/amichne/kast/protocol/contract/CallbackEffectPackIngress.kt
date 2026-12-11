@@ -277,35 +277,44 @@ object CallbackEffectPackIngress {
     ): Refinement<List<CallbackEffectPackPath>, CallbackEffectPackFailure> {
         val paths = sortedSetOf<CallbackEffectPackPath>()
         for (pattern in manifest.packs.values) {
-            val glob =
-                when (val parsed = CallbackEffectPackGlob.parse(pattern)) {
-                    is Refinement.Refined -> parsed.value
-                    is Refinement.Rejected ->
-                        return Refinement.Rejected(
-                            when (parsed.failure) {
-                                CallbackEffectPatternFailure.OUTSIDE_WORKSPACE ->
-                                    CallbackEffectPackFailure.OutsideWorkspace(pattern)
-                                CallbackEffectPatternFailure.INVALID ->
-                                    CallbackEffectPackFailure.InvalidPattern(pattern)
-                            }
-                        )
-                }
-            when (val expansion = files.expand(glob)) {
-                is CallbackEffectGlobExpansion.Matched -> {
-                    val matched = expansion.paths.filter(glob::matches)
-                    if (matched.isEmpty())
-                        return Refinement.Rejected(CallbackEffectPackFailure.UnmatchedPattern(pattern))
-                    paths += matched
-                }
-                CallbackEffectGlobExpansion.OutsideWorkspace ->
-                    return Refinement.Rejected(CallbackEffectPackFailure.OutsideWorkspace(pattern))
-                CallbackEffectGlobExpansion.Unreadable ->
-                    return Refinement.Rejected(CallbackEffectPackFailure.PatternUnreadable(pattern))
+            when (val matched = expandPattern(files, pattern)) {
+                is Refinement.Refined -> paths += matched.value
+                is Refinement.Rejected -> return matched
             }
             if (paths.size > MAX_CALLBACK_EFFECT_PACKS)
                 return Refinement.Rejected(CallbackEffectPackFailure.TooManyPacks)
         }
         return Refinement.Refined(paths.toList())
+    }
+
+    /** One manifest pattern must name at least one pack file inside the workspace. */
+    private fun expandPattern(
+        files: CallbackEffectPackFiles,
+        pattern: CallbackEffectPackPatternDocument,
+    ): Refinement<List<CallbackEffectPackPath>, CallbackEffectPackFailure> {
+        val glob =
+            when (val parsed = CallbackEffectPackGlob.parse(pattern)) {
+                is Refinement.Refined -> parsed.value
+                is Refinement.Rejected ->
+                    return Refinement.Rejected(
+                        when (parsed.failure) {
+                            CallbackEffectPatternFailure.OUTSIDE_WORKSPACE ->
+                                CallbackEffectPackFailure.OutsideWorkspace(pattern)
+                            CallbackEffectPatternFailure.INVALID -> CallbackEffectPackFailure.InvalidPattern(pattern)
+                        }
+                    )
+            }
+        return when (val expansion = files.expand(glob)) {
+            is CallbackEffectGlobExpansion.Matched -> {
+                val matched = expansion.paths.filter(glob::matches)
+                if (matched.isEmpty()) Refinement.Rejected(CallbackEffectPackFailure.UnmatchedPattern(pattern))
+                else Refinement.Refined(matched)
+            }
+            CallbackEffectGlobExpansion.OutsideWorkspace ->
+                Refinement.Rejected(CallbackEffectPackFailure.OutsideWorkspace(pattern))
+            CallbackEffectGlobExpansion.Unreadable ->
+                Refinement.Rejected(CallbackEffectPackFailure.PatternUnreadable(pattern))
+        }
     }
 
     private fun readPack(

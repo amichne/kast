@@ -308,19 +308,23 @@ private fun admitDependencyContractFlow(
     )
         return rejected(QueryCallbackDocumentFailure.BINDING_MISMATCH)
     if (!binding.validDependencyContractTarget()) return rejected(QueryCallbackDocumentFailure.BINDING_MISMATCH)
-    val contradicted =
-        binding.authority is QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack &&
-            flow.scan == QueryCallbackInvocationScanDocument.INCOMPLETE &&
-            QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED in flow.obligations.values
-    if (
-        !(flow.admitsOwnerExecutionScan(QueryCallbackInvocationScanDocument.EXHAUSTIVE) || contradicted) ||
-            flow.invocations.values.isNotEmpty()
-    )
+    if (!flow.admitsDependencyContractScan(binding) || flow.invocations.values.isNotEmpty())
         return rejected(QueryCallbackDocumentFailure.INVALID_SCAN_PROOF)
     if (binding.owner is QueryCallbackBodyDocument.Anonymous && !flow.admitsExecutionOwner(binding.owner))
         return rejected(QueryCallbackDocumentFailure.MISSING_OBLIGATION)
     return Refinement.Refined(Unit)
 }
+
+/**
+ * An exhaustive owner scan, or a pack rule the body contradicted, which keeps the scan incomplete and names the cause.
+ */
+private fun QueryCallbackFlowDocument.Observed.admitsDependencyContractScan(
+    binding: QueryCallbackBindingDocument.DependencyContract
+): Boolean =
+    admitsOwnerExecutionScan(QueryCallbackInvocationScanDocument.EXHAUSTIVE) ||
+        (binding.authority is QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack &&
+            scan == QueryCallbackInvocationScanDocument.INCOMPLETE &&
+            QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED in obligations.values)
 
 internal fun QueryCallbackBindingDocument.DependencyContract.validDependencyContractTarget(): Boolean {
     val signature = target.compilerEvidence.signature as? CompilerSignatureDocument.Function ?: return false

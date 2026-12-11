@@ -37,7 +37,7 @@ class CanonicalQueryProtocol(
         if (request is QueryRunRequest.Resume && request.continuation is QueryExecutionContinuation.Pipeline)
             return rejected(QueryExecutionRejectionDocument.REQUEST_REJECTED)
         if (request !is QueryRunRequest.Run) return executePage(request, lease, budget)
-        val run = request.withRetainedCompletionBases(lease)
+        val run = request.withRetainedCompletionBases(state, lease)
         val semanticRequest =
             if (run.output is QueryOutputDocument.ImpactWitness) run.copy(output = QueryOutputDocument.ValuePaths)
             else run
@@ -68,23 +68,6 @@ class CanonicalQueryProtocol(
         } finally {
             state.finishInvocation(invocation, null)
         }
-    }
-
-    /**
-     * A run that reads retained results inherits their completion bases, so an answer built from a pack-qualified
-     * result stays pack-qualified. An unavailable input contributes nothing here; plan admission rejects it.
-     */
-    private fun QueryRunRequest.Run.withRetainedCompletionBases(lease: SemanticReadAuthority): QueryRunRequest.Run {
-        val inherited =
-            resultInputs().fold(completionBasis) { basis, source ->
-                when (val restored = state.restoreResult(source.reference, lease)) {
-                    is QueryResultRestoration.Restored ->
-                        basis.union(restored.request.completionBasis.withRuleUses(restored.result.declaredRuleUses()))
-                    QueryResultRestoration.Unavailable,
-                    QueryResultRestoration.StaleBasis -> basis
-                }
-            }
-        return if (inherited == completionBasis) this else copy(completionBasis = inherited)
     }
 
     private suspend fun accumulate(

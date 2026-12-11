@@ -9,8 +9,10 @@ import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPack
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPacks
+import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectInvocationDocument
+import io.github.amichne.kast.protocol.contract.CallbackEffectQualifiedNameDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
@@ -123,23 +125,17 @@ object IntellijCallbackEffectRuleBinder {
             QueryCallbackEffectRuleReferenceDocument(pack.id, pack.document.pack.version, pack.digest, rule.id)
         fun rejected(failure: QueryCallbackEffectPackFailureDocument) =
             CallbackEffectRuleBinding.Rejected(reference, failure)
-        val matches =
-            candidates(
-                    project,
-                    rule.callable.owner.value,
-                    rule.callable.name.value,
-                    rule.callable.parameters.values.map { it.value },
-                )
-                .distinctBy { it.identity }
+        val owner = rule.callable.owner.value
         val match =
-            when (matches.size) {
-                0 -> return rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
-                1 -> matches.single()
-                else -> return rejected(QueryCallbackEffectPackFailureDocument.RuleAmbiguous(reference))
+            when (
+                val bound =
+                    uniqueCallable(project, reference, owner, rule.callable.name.value, rule.callable.parameters)
+            ) {
+                is Refinement.Refined -> bound.value
+                is Refinement.Rejected -> return rejected(bound.failure)
             }
         if (rule.parameter.value >= match.parameterCount)
             return rejected(QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange(reference))
-        val identity = reference.declaredIdentity()
         val position =
             when (val parsed = ValueArgumentPosition.parse(rule.parameter.value)) {
                 is Refinement.Refined -> parsed.value
@@ -149,27 +145,42 @@ object IntellijCallbackEffectRuleBinder {
         val effect =
             when (val declared = rule.effect) {
                 is CallbackEffectDocument.InPlace -> declared.invocation.declared()
-                is CallbackEffectDocument.InvokedBy -> {
-                    val members =
-                        candidates(
+                is CallbackEffectDocument.InvokedBy ->
+                    when (
+                        val member =
+                            uniqueCallable(
                                 project,
-                                rule.callable.owner.value,
+                                reference,
+                                owner,
                                 declared.member.name.value,
-                                declared.member.parameters.values.map { it.value },
+                                declared.member.parameters,
                             )
-                            .distinctBy { it.identity }
-                    when (members.size) {
-                        0 -> return rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
-                        1 -> DeclaredCallbackEffect.InvokedBy(members.single().identity)
-                        else -> return rejected(QueryCallbackEffectPackFailureDocument.RuleAmbiguous(reference))
+                    ) {
+                        is Refinement.Refined -> DeclaredCallbackEffect.InvokedBy(member.value.identity)
+                        is Refinement.Rejected -> return rejected(member.failure)
                     }
-                }
             }
         return CallbackEffectRuleBinding.Bound(
             reference,
-            DeclaredCallbackEffectRule(identity, match.identity, position, effect),
+            DeclaredCallbackEffectRule(reference.declaredIdentity(), match.identity, position, effect),
             match.origin,
         )
+    }
+
+    /** Exactly one declaration must match; none is unresolved and several are ambiguous. */
+    private fun uniqueCallable(
+        project: Project,
+        reference: QueryCallbackEffectRuleReferenceDocument,
+        owner: String,
+        name: String,
+        parameters: BoundedProtocolList<CallbackEffectQualifiedNameDocument>,
+    ): Refinement<BoundCallable, QueryCallbackEffectPackFailureDocument> {
+        val matches = candidates(project, owner, name, parameters.values.map { it.value }).distinctBy { it.identity }
+        return when (matches.size) {
+            0 -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
+            1 -> Refinement.Refined(matches.single())
+            else -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleAmbiguous(reference))
+        }
     }
 
     /** Member functions of the named class or object, and top-level functions when the owner names a package. */
