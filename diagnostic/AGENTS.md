@@ -4,8 +4,8 @@ title: "Kast diagnostic"
 description: "Defines compiler diagnostics and bounded scans, with service admission and IntelliJ collection adapters."
 resource: "repo://diagnostic"
 tags: [kast, navigation]
-timestamp: "2026-10-14T23:25:10Z"
-source_revision: e014a489bfd7e69cbf2c4b61140ee771d857a03e
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: diagnostic/contract/build.gradle.kts
   - path: diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticOutcome.kt
@@ -19,10 +19,13 @@ code_sources:
   - path: diagnostic/service/src/test/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanServiceTest.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: e9e206c7a991 -->
-
 # diagnostic
+
+## Scope
+
+Check batch admission before debugging compiler collection. Test a mismatched scope alongside a successful batch.
+
+`DiagnosticBatch.create` rejects a fact unless its scope is the same instance as the requested scope.
 
 ## Purpose
 

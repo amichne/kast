@@ -183,7 +183,7 @@ the original project remains open and indexed.
 
 Routine CI retains its existing [Kotlin product job](../../.github/workflows/ci.yml)
 and [documentation job](../../.github/workflows/docs.yml).
-[`verify-checks.py`](../../.github/scripts/ci/verify-checks.py) continues to run the
+[`verify-checks.py`](https://github.com/amichne/kast/blob/2e57c3d7ebecddc740c3b1d47d453d08a0e5a56b/.github/scripts/ci/verify-checks.py) continues to run the
 normal deterministic checks, architecture verification and `productBuildGate`.
 This change adds no synthetic IntelliJ model, fake native-coverage claim, or new
 IDE automation job to CI. Native qualification was performed manually in the
@@ -214,5 +214,5 @@ Remaining limits are explicit: broad discovery can be qualified, traversal can
 stop at its depth bound, live specialist discovery excludes generated sources
 and libraries, and full Codex WebSocket parity is unqualified. Published writes
 and topology/publication flows retain their separate authority and execution paths. The earlier class/supertype demonstration
-history remains in the [hosted-query knowledge page](../../openwiki/flows/hosted-query.md);
+history remains in the [hosted-query knowledge page](https://github.com/amichne/kast/blob/d88daa3d3a6eca60d9db21242cee8e00c5e45aab/openwiki/flows/hosted-query.md);
 it is not used as evidence for the canonical results recorded here.

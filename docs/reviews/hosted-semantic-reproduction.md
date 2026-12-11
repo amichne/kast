@@ -2,7 +2,7 @@
 
 On 2026-09-10, the unchanged v0.38.0 CLI and hosted plugin reproduced the reported positive reads and both qualified relation shapes on synthetic Kotlin/Java fixtures. The three reported `BUDGET_EXCEEDED / SEMANTIC_READ` failures were **not reproduced**. They returned useful exact items with incomplete discovery coverage. Subsequent instrumentation identified a property-name enumeration cap, not elapsed/work/result/byte exhaustion, in these runs.
 
-The [runner and commands](../../experiments/host-observation/SEMANTIC_REPRODUCTION.md) are opt-in. Raw receipts remain in the local evidence directory `kast-semantic-reproduction-evidence`; directory names below identify each experiment. They contain commands, inputs, responses, process outcomes, runtime hashes, expectations, host/epoch and coverage. No enterprise source or credentials were used.
+The [runner and commands](https://github.com/amichne/kast/blob/08e41948e7964eb5de103118fe1f41f577180270/experiments/host-observation/SEMANTIC_REPRODUCTION.md) are opt-in. Raw receipts remain in the local evidence directory `kast-semantic-reproduction-evidence`; directory names below identify each experiment. They contain commands, inputs, responses, process outcomes, runtime hashes, expectations, host/epoch and coverage. No enterprise source or credentials were used.
 
 ## Baseline and boundaries
 

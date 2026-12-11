@@ -1,0 +1,3 @@
+claim navigation-launcher "`kast-repo` resolves `docs/internal/navigation.py` relative to its own file and runs it as `__main__`."
+  in bin/AGENTS.md#scope
+  pins lines bin/kast-repo#L20-L24

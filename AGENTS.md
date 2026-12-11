@@ -4,145 +4,83 @@ title: "Kast repository engineering guide"
 description: "Defines repository rules, source owners, development entry points, and the contract for scoped OKF guides."
 resource: "repo://kast"
 tags: [kast, navigation]
-timestamp: "2026-11-04T15:48:12Z"
-source_revision: e76c008f45cca6193a474aac08684b1f5206a7b3
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
+  - path: .agents/repository-surfaces.json
+  - path: .github/scripts/ci/directory_toolchains.py
   - path: build.gradle.kts
-  - path: .github/scripts/ci/fast_checks.py
+  - path: config/ci/semantic-fixture-tasks.txt
   - path: docs/glossary.json
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/mcp/KastMcpMain.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
-  - path: install.sh
   - path: mise.toml
-  - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt
-  - path: runtime/hosted/build.gradle.kts
   - path: settings.gradle.kts
 ---
 
 # Kast
 
-## Purpose
+Kast gives coding agents compiler-grounded Kotlin queries, diagnostics and controlled source changes for one exact repository.
 
-Kast gives coding agents compiler-grounded Kotlin queries, diagnostics, and controlled source changes for one exact repository.
-This guide owns repository rules and routes source investigation.
+## Scope
 
-## Key Files
-
-- `AGENTS.md` - durable engineering rules for every change.
-- `README.md` - product value, one installation path, and links to task guides.
-- [Glossary](docs/GLOSSARY.md) - canonical terms for documentation and agent instructions, with source evidence in `docs/glossary.json`.
-- `settings.gradle.kts` - authoritative included-build and module inventory.
-- `build.gradle.kts` - root build configuration and shared task wiring.
-- `gradle/libs.versions.toml` - dependency and plugin versions.
-- `install.sh` - public local and persistent installation entry point.
-- `.gitattributes` - the only record of generated files. `linguist-generated generator=<artifact>` marks each one; edit its source and run `mise run generated --write <artifact>`.
-
-## Subdirectories
-
-Each top-level directory declares one toolchain in `.github/scripts/ci/directory_toolchains.py`, and a check enforces it.
-Go is only in `manager/`. A new top-level directory needs a declaration.
-
-- [`kernel/`](kernel/AGENTS.md) - shared outcomes, evidence, validation, budgets, identity, and refinement types.
-- [`protocol/`](protocol/AGENTS.md) - canonical operations, registry definitions, and wire projections.
-- [`workspace/`](workspace/AGENTS.md) - live workspace admission, existing imported-model capture, and read epochs.
-- [`symbol/`](symbol/AGENTS.md), [`source/`](source/AGENTS.md), [`relation/`](relation/AGENTS.md), [`traversal/`](traversal/AGENTS.md), [`query/`](query/AGENTS.md) - semantic read domains.
-- [`evidence/`](evidence/AGENTS.md) - durable live change plans, receipts, and mutation recovery.
-- [`diagnostic/`](diagnostic/AGENTS.md) and [`change/`](change/AGENTS.md) - compiler diagnostics and proof-carrying mutation workflows.
-- [`runtime/`](runtime/AGENTS.md) - existing-IDE plugin composition, operation dispatch, and bounded diagnostics.
-- [`app-server/`](app-server/AGENTS.md) - persistent coordinator, host adapters, workspace lanes, and Codex protocol integration.
-- [`cli/`](cli/AGENTS.md) - the public semantic CLI, private JVM entry points, direct tools, installation workflows, and typed output projections.
-- [`manager/`](manager/AGENTS.md) - the Go module: the Control executable, its staging, and acceptance.
-- [`distribution/`](distribution/AGENTS.md) and [`packaging/`](packaging/AGENTS.md) - installation contracts, managed artifacts, release assembly, and acceptance harnesses.
-- [`agent-tools/`](agent-tools/AGENTS.md) - shared context, generated query references, MCP plugins, and marketplace source.
-- [`build-logic/`](build-logic/AGENTS.md) - Gradle conventions and architecture enforcement.
-- [`docs/`](docs/AGENTS.md) - public Mintlify documentation and visual evidence helpers.
-- `fixtures/` - Kotlin and Gradle workspaces that product tests, native fixtures, and installed-product probes compile or open. Experiments may read them; they do not own them.
-- `config/python/` - the locked uv project for the Python test gate; `preparePythonTestEnvironment` syncs it into `build/python-tests/env`.
-
-## Entry Points
-
-- Checks: `mise tasks` lists every supported task. CI, commit hooks, and local runs share them; see `.github/scripts/ci/README.md#run-a-ci-check-locally`. A CI failure names its task, which is the local reproduction command.
-- Scoped edit loop: `mise run module :distribution:cli`. Select each module with its fully qualified path.
-- Cheap local checks: `mise run fast`. This task accepts an uncommitted tree.
-- Local CI: `mise run ci:pr` runs the pull-request checks with the exact commands CI uses.
-- Glossary check for prose: `mise run prose`.
-- Affected source gate: `mise run affected`. It compares with `origin/main`; unknown ownership keeps full source validation.
-- Land on `main`: `mise run ship` is the merge path for committed work. It replays the commits on `origin/main`, runs the `Source feedback` checks in a clean worktree, and pushes. It refuses while `main` is red, except with `--repair` for the fix. The [ship guide](.github/scripts/ci/README.md#ship-committed-work-to-main) explains what it leaves to `main` CI. Use a pull request with the `queue` label when a change must qualify the product before landing.
-- Complete source gate: `mise run ci:source`. It needs a clean committed tree and uses stable version `0.0.0`.
-- Build and tests: `mise run build`.
-- Declare each workflow once in the task files included by `mise.toml`. Use its mise task name in guides, hooks, and CI.
-- Consumer graph: `config/ci/verification-graph.json` is a generated artifact. It records module topology only, so an edit that keeps dependencies and source roots does not make it stale. After dependency or source-root changes, run `mise run generated --write verification-graph` and examine the diff. `mise run module` reports a stale graph.
-- The opt-in CI rollout compares frozen changes before affected selection becomes the default. Read `.github/scripts/ci/README.md` for its evidence limits.
-- Cross-platform CI handoff: `.github/scripts/ci/release_handoff.py` binds the assembled release to source identity and digest. Linux assembles it; the Mac product job exercises that exact Control product.
-- For agent evaluations, use the [natural-task evaluation](experiments/natural-tasks/README.md).
-- Try committed work as an installed product now. Do not wait for `main` CI, a developer release, or `kast upgrade`. On macOS ARM64, `mise run local-product install --root ~/.local/share/kast-local/<name> --source <clean checkout>` installs an isolated product beside the user's own. To replace the user's installation, run `mise run local-product build --source <clean checkout> --output <dir>`, then `install.sh --local-artifact <dir>`. See [Install a checkout as an isolated managed product](docs/development.md#install-a-checkout-as-an-isolated-managed-product). A local product is not release qualification.
-- Candidate qualification: `mise run product`. Source success grants no publication authority.
-- IntelliJ platform upgrade: follow the [platform upgrade runbook](docs/development.md#upgrade-the-intellij-platform). It runs the checks that are off by default locally or that otherwise run only on `main`.
-- Release assembly: `mise run gradle assembleRelease`.
-- Product installation: use the [managed installer](docs/public/reference.mdx#install-and-update). Desktop IDEA, user Python, and uv are not product prerequisites.
-- Contributor assembly and native acceptance use their own toolchains. Do not present source checks as native qualification or publication.
-- Control executable: `manager/cmd/kast/main.go`; its single JVM entry is `cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt`.
-- Management commands: `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt`.
-- Public semantic entry: `cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt`.
-- Control composition: `mise run launcher`. The root Gradle task runs the staged Control product against a local peer.
-- Private installer version entry: `cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KastCliMain.kt`.
-- Semantic host: `runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt`.
-- Codex/App Server main: `app-server/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt`.
-- Codex MCP main: `cli/src/main/kotlin/io/github/amichne/kast/cli/mcp/KastMcpMain.kt`.
-
-## New Thread Remote Refresh
-
-- At the start of every new thread, default to the latest `origin/main` unless the user explicitly requests another base. Inspect the current branch, working tree, and configured upstream, then run `git fetch origin main` before changing repository files.
-- In a clean task checkout, check out the fetched `origin/main`, run `git pull --ff-only origin main`, and verify `HEAD` matches `origin/main`. A detached checkout is valid when `main` is already checked out in another worktree. Create an implementation branch from the refreshed head when needed.
-- A detached checkout, missing upstream, or divergent branch does not require a base decision: use the latest `origin/main`. Preserve existing branch references; retain any unique detached commits under a branch before switching bases.
-- If local changes prevent refreshing the task checkout, preserve that checkout and its stashes, and use a separate clean managed worktree from the fetched `origin/main`. Pull and verify that worktree as above, then continue there without asking the user to choose a base. Do not reset, overwrite, stash, rebase, or apply existing work merely to refresh the base.
-
-## Local IntelliJ Restarts
-
-- Restart IntelliJ IDEA whenever Kast development, diagnosis, tests, or recovery need a restart.
-- The user grants standing authorization for these restarts. Do not ask for separate approval.
-- Preserve user work through the normal IDE restart action.
+Apply this guide everywhere. For each changed file, read the guides on its directory path from root to leaf. More specific rules apply only within their subtree.
+For example, public query admission needs both [app-server](app-server/AGENTS.md) and its [query package](app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
+The [module projection](build-logic/AGENTS.claims#module-scope) records governing and descendant guides separately.
 
 ## Repository discovery
 
-Use `bin/kast-repo list` and `bin/kast-repo read <path>` for default repository retrieval.
-The manifest `.agents/repository-surfaces.json` declares the public entrypoints.
-Use explicit `--internal` expansion for implementation diagnosis.
-Private paths remain available to unrestricted filesystem tools.
-Keep `install.sh` as the public installer.
-The packaging inventory owns delivered member names independently of private source paths.
+Start with `bin/kast-repo list` and `bin/kast-repo read <path>`. Use `--internal` for implementation diagnosis.
+`.agents/repository-surfaces.json` governs this command. Private paths remain available to filesystem tools.
+Packaging owns delivered names independently of source paths.
 
-## Navigation Hints
+## Subdirectories
 
-- For domain behavior, start in the matching `*/contract`, then read `*/service`, and open `*/intellij` only for platform effects.
-- For public syntax, start with the authored schema and admission in the [public query guide](app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
-- For semantic execution, trace the public CLI or direct MCP through the existing-IDE client into `runtime/hosted` and the domain protocol owner.
-- For wire contracts, trace `protocol/contract` -> `protocol/registry` -> `protocol/wire`.
-- For startup or connectivity, start with `docs/public/index.mdx` and `docs/public/reference.mdx`, then examine `cli`, `app-server`, and `runtime/hosted`.
-- For installation failures, start with `install.sh`, `distribution`, and `packaging`; use `app-server/docs/compatibility.md` for known Codex integration gates.
-- For architecture violations, start with `build-logic/src/main/kotlin/kast.architecture.gradle.kts` and `build-logic/src/main/kotlin/support/architecture`.
-- For implementation details, read the cited source and its focused tests.
-- Public queries use `COMPLETE_ONLY` under `COMPILER_RESOLVED_STATIC_V1`, or under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` when `--packs` applies a callback effect pack. Presentation pages do not prove semantic completion.
+The directory policy permits Go source files only under `manager/`.
+Declare a new top-level directory in `.github/scripts/ci/directory_toolchains.py`.
 
-## Generation Contract
+- Start a semantic read in [workspace](workspace/AGENTS.md) and [kernel](kernel/AGENTS.md) for authority and evidence. Trace [query](query/AGENTS.md) into [symbol](symbol/AGENTS.md), [source](source/AGENTS.md), [relation](relation/AGENTS.md) or [traversal](traversal/AGENTS.md).
+- For diagnostics and edits see [diagnostic](diagnostic/AGENTS.md), [change](change/AGENTS.md) and durable [evidence](evidence/AGENTS.md).
+- Follow [Go Control](manager/AGENTS.md) into the [JVM CLI](cli/AGENTS.md), [coordinator](app-server/AGENTS.md) and [hosted runtime](runtime/AGENTS.md). Trace [protocol](protocol/AGENTS.md) from contract to registry to wire.
+- For installation and releases see [distribution](distribution/AGENTS.md) and [packaging](packaging/AGENTS.md). Keep `install.sh` as the public installer.
+- For build changes see [build logic](build-logic/AGENTS.md), [buildSrc](buildSrc/AGENTS.md), [Gradle](gradle/AGENTS.md), [configuration](config/AGENTS.md), [CI](.github/AGENTS.md) and [hooks](.githooks/AGENTS.md).
+- Separate [product fixtures](fixtures/AGENTS.md) from [evaluations](experiments/AGENTS.md).
+- For guidance see [docs](docs/AGENTS.md), [shipped agent tools](agent-tools/AGENTS.md), [checkout setup](.agents/AGENTS.md) and [repository commands](bin/AGENTS.md).
 
-- Keep root and nested `AGENTS.md` files in Git. Keep only runtime caches local.
-- Never add agent-file exclusions.
-- Use [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) metadata at the start of each guide.
-- Include `type`, `title`, `description`, `resource`, `tags`, and `timestamp`. Keep repository-relative source paths in `code_sources`.
-- `source_revision` records the examined source revision. A timestamp records a reviewed update, without a claim of automatic freshness.
-- Preserve authored rules and the Engineering Dictum. Generated maps carry the explicit generated-navigation marker after their metadata.
-- Refresh generated maps only when they carry that marker.
-- Keep generated maps focused on purpose, key files, subdirectories, entry points, and task-specific source routes.
-- Hash input uses sorted immediate child names and regular-file sizes. Exclude directory sizes, mtimes, caches, and guide files.
-- Exclude VCS metadata, build outputs, virtual environments, IDE metadata, staleness markers, and binary caches.
-- Keep source modules named `build` when they contain `build.gradle.kts`. A matching shallow hash does not prove unchanged nested content.
-- Refresh a guide when a change to its source makes the guide wrong; no hook queues refreshes. A matching hash does not prove semantic accuracy.
-- During refresh, preserve OKF metadata and authored rules. Do not replace reviewed maps with filename-only summaries.
-- Read [.agents/marketplaces.md](.agents/marketplaces.md) for marketplace setup context. Examine current source paths before reuse of its setup commands.
+Start with the domain contract, then its service. Open IntelliJ adapters for platform effects. Verify behavior in source and focused tests.
+Preserve the [completion model and applied packs](protocol/AGENTS.claims#completion-packs) through query delivery. A page alone cannot prove completion.
 
+## Entry Points
+
+Use `settings.gradle.kts` for module membership and `build.gradle.kts` for shared tasks. Define workflows once through `mise.toml` and use their task names in guides, hooks and CI.
+
+- Run `mise tasks` to list commands. Start with `mise run fast`, `mise run module :distribution:cli` (substitute the owning module) or `mise run prose`.
+- Edit sources of files marked `linguist-generated generator=<artifact>` in `.gitattributes`. Run `mise run generated --write <artifact>` and inspect the diff. Refresh `verification-graph` after dependency or source-root changes.
+- Run `mise run build` for the build and tests. Use `mise run affected` against `origin/main`, `mise run ci:pr` for PR checks or `mise run ci:source` for full source checks on a clean commit.
+- When authorized to land, [ship committed work](.github/scripts/ci/README.md#ship-committed-work-to-main) with `mise run ship`. It checks and pushes to main. Use a PR with the `queue` label for pre-merge product qualification.
+- Test committed work with an [isolated installation](docs/development.md#install-a-checkout-as-an-isolated-managed-product). Use `mise run launcher` for Control composition and `mise run product` for candidate qualification. Source checks establish neither native behavior nor publication.
+- Follow the [platform upgrade procedure](docs/development.md#upgrade-the-intellij-platform) for IntelliJ changes.
+
+## New Thread Remote Refresh
+
+Unless the user requests another base, inspect the branch, upstream and working tree at thread start. Run `git fetch origin main` before edits.
+Use the fetched `origin/main` even for a detached or divergent checkout. Preserve branch references and give unique detached commits a branch first.
+In a clean task checkout, check out the fetched head, run `git pull --ff-only origin main` and verify HEAD matches `origin/main`.
+A detached checkout is fine if another worktree holds main. Branch as needed.
+If local changes prevent refresh, leave the checkout and stashes intact. Use a separate clean managed worktree from the fetched head, pull and verify there without asking. Never reset, stash, rebase, apply or overwrite existing work for refresh.
+
+## Local IntelliJ Restarts
+
+Restart IntelliJ IDEA as needed for Kast development, diagnosis, tests or recovery. The user authorizes these restarts without further approval. Use the normal IDE restart action to preserve work.
+
+## Guide maintenance
+
+Never exclude agent files from Git. Keep the guides, their adjacent `AGENTS.claims` files and the root `knowledge.lock` in Git.
+Preserve the Engineering Dictum and local rules when updating navigation.
+Use [OKF](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) front matter with type, title, description, resource, tags, review timestamp, examined source revision and repository-relative `code_sources`.
+Treat these as authored guides. Review the source when behavior changes.
+
+Use one host section per fact. Cite it elsewhere with an ordinary link to the ledger, as in [tracked guides](build-logic/AGENTS.claims#tracked-guides).
+Follow the [ledger workflow](.agents/marketplaces.md) before changing evidence and when checking guides.
+Link each guide from its nearest parent. Add one where a different owner, constraint or verification step changes the work.
 
 # Engineering Dictum
 
@@ -167,16 +105,14 @@ The packaging inventory owns delivered member names independently of private sou
 
 ## Testing
 
-- Semantic fixture suites are off by default in local builds and CI. For compiler behavior evidence, set `KAST_SEMANTIC_FIXTURES=true`. Read [the switch guide](.github/scripts/ci/README.md#temporary-semantic-fixture-switch) for scope and skipped evidence.
-- Start with one named behavior and the smallest execution boundary that can prove it. Virtualize only its external dependencies; run the real production rule with existing domain types, fixtures and test runners. This is the default across the repository.
-- Declare the case's minimum starting facts, permitted effects and independent expected result. Keep pure parsing, resolution and policy checks in the owning contract/service tests with explicit values and no filesystem, process, socket or clock dependency. Build and runner provisioning are separate from this behavior budget.
-- Enlarge the boundary only for an assertion that needs it: a private filesystem for path/lock/identity facts, a real child for process-adapter binding, compiler/platform fixtures for semantic authority, and explicitly authorized disposable native composition for OS/IDE integration. Scripted observations do not establish native behavior.
-- Inject external observations at the narrowest effect boundary. Production code must own decisions, provenance, finite failure mapping and effect order. Doubles must not manufacture domain success, replace ownership proof or silently delegate to real services. Require scripted executors explicitly and reject unexpected or excess calls and unconsumed expectations; fixture violations must remain failures even if the product catches their exceptions.
-- Keep mutable state case-owned. Pass environment/configuration explicitly, allocate only necessary files under an owned temporary root, and clean up only owned resources. Trigger adverse transitions through existing callbacks or controlled observations; use clocks/schedulers only when the behavior consumes time, never sleeps or races to synthesize a timeout result.
-- Assert preserved identities, qualifications, typed failures and protected state on rejection. Allow legitimate observation/transition records. Derive expected results independently of the implementation under test and distinguish expected product rejection from fixture failure.
-- Retain tests that already meet their dependency budget. Split coupled scenarios and move outcome-only assertions downward when touching them; retain distinct adapter/composition coverage. Prefer local helpers over shared fixtures until actual consumers need the same ownership rule. Do not introduce product test flags or a laboratory framework to exercise a dependency seam.
-- Run the focused selector first, then affected files/consumers and required contract, architecture and documentation guards. Routine behavior checks must not depend on product assembly or native acceptance unless their assertion requires that boundary. Report exact commands, evidence level, skips and unverified claims; record unrelated findings without expanding the change.
-- Use the [development testing guide](docs/development.md#test-one-behavior-at-a-time) for boundary selection and examples. Nested guidance may add domain-specific requirements while preserving this default and existing unique coverage.
+- Gradle excludes the tasks listed in `config/ci/semantic-fixture-tasks.txt` unless `KAST_SEMANTIC_FIXTURES=true`. Enable them when you need semantic coverage evidence. Read [the switch guide](.github/scripts/ci/README.md#temporary-semantic-fixture-switch) for scope and skipped evidence.
+- Test one behavior at the [smallest sufficient boundary](docs/development.md#test-one-behavior-at-a-time). Specify starting facts, allowed effects and an independent expected result. Use real production rules, domain types and existing runners. Keep pure contract and service cases independent of files, processes, sockets and clocks.
+- Expand only for assertions requiring a private filesystem, real child binding, compiler fixture or explicitly authorized disposable OS/IDE composition. Scripted observations cannot prove native behavior.
+- Inject observations at the narrowest effect boundary. Production owns decisions, provenance, failure mapping and effect order. Doubles must never supply domain success, substitute for ownership proof or fall through to real services. Require explicit scripted executors. Fail unexpected, excess or unconsumed expectations even if production catches the exception.
+- Own mutable state per case. Pass configuration and environment explicitly. Create and clean up only owned temporary files. Use callbacks for adverse transitions and controlled time when required. Never synthesize timeouts with sleeps or races.
+- Verify identities, qualifications, typed failures and protected state on rejection. Allow legitimate observation records. Distinguish product rejection from fixture failure.
+- Retain focused tests and unique adapter coverage. Split coupled scenarios when touched. Move outcome assertions down. Prefer local helpers until consumers share an ownership rule. Avoid product test flags and new frameworks for dependency seams.
+- Run focused selectors before affected consumers and required contract, architecture and documentation checks. Require assembly or native acceptance only where needed. Report commands, evidence, skips and unverified claims. Record unrelated findings separately.
 
 ## Search Planning
 

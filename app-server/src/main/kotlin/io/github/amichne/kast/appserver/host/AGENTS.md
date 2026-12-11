@@ -4,8 +4,8 @@ title: "Codex host engineering rules"
 description: "Defines host-owned transport arguments, executable admission, and bounded Codex process behavior."
 resource: "repo://app-server/src/main/kotlin/io/github/amichne/kast/appserver/host"
 tags: [kast, navigation]
-timestamp: "2026-10-14T23:25:10Z"
-source_revision: e014a489bfd7e69cbf2c4b61140ee771d857a03e
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/CliRemoteClientHost.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/DesktopStdioHost.kt
@@ -14,6 +14,12 @@ code_sources:
 ---
 
 # Codex Host Boundaries
+
+## Scope
+
+Keep role selection in this package. Follow the [coordinator guide](../../../../../../../../../AGENTS.md) for broker failures.
+
+`CodexHostMode` distinguishes the remote CLI client from App Server over stdio.
 
 - This package owns how a Codex client reaches the shared broker. Host selection must not create a second broker, tool catalog, or semantic execution path.
 - `admission` refines raw executable and argument inputs before any process, socket, or stdio effect begins. Preserve admitted values as typed data; do not unwrap and re-parse them downstream.

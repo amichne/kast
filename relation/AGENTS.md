@@ -4,12 +4,12 @@ title: "Kast relation"
 description: "Defines one-hop semantic relationships, callback evidence, and value-flow facts with compiler-backed IntelliJ adapters."
 resource: "repo://relation"
 tags: [kast, navigation]
-timestamp: "2026-10-26T11:36:07Z"
-source_revision: 371fb8bfcb7c2c22a12ab373b3d7c49d1fbb528a
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
+  - path: relation/contract/build.gradle.kts
   - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackSourceRelation.kt
   - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteNamedCallbackSourceReference.kt
-  - path: relation/contract/build.gradle.kts
   - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteStaticCallbackGraph.kt
   - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallbackObservation.kt
   - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationReferenceOccurrence.kt
@@ -25,10 +25,13 @@ code_sources:
   - path: relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: e9e206c7a991 -->
-
 # relation
+
+## Scope
+
+Keep one-hop semantics here. Route multi-hop expansion and continuation decisions to [traversal](../traversal/AGENTS.md).
+
+`RelationMeaning` represents callers and callees as separate alternatives.
 
 ## Purpose
 
@@ -60,7 +63,8 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 - Gradle projects: `:relation:contract`, `:relation:service`, and `:relation:intellij`.
 - Native fixtures live in `intellij/src/nativeTest`; their evidence differs from ordinary JVM tests.
 - `:relation:intellij:compileDeclaredEffectFixture` owns the immutable dependency archive for relation and hosted fixtures. Each case copies that archive into its temporary directory.
-- `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and the complete `nativeFixtureTest` suite, which CI runs.
+- `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and `nativeFixtureTest`.
+- Check [semantic coverage selection](../AGENTS.claims#fixture-selection) separately before reporting compiler evidence.
 - [RelationServiceTest.kt](service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt) - relation admission and finite outcomes.
 
 ## Navigation Hints

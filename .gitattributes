@@ -57,3 +57,7 @@
 # callback-effect-schemas
 /docs/public/schemas/callback-effect-manifest.schema.json linguist-generated generator=callback-effect-schemas
 /docs/public/schemas/callback-effect-pack.schema.json linguist-generated generator=callback-effect-schemas
+
+# This verbatim Kotlin snapshot links into the upstream generator tree.
+# Keep its original bytes and check Kast-authored links in the surrounding guide.
+/config/kotlin-semantic-coverage/upstream/Readme.md -knowledge-links

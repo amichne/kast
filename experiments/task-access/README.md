@@ -5,7 +5,7 @@ The [agent integration guide](../../agent-tools/README.md) describes its default
 The original tool RPC implementation and its `packaging/task-access` tests were removed with tool RPC.
 The records in this document describe the original contract-17 candidate before promotion.
 
-The [Promptfoo guide](../host-observation/promptfoo/README.md) describes the current procedure for these historical cases.
+The [Promptfoo guide](https://github.com/amichne/kast/blob/5bf2a8fdeb38de1d86908aabcdd4451becae4859/experiments/host-observation/promptfoo/README.md) describes the retired procedure for these historical cases.
 
 ## Pi sessions
 

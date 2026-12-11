@@ -1,0 +1,3 @@
+claim tool-names "`validate_authority` rejects duplicate names across advertised tools and support tools."
+  in packaging/internal/query/AGENTS.md#scope
+  pins symbol packaging/internal/query/generate-public-query.py::validate_authority

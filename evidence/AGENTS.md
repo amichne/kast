@@ -4,8 +4,8 @@ title: "Kast evidence"
 description: "Stores workspace-bound mutation plans, receipts, and recovery records."
 resource: "repo://evidence"
 tags: [kast, navigation]
-timestamp: "2026-10-14T23:25:10Z"
-source_revision: e014a489bfd7e69cbf2c4b61140ee771d857a03e
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: evidence/contract/build.gradle.kts
   - path: evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/HostedWorkspaceStateLocation.kt
@@ -17,10 +17,13 @@ code_sources:
   - path: evidence/sqlite/src/test/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStoresTest.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: 3cf4c6551236 -->
-
 # evidence
+
+## Scope
+
+Change durable state here and mutation decisions in [change](../change/AGENTS.md). Exercise recovery after reopening the store.
+
+`MutationRecoveryStage` distinguishes durable pre-write evidence, durable applied writes, rollback and required recovery.
 
 ## Purpose
 
