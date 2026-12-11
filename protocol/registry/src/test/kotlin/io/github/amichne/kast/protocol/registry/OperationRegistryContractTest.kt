@@ -45,6 +45,7 @@ class OperationRegistryContractTest {
                 "query.run",
                 "source.read",
                 "diagnostic.check",
+                "packs.check",
                 "change.run",
                 "change.plan",
                 "change.apply",

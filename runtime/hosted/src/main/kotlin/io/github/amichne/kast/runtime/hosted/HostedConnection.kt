@@ -103,7 +103,8 @@ private fun admitHostedConnectionDispatch(request: HostedRequest): HostedConnect
         is HostedRequest.ApplyChange,
         is HostedRequest.RecoverChange,
         is HostedRequest.Source,
-        is HostedRequest.Diagnostic -> HostedConnectionRequest.Bounded
+        is HostedRequest.Diagnostic,
+        is HostedRequest.PacksCheck -> HostedConnectionRequest.Bounded
     }
 
 private class HostedResponseWriter(

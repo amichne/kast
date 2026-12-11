@@ -50,8 +50,9 @@ point to retained rows and independent evidence pages. Reading a RETAINED RESULT
 does not run the semantic query again. An exhausted upstream prefix cannot become
 complete merely because its preview fits.
 
-Complete-only execution within `COMPILER_RESOLVED_STATIC_V1` is the sole public
-query policy. RUN has no completion selector. The retained original question
+Complete-only execution is the sole public query policy. Its model is
+`COMPILER_RESOLVED_STATIC_V1`, or `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` when a
+run applies a callback effect pack. RUN has no completion selector. The retained original question
 records the fixed model. Public RESUME accepts only already-produced output;
 semantic page continuation belongs to the internal runner.
 Unproven completion is a closed rejection variant. Investigation failures distinguish

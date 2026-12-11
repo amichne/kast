@@ -8,48 +8,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/** Where a document came from, so that every failure names its file. */
-sealed interface CallbackEffectDocumentSource {
-    data object Manifest : CallbackEffectDocumentSource
-
-    data class Pack(val path: CallbackEffectPackPath) : CallbackEffectDocumentSource
-}
-
-/** Every way the declared packs can fail to load. Any of them rejects the query; Kast never runs without a pack. */
-sealed interface CallbackEffectPackFailure {
-    data object ManifestMissing : CallbackEffectPackFailure
-
-    data class Unreadable(val source: CallbackEffectDocumentSource) : CallbackEffectPackFailure
-
-    data class Oversized(val source: CallbackEffectDocumentSource) : CallbackEffectPackFailure
-
-    data class MalformedDocument(val source: CallbackEffectDocumentSource) : CallbackEffectPackFailure
-
-    data class UnknownFormat(val source: CallbackEffectDocumentSource) : CallbackEffectPackFailure
-
-    data class InvalidPattern(val pattern: CallbackEffectPackPatternDocument) : CallbackEffectPackFailure
-
-    data class OutsideWorkspace(val pattern: CallbackEffectPackPatternDocument) : CallbackEffectPackFailure
-
-    data class UnmatchedPattern(val pattern: CallbackEffectPackPatternDocument) : CallbackEffectPackFailure
-
-    /** The directory a pattern names could not be listed. */
-    data class PatternUnreadable(val pattern: CallbackEffectPackPatternDocument) : CallbackEffectPackFailure
-
-    data object TooManyPacks : CallbackEffectPackFailure
-
-    data class DuplicatePackId(
-        val pack: CallbackEffectPackIdDocument,
-        val first: CallbackEffectPackPath,
-        val second: CallbackEffectPackPath,
-    ) : CallbackEffectPackFailure
-
-    data class DuplicateRuleId(val pack: CallbackEffectPackIdDocument, val rule: CallbackEffectRuleIdDocument) :
-        CallbackEffectPackFailure
-
-    data class UnknownPackId(val pack: CallbackEffectPackIdDocument) : CallbackEffectPackFailure
-}
-
 /** The packs a query applies. Without a selection, a query reads no pack file at all. */
 sealed interface CallbackEffectPackSelection {
     data object All : CallbackEffectPackSelection
@@ -152,10 +110,68 @@ object CallbackEffectPackIngress {
         isLenient = false
     }
 
+    /** A run needs every declared pack admitted; the first rejected pack, in path order, rejects it. */
     fun load(
         files: CallbackEffectPackFiles,
         selection: CallbackEffectPackSelection,
     ): Refinement<AdmittedCallbackEffectPacks, CallbackEffectPackFailure> {
+        val loads =
+            when (val read = inventory(files)) {
+                is Refinement.Refined -> read.value
+                is Refinement.Rejected -> return read
+            }
+        val packs = loads.map { load ->
+            when (load) {
+                is CallbackEffectPackLoad.Admitted -> load.pack
+                is CallbackEffectPackLoad.Rejected -> return Refinement.Rejected(load.failure)
+            }
+        }
+        return select(packs, selection)
+    }
+
+    /**
+     * Every pack file the manifest declares, in path order, each with its own outcome, so `kast packs check` can list a
+     * malformed pack beside the ones that load. A manifest failure rejects the whole inventory.
+     */
+    fun inventory(files: CallbackEffectPackFiles): Refinement<List<CallbackEffectPackLoad>, CallbackEffectPackFailure> {
+        val manifest =
+            when (val read = readManifest(files)) {
+                is Refinement.Refined -> read.value
+                is Refinement.Rejected -> return read
+            }
+        val paths =
+            when (val expanded = expand(files, manifest)) {
+                is Refinement.Refined -> expanded.value
+                is Refinement.Rejected -> return expanded
+            }
+        val admitted = mutableListOf<AdmittedCallbackEffectPack>()
+        return Refinement.Refined(
+            paths.map { path ->
+                when (val read = readPack(files, path)) {
+                    is Refinement.Rejected -> CallbackEffectPackLoad.Rejected(path, read.failure)
+                    is Refinement.Refined -> {
+                        val pack = read.value
+                        when (val existing = admitted.firstOrNull { it.id == pack.id }) {
+                            null -> {
+                                admitted += pack
+                                CallbackEffectPackLoad.Admitted(pack)
+                            }
+                            else ->
+                                CallbackEffectPackLoad.Rejected(
+                                    path,
+                                    CallbackEffectPackFailure.DuplicatePackId(pack.id, existing.path, pack.path),
+                                )
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    /** The manifest names one to [MAX_CALLBACK_EFFECT_PATTERNS] patterns; anything else rejects every pack. */
+    private fun readManifest(
+        files: CallbackEffectPackFiles
+    ): Refinement<CallbackEffectPackManifestDocument, CallbackEffectPackFailure> {
         val manifest =
             when (val read = files.manifest()) {
                 is CallbackEffectFileRead.Found ->
@@ -184,24 +200,7 @@ object CallbackEffectPackIngress {
             return Refinement.Rejected(
                 CallbackEffectPackFailure.MalformedDocument(CallbackEffectDocumentSource.Manifest)
             )
-        val paths =
-            when (val expanded = expand(files, manifest)) {
-                is Refinement.Refined -> expanded.value
-                is Refinement.Rejected -> return expanded
-            }
-        val packs = mutableListOf<AdmittedCallbackEffectPack>()
-        for (path in paths) {
-            val pack =
-                when (val admitted = readPack(files, path)) {
-                    is Refinement.Refined -> admitted.value
-                    is Refinement.Rejected -> return admitted
-                }
-            val existing = packs.firstOrNull { it.id == pack.id }
-            if (existing != null)
-                return Refinement.Rejected(CallbackEffectPackFailure.DuplicatePackId(pack.id, existing.path, pack.path))
-            packs += pack
-        }
-        return select(packs, selection)
+        return Refinement.Refined(manifest)
     }
 
     /** Decodes and admits one pack document, as `kast packs check` and tests see it. */

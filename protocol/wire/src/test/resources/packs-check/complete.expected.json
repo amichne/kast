@@ -1,0 +1,14 @@
+{
+  "status": "complete",
+  "packs": [
+    {
+      "type": "ADMITTED",
+      "path": "packs/steps.json",
+      "id": "acme-steps",
+      "version": 2,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rules": [{ "id": "steps-run", "binding": { "type": "BOUND", "origin": "LIBRARY" } }]
+    }
+  ],
+  "operation": "packs.check"
+}

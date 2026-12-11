@@ -78,6 +78,17 @@ internal fun replayAdmission(
                             command.catalog,
                             ReplayInvocation(ReplayOperation.PLAN, replayWorkspace(command.workspace, directory)),
                         )
+                    is PublicCliCommand.PacksCheck ->
+                        ReplayAdmissionReceipt(
+                            ReplayAdmissionType.ADMITTED,
+                            argv,
+                            stdin,
+                            invocation =
+                                ReplayInvocation(
+                                    ReplayOperation.PACKS_CHECK,
+                                    replayWorkspace(command.workspace, directory),
+                                ),
+                        )
                     is PublicCliCommand.Help,
                     is PublicCliCommand.NamespaceHelp,
                     is PublicCliCommand.Describe -> replayMetadata(argv, stdin, directory)

@@ -538,7 +538,7 @@
       "definition": "The fixed `COMPILER_RESOLVED_STATIC_V1` model of source relationships resolved by the compiler. It does not prove that code ran or that a path can run.",
       "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
       "example": "A call site supports a compiler-resolved source relationship.",
-      "distinction": "A source relationship does not prove that a runtime path executed.",
+      "distinction": "A source relationship does not prove that a runtime path executed. A run that applies a callback effect pack uses the declared-effects model instead.",
       "justification": "The cited Kast source supplies this term and definition. The display term uses its established prose spelling.",
       "usage": [
         {
@@ -554,7 +554,71 @@
           "locator": "QueryCompletionDocument"
         }
       ],
-      "related": [],
+      "related": ["declared-effects-model"],
+      "rejectedForms": []
+    },
+    {
+      "id": "declared-effects-model",
+      "term": "declared-effects model",
+      "definition": "The `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` model of a query that applied at least one callback effect pack. Its completion names each applied pack and rule.",
+      "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
+      "example": "A CALLERS answer that a pack rule closed reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and the rule id.",
+      "distinction": "The compiler-static model uses compiler evidence alone. The declared-effects model adds rules the workspace declared, which the compiler did not prove.",
+      "justification": "The cited Kast source records the model beside the applied packs in each query completion.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
+          "locator": "QueryStaticModelDocument",
+          "examined": "2026-12-11",
+          "meaning": "The closed completion model: COMPILER_RESOLVED_STATIC_V1 without packs, COMPILER_RESOLVED_DECLARED_EFFECTS_V1 when a run applied a pack."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
+          "locator": "QueryStaticModelDocument"
+        }
+      ],
+      "related": [
+        "compiler-static-model",
+        "callback-effect-pack"
+      ],
+      "rejectedForms": []
+    },
+    {
+      "id": "callback-effect-pack",
+      "term": "callback effect pack",
+      "definition": "A workspace JSON file, declared by `kast-packs.json`, whose rules state how a named Kotlin function uses one function-typed parameter. A query applies packs only under `--packs`; each rule must bind to exactly one function on the current read.",
+      "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
+      "example": "A rule says `Steps.step` stores its lambda and only `Steps.run` invokes it, so CALLERS can name `run` as the invoker under `--packs`.",
+      "distinction": "A pack rule supplies only missing effect proof. Compiler evidence that contradicts the rule refutes it, and a binary `callsInPlace` contract outranks it. `kast packs check` lists every pack and rule binding without running a query.",
+      "justification": "The cited Kast source defines the pack documents, their admission, and per-query application.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
+          "locator": "CallbackEffectPackDocument",
+          "examined": "2026-12-11",
+          "meaning": "The closed pack document: a pack identity and its callback rules, each naming a callable, a parameter, and an IN_PLACE or INVOKED_BY effect."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
+          "locator": "CallbackEffectPackDocument"
+        },
+        {
+          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt",
+          "locator": "CallbackEffectPackIngress"
+        },
+        {
+          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt",
+          "locator": "PacksCheckResult"
+        }
+      ],
+      "related": [
+        "declared-effects-model",
+        "compiler-static-model"
+      ],
       "rejectedForms": []
     },
     {

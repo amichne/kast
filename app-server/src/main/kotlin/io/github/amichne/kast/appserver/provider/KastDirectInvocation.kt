@@ -168,7 +168,8 @@ internal class KastDirectInvocation(private val options: KastProviderOptions) {
             CanonicalOperation.CHANGE -> Refinement.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)
             CanonicalOperation.QUERY_RUN,
             CanonicalOperation.SOURCE_READ,
-            CanonicalOperation.DIAGNOSTIC_CHECK -> ExistingIdeOperation.Read.admit(request)
+            CanonicalOperation.DIAGNOSTIC_CHECK,
+            CanonicalOperation.PACKS_CHECK -> ExistingIdeOperation.Read.admit(request)
         }
 
     private fun prepare(input: KastInvocationInput): Refinement<PreparedOperationRequest, ExistingIdeFailure> =
@@ -192,6 +193,7 @@ internal class KastDirectInvocation(private val options: KastProviderOptions) {
                     CanonicalOperation.WORKSPACE_LIFECYCLE,
                     CanonicalOperation.QUERY_RUN,
                     CanonicalOperation.DIAGNOSTIC_CHECK,
+                    CanonicalOperation.PACKS_CHECK,
                     CanonicalOperation.SOURCE_READ -> Refinement.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)
                 }
         }

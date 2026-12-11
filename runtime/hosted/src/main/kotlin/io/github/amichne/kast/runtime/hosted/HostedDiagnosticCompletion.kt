@@ -7,5 +7,6 @@ internal fun HostedRequest.Read.completionPolicy(): HostedReadCompletionPolicy =
     when (this) {
         is HostedRequest.Diagnostic -> HostedReadCompletionPolicy.CALLER_ELAPSED
         is HostedRequest.Query,
-        is HostedRequest.Source -> HostedReadCompletionPolicy.HOST_CONTAINMENT
+        is HostedRequest.Source,
+        is HostedRequest.PacksCheck -> HostedReadCompletionPolicy.HOST_CONTAINMENT
     }

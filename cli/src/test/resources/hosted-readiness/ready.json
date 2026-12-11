@@ -12,6 +12,7 @@
     "QUERY_RUN",
     "SOURCE_READ",
     "DIAGNOSTIC_CHECK",
+    "PACKS_CHECK",
     "CHANGE_PLAN",
     "CHANGE_APPLY",
     "CHANGE_RECOVER"
@@ -34,6 +35,7 @@
         "query.run",
         "source.read",
         "diagnostic.check",
+        "packs.check",
         "change.plan",
         "change.apply",
         "change.recover"
