@@ -98,6 +98,7 @@ private constructor(
                 }
                 is StaticCallbackEdge.ImmutableUses,
                 is StaticCallbackEdge.DependencyContractInvoke,
+                is StaticCallbackEdge.DeclaredInvokerSupply,
                 is StaticCallbackEdge.DependencyDeferredSupply,
                 is StaticCallbackEdge.BodyClassReference -> unsupported.add(edge)
             }

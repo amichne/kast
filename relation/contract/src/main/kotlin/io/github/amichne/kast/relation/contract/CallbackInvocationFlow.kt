@@ -49,6 +49,9 @@ sealed interface CallbackBindingEvidence {
 
     data class DeferredDependency(val binding: CallbackDeferredDependency) : CallbackBindingEvidence
 
+    /** A pack rule names the member that later runs the stored callback. */
+    data class DeclaredInvoker(val binding: CallbackDeclaredInvoker) : CallbackBindingEvidence
+
     data class Unavailable(val cause: CallbackInvocationFlowCause) : CallbackBindingEvidence
 }
 
@@ -83,6 +86,7 @@ private constructor(
                     is CallbackBindingEvidence.Bound -> valueSiteStorageBytes(binding.binding.invocation.resultSite())
                     is CallbackBindingEvidence.DeferredDependency,
                     is CallbackBindingEvidence.DependencyContract,
+                    is CallbackBindingEvidence.DeclaredInvoker,
                     is CallbackBindingEvidence.Default,
                     is CallbackBindingEvidence.Direct,
                     is CallbackBindingEvidence.Unavailable -> 256L

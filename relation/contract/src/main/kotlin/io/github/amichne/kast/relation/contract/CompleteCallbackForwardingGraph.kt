@@ -100,6 +100,7 @@ internal fun admitCallbackForwardingEvidence(
                         is CallbackBindingEvidence.Default -> Refinement.Refined(binding.binding.parameter)
                         is CallbackBindingEvidence.DeferredDependency,
                         is CallbackBindingEvidence.DependencyContract,
+                        is CallbackBindingEvidence.DeclaredInvoker,
                         is CallbackBindingEvidence.Direct,
                         is CallbackBindingEvidence.Unavailable ->
                             Refinement.Rejected(CallbackInvocationFlowFailure.UNBOUND_INVOCATION)

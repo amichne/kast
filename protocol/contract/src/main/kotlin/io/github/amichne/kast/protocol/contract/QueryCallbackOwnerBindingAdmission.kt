@@ -19,6 +19,9 @@ internal fun QueryCallbackFlowDocument.Observed.admitOwnerBindings(
                 (binding as? QueryCallbackBindingDocument.Bound)?.invocationOwner,
                 (binding as? QueryCallbackBindingDocument.Direct)?.owner,
                 (binding as? QueryCallbackBindingDocument.DependencyContract)?.owner,
+                (binding as? QueryCallbackBindingDocument.DeclaredInvoker)
+                    ?.owner
+                    ?.let(QueryCallbackBodyDocument::Named),
             ) +
             invocations.values.flatMap { it.forwardings.values.map { hop -> hop.target.invocationOwner } } +
             when (val forwarding = forwarding) {
@@ -102,6 +105,7 @@ private fun QueryCallbackBodyBindingDocument.admitDefaultSupply(
         is QueryCallbackBindingDocument.Unavailable -> Refinement.Refined(Unit)
         is QueryCallbackBindingDocument.DeferredDependency,
         is QueryCallbackBindingDocument.DependencyContract,
+        is QueryCallbackBindingDocument.DeclaredInvoker,
         is QueryCallbackBindingDocument.Bound,
         is QueryCallbackBindingDocument.Direct ->
             Refinement.Rejected(QueryCallbackDocumentFailure.OWNER_BINDING_MISMATCH)
@@ -130,6 +134,7 @@ private fun QueryCallbackBodyBindingDocument.admitDirectSupply(
         is QueryCallbackBindingDocument.Unavailable -> Refinement.Refined(Unit)
         is QueryCallbackBindingDocument.DeferredDependency,
         is QueryCallbackBindingDocument.DependencyContract,
+        is QueryCallbackBindingDocument.DeclaredInvoker,
         is QueryCallbackBindingDocument.Bound,
         is QueryCallbackBindingDocument.Default ->
             Refinement.Rejected(QueryCallbackDocumentFailure.OWNER_BINDING_MISMATCH)
@@ -187,6 +192,7 @@ private fun QueryCallbackBodyBindingDocument.admitInvocationSupply(
                 Refinement.Rejected(QueryCallbackDocumentFailure.BINDING_MISMATCH)
             else Refinement.Refined(Unit)
         }
+        is QueryCallbackBindingDocument.DeclaredInvoker -> mapped.admitSupply(supply.occurrence, basis)
         is QueryCallbackBindingDocument.Bound -> {
             if (!supply.occurrence.sameSite(mapped.invocationOccurrence))
                 return Refinement.Rejected(QueryCallbackDocumentFailure.OWNER_BINDING_MISMATCH)

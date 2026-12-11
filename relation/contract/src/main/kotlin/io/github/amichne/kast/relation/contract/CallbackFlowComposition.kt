@@ -111,6 +111,7 @@ internal class CallbackFlowComposition {
             is CallbackBindingEvidence.Bound -> bound(flow, binding.binding)
             is CallbackBindingEvidence.Direct -> direct(flow, binding.binding)
             is CallbackBindingEvidence.DependencyContract -> dependency(flow, binding.binding)
+            is CallbackBindingEvidence.DeclaredInvoker -> declaredInvoker(flow, binding.binding)
             is CallbackBindingEvidence.DeferredDependency -> deferred(flow, binding.binding)
             is CallbackBindingEvidence.Default ->
                 Refinement.Rejected(StaticCallbackGraphFailure.UnsupportedDefaultSupply)
@@ -209,6 +210,22 @@ internal class CallbackFlowComposition {
                     binding,
                 )
         return root
+    }
+
+    /** The named lexical owner supplies the body; the edge keeps the member the rule says runs it. */
+    private fun declaredInvoker(
+        flow: CallbackInvocationFlow,
+        binding: CallbackDeclaredInvoker,
+    ): Refinement<CompilerGroundedSymbolEvidence, StaticCallbackGraphFailure> {
+        if (flow.scan != CallbackInvocationScan.EXHAUSTIVE)
+            return Refinement.Rejected(StaticCallbackGraphFailure.IncompleteScan)
+        edges +=
+            StaticCallbackEdge.DeclaredInvokerSupply(
+                StaticCallbackNode.Named(binding.owner),
+                StaticCallbackNode.Anonymous(flow.body),
+                binding,
+            )
+        return Refinement.Refined(binding.owner.evidence)
     }
 
     private fun deferred(

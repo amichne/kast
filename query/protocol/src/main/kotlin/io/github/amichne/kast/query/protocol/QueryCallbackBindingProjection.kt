@@ -7,6 +7,7 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.relation.contract.CallbackArgumentBinding
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
+import io.github.amichne.kast.relation.contract.CallbackDeclaredInvoker
 import io.github.amichne.kast.relation.contract.CallbackDependencyContract
 import io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority
 import io.github.amichne.kast.relation.contract.CallbackDirectInvocationBinding
@@ -26,6 +27,7 @@ internal fun CallbackProjection.binding(value: CallbackBindingEvidence): QueryCa
             )
         is CallbackBindingEvidence.DeferredDependency -> deferredDependency(value.binding)
         is CallbackBindingEvidence.DependencyContract -> dependencyContract(value.binding)
+        is CallbackBindingEvidence.DeclaredInvoker -> declaredInvoker(value.binding)
         is CallbackBindingEvidence.Direct -> direct(value.binding)
     }
 }
@@ -63,6 +65,19 @@ internal fun CallbackProjection.dependencyContract(
         ProtocolOffset.parse(value.position.value).callbackValue() ?: return null,
         contractAuthority(value.authority) ?: return null,
         value.invocationKind.protocolCallbackDocument(),
+    )
+
+internal fun CallbackProjection.declaredInvoker(
+    value: CallbackDeclaredInvoker
+): QueryCallbackBindingDocument.DeclaredInvoker? =
+    QueryCallbackBindingDocument.DeclaredInvoker(
+        value.basis.impactDocument().callbackValue() ?: return null,
+        occurrence(value.occurrence) ?: return null,
+        callable(value.owner.evidence) ?: return null,
+        dependencyTarget(value.target) ?: return null,
+        ProtocolOffset.parse(value.position.value).callbackValue() ?: return null,
+        value.rule.protocolRuleReference() ?: return null,
+        dependencyTarget(value.invoker) ?: return null,
     )
 
 internal fun CallbackProjection.bound(value: CallbackArgumentBinding): QueryCallbackBindingDocument.Bound? {

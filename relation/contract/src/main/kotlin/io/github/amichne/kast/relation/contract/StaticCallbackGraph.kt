@@ -91,6 +91,14 @@ sealed interface StaticCallbackEdge {
         val evidence: CallbackDependencyContract,
     ) : StaticCallbackEdge
 
+    /** The lexical owner supplies the body; [evidence] names the member a pack rule says runs it later. */
+    data class DeclaredInvokerSupply
+    internal constructor(
+        override val source: StaticCallbackNode.Named,
+        override val target: StaticCallbackNode.Anonymous,
+        val evidence: CallbackDeclaredInvoker,
+    ) : StaticCallbackEdge
+
     data class DependencyDeferredSupply
     internal constructor(
         override val source: StaticCallbackNode.DeferredSupplier,

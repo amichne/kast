@@ -223,6 +223,7 @@ private fun List<StaticCallbackEdge>.nodes(): Set<StaticCallbackNode> = flatMap 
             is StaticCallbackEdge.Invoke -> listOf(edge.owner)
             is StaticCallbackEdge.DependencyDeferredSupply,
             is StaticCallbackEdge.DependencyContractInvoke,
+            is StaticCallbackEdge.DeclaredInvokerSupply,
             is StaticCallbackEdge.BodyClassReference,
             is StaticCallbackEdge.BodyTarget,
             is StaticCallbackEdge.DirectInvoke,

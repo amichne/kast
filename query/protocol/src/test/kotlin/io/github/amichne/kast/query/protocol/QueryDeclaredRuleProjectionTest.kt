@@ -7,6 +7,7 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
+import io.github.amichne.kast.relation.contract.CallbackDeclaredInvoker
 import io.github.amichne.kast.relation.contract.CallbackDependencyContract
 import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlow
@@ -91,6 +92,108 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
                 .declaredRuleUses(),
         )
     }
+
+    /** An invoker binding projects the member it names, and an answer that used it names its rule once. */
+    @Test
+    fun `an invoker rule projects its member and is a use only when it closes the answer`() {
+        val projected =
+            (CallbackProjection(fixture.references, fixture.authority).flow(invokerFlow(emptySet()))
+                    as QueryCallbackFlowDocument.Observed)
+                .binding as QueryCallbackBindingDocument.DeclaredInvoker
+        assertEquals(runnerEvidence().compilerIdentity.value, projected.invoker.compilerEvidence.identity.value)
+        assertEquals("run", projected.invoker.name.value)
+        assertEquals("jar:///steps.jar!/sample/Steps.class", projected.invoker.file.value)
+        assertEquals(listOf("acme-steps", "1", "c".repeat(64), "steps.step"), projected.rule.parts())
+        val use =
+            QueryResult(
+                    QueryRows.Symbols.of(emptyList()),
+                    emptyList(),
+                    relationObservations = listOf(observation(true, flow = { invokerFlow(emptySet()) })),
+                )
+                .declaredRuleUses()
+                .single()
+        assertEquals("steps.step", use.applied.id.value)
+        assertEquals("sample.wrapper(()->Unit)", use.applied.declaration.value)
+        val contradicted = setOf(CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED)
+        assertEquals(
+            emptyList<Any>(),
+            QueryResult(
+                    QueryRows.Symbols.of(emptyList()),
+                    emptyList(),
+                    relationObservations =
+                        listOf(observation(true, contradicted, flow = { invokerFlow(contradicted) })),
+                )
+                .declaredRuleUses(),
+        )
+    }
+
+    private fun invokerFlow(obligations: Set<CallbackInvocationFlowCause>): CallbackInvocationFlowRead {
+        val source = (boundFlow() as CallbackInvocationFlowRead.Observed).flow
+        val target = wrapperEvidence()
+        val invoker = runnerEvidence()
+        val rule =
+            DeclaredCallbackEffectRule(
+                DeclaredCallbackEffectRuleIdentity(
+                    DeclaredCallbackEffectPackId.parse("acme-steps").refined(),
+                    DeclaredCallbackEffectPackVersion.parse(1).refined(),
+                    DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).refined(),
+                    DeclaredCallbackEffectRuleId.parse("steps.step").refined(),
+                ),
+                target.compilerIdentity,
+                ValueArgumentPosition.parse(0).refined(),
+                DeclaredCallbackEffect.InvokedBy(invoker.compilerIdentity, invoker.name),
+            )
+        val binding =
+            CallbackDeclaredInvoker.fromPack(
+                    fixture.authority.identity,
+                    occurrence(0, 5),
+                    RelationCallableBody.Named.fromCompiler(
+                            io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence.fromSelector(
+                                fixture.selector
+                            )
+                        )
+                        .refined(),
+                    target,
+                    invoker,
+                    rule,
+                )
+                .refined()
+        return CallbackInvocationFlowRead.Observed(
+            CallbackInvocationFlow.fromCompiler(
+                    fixture.authority.identity,
+                    source.body,
+                    CallbackBindingEvidence.DeclaredInvoker(binding),
+                    emptyList(),
+                    obligations,
+                    if (obligations.isEmpty()) CallbackInvocationScan.EXHAUSTIVE else CallbackInvocationScan.INCOMPLETE,
+                )
+                .refined()
+        )
+    }
+
+    private fun runnerEvidence() =
+        io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence.fromBoundary(
+                io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity.External(
+                    io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl.parse(
+                            "jar:///steps.jar!/sample/Steps.class"
+                        )
+                        .refined()
+                ),
+                10,
+                40,
+                "run",
+                "sample.Steps.run",
+                io.github.amichne.kast.symbol.contract.CompilerSymbolKind.FUNCTION,
+                io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.function(
+                        "sample.Steps.run",
+                        null,
+                        emptyList(),
+                        emptyList(),
+                        0,
+                    )
+                    .refined(),
+            )
+            .refined()
 
     private fun packFlow(obligations: Set<CallbackInvocationFlowCause>): CallbackInvocationFlowRead {
         val source = (boundFlow() as CallbackInvocationFlowRead.Observed).flow

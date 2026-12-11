@@ -1,5 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
+
 internal fun StringBuilder.binding(evidence: CallbackBindingEvidence) {
     when (evidence) {
         is CallbackBindingEvidence.Bound -> {
@@ -41,11 +43,35 @@ internal fun StringBuilder.binding(evidence: CallbackBindingEvidence) {
             contractAuthority(evidence.binding.authority)
             field(evidence.binding.invocationKind.name)
         }
+        is CallbackBindingEvidence.DeclaredInvoker -> declaredInvokerBinding(evidence.binding)
         is CallbackBindingEvidence.Unavailable -> {
             field("UNAVAILABLE")
             field(evidence.cause.name)
         }
     }
+}
+
+private fun StringBuilder.declaredInvokerBinding(binding: CallbackDeclaredInvoker) {
+    field("DECLARED_INVOKER")
+    field(binding.basis.workspaceRoot.value)
+    field(binding.basis.revisionKey.value)
+    occurrence(binding.occurrence)
+    body(binding.owner)
+    groundedSymbol(binding.target)
+    field(binding.position.value.toString())
+    field(binding.rule.pack.value)
+    field(binding.rule.version.value.toString())
+    field(binding.rule.digest.value)
+    field(binding.rule.rule.value)
+    groundedSymbol(binding.invoker)
+}
+
+private fun StringBuilder.groundedSymbol(symbol: CompilerGroundedSymbolEvidence) {
+    field(symbol.file.stableValue)
+    range(symbol.range)
+    field(symbol.name.value)
+    field(symbol.compilerIdentity.value)
+    field(symbol.signature.canonicalEncoding().value)
 }
 
 private fun StringBuilder.deferredBinding(binding: CallbackDeferredDependency) {

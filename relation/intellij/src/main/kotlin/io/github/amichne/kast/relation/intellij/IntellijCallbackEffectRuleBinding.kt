@@ -28,6 +28,7 @@ import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdenti
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateName
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import kotlinx.coroutines.CancellationException
@@ -151,7 +152,13 @@ object IntellijCallbackEffectRuleBinder {
         val effect =
             when (val declared = rule.effect) {
                 is CallbackEffectDocument.InPlace -> declared.invocation.declared()
-                is CallbackEffectDocument.InvokedBy ->
+                is CallbackEffectDocument.InvokedBy -> {
+                    val name =
+                        when (val parsed = SymbolDiscoveryCandidateName.parse(declared.member.name.value)) {
+                            is Refinement.Refined -> parsed.value
+                            is Refinement.Rejected ->
+                                return rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
+                        }
                     when (
                         val member =
                             uniqueCallable(
@@ -162,9 +169,10 @@ object IntellijCallbackEffectRuleBinder {
                                 declared.member.parameters,
                             )
                     ) {
-                        is Refinement.Refined -> DeclaredCallbackEffect.InvokedBy(member.value.identity)
+                        is Refinement.Refined -> DeclaredCallbackEffect.InvokedBy(member.value.identity, name)
                         is Refinement.Rejected -> return rejected(member.failure)
                     }
+                }
             }
         return CallbackEffectRuleBinding.Bound(
             reference,

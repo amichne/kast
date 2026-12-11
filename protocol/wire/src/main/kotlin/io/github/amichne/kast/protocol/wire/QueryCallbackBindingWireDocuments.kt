@@ -86,6 +86,19 @@ internal sealed interface QueryCallbackBindingWireDocument {
         @SerialName("invocation_kind") val invocationKind: QueryCallbackDependencyInvocationKindDocument,
     ) : QueryCallbackBindingWireDocument
 
+    /** A workspace pack rule says [invoker] later runs the callback [owner] supplied to [target]. */
+    @Serializable
+    @SerialName("DECLARED_INVOKER")
+    data class DeclaredInvoker(
+        val basis: ImpactSemanticBasisDocument,
+        val occurrence: RelationOccurrenceWireDocument,
+        val owner: QueryCallbackCallableWireDocument,
+        val target: QueryExcludedCompilerTargetWireDocument,
+        @ProtocolIntegerConstraint(minimum = 0) val position: Int,
+        val rule: QueryCallbackEffectRuleReferenceDocument,
+        val invoker: QueryExcludedCompilerTargetWireDocument,
+    ) : QueryCallbackBindingWireDocument
+
     @Serializable
     @SerialName("DEFERRED_DEPENDENCY")
     data class DeferredDependency(
@@ -144,6 +157,7 @@ internal fun QueryCallbackBindingDocument.callbackWire(): QueryCallbackBindingWi
         is QueryCallbackBindingDocument.Direct ->
             QueryCallbackBindingWireDocument.Direct(basis, occurrence.callbackWire(), owner.callbackWire())
         is QueryCallbackBindingDocument.DependencyContract -> dependencyContractWire()
+        is QueryCallbackBindingDocument.DeclaredInvoker -> declaredInvokerWire()
         is QueryCallbackBindingDocument.Unavailable -> QueryCallbackBindingWireDocument.Unavailable(cause)
         is QueryCallbackBindingDocument.DeferredDependency ->
             QueryCallbackBindingWireDocument.DeferredDependency(
@@ -226,6 +240,7 @@ internal fun QueryCallbackBindingWireDocument.toContract(): WireDocumentConversi
             }
         is QueryCallbackBindingWireDocument.DependencyContract -> dependencyContractDocument()
         is QueryCallbackBindingWireDocument.DeclaredDependencyContract -> declaredDependencyContractDocument()
+        is QueryCallbackBindingWireDocument.DeclaredInvoker -> declaredInvokerDocument()
         is QueryCallbackBindingWireDocument.DeferredDependency -> deferredDependencyDocument()
         is QueryCallbackBindingWireDocument.Bound ->
             invocationOccurrence.toContract().flatMapConverted { callOccurrence ->
@@ -259,6 +274,7 @@ internal fun QueryCallbackForwardingWireDocument.toContract(): WireDocumentConve
                         }
                     is QueryCallbackBindingDocument.DeferredDependency,
                     is QueryCallbackBindingDocument.DependencyContract,
+                    is QueryCallbackBindingDocument.DeclaredInvoker,
                     is QueryCallbackBindingDocument.Unavailable,
                     is QueryCallbackBindingDocument.Default,
                     is QueryCallbackBindingDocument.Direct -> WireDocumentConversion.Rejected

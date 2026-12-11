@@ -16,6 +16,7 @@ internal fun admitCallbackOwnerBindings(
                     is CallbackBindingEvidence.Bound -> binding.binding.invocationOwner
                     is CallbackBindingEvidence.DeferredDependency -> null
                     is CallbackBindingEvidence.DependencyContract -> binding.binding.owner
+                    is CallbackBindingEvidence.DeclaredInvoker -> binding.binding.owner
                     is CallbackBindingEvidence.Direct -> binding.binding.owner
                     is CallbackBindingEvidence.Default,
                     is CallbackBindingEvidence.Unavailable -> null
@@ -48,6 +49,7 @@ internal fun admitCallbackOwnerBindings(
                     is CallbackBindingEvidence.Default -> binding.binding.parameter.callable.lease.identity != basis
                     is CallbackBindingEvidence.DeferredDependency -> binding.binding.basis != basis
                     is CallbackBindingEvidence.DependencyContract -> binding.binding.basis != basis
+                    is CallbackBindingEvidence.DeclaredInvoker -> binding.binding.basis != basis
                     is CallbackBindingEvidence.Direct -> binding.binding.basis != basis
                     is CallbackBindingEvidence.Unavailable -> false
                 }

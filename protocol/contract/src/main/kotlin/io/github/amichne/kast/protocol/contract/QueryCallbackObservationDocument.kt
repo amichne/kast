@@ -288,6 +288,17 @@ sealed interface QueryCallbackBindingDocument {
         val invocationKind: QueryCallbackDependencyInvocationKindDocument,
     ) : QueryCallbackBindingDocument
 
+    /** A pack rule says [invoker], a member of [target]'s owner, later runs the callback [owner] supplied. */
+    data class DeclaredInvoker(
+        val basis: ImpactSemanticBasisDocument,
+        val occurrence: RelationOccurrenceDocument,
+        val owner: QueryCallbackCallableDocument,
+        val target: QueryExcludedCompilerTargetDocument,
+        val position: ProtocolOffset,
+        val rule: QueryCallbackEffectRuleReferenceDocument,
+        val invoker: QueryExcludedCompilerTargetDocument,
+    ) : QueryCallbackBindingDocument
+
     data class DeferredDependency(
         val basis: ImpactSemanticBasisDocument,
         val occurrence: RelationOccurrenceDocument,

@@ -21,6 +21,7 @@ object CallbackResultSites {
                                     is CallbackBindingEvidence.Default,
                                     is CallbackBindingEvidence.DeferredDependency,
                                     is CallbackBindingEvidence.DependencyContract,
+                                    is CallbackBindingEvidence.DeclaredInvoker,
                                     is CallbackBindingEvidence.Unavailable -> emptyList()
                                 }
                         is CallbackInvocationFlowRead.Immutable -> invocations(flow.flow)

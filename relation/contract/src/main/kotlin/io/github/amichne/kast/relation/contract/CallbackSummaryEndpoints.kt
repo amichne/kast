@@ -85,6 +85,12 @@ internal class CallbackSummaryEndpoints private constructor() {
                 files += value.binding.owner.file
                 files += value.binding.target.file
             }
+            is CallbackBindingEvidence.DeclaredInvoker -> {
+                files += value.binding.occurrence.file
+                files += value.binding.owner.file
+                files += value.binding.target.file
+                files += value.binding.invoker.file
+            }
             is CallbackBindingEvidence.Direct -> {
                 files += value.binding.occurrence.file
                 files += value.binding.owner.file
