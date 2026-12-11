@@ -12,12 +12,8 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.kernel.ReturnedByteLimit
-import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CALLBACK_EFFECT_MANIFEST_FILE
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
-import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
-import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
@@ -28,34 +24,20 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
-import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
-import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
-import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
-import io.github.amichne.kast.protocol.contract.QueryDiscoveryInclusionPolicyDocument
-import io.github.amichne.kast.protocol.contract.QueryDiscoverySourcePolicyDocument
-import io.github.amichne.kast.protocol.contract.QueryExecutionBudgetDocument
-import io.github.amichne.kast.protocol.contract.QueryExecutionDocument
-import io.github.amichne.kast.protocol.contract.QueryExecutionKindDocument
-import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
-import io.github.amichne.kast.protocol.contract.QueryFromDocument
-import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
-import io.github.amichne.kast.protocol.contract.QueryMatchDocument
-import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
-import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
-import io.github.amichne.kast.protocol.contract.QueryStepDocument
-import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
-import io.github.amichne.kast.protocol.contract.RelationKindDocument
-import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
-import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
-import io.github.amichne.kast.query.contract.QueryBudget
-import io.github.amichne.kast.query.contract.QueryByteLimit
 import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
-import io.github.amichne.kast.query.protocol.QueryInvocationPolicy
 import io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort
+import io.github.amichne.kast.relation.intellij.CallbackEffectRuleBinding
+import io.github.amichne.kast.relation.intellij.CallbackEffectRuleOrigin
+import io.github.amichne.kast.relation.intellij.IntellijCallbackEffectRuleBinder
+import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
+import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
+import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
+import io.github.amichne.kast.runtime.hosted.NativePackQuery.resourceBytes
+import io.github.amichne.kast.runtime.hosted.packs.HostedCallbackEffectSelection
 import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
 import io.github.amichne.kast.runtime.hosted.packs.bind
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -194,6 +176,77 @@ class NativeCallbackEffectPackTest : NativeSmartModeFixtureTest() {
         )
     }
 
+    /** A binary `callsInPlace` contract outranks a pack: an agreeing rule binds the library but supplies nothing. */
+    fun testAPackRuleMatchingABinaryContractKeepsTheBinaryAuthority(): Unit = runBlocking {
+        DeclaredEffectArchive.compile().use { archive ->
+            val fixture = prepareBinary(archive, "effects-exactly-once.json")
+            val selected =
+                (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
+                        as Refinement.Refined)
+                    .value as HostedCallbackEffectSelection.Selected
+            val bindings =
+                (IntellijCallbackEffectRuleBinder.inspect(project, selected.packs) as Refinement.Refined).value
+            assertEquals(
+                CallbackEffectRuleOrigin.LIBRARY,
+                (bindings.single() as CallbackEffectRuleBinding.Bound).origin,
+            )
+            val result = complete(fixture)
+            val flow =
+                result.relationObservations.values.flatMap { it.callbackObservations.values }.single().flow
+                    as QueryCallbackFlowDocument.Observed
+            assertTrue(flow.obligations.values.isEmpty())
+            val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
+            val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.Binary
+            assertEquals(archive.classDigest, authority.classDigest.value)
+            assertEquals(
+                listOf("acme-effects" to emptyList<String>()),
+                result.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            )
+        }
+    }
+
+    /** A rule that declares a different count than the binary contract is refuted by it. */
+    fun testAPackRuleDisagreeingWithABinaryContractIsContradicted(): Unit = runBlocking {
+        DeclaredEffectArchive.compile().use { archive ->
+            val fixture = prepareBinary(archive, "effects-at-most-once.json")
+            val (protocol, admitted) = admit(fixture)
+            val rejection = assertCallbackGraphUnproven(fixture, admitted, protocol)
+            val retained = rejection.evidence as QueryCompletionEvidenceDocument.Retained
+            val read =
+                protocol.execute(
+                    request = retained.readRequest(),
+                    lease = fixture.lease,
+                    budget = budget,
+                    policy = policy,
+                )
+            val flow =
+                (read as OperationOutcome.Qualified)
+                    .evidence
+                    .payload
+                    .relationObservations
+                    .values
+                    .flatMap { it.callbackObservations.values }
+                    .single()
+                    .flow as QueryCallbackFlowDocument.Observed
+            assertEquals(listOf(QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED), flow.obligations.values)
+            val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
+            val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack
+            assertEquals("effects.exactly", authority.rule.rule.value)
+            assertEquals("AT_MOST_ONCE", binding.invocationKind.name)
+        }
+    }
+
+    /** The R1 `exactlyOnce` lambda call against the compiled archive that declares `callsInPlace(EXACTLY_ONCE)`. */
+    private fun prepareBinary(archive: DeclaredEffectArchive, pack: String): NativeScopedTraceFixture =
+        prepare(
+            listOf(
+                "Targets.kt" to DeclaredEffectArchive.resource("Targets.kt").toString(Charsets.UTF_8),
+                "Caller.kt" to DeclaredTraceCase.exactlyLambdaFunction.source,
+            ),
+            pack,
+            listOf(archive.jar),
+        )
+
     private suspend fun bindingFailure(fixture: NativeScopedTraceFixture): QueryCallbackEffectPackFailureDocument {
         val selected =
             (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
@@ -301,69 +354,6 @@ class NativeCallbackEffectPackTest : NativeSmartModeFixtureTest() {
             roots.commit()
         }
     }
-
-    private fun resourceBytes(name: String): ByteArray =
-        checkNotNull(javaClass.classLoader.getResourceAsStream("callback-effect-packs/$name")).use { it.readBytes() }
-
-    private fun request(packs: QueryCallbackEffectPacksDocument? = null) =
-        QueryRunRequest.Run(
-            from =
-                QueryFromDocument.Symbols(
-                    QueryMatchDocument.Name(
-                        packText("target"),
-                        SymbolDiscoveryMatchDocument.EXACT_NAME,
-                        QueryLocalDeclarationsDocument.EXCLUDE,
-                    ),
-                    QueryScopeDocument(packBounded(listOf(packText("main"))), directory, null),
-                    packBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
-                ),
-            steps = packBounded(listOf(QueryStepDocument.Related(RelationKindDocument.CALLERS, domain))),
-            output =
-                QueryOutputDocument.Symbols(
-                    packBounded(
-                        listOf(
-                            QuerySymbolFieldDocument.NAME,
-                            QuerySymbolFieldDocument.LOCATION,
-                            QuerySymbolFieldDocument.SIGNATURE,
-                        )
-                    )
-                ),
-            execution =
-                QueryExecutionDocument(QueryExecutionKindDocument.EXHAUSTIVE, QueryExecutionBudgetDocument.INTERACTIVE),
-            executionBudget =
-                ExecutionBudgetDocument(
-                    maxElapsedMillis = NativeScopedTraceFixture.resources.elapsedTimeLimit,
-                    maxWorkUnits = NativeScopedTraceFixture.resources.workUnitLimit,
-                    maxResults = NativeScopedTraceFixture.resources.resultLimit,
-                    maxReturnedBytes = ReturnedByteLimit.parse(NativeScopedTraceFixture.RETURNED_BYTES).traceRefined(),
-                ),
-            packs = packs,
-        )
-
-    private val directory =
-        QueryDirectoryScopeDocument(
-            packText(NativeScopedTraceFixture.SOURCE_DIRECTORY),
-            QueryContainmentDocument.DESCENDANTS,
-        )
-    private val domain =
-        QueryExpansionScopeDocument.Sources(
-            sourceSets = packBounded(listOf(packText("main"))),
-            directory = directory,
-            sourcePolicy = QueryDiscoverySourcePolicyDocument.PRODUCTION_ONLY,
-            generatedSources = QueryDiscoveryInclusionPolicyDocument.EXCLUDE,
-        )
-    private val budget =
-        QueryBudget(
-            NativeScopedTraceFixture.resources,
-            QueryByteLimit.parse(NativeScopedTraceFixture.RETURNED_BYTES).traceRefined(),
-        )
-    private val policy =
-        QueryInvocationPolicy(
-            previewRows = NativeScopedTraceFixture.resources.resultLimit,
-            previewBytesLimit = budget.returnedBytes,
-            retainedBytes = QueryByteLimit.parse(32_000_000L).traceRefined(),
-            previewBytes = CanonicalQueryCliDocuments::previewBytes,
-        )
 }
 
 private const val TARGETS =
@@ -473,7 +463,3 @@ fun stubTarget() {
     Mocking.every { proof.target() }
 }
 """
-
-private fun packText(value: String) = ProtocolText.parse(value).traceRefined()
-
-private fun <Value> packBounded(values: List<Value>) = BoundedProtocolList.create(values).traceRefined()

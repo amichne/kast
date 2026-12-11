@@ -5,6 +5,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
+import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPack
@@ -223,6 +224,34 @@ object IntellijCallbackEffectRuleBinder {
         return members + topLevel
     }
 
+    /**
+     * K2 reads a compiled Kotlin declaration through its decompiled stub and may report it as source, so the file
+     * decides between workspace and library. Java and synthesized origins cannot carry a rule.
+     */
+    private fun KaNamedFunctionSymbol.ruleOrigin(): CallbackEffectRuleOrigin? =
+        when (origin) {
+            KaSymbolOrigin.SOURCE ->
+                when ((psi as? PsiNamedElement)?.isBinaryDeclaration()) {
+                    true -> CallbackEffectRuleOrigin.LIBRARY
+                    false -> CallbackEffectRuleOrigin.WORKSPACE
+                    null -> null
+                }
+            KaSymbolOrigin.LIBRARY -> CallbackEffectRuleOrigin.LIBRARY
+            KaSymbolOrigin.SOURCE_MEMBER_GENERATED,
+            KaSymbolOrigin.JAVA_SOURCE,
+            KaSymbolOrigin.JAVA_LIBRARY,
+            KaSymbolOrigin.SAM_CONSTRUCTOR,
+            KaSymbolOrigin.TYPEALIASED_CONSTRUCTOR,
+            KaSymbolOrigin.INTERSECTION_OVERRIDE,
+            KaSymbolOrigin.SUBSTITUTION_OVERRIDE,
+            KaSymbolOrigin.DELEGATED,
+            KaSymbolOrigin.JAVA_SYNTHETIC_PROPERTY,
+            KaSymbolOrigin.PROPERTY_BACKING_FIELD,
+            KaSymbolOrigin.PLUGIN,
+            KaSymbolOrigin.JS_DYNAMIC,
+            KaSymbolOrigin.NATIVE_FORWARD_DECLARATION -> null
+        }
+
     /** A function matches when its erased value-parameter types equal the rule's, in order. */
     private fun KaSession.boundCallable(function: KaNamedFunctionSymbol, parameters: List<String>): BoundCallable? {
         val erased = function.valueParameters.map { erasedName(it.returnType) ?: return null }
@@ -233,12 +262,7 @@ object IntellijCallbackEffectRuleBinder {
                 is IntellijCompilerProjectionResult.LocalRejected,
                 IntellijCompilerProjectionResult.Unsupported -> return null
             }
-        val origin =
-            when (function.origin) {
-                KaSymbolOrigin.SOURCE -> CallbackEffectRuleOrigin.WORKSPACE
-                KaSymbolOrigin.LIBRARY -> CallbackEffectRuleOrigin.LIBRARY
-                else -> return null
-            }
+        val origin = function.ruleOrigin() ?: return null
         return BoundCallable(projection.identity, function.valueParameters.size, origin)
     }
 
