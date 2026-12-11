@@ -1,0 +1,72 @@
+package io.github.amichne.kast.relation.intellij
+
+import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiReference
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.CallbackCallerRow
+import io.github.amichne.kast.relation.contract.RelationCallbackObservation
+import io.github.amichne.kast.relation.contract.RelationCallerAttribution
+import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.relation.contract.RelationProducer
+import io.github.amichne.kast.relation.contract.RelationRequest
+
+/**
+ * Turns a proven callback edge into a CALLERS fact. The fact names the declaration the row rule names and keeps the
+ * observation that proves it. An invoker row seeds IMPACT from the lexical owner, which makes the call.
+ */
+internal class IntellijCallbackCallerRows(
+    private val request: RelationRequest,
+    private val projection: IntellijK2RelationProjection,
+    private val factEmitter: IntellijRelationFactEmitter,
+    private val omit: (RelationLimitation, com.intellij.psi.PsiElement, com.intellij.openapi.util.TextRange) -> Boolean,
+) {
+    fun emit(
+        reference: PsiReference,
+        target: PsiNamedElement,
+        observation: RelationCallbackObservation,
+        row: CallbackCallerRow.Named,
+    ): Boolean {
+        val producer =
+            when (val read = producer(reference, target, observation, row.attribution)) {
+                is Refinement.Refined -> read.value
+                is Refinement.Rejected -> return omit(read.failure, reference.element, reference.rangeInElement)
+            }
+        return factEmitter.emitCallbackRow(
+            row.source,
+            reference.element,
+            reference.rangeInElement,
+            observation,
+            producer,
+            row.attribution,
+        )
+    }
+
+    private fun producer(
+        reference: PsiReference,
+        target: PsiNamedElement,
+        observation: RelationCallbackObservation,
+        attribution: RelationCallerAttribution,
+    ): Refinement<RelationProducer, RelationLimitation> {
+        val producer = projection.producer(reference, target, request)
+        if (producer !is RelationProducer.Seedable) return Refinement.Refined(producer)
+        return when (attribution) {
+            is RelationCallerAttribution.CallbackInvoker ->
+                when (
+                    val owner =
+                        RelationEndpoint.resolve(
+                            request.subject.lease,
+                            request.searchScope,
+                            observation.lexicalOwner,
+                            request.searchConstraints,
+                        )
+                ) {
+                    is Refinement.Refined -> Refinement.Refined(producer.copy(owner = owner.value))
+                    is Refinement.Rejected -> Refinement.Rejected(RelationLimitation.UNSUPPORTED_ITEM)
+                }
+            RelationCallerAttribution.Lexical,
+            is RelationCallerAttribution.CallbackInPlace,
+            RelationCallerAttribution.CallbackDeferred -> Refinement.Refined(producer)
+        }
+    }
+}

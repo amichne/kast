@@ -11,8 +11,11 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
+import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
+import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
@@ -21,8 +24,8 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * A storing DSL keeps its lambda and a member runs it later, which the compiler cannot follow. An `INVOKED_BY` rule
- * closes CALLERS under `--packs` and names the member as the invoker; a callable that never lets the lambda leave
- * refutes the rule.
+ * closes CALLERS under `--packs` and gives a row that names the member as the caller; a callable that never lets the
+ * lambda leave refutes the rule.
  */
 internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
@@ -116,8 +119,15 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
     }
 
     private fun assertInvokerCloses(complete: QueryRunResult, names: StepsNames) {
-        // The lambda is not a named caller; its relationship is the callback observation, which names the invoker.
-        assertTrue(complete.items.values.isEmpty())
+        // The invoker is the caller: the one row names it and the rule that says it runs the stored lambda.
+        val row = complete.items.values.single() as QueryResultItemDocument.Occurrence
+        assertEquals(names.run, declaredIdentity(row.relation.source.compilerEvidence.signature))
+        val attribution = row.relation.attribution as RelationCallerAttributionDocument.CallbackInvoker
+        assertEquals("steps.step", attribution.rule.rule.value)
+        // IMPACT starts at the lexical owner, which makes the call; the invoker only runs the lambda.
+        val seed = (row.producer as QueryOccurrenceProducerDocument.Seed).seed
+        assertFalse(seed.enclosing == row.relation.source.selector)
+        assertEquals(row.relation.target.selector, seed.callable)
         val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
         assertEquals(
             "consumer.build",

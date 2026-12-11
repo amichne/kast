@@ -8,6 +8,7 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelFunctionFqnNameIndex
@@ -16,7 +17,7 @@ import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
 /**
  * Builds the invoker binding for [supply]. The supplying call must sit directly in a named function, and the member the
- * rule names must resolve to one declaration on this read. Either gap leaves the compiler-only answer.
+ * rule names must resolve to one workspace declaration on this read. Any gap leaves the compiler-only answer.
  */
 internal fun IntellijCallbackFlowContext.declaredInvoker(
     supply: DeclaredCallbackSupply,
@@ -37,6 +38,8 @@ internal fun IntellijCallbackFlowContext.declaredInvoker(
     val invoker =
         groundedInvoker(function, effect, targetRead)
             ?: return Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_TARGET_UNAVAILABLE)
+    // A library invoker is no workspace caller, so the rule cannot close the answer; the compiler's cause stays.
+    if (!invoker.inWorkspace()) return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
     return when (
         val binding =
             CallbackDeclaredInvoker.fromPack(
@@ -79,6 +82,13 @@ internal fun groundedInvoker(
         .distinctBy { it.compilerIdentity }
         .singleOrNull()
 }
+
+/** Only a workspace member can be the CALLERS row an `INVOKED_BY` rule names. */
+internal fun CompilerGroundedSymbolEvidence.inWorkspace(): Boolean =
+    when (file) {
+        is SymbolDiscoveryFileIdentity.Workspace -> true
+        is SymbolDiscoveryFileIdentity.External -> false
+    }
 
 /** Top-level functions named [name] in [function]'s package, read from the index before any compiler session. */
 private fun topLevelFunctions(function: KtNamedFunction, name: String): List<KtNamedFunction> {

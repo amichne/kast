@@ -5,6 +5,7 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdsDocument
+import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
@@ -14,7 +15,9 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
+import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
@@ -34,8 +37,11 @@ internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTes
         val fixture = prepare(PackCase.EVERY_LIBRARY, "mocking.json")
         assertCallbackGraphUnproven(fixture, request())
         val complete = complete(fixture)
-        // A non-inline lambda is not a named caller; its exact relationship is the callback observation.
-        assertTrue(complete.items.values.isEmpty())
+        // The rule proves the lambda runs before `every` returns, so the lexical owner is the one named caller.
+        val row = complete.items.values.single() as QueryResultItemDocument.Occurrence
+        assertEquals("consumer.stubTarget", declaredIdentity(row.relation.source.compilerEvidence.signature))
+        val attribution = row.relation.attribution as RelationCallerAttributionDocument.CallbackInPlace
+        assertEquals("mocking.every", (attribution.proof as CallbackInPlaceProofDocument.PackRule).rule.rule.value)
         val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
         assertEquals(
             "consumer.stubTarget",

@@ -70,8 +70,13 @@ internal fun CallbackEffectRuleCheckRead.ruleVerdict(
                 }
         }
     val effect = bound.declared.effect
-    if (effect is DeclaredCallbackEffect.InvokedBy && groundedInvoker(function, effect, target) == null)
-        return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    if (effect is DeclaredCallbackEffect.InvokedBy) {
+        val invoker =
+            groundedInvoker(function, effect, target)
+                ?: return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+        // A query keeps the compiler's cause for a library invoker, as it names no workspace caller.
+        if (!invoker.inWorkspace()) return unproven(PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED)
+    }
     return evidence.ruleVerdict(effect)
 }
 
