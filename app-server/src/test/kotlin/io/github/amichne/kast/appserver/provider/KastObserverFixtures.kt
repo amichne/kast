@@ -409,6 +409,7 @@ internal object KastObserverFixtures {
             occurrence = RelationOccurrenceDocument(text(candidate), source.file, range),
             provenance = RelationProvenanceDocument.K2_AUTHORED_SOURCE,
             coverage = RelationFactCoverageDocument.EXACT_COMPILER_CONFIRMED,
+            attribution = io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument.Lexical,
         )
 
     private fun range(start: Int, end: Int): SourceRangeDocument =

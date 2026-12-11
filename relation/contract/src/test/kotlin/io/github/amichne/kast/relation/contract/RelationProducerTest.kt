@@ -38,17 +38,58 @@ class RelationProducerTest {
         assertEquals(RelationFactFailure.INVOCATION_SCOPE_MISMATCH, fact(RelationMeaning.Callers, outside).failure())
     }
 
+    @Test
+    fun `only a callers fact names a callback edge and the attribution is part of its identity`() {
+        val inPlace = RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan)
+        assertEquals(
+            RelationFactFailure.ATTRIBUTION_MEANING_MISMATCH,
+            fact(RelationMeaning.References, RelationProducer.Unassessed, inPlace).failure(),
+        )
+        val lexical = fact(RelationMeaning.Callers, RelationProducer.NotInvocation).value()
+        val callback = fact(RelationMeaning.Callers, RelationProducer.NotInvocation, inPlace).value()
+        assertEquals(RelationCallerAttribution.Lexical, lexical.attribution)
+        assertEquals(inPlace, callback.attribution)
+        assertNotEquals(lexical.canonicalProjection(), callback.canonicalProjection())
+        assertNotEquals(lexical, callback)
+    }
+
+    @Test
+    fun `an invoker row seeds from the lexical owner that contains the invocation`() {
+        val invoker = fixture.endpoint("run", 420, 500, emptyList())
+        val attribution =
+            RelationCallerAttribution.CallbackInvoker(
+                DeclaredCallbackEffectRuleIdentity(
+                    DeclaredCallbackEffectPackId.parse("acme-steps").value(),
+                    DeclaredCallbackEffectPackVersion.parse(1).value(),
+                    DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).value(),
+                    DeclaredCallbackEffectRuleId.parse("steps.step").value(),
+                )
+            )
+        val owned = RelationProducer.Seedable(fixture.range(15, 85), constructor = null, owner = fixture.caller)
+        assertEquals(owned, fact(RelationMeaning.Callers, owned, attribution, invoker).value().producer)
+        // The source does not contain the invocation, so a seed with no owner is outside its caller.
+        assertEquals(
+            RelationFactFailure.INVOCATION_SCOPE_MISMATCH,
+            fact(RelationMeaning.Callers, seed, attribution, invoker).failure(),
+        )
+        // Only an invoker row names a source other than the lexical owner.
+        assertEquals(RelationFactFailure.INVOCATION_SCOPE_MISMATCH, fact(RelationMeaning.Callers, owned).failure())
+    }
+
     private fun fact(
         meaning: RelationMeaning,
         producer: RelationProducer,
+        attribution: RelationCallerAttribution = RelationCallerAttribution.Lexical,
+        source: RelationEndpoint = fixture.caller,
     ): Refinement<RelationFact, RelationFactFailure> =
         RelationFact.create(
             RelationRequest.start(fixture.target, meaning, budget),
-            fixture.caller,
+            source,
             fixture.target,
             fixture.occurrence(20, 80),
             RelationProvenance.K2_AUTHORED_SOURCE,
             producer,
+            attribution,
         )
 
     private val budget =

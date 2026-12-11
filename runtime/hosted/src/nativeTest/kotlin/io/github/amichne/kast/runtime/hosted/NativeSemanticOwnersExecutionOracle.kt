@@ -25,7 +25,8 @@ internal class NativeSemanticOwnersExecutionOracle(private val root: Path) {
 
     private fun execution(binding: QueryCallbackBindingDocument.DeferredDependency): NativeSemanticOwnersExecution =
         when (val proof = binding.execution) {
-            QueryDeferredSupplierExecutionDocument.Declaration ->
+            QueryDeferredSupplierExecutionDocument.Declaration,
+            QueryDeferredSupplierExecutionDocument.Delegate ->
                 NativeSemanticOwnersExecution(
                     binding.owner.declaration.range.semanticOwnersSpan(),
                     signatureExecutionKind(
@@ -113,6 +114,7 @@ internal class NativeSemanticOwnersExecutionOracle(private val root: Path) {
         val route =
             when (val proof = binding.execution) {
                 QueryDeferredSupplierExecutionDocument.Declaration,
+                QueryDeferredSupplierExecutionDocument.Delegate,
                 is QueryDeferredSupplierExecutionDocument.Accessor,
                 is QueryDeferredSupplierExecutionDocument.Initializer -> emptyList()
                 is QueryDeferredSupplierExecutionDocument.Invoked -> proof.steps.values

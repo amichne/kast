@@ -21,12 +21,48 @@ import org.jetbrains.kotlin.psi.KtFunction
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
 
+/**
+ * What one formal scan reads: one function body, one of its parameters, and the endpoint that names the function. It
+ * needs no supplying call, so `kast packs check` can scan a rule's formal parameter as a query scans a mapped one.
+ */
+internal interface CallbackScanRoot {
+    val function: KtNamedFunction
+    val parameter: KtParameter
+    val target: RelationEndpoint
+}
+
+/** A scan root with no supplying call. */
+internal data class FormalCallbackScanRoot(
+    override val function: KtNamedFunction,
+    override val parameter: KtParameter,
+    override val target: RelationEndpoint,
+) : CallbackScanRoot
+
+/** The exact formal a scan of [root] reads: the root's endpoint, the parameter's position, and its occurrence. */
+internal fun IntellijCallbackFlowContext.formalIdentity(
+    root: CallbackScanRoot
+): Refinement<CallbackParameterIdentity, CallbackInvocationFlowCause> {
+    val position =
+        when (val admitted = ValueArgumentPosition.parse(root.function.valueParameters.indexOf(root.parameter))) {
+            is Refinement.Refined -> admitted.value
+            is Refinement.Rejected ->
+                return Refinement.Rejected(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
+        }
+    val parameter =
+        occurrence(root.parameter)
+            ?: return Refinement.Rejected(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
+    return when (val admitted = CallbackParameterIdentity.fromCompiler(root.target, position, parameter)) {
+        is Refinement.Refined -> admitted
+        is Refinement.Rejected -> Refinement.Rejected(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
+    }
+}
+
 internal data class PreparedCallbackFlow(
-    val function: KtNamedFunction,
-    val parameter: KtParameter,
-    val target: RelationEndpoint,
+    override val function: KtNamedFunction,
+    override val parameter: KtParameter,
+    override val target: RelationEndpoint,
     val origin: PreparedCallbackOrigin,
-) {
+) : CallbackScanRoot {
     fun formal(): Refinement<CallbackParameterIdentity, CallbackInvocationFlowCause> =
         when (val supply = origin) {
             is PreparedCallbackOrigin.Default -> Refinement.Refined(supply.binding.parameter)

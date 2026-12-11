@@ -31,7 +31,8 @@ import org.junit.jupiter.api.io.TempDir
 
 /**
  * `kast packs check` reaches the Host through the session's canonical read, and the shell exit follows the reply: a
- * whole listing exits 0, and a listing with a rejected pack or an unreadable manifest exits 10.
+ * whole listing exits 0, and a listing with a rejected pack, a rule the compiler already proves, or an unreadable
+ * manifest exits 10.
  */
 class PublicPacksCheckTest {
     // Budget: the Host reply is scripted at the session's canonical-read seam; no child, IDE, or socket.
@@ -51,6 +52,8 @@ class PublicPacksCheckTest {
                 ),
                 PacksCheckQualification.PACKS_REJECTED,
             )
+        // Every rule binds, but the compiler already proves each answer: the listing exits 10 with its own cause.
+        val proven = OperationOutcome.Qualified(envelope(emptyList()), PacksCheckQualification.RULES_COMPILER_PROVEN)
         val missing =
             OperationOutcome.Rejected(
                 PacksCheckRejection(QueryCallbackEffectPackFailureDocument.ManifestMissing(text("kast-packs.json")))
@@ -60,6 +63,7 @@ class PublicPacksCheckTest {
                 CanonicalPacksCheckCliDocuments.project(OperationOutcome.Complete(envelope(emptyList()))) to
                     Expected(PublicShellExit.COMPLETE, "complete"),
                 CanonicalPacksCheckCliDocuments.project(qualified) to Expected(PublicShellExit.SEMANTIC, "qualified"),
+                CanonicalPacksCheckCliDocuments.project(proven) to Expected(PublicShellExit.SEMANTIC, "qualified"),
                 CanonicalPacksCheckCliDocuments.project(missing) to
                     Expected(PublicShellExit.SEMANTIC, "rejected", "rejected_document"),
             )) {

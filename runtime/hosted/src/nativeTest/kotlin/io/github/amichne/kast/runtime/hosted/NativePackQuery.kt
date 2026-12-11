@@ -34,7 +34,19 @@ internal object NativePackQuery {
     fun resourceBytes(name: String): ByteArray =
         checkNotNull(javaClass.classLoader.getResourceAsStream("callback-effect-packs/$name")).use { it.readBytes() }
 
-    fun request(packs: QueryCallbackEffectPacksDocument? = null) =
+    /** The default output shows each caller with its relation facts; occurrences also carry IMPACT seeds. */
+    val symbols: QueryOutputDocument =
+        QueryOutputDocument.Symbols(
+            packBounded(
+                listOf(
+                    QuerySymbolFieldDocument.NAME,
+                    QuerySymbolFieldDocument.LOCATION,
+                    QuerySymbolFieldDocument.SIGNATURE,
+                )
+            )
+        )
+
+    fun request(packs: QueryCallbackEffectPacksDocument? = null, output: QueryOutputDocument = symbols) =
         QueryRunRequest.Run(
             from =
                 QueryFromDocument.Symbols(
@@ -47,16 +59,7 @@ internal object NativePackQuery {
                     packBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
                 ),
             steps = packBounded(listOf(QueryStepDocument.Related(RelationKindDocument.CALLERS, domain))),
-            output =
-                QueryOutputDocument.Symbols(
-                    packBounded(
-                        listOf(
-                            QuerySymbolFieldDocument.NAME,
-                            QuerySymbolFieldDocument.LOCATION,
-                            QuerySymbolFieldDocument.SIGNATURE,
-                        )
-                    )
-                ),
+            output = output,
             execution =
                 QueryExecutionDocument(QueryExecutionKindDocument.EXHAUSTIVE, QueryExecutionBudgetDocument.INTERACTIVE),
             executionBudget =

@@ -1,0 +1,9 @@
+{
+  "kind": "callback-invoker",
+  "rule": {
+    "pack": "acme-steps",
+    "version": 1,
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "rule": "steps.step"
+  }
+}

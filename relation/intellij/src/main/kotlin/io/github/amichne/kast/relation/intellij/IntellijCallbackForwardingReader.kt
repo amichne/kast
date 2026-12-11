@@ -6,7 +6,6 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackArgumentBinding
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackParameterForwarding
-import io.github.amichne.kast.relation.contract.CallbackParameterIdentity
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
@@ -42,7 +41,7 @@ internal class IntellijCallbackForwardingReader(
     private val selectedFrames: List<ValueCallFrame> = emptyList(),
 ) {
     fun read(
-        source: PreparedCallbackFlow,
+        source: CallbackScanRoot,
         expression: KtNameReferenceExpression,
         argument: KtValueArgument,
         callableTransfers: List<ValueTransfer>,
@@ -160,7 +159,7 @@ internal class IntellijCallbackForwardingReader(
     }
 
     private fun argumentBinding(
-        source: PreparedCallbackFlow,
+        source: CallbackScanRoot,
         call: KtCallElement,
         target: NativeForwardingTarget,
         frame: ValueCallFrame?,
@@ -205,14 +204,14 @@ internal class IntellijCallbackForwardingReader(
     }
 
     private fun observeForwarding(
-        source: PreparedCallbackFlow,
+        source: CallbackScanRoot,
         expression: KtNameReferenceExpression,
         target: NativeForwardingTarget,
         origin: PreparedCallbackOrigin.Argument,
         callableTransfers: List<ValueTransfer>,
     ): CallbackForwardingRead {
         val identity =
-            when (val admitted = sourceIdentity(source)) {
+            when (val admitted = context.formalIdentity(source)) {
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return unavailable(admitted.failure)
             }
@@ -233,28 +232,6 @@ internal class IntellijCallbackForwardingReader(
                     admitted.value,
                 )
             is Refinement.Rejected -> unavailable(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
-        }
-    }
-
-    private fun sourceIdentity(
-        source: PreparedCallbackFlow
-    ): Refinement<CallbackParameterIdentity, CallbackInvocationFlowCause> {
-        val sourcePosition =
-            when (
-                val admitted = ValueArgumentPosition.parse(source.function.valueParameters.indexOf(source.parameter))
-            ) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected ->
-                    return Refinement.Rejected(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
-            }
-        val sourceParameter =
-            context.occurrence(source.parameter)
-                ?: return Refinement.Rejected(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
-        return when (
-            val admitted = CallbackParameterIdentity.fromCompiler(source.target, sourcePosition, sourceParameter)
-        ) {
-            is Refinement.Refined -> admitted
-            is Refinement.Rejected -> Refinement.Rejected(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
         }
     }
 

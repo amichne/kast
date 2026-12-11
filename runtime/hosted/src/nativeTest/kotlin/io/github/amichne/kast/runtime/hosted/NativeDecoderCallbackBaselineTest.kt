@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
@@ -26,6 +27,7 @@ import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.RelationOccurrenceDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceOwnershipDocument
@@ -97,9 +99,18 @@ class NativeDecoderCallbackBaselineTest : NativeSmartModeFixtureTest() {
     private fun callers(scope: QueryExpansionScopeDocument) = runBlocking {
         val result =
             query(QueryStepDocument.Related(RelationKindDocument.CALLERS, scope), DecoderCallbackRequests.output)
+        // `runFlow` and `capture` run both lambdas before they return, so `nested` is a composed in-place caller.
+        // `deferred` returns its lambda as a value, so it has no row. Row order follows fingerprints.
+        val rows = result.items.values.map { it as QueryResultItemDocument.ExactSymbol }
         assertEquals(
-            listOf("example.use.direct"),
-            result.items.values.map { identity(it as QueryResultItemDocument.ExactSymbol) },
+            mapOf(
+                "example.use.direct" to listOf(RelationCallerAttributionDocument.Lexical),
+                "example.use.nested" to
+                    listOf(
+                        RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan)
+                    ),
+            ),
+            rows.associate { row -> identity(row) to row.connections.values.map { it.attribution } },
         )
         assertCallbacks(result.relationObservations.values.flatMap { it.callbackObservations.values })
     }
@@ -113,7 +124,7 @@ class NativeDecoderCallbackBaselineTest : NativeSmartModeFixtureTest() {
             )
         val result = query(step, DecoderCallbackRequests.output)
         val names = result.items.values.map { identity(it as QueryResultItemDocument.ExactSymbol) }.toSet()
-        assertEquals(setOf("example.use.direct"), names)
+        assertEquals(setOf("example.use.direct", "example.use.nested"), names)
         assertCallbacks(
             result.walkObservations.values.flatMap { observation ->
                 observation.callbackObservations.values.map { it.observation }

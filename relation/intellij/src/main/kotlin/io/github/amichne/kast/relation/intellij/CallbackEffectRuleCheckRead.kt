@@ -1,0 +1,284 @@
+package io.github.amichne.kast.relation.intellij
+
+import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VfsUtilCore
+import com.intellij.psi.PsiManager
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
+import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
+import io.github.amichne.kast.relation.contract.RelationBudget
+import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationRequest
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
+import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolSearchScope
+import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
+import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import java.nio.file.Path
+import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
+import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
+
+/** The lease, scope model, and budget of a query on this read, which `kast packs check` reads each rule with. */
+class CallbackEffectRuleCheckRead(
+    val authority: SemanticReadAuthority,
+    val model: WorkspaceSearchScopeModel,
+    val budget: RelationBudget,
+    val observation: IntellijReadObservation = IntellijReadObservation.None,
+)
+
+/**
+ * Reads one bound rule's parameter as a query reads the parameter a call maps, with the formal checks a query makes
+ * first: the rule's function and an `INVOKED_BY` member must ground, an inline parameter keeps the compiler's answer,
+ * and the parameter must have a function type. Runs inside the binder's read action.
+ */
+internal fun CallbackEffectRuleCheckRead.ruleVerdict(
+    project: Project,
+    function: KtNamedFunction?,
+    bound: CallbackEffectRuleBinding.Bound,
+): CallbackEffectRuleVerdict {
+    if (function == null) return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    val target = CallbackTargetRead(authority.workspaceRoot, observation, budget.resources.workAllowance)
+    val formal =
+        when (bound.origin) {
+            CallbackEffectRuleOrigin.WORKSPACE ->
+                observation.observedAnalyze(function) {
+                    (function.symbol as? KaNamedFunctionSymbol)?.let { formal(target, function, it, bound) }
+                }
+            CallbackEffectRuleOrigin.LIBRARY -> libraryFormal(project, target, function, bound)
+        } ?: return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    val evidence =
+        when (formal) {
+            is RuleFormal.Decided -> return formal.verdict
+            is RuleFormal.Library -> formal.evidence
+            RuleFormal.Workspace ->
+                when (val read = workspaceEvidence(project, function, bound)) {
+                    is Refinement.Refined -> read.value
+                    is Refinement.Rejected -> return unproven(read.failure)
+                }
+        }
+    val effect = bound.declared.effect
+    if (effect is DeclaredCallbackEffect.InvokedBy) {
+        val invoker =
+            groundedInvoker(function, effect, target)
+                ?: return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+        // A query keeps the compiler's cause for a library invoker, as it names no workspace caller.
+        if (!invoker.inWorkspace()) return unproven(PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED)
+    }
+    return evidence.ruleVerdict(effect)
+}
+
+private sealed interface RuleFormal {
+    data class Decided(val verdict: CallbackEffectRuleVerdict) : RuleFormal
+
+    data class Library(val evidence: DeclaredCallbackEffectEvidence) : RuleFormal
+
+    data object Workspace : RuleFormal
+}
+
+/**
+ * A library rule's callable as a workspace call resolves it. K2 reads the binder's decompiled declaration as source,
+ * without its compiled contract, so the check resolves the callable from a workspace file, as a query's call does.
+ */
+private fun CallbackEffectRuleCheckRead.libraryFormal(
+    project: Project,
+    target: CallbackTargetRead,
+    function: KtNamedFunction,
+    bound: CallbackEffectRuleBinding.Bound,
+): RuleFormal? =
+    useSiteFiles(project).firstNotNullOfOrNull { file ->
+        observation.observedAnalyze(file) {
+            compiledSymbol(function, bound)?.let { formal(target, function, it, bound) }
+        }
+    }
+
+/** One Kotlin file from each workspace source root, in model order, read only as far as the first one. */
+private fun CallbackEffectRuleCheckRead.useSiteFiles(project: Project): Sequence<KtFile> =
+    model.sourceRoots.asSequence().mapNotNull { owner ->
+        val root =
+            LocalFileSystem.getInstance().findFileByNioFile(Path.of(owner.sourceRoot.value)) ?: return@mapNotNull null
+        var found: KtFile? = null
+        VfsUtilCore.iterateChildrenRecursively(root, null) { file ->
+            ProgressManager.checkCanceled()
+            if (!file.isDirectory && file.extension == "kt")
+                found = PsiManager.getInstance(project).findFile(file) as? KtFile
+            found == null
+        }
+        found
+    }
+
+/** The one callable named like [function] whose compiler identity is the rule's, resolved from this use site. */
+private fun KaSession.compiledSymbol(
+    function: KtNamedFunction,
+    bound: CallbackEffectRuleBinding.Bound,
+): KaNamedFunctionSymbol? {
+    val name = function.nameAsName ?: return null
+    val owner = function.containingClassOrObject
+    val callables =
+        if (owner == null) findTopLevelCallables(function.containingKtFile.packageFqName, name)
+        else findClass(owner.getClassId() ?: return null)?.declaredMemberScope?.callables(name) ?: return null
+    return callables
+        .filterIsInstance<KaNamedFunctionSymbol>()
+        .filter {
+            when (val projected = it.compilerProjection(this)) {
+                is IntellijCompilerProjectionResult.Projected ->
+                    projected.projection.identity == bound.declared.callable
+                is IntellijCompilerProjectionResult.LocalRejected,
+                IntellijCompilerProjectionResult.Unsupported -> false
+            }
+        }
+        .toList()
+        .singleOrNull()
+}
+
+/** A query ignores a rule whose function it cannot ground, so the check reads that rule as unproven. */
+private fun KaSession.formal(
+    target: CallbackTargetRead,
+    function: KtNamedFunction,
+    symbol: KaNamedFunctionSymbol,
+    bound: CallbackEffectRuleBinding.Bound,
+): RuleFormal? {
+    val parameter = symbol.valueParameters.getOrNull(bound.declared.position.value) ?: return null
+    supplyTarget(target, symbol, function) ?: return null
+    if (parameter.returnType !is KaFunctionType)
+        return RuleFormal.Decided(unproven(PacksCheckRuleUnprovenDocument.NOT_A_FUNCTION_PARAMETER))
+    if (symbol.isInline && !parameter.isNoinline && !parameter.isCrossinline)
+        return RuleFormal.Decided(
+            CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.INLINE_PARAMETER)
+        )
+    return when (bound.origin) {
+        CallbackEffectRuleOrigin.WORKSPACE -> RuleFormal.Workspace
+        CallbackEffectRuleOrigin.LIBRARY ->
+            when (val candidate = dependencyCandidate(symbol, parameter)) {
+                is Refinement.Rejected ->
+                    RuleFormal.Library(DeclaredCallbackEffectEvidence.Unavailable(candidate.failure))
+                is Refinement.Refined ->
+                    when (val value = candidate.value) {
+                        is NativeDependencyCandidate.CallsInPlace ->
+                            RuleFormal.Library(DeclaredCallbackEffectEvidence.BinaryContract(value.kind))
+                        NativeDependencyCandidate.Iteration,
+                        NativeDependencyCandidate.LazyInitializer ->
+                            RuleFormal.Decided(unproven(PacksCheckRuleUnprovenDocument.REVIEWED_MODEL))
+                    }
+            }
+    }
+}
+
+/**
+ * Scans the workspace function's body for its formal parameter, in a scope whose subject is that function, with the
+ * budget of a query. A scan that reaches a limit keeps the limit as its cause, so the rule is unproven.
+ */
+private fun CallbackEffectRuleCheckRead.workspaceEvidence(
+    project: Project,
+    function: KtNamedFunction,
+    bound: CallbackEffectRuleBinding.Bound,
+): Refinement<DeclaredCallbackEffectEvidence, PacksCheckRuleUnprovenDocument> {
+    if (function.bodyExpression == null)
+        return Refinement.Refined(
+            DeclaredCallbackEffectEvidence.Unavailable(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN)
+        )
+    val parameter =
+        function.valueParameters.getOrNull(bound.declared.position.value)
+            ?: return Refinement.Rejected(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    // A query reads the lambda of a function that returns a function as an immutable value, which no rule closes.
+    if (returnsCallable(function, observation)) return Refinement.Refined(DeclaredCallbackEffectEvidence.Failed)
+    val (context, subject) =
+        when (val prepared = scanContext(project, function)) {
+            is Refinement.Refined -> prepared.value
+            is Refinement.Rejected -> return prepared
+        }
+    val root = FormalCallbackScanRoot(function, parameter, subject)
+    val formal =
+        when (val identity = context.formalIdentity(root)) {
+            is Refinement.Refined -> identity.value
+            is Refinement.Rejected ->
+                return Refinement.Refined(DeclaredCallbackEffectEvidence.Unavailable(identity.failure))
+        }
+    return Refinement.Refined(
+        when (
+            val scanned =
+                IntellijCallbackFlowScan(context, root, CallbackParameterSummaries(budget, observation)).read(formal)
+        ) {
+            is Refinement.Refined ->
+                DeclaredCallbackEffectEvidence.Scanned(
+                    scanned.value.invocations.isNotEmpty(),
+                    scanned.value.obligations,
+                    scanned.value.scan,
+                )
+            is Refinement.Rejected -> DeclaredCallbackEffectEvidence.Failed
+        }
+    )
+}
+
+/**
+ * The callback context of a query whose subject is [function]: its endpoint, compiled scope, and one shared work and
+ * time allowance. A function the compiler cannot ground or scope is ungrounded.
+ */
+private fun CallbackEffectRuleCheckRead.scanContext(
+    project: Project,
+    function: KtNamedFunction,
+): Refinement<Pair<IntellijCallbackFlowContext, RelationEndpoint>, PacksCheckRuleUnprovenDocument> {
+    val ungrounded = Refinement.Rejected(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    val projection =
+        IntellijK2RelationProjection(project, authority.workspaceRoot, observation, budget.resources.workAllowance)
+    val grounded =
+        when (val projected = projection.project(function)) {
+            is IntellijRelationDeclarationProjection.Projected -> projected.evidence
+            IntellijRelationDeclarationProjection.Unsupported -> return ungrounded
+        }
+    val subject =
+        when (val resolved = RelationEndpoint.resolve(authority, RULE_SCOPE, grounded)) {
+            is Refinement.Refined -> resolved.value
+            is Refinement.Rejected -> return ungrounded
+        }
+    val request = RelationRequest.start(subject, RelationMeaning.Callers, budget)
+    val scope =
+        when (
+            val compiled =
+                IntellijRelationScopeCompiler()
+                    .compile(
+                        project = project,
+                        request = request,
+                        modelCompilation = WorkspaceSearchScopeModelCompilation.Compiled(model),
+                        observation = observation,
+                    )
+        ) {
+            is IntellijRelationScopeCompilation.Compiled -> compiled.scope
+            is IntellijRelationScopeCompilation.Rejected -> return ungrounded
+        }
+    val allowance = IntellijRelationAllowance(System::nanoTime)
+    val context =
+        IntellijCallbackFlowContext(
+            scope = scope,
+            projection = projection,
+            admitWork = { allowance.admitCallbackWork(budget.resources) },
+            observation = observation,
+            callbackExpiry = {
+                if (allowance.elapsedLimitReached(budget.resources)) CallbackExpiryAdmission.EXPIRED
+                else CallbackExpiryAdmission.CURRENT
+            },
+        )
+    return Refinement.Refined(context to subject)
+}
+
+private fun unproven(reason: PacksCheckRuleUnprovenDocument) = CallbackEffectRuleVerdict.Unproven(reason)
+
+/** The authored and generated workspace sources a query reads; a bound host never admits library scope. */
+private val RULE_SCOPE =
+    SymbolSearchScope.Workspace(
+        SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+        SymbolGeneratedSourcePolicy.INCLUDE,
+        SymbolLibraryPolicy.EXCLUDE,
+    )

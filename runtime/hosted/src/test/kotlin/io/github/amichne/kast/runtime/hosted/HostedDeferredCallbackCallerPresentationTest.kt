@@ -4,10 +4,13 @@ import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ReturnedByteLimit
+import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.QueryEvidenceCursor
+import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.wire.QueryEntryDetailSerialization
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
@@ -22,10 +25,10 @@ import org.junit.jupiter.api.Test
 /**
  * Regression for the callers false negative on `ContainerStore.rebuildRetiredGeneration`.
  *
- * A callback passed as a non-inline argument yields no named caller row by contract; its callback observation is the
- * only evidence of the caller. When that observation is larger than the returned-byte page, the automatic preview
- * defers it behind a detail selector. Every page that keeps the deferral, the first page and a later
- * `--evidence-cursor` read alike, must still name the callback's lexical owner (`read`).
+ * A callback passed as a non-inline argument that the callee runs in place names its lexical owner as an in-place
+ * caller row, and its callback observation proves that row. When that observation is larger than the returned-byte
+ * page, the automatic preview defers it behind a detail selector. Every page that keeps the deferral, the first page
+ * and a later `--evidence-cursor` read alike, must still name the callback's lexical owner (`read`).
  */
 class HostedDeferredCallbackCallerPresentationTest {
     @Test
@@ -115,7 +118,12 @@ class HostedDeferredCallbackCallerPresentationTest {
         val first = complete.evidence.payload as QueryRunResult
         assertEquals(1, first.deferredEvidence.values.size, "The callback observation must be deferred")
         assertTrue(first.relationObservations.values.isEmpty(), "The deferred page presents no relation observation")
-        assertTrue(first.items.values.isEmpty(), "A non-inline callback has no named caller row by contract")
+        val row = first.items.values.single() as QueryResultItemDocument.Occurrence
+        assertEquals(
+            RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan),
+            row.relation.attribution,
+            "The proven in-place callback names its lexical owner as the caller row",
+        )
         val typed =
             OperationOutcome.Complete(EvidenceEnvelope(complete.evidence.operation, complete.evidence.basis, first))
         val cli =

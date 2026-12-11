@@ -7,17 +7,21 @@ sealed interface CallbackEffectDocumentSource {
     data class Pack(val path: CallbackEffectPackPath) : CallbackEffectDocumentSource
 }
 
-/** Every way the declared packs can fail to load. Any of them rejects the query; Kast never runs without a pack. */
+/**
+ * Every way the declared packs can fail to load. A manifest failure rejects every query that applies packs. A
+ * [CallbackEffectPackFileFailure] rejects only a query whose selection the file can block; Kast never runs without a
+ * pack it selected.
+ */
 sealed interface CallbackEffectPackFailure {
     data object ManifestMissing : CallbackEffectPackFailure
 
-    data class Unreadable(val source: CallbackEffectDocumentSource) : CallbackEffectPackFailure
+    data class Unreadable(val source: CallbackEffectDocumentSource) : CallbackEffectPackFileFailure
 
-    data class Oversized(val source: CallbackEffectDocumentSource) : CallbackEffectPackFailure
+    data class Oversized(val source: CallbackEffectDocumentSource) : CallbackEffectPackFileFailure
 
-    data class MalformedDocument(val source: CallbackEffectDocumentSource) : CallbackEffectPackFailure
+    data class MalformedDocument(val source: CallbackEffectDocumentSource) : CallbackEffectPackFileFailure
 
-    data class UnknownFormat(val source: CallbackEffectDocumentSource) : CallbackEffectPackFailure
+    data class UnknownFormat(val source: CallbackEffectDocumentSource) : CallbackEffectPackFileFailure
 
     data class InvalidPattern(val pattern: CallbackEffectPackPatternDocument) : CallbackEffectPackFailure
 
@@ -34,10 +38,10 @@ sealed interface CallbackEffectPackFailure {
         val pack: CallbackEffectPackIdDocument,
         val first: CallbackEffectPackPath,
         val second: CallbackEffectPackPath,
-    ) : CallbackEffectPackFailure
+    ) : CallbackEffectPackFileFailure
 
     data class DuplicateRuleId(val pack: CallbackEffectPackIdDocument, val rule: CallbackEffectRuleIdDocument) :
-        CallbackEffectPackFailure
+        CallbackEffectPackFileFailure
 
     data class UnknownPackId(val pack: CallbackEffectPackIdDocument) : CallbackEffectPackFailure
 }
@@ -51,6 +55,6 @@ sealed interface CallbackEffectPackLoad {
             get() = pack.path
     }
 
-    data class Rejected(override val path: CallbackEffectPackPath, val failure: CallbackEffectPackFailure) :
+    data class Rejected(override val path: CallbackEffectPackPath, val failure: CallbackEffectPackFileFailure) :
         CallbackEffectPackLoad
 }

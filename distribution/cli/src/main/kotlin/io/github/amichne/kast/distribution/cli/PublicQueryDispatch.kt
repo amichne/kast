@@ -25,7 +25,7 @@ internal class PublicQueryNamespace(private val namespace: String) : ManagementN
             "result" -> "Read or resume a retained query result."
             "source" -> "Read source from an issued reference."
             "diagnostic" -> "Read compiler diagnostics for a selected path."
-            "packs" -> "List each declared callback effect pack and whether each rule binds."
+            "packs" -> "List each declared callback effect pack and what a --packs query does with each rule."
             "describe" -> "Discover installed commands, schemas, and examples."
             "hook" -> "Prepare a supported workspace through the shared session hook."
             "workspace" -> "Wait for the selected workspace to become ready."

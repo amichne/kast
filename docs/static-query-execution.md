@@ -107,7 +107,7 @@ recursive code terminates at runtime. Missing graph inventory, unproven forwardi
 and exhausted resource grants remain typed rejections.
 
 Kotlin `lazy` initializers use a separate deferred-supply proof with exact compiler mapping and a reviewed set of binary class digests.
-The graph keeps property suppliers and constructor references without an invocation count or a fabricated named caller.
+The graph keeps property suppliers and constructor references without an invocation count. A `by lazy` property delegate is the `callback-deferred` caller of the calls in its initializer; any other use of `lazy` names no caller.
 Unknown binary sets and unsupported supplies keep finite rejections.
 See [the reproduction and proof limits](reviews/lazy-callback-proof.md).
 

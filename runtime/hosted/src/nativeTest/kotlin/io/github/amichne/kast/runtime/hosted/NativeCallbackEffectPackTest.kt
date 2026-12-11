@@ -3,20 +3,27 @@ package io.github.amichne.kast.runtime.hosted
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdsDocument
+import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
+import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.resourceBytes
 import io.github.amichne.kast.workspace.contract.MovingLiveReadAuthorityFixture
+import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -30,8 +37,12 @@ internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTes
         val fixture = prepare(PackCase.EVERY_LIBRARY, "mocking.json")
         assertCallbackGraphUnproven(fixture, request())
         val complete = complete(fixture)
-        // A non-inline lambda is not a named caller; its exact relationship is the callback observation.
-        assertTrue(complete.items.values.isEmpty())
+        // The rule proves the lambda runs before `every` returns, so the lexical owner is the one named caller.
+        val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
+        val attribution =
+            row.connections.values.single().attribution as RelationCallerAttributionDocument.CallbackInPlace
+        assertEquals("mocking.every", (attribution.proof as CallbackInPlaceProofDocument.PackRule).rule.rule.value)
         val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
         assertEquals(
             "consumer.stubTarget",
@@ -143,7 +154,32 @@ internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTes
         )
     }
 
+    /** A rejected pack file rejects only a selection it can block, so a named healthy pack still applies. */
+    fun testABrokenPackRejectsOnlyASelectionThatItCanBlock(): Unit = runBlocking {
+        val fixture = prepare(PackCase.EVERY_LIBRARY, "mocking.json")
+        val packs = fixture.workspacePath().resolve("kast/packs")
+        Files.write(packs.resolve("steps-a.json"), resourceBytes("steps-invoked-by.json"))
+        Files.write(packs.resolve("steps-b.json"), resourceBytes("steps-invoked-by.json"))
+        val mocking = named("acme-mocking")
+        val packed = complete(fixture, packs = mocking)
+        assertEquals(listOf("acme-mocking"), packed.question.completion.packs.values.map { it.id.value })
+        val duplicate = admissionFailure(fixture, named("acme-steps"))
+        assertEquals("acme-steps", (duplicate as QueryCallbackEffectPackFailureDocument.DuplicatePackId).pack.value)
+        assertEquals(duplicate, admissionFailure(fixture, QueryCallbackEffectPacksDocument.All))
+        // A file whose pack id is unknown can declare any pack, so it blocks the named selection too.
+        Files.write(packs.resolve("broken.json"), "{".toByteArray())
+        val malformed = admissionFailure(fixture, mocking) as QueryCallbackEffectPackFailureDocument.Malformed
+        assertEquals("kast/packs/broken.json", malformed.path.value)
+        assertEquals(malformed, admissionFailure(fixture, named("nope")))
+    }
+
     private fun prepare(case: PackCase, pack: String): NativeScopedTraceFixture = prepare(case.files, pack)
+
+    private fun named(id: String) =
+        QueryCallbackEffectPacksDocument.Named(
+            CallbackEffectPackIdsDocument.parse(listOf(CallbackEffectPackIdDocument.parse(id).traceRefined()))
+                .traceRefined()
+        )
 }
 
 private const val TARGETS =

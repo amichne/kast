@@ -5,6 +5,7 @@ import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
+import io.github.amichne.kast.protocol.wire.RelationCallerAttributionWireDocument
 import io.github.amichne.kast.protocol.wire.RelationFactWireDocument
 import io.github.amichne.kast.protocol.wire.RelationReferenceOccurrenceWireDocument
 import io.github.amichne.kast.protocol.wire.RelationReferenceOwnershipWireDocument
@@ -169,6 +170,7 @@ private class RetainedRelationGraphProjection {
                     occurrence = value.occurrence,
                     provenance = value.provenance,
                     coverage = value.coverage,
+                    attribution = value.attribution,
                 )
         connectionEvidence[id] = value
         return Refinement.Refined(id)
@@ -267,6 +269,8 @@ private class RetainedRelationGraphProjection {
                 value.occurrence,
                 value.provenance,
                 value.coverage,
+                // A reference witness is a lexical occurrence; only a callback edge carries another attribution.
+                RelationCallerAttributionWireDocument.Lexical,
             ),
             id,
         )
