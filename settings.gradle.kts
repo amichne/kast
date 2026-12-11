@@ -13,6 +13,29 @@ pluginManagement {
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     id("com.gradle.develocity") version "4.6.1"
+    id("com.github.burrunan.s3-build-cache") version "1.9.5"
+}
+
+// The remote build cache is a Cloudflare R2 bucket, reached through the S3 API. The GitHub Actions
+// cache cannot share entries between a pull request and its merge-queue draft, because GitHub keeps
+// sibling branches apart. In CI every branch reads and writes this bucket, so a queue run reuses the
+// pull request run's entries. A build without the endpoint and both keys uses the local cache only.
+val remoteBuildCacheEndpoint = providers.environmentVariable("S3_BUILD_CACHE_ENDPOINT").orNull
+val remoteBuildCacheKeys = listOf("S3_BUILD_CACHE_ACCESS_KEY_ID", "S3_BUILD_CACHE_SECRET_KEY")
+    .all { !providers.environmentVariable(it).orNull.isNullOrBlank() }
+if (!remoteBuildCacheEndpoint.isNullOrBlank() && remoteBuildCacheKeys) {
+    buildCache {
+        remote<com.github.burrunan.s3cache.AwsS3BuildCache> {
+            region = "auto"
+            bucket = "kast-gradle-cache"
+            endpoint = remoteBuildCacheEndpoint
+            forcePathStyle = true
+            // R2 has one storage class; the plugin's default reduced-redundancy class is an S3 extension.
+            isReducedRedundancy = false
+            isPush = providers.environmentVariable("GITHUB_ACTIONS").orNull == "true"
+        }
+    }
+    logger.lifecycle("build-cache: remote R2 cache enabled")
 }
 
 val semanticFixturesEnabled = providers.environmentVariable("KAST_SEMANTIC_FIXTURES").map { value ->
