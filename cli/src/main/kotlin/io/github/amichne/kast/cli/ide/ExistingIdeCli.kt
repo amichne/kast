@@ -114,6 +114,19 @@ internal fun executeExistingIdeCli(
     }
 }
 
+/** A canonical read with no public tool, such as `kast packs check`, goes to the daemon as its typed request. */
+internal fun executeCanonicalRead(
+    read: io.github.amichne.kast.appserver.DaemonCanonicalRead,
+    start: Path,
+    capabilities: ExistingIdeCliCapabilities,
+): CliExit =
+    executeDaemonOperation(
+        start,
+        capabilities.roots,
+        capabilities.read,
+        io.github.amichne.kast.appserver.DaemonOperationCall.Canonical(read),
+    )
+
 /** Direct transports pass the admitted request through to the daemon without a second JSON parser. */
 internal fun executeAdmittedPublicTool(
     tool: AdmittedPublicTool,

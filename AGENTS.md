@@ -124,7 +124,7 @@ The packaging inventory owns delivered member names independently of private sou
 - For installation failures, start with `install.sh`, `distribution`, and `packaging`; use `app-server/docs/compatibility.md` for known Codex integration gates.
 - For architecture violations, start with `build-logic/src/main/kotlin/kast.architecture.gradle.kts` and `build-logic/src/main/kotlin/support/architecture`.
 - For implementation details, read the cited source and its focused tests.
-- Public queries use `COMPLETE_ONLY` under `COMPILER_RESOLVED_STATIC_V1`. Presentation pages do not prove semantic completion.
+- Public queries use `COMPLETE_ONLY` under `COMPILER_RESOLVED_STATIC_V1`, or under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` when `--packs` applies a callback effect pack. Presentation pages do not prove semantic completion.
 
 ## Generation Contract
 

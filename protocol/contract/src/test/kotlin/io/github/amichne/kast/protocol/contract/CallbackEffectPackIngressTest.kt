@@ -220,6 +220,53 @@ class CallbackEffectPackIngressTest {
     }
 
     @Test
+    fun `the inventory lists every declared pack in path order, each with its own outcome`() {
+        val files =
+            ScriptedFiles(
+                bytes(manifest(listOf("*.json"))),
+                mapOf(
+                    "a.json" to bytes(pack(id = "same")),
+                    "b.json" to "{".toByteArray(),
+                    "c.json" to bytes(pack(id = "same", version = 2)),
+                    "d.json" to bytes(pack(id = "other")),
+                ),
+            )
+        val loads = refined(CallbackEffectPackIngress.inventory(files))
+        assertEquals(listOf("a.json", "b.json", "c.json", "d.json"), loads.map { it.path.value })
+        assertEquals("same", (loads[0] as CallbackEffectPackLoad.Admitted).pack.id.value)
+        assertEquals(
+            CallbackEffectPackLoad.Rejected(
+                path("b.json"),
+                CallbackEffectPackFailure.MalformedDocument(CallbackEffectDocumentSource.Pack(path("b.json"))),
+            ),
+            loads[1],
+        )
+        assertEquals(
+            CallbackEffectPackLoad.Rejected(
+                path("c.json"),
+                CallbackEffectPackFailure.DuplicatePackId(packId("same"), path("a.json"), path("c.json")),
+            ),
+            loads[2],
+        )
+        assertEquals("other", (loads[3] as CallbackEffectPackLoad.Admitted).pack.id.value)
+        // A run needs every pack, so the first rejected pack in path order rejects it.
+        assertEquals(
+            Refinement.Rejected(
+                CallbackEffectPackFailure.MalformedDocument(CallbackEffectDocumentSource.Pack(path("b.json")))
+            ),
+            CallbackEffectPackIngress.load(files, CallbackEffectPackSelection.All),
+        )
+    }
+
+    @Test
+    fun `a manifest failure rejects the whole inventory`() {
+        assertEquals(
+            Refinement.Rejected(CallbackEffectPackFailure.ManifestMissing),
+            CallbackEffectPackIngress.inventory(ScriptedFiles(null, emptyMap())),
+        )
+    }
+
+    @Test
     fun `globs match whole segments with star, question mark, and double star`() {
         val glob = refined(CallbackEffectPackGlob.parse(pattern("kast/**/*-pack.json")))
         assertEquals(listOf("kast"), glob.base)

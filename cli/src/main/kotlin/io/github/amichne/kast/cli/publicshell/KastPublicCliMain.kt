@@ -124,6 +124,7 @@ internal fun preparePublicCli(
                                 PublicOutputContent.HELP,
                             )
                         is PublicCliCommand.Describe -> preparePublicDescriptor(command)
+                        is PublicCliCommand.PacksCheck -> preparePacksCheck(command, directory, session)
                         is PublicCliCommand.Query ->
                             prepareQuery(
                                 command.input,
@@ -323,25 +324,25 @@ internal fun invokePublicSession(session: KastDirectToolSession, admitted: Admit
             }
     }
 
-private fun prepareSessionExit(
-    exit: io.github.amichne.kast.cli.CliExit,
-    admitted: AdmittedPublicTool,
-): PublicPreparedOutput {
-    val prepared = preparePublicReply(presentToolRpcExit(admitted.identity.toolName, exit), elapsedGrant(admitted))
-    return when (exit) {
+private fun prepareSessionExit(exit: io.github.amichne.kast.cli.CliExit, admitted: AdmittedPublicTool) =
+    preparePublicReply(presentToolRpcExit(admitted.identity.toolName, exit), elapsedGrant(admitted))
+        .withRuntimeExit(exit)
+
+/** A runtime boundary rejection keeps its own exit status; every other exit keeps the reply's classification. */
+internal fun PublicPreparedOutput.withRuntimeExit(exit: io.github.amichne.kast.cli.CliExit): PublicPreparedOutput =
+    when (exit) {
         is io.github.amichne.kast.cli.CliExit.BoundaryRejected ->
             when (val cause = exit.cause) {
-                io.github.amichne.kast.cli.CliFailureCause.Unspecified -> prepared
+                io.github.amichne.kast.cli.CliFailureCause.Unspecified -> this
                 is io.github.amichne.kast.cli.CliFailureCause.Runtime ->
-                    prepared.copy(exit = classifyPublicRuntimeFailure(cause.rejection))
+                    copy(exit = classifyPublicRuntimeFailure(cause.rejection))
             }
         is io.github.amichne.kast.cli.CliExit.Complete,
         is io.github.amichne.kast.cli.CliExit.Qualified,
         is io.github.amichne.kast.cli.CliExit.OperationRejected,
         is io.github.amichne.kast.cli.CliExit.PublicInputRejected,
-        is io.github.amichne.kast.cli.CliExit.Delegated -> prepared
+        is io.github.amichne.kast.cli.CliExit.Delegated -> this
     }
-}
 
 private fun elapsedGrant(admitted: AdmittedPublicTool): PublicElapsedGrant =
     when (val canonical = admitted.canonical) {

@@ -14,6 +14,7 @@ class CanonicalOperationDefinitionsTest {
                 "query.run",
                 "source.read",
                 "diagnostic.check",
+                "packs.check",
                 "change.run",
                 "change.plan",
                 "change.apply",
@@ -22,11 +23,11 @@ class CanonicalOperationDefinitionsTest {
 
         assertEquals(expectedIds, CanonicalOperation.entries.map { it.id.value })
         assertEquals(CanonicalOperation.entries, definitions.map { it.operation })
-        assertEquals(8, definitions.map { it.requestType }.toSet().size)
-        assertEquals(8, definitions.map { it.resultType }.toSet().size)
-        assertEquals(8, definitions.map { it.qualificationType }.toSet().size)
-        assertEquals(8, definitions.map { it.rejectionType }.toSet().size)
-        assertEquals(8, definitions.map { it.schema }.toSet().size)
+        assertEquals(9, definitions.map { it.requestType }.toSet().size)
+        assertEquals(9, definitions.map { it.resultType }.toSet().size)
+        assertEquals(9, definitions.map { it.qualificationType }.toSet().size)
+        assertEquals(9, definitions.map { it.rejectionType }.toSet().size)
+        assertEquals(9, definitions.map { it.schema }.toSet().size)
         assertEquals(definitions, CanonicalOperationDefinitions.registry.definitions)
     }
 

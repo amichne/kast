@@ -62,6 +62,12 @@ With a `SOURCE_DOMAIN`, `.document.rejection.detail.proofDependency` names the s
 It is not a destination, and it can lie outside the scope.
 A declaration inside the scope can invoke that lambda, so the lambda decides which callers the scope has.
 
+If the workspace has a `kast-packs.json`, its callback effect packs can declare who runs a stored lambda.
+Run `kast packs check` first: it lists each pack and whether each rule binds, without running a query.
+Then repeat the query with `--packs`, or `--packs=ID` for one pack. A rule is the workspace's claim, not compiler proof.
+An answer that used one reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and names each applied rule; say so when you report it.
+Do not write a pack yourself unless the user asks.
+
 ## Compose retained results
 
 `--retain` publishes the complete investigation as an immutable result on the current read basis.
@@ -134,7 +140,7 @@ Never repeat an identical failed call. Change an input or a prerequisite first.
 | `UNLINKED_BUILD` | The Host does not own the Gradle link | This can follow a failed first import. Report the earlier cause. |
 | `reacquire_authority` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
 | `reimport_workspace` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Tell the user to import the Gradle project again. Repeat the query after that import. |
-| `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seedQuery` for its source uses. |
+| `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seedQuery` for its source uses, or `--packs` when `kast packs check` shows a bound rule. |
 
 If Kast cannot answer, use ordinary source reads and state the limitation.
 A client timeout or cancellation leaves Host settlement uncertain. Keep the failure and its recovery facts.

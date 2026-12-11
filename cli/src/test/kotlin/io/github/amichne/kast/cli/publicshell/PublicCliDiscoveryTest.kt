@@ -81,6 +81,7 @@ class PublicCliDiscoveryTest {
                 "result.resume",
                 "source.read",
                 "diagnostic.check",
+                "packs.check",
                 "describe",
             ),
             result.getValue("content").jsonArray.map { it.jsonObject.getValue("command").jsonPrimitive.content },

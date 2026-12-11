@@ -35,6 +35,16 @@ internal object McpStructuredResults {
             .jsonObject
     }
 
+    /** A canonical read with no public tool is admitted against its operation's own semantic schema. */
+    fun validatesOperation(
+        operation: io.github.amichne.kast.protocol.contract.CanonicalOperation,
+        content: JsonObject,
+    ): Boolean =
+        registry
+            .getSchema(io.github.amichne.kast.cli.installedSemanticResultSchema(operation).toString())
+            .validate(content.toString(), InputFormat.JSON)
+            .isEmpty()
+
     fun validatesSemantic(name: String, content: JsonObject): Boolean =
         registry.getSchema(semanticSchemaFor(name).toString()).validate(content.toString(), InputFormat.JSON).isEmpty()
 

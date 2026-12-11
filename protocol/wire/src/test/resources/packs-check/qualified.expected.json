@@ -1,0 +1,27 @@
+{
+  "status": "qualified",
+  "packs": [
+    {
+      "type": "ADMITTED",
+      "path": "packs/steps.json",
+      "id": "acme-steps",
+      "version": 2,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rules": [
+        {
+          "id": "steps-run",
+          "binding": {
+            "type": "REJECTED",
+            "failure": {
+              "type": "RULE_UNRESOLVED",
+              "rule": { "pack": "acme-steps", "version": 2, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "rule": "steps-run" }
+            }
+          }
+        }
+      ]
+    },
+    { "type": "REJECTED", "path": "packs/broken.json", "failure": { "type": "MALFORMED", "path": "packs/broken.json" } }
+  ],
+  "qualification": "PACKS_REJECTED",
+  "operation": "packs.check"
+}

@@ -79,6 +79,26 @@ class DeclaredCallbackEffectsTest {
         }
 
     @Test
+    fun `every later rule on a bound parameter is paired with the first rule there`(): Unit =
+        with(fixture) {
+            val first = rule("steps.run", target.evidence.compilerIdentity, position = 1)
+            val other = rule("steps.other", target.evidence.compilerIdentity, position = 0)
+            val second = rule("steps.again", target.evidence.compilerIdentity, position = 1)
+            val third = rule("steps.third", target.evidence.compilerIdentity, position = 1)
+            assertEquals(
+                listOf(
+                    DeclaredCallbackEffectDuplicate(first.identity, second.identity),
+                    DeclaredCallbackEffectDuplicate(first.identity, third.identity),
+                ),
+                DeclaredCallbackEffects.duplicates(listOf(first, other, second, third)),
+            )
+            assertEquals(
+                emptyList<DeclaredCallbackEffectDuplicate>(),
+                DeclaredCallbackEffects.duplicates(listOf(first)),
+            )
+        }
+
+    @Test
     fun `a pack contract admits a workspace source target and names its rule`(): Unit =
         with(fixture) {
             val rule = rule("steps.run", target.evidence.compilerIdentity, position = 1)
