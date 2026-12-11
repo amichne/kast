@@ -79,9 +79,7 @@ class CanonicalQueryProtocol(
             resultInputs().fold(completionBasis) { basis, source ->
                 when (val restored = state.restoreResult(source.reference, lease)) {
                     is QueryResultRestoration.Restored ->
-                        basis.union(
-                            restored.request.completionBasis.withRuleUses(restored.result.declaredRuleUses())
-                        )
+                        basis.union(restored.request.completionBasis.withRuleUses(restored.result.declaredRuleUses()))
                     QueryResultRestoration.Unavailable,
                     QueryResultRestoration.StaleBasis -> basis
                 }

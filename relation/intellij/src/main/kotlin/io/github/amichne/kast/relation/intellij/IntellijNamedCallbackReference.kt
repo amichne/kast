@@ -3,7 +3,6 @@
 package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.isReviewedIterableForEach
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowFailure
 import io.github.amichne.kast.relation.contract.CallbackReferenceReceiver
@@ -13,6 +12,7 @@ import io.github.amichne.kast.relation.contract.ImmutableCallbackValueOrigin
 import io.github.amichne.kast.relation.contract.NamedCallbackReference
 import io.github.amichne.kast.relation.contract.NamedCallbackReferenceFlow
 import io.github.amichne.kast.relation.contract.RelationCallableBody
+import io.github.amichne.kast.relation.contract.isReviewedIterableForEach
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.resolution.KaExplicitReceiverValue

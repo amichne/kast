@@ -31,7 +31,8 @@ internal class IntellijK2RelationSearch(
     private val summaries: io.github.amichne.kast.relation.contract.CallbackSummaryCachePort =
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePort.Disabled,
     private val inventories: IntellijReferenceInventoryReuse = IntellijReferenceInventoryReuse.Disabled,
-    private val effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects = io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
+    private val effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
+        io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
 ) {
     /**
      * Proof transition: `(RelationRequest, exact K2 subject, IntellijRelationCollector) ->

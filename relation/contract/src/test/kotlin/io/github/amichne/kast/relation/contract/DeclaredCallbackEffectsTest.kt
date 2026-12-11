@@ -12,8 +12,14 @@ class DeclaredCallbackEffectsTest {
     @Test
     fun `pack primitives refuse values outside their grammar`() {
         assertEquals(DeclaredCallbackEffectFailure.INVALID_PACK_ID, DeclaredCallbackEffectPackId.parse("").failure())
-        assertEquals(DeclaredCallbackEffectFailure.INVALID_PACK_ID, DeclaredCallbackEffectPackId.parse("-acme").failure())
-        assertEquals(DeclaredCallbackEffectFailure.INVALID_PACK_VERSION, DeclaredCallbackEffectPackVersion.parse(0).failure())
+        assertEquals(
+            DeclaredCallbackEffectFailure.INVALID_PACK_ID,
+            DeclaredCallbackEffectPackId.parse("-acme").failure(),
+        )
+        assertEquals(
+            DeclaredCallbackEffectFailure.INVALID_PACK_VERSION,
+            DeclaredCallbackEffectPackVersion.parse(0).failure(),
+        )
         assertEquals(
             DeclaredCallbackEffectFailure.INVALID_PACK_DIGEST,
             DeclaredCallbackEffectPackDigest.parse("A".repeat(64)).failure(),
@@ -31,7 +37,8 @@ class DeclaredCallbackEffectsTest {
             DeclaredCallbackEffectFailure.UNBOUNDED_INVOCATION,
             DeclaredCallbackEffect.InPlace.of(CallbackDependencyInvocationKind.ZERO_OR_MORE).failure(),
         )
-        for (kind in CallbackDependencyInvocationKind.entries - CallbackDependencyInvocationKind.ZERO_OR_MORE) assertEquals(
+        for (kind in
+            CallbackDependencyInvocationKind.entries - CallbackDependencyInvocationKind.ZERO_OR_MORE) assertEquals(
             kind,
             DeclaredCallbackEffect.InPlace.of(kind).value().invocation,
         )
@@ -53,7 +60,10 @@ class DeclaredCallbackEffectsTest {
             )
             assertEquals(
                 DeclaredCallbackEffectLookup.Undeclared,
-                DeclaredCallbackEffects.None.find(target.evidence.compilerIdentity, ValueArgumentPosition.parse(1).value()),
+                DeclaredCallbackEffects.None.find(
+                    target.evidence.compilerIdentity,
+                    ValueArgumentPosition.parse(1).value(),
+                ),
             )
         }
 
@@ -115,7 +125,10 @@ class DeclaredCallbackEffectsTest {
             val contract = fromPack(rule("steps.run", target.evidence.compilerIdentity, position = 1)).value()
             val contradicted =
                 setOf(CallbackInvocationFlowCause.STORED_CALLBACK, CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED)
-            assertEquals(contradicted, flow(contract, CallbackInvocationScan.INCOMPLETE, contradicted).value().obligations)
+            assertEquals(
+                contradicted,
+                flow(contract, CallbackInvocationScan.INCOMPLETE, contradicted).value().obligations,
+            )
             assertEquals(
                 CallbackInvocationFlowFailure.INVALID_SCAN_PROOF,
                 flow(contract, CallbackInvocationScan.INCOMPLETE, setOf(CallbackInvocationFlowCause.STORED_CALLBACK))
@@ -165,8 +178,9 @@ class DeclaredCallbackEffectsTest {
     private fun CallbackInvocationFlowFixture.external() =
         io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence.fromBoundary(
                 io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity.External(
-                    io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl
-                        .parse("jar:///library.jar!/fixture/Boundary.class")
+                    io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl.parse(
+                            "jar:///library.jar!/fixture/Boundary.class"
+                        )
                         .value()
                 ),
                 210,

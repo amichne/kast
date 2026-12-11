@@ -13,8 +13,8 @@ import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyInvocationKindDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackForwardingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackParameterIdentityDocument

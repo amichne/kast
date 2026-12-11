@@ -156,7 +156,12 @@ internal fun io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRule
     val rule =
         io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument.parse(rule.value).refinedOrNull()
             ?: return null
-    return io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument(pack, version, digest, rule)
+    return io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument(
+        pack,
+        version,
+        digest,
+        rule,
+    )
 }
 
 private fun <Value> io.github.amichne.kast.kernel.Refinement<Value, *>.refinedOrNull(): Value? =

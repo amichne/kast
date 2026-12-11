@@ -369,9 +369,8 @@ internal class CallbackProjection(val authority: QueryReferenceAuthority, val ba
                     value.provenance.protocolCallbackDocument(),
                 )
             is io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority.DeclaredByPack ->
-                io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack(
-                    value.rule.protocolRuleReference() ?: return null
-                )
+                io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
+                    .DeclaredByPack(value.rule.protocolRuleReference() ?: return null)
         }
 
     fun dependencyContract(

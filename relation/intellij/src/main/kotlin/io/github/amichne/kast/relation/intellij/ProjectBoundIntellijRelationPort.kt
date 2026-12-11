@@ -25,7 +25,8 @@ object ProjectBoundIntellijRelationPort {
         limits: ReadLimits = ReadLimits.Default,
         summaries: io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort =
             io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort.Disabled,
-        effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects = io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
+        effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
+            io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
     ): RelationCompilerPort {
         val compiledModel = WorkspaceSearchScopeModelCompilation.Compiled(model)
         val inventories = IntellijReferenceInventoryReuse.Recent(limits)

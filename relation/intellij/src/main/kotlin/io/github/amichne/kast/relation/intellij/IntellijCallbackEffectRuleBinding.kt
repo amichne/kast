@@ -61,8 +61,8 @@ enum class CallbackEffectRuleOrigin {
 }
 
 /**
- * Binds every rule of the admitted packs through K2: owner, name, and erased parameter types select exactly one
- * Kotlin function. The first unbound rule rejects the whole selection, so a query never runs with part of a pack.
+ * Binds every rule of the admitted packs through K2: owner, name, and erased parameter types select exactly one Kotlin
+ * function. The first unbound rule rejects the whole selection, so a query never runs with part of a pack.
  */
 object IntellijCallbackEffectRuleBinder {
     suspend fun bind(
@@ -74,13 +74,12 @@ object IntellijCallbackEffectRuleBinder {
                 is Refinement.Refined -> read.value
                 is Refinement.Rejected -> return read
             }
-        val bound =
-            bindings.map { binding ->
-                when (binding) {
-                    is CallbackEffectRuleBinding.Bound -> binding
-                    is CallbackEffectRuleBinding.Rejected -> return Refinement.Rejected(binding.failure)
-                }
+        val bound = bindings.map { binding ->
+            when (binding) {
+                is CallbackEffectRuleBinding.Bound -> binding
+                is CallbackEffectRuleBinding.Rejected -> return Refinement.Rejected(binding.failure)
             }
+        }
         return when (val effects = DeclaredCallbackEffects.of(bound.map { it.declared })) {
             is Refinement.Refined -> effects
             is Refinement.Rejected ->
@@ -104,7 +103,9 @@ object IntellijCallbackEffectRuleBinder {
             else
                 readAction {
                     Refinement.Refined(
-                        packs.packs.flatMap { pack -> pack.document.callbacks.values.map { bindRule(project, pack, it) } }
+                        packs.packs.flatMap { pack ->
+                            pack.document.callbacks.values.map { bindRule(project, pack, it) }
+                        }
                     )
                 }
         } catch (cancelled: CancellationException) {
@@ -118,8 +119,10 @@ object IntellijCallbackEffectRuleBinder {
         pack: AdmittedCallbackEffectPack,
         rule: CallbackEffectRuleDocument,
     ): CallbackEffectRuleBinding {
-        val reference = QueryCallbackEffectRuleReferenceDocument(pack.id, pack.document.pack.version, pack.digest, rule.id)
-        fun rejected(failure: QueryCallbackEffectPackFailureDocument) = CallbackEffectRuleBinding.Rejected(reference, failure)
+        val reference =
+            QueryCallbackEffectRuleReferenceDocument(pack.id, pack.document.pack.version, pack.digest, rule.id)
+        fun rejected(failure: QueryCallbackEffectPackFailureDocument) =
+            CallbackEffectRuleBinding.Rejected(reference, failure)
         val matches =
             candidates(
                     project,
@@ -170,7 +173,12 @@ object IntellijCallbackEffectRuleBinder {
     }
 
     /** Member functions of the named class or object, and top-level functions when the owner names a package. */
-    private fun candidates(project: Project, owner: String, name: String, parameters: List<String>): List<BoundCallable> {
+    private fun candidates(
+        project: Project,
+        owner: String,
+        name: String,
+        parameters: List<String>,
+    ): List<BoundCallable> {
         val scope = ProjectScope.getAllScope(project)
         val classes = mutableListOf<KtClassOrObject>()
         KotlinFullClassNameIndex.processElements(owner, project, scope) {
@@ -185,24 +193,22 @@ object IntellijCallbackEffectRuleBinder {
             functions.size <= MAX_CANDIDATE_DECLARATIONS
         }
         // Leave the index callbacks before invoking K2.
-        val members =
-            classes.flatMap { declaration ->
-                analyze(declaration) {
-                    declaration.classSymbol
-                        ?.declaredMemberScope
-                        ?.callables(Name.identifier(name))
-                        ?.filterIsInstance<KaNamedFunctionSymbol>()
-                        ?.mapNotNull { boundCallable(it, parameters) }
-                        ?.toList()
-                        .orEmpty()
-                }
+        val members = classes.flatMap { declaration ->
+            analyze(declaration) {
+                declaration.classSymbol
+                    ?.declaredMemberScope
+                    ?.callables(Name.identifier(name))
+                    ?.filterIsInstance<KaNamedFunctionSymbol>()
+                    ?.mapNotNull { boundCallable(it, parameters) }
+                    ?.toList()
+                    .orEmpty()
             }
-        val topLevel =
-            functions.mapNotNull { declaration ->
-                analyze(declaration) {
-                    (declaration.symbol as? KaNamedFunctionSymbol)?.let { boundCallable(it, parameters) }
-                }
+        }
+        val topLevel = functions.mapNotNull { declaration ->
+            analyze(declaration) {
+                (declaration.symbol as? KaNamedFunctionSymbol)?.let { boundCallable(it, parameters) }
             }
+        }
         return members + topLevel
     }
 
@@ -225,7 +231,9 @@ object IntellijCallbackEffectRuleBinder {
         return BoundCallable(projection.identity, function.valueParameters.size, origin)
     }
 
-    /** A class type erases to its qualified name, so `() -> T` is `kotlin.Function0`; a type parameter keeps its name. */
+    /**
+     * A class type erases to its qualified name, so `() -> T` is `kotlin.Function0`; a type parameter keeps its name.
+     */
     private fun erasedName(type: KaType): String? =
         when (type) {
             is KaClassType -> type.classId.asSingleFqName().asString()

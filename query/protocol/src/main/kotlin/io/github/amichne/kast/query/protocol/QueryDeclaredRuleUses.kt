@@ -5,18 +5,19 @@ import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOrigin
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectRuleDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleUseDocument
 import io.github.amichne.kast.query.contract.QueryRelationObservation
+import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QueryRetainedResult
 import io.github.amichne.kast.query.contract.QueryWalkObservation
-import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
 import io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority
+import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 
-/** The pack rules the evidence applied: each pack contract in a callback flow names its rule and bound declaration. */
+/** The pack rules that closed a callback flow: each names its rule and the declaration the compiler bound it to. */
 internal fun QueryResult.declaredRuleUses(): List<QueryCallbackEffectRuleUseDocument> =
     declaredRuleUses(relationObservations, walkObservations)
 
@@ -27,16 +28,20 @@ private fun declaredRuleUses(
     relations: List<QueryRelationObservation>,
     walks: List<QueryWalkObservation>,
 ): List<QueryCallbackEffectRuleUseDocument> =
-    (relations.flatMap { it.callbackObservations } + walks.flatMap { walk -> walk.callbackObservations.map { it.observation } })
+    (relations.flatMap { it.callbackObservations } +
+            walks.flatMap { walk -> walk.callbackObservations.map { it.observation } })
         .mapNotNull { it.declaredRuleUse() }
         .distinct()
 
 private fun RelationCallbackObservation.declaredRuleUse(): QueryCallbackEffectRuleUseDocument? {
     val flow = (flow as? CallbackInvocationFlowRead.Observed)?.flow ?: return null
+    // A refuted rule stays in the evidence that refuted it; it did not supply the answer, so it is not a use.
+    if (CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in flow.obligations) return null
     val contract = (flow.binding as? CallbackBindingEvidence.DependencyContract)?.binding ?: return null
     val authority = contract.authority as? CallbackDependencyContractAuthority.DeclaredByPack ?: return null
     // Dropping a use would erase the pack basis of an answer that depends on it, so a rejection is a defect.
-    val rule = authority.rule.protocolRuleReference() ?: error("Admitted pack rule ${authority.rule} has no protocol form")
+    val rule =
+        authority.rule.protocolRuleReference() ?: error("Admitted pack rule ${authority.rule} has no protocol form")
     val declaration = ProtocolText.parse(contract.target.declarationText()).refinedOrDefect()
     val origin =
         when (val file = contract.target.file) {
@@ -44,7 +49,10 @@ private fun RelationCallbackObservation.declaredRuleUse(): QueryCallbackEffectRu
             is SymbolDiscoveryFileIdentity.External ->
                 QueryAppliedCallbackEffectOriginDocument.Library(ProtocolText.parse(file.url.value).refinedOrDefect())
         }
-    return QueryCallbackEffectRuleUseDocument(rule, QueryAppliedCallbackEffectRuleDocument(rule.rule, declaration, origin))
+    return QueryCallbackEffectRuleUseDocument(
+        rule,
+        QueryAppliedCallbackEffectRuleDocument(rule.rule, declaration, origin),
+    )
 }
 
 /** A rule binds a named function, so its readable form is the qualified name and erased parameter types. */
@@ -64,5 +72,6 @@ private fun CompilerGroundedSymbolEvidence.declarationText(): String =
 private fun <Value> io.github.amichne.kast.kernel.Refinement<Value, *>.refinedOrDefect(): Value =
     when (this) {
         is io.github.amichne.kast.kernel.Refinement.Refined -> value
-        is io.github.amichne.kast.kernel.Refinement.Rejected -> error("Admitted rule evidence has no protocol form: $failure")
+        is io.github.amichne.kast.kernel.Refinement.Rejected ->
+            error("Admitted rule evidence has no protocol form: $failure")
     }

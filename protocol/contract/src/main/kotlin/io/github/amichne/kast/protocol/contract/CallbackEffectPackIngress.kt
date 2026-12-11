@@ -34,7 +34,8 @@ enum class CallbackEffectPatternFailure {
  * A manifest entry admitted as workspace-relative. [base] is the longest literal directory prefix; expansion walks only
  * under it and matches the remaining segments with `*`, `?`, and `**`.
  */
-class CallbackEffectPackGlob private constructor(val pattern: CallbackEffectPackPatternDocument, val segments: List<String>) {
+class CallbackEffectPackGlob
+private constructor(val pattern: CallbackEffectPackPatternDocument, val segments: List<String>) {
     val base: List<String>
         get() = segments.dropLast(1).takeWhile { segment -> segment.none { it in GLOB_CHARACTERS } }
 
@@ -42,7 +43,9 @@ class CallbackEffectPackGlob private constructor(val pattern: CallbackEffectPack
     fun matches(path: CallbackEffectPackPath): Boolean = matchSegments(segments, path.value.split('/'))
 
     companion object {
-        fun parse(pattern: CallbackEffectPackPatternDocument): Refinement<CallbackEffectPackGlob, CallbackEffectPatternFailure> =
+        fun parse(
+            pattern: CallbackEffectPackPatternDocument
+        ): Refinement<CallbackEffectPackGlob, CallbackEffectPatternFailure> =
             when (val segments = relativeSegments(pattern.value)) {
                 is Refinement.Rejected -> segments
                 is Refinement.Refined ->
@@ -206,19 +209,29 @@ object CallbackEffectPackIngress {
                 is CallbackEffectFileRead.Found ->
                     when (
                         val decoded =
-                            decode(read.bytes, CallbackEffectDocumentSource.Manifest, CallbackEffectPackManifestDocument.serializer())
+                            decode(
+                                read.bytes,
+                                CallbackEffectDocumentSource.Manifest,
+                                CallbackEffectPackManifestDocument.serializer(),
+                            )
                     ) {
                         is Refinement.Refined -> decoded.value
                         is Refinement.Rejected -> return decoded
                     }
                 CallbackEffectFileRead.Missing -> return Refinement.Rejected(CallbackEffectPackFailure.ManifestMissing)
                 CallbackEffectFileRead.Unreadable ->
-                    return Refinement.Rejected(CallbackEffectPackFailure.Unreadable(CallbackEffectDocumentSource.Manifest))
+                    return Refinement.Rejected(
+                        CallbackEffectPackFailure.Unreadable(CallbackEffectDocumentSource.Manifest)
+                    )
                 CallbackEffectFileRead.Oversized ->
-                    return Refinement.Rejected(CallbackEffectPackFailure.Oversized(CallbackEffectDocumentSource.Manifest))
+                    return Refinement.Rejected(
+                        CallbackEffectPackFailure.Oversized(CallbackEffectDocumentSource.Manifest)
+                    )
             }
         if (manifest.packs.values.isEmpty() || manifest.packs.values.size > MAX_CALLBACK_EFFECT_PATTERNS)
-            return Refinement.Rejected(CallbackEffectPackFailure.MalformedDocument(CallbackEffectDocumentSource.Manifest))
+            return Refinement.Rejected(
+                CallbackEffectPackFailure.MalformedDocument(CallbackEffectDocumentSource.Manifest)
+            )
         val paths =
             when (val expanded = expand(files, manifest)) {
                 is Refinement.Refined -> expanded.value
@@ -272,14 +285,16 @@ object CallbackEffectPackIngress {
                             when (parsed.failure) {
                                 CallbackEffectPatternFailure.OUTSIDE_WORKSPACE ->
                                     CallbackEffectPackFailure.OutsideWorkspace(pattern)
-                                CallbackEffectPatternFailure.INVALID -> CallbackEffectPackFailure.InvalidPattern(pattern)
+                                CallbackEffectPatternFailure.INVALID ->
+                                    CallbackEffectPackFailure.InvalidPattern(pattern)
                             }
                         )
                 }
             when (val expansion = files.expand(glob)) {
                 is CallbackEffectGlobExpansion.Matched -> {
                     val matched = expansion.paths.filter(glob::matches)
-                    if (matched.isEmpty()) return Refinement.Rejected(CallbackEffectPackFailure.UnmatchedPattern(pattern))
+                    if (matched.isEmpty())
+                        return Refinement.Rejected(CallbackEffectPackFailure.UnmatchedPattern(pattern))
                     paths += matched
                 }
                 CallbackEffectGlobExpansion.OutsideWorkspace ->
@@ -287,7 +302,8 @@ object CallbackEffectPackIngress {
                 CallbackEffectGlobExpansion.Unreadable ->
                     return Refinement.Rejected(CallbackEffectPackFailure.PatternUnreadable(pattern))
             }
-            if (paths.size > MAX_CALLBACK_EFFECT_PACKS) return Refinement.Rejected(CallbackEffectPackFailure.TooManyPacks)
+            if (paths.size > MAX_CALLBACK_EFFECT_PACKS)
+                return Refinement.Rejected(CallbackEffectPackFailure.TooManyPacks)
         }
         return Refinement.Refined(paths.toList())
     }
@@ -367,7 +383,8 @@ private fun CallbackEffectPackDocument.withinSchemaBounds(): Boolean =
             rule.callable.parameters.values.size <= MAX_CALLBACK_EFFECT_PARAMETERS &&
                 when (val effect = rule.effect) {
                     is CallbackEffectDocument.InPlace -> true
-                    is CallbackEffectDocument.InvokedBy -> effect.member.parameters.values.size <= MAX_CALLBACK_EFFECT_PARAMETERS
+                    is CallbackEffectDocument.InvokedBy ->
+                        effect.member.parameters.values.size <= MAX_CALLBACK_EFFECT_PARAMETERS
                 }
         }
 

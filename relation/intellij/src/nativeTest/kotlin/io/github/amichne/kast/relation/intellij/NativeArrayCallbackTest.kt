@@ -56,7 +56,7 @@ class NativeArrayCallbackTest : NativeDependencyCallbackFixture() {
             assertEquals(emptySet<CallbackInvocationFlowCause>(), flow.obligations)
             assertEquals(CallbackInvocationScan.EXHAUSTIVE, flow.scan)
             val binding = (flow.binding as CallbackBindingEvidence.DependencyContract).binding
-            assertEquals("REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH", binding.provenance.name)
+            assertEquals("REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH", binding.binary.provenance.name)
             assertEquals("ZERO_OR_MORE", binding.invocationKind.name)
             assertEquals(0, binding.position.value)
             assertTrue(flow.invocations.isEmpty())
@@ -99,7 +99,7 @@ class NativeArrayCallbackTest : NativeDependencyCallbackFixture() {
             val flow = read(fixture, ownerName = "recordCycleCount")
             assertEquals(emptySet<CallbackInvocationFlowCause>(), flow.obligations)
             val binding = (flow.binding as CallbackBindingEvidence.DependencyContract).binding
-            assertEquals("REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH", binding.provenance.name)
+            assertEquals("REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH", binding.binary.provenance.name)
             assertEquals("ZERO_OR_MORE", binding.invocationKind.name)
         }
     }

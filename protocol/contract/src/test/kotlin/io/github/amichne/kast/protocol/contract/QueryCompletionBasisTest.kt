@@ -21,7 +21,10 @@ class QueryCompletionBasisTest {
     fun `a declared-effects completion names each applied pack, sorted, with its digest and rules`() {
         val completion =
             QueryCompletionDocument.declaredEffects(
-                listOf(applied("acme-mocking", 1, "2", emptyList()), applied("acme-flow", 2, "1", listOf("flow.sequential", "flow.run")))
+                listOf(
+                    applied("acme-mocking", 1, "2", emptyList()),
+                    applied("acme-flow", 2, "1", listOf("flow.sequential", "flow.run")),
+                )
             )
         assertEquals(
             expected("/query-completion-declared-effects.expected.json"),
@@ -34,7 +37,10 @@ class QueryCompletionBasisTest {
         val left = QueryCompletionDocument.declaredEffects(listOf(applied("acme-flow", 2, "1", listOf("flow.run"))))
         val right =
             QueryCompletionDocument.declaredEffects(
-                listOf(applied("acme-flow", 2, "1", listOf("flow.sequential")), applied("acme-mocking", 1, "2", emptyList()))
+                listOf(
+                    applied("acme-flow", 2, "1", listOf("flow.sequential")),
+                    applied("acme-mocking", 1, "2", emptyList()),
+                )
             )
         val union = left.union(right)
         assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, union.model)
@@ -49,7 +55,9 @@ class QueryCompletionBasisTest {
     @Test
     fun `two versions of one pack stay distinct in a union`() {
         val union =
-            QueryCompletionDocument.declaredEffects(listOf(applied("acme-flow", 1, "1", emptyList()), applied("acme-flow", 2, "3", emptyList())))
+            QueryCompletionDocument.declaredEffects(
+                listOf(applied("acme-flow", 1, "1", emptyList()), applied("acme-flow", 2, "3", emptyList()))
+            )
         assertEquals(listOf(1, 2), union.packs.values.map { it.version.value })
     }
 
@@ -116,11 +124,17 @@ class QueryCompletionBasisTest {
     @Test
     fun `an answer names each rule its evidence used once, under the pack that declared it`() {
         val basis = QueryCompletionDocument.declaredEffects(listOf(applied("acme-flow", 2, "1", emptyList())))
-        val run = QueryCallbackEffectRuleUseDocument(ruleReference("flow.run", "acme-flow", 2, "1"), appliedRule("flow.run"))
+        val run =
+            QueryCallbackEffectRuleUseDocument(ruleReference("flow.run", "acme-flow", 2, "1"), appliedRule("flow.run"))
         val sequential =
-            QueryCallbackEffectRuleUseDocument(ruleReference("flow.sequential", "acme-flow", 2, "1"), appliedRule("flow.sequential"))
+            QueryCallbackEffectRuleUseDocument(
+                ruleReference("flow.sequential", "acme-flow", 2, "1"),
+                appliedRule("flow.sequential"),
+            )
         assertEquals(
-            QueryCompletionDocument.declaredEffects(listOf(applied("acme-flow", 2, "1", listOf("flow.run", "flow.sequential")))),
+            QueryCompletionDocument.declaredEffects(
+                listOf(applied("acme-flow", 2, "1", listOf("flow.run", "flow.sequential")))
+            ),
             basis.withRuleUses(listOf(sequential, run, run)),
         )
         assertEquals(basis, basis.withRuleUses(emptyList()))
@@ -151,7 +165,10 @@ private fun appliedRule(id: String) =
         declaration = refined(ProtocolText.parse("acme.$id")),
         origin =
             when (id) {
-                "flow.run" -> QueryAppliedCallbackEffectOriginDocument.Library(refined(ProtocolText.parse("jar:///acme-flow.jar")))
+                "flow.run" ->
+                    QueryAppliedCallbackEffectOriginDocument.Library(
+                        refined(ProtocolText.parse("jar:///acme-flow.jar"))
+                    )
                 else -> QueryAppliedCallbackEffectOriginDocument.Workspace
             },
     )
@@ -167,7 +184,8 @@ private fun ruleReference(rule: String, pack: String = "acme-steps", version: In
 private fun selection(name: String) =
     Json.decodeFromString(
         QueryCallbackEffectPacksDocument.serializer(),
-        checkNotNull(QueryCompletionBasisTest::class.java.getResource("/callback-effect-pack-selection/$name")).readText(),
+        checkNotNull(QueryCompletionBasisTest::class.java.getResource("/callback-effect-pack-selection/$name"))
+            .readText(),
     )
 
 private fun expected(resource: String) =

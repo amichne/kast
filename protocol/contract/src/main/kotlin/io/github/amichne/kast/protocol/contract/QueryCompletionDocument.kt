@@ -24,8 +24,8 @@ enum class QueryStaticModelDocument {
 }
 
 /**
- * Completion proof retained with every admitted question. A declared-effects model always names its packs, and a
- * static model never does, so a pack basis cannot be dropped from an answer that used one.
+ * Completion proof retained with every admitted question. A declared-effects model always names its packs, and a static
+ * model never does, so a pack basis cannot be dropped from an answer that used one.
  */
 @Serializable
 data class QueryCompletionDocument(
@@ -40,13 +40,16 @@ data class QueryCompletionDocument(
     val packs: BoundedProtocolList<QueryAppliedCallbackEffectPackDocument> = NO_APPLIED_PACKS,
 ) {
     init {
-        require((model == QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1) == packs.values.isNotEmpty()) {
+        require(
+            (model == QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1) == packs.values.isNotEmpty()
+        ) {
             "A declared-effects completion names its packs, and a static completion names none"
         }
     }
 
     /** The union of two completion bases, as a stage that consumes both answers inherits it. */
-    fun union(other: QueryCompletionDocument): QueryCompletionDocument = declaredEffects(packs.values + other.packs.values)
+    fun union(other: QueryCompletionDocument): QueryCompletionDocument =
+        declaredEffects(packs.values + other.packs.values)
 
     /** The basis an answer reports: each applied pack also names the rules its evidence used. */
     fun withRuleUses(uses: Collection<QueryCallbackEffectRuleUseDocument>): QueryCompletionDocument =
@@ -69,11 +72,15 @@ data class QueryCompletionDocument(
                 packs
                     .groupBy { Triple(it.id, it.version, it.sha256) }
                     .map { (_, same) ->
-                        same.first().copy(
-                            rules =
-                                BoundedProtocolList.create(same.flatMap { it.rules.values }.distinct().sortedWith(APPLIED_RULE_ORDER))
-                                    .refinedOrDefect()
-                        )
+                        same
+                            .first()
+                            .copy(
+                                rules =
+                                    BoundedProtocolList.create(
+                                            same.flatMap { it.rules.values }.distinct().sortedWith(APPLIED_RULE_ORDER)
+                                        )
+                                        .refinedOrDefect()
+                            )
                     }
                     .sortedWith(compareBy({ it.id.value }, { it.version.value }, { it.sha256.value }))
             if (merged.isEmpty()) return QueryCompletionDocument()

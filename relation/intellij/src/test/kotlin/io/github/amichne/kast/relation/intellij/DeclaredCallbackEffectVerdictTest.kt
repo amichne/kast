@@ -39,7 +39,11 @@ class DeclaredCallbackEffectVerdictTest {
                     in refuting -> DeclaredCallbackEffectVerdict.Contradicted(setOf(cause))
                     else -> DeclaredCallbackEffectVerdict.StillFailing
                 }
-            assertEquals(expected, CallbackInvocationFlowRead.Unavailable(cause).declaredVerdict(exactlyOnce), cause.name)
+            assertEquals(
+                expected,
+                CallbackInvocationFlowRead.Unavailable(cause).declaredVerdict(exactlyOnce),
+                cause.name,
+            )
         }
     }
 

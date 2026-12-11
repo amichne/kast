@@ -89,9 +89,8 @@ data class DeclaredCallbackEffectRule(
 )
 
 /** The bound rules one query applies; [None] is every query without `--packs`. */
-class DeclaredCallbackEffects private constructor(
-    private val rules: Map<DeclaredCallbackEffectKey, DeclaredCallbackEffectRule>
-) {
+class DeclaredCallbackEffects
+private constructor(private val rules: Map<DeclaredCallbackEffectKey, DeclaredCallbackEffectRule>) {
     val bound: Collection<DeclaredCallbackEffectRule>
         get() = rules.values
 

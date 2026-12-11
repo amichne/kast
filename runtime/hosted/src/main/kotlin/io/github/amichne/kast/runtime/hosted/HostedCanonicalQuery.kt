@@ -7,10 +7,6 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
-import io.github.amichne.kast.runtime.hosted.packs.HostedCallbackEffectAdmission
-import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
-import io.github.amichne.kast.runtime.hosted.packs.bind
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetReport
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
@@ -25,8 +21,12 @@ import io.github.amichne.kast.query.protocol.SourceProtocolBudget
 import io.github.amichne.kast.query.protocol.peerRejection
 import io.github.amichne.kast.query.protocol.selectPeerSites
 import io.github.amichne.kast.query.service.QueryService
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationByteLimit
+import io.github.amichne.kast.runtime.hosted.packs.HostedCallbackEffectAdmission
+import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
+import io.github.amichne.kast.runtime.hosted.packs.bind
 import io.github.amichne.kast.source.contract.SourceTextByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalBudget
 import io.github.amichne.kast.traversal.contract.TraversalByteLimit

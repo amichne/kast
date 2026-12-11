@@ -15,7 +15,9 @@ sealed interface QueryCallbackEffectPacksDocument {
     @Serializable @SerialName("ALL") data object All : QueryCallbackEffectPacksDocument
 
     /** Only the named packs; each must be declared. */
-    @Serializable @SerialName("NAMED") data class Named(val ids: CallbackEffectPackIdsDocument) : QueryCallbackEffectPacksDocument
+    @Serializable
+    @SerialName("NAMED")
+    data class Named(val ids: CallbackEffectPackIdsDocument) : QueryCallbackEffectPacksDocument
 
     fun selection(): CallbackEffectPackSelection =
         when (this) {
@@ -32,7 +34,9 @@ class CallbackEffectPackIdsDocument private constructor(val selection: CallbackE
     override fun hashCode(): Int = selection.hashCode()
 
     companion object {
-        fun parse(ids: List<CallbackEffectPackIdDocument>): Refinement<CallbackEffectPackIdsDocument, CallbackEffectPrimitiveFailure> =
+        fun parse(
+            ids: List<CallbackEffectPackIdDocument>
+        ): Refinement<CallbackEffectPackIdsDocument, CallbackEffectPrimitiveFailure> =
             when {
                 ids.size > MAX_CALLBACK_EFFECT_PACKS -> Refinement.Rejected(CallbackEffectPrimitiveFailure.TOO_MANY)
                 ids.distinct().size != ids.size -> Refinement.Rejected(CallbackEffectPrimitiveFailure.DUPLICATE)
@@ -50,7 +54,11 @@ internal object CallbackEffectPackIdsSerializer : kotlinx.serialization.KSeriali
     override val descriptor =
         annotatedDescriptor(
             delegate.descriptor,
-            ProtocolCollectionConstraint(minimumItems = 1, maximumItems = MAX_CALLBACK_EFFECT_PACKS, uniqueItems = true),
+            ProtocolCollectionConstraint(
+                minimumItems = 1,
+                maximumItems = MAX_CALLBACK_EFFECT_PACKS,
+                uniqueItems = true,
+            ),
         )
 
     override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: CallbackEffectPackIdsDocument) =
@@ -60,7 +68,9 @@ internal object CallbackEffectPackIdsSerializer : kotlinx.serialization.KSeriali
         when (val parsed = CallbackEffectPackIdsDocument.parse(delegate.deserialize(decoder))) {
             is Refinement.Refined -> parsed.value
             is Refinement.Rejected ->
-                throw kotlinx.serialization.SerializationException("Callback effect pack ids rejected ${parsed.failure}")
+                throw kotlinx.serialization.SerializationException(
+                    "Callback effect pack ids rejected ${parsed.failure}"
+                )
         }
 }
 
@@ -114,11 +124,17 @@ sealed interface QueryCallbackEffectPackFailureDocument {
     @SerialName("MANIFEST_MISSING")
     data class ManifestMissing(val manifest: ProtocolText) : QueryCallbackEffectPackFailureDocument
 
-    @Serializable @SerialName("UNREADABLE") data class Unreadable(val path: ProtocolText) : QueryCallbackEffectPackFailureDocument
+    @Serializable
+    @SerialName("UNREADABLE")
+    data class Unreadable(val path: ProtocolText) : QueryCallbackEffectPackFailureDocument
 
-    @Serializable @SerialName("OVERSIZED") data class Oversized(val path: ProtocolText) : QueryCallbackEffectPackFailureDocument
+    @Serializable
+    @SerialName("OVERSIZED")
+    data class Oversized(val path: ProtocolText) : QueryCallbackEffectPackFailureDocument
 
-    @Serializable @SerialName("MALFORMED") data class Malformed(val path: ProtocolText) : QueryCallbackEffectPackFailureDocument
+    @Serializable
+    @SerialName("MALFORMED")
+    data class Malformed(val path: ProtocolText) : QueryCallbackEffectPackFailureDocument
 
     @Serializable
     @SerialName("UNKNOWN_FORMAT")
@@ -138,14 +154,18 @@ sealed interface QueryCallbackEffectPackFailureDocument {
 
     @Serializable
     @SerialName("PATTERN_UNREADABLE")
-    data class PatternUnreadable(val pattern: CallbackEffectPackPatternDocument) : QueryCallbackEffectPackFailureDocument
+    data class PatternUnreadable(val pattern: CallbackEffectPackPatternDocument) :
+        QueryCallbackEffectPackFailureDocument
 
     @Serializable @SerialName("TOO_MANY_PACKS") data object TooManyPacks : QueryCallbackEffectPackFailureDocument
 
     @Serializable
     @SerialName("DUPLICATE_PACK_ID")
-    data class DuplicatePackId(val pack: CallbackEffectPackIdDocument, val first: ProtocolText, val second: ProtocolText) :
-        QueryCallbackEffectPackFailureDocument
+    data class DuplicatePackId(
+        val pack: CallbackEffectPackIdDocument,
+        val first: ProtocolText,
+        val second: ProtocolText,
+    ) : QueryCallbackEffectPackFailureDocument
 
     @Serializable
     @SerialName("DUPLICATE_RULE_ID")
@@ -159,12 +179,14 @@ sealed interface QueryCallbackEffectPackFailureDocument {
     /** No declaration matches the rule's owner, name and parameter types on the current read. */
     @Serializable
     @SerialName("RULE_UNRESOLVED")
-    data class RuleUnresolved(val rule: QueryCallbackEffectRuleReferenceDocument) : QueryCallbackEffectPackFailureDocument
+    data class RuleUnresolved(val rule: QueryCallbackEffectRuleReferenceDocument) :
+        QueryCallbackEffectPackFailureDocument
 
     /** More than one declaration matches the rule. */
     @Serializable
     @SerialName("RULE_AMBIGUOUS")
-    data class RuleAmbiguous(val rule: QueryCallbackEffectRuleReferenceDocument) : QueryCallbackEffectPackFailureDocument
+    data class RuleAmbiguous(val rule: QueryCallbackEffectRuleReferenceDocument) :
+        QueryCallbackEffectPackFailureDocument
 
     /** The rule's parameter index is not a parameter of the bound declaration. */
     @Serializable
@@ -181,7 +203,9 @@ sealed interface QueryCallbackEffectPackFailureDocument {
     ) : QueryCallbackEffectPackFailureDocument
 
     /** The compiler could not be read to bind rules; nothing was applied. */
-    @Serializable @SerialName("RULE_BINDING_UNAVAILABLE") data object RuleBindingUnavailable : QueryCallbackEffectPackFailureDocument
+    @Serializable
+    @SerialName("RULE_BINDING_UNAVAILABLE")
+    data object RuleBindingUnavailable : QueryCallbackEffectPackFailureDocument
 
     companion object {
         fun from(failure: CallbackEffectPackFailure): QueryCallbackEffectPackFailureDocument =

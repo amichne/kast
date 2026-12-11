@@ -6,8 +6,8 @@ import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyInvocationKindDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import kotlinx.serialization.json.jsonObject
@@ -185,7 +185,9 @@ class QueryCallbackDependencyContractWireTest {
                     obligations = listOf(QueryCallbackFlowCauseDocument.STORED_CALLBACK),
                     scan = QueryCallbackInvocationScanDocument.INCOMPLETE,
                 ),
-                flow.copy(binding = binding.copy(invocationKind = QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE)),
+                flow.copy(
+                    binding = binding.copy(invocationKind = QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE)
+                ),
                 flow.copy(binding = binding.copy(position = 1)),
             )) fixture.assertRejected(wire.copy(flow = wrong))
     }

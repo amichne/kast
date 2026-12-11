@@ -5,8 +5,8 @@ import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectPackDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
+import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryJoinModeDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
@@ -18,9 +18,9 @@ import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.query.contract.QueryBindingName
 import io.github.amichne.kast.query.contract.QueryBindingRow
 import io.github.amichne.kast.query.contract.QueryCount
-import io.github.amichne.kast.query.contract.QueryJoinMode
 import io.github.amichne.kast.query.contract.QueryCoverage
 import io.github.amichne.kast.query.contract.QueryExecutionResult
+import io.github.amichne.kast.query.contract.QueryJoinMode
 import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QueryRetainedResult
 import io.github.amichne.kast.query.contract.QueryRows
@@ -84,11 +84,17 @@ internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
         val state = QueryStateStore()
         val source = QueryFromDocument.Result(issue(state, request.copy(completionBasis = declared)))
         val mode =
-            QueryJoinMode.Inner.create(QueryBindingName.parse("origin").refined(), QueryBindingName.parse("target").refined())
+            QueryJoinMode.Inner.create(
+                    QueryBindingName.parse("origin").refined(),
+                    QueryBindingName.parse("target").refined(),
+                )
                 .refined()
         val script =
             Script(listOf(listOf(row))) { rows, _ ->
-                QueryResult(QueryRows.Bindings.of(rows.map { QueryBindingRow.join(mode, row, row).refined() }, mode), emptyList())
+                QueryResult(
+                    QueryRows.Bindings.of(rows.map { QueryBindingRow.join(mode, row, row).refined() }, mode),
+                    emptyList(),
+                )
             }
         val join =
             request.copy(
@@ -115,7 +121,10 @@ internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
         val state = QueryStateStore()
         val source = QueryFromDocument.Result(issue(state, request))
         val protocol = CanonicalQueryProtocol(Script(listOf(listOf(row))).operations, fixture.references, state)
-        assertEquals(QueryCompletionDocument(), execute(protocol, request.copy(from = source)).evidence.payload.question.completion)
+        assertEquals(
+            QueryCompletionDocument(),
+            execute(protocol, request.copy(from = source)).evidence.payload.question.completion,
+        )
     }
 
     private suspend fun execute(protocol: CanonicalQueryProtocol, run: QueryRunRequest.Run) =

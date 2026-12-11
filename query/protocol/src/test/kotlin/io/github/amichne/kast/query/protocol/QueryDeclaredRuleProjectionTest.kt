@@ -41,8 +41,13 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
     @Test
     fun `an answer names each rule its evidence used once, with the declaration and its origin`() {
         val observation = observation(true, flow = { packFlow(emptySet()) })
-        val uses = QueryResult(QueryRows.Symbols.of(emptyList()), emptyList(), relationObservations = listOf(observation, observation))
-            .declaredRuleUses()
+        val uses =
+            QueryResult(
+                    QueryRows.Symbols.of(emptyList()),
+                    emptyList(),
+                    relationObservations = listOf(observation, observation),
+                )
+                .declaredRuleUses()
         val use = uses.single()
         assertEquals(listOf("acme-steps", "1", "c".repeat(64), "steps.run"), use.rule.parts())
         assertEquals("steps.run", use.applied.id.value)
@@ -51,7 +56,7 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
     }
 
     @Test
-    fun `a contradicted rule stays visible in the evidence it was refuted by`() {
+    fun `a contradicted rule stays visible in its evidence and is not an applied rule`() {
         val contradicted =
             setOf(CallbackInvocationFlowCause.STORED_CALLBACK, CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED)
         val projected =
@@ -66,13 +71,23 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
             "steps.run",
             (binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack).rule.rule.value,
         )
+        val observation = observation(true, contradicted, flow = { packFlow(contradicted) })
+        assertEquals(
+            emptyList<Any>(),
+            QueryResult(QueryRows.Symbols.of(emptyList()), emptyList(), relationObservations = listOf(observation))
+                .declaredRuleUses(),
+        )
     }
 
     @Test
     fun `an answer without pack contracts names no rule`() {
         assertEquals(
             emptyList<Any>(),
-            QueryResult(QueryRows.Symbols.of(emptyList()), emptyList(), relationObservations = listOf(observation(true)))
+            QueryResult(
+                    QueryRows.Symbols.of(emptyList()),
+                    emptyList(),
+                    relationObservations = listOf(observation(true)),
+                )
                 .declaredRuleUses(),
         )
     }

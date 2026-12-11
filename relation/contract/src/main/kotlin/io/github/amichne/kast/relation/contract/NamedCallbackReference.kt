@@ -186,10 +186,7 @@ private constructor(
             target: RelationEndpoint.Resolved,
             binding: CallbackDependencyContract,
         ): Refinement<Unit, NamedCallbackReferenceFailure> {
-            if (
-                !binding.authority.isReviewedIterableForEach() ||
-                    binding.owner !is RelationCallableBody.Named
-            )
+            if (!binding.authority.isReviewedIterableForEach() || binding.owner !is RelationCallableBody.Named)
                 return Refinement.Rejected(NamedCallbackReferenceFailure.UNPROVEN_SUPPLY_OWNER)
             if (binding.basis != target.lease.identity)
                 return Refinement.Rejected(NamedCallbackReferenceFailure.BASIS_MISMATCH)

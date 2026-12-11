@@ -11,8 +11,8 @@ import io.github.amichne.kast.protocol.contract.CallbackEffectPackPatternDocumen
 import io.github.amichne.kast.protocol.contract.MAX_CALLBACK_EFFECT_DOCUMENT_BYTES
 import io.github.amichne.kast.protocol.contract.MAX_CALLBACK_EFFECT_PACKS
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectRuleDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryDocument
@@ -50,13 +50,17 @@ class HostedCallbackEffectPackFilesTest {
     @Test
     fun `a run with packs names each applied pack in its completion basis`() {
         val root = workspace()
-        val admitted = (run(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(root) as Refinement.Refined).value
+        val admitted =
+            (run(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(root) as Refinement.Refined).value
         val basis = (admitted as HostedCallbackEffectSelection.Selected).request.completionBasis
         assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, basis.model)
         val pack = basis.packs.values.single()
         assertEquals("acme-steps", pack.id.value)
         assertEquals(3, pack.version.value)
-        assertEquals(CallbackEffectPackDigest.of(Files.readAllBytes(root.resolve("kast/packs/steps.json"))), pack.sha256)
+        assertEquals(
+            CallbackEffectPackDigest.of(Files.readAllBytes(root.resolve("kast/packs/steps.json"))),
+            pack.sha256,
+        )
         assertEquals(emptyList<QueryAppliedCallbackEffectRuleDocument>(), pack.rules.values)
     }
 
@@ -169,7 +173,8 @@ private fun run(packs: QueryCallbackEffectPacksDocument?) =
         packs = packs,
     )
 
-private fun glob(raw: String) = refined(CallbackEffectPackGlob.parse(refined(CallbackEffectPackPatternDocument.parse(raw))))
+private fun glob(raw: String) =
+    refined(CallbackEffectPackGlob.parse(refined(CallbackEffectPackPatternDocument.parse(raw))))
 
 private fun path(raw: String) = refined(CallbackEffectPackPath.parse(raw))
 
