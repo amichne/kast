@@ -54,11 +54,22 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
         return ((rejected as Refinement.Rejected).failure as QueryRunRejection.CallbackEffectPackRejected).cause
     }
 
+    /** The failure that rejects a run with this selection before any binding or execution. */
+    protected fun admissionFailure(
+        fixture: NativeScopedTraceFixture,
+        packs: QueryCallbackEffectPacksDocument,
+    ): QueryCallbackEffectPackFailureDocument {
+        val rejected = request(packs).admitCallbackEffectPacks(fixture.workspacePath())
+        assertTrue("Expected a pack admission rejection, received $rejected", rejected is Refinement.Rejected)
+        return ((rejected as Refinement.Rejected).failure as QueryRunRejection.CallbackEffectPackRejected).cause
+    }
+
     protected suspend fun complete(
         fixture: NativeScopedTraceFixture,
         summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
+        packs: QueryCallbackEffectPacksDocument = QueryCallbackEffectPacksDocument.All,
     ): QueryRunResult {
-        val (protocol, admitted) = admit(fixture, summaries)
+        val (protocol, admitted) = admit(fixture, summaries, packs)
         val outcome = protocol.execute(request = admitted, lease = fixture.lease, budget = budget, policy = policy)
         assertTrue("Expected a complete answer under the pack, received $outcome", outcome is OperationOutcome.Complete)
         return (outcome as OperationOutcome.Complete).evidence.payload
@@ -67,9 +78,10 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
     protected suspend fun admit(
         fixture: NativeScopedTraceFixture,
         summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
+        packs: QueryCallbackEffectPacksDocument = QueryCallbackEffectPacksDocument.All,
     ): Pair<CanonicalQueryProtocol, QueryRunRequest> {
         val selected =
-            (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
+            (request(packs).admitCallbackEffectPacks(fixture.workspacePath())
                     as Refinement.Refined)
                 .value
         val admitted = (selected.bind(project, fixture.lease.workspaceRoot) as Refinement.Refined).value

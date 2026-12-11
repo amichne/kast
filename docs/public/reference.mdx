@@ -169,7 +169,7 @@ kast query --name step --relation callers --packs=acme-steps
 ```
 
 `kast packs check` lists every declared pack and each rule's binding on the current read. It exits `0` when a `--packs` query would apply every rule. It exits `10`, and names each cause, when a pack or rule would be rejected or the manifest is missing or invalid.
-A bare `--packs` applies every declared pack; `--packs=ID,ID` applies the named packs. A query rejects if a selected pack fails to load or one of its rules does not bind to exactly one function.
+A bare `--packs` applies every declared pack; `--packs=ID,ID` applies the named packs. A query rejects if a selected pack fails to load or one of its rules does not bind to exactly one function. A pack file that fails before Kast reads its pack id rejects every `--packs` query, because that file can declare any pack. A broken pack that `--packs=ID,ID` does not name does not reject the query.
 
 A rule is your claim, not compiler proof. It supplies only proof that the compiler lacks: compiler evidence that contradicts a rule refutes it, and a compiled `callsInPlace` contract outranks it.
 An answer that used a rule reports the model `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and names each pack and rule it applied.
