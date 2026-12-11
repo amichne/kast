@@ -8,6 +8,7 @@ import io.github.amichne.kast.protocol.contract.CallbackEffectPackFiles
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackGlob
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackPath
 import io.github.amichne.kast.protocol.contract.MAX_CALLBACK_EFFECT_DOCUMENT_BYTES
+import io.github.amichne.kast.protocol.contract.MAX_CALLBACK_EFFECT_PACKS
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -40,26 +41,23 @@ internal class HostedCallbackEffectPackFiles(private val root: Path) : CallbackE
                 return CallbackEffectGlobExpansion.Unreadable
             }
         if (!realBase.startsWith(workspace)) return CallbackEffectGlobExpansion.OutsideWorkspace
-        val files =
+        // Match inside the walk, before the cap: unrelated files never use up the allowance.
+        val matched =
             try {
                 Files.walk(base, MAX_GLOB_DEPTH).use { paths ->
-                    paths.asSequence().filterNot { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }.take(MAX_GLOB_FILES + 1).toList()
+                    paths
+                        .asSequence()
+                        .filterNot { Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }
+                        .mapNotNull { file -> packPath(file)?.takeIf(glob::matches)?.let { file to it } }
+                        .take(MAX_CALLBACK_EFFECT_PACKS + 1)
+                        .toList()
                 }
             } catch (_: IOException) {
                 return CallbackEffectGlobExpansion.Unreadable
             } catch (_: java.io.UncheckedIOException) {
                 return CallbackEffectGlobExpansion.Unreadable
             }
-        if (files.size > MAX_GLOB_FILES) return CallbackEffectGlobExpansion.Unreadable
-        val matched = mutableListOf<CallbackEffectPackPath>()
-        for (file in files) {
-            val relative = root.relativize(file).joinToString("/")
-            val path =
-                when (val parsed = CallbackEffectPackPath.parse(relative)) {
-                    is Refinement.Refined -> parsed.value
-                    is Refinement.Rejected -> continue
-                }
-            if (!glob.matches(path)) continue
+        for ((file, _) in matched) {
             val real =
                 try {
                     file.toRealPath()
@@ -67,10 +65,17 @@ internal class HostedCallbackEffectPackFiles(private val root: Path) : CallbackE
                     return CallbackEffectGlobExpansion.Unreadable
                 }
             if (!real.startsWith(workspace)) return CallbackEffectGlobExpansion.OutsideWorkspace
-            if (Files.isRegularFile(real)) matched += path
         }
-        return CallbackEffectGlobExpansion.Matched(matched.sorted())
+        // More than the pack limit is returned as is; ingress rejects it as too many packs.
+        return CallbackEffectGlobExpansion.Matched(matched.map { it.second }.sorted())
     }
+
+    /** A file whose workspace-relative path is not a pack path cannot match any pattern, so it is not a candidate. */
+    private fun packPath(file: Path): CallbackEffectPackPath? =
+        when (val parsed = CallbackEffectPackPath.parse(root.relativize(file).joinToString("/"))) {
+            is Refinement.Refined -> parsed.value
+            is Refinement.Rejected -> null
+        }
 
     override fun read(path: CallbackEffectPackPath): CallbackEffectFileRead =
         readFile(path.value.split('/').fold(root) { resolved, segment -> resolved.resolve(segment) })
@@ -94,6 +99,5 @@ internal class HostedCallbackEffectPackFiles(private val root: Path) : CallbackE
 
     private companion object {
         const val MAX_GLOB_DEPTH = 16
-        const val MAX_GLOB_FILES = 10_000
     }
 }

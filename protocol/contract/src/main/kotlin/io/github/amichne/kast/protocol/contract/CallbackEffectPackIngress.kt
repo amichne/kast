@@ -78,6 +78,9 @@ sealed interface CallbackEffectPackFailure {
 
     data class UnmatchedPattern(val pattern: CallbackEffectPackPatternDocument) : CallbackEffectPackFailure
 
+    /** The directory a pattern names could not be listed. */
+    data class PatternUnreadable(val pattern: CallbackEffectPackPatternDocument) : CallbackEffectPackFailure
+
     data object TooManyPacks : CallbackEffectPackFailure
 
     data class DuplicatePackId(
@@ -282,7 +285,7 @@ object CallbackEffectPackIngress {
                 CallbackEffectGlobExpansion.OutsideWorkspace ->
                     return Refinement.Rejected(CallbackEffectPackFailure.OutsideWorkspace(pattern))
                 CallbackEffectGlobExpansion.Unreadable ->
-                    return Refinement.Rejected(CallbackEffectPackFailure.Unreadable(CallbackEffectDocumentSource.Manifest))
+                    return Refinement.Rejected(CallbackEffectPackFailure.PatternUnreadable(pattern))
             }
             if (paths.size > MAX_CALLBACK_EFFECT_PACKS) return Refinement.Rejected(CallbackEffectPackFailure.TooManyPacks)
         }

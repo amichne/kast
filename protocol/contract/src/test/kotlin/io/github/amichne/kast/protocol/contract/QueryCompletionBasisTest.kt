@@ -79,6 +79,7 @@ class QueryCompletionBasisTest {
                 CallbackEffectPackFailure.InvalidPattern(pattern("kast/**")),
                 CallbackEffectPackFailure.OutsideWorkspace(pattern("../packs/*.json")),
                 CallbackEffectPackFailure.UnmatchedPattern(pattern("kast/packs/*.json")),
+                CallbackEffectPackFailure.PatternUnreadable(pattern("kast/packs/*.json")),
                 CallbackEffectPackFailure.TooManyPacks,
                 CallbackEffectPackFailure.DuplicatePackId(acme, a, b),
                 CallbackEffectPackFailure.DuplicateRuleId(acme, refined(CallbackEffectRuleIdDocument.parse("every"))),

@@ -114,6 +114,10 @@ sealed interface QueryCallbackEffectPackFailureDocument {
     @SerialName("UNMATCHED_PATTERN")
     data class UnmatchedPattern(val pattern: CallbackEffectPackPatternDocument) : QueryCallbackEffectPackFailureDocument
 
+    @Serializable
+    @SerialName("PATTERN_UNREADABLE")
+    data class PatternUnreadable(val pattern: CallbackEffectPackPatternDocument) : QueryCallbackEffectPackFailureDocument
+
     @Serializable @SerialName("TOO_MANY_PACKS") data object TooManyPacks : QueryCallbackEffectPackFailureDocument
 
     @Serializable
@@ -141,6 +145,7 @@ sealed interface QueryCallbackEffectPackFailureDocument {
                 is CallbackEffectPackFailure.InvalidPattern -> InvalidPattern(failure.pattern)
                 is CallbackEffectPackFailure.OutsideWorkspace -> OutsideWorkspace(failure.pattern)
                 is CallbackEffectPackFailure.UnmatchedPattern -> UnmatchedPattern(failure.pattern)
+                is CallbackEffectPackFailure.PatternUnreadable -> PatternUnreadable(failure.pattern)
                 CallbackEffectPackFailure.TooManyPacks -> TooManyPacks
                 is CallbackEffectPackFailure.DuplicatePackId ->
                     DuplicatePackId(failure.pack, text(failure.first.value), text(failure.second.value))

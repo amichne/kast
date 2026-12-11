@@ -7,6 +7,7 @@
   { "type": "INVALID_PATTERN", "pattern": "kast/**" },
   { "type": "OUTSIDE_WORKSPACE", "pattern": "../packs/*.json" },
   { "type": "UNMATCHED_PATTERN", "pattern": "kast/packs/*.json" },
+  { "type": "PATTERN_UNREADABLE", "pattern": "kast/packs/*.json" },
   { "type": "TOO_MANY_PACKS" },
   { "type": "DUPLICATE_PACK_ID", "pack": "acme", "first": "kast/packs/a.json", "second": "kast/packs/b.json" },
   { "type": "DUPLICATE_RULE_ID", "pack": "acme", "rule": "every" },

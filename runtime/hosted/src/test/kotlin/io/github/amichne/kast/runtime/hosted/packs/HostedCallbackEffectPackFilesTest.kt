@@ -9,6 +9,7 @@ import io.github.amichne.kast.protocol.contract.CallbackEffectPackGlob
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackPath
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackPatternDocument
 import io.github.amichne.kast.protocol.contract.MAX_CALLBACK_EFFECT_DOCUMENT_BYTES
+import io.github.amichne.kast.protocol.contract.MAX_CALLBACK_EFFECT_PACKS
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
@@ -83,6 +84,25 @@ class HostedCallbackEffectPackFilesTest {
             CallbackEffectGlobExpansion.Matched(emptyList()),
             HostedCallbackEffectPackFiles(root).expand(glob("absent/*.json")),
         )
+    }
+
+    @Test
+    fun `unrelated files under a whole-tree glob never use up the match allowance`() {
+        val root = workspace()
+        val unrelated = Files.createDirectories(root.resolve("build/generated"))
+        repeat(MAX_CALLBACK_EFFECT_PACKS * 3) { Files.writeString(unrelated.resolve("unrelated-$it.json"), "") }
+        assertEquals(
+            CallbackEffectGlobExpansion.Matched(listOf(path("kast/packs/steps.json"))),
+            HostedCallbackEffectPackFiles(root).expand(glob("**/packs/*.json")),
+        )
+    }
+
+    @Test
+    fun `more matches than the pack limit stop the walk and are left for ingress to reject`() {
+        val root = workspace()
+        repeat(MAX_CALLBACK_EFFECT_PACKS * 2) { Files.writeString(root.resolve("kast/packs/extra-$it.json"), "") }
+        val expansion = HostedCallbackEffectPackFiles(root).expand(glob("kast/packs/*.json"))
+        assertEquals(MAX_CALLBACK_EFFECT_PACKS + 1, (expansion as CallbackEffectGlobExpansion.Matched).paths.size)
     }
 
     @Test

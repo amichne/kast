@@ -129,8 +129,34 @@ class CallbackEffectPackIngressTest {
     }
 
     @Test
+    fun `an unlistable directory names its pattern, not the manifest`() {
+        val files =
+            ScriptedFiles(bytes(manifest(listOf("kast/*.json"))), emptyMap(), expansion = CallbackEffectGlobExpansion.Unreadable)
+        assertEquals(
+            Refinement.Rejected(CallbackEffectPackFailure.PatternUnreadable(pattern("kast/*.json"))),
+            CallbackEffectPackIngress.load(files, CallbackEffectPackSelection.All),
+        )
+    }
+
+    @Test
+    fun `more matches than the pack limit reject before any pack is read`() {
+        val paths = (0..MAX_CALLBACK_EFFECT_PACKS).map { path("kast/p$it.json") }
+        val files =
+            ScriptedFiles(bytes(manifest(listOf("kast/*.json"))), emptyMap(), expansion = CallbackEffectGlobExpansion.Matched(paths))
+        assertEquals(
+            Refinement.Rejected(CallbackEffectPackFailure.TooManyPacks),
+            CallbackEffectPackIngress.load(files, CallbackEffectPackSelection.All),
+        )
+        assertEquals(emptyList<String>(), files.reads)
+    }
+
+    @Test
     fun `a link that leaves the workspace rejects as outside it`() {
-        val files = ScriptedFiles(bytes(manifest(listOf("linked/*.json"))), emptyMap(), outside = true)
+        val files = ScriptedFiles(
+                bytes(manifest(listOf("linked/*.json"))),
+                emptyMap(),
+                expansion = CallbackEffectGlobExpansion.OutsideWorkspace,
+            )
         assertEquals(
             Refinement.Rejected(CallbackEffectPackFailure.OutsideWorkspace(pattern("linked/*.json"))),
             CallbackEffectPackIngress.load(files, CallbackEffectPackSelection.All),
@@ -198,7 +224,8 @@ class CallbackEffectPackIngressTest {
     private class ScriptedFiles(
         private val manifest: ByteArray?,
         private val packs: Map<String, ByteArray>,
-        private val outside: Boolean = false,
+        /** A scripted expansion answer; absent expands over [packs]. */
+        private val expansion: CallbackEffectGlobExpansion? = null,
     ) : CallbackEffectPackFiles {
         val reads = mutableListOf<String>()
 
@@ -206,9 +233,8 @@ class CallbackEffectPackIngressTest {
             manifest?.let { CallbackEffectFileRead.Found(it) } ?: CallbackEffectFileRead.Missing
 
         override fun expand(glob: CallbackEffectPackGlob): CallbackEffectGlobExpansion =
-            if (outside) CallbackEffectGlobExpansion.OutsideWorkspace
-            else
-                CallbackEffectGlobExpansion.Matched(
+            expansion
+                ?: CallbackEffectGlobExpansion.Matched(
                     packs.keys.map { path(it) }.filter { it.value.startsWith(glob.base.joinToString("/")) }
                 )
 

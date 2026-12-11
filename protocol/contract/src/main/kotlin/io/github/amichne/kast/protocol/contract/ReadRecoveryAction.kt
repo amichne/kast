@@ -66,7 +66,8 @@ fun QueryRunFailure.recoveryAction(): ReadRecoveryAction =
 
 private fun QueryCallbackEffectPackFailureDocument.recoveryAction(): ReadRecoveryAction =
     when (this) {
-        is QueryCallbackEffectPackFailureDocument.Unreadable -> ReadRecoveryAction.REPORT_FAILURE
+        is QueryCallbackEffectPackFailureDocument.Unreadable,
+        is QueryCallbackEffectPackFailureDocument.PatternUnreadable -> ReadRecoveryAction.REPORT_FAILURE
         is QueryCallbackEffectPackFailureDocument.ManifestMissing,
         is QueryCallbackEffectPackFailureDocument.Oversized,
         is QueryCallbackEffectPackFailureDocument.Malformed,
