@@ -18,4 +18,8 @@ data class QueryQuestionDocument(
         fun from(request: QueryRunRequest.Run): QueryQuestionDocument =
             QueryQuestionDocument(request.from, request.steps, request.output, request.completionBasis)
     }
+
+    /** The question as an answer reports it: each applied pack also names the rules the evidence used. */
+    fun withRuleUses(uses: Collection<QueryCallbackEffectRuleUseDocument>): QueryQuestionDocument =
+        if (uses.isEmpty()) this else copy(completion = completion.withRuleUses(uses))
 }

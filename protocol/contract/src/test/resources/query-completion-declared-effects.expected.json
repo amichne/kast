@@ -6,7 +6,18 @@
       "id": "acme-flow",
       "version": 2,
       "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
-      "rules": ["flow.run", "flow.sequential"]
+      "rules": [
+        {
+          "id": "flow.run",
+          "declaration": "acme.flow.run",
+          "origin": { "type": "LIBRARY", "artifact": "jar:///acme-flow.jar" }
+        },
+        {
+          "id": "flow.sequential",
+          "declaration": "acme.flow.sequential",
+          "origin": { "type": "WORKSPACE" }
+        }
+      ]
     },
     {
       "id": "acme-mocking",

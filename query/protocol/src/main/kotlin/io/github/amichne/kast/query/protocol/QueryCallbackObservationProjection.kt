@@ -359,6 +359,21 @@ internal class CallbackProjection(val authority: QueryReferenceAuthority, val ba
             body(value.owner) ?: return null,
         )
 
+    private fun contractAuthority(
+        value: io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority
+    ): io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument? =
+        when (value) {
+            is io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority.Binary ->
+                io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument.Binary(
+                    ProtocolText.parse(value.classDigest.value).callbackValue() ?: return null,
+                    value.provenance.protocolCallbackDocument(),
+                )
+            is io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority.DeclaredByPack ->
+                io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack(
+                    value.rule.protocolRuleReference() ?: return null
+                )
+        }
+
     fun dependencyContract(
         value: io.github.amichne.kast.relation.contract.CallbackDependencyContract
     ): QueryCallbackBindingDocument.DependencyContract? =
@@ -368,8 +383,7 @@ internal class CallbackProjection(val authority: QueryReferenceAuthority, val ba
             body(value.owner) ?: return null,
             dependencyTarget(value.target) ?: return null,
             ProtocolOffset.parse(value.position.value).callbackValue() ?: return null,
-            ProtocolText.parse(value.classDigest.value).callbackValue() ?: return null,
-            value.provenance.protocolCallbackDocument(),
+            contractAuthority(value.authority) ?: return null,
             value.invocationKind.protocolCallbackDocument(),
         )
 

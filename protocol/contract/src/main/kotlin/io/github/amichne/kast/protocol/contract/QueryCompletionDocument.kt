@@ -48,6 +48,20 @@ data class QueryCompletionDocument(
     /** The union of two completion bases, as a stage that consumes both answers inherits it. */
     fun union(other: QueryCompletionDocument): QueryCompletionDocument = declaredEffects(packs.values + other.packs.values)
 
+    /** The basis an answer reports: each applied pack also names the rules its evidence used. */
+    fun withRuleUses(uses: Collection<QueryCallbackEffectRuleUseDocument>): QueryCompletionDocument =
+        declaredEffects(
+            packs.values +
+                uses.map { use ->
+                    QueryAppliedCallbackEffectPackDocument(
+                        use.rule.pack,
+                        use.rule.version,
+                        use.rule.sha256,
+                        BoundedProtocolList.create(listOf(use.applied)).refinedOrDefect(),
+                    )
+                }
+        )
+
     companion object {
         /** A completion basis for [packs]; with no packs this is the static model. */
         fun declaredEffects(packs: List<QueryAppliedCallbackEffectPackDocument>): QueryCompletionDocument {
@@ -57,7 +71,7 @@ data class QueryCompletionDocument(
                     .map { (_, same) ->
                         same.first().copy(
                             rules =
-                                BoundedProtocolList.create(same.flatMap { it.rules.values }.distinct().sortedBy { it.value })
+                                BoundedProtocolList.create(same.flatMap { it.rules.values }.distinct().sortedWith(APPLIED_RULE_ORDER))
                                     .refinedOrDefect()
                         )
                     }
@@ -70,6 +84,12 @@ data class QueryCompletionDocument(
         }
     }
 }
+
+/** One applied rule as evidence records it: the exact pack rule, and the declaration it bound. */
+data class QueryCallbackEffectRuleUseDocument(
+    val rule: QueryCallbackEffectRuleReferenceDocument,
+    val applied: QueryAppliedCallbackEffectRuleDocument,
+)
 
 private val NO_APPLIED_PACKS: BoundedProtocolList<QueryAppliedCallbackEffectPackDocument> =
     BoundedProtocolList.create(emptyList<QueryAppliedCallbackEffectPackDocument>()).refinedOrDefect()

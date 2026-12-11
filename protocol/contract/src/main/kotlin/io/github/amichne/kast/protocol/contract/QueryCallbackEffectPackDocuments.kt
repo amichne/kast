@@ -71,18 +71,40 @@ data class QueryAppliedCallbackEffectPackDocument(
     val version: CallbackEffectPackVersionDocument,
     val sha256: CallbackEffectPackDigest,
     @ProtocolCollectionConstraint(maximumItems = MAX_CALLBACK_EFFECT_RULES, uniqueItems = true)
-    val rules: BoundedProtocolList<CallbackEffectRuleIdDocument>,
+    val rules: BoundedProtocolList<QueryAppliedCallbackEffectRuleDocument>,
 ) {
     companion object {
-        fun from(pack: AdmittedCallbackEffectPack, rules: Set<CallbackEffectRuleIdDocument>) =
+        fun from(pack: AdmittedCallbackEffectPack, rules: Set<QueryAppliedCallbackEffectRuleDocument>) =
             QueryAppliedCallbackEffectPackDocument(
                 id = pack.id,
                 version = pack.document.pack.version,
                 sha256 = pack.digest,
-                rules = BoundedProtocolList.create(rules.sortedBy { it.value }).refinedOrDefect(),
+                rules = BoundedProtocolList.create(rules.sortedWith(APPLIED_RULE_ORDER)).refinedOrDefect(),
             )
     }
 }
+
+/** A rule that changed the answer, with the declaration the compiler bound it to. */
+@Serializable
+data class QueryAppliedCallbackEffectRuleDocument(
+    val id: CallbackEffectRuleIdDocument,
+    val declaration: ProtocolText,
+    val origin: QueryAppliedCallbackEffectOriginDocument,
+)
+
+/** Where the bound declaration lives; a library declaration names the artifact the compiler read it from. */
+@Serializable
+@JsonClassDiscriminator("type")
+sealed interface QueryAppliedCallbackEffectOriginDocument {
+    @Serializable @SerialName("WORKSPACE") data object Workspace : QueryAppliedCallbackEffectOriginDocument
+
+    @Serializable
+    @SerialName("LIBRARY")
+    data class Library(val artifact: ProtocolText) : QueryAppliedCallbackEffectOriginDocument
+}
+
+internal val APPLIED_RULE_ORDER: Comparator<QueryAppliedCallbackEffectRuleDocument> =
+    compareBy({ it.id.value }, { it.declaration.value })
 
 /** A finite projection of every pack failure, naming the file, pattern, pack, or rule it concerns. */
 @Serializable
@@ -133,6 +155,33 @@ sealed interface QueryCallbackEffectPackFailureDocument {
     @Serializable
     @SerialName("UNKNOWN_PACK_ID")
     data class UnknownPackId(val pack: CallbackEffectPackIdDocument) : QueryCallbackEffectPackFailureDocument
+
+    /** No declaration matches the rule's owner, name and parameter types on the current read. */
+    @Serializable
+    @SerialName("RULE_UNRESOLVED")
+    data class RuleUnresolved(val rule: QueryCallbackEffectRuleReferenceDocument) : QueryCallbackEffectPackFailureDocument
+
+    /** More than one declaration matches the rule. */
+    @Serializable
+    @SerialName("RULE_AMBIGUOUS")
+    data class RuleAmbiguous(val rule: QueryCallbackEffectRuleReferenceDocument) : QueryCallbackEffectPackFailureDocument
+
+    /** The rule's parameter index is not a parameter of the bound declaration. */
+    @Serializable
+    @SerialName("RULE_PARAMETER_OUT_OF_RANGE")
+    data class RuleParameterOutOfRange(val rule: QueryCallbackEffectRuleReferenceDocument) :
+        QueryCallbackEffectPackFailureDocument
+
+    /** Two applied rules bind the same parameter of the same declaration. */
+    @Serializable
+    @SerialName("RULE_TARGET_DUPLICATE")
+    data class RuleTargetDuplicate(
+        val first: QueryCallbackEffectRuleReferenceDocument,
+        val second: QueryCallbackEffectRuleReferenceDocument,
+    ) : QueryCallbackEffectPackFailureDocument
+
+    /** The compiler could not be read to bind rules; nothing was applied. */
+    @Serializable @SerialName("RULE_BINDING_UNAVAILABLE") data object RuleBindingUnavailable : QueryCallbackEffectPackFailureDocument
 
     companion object {
         fun from(failure: CallbackEffectPackFailure): QueryCallbackEffectPackFailureDocument =

@@ -158,10 +158,11 @@ internal class IntellijCallbackObservationEmitter(
     cache: io.github.amichne.kast.relation.contract.CallbackSummaryCachePort =
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePort.Disabled,
     private val resultProjection: IntellijCallbackResultProjection,
+    effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects,
     private val omit: (RelationLimitation, com.intellij.psi.PsiElement, com.intellij.openapi.util.TextRange) -> Boolean,
 ) {
     private val summaries =
-        CallbackParameterSummaries(request.budget, observation, cache) { previous ->
+        CallbackParameterSummaries(request.budget, observation, cache, effects) { previous ->
             readmitCallbackSummary(previous, request, projection, scope, collector::admitCallbackWork)
         }
 

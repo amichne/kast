@@ -33,6 +33,9 @@ enum class CallbackInvocationFlowCause {
     TIME_LIMIT_REACHED,
     RESULT_LIMIT_REACHED,
     BYTE_LIMIT_REACHED,
+
+    /** Compiler evidence for the callable contradicts the pack rule the query applied to it. */
+    PACK_RULE_CONTRADICTED,
 }
 
 sealed interface CallbackBindingEvidence {

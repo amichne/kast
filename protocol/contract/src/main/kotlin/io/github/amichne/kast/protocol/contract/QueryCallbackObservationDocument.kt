@@ -174,6 +174,7 @@ enum class QueryCallbackFlowCauseDocument {
     TIME_LIMIT_REACHED,
     RESULT_LIMIT_REACHED,
     BYTE_LIMIT_REACHED,
+    PACK_RULE_CONTRADICTED,
 }
 
 @Serializable
@@ -204,6 +205,26 @@ enum class QueryCallbackDependencyContractProvenanceDocument {
     REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
     REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH,
 }
+
+/** The binary that states a contract, or the exact pack rule a query applied. */
+sealed interface QueryCallbackDependencyContractAuthorityDocument {
+    data class Binary(
+        val classDigest: ProtocolText,
+        val provenance: QueryCallbackDependencyContractProvenanceDocument,
+    ) : QueryCallbackDependencyContractAuthorityDocument
+
+    data class DeclaredByPack(val rule: QueryCallbackEffectRuleReferenceDocument) :
+        QueryCallbackDependencyContractAuthorityDocument
+}
+
+/** One rule of one exact pack, identified by the pack bytes as well as its name. */
+@Serializable
+data class QueryCallbackEffectRuleReferenceDocument(
+    val pack: CallbackEffectPackIdDocument,
+    val version: CallbackEffectPackVersionDocument,
+    val sha256: CallbackEffectPackDigest,
+    val rule: CallbackEffectRuleIdDocument,
+)
 
 @Serializable
 enum class QueryCallbackDependencyInvocationKindDocument {
@@ -263,8 +284,7 @@ sealed interface QueryCallbackBindingDocument {
         val owner: QueryCallbackBodyDocument,
         val target: QueryExcludedCompilerTargetDocument,
         val position: ProtocolOffset,
-        val classDigest: ProtocolText,
-        val provenance: QueryCallbackDependencyContractProvenanceDocument,
+        val authority: QueryCallbackDependencyContractAuthorityDocument,
         val invocationKind: QueryCallbackDependencyInvocationKindDocument,
     ) : QueryCallbackBindingDocument
 

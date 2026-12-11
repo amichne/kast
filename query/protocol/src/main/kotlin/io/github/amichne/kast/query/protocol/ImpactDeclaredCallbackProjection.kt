@@ -32,15 +32,24 @@ internal fun DeclaredCallbackValueBinding.impactDocument():
         )
     }
 
-private fun CallbackDependencyContract.impactDocument(): ImpactProjected<ImpactCallbackDependencyContractDocument> =
-    basis
+/** Impact value flow admits only binary contracts; a pack contract never reaches impact evidence. */
+private fun CallbackDependencyContract.impactDocument(): ImpactProjected<ImpactCallbackDependencyContractDocument> {
+    val binary =
+        when (val authority = authority) {
+            is io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority.Binary -> authority
+            is io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority.DeclaredByPack ->
+                return io.github.amichne.kast.kernel.Refinement.Rejected(
+                    ImpactPathProjectionFailure.CLASSIFICATION_MISMATCH
+                )
+        }
+    return basis
         .impactDocument()
         .impactZip(occurrence.file.stableValue.impactText())
         .impactZip(occurrence.range.impactDocument())
         .impactZip(owner.impactCaptureBody())
         .impactZip(targetDocument())
         .impactZip(position.value.impactOffset())
-        .impactZip(classDigest.value.impactText())
+        .impactZip(binary.classDigest.value.impactText())
         .impactMap { (selected, digest) ->
             val (supply, position) = selected
             val (location, target) = supply
@@ -53,10 +62,11 @@ private fun CallbackDependencyContract.impactDocument(): ImpactProjected<ImpactC
                 target,
                 position,
                 digest,
-                provenance.protocolCallbackDocument(),
+                binary.provenance.protocolCallbackDocument(),
                 invocationKind.protocolCallbackDocument(),
             )
         }
+}
 
 private fun CallbackDependencyContract.targetDocument(): ImpactProjected<ImpactDeclaredCallbackTargetDocument> =
     target.impactCallableTarget(basis)

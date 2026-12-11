@@ -3,7 +3,7 @@
 package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
+import io.github.amichne.kast.relation.contract.isReviewedIterableForEach
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowFailure
 import io.github.amichne.kast.relation.contract.CallbackReferenceReceiver
@@ -66,11 +66,7 @@ internal class IntellijNamedCallbackReference(
                     return Refinement.Rejected(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
                 is CallbackBindingPreparation.DependencyContract -> {
                     val binding = prepared.binding
-                    if (
-                        binding.provenance ==
-                            CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH &&
-                            binding.owner is RelationCallableBody.Named
-                    )
+                    if (binding.authority.isReviewedIterableForEach() && binding.owner is RelationCallableBody.Named)
                         NamedCallbackReferenceFlow.ReviewedSupply(binding)
                     else NamedCallbackReferenceFlow.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
                 }

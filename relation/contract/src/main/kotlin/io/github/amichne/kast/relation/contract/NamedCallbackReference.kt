@@ -187,7 +187,7 @@ private constructor(
             binding: CallbackDependencyContract,
         ): Refinement<Unit, NamedCallbackReferenceFailure> {
             if (
-                binding.provenance != CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ||
+                !binding.authority.isReviewedIterableForEach() ||
                     binding.owner !is RelationCallableBody.Named
             )
                 return Refinement.Rejected(NamedCallbackReferenceFailure.UNPROVEN_SUPPLY_OWNER)

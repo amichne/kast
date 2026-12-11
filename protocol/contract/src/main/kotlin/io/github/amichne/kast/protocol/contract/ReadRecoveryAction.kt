@@ -78,7 +78,12 @@ private fun QueryCallbackEffectPackFailureDocument.recoveryAction(): ReadRecover
         QueryCallbackEffectPackFailureDocument.TooManyPacks,
         is QueryCallbackEffectPackFailureDocument.DuplicatePackId,
         is QueryCallbackEffectPackFailureDocument.DuplicateRuleId,
-        is QueryCallbackEffectPackFailureDocument.UnknownPackId -> ReadRecoveryAction.CORRECT_REQUEST
+        is QueryCallbackEffectPackFailureDocument.UnknownPackId,
+        is QueryCallbackEffectPackFailureDocument.RuleUnresolved,
+        is QueryCallbackEffectPackFailureDocument.RuleAmbiguous,
+        is QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange,
+        is QueryCallbackEffectPackFailureDocument.RuleTargetDuplicate -> ReadRecoveryAction.CORRECT_REQUEST
+        QueryCallbackEffectPackFailureDocument.RuleBindingUnavailable -> ReadRecoveryAction.RESTART_READ
     }
 
 private fun QueryExecutionRejectionDocument.recoveryAction(): ReadRecoveryAction =

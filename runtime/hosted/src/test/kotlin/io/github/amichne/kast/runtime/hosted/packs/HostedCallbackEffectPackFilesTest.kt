@@ -12,6 +12,7 @@ import io.github.amichne.kast.protocol.contract.MAX_CALLBACK_EFFECT_DOCUMENT_BYT
 import io.github.amichne.kast.protocol.contract.MAX_CALLBACK_EFFECT_PACKS
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectRuleDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryDocument
@@ -30,7 +31,6 @@ import io.github.amichne.kast.protocol.wire.WireEncoding
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -41,20 +41,23 @@ class HostedCallbackEffectPackFilesTest {
     fun `a run without packs reads no file and keeps the static basis`() {
         val root = temporary.resolve("workspace").also(Files::createDirectories)
         val request = run(packs = null)
-        assertSame(request, (request.admitCallbackEffectPacks(root) as Refinement.Refined).value)
+        assertEquals(
+            HostedCallbackEffectSelection.Unselected(request),
+            (request.admitCallbackEffectPacks(root) as Refinement.Refined).value,
+        )
     }
 
     @Test
     fun `a run with packs names each applied pack in its completion basis`() {
         val root = workspace()
         val admitted = (run(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(root) as Refinement.Refined).value
-        val basis = (admitted as QueryRunRequest.Run).completionBasis
+        val basis = (admitted as HostedCallbackEffectSelection.Selected).request.completionBasis
         assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, basis.model)
         val pack = basis.packs.values.single()
         assertEquals("acme-steps", pack.id.value)
         assertEquals(3, pack.version.value)
         assertEquals(CallbackEffectPackDigest.of(Files.readAllBytes(root.resolve("kast/packs/steps.json"))), pack.sha256)
-        assertEquals(emptyList<String>(), pack.rules.values.map { it.value })
+        assertEquals(emptyList<QueryAppliedCallbackEffectRuleDocument>(), pack.rules.values)
     }
 
     @Test

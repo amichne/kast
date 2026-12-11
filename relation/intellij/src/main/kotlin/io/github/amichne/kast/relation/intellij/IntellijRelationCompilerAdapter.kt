@@ -55,6 +55,7 @@ internal class IntellijRelationCompilerQuery(
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort.Disabled,
     private val inventories: IntellijReferenceInventoryReuse = IntellijReferenceInventoryReuse.Disabled,
     private val scopes: IntellijRelationScopeReuse<CompiledRelationScope> = IntellijRelationScopeReuse.Disabled(),
+    private val effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects = io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
 ) {
     private fun prepareSummaries(
         request: RelationRequest,
@@ -282,6 +283,7 @@ internal class IntellijRelationCompilerQuery(
                     limits = limits,
                     summaries = preparedSummaries,
                     inventories = inventories,
+                    effects = effects,
                 )
                 .read(request, subject.plan(request), collector)
         return finish(collector.finish(termination), namedCache)
