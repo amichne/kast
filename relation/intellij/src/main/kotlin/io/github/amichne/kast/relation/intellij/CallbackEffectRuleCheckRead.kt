@@ -192,6 +192,8 @@ private fun CallbackEffectRuleCheckRead.workspaceEvidence(
     val parameter =
         function.valueParameters.getOrNull(bound.declared.position.value)
             ?: return Refinement.Rejected(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    // A query reads the lambda of a function that returns a function as an immutable value, which no rule closes.
+    if (returnsCallable(function, observation)) return Refinement.Refined(DeclaredCallbackEffectEvidence.Failed)
     val (context, subject) =
         when (val prepared = scanContext(project, function)) {
             is Refinement.Refined -> prepared.value

@@ -4,6 +4,7 @@ import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
@@ -95,6 +96,34 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
     }
 
     private val applies = PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.WORKSPACE)
+
+    /**
+     * A query reads the lambda of a function that returns a function as an immutable value, which no rule closes. The
+     * check must say so too, and the query must not name the invoker.
+     */
+    fun testACallableThatReturnsTheLambdaKeepsTheRuleUnproven(): Unit = runBlocking {
+        val fixture = prepare(RETURNING_FILES, "steps-invoked-by.json")
+        val (protocol, admitted) = admit(fixture)
+        val outcome = protocol.execute(request = admitted, lease = fixture.lease, budget = budget, policy = policy)
+        val rows = (outcome as? OperationOutcome.Complete)?.evidence?.payload?.items?.values.orEmpty()
+        assertTrue(
+            "No row may name the invoker: $rows",
+            rows.none { row ->
+                row is QueryResultItemDocument.ExactSymbol &&
+                    row.connections.values.any { it.attribution is RelationCallerAttributionDocument.CallbackInvoker }
+            },
+        )
+        assertEquals(
+            listOf(
+                "steps.step" to
+                    PacksCheckRuleBindingDocument.Unproven(
+                        PacksCheckRuleOriginDocument.WORKSPACE,
+                        PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED,
+                    )
+            ),
+            checkedRules(fixture),
+        )
+    }
 
     fun testAMemberTheOwnerLacksRejectsTheRunBeforeExecution(): Unit = runBlocking {
         val failure = bindingFailure(prepare(StepsCase.STORING.files, "steps-unresolved-member.json"))
@@ -209,6 +238,30 @@ fun build() {
     step { proof.target() }
 }
 """,
+    )
+
+/** `step` keeps the lambda for `run` and also returns it. */
+private val RETURNING_FILES =
+    listOf(
+        "Targets.kt" to STEPS_TARGETS,
+        "Steps.kt" to
+            """
+package steps
+
+class Steps {
+    private val blocks = mutableListOf<() -> Unit>()
+
+    fun step(block: () -> Unit): () -> Unit {
+        blocks.add(block)
+        return block
+    }
+
+    fun run() {
+        for (block in blocks) block()
+    }
+}
+""",
+        "Caller.kt" to STEPS_CALLER,
     )
 
 private enum class StepsCase(step: String) {
