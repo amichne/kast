@@ -53,3 +53,7 @@
 
 # verification-graph
 /config/ci/verification-graph.json linguist-generated generator=verification-graph
+
+# callback-effect-schemas
+/docs/public/schemas/callback-effect-manifest.schema.json linguist-generated generator=callback-effect-schemas
+/docs/public/schemas/callback-effect-pack.schema.json linguist-generated generator=callback-effect-schemas

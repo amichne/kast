@@ -43,6 +43,7 @@ class Artifact(StrEnum):
     GLOSSARY = "glossary"
     VERIFICATION_GRAPH = "verification-graph"
     PLATFORM_LINES = "platform-lines"
+    CALLBACK_EFFECT_SCHEMAS = "callback-effect-schemas"
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +87,12 @@ def generator(artifact: Artifact) -> Generator:
         case Artifact.PLATFORM_LINES:
             return Generator(("packaging/internal/composition/composition_platform.py",), (),
                              (("python3", "packaging/internal/composition/generate_platform_lines.py"),))
+        case Artifact.CALLBACK_EFFECT_SCHEMAS:
+            # The published schemas are generated from the serializers that admit packs and manifests.
+            return Generator(
+                ("protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
+                 "cli/src/main/kotlin/io/github/amichne/kast/cli/packs/CallbackEffectPackSchemas.kt"),
+                (), (("./gradlew", "--console=plain", ":cli:generateCallbackEffectPackSchemas"),))
 
 
 class Executor(Protocol):
