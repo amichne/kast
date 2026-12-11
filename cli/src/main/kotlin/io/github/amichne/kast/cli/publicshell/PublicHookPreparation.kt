@@ -14,6 +14,7 @@ import io.github.amichne.kast.distribution.cli.ContainerFailure
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationParameter
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.InstalledWorkspaceConfigurationIngress
+import io.github.amichne.kast.distribution.managed.WorkspaceConfigurationRejection
 import io.github.amichne.kast.kernel.ElapsedTimeAllowance
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.Required
@@ -58,13 +59,24 @@ internal fun prepareInstalledHook(
                     (ConfigurationParameter.WORKSPACE_PREPARATION_WAIT.key to
                         (wait.allowance.protocolMillis()?.toString() ?: "indefinite"))
         }
-    val settings = RequestedRuntimeSettings.fromWorkspace(installed.installation, root.path, environment)
+    val configuration =
+        when (
+            val resolved =
+                InstalledWorkspaceConfigurationIngress.resolve(installed.installation, root.path, environment)
+        ) {
+            is Refinement.Refined -> resolved.value
+            is Refinement.Rejected -> return Refinement.Rejected(resolved.failure.hookFailure())
+        }
+    val settings = RequestedRuntimeSettings.fromConfiguration(environment, configuration)
     val reply = read(root, DaemonOperationCall.PrepareWorkspace, settings)
     return when (reply) {
         is DaemonOperationResult.Rejected -> Refinement.Rejected(reply.failure.hookFailure(diagnostic))
         is DaemonOperationResult.Complete ->
-            if (ready(reply)) reportPreparation(root, installed, environment, diagnostic)
-            else Refinement.Rejected(HookPreparationFailure.Unproven)
+            if (ready(reply)) {
+                val policy = configuration.workspacePreparationWait.hookDocument()
+                diagnostic(preparationJson.encodeToString(policy))
+                Refinement.Refined(HookPreparation.Ready(policy))
+            } else Refinement.Rejected(HookPreparationFailure.Unproven)
         is DaemonOperationResult.Qualified,
         is DaemonOperationResult.OperationRejected,
         is DaemonOperationResult.Hosted -> Refinement.Rejected(HookPreparationFailure.Unproven)
@@ -78,23 +90,12 @@ private fun ready(reply: DaemonOperationResult.Complete): Boolean =
         false
     }
 
-private fun reportPreparation(
-    root: CanonicalRoot,
-    installed: InstalledClientBinding,
-    environment: Map<String, String>,
-    diagnostic: (String) -> Unit,
-): Refinement<HookPreparation, HookPreparationFailure> =
-    when (
-        val configuration =
-            InstalledWorkspaceConfigurationIngress.resolve(installed.installation, root.path, environment)
-    ) {
-        is Refinement.Rejected ->
-            Refinement.Rejected(HookPreparationFailure.Managed(ContainerFailure.INVALID_CONFIGURATION))
-        is Refinement.Refined -> {
-            val policy = configuration.value.workspacePreparationWait.hookDocument()
-            diagnostic(preparationJson.encodeToString(policy))
-            Refinement.Refined(HookPreparation.Ready(policy))
-        }
+private fun WorkspaceConfigurationRejection.hookFailure(): HookPreparationFailure =
+    when (this) {
+        is WorkspaceConfigurationRejection.Configuration ->
+            HookPreparationFailure.Configuration(rejection.key, rejection.reason)
+        is WorkspaceConfigurationRejection.Source ->
+            HookPreparationFailure.Managed(ContainerFailure.INVALID_CONFIGURATION)
     }
 
 private fun DaemonOperationClientRejection.hookFailure(diagnostic: (String) -> Unit): HookPreparationFailure =
