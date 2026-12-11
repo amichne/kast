@@ -214,6 +214,7 @@ object AgentInterfaceDiscoveryFixture {
                     ),
                     RelationProvenanceDocument.K2_AUTHORED_SOURCE,
                     RelationFactCoverageDocument.EXACT_COMPILER_CONFIRMED,
+                    io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument.Lexical,
                 ),
                 row(id),
             )

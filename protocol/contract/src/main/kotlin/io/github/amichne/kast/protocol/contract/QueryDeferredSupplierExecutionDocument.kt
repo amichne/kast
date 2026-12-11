@@ -12,6 +12,9 @@ enum class QueryCallbackAccessorKindDocument {
 sealed interface QueryDeferredSupplierExecutionDocument {
     data object Declaration : QueryDeferredSupplierExecutionDocument
 
+    /** The `lazy` call is the delegate of the owner property. */
+    data object Delegate : QueryDeferredSupplierExecutionDocument
+
     data class Accessor(val kind: QueryCallbackAccessorKindDocument, val occurrence: RelationOccurrenceDocument) :
         QueryDeferredSupplierExecutionDocument
 
@@ -31,6 +34,10 @@ internal fun QueryCallbackBindingDocument.DeferredDependency.admitExecution():
     if (!owner.validDeclaration() || !owner.declaration.contains(occurrence)) return executionRejected()
     return when (val proof = execution) {
         QueryDeferredSupplierExecutionDocument.Declaration -> admitDeclaration()
+        QueryDeferredSupplierExecutionDocument.Delegate ->
+            if (owner.compilerTarget.compilerEvidence.signature !is CompilerSignatureDocument.Property)
+                executionRejected()
+            else Refinement.Refined(Unit)
         is QueryDeferredSupplierExecutionDocument.Accessor ->
             if (owner.compilerTarget.compilerEvidence.signature !is CompilerSignatureDocument.Property)
                 executionRejected()

@@ -14,7 +14,6 @@ import io.github.amichne.kast.protocol.contract.LocalPropertyMutabilityDocument
 import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.protocol.contract.RelationFactDocument
 import io.github.amichne.kast.protocol.contract.RelationOccurrenceDocument
 import io.github.amichne.kast.protocol.contract.SourceRangeDocument
 import io.github.amichne.kast.protocol.contract.SymbolDocument
@@ -25,16 +24,6 @@ import io.github.amichne.kast.protocol.contract.TraversalRecordDocument
 import io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-
-@Serializable
-internal data class RelationFactWireDocument(
-    val meaning: RelationKindWireDocument,
-    val source: SymbolWireDocument,
-    val target: SymbolWireDocument,
-    val occurrence: RelationOccurrenceWireDocument,
-    val provenance: RelationProvenanceWireDocument,
-    val coverage: RelationFactCoverageWireDocument,
-)
 
 @Serializable
 internal data class RelationOccurrenceWireDocument(
@@ -210,37 +199,6 @@ internal enum class SymbolKindWireDocument {
     @SerialName("property") PROPERTY,
     @SerialName("type-alias") TYPE_ALIAS,
 }
-
-internal fun RelationFactDocument.toWireDocument(): RelationFactWireDocument =
-    RelationFactWireDocument(
-        meaning = meaning.toRelationWireDocument(),
-        source = source.toWireDocument(),
-        target = target.toWireDocument(),
-        occurrence =
-            RelationOccurrenceWireDocument(
-                occurrence.candidateSelector.value,
-                occurrence.file.value,
-                occurrence.range.toWireDocument(),
-            ),
-        provenance = provenance.toWireDocument(),
-        coverage = coverage.toWireDocument(),
-    )
-
-internal fun RelationFactWireDocument.toContract(): WireDocumentConversion<RelationFactDocument> =
-    combineConverted(
-        source.toContract(),
-        target.toContract(),
-        occurrence.toContract(),
-    ) { source, target, occurrence ->
-        RelationFactDocument(
-            meaning = meaning.toRelationContract(),
-            source = source,
-            target = target,
-            occurrence = occurrence,
-            provenance = provenance.toContract(),
-            coverage = coverage.toContract(),
-        )
-    }
 
 internal fun RelationOccurrenceWireDocument.toContract(): WireDocumentConversion<RelationOccurrenceDocument> =
     combineConverted(

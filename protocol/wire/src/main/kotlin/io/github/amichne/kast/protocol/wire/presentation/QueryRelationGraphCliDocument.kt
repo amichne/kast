@@ -40,6 +40,7 @@ internal sealed interface QueryRelationGraphConnectionCliDocument {
         val occurrence: RelationOccurrenceWireDocument,
         val provenance: RelationProvenanceWireDocument,
         val coverage: RelationFactCoverageWireDocument,
+        val attribution: io.github.amichne.kast.protocol.wire.RelationCallerAttributionWireDocument,
     ) : QueryRelationGraphConnectionCliDocument
 
     @Serializable

@@ -133,6 +133,7 @@ private class NavigationWitnesses {
                     )
                 }
             QueryDeferredSupplierExecutionDocument.Declaration,
+            QueryDeferredSupplierExecutionDocument.Delegate,
             is QueryDeferredSupplierExecutionDocument.Accessor,
             is QueryDeferredSupplierExecutionDocument.Initializer -> Unit
         }
