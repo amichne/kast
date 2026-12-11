@@ -4,8 +4,8 @@ title: "Kast kernel"
 description: "Defines shared outcomes, evidence, refinement, identity, budgets, and observability for the semantic domains."
 resource: "repo://kernel"
 tags: [kast, navigation]
-timestamp: "2026-10-22T06:15:00Z"
-source_revision: ebc805014ada9e3eb1b85ef611e41bd176af8d80
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: kernel/build.gradle.kts
   - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt
@@ -21,10 +21,13 @@ code_sources:
   - path: kernel/src/test/kotlin/io/github/amichne/kast/kernel/ReadLimitsTest.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: 9f0a354e79f5 -->
-
 # kernel
+
+## Scope
+
+Keep shared result types independent of transport. Check how each domain projects all outcome variants.
+
+Complete and qualified outcomes carry an `EvidenceEnvelope`, while `OperationOutcome.Rejected` carries only the rejection reason.
 
 ## Purpose
 

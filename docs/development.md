@@ -1,7 +1,7 @@
 # Develop and validate Kast
 
 Use this guide to change Kast itself, select tests, and prepare a reviewable commit.
-For a first query in your Kotlin project, use [the first-query tutorial](public/tutorials/first-query.mdx).
+For a first query in your Kotlin project, use [Find a declaration and its uses](public/use.mdx#find-a-declaration-and-its-uses).
 
 Choose the route that matches your change:
 
@@ -879,7 +879,7 @@ Keep source workspaces, the IDEA application, and unrelated agent assets outside
 Artifact identity, checksums, contracts, and finite failure outcomes remain necessary.
 A rollback or recovery result does not complete an update to the latest build.
 After recovery succeeds, resolve the latest build again and complete its installation and Host activation.
-The [installation reference](public/reference/installation.mdx) owns remote installation commands and current restart behavior.
+The [installation reference](public/reference.mdx#install-and-update) owns remote installation commands and current restart behavior.
 
 ### Install a local build
 
@@ -1011,7 +1011,7 @@ filesystem, Git, import, or registration fixture.
 
 ## Compare complete engineering tasks
 
-Use this procedure for a controlled budget comparison, after the ordinary [engineering task](public/how-to/complete-engineering-task.mdx) succeeds.
+Use this procedure for a controlled budget comparison, after the ordinary [change review](public/use.mdx#review-a-change) succeeds.
 It defines a comparison, without a claim of measured time, heap use, or a completed native trial.
 
 Keep source revisions, requests, fixtures, and host conditions fixed.

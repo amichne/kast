@@ -1,6 +1,6 @@
 > Historical measurement: the implementation measured below serialized semantic dispatch.
 > Current dispatch permits bounded parallel reads and retains short epoch/lifetime synchronization.
-> These timings do not measure the parallel implementation; see [hosted queries](../../openwiki/flows/hosted-query.md).
+> These timings do not measure the parallel implementation; see [hosted queries](https://github.com/amichne/kast/blob/d88daa3d3a6eca60d9db21242cee8e00c5e45aab/openwiki/flows/hosted-query.md).
 
 # Single IDEA backend read throughput
 

@@ -62,7 +62,7 @@ Use new installation roots for local qualification.
 
 ## Use the managed product installer
 
-Use the [installation reference](public/reference/installation.mdx) for public setup after a complete product is published.
+Use the [installation reference](public/reference.mdx#install-and-update) for public setup after a complete product is published.
 It downloads pinned private Python and dependency bytes without ambient Python, uv, or pip.
 This does not make setup offline. Producer tooling still uses Python and uv before delivery.
 

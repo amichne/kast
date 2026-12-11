@@ -1,61 +1,31 @@
-# Agent marketplaces
+# Repository knowledge
 
-Kast keeps repository instructions and navigation in `AGENTS.md` files.
-Reusable tooling comes from marketplaces;
-installed plugin payloads and runtime caches are not repository authority.
+Kast publishes its own plugin through [the local catalog](plugins/marketplace.json).
+For guide maintenance use [Slopsentral](https://github.com/amichne/slopsentral) and its
+[`repository-knowledge` plugin](https://github.com/amichne/slopsentral/tree/main/.agents/plugins/repository-knowledge).
+The `code-knowledge-base` skill supplies the ledger command and its locked dependencies.
+Keep plugin checkouts and runtime caches outside Kast.
 
-## Configured sources
+## Ledger workflow
 
-Setup retains the runtime's full configured marketplace set. No marketplace is
-excluded by this repository.
+Run from the Kast root. Set `SLOPSENTRAL` to a local checkout of Slopsentral.
+The examples use the Codex plugin layout reviewed at [4.0.46](https://github.com/amichne/slopsentral/tree/9d5fcfa449e17630ec5784aa7026cdcdcb8da69d/.agents/plugins/repository-knowledge).
+Use the installed skill directory instead if your runtime supplies it.
 
-| Provider | Marketplace | Source | Entrypoint |
-|---|---|---|---|
-| Codex | slopsentral | `https://github.com/amichne/slopsentral.git`, `harness/codex` | `.agents/plugins/marketplace.json` |
-| Codex | worktrunk | `https://github.com/max-sixty/worktrunk.git` | Runtime marketplace configuration |
-| Codex | openai-primary-runtime | Runtime-managed local marketplace | Runtime marketplace configuration |
-| Codex | openai-bundled | App-managed local marketplace | Runtime marketplace configuration |
+```sh
+skill="$SLOPSENTRAL/.agents/plugins/repository-knowledge/skills/code-knowledge-base"
+ledger() { uv run --locked --script "$skill/scripts/knowledge_ledger.py" --repo . "$@"; }
+ledger impact settings.gradle.kts
+ledger check
+```
 
-The local marketplace locations belong to the active runtime. Discover them
-through its configuration rather than copying a developer's absolute cache paths
-into this repository. Additional runtime-provided catalogs remain available.
-
-## Expected plugins
-
-- `code-knowledge-base@slopsentral`: retained repository signatures and scoped
-  `AGENTS.md` navigation.
-- `engineering-baseline@slopsentral`: proof-preserving engineering rules,
-  repository onboarding, and turn-level instruction refresh hooks.
-
-Installed plugin state belongs to the active runtime. Navigation migration is authored
-in Slopsentral's `source/agents/codebase-navigator` and
-`source/skills/local-repository-navigation`; runtime copies receive it through
-normal marketplace publication and refresh. Do not patch installed caches.
-
-## Repository setup
-
-Keep every authored and generated `AGENTS.md` checked in. Preserve authored
-instructions when refreshing maps, and keep the Engineering Dictum authoritative.
-Generated maps route to concrete source paths; they do not
-prove semantic correctness. `OUTDATED.local.md` and `.agent-turn/` remain local.
-
-Run the marketplace agent's `scripts/setup-local-nav.sh --repo-root <checkout>`
-to install the advisory post-commit hook. The default `collect` mode queues the
-nearest existing guide for changed source and leaves maps for reviewed refresh.
-Setup removes the old agent-file rules from Git's local exclude file, preserves
-unrelated exclusions and hooks, and supports linked worktrees. Review any
-repository or global ignore rules separately. It never stages or commits files.
-
-## Refresh and validation
-
-Refresh configured marketplaces and update installed plugins through the
-runtime marketplace manager. Re-run navigation setup when its scripts change.
-For source development, edit Slopsentral's canonical source, run its source graph
-validator and navigation tests, then publish through its harness projection flow.
-
-After reviewing changed guide directories, refresh their maps and clear the
-local marker only when all reviews succeed.
-
-Confirm new agent files appear in `git status --short`, stage them with their
-source changes, and run `git diff --cached --check`. No installed plugin or cache
-payload belongs in that diff.
+1. Run `impact` with the paths you intend to change. Read the owning sentences and every passage that cites them.
+2. When declaring a fact, write one sentence in the narrowest guide. Copy it verbatim into the adjacent ledger with a stable ID and the host section slug.
+   Prefer a symbol or configuration key. Pin a short line range when the language lacks a structural anchor. Use `requires` for existence alone.
+3. Cite the ledger from other sections with an ordinary Markdown link such as [the fixture switch](../AGENTS.claims#fixture-selection).
+   Keep direct evidence links out of that passage.
+4. Run `ledger check`. Restore detached text or references, repair broken anchors, and use `ledger why ID` to trace suspect dependencies.
+   For a new or stale claim, reread its evidence, host and mentions together. Correct the prose before running `ledger confirm ID`.
+   Only this command writes `knowledge.lock`. Review its diff. Retire an obsolete fact with `ledger retract ID` and remove its text and citations together.
+5. Rerun `ledger check` and `mise run prose`. Check new files with `git status --short`.
+   A valid claim matches the reviewed evidence version. The reviewer still has to establish that the sentence follows from the source.
