@@ -37,10 +37,10 @@ class CanonicalQueryProtocol(
         if (request is QueryRunRequest.Resume && request.continuation is QueryExecutionContinuation.Pipeline)
             return rejected(QueryExecutionRejectionDocument.REQUEST_REJECTED)
         if (request !is QueryRunRequest.Run) return executePage(request, lease, budget)
+        val run = request.withRetainedCompletionBases(state, lease)
         val semanticRequest =
-            if (request.output is QueryOutputDocument.ImpactWitness)
-                request.copy(output = QueryOutputDocument.ValuePaths)
-            else request
+            if (run.output is QueryOutputDocument.ImpactWitness) run.copy(output = QueryOutputDocument.ValuePaths)
+            else run
         val invocation = QueryInvocationPublication()
         return try {
             val accumulated =
@@ -48,7 +48,7 @@ class CanonicalQueryProtocol(
                     is Refinement.Refined -> execution.value
                     is Refinement.Rejected -> return OperationOutcome.Rejected(execution.failure)
                 }
-            when (val acquired = state.acquireInitial(lease, executionMode = request.executionMode)) {
+            when (val acquired = state.acquireInitial(lease, executionMode = run.executionMode)) {
                 is QueryInitialAcquisition.Acquired -> {
                     state.finishInvocation(
                         invocation,
@@ -57,7 +57,7 @@ class CanonicalQueryProtocol(
                     )
                     pagePublication.execute(acquired.claim) {
                         QueryInvocationProjection(authority, state, retentionObservation)
-                            .project(request, lease, accumulated, policy, acquired.claim)
+                            .project(run, lease, accumulated, policy, acquired.claim)
                     }
                 }
                 QueryInitialAcquisition.Unavailable ->

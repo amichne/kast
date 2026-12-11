@@ -271,7 +271,7 @@ class NativeDependencyCallbackTest : NativeDependencyCallbackFixture() {
                     val bytes = jar.getInputStream(checkNotNull(jar.getEntry(parts[1]))).use { it.readBytes() }
                     java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
                 }
-            assertEquals(expectedDigest, contract.classDigest.value)
+            assertEquals(expectedDigest, contract.binary.classDigest.value)
             assertEquals(emptyList<CallbackParameterInvocation>(), flow.invocations)
             assertEquals(1, observation.counts[IntellijReadCounter.CALLBACK_DEPENDENCY_CONTRACTS_ADMITTED])
             assertEquals(emptyList<IntellijReadTermination>(), observation.reasons)

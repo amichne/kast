@@ -128,6 +128,7 @@ private fun PublicToolRunAction.lowerTerminal(
                 retention = retention.lower(),
                 executionBudget = (executionBudget ?: PublicToolDefaults.executionBudget).lower(),
                 executionMode = executionMode ?: PublicToolDefaults.executionMode,
+                packs = packs,
             )
         )
     )

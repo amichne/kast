@@ -27,6 +27,7 @@ internal sealed interface CliAction {
         val terminalStep: CliTerminal,
         val retention: CliRetention?,
         val executionBudget: CliBudget?,
+        val packs: io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument? = null,
     ) : CliAction
 
     @Serializable

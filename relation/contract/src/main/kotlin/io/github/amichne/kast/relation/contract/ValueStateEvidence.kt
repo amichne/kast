@@ -281,8 +281,7 @@ internal fun StringBuilder.declaredCallbackBinding(binding: DeclaredCallbackValu
     field(binding.contract.target.file.stableValue)
     range(binding.contract.target.range)
     field(binding.contract.position.value.toString())
-    field(binding.contract.classDigest.value)
-    field(binding.contract.provenance.name)
+    contractAuthority(binding.contract.authority)
     field(binding.contract.invocationKind.name)
     field(binding.resultEffect.name)
 }

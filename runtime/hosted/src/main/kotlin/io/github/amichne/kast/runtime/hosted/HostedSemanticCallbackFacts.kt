@@ -23,7 +23,9 @@ import io.github.amichne.kast.relation.intellij.dependency.SemanticDependencyCap
 import io.github.amichne.kast.relation.service.callback.SemanticCallbackFactStore
 import io.github.amichne.kast.relation.service.callback.SemanticCallbackLookup
 import io.github.amichne.kast.relation.service.callback.SemanticCallbackPublication
+import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.WorkspaceModuleIdentity
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.contract.dependency.SemanticDependencySnapshot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
@@ -47,7 +49,15 @@ class HostedSemanticCallbackFacts : Disposable {
         context: HostedSemanticReadContext,
     ): CallbackSummaryCachePreparationPort =
         when (val selected = selectStore(context.limits)) {
-            is Refinement.Refined -> HostedCallbackFactPreparation(project, context, selected.value)
+            is Refinement.Refined ->
+                HostedCallbackFactPreparation(
+                    project,
+                    context.authority,
+                    context.model,
+                    context.limits,
+                    context.observation,
+                    selected.value,
+                )
             is Refinement.Rejected -> CallbackSummaryCachePreparationPort.Disabled
         }
 
@@ -82,15 +92,19 @@ class HostedSemanticCallbackFacts : Disposable {
     }
 }
 
-private class HostedCallbackFactPreparation(
+/** Prepares the project fact store for one read; it takes only the read facts it uses, not the whole read context. */
+internal class HostedCallbackFactPreparation(
     private val project: Project,
-    private val context: HostedSemanticReadContext,
+    private val authority: LiveSemanticReadAuthority,
+    private val model: WorkspaceSearchScopeModel,
+    private val limits: ReadLimits,
+    private val observation: io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation,
     private val store: SemanticCallbackFactStore,
 ) : CallbackSummaryCachePreparationPort {
     private val attempts =
         HostedCallbackDependencyAttempts(
-            context.observation,
-            context.model.sourceRoots.mapTo(linkedSetOf<HostedCallbackDependencyUniverse>()) {
+            observation,
+            model.sourceRoots.mapTo(linkedSetOf<HostedCallbackDependencyUniverse>()) {
                 HostedCallbackDependencyUniverse.Forward(it.module)
             } + HostedCallbackDependencyUniverse.WholeWorkspace,
         )
@@ -114,9 +128,7 @@ private class HostedCallbackFactPreparation(
                 is Refinement.Rejected -> return CallbackSummaryCachePort.Disabled
             }
         val accounting = HostedCallbackCaptureAllowance(allowance)
-        val nativeRead =
-            IntellijSemanticDependencyCapture(context.limits, context.observation)
-                .openRead(project, context.authority, context.model)
+        val nativeRead = IntellijSemanticDependencyCapture(limits, observation).openRead(project, authority, model)
         val capture =
             object : HostedCallbackDependencyCapture {
                 override fun capture(
@@ -142,15 +154,15 @@ private class HostedCallbackFactPreparation(
             }
         return HostedCallbackFactCache(
             HostedReadCallbackPartitions(
-                context.model,
+                model,
                 attempts,
                 accounting,
                 currentBudget,
-                context.observation,
+                observation,
                 capture,
             ),
             store,
-            context.observation,
+            observation,
         )
     }
 }

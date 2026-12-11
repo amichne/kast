@@ -3,7 +3,13 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.kernel.Refinement
 
 /** Lexical options share their inventory with local discovery. Semantic limits stay in public admission. */
-internal enum class PublicCliFlag(val spelling: String, val takesValue: Boolean = true, val repeated: Boolean = false) {
+internal enum class PublicCliFlag(
+    val spelling: String,
+    val takesValue: Boolean = true,
+    val repeated: Boolean = false,
+    /** A bare flag, or one value given only as `--flag=VALUE`, so it never consumes the next word. */
+    val inlineValue: Boolean = false,
+) {
     WORKSPACE("--workspace"),
     CATALOG("--catalog"),
     JSON("--json", false),
@@ -29,6 +35,7 @@ internal enum class PublicCliFlag(val spelling: String, val takesValue: Boolean 
     OUTPUT("--output"),
     FIELDS("--fields"),
     RETAIN("--retain", false),
+    PACKS("--packs", false, inlineValue = true),
     ALL("--all", false),
     FROM("--from"),
     VISIBILITY("--visibility", repeated = true),
@@ -89,6 +96,7 @@ private val queryFlags =
         PublicCliFlag.OUTPUT,
         PublicCliFlag.FIELDS,
         PublicCliFlag.RETAIN,
+        PublicCliFlag.PACKS,
         PublicCliFlag.MAX_RESULTS,
         PublicCliFlag.MAX_BYTES,
         PublicCliFlag.MAX_ELAPSED,
@@ -207,8 +215,10 @@ private fun lexOption(
             ?: return Refinement.Rejected(PublicCliArgumentFailure.UNKNOWN_OPTION)
     if (!flag.repeated && flag in supplied) return Refinement.Rejected(PublicCliArgumentFailure.DUPLICATE_OPTION)
     if (flag.takesValue) return lexValue(argv, index, flag)
-    if ('=' in token) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
-    return Refinement.Refined(LexicalOption(flag, "", 1))
+    if ('=' !in token) return Refinement.Refined(LexicalOption(flag, "", 1))
+    val inline = token.substringAfter('=')
+    if (!flag.inlineValue || inline.isEmpty()) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+    return Refinement.Refined(LexicalOption(flag, inline, 1))
 }
 
 private fun lexValue(

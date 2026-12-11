@@ -164,7 +164,13 @@ internal class QueryInvocationProjection(
             capture: () -> Refinement<QueryCompletionEvidenceDocument, QueryRunRejection>,
         ): QueryPublishedPage =
             fitQueryCompletionRejection(
-                rejectInvocationCompletion(failure, stopped, progress, capture),
+                rejectInvocationCompletion(
+                    failure,
+                    stopped,
+                    progress,
+                    QueryQuestionDocument.from(request).completion.model,
+                    capture,
+                ),
                 policy.inlinePresentation,
                 ::contractRejected,
             )
@@ -223,7 +229,7 @@ internal class QueryInvocationProjection(
             val envelope =
                 authority.resultEnvelope(
                     lease = lease,
-                    question = QueryQuestionDocument.from(request),
+                    question = QueryQuestionDocument.from(request).withRuleUses(execution.declaredRuleUses()),
                     presented = PresentedQueryRows(preview.items, preview.retention),
                     evidence = presentationEvidence,
                     presentationWindow = preview.window,
@@ -353,6 +359,13 @@ internal class QueryInvocationProjection(
     private fun contractRejected(): OperationOutcome.Rejected<QueryRunRejection> =
         OperationOutcome.Rejected(contractFailure().failure)
 }
+
+private fun QueryExecutionResult.declaredRuleUses() =
+    when (this) {
+        is QueryExecutionResult.Complete -> result.declaredRuleUses()
+        is QueryExecutionResult.Qualified -> result.declaredRuleUses()
+        is QueryExecutionResult.Rejection -> emptyList()
+    }
 
 private fun executionResultRows(execution: QueryExecutionResult): QueryRows? =
     when (execution) {

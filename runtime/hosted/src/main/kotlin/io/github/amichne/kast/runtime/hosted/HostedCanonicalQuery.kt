@@ -21,8 +21,12 @@ import io.github.amichne.kast.query.protocol.SourceProtocolBudget
 import io.github.amichne.kast.query.protocol.peerRejection
 import io.github.amichne.kast.query.protocol.selectPeerSites
 import io.github.amichne.kast.query.service.QueryService
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationByteLimit
+import io.github.amichne.kast.runtime.hosted.packs.HostedCallbackEffectAdmission
+import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
+import io.github.amichne.kast.runtime.hosted.packs.bind
 import io.github.amichne.kast.source.contract.SourceTextByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalBudget
 import io.github.amichne.kast.traversal.contract.TraversalByteLimit
@@ -81,26 +85,61 @@ internal suspend fun evaluateHostedCanonicalQuery(
     context: HostedSemanticReadContext,
     request: HostedRequest.Read,
 ): HostedResponse {
-    val services =
-        when (val admitted = admitHostedSemanticServices(project, context)) {
-            is Refinement.Refined -> admitted.value
-            is Refinement.Rejected -> return rejectedHostedEpoch(admitted.failure)
+    when (request) {
+        is HostedRequest.Query -> {
+            val admitted =
+                when (val effects = admitHostedCallbackEffects(project, context, request)) {
+                    is Refinement.Refined -> effects.value
+                    is Refinement.Rejected -> return rejectedPeerQuery(effects.failure, context)
+                }
+            return withHostedServices(project, context, admitted.effects) { services ->
+                evaluateHostedQuery(project, services, context, admitted.request)
+            }
         }
-    return when (request) {
-        is HostedRequest.Query -> evaluateHostedQuery(project, services, context, request)
-        is HostedRequest.Source -> evaluateHostedSource(project, services, context, request)
-        is HostedRequest.Diagnostic -> evaluateHostedDiagnostic(project, services, context, request)
+        is HostedRequest.Source ->
+            return withHostedServices(project, context, DeclaredCallbackEffects.None) { services ->
+                evaluateHostedSource(project, services, context, request)
+            }
+        is HostedRequest.Diagnostic ->
+            return withHostedServices(project, context, DeclaredCallbackEffects.None) { services ->
+                evaluateHostedDiagnostic(project, services, context, request)
+            }
     }
 }
+
+private inline fun withHostedServices(
+    project: Project,
+    context: HostedSemanticReadContext,
+    effects: DeclaredCallbackEffects,
+    evaluate: (HostedSemanticServices) -> HostedResponse,
+): HostedResponse =
+    when (val admitted = admitHostedSemanticServices(project, context, effects)) {
+        is Refinement.Refined -> evaluate(admitted.value)
+        is Refinement.Rejected -> rejectedHostedEpoch(admitted.failure)
+    }
+
+/** Pack files are read and their rules bound before any semantic service exists, so a pack failure costs no read. */
+private suspend fun admitHostedCallbackEffects(
+    project: Project,
+    context: HostedSemanticReadContext,
+    request: HostedRequest.Query,
+): Refinement<HostedCallbackEffectAdmission, QueryRunRejection> =
+    when (
+        val selected =
+            request.request.admitCallbackEffectPacks(java.nio.file.Path.of(context.authority.workspaceRoot.value))
+    ) {
+        is Refinement.Refined -> selected.value.bind(project, context.authority.workspaceRoot)
+        is Refinement.Rejected -> selected
+    }
 
 private suspend fun evaluateHostedQuery(
     project: Project,
     services: HostedSemanticServices,
     context: HostedSemanticReadContext,
-    request: HostedRequest.Query,
+    admittedRequest: QueryRunRequest,
 ): HostedResponse {
     val peerAdmissions =
-        when (val admitted = prepareHostedPeerSites(request.request, services, context)) {
+        when (val admitted = prepareHostedPeerSites(admittedRequest, services, context)) {
             is HostedPeerSiteAdmissions.Admitted -> admitted.values
             is HostedPeerSiteAdmissions.HostedRejected -> return admitted.response
             is HostedPeerSiteAdmissions.QueryRejected -> return rejectedPeerQuery(admitted.cause, context)
@@ -116,7 +155,7 @@ private suspend fun evaluateHostedQuery(
             is Refinement.Rejected -> return rejectedHostedEpoch(admitted.failure)
         }
     val callerContext = currentCoroutineContext()
-    val publication = HostedQueryPublicationSession(context, request.request)
+    val publication = HostedQueryPublicationSession(context, admittedRequest)
     return QueryPresentationExecution.evaluateAndFit(
         evaluate = { presentationOwner ->
             hostedCanonicalQueryProtocol(
@@ -128,7 +167,7 @@ private suspend fun evaluateHostedQuery(
                     peerAdmissions,
                 )
                 .execute(
-                    request.request,
+                    admittedRequest,
                     context.authority,
                     services.budgets.hostedQueryBudget,
                     hostedSymbolInvocationPolicy(context, callerContext),

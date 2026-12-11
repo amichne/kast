@@ -1,6 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
 import io.github.amichne.kast.relation.contract.CallbackDependencyContract
@@ -77,7 +78,10 @@ internal class QueryDependencyContractProjectionTest : CompleteOnlyCallbackQuery
                 as QueryCallbackBindingDocument.DependencyContract
         assertEquals("jar:///lib.jar!/sample/Wrapper.class", projected.target.file.value)
         assertEquals(external.compilerIdentity.value, projected.target.compilerEvidence.identity.value)
-        assertEquals("a".repeat(64), projected.classDigest.value)
+        assertEquals(
+            "a".repeat(64),
+            (projected.authority as QueryCallbackDependencyContractAuthorityDocument.Binary).classDigest.value,
+        )
         assertEquals(kind.name, projected.invocationKind.name)
     }
 

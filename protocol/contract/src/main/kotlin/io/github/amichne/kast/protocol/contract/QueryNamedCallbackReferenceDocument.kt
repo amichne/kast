@@ -102,7 +102,8 @@ private fun QueryCallbackBindingDocument.DependencyContract.admitsReviewedSupply
     lexicalOwner: QueryCallbackCallableDocument,
 ): Boolean {
     val owner = this.owner as? QueryCallbackBodyDocument.Named ?: return false
-    return this.provenance ==
+    val authority = this.authority as? QueryCallbackDependencyContractAuthorityDocument.Binary ?: return false
+    return authority.provenance ==
         QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH &&
         this.validDependencyContractTarget() &&
         owner.callable == lexicalOwner &&

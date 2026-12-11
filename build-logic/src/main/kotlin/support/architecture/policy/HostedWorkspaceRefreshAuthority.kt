@@ -43,6 +43,11 @@ internal object HostedWorkspaceRefreshAuthority {
         JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "visitChildrenRecursively",
             "(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;"),
     )
+    val packFilesOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackFiles")
+    private val packExpand = JvmMember.of(packFilesOwner.internalName, "expand",
+        "(Lio/github/amichne/kast/protocol/contract/CallbackEffectPackGlob;)Lio/github/amichne/kast/protocol/contract/CallbackEffectGlobExpansion;")
+    private val packWalk = JvmMember.of("java/nio/file/Files", "walk",
+        "(Ljava/nio/file/Path;I[Ljava/nio/file/FileVisitOption;)Ljava/util/stream/Stream;")
     private val bundleTargets = setOf(dirtyTree,
         JvmMember.of("com/intellij/openapi/vfs/LocalFileSystem", "refreshFiles",
             "(Ljava/lang/Iterable;ZZLjava/lang/Runnable;)V"),
@@ -64,8 +69,11 @@ internal object HostedWorkspaceRefreshAuthority {
                         else -> false
                     }
             // Loads persisted VFS children of the imported refresh scope so the refresh lists those directories again.
+            // Or walks one callback effect pack glob's literal base, depth-bounded, never the whole repository.
             ForbiddenEffect.REPOSITORY_TRAVERSAL ->
-                effect.module == ModuleId.RUNTIME_HOSTED && effect.caller == loadCoveredChildren && effect.target in childrenTargets
+                effect.module == ModuleId.RUNTIME_HOSTED &&
+                    ((effect.caller == loadCoveredChildren && effect.target in childrenTargets) ||
+                        (effect.caller == packExpand && effect.target == packWalk))
             else -> true
         }
     }

@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "pack": { "id": "acme-mocking", "version": 1 },
+  "callbacks": [
+    {
+      "id": "mocking.every",
+      "callable": { "owner": "mocking", "name": "every", "parameters": ["kotlin.Function0"] },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "EXACTLY_ONCE" }
+    }
+  ]
+}

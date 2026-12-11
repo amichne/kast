@@ -51,7 +51,9 @@ internal fun admitCallbackScan(
             is CallbackBindingEvidence.Default -> scan != CallbackInvocationScan.NOT_APPLICABLE
             is CallbackBindingEvidence.DeferredDependency -> scan == CallbackInvocationScan.EXHAUSTIVE
             is CallbackBindingEvidence.DependencyContract ->
-                scan == CallbackInvocationScan.EXHAUSTIVE || scan.admitsOwnerGap(obligations)
+                scan == CallbackInvocationScan.EXHAUSTIVE ||
+                    scan.admitsOwnerGap(obligations) ||
+                    binding.binding.admitsContradiction(scan, obligations)
             is CallbackBindingEvidence.Direct ->
                 scan == CallbackInvocationScan.NOT_APPLICABLE || scan.admitsOwnerGap(obligations)
             is CallbackBindingEvidence.Unavailable -> scan == CallbackInvocationScan.INCOMPLETE
@@ -61,6 +63,15 @@ internal fun admitCallbackScan(
         return Refinement.Rejected(CallbackInvocationFlowFailure.MISSING_OBLIGATION)
     return Refinement.Refined(Unit)
 }
+
+/** A contradicted pack rule stays in the evidence, so the rejection names the rule the compiler refuted. */
+private fun CallbackDependencyContract.admitsContradiction(
+    scan: CallbackInvocationScan,
+    obligations: Set<CallbackInvocationFlowCause>,
+): Boolean =
+    authority is CallbackDependencyContractAuthority.DeclaredByPack &&
+        scan == CallbackInvocationScan.INCOMPLETE &&
+        CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in obligations
 
 private fun CallbackInvocationScan.admitsOwnerGap(obligations: Set<CallbackInvocationFlowCause>): Boolean =
     this == CallbackInvocationScan.INCOMPLETE &&

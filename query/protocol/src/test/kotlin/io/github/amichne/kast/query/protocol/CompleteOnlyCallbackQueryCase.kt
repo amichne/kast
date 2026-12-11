@@ -92,6 +92,10 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
                 CallbackResultSite.Target(CompilerGroundedSymbolEvidence.fromSelector(fixture.selector)),
             )
         },
+        flow: () -> CallbackInvocationFlowRead = {
+            if (supported) boundFlow(obligations)
+            else CallbackInvocationFlowRead.Unavailable(CallbackInvocationFlowCause.STORED_CALLBACK)
+        },
     ): QueryRelationObservation {
         val relation =
             RelationRequest.start(fixture.selector, RelationMeaning.Callees, RelationPagingFixture.published().budget)
@@ -104,8 +108,7 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
                     owner,
                     occurrence(1, 4),
                     CallbackNamedCallPolicy.Excluded(CallbackExclusionReason.NON_INLINE_ARGUMENT, occurrence(1, 4)),
-                    if (supported) boundFlow(obligations)
-                    else CallbackInvocationFlowRead.Unavailable(CallbackInvocationFlowCause.STORED_CALLBACK),
+                    flow(),
                     resultProjection(relation),
                 )
                 .refined()

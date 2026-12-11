@@ -6,7 +6,6 @@ import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
-import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
 
 /** A witness RUN completes one original investigation; retained witness reads remain presentation-only. */
 internal fun automaticOutputAdmission(request: QueryRunRequest): Refinement<Unit, QueryRunRejection> {
@@ -16,7 +15,7 @@ internal fun automaticOutputAdmission(request: QueryRunRequest): Refinement<Unit
     else
         Refinement.Rejected(
             QueryRunRejection.CompletionUnsupported(
-                QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
+                request.completionBasis.model,
                 QueryCompletionUnsupportedReason.UNSUPPORTED_OUTPUT,
             )
         )

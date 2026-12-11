@@ -2,6 +2,9 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdsDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -114,6 +117,11 @@ private fun lowerRun(
         }
     if (domain != null && steps.none { it is CliExpandRelation } && terminal !is CliTerminal.Trace)
         return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+    val packs =
+        when (val parsed = parsePacks(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
     return Refinement.Refined(
         CliAction.Run(
             source,
@@ -121,8 +129,26 @@ private fun lowerRun(
             terminal,
             if (arguments.has(PublicCliFlag.RETAIN)) CliRetention.RETAIN else null,
             budget,
+            packs,
         )
     )
+}
+
+/** `--packs` applies every declared pack; `--packs=ID[,ID...]` applies only those, each named once. */
+private fun parsePacks(
+    arguments: LexicalArguments
+): Refinement<QueryCallbackEffectPacksDocument?, PublicCliArgumentFailure> {
+    val raw = arguments[PublicCliFlag.PACKS] ?: return Refinement.Refined(null)
+    if (raw.isEmpty()) return Refinement.Refined(QueryCallbackEffectPacksDocument.All)
+    val ids = mutableListOf<CallbackEffectPackIdDocument>()
+    for (name in raw.split(',')) when (val id = CallbackEffectPackIdDocument.parse(name)) {
+        is Refinement.Refined -> ids += id.value
+        is Refinement.Rejected -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+    }
+    return when (val named = CallbackEffectPackIdsDocument.parse(ids)) {
+        is Refinement.Refined -> Refinement.Refined(QueryCallbackEffectPacksDocument.Named(named.value))
+        is Refinement.Rejected -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+    }
 }
 
 private fun relationDomain(arguments: LexicalArguments): CliSourceDomain? {
