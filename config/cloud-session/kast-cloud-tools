@@ -3,10 +3,10 @@
 # README.md in this directory describes it.
 #
 #   kast-cloud-tools install   Install the tools that mise.toml pins, and write a login profile that puts
-#                              their directories first on PATH, sets JAVA_HOME to the pinned JDK, sets a UTF-8 locale,
-#                              uses the cloud seed's Gradle home, and starts the Docker daemon. Make uv
-#                              trust the system certificate store (/etc/uv/uv.toml), and link the tools
-#                              into ~/.local/bin.
+#                              their directories first on PATH and sets JAVA_HOME, LC_ALL and the seed's
+#                              Gradle home. Link the tools into ~/.local/bin, set Gradle's daemon JDK in
+#                              ~/.gradle/gradle.properties, wrap docker so that it starts a daemon that
+#                              answers, and make uv trust the system certificate store (/etc/uv/uv.toml).
 #                              Run it from the environment's setup script, as root.
 #
 # Settings (each optional):
@@ -44,22 +44,44 @@ export LC_ALL=C.UTF-8
 if [ -z "\${GRADLE_USER_HOME:-}" ] && [ -d "$gradle_home" ]; then
   export GRADLE_USER_HOME="$gradle_home"
 fi
-# ci:portable and ship need a container runtime. The image has Docker, but nothing starts its daemon.
-if [ "\$(id -u)" = 0 ] && command -v dockerd > /dev/null 2>&1 && [ ! -S /var/run/docker.sock ]; then
-  (setsid nohup dockerd > /var/log/kast-dockerd.log 2>&1 &)
-fi
 EOF
   chmod 644 "$profile"
-  # The agent's shell is not a login shell, and its snapshot sets PATH after any startup file, so the
-  # profile's PATH does not reach it. Links in ~/.local/bin, which that PATH puts before the image's
-  # tools, do. BASH_ENV, set in the environment's settings, names the profile for the other settings.
-  local dir tool
+  # The agent's shell is not a login shell, and its snapshot sets the environment after any startup
+  # file, so the profile does not reach it. Links in ~/.local/bin, which the snapshot's PATH puts
+  # before the image's tools, do.
+  local dir tool docker
   mkdir -p "$links"
   for dir in $(cd "$repository" && mise bin-paths); do
     for tool in "$dir"/*; do
       [[ -x $tool && ! -d $tool ]] && ln -sfn "$tool" "$links/${tool##*/}"
     done
   done
+  # Gradle reads its daemon JVM from the user Gradle home. The agent shell's JAVA_HOME stays at the
+  # image's Java 21, and build-logic needs JVM 25.
+  mkdir -p "$HOME/.gradle"
+  touch "$HOME/.gradle/gradle.properties"
+  sed -i '/^org\.gradle\.java\.home=/d' "$HOME/.gradle/gradle.properties"
+  echo "org.gradle.java.home=$java_home" >> "$HOME/.gradle/gradle.properties"
+  # ci:portable and ship need a container runtime. The image has Docker, but nothing starts its
+  # daemon, and a daemon that setup starts does not survive into the session: its process and socket
+  # file remain, but nothing listens. The docker wrapper starts a daemon that answers.
+  docker=$(type -ap docker | grep -vx "$links/docker" | head -n 1) || true
+  if [[ -n $docker ]]; then
+    cat > "$links/docker" << WRAPPER
+#!/bin/sh
+# Written by $repository/config/cloud-session/kast-cloud-tools. Do not edit.
+answers() { curl -fsS --max-time 2 --unix-socket /var/run/docker.sock http://localhost/_ping > /dev/null 2>&1; }
+if ! answers && [ "\$(id -u)" = 0 ]; then
+  pkill -x dockerd 2> /dev/null; pkill -x containerd 2> /dev/null; sleep 1
+  rm -f /var/run/docker.sock /var/run/docker.pid
+  (setsid nohup dockerd > /var/log/kast-dockerd.log 2>&1 &)
+  i=0
+  while [ \$i -lt 30 ] && ! answers; do sleep 1; i=\$((i + 1)); done
+fi
+exec $docker "\$@"
+WRAPPER
+    chmod 755 "$links/docker"
+  fi
   # Sealed verification runs uv with a scrubbed environment, so uv misses the session's CA variables
   # and rejects the TLS gateway. The system uv configuration holds without them; the system store
   # holds the gateway CA.
