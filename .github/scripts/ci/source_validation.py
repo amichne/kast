@@ -21,8 +21,9 @@ from validation_scope import PRODUCT_MODULES, ROOT, select
 VERSION = "0.0.0"
 COMMAND = (
     "./gradlew",
-    "--max-workers=2",
-    "-Dorg.gradle.jvmargs=-Xmx5g",
+    # A standard Linux runner has 4 vCPUs and 16 GB; the native fixture shards need a worker each.
+    "--max-workers=4",
+    "-Dorg.gradle.jvmargs=-Xmx6g",
     f"-Pversion={VERSION}",
     f"-PcontrolVersion={VERSION}",
     f"-PhostedPluginVersion={VERSION}",
@@ -60,8 +61,11 @@ SOURCE_REQUIRED = frozenset(
         ":symbol:intellij:semanticCoverageFixtureTest",
         ":relation:intellij:dependencyFixtureTest",
         ":runtime:hosted:dependencyFixtureTest",
-        ":relation:intellij:nativeFixtureTest",
-        ":runtime:hosted:nativeFixtureTest",
+        ":relation:intellij:nativeFixtureShard1",
+        ":relation:intellij:nativeFixtureShard2",
+        ":relation:intellij:nativeFixtureShard3",
+        ":runtime:hosted:nativeFixtureShard1",
+        ":runtime:hosted:nativeFixtureShard2",
         ":symbol:intellij:nativeFixtureTest",
         ":cli:udsTest",
         ":app-server:verifyPublicQueryGeneration",
@@ -78,6 +82,16 @@ SOURCE_REQUIRED = frozenset(
     f":{module.replace('/', ':')}:{task}"
     for module in PRODUCT_MODULES
     for task in ("scopedCheck", "check", "test")
+)
+# The native fixture suites are CPU-bound and run for minutes each. CI runs every one of them on its
+# own runner (`--native-fixture`) while the source job runs the rest (`--defer-native-fixtures`).
+NATIVE_FIXTURE_TASKS = (
+    ":relation:intellij:nativeFixtureShard1",
+    ":relation:intellij:nativeFixtureShard2",
+    ":relation:intellij:nativeFixtureShard3",
+    ":runtime:hosted:nativeFixtureShard1",
+    ":runtime:hosted:nativeFixtureShard2",
+    ":symbol:intellij:nativeFixtureTest",
 )
 FORBIDDEN = frozenset(
     {
@@ -99,6 +113,7 @@ class Outcome(str, Enum):
     GRAPH_CANCELLED = "GRAPH_CANCELLED"
     PROCESS_FAILED = "PROCESS_FAILED"
     SOURCE_CHANGED = "SOURCE_CHANGED"
+    NOT_REQUIRED = "NOT_REQUIRED"
 
 
 @dataclass(frozen=True)
@@ -125,6 +140,7 @@ class Evidence:
     compilerInvocations: int
     selection: verification_plan.Plan | None
     skippedTasks: tuple[str, ...]
+    deferredTasks: tuple[str, ...]
 
 
 def skipped_semantic_tasks(root: Path) -> tuple[str, ...]:
@@ -220,18 +236,42 @@ def run(
     gradle_arguments: tuple[str, ...] = (),
     *,
     graph_budget: gradle_graph.Budget = gradle_graph.DEFAULT_BUDGET,
+    deferred: tuple[str, ...] = (),
+    target: str | None = None,
 ) -> Evidence:
+    """Run the source gate, or with `target` one native fixture suite of it.
+
+    `deferred` suites leave this invocation and its required graph; another invocation runs them.
+    A `target` outside the selected obligations records NOT_REQUIRED and starts no Gradle process.
+    """
+    if target is not None and (deferred or target not in NATIVE_FIXTURE_TASKS):
+        raise ValueError("A native fixture target must be one undeferred native fixture task")
+    if any(task not in NATIVE_FIXTURE_TASKS for task in deferred):
+        raise ValueError("Only native fixture tasks may be deferred")
     started = time.monotonic()
     revision, tree = source_identity(root)
     if plan is not None and (plan.sourceRevision, plan.sourceTree) != (revision, tree):
         raise ValueError(verification_plan.Failure.IDENTITY_MISMATCH.value)
     destination.mkdir(parents=True, exist_ok=True)
-    command = (
-        *(COMMAND if plan is None else selected_command(root, destination, plan)),
-        *gradle_arguments,
-    )
     skipped = skipped_semantic_tasks(root)
     required = (SOURCE_REQUIRED if plan is None else obligations(plan)) - frozenset(skipped)
+    if target is None:
+        command = (
+            *(COMMAND if plan is None else selected_command(root, destination, plan)),
+            *gradle_arguments,
+            *(argument for task in deferred for argument in ("-x", task)),
+        )
+        required -= frozenset(deferred)
+    else:
+        command = (*COMMAND[:6], target, *COMMAND[7:], *gradle_arguments)
+        if target not in required:
+            for log_name in (*gradle_graph.REPORTS, "gradle.log", "source-execution.json"):
+                (destination / log_name).unlink(missing_ok=True)
+            return _record(destination, Evidence(
+                3, Outcome.NOT_REQUIRED, revision, tree, VERSION,
+                round((time.monotonic() - started) * 1000), 0, Graph((), (), ()), 0, plan, skipped, (),
+            ))
+        required = frozenset({target})
     for log_name in (*gradle_graph.REPORTS, "gradle.log", "source-execution.json"):
         (destination / log_name).unlink(missing_ok=True)
     invocations = 0
@@ -269,7 +309,7 @@ def run(
     else:
         code = code or 1
     evidence = Evidence(
-        2,
+        3,
         outcome,
         revision,
         tree,
@@ -280,7 +320,12 @@ def run(
         invocations,
         plan,
         skipped,
+        deferred,
     )
+    return _record(destination, evidence)
+
+
+def _record(destination: Path, evidence: Evidence) -> Evidence:
     (destination / "source-execution.json").write_text(
         json.dumps(asdict(evidence), indent=2) + "\n"
     )
@@ -297,6 +342,13 @@ def main() -> None:
         help="graph/configuration deadline, 1..3600 seconds (default: %(default)s)",
     )
     parser.add_argument("--affected", action="store_true")
+    native = parser.add_mutually_exclusive_group()
+    native.add_argument(
+        "--defer-native-fixtures",
+        action="store_true",
+        help="leave the native fixture suites to separate --native-fixture invocations",
+    )
+    native.add_argument("--native-fixture", choices=NATIVE_FIXTURE_TASKS, help="run only this native fixture suite")
     parser.add_argument("--base", default="")
     parser.add_argument(
         "--event",
@@ -320,7 +372,12 @@ def main() -> None:
                     verification_plan.admit(document, plan), verification_plan.Failure
                 ):
                     raise ValueError(verification_plan.Failure.IDENTITY_MISMATCH.value)
-        evidence = run(ROOT, args.report_directory, plan, graph_budget=graph_budget)
+        selection_arguments: dict[str, object] = {}
+        if args.defer_native_fixtures:
+            selection_arguments["deferred"] = NATIVE_FIXTURE_TASKS
+        if args.native_fixture:
+            selection_arguments["target"] = args.native_fixture
+        evidence = run(ROOT, args.report_directory, plan, graph_budget=graph_budget, **selection_arguments)
     except (OSError, subprocess.CalledProcessError, ValueError, KeyError) as failure:
         raise SystemExit(f"source-validation: {failure}") from None
     print(f"source-validation: {evidence.outcome.value}", flush=True)

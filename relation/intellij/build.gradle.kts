@@ -3,6 +3,7 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import support.tasks.nativefixtures.CompileDependencyFixture
 import support.tasks.nativefixtures.DependencyFixtureArguments
 import support.tasks.nativefixtures.NativeFixtureJvmArguments
+import support.tasks.nativefixtures.NativeFixtureShards
 import support.tasks.nativefixtures.SharedNativeFixtureIdea
 
 plugins {
@@ -265,7 +266,11 @@ val nativeDependencyFixtureElements =
 
 artifacts.add(nativeDependencyFixtureElements.name, compileDeclaredEffectFixture.flatMap { it.archiveFile })
 
-fun registerRelationNativeFixtures(taskName: String, selectedClasses: List<String>) =
+fun registerRelationNativeFixtures(
+    taskName: String,
+    selectedClasses: List<String>,
+    configure: Test.() -> Unit = {},
+) =
     tasks.register<Test>(taskName) {
         description = "Runs headless indexed Kotlin fixtures in the pinned IntelliJ Platform."
         group = "verification"
@@ -297,16 +302,28 @@ fun registerRelationNativeFixtures(taskName: String, selectedClasses: List<Strin
         systemProperty("idea.is.unit.test", "true")
         systemProperty("idea.force.use.core.classloader", "true")
         systemProperty("kotlin.plugin.mode", "K2")
+        configure()
     }
 
 val nativeFixtureTest = registerRelationNativeFixtures("nativeFixtureTest", emptyList())
 
+// The gate runs the same classes in 3 shards. Each shard is its own IDE process, so the suite uses the free
+// workers instead of one long fork. `nativeFixtureTest` stays the single-process suite for `--tests` selection.
+val nativeFixtureShards = NativeFixtureShards.of(layout.projectDirectory.dir("src/nativeTest/kotlin").asFile, 3)
+
+val nativeFixtureShardTasks =
+    (0 until nativeFixtureShards.count).map { index ->
+        registerRelationNativeFixtures("nativeFixtureShard${index + 1}", emptyList()) {
+            filter { nativeFixtureShards.select(index, this) }
+        }
+    }
+
 val dependencyFixtureTest =
     registerRelationNativeFixtures("dependencyFixtureTest", listOf("*DeclaredEffectArchiveIsolationTest"))
 
-tasks.named("check") { dependsOn(dependencyFixtureTest, nativeFixtureTest) }
+tasks.named("check") { dependsOn(dependencyFixtureTest, nativeFixtureShardTasks) }
 
-tasks.named("scopedCheck") { dependsOn(dependencyFixtureTest, nativeFixtureTest) }
+tasks.named("scopedCheck") { dependsOn(dependencyFixtureTest, nativeFixtureShardTasks) }
 
 registerRelationNativeFixtures(
     "semanticCoverageFixtureTest",
