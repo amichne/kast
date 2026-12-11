@@ -2,6 +2,7 @@ import java.security.MessageDigest
 import support.consumeProjectOutput
 import support.tasks.nativefixtures.DependencyFixtureArguments
 import support.tasks.nativefixtures.NativeFixtureJvmArguments
+import support.tasks.nativefixtures.NativeFixtureShards
 import support.tasks.nativefixtures.SharedNativeFixtureIdea
 
 plugins {
@@ -293,7 +294,11 @@ dependencies {
     )
 }
 
-fun registerHostedNativeFixtures(taskName: String, selectedClasses: List<String>) =
+fun registerHostedNativeFixtures(
+    taskName: String,
+    selectedClasses: List<String>,
+    configure: Test.() -> Unit = {},
+) =
     tasks.register<Test>(taskName) {
         description = "Runs native hosted wait and cancellation fixtures in the pinned IntelliJ Platform."
         group = "verification"
@@ -333,16 +338,28 @@ fun registerHostedNativeFixtures(taskName: String, selectedClasses: List<String>
         systemProperty("idea.is.unit.test", "true")
         systemProperty("idea.force.use.core.classloader", "true")
         systemProperty("kotlin.plugin.mode", "K2")
+        configure()
     }
 
 val nativeFixtureTest = registerHostedNativeFixtures("nativeFixtureTest", emptyList())
 
+// The gate runs the same classes in 2 shards. Each shard is its own IDE process, so the suite uses the free
+// workers instead of one long fork. `nativeFixtureTest` stays the single-process suite for `--tests` selection.
+val nativeFixtureShards = NativeFixtureShards.of(layout.projectDirectory.dir("src/nativeTest/kotlin").asFile, 2)
+
+val nativeFixtureShardTasks =
+    (0 until nativeFixtureShards.count).map { index ->
+        registerHostedNativeFixtures("nativeFixtureShard${index + 1}", emptyList()) {
+            filter { nativeFixtureShards.select(index, this) }
+        }
+    }
+
 val dependencyFixtureTest =
     registerHostedNativeFixtures("dependencyFixtureTest", listOf("*DeclaredEffectArchiveIsolationTest"))
 
-tasks.named("check") { dependsOn(dependencyFixtureTest, nativeFixtureTest) }
+tasks.named("check") { dependsOn(dependencyFixtureTest, nativeFixtureShardTasks) }
 
-tasks.named("scopedCheck") { dependsOn(dependencyFixtureTest, nativeFixtureTest) }
+tasks.named("scopedCheck") { dependsOn(dependencyFixtureTest, nativeFixtureShardTasks) }
 
 registerHostedNativeFixtures(
     "semanticCoverageFixtureTest",

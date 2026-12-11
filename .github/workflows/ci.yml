@@ -28,6 +28,10 @@ env:
   KAST_SEMANTIC_FIXTURES: ${{ vars.KAST_SEMANTIC_FIXTURES || 'false' }}
   KAST_MACOS_CHECKS: ${{ vars.KAST_MACOS_CHECKS || 'false' }}
   KAST_NATIVE_COMPILATION: ${{ vars.KAST_MACOS_CHECKS == 'true' && (vars.KAST_NATIVE_COMPILATION || 'true') || 'false' }}
+  # Remote Gradle build cache (settings.gradle.kts). Empty secrets, as in fork pull requests, disable it.
+  S3_BUILD_CACHE_ENDPOINT: ${{ secrets.GRADLE_CACHE_ENDPOINT }}
+  S3_BUILD_CACHE_ACCESS_KEY_ID: ${{ secrets.GRADLE_CACHE_ACCESS_KEY_ID }}
+  S3_BUILD_CACHE_SECRET_KEY: ${{ secrets.GRADLE_CACHE_SECRET_ACCESS_KEY }}
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}${{ inputs.rollout_case && inputs.rollout_case != 'all' && format('-{0}', inputs.rollout_case) || '' }}
@@ -151,11 +155,11 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           CI_VERIFICATION_PLAN: ${{ needs.scope.outputs.plan }}
-        run: mise run ci:source --affected --base "$BASE_SHA" --event "$GITHUB_EVENT_NAME"
+        run: mise run ci:source --affected --base "$BASE_SHA" --event "$GITHUB_EVENT_NAME" --defer-native-fixtures
 
       - name: Validate complete candidate source obligations
         if: needs.scope.outputs.product == 'run'
-        run: mise run ci:source
+        run: mise run ci:source --defer-native-fixtures
 
       - name: Retain source evidence
         if: always() && (inputs.rollout == '' || inputs.rollout == 'none')
@@ -169,6 +173,75 @@ jobs:
           retention-days: 14
 
   # The Control executable cross-compiles and its JVM payload is portable, so Linux assembles the macOS release.
+  # Each native fixture suite is CPU-bound for minutes. On the source job's 4 vCPUs they only
+  # compete, so each one gets its own runner. A suite outside the selected obligations records
+  # NOT_REQUIRED and succeeds without starting Gradle.
+  native-fixtures:
+    needs: scope
+    if: needs.scope.outputs.source == 'run' && (inputs.rollout == '' || inputs.rollout == 'none')
+    name: Native fixtures (${{ matrix.task }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { task: ":relation:intellij:nativeFixtureShard1", evidence: relation-shard1 }
+          - { task: ":relation:intellij:nativeFixtureShard2", evidence: relation-shard2 }
+          - { task: ":relation:intellij:nativeFixtureShard3", evidence: relation-shard3 }
+          - { task: ":runtime:hosted:nativeFixtureShard1", evidence: hosted-shard1 }
+          - { task: ":runtime:hosted:nativeFixtureShard2", evidence: hosted-shard2 }
+          - { task: ":symbol:intellij:nativeFixtureTest", evidence: symbol }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.scope.outputs.product == 'run' && github.sha || github.event.pull_request.head.sha || github.sha }}
+      - name: Install the task runner
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: uv
+
+      - uses: ./.github/actions/source-toolchain
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        env:
+          # Restore the source job's main entries; these jobs never write the Actions cache.
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: source-work
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB_INSTANCE: linux-source
+        with:
+          validate-wrappers: true
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: true
+          gradle-home-cache-includes: |
+            caches
+            notifications
+
+      - name: Validate affected native fixture obligations
+        if: needs.scope.outputs.product == 'skip'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_VERIFICATION_PLAN: ${{ needs.scope.outputs.plan }}
+          TASK: ${{ matrix.task }}
+        run: mise run ci:source --affected --base "$BASE_SHA" --event "$GITHUB_EVENT_NAME" --native-fixture "$TASK"
+
+      - name: Validate the complete native fixture obligation
+        if: needs.scope.outputs.product == 'run'
+        env:
+          TASK: ${{ matrix.task }}
+        run: mise run ci:source --native-fixture "$TASK"
+
+      - name: Retain native fixture evidence
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ci-native-fixture-${{ matrix.evidence }}-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: |
+            build/reports/ci/source/
+            **/build/test-results/
+          if-no-files-found: ignore
+
   assembly:
     name: Assemble release on Linux
     needs: scope
@@ -479,7 +552,7 @@ jobs:
 
   source:
     name: Source validation
-    needs: [scope, source-work]
+    needs: [scope, source-work, native-fixtures]
     if: always() && needs.scope.outputs.source == 'run' && (inputs.rollout == '' || inputs.rollout == 'none')
     runs-on: ubuntu-latest
     timeout-minutes: 5

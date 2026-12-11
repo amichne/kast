@@ -162,6 +162,16 @@ Cleanup runs after successful builds, and existing encrypted configuration-cache
 The Linux source job stores source task outputs.
 The macOS native job stores outputs from the reset-adapter suites.
 
+### Remote build cache
+
+`setup-gradle` cannot give a merge-queue draft the entries of its pull request run, because GitHub keeps sibling branches apart.
+So `settings.gradle.kts` also uses a remote Gradle build cache in the Cloudflare R2 bucket `kast-gradle-cache`, through the `com.github.burrunan.s3-build-cache` plugin.
+It is active only when `S3_BUILD_CACHE_ENDPOINT`, `S3_BUILD_CACHE_ACCESS_KEY_ID`, and `S3_BUILD_CACHE_SECRET_KEY` are all set.
+`ci.yml` sets them from the repository secrets `GRADLE_CACHE_ENDPOINT`, `GRADLE_CACHE_ACCESS_KEY_ID`, and `GRADLE_CACHE_SECRET_ACCESS_KEY`.
+Every CI branch reads and writes it; a build outside GitHub Actions only reads it.
+Fork pull requests get no secrets, so they use only the local cache.
+A bucket lifecycle rule deletes entries after 14 days.
+
 ### Seed the cache on demand
 
 Agents and maintainers can refresh the shared source cache without a full CI run:
@@ -245,10 +255,15 @@ On eligible main runs, other native-compilation values reject the CI selection.
 
 ## Native compiler fixture gate
 
-`check` and `scopedCheck` in `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted` depend on that module's `nativeFixtureTest`.
+`check` and `scopedCheck` in `:symbol:intellij` depend on that module's `nativeFixtureTest`.
+In `:relation:intellij` (3 shards) and `:runtime:hosted` (2 shards), they depend on the `nativeFixtureShard` tasks instead. The shards divide the same classes by source file name, and the last shard runs every class that no other shard includes. Each shard is a separate IDE process with its own directory, so the shards run in parallel.
+The suites are CPU-bound, so in CI each one runs on its own runner in the `Native fixtures` matrix job: `mise run ci:source --native-fixture <task>`.
+The `Source obligations` job passes `--defer-native-fixtures`, which excludes those tasks with `-x` and records them as `deferredTasks` in `source-execution.json`.
+A matrix entry whose suite is outside the selected obligations records `NOT_REQUIRED` and succeeds without Gradle.
+`Source validation` requires both `Source obligations` and every `Native fixtures` entry.
 Each suite runs every native test class of its module headless in the pinned IntelliJ Platform.
-The `Source obligations` job on Linux runs these suites, because it already provisions the native IDE home for the dependency fixtures.
-`source_validation.py` requires the three task paths in the complete source graph.
+Each `Native fixtures` runner provisions its own native IDE home.
+`source_validation.py` lists the six suite tasks in `NATIVE_FIXTURE_TASKS`; the complete source graph requires them when no job defers them.
 
 Selection follows the affected-owner plan:
 
@@ -262,7 +277,7 @@ They run the semantic case classes too, but only the semantic accountant establi
 
 On a 2026 Apple silicon laptop with warm compilation, the three suites took 5 minutes 54 seconds of wall time for 783 cases.
 Their test time was 319 seconds for 558 relation cases, 126 seconds for 201 hosted cases, and 57 seconds for 24 symbol cases.
-The relation suite runs in one fork and bounds the wall time.
+Before the split, the relation suite ran in one fork and bounded the wall time.
 In the complete Linux gate of pull request 1376, the relation suite took 15 minutes, the hosted suite 6 minutes, and the symbol suite 2 minutes, with overlap.
 That `Source obligations` job took 22 minutes, against 10 minutes before the gate, within its 60-minute limit.
 
@@ -485,7 +500,7 @@ This preserves type-resolved analysis and obligations that `scopedCheck` alone o
 | Root | JSON contracts, architecture, configuration ingress, documentation, host protocol, component release tests |
 | Semantic manifest when enabled | Declared cases, exact inventory, input hashes, compiler witnesses, rejection controls |
 | Relation and hosted fixtures | Independent copies of the shared dependency archive |
-| Relation, symbol, and hosted IntelliJ owners | The complete `nativeFixtureTest` suite |
+| Relation, symbol, and hosted IntelliJ owners | The complete native fixture suite (`nativeFixtureTest`, or its shards) |
 | CLI | JVM native-adapter tests, query delivery contracts and schemas, presentation |
 | App Server | Public query generation |
 | Installation scripts | Offline lifecycle, recovery, removal, cleanup, system Python, local installation and installer fixtures |
