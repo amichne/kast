@@ -4,22 +4,22 @@ title: "Kast query"
 description: "Owns query plans, semantic execution, strict completion, and retained output under the original read authority."
 resource: "repo://query"
 tags: [kast, navigation]
-timestamp: "2026-10-22T06:15:00Z"
-source_revision: ebc805014ada9e3eb1b85ef611e41bd176af8d80
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryCallbackCompletion.kt
   - path: query/contract/build.gradle.kts
   - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryImpactLedger.kt
   - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryInvestigationCompletion.kt
   - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt
   - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRows.kt
-  - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryTrace.kt
   - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryStorageAllowance.kt
+  - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryTrace.kt
   - path: query/protocol/build.gradle.kts
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalQueryProtocol.kt
+  - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryCallbackCompletion.kt
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryCompletionEvidence.kt
-  - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryInvocationProjection.kt
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryInvocationPreview.kt
+  - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryInvocationProjection.kt
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryOriginalEvidenceSummary.kt
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryStateStore.kt
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/RetainedQueryPresentation.kt
@@ -30,10 +30,13 @@ code_sources:
   - path: query/service/src/test/kotlin/io/github/amichne/kast/query/service/QueryJoinCompositionTest.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: cb7b0326cfae -->
-
 # query
+
+## Scope
+
+Change query planning and execution here. For input syntax see [public admission](../app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
+
+`QuerySymbolFields.from` sorts the selected fields by enum ordinal.
 
 ## Purpose
 

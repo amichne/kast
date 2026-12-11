@@ -4,8 +4,8 @@ title: "Kast traversal"
 description: "Defines graph traversal and executes it through the existing relation operation."
 resource: "repo://traversal"
 tags: [kast, navigation]
-timestamp: "2026-10-22T06:15:00Z"
-source_revision: ebc805014ada9e3eb1b85ef611e41bd176af8d80
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: traversal/contract/build.gradle.kts
   - path: traversal/contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalContinuation.kt
@@ -19,10 +19,13 @@ code_sources:
   - path: traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/TraversalExpansionDomainTest.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: 040393c2bd3c -->
-
 # traversal
+
+## Scope
+
+Keep expansion limits and continuation state here. Test the limit boundary independently of [relation lookup](../relation/AGENTS.md).
+
+`TraversalByteLimit.parse` rejects zero and negative values with `NOT_POSITIVE`.
 
 ## Purpose
 

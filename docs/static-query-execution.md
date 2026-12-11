@@ -1,7 +1,7 @@
 # Static query execution
 
 This contributor reference explains query execution, callback proof, and their qualification procedures.
-For a first explanation of the results, read [how Kast works](public/explanation.mdx).
+For a first explanation of the results, read [Read an answer](public/use.mdx#read-an-answer).
 The implementation rules and acceptance targets here serve different purposes.
 Only a named test or captured native receipt establishes its stated behavior.
 

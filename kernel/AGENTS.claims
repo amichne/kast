@@ -1,0 +1,3 @@
+claim outcome-evidence "Complete and qualified outcomes carry an `EvidenceEnvelope`, while `OperationOutcome.Rejected` carries only the rejection reason."
+  in kernel/AGENTS.md#scope
+  pins symbol kernel/src/main/kotlin/io/github/amichne/kast/kernel/OperationOutcome.kt::OperationOutcome

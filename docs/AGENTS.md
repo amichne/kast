@@ -4,26 +4,32 @@ title: "Kast docs"
 description: "This directory owns the three-page Mintlify site, contributor guides, and glossary rules. Reports keep the source revision and scope of each result."
 resource: "repo://docs"
 tags: [kast, navigation]
-timestamp: "2026-12-08T00:00:00Z"
-source_revision: dd3a5fab48fa31b02aea1139892c1699f4459e56
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: install.sh
+  - path: agent-tools/skills/kast/SKILL.md
   - path: docs/development.md
-  - path: docs/internal/documentation-structure.md
   - path: docs/glossary.json
   - path: docs/hosted-read-configuration.md
-  - path: docs/public/docs.json
-  - path: docs/public/index.mdx
-  - path: docs/public/use.mdx
-  - path: docs/public/reference.mdx
-  - path: docs/public/sidebar-toggle.js
-  - path: docs/topology-impact.md
+  - path: docs/internal/documentation-structure.md
   - path: docs/internal/tooling/check_glossary.py
   - path: docs/internal/tooling/glossary_json.py
-  - path: agent-tools/skills/kast/SKILL.md
+  - path: docs/public/docs.json
+  - path: docs/public/index.mdx
+  - path: docs/public/reference.mdx
+  - path: docs/public/sidebar-toggle.js
+  - path: docs/public/use.mdx
+  - path: docs/topology-impact.md
+  - path: install.sh
 ---
 
 # docs
+
+## Scope
+
+Choose a public page by reader task. Use [internal guidance](internal/AGENTS.md) for tooling and policy.
+
+The Kast navigation group lists `index`, `use` and `reference` in that order.
 
 ## Purpose
 

@@ -4,28 +4,31 @@ title: "Kast symbol"
 description: "Defines declaration discovery and exact identity, with domain services and Kotlin compiler adapters for IntelliJ IDEA."
 resource: "repo://symbol"
 tags: [kast, navigation]
-timestamp: "2026-10-19T00:37:44Z"
-source_revision: 50f064f1779433c49f3d513919b3474b7cc3ed0e
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: symbol/contract/build.gradle.kts
   - path: symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/CanonicalCompilerSignature.kt
   - path: symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/LocalDeclarationAddress.kt
   - path: symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt
   - path: symbol/intellij/build.gradle.kts
-  - path: symbol/intellij/src/nativeTest/kotlin/io/github/amichne/kast/symbol/intellij/LocalDeclarationOwnerNativeTest.kt
   - path: symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijIncrementalDeclarationDiscovery.kt
   - path: symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijPsiExactDeclarationLookup.kt
   - path: symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijScopedDeclarationEnumeration.kt
+  - path: symbol/intellij/src/nativeTest/kotlin/io/github/amichne/kast/symbol/intellij/LocalDeclarationOwnerNativeTest.kt
   - path: symbol/service/build.gradle.kts
   - path: symbol/service/src/main/kotlin/io/github/amichne/kast/symbol/service/ExactRevalidationService.kt
   - path: symbol/service/src/main/kotlin/io/github/amichne/kast/symbol/service/SymbolDiscoveryService.kt
   - path: symbol/service/src/main/kotlin/io/github/amichne/kast/symbol/service/SymbolExactService.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: e9e206c7a991 -->
-
 # symbol
+
+## Scope
+
+Use discovery for candidate selection and exact lookup for identity. Keep compiler effects in `intellij`.
+
+`SymbolDiscoveryKind` includes text search, while `SymbolNameDiscoveryKind` admits only files, classes and symbols.
 
 ## Purpose
 
@@ -52,7 +55,8 @@ Defines declaration discovery and exact identity, with domain services and Kotli
 ## Entry Points
 
 - Gradle projects: `:symbol:contract`, `:symbol:service`, and `:symbol:intellij`.
-- `check` and `scopedCheck` in `:symbol:intellij` include the complete `nativeFixtureTest` suite, which CI runs.
+- `check` and `scopedCheck` in `:symbol:intellij` include `nativeFixtureTest`.
+- Check [semantic coverage selection](../AGENTS.claims#fixture-selection) separately before reporting compiler evidence.
 - `:symbol:intellij:semanticCoverageFixtureTest` proves local compiler owners through the pinned IntelliJ fixtures. The root `verifyKotlinSemanticCoverage` gate admits its exact case population.
 
 ## Navigation Hints

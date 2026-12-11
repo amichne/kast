@@ -1,0 +1,22 @@
+---
+type: Engineering Guide
+title: "GitHub workflows and CI checks"
+description: "Keep workflow selection and runners here. Define reusable commands in CI tasks."
+resource: "repo://.github"
+tags: [kast, navigation]
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+code_sources:
+  - path: .github/workflows/docs.yml
+---
+
+# GitHub workflows and CI checks
+
+## Scope
+
+Keep workflow selection and runners here. Define reusable commands in [CI tasks](../config/ci/AGENTS.md).
+
+The documentation job runs `mise run docs:contracts` before installing the Mintlify CLI.
+
+Use the [CI guide](scripts/ci/README.md) to reproduce a failing job. Review [workflow command validation](scripts/ci/workflow_contract.py) when adding a task or hook.
+Run `mise run fast` for local feedback and the selected workflow task for its own result.

@@ -4,37 +4,40 @@ title: "Kast packaging"
 description: "Owns installer adapters, isolated runtime archives, offline lifecycle helpers, contract generation, and assembled-product acceptance scripts."
 resource: "repo://packaging"
 tags: [kast, navigation]
-timestamp: "2026-11-10T05:30:08Z"
-source_revision: 85d30d515a1d777c5a83781f40813e32e69fa2e6
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: packaging/tests/test_composition_platform.py
   - path: packaging/composed_bundle.py
-  - path: packaging/tests/test_composition_bundle.py
-  - path: packaging/internal/composition/composition_platform.py
-  - path: packaging/internal/composition/composed_host.py
-  - path: packaging/internal/verification/composed_host_probe.py
-  - path: packaging/internal/composition/composition_recipe.py
-  - path: packaging/managed_headless.py
-  - path: packaging/pyproject.toml
-  - path: packaging/internal/query/generate-public-query.py
   - path: packaging/internal/bootstrap/generate_bootstrap.py
-  - path: packaging/internal/product/local_product_install.py
+  - path: packaging/internal/bootstrap/install-candidate.sh
+  - path: packaging/internal/composition/composed_host.py
+  - path: packaging/internal/composition/composition_platform.py
+  - path: packaging/internal/composition/composition_recipe.py
   - path: packaging/internal/installation/installation-lifecycle.py
   - path: packaging/internal/installation/installation-recovery.py
-  - path: packaging/internal/verification/run-installed-product.py
-  - path: packaging/internal/verification/run-portable-tests.py
-  - path: packaging/internal/bootstrap/install-candidate.sh
   - path: packaging/internal/installation/managed_installation.py
   - path: packaging/internal/installation/managed_release.py
   - path: packaging/internal/installation/managed_update_contract.py
   - path: packaging/internal/installation/managed_update_journal.py
+  - path: packaging/internal/product/local_product_install.py
+  - path: packaging/internal/query/generate-public-query.py
+  - path: packaging/internal/verification/composed_host_probe.py
+  - path: packaging/internal/verification/run-installed-product.py
+  - path: packaging/internal/verification/run-portable-tests.py
+  - path: packaging/managed_headless.py
+  - path: packaging/pyproject.toml
   - path: packaging/tests/test-installer-entrypoint.py
+  - path: packaging/tests/test_composition_bundle.py
+  - path: packaging/tests/test_composition_platform.py
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-11-07 | hash: ce2893d75164 -->
-
 # packaging
+
+## Scope
+
+Use this tree for assembly and verification. For schema projections see [query generation](internal/query/AGENTS.md).
+
+The bootstrap generator rejects duplicate support member names and refuses missing files and symbolic links.
 
 ## Purpose
 

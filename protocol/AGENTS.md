@@ -4,15 +4,14 @@ title: "Kast protocol"
 description: "Defines canonical operations, public tool identities, compatibility evidence, and serialized wire documents."
 resource: "repo://protocol"
 tags: [kast, navigation]
-timestamp: "2026-10-29T23:41:55Z"
-source_revision: 90ef99b6c9edfd6c75d687865985546be29cdb16
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedEndpointFailure.kt
-  - path: protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/ReadOutcomeClassificationFacts.kt
   - path: protocol/contract/build.gradle.kts
   - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt
   - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt
   - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedContract.kt
+  - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedEndpointFailure.kt
   - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt
   - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultDocuments.kt
   - path: protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionContractTest.kt
@@ -22,12 +21,18 @@ code_sources:
   - path: protocol/wire/build.gradle.kts
   - path: protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/OperationWireTable.kt
   - path: protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/CanonicalQueryCliDocuments.kt
+  - path: protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/ReadOutcomeClassificationFacts.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: d217066e0d36 -->
-
 # protocol
+
+## Scope
+
+Change permanent operation identities in the contract before updating registry bindings or wire formats.
+
+`CanonicalOperation` distinguishes `change.run`, `change.plan`, `change.apply` and `change.recover`.
+
+`QueryCompletionDocument` requires a nonempty pack list exactly when the model is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`.
 
 ## Purpose
 

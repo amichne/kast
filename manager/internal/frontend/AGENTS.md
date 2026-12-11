@@ -1,0 +1,23 @@
+---
+type: Engineering Guide
+title: "Control command dispatch"
+description: "Start in Run before changing a command in the JVM parser."
+resource: "repo://manager/internal/frontend"
+tags: [kast, navigation]
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+code_sources:
+  - path: manager/internal/frontend/run.go
+---
+
+# Control command dispatch
+
+## Scope
+
+Start in [Run](run.go) before changing a command in the [JVM parser](../../../distribution/cli/AGENTS.md).
+
+The Go `installs` predicate requires an option immediately after `install` and at least one argument claimed by the installer, so `install skill` falls through.
+Outside coordinator dispatch, `Run` selects a JVM child only when capture is available and the catalog selects both child execution and presentation.
+
+Check [argument classification](invocation.go) and [catalog admission](catalog.go) together. Preserve argv and the caller’s working directory. Cover terminal output and piped output separately.
+Use `mise run frontend` for Go checks and `mise run launcher` to exercise the staged product.
