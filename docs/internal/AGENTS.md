@@ -4,16 +4,23 @@ title: "Documentation implementation and repository navigation"
 description: "Routes documentation tooling, policy, and read-only repository discovery."
 resource: "repo://docs/internal"
 tags: [kast, navigation]
-timestamp: "2026-11-16T00:00:00Z"
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: docs/internal/tooling/check_glossary.py
-  - path: docs/internal/navigation.py
-  - path: docs/internal/tests/test_navigation.py
   - path: .agents/repository-surfaces.json
   - path: bin/kast-repo
+  - path: docs/internal/navigation.py
+  - path: docs/internal/tests/test_navigation.py
+  - path: docs/internal/tooling/check_glossary.py
 ---
 
 # Documentation implementation
+
+## Scope
+
+Change repository discovery behavior in `navigation.py`. Keep the [launcher](../../bin/AGENTS.md) thin.
+
+The argument parser defaults to a list limit of 100 and a read limit of 65,536 bytes.
 
 - [The documentation policy](documentation-structure.md) defines source owners and qualification.
 - [The tooling guide](tooling/README.md) routes the Markdown parser and glossary checks.
@@ -28,6 +35,6 @@ code_sources:
 - The default selects public entries before filesystem traversal. Every scope excludes hidden paths, Git-ignored input, cache directories, and credential-shaped names. Symlinks reject rather than expand access. This policy governs this command, not other filesystem tools; it does not detect secrets embedded in otherwise eligible source text.
 - The command requires Python 3.12 or 3.13 and Git. Ignore-check failure rejects access. It uses no network, package installation, maintenance, or repository writes.
 - Each operation emits one JSON object: `listed`, `read`, or `rejected`. Success exits zero; rejection exits one with a finite `reason`. `--help` emits ordinary help text.
-- Lists default to 100 files; `--limit` accepts 1–1000. `truncated: true` means more eligible files exist. Narrow the path prefix or scope; a bounded list does not establish complete discovery.
-- Reads default to 65536 bytes; `--max-bytes` accepts 1–1048576. Overflow rejects without returning partial content. Binary and invalid UTF-8 input reject.
+- `--limit` accepts 1–1000. `truncated: true` means more eligible files exist. Narrow the path prefix or scope; a bounded list does not establish complete discovery.
+- `--max-bytes` accepts 1–1048576. Overflow rejects without returning partial content. Binary and invalid UTF-8 input reject.
 - Run focused tests with `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=docs/internal mise exec -- uv run --locked --project packaging pytest docs/internal/tests/test_navigation.py -q` for isolated discovery cases.

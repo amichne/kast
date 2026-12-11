@@ -91,7 +91,7 @@ capture window cannot qualify; subsequent complete trials do not erase it.
 Validation: 48 focused comparator tests; affected relation/query tests; four
 diagnostic capability/cancellation tests; `productBuildGate` with explicit
 `-Pversion=0.49.0 --max-workers=1`; JSON, architecture and knowledge guards.
-The [documented reproduction command and contract](../../experiments/host-observation/SEMANTIC_REPRODUCTION.md#compare-complete-workloads-locally)
+The [documented reproduction command and contract](https://github.com/amichne/kast/blob/08e41948e7964eb5de103118fe1f41f577180270/experiments/host-observation/SEMANTIC_REPRODUCTION.md#compare-complete-workloads-locally)
 use the existing scripts, receipts and phase observations.
 
 ## Historical synthetic baseline
@@ -170,6 +170,6 @@ The fixture is synthetic and both compared artifacts are identical:
 improvement is claimed. A subsequent optimization must use a representative
 workload, distinct pinned artifacts, identical policy and equivalent sufficient
 evidence before counters can establish reduced work. See the
-[reproduction command and comparison contract](../../experiments/host-observation/SEMANTIC_REPRODUCTION.md#compare-complete-workloads-locally).
+[reproduction command and comparison contract](https://github.com/amichne/kast/blob/08e41948e7964eb5de103118fe1f41f577180270/experiments/host-observation/SEMANTIC_REPRODUCTION.md#compare-complete-workloads-locally).
 
 `kast.txt` is not a tracked repository file and has no role in this workflow.

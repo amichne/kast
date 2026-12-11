@@ -4,25 +4,31 @@ title: "Kast agent onboarding"
 description: "Defines the bundled skill, shared brief, session hook, and native MCP composition."
 resource: "repo://agent-tools"
 tags: [kast, agents, plugins]
-timestamp: "2026-11-21T00:00:00Z"
-source_revision: 75f3c85bbe6faf8a953cf4717461c4eebec5e452
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: agent-tools/mcp.json
-  - path: agent-tools/skills/kast/SKILL.md
-  - path: agent-tools/skills/kast/recipes.md
-  - path: agent-tools/skills/kast/public-cli.md
-  - path: agent-tools/onboarding.template.md
   - path: agent-tools/README.md
-  - path: agent-tools/hooks/hooks.json
   - path: agent-tools/hooks.json
+  - path: agent-tools/hooks/hooks.json
+  - path: agent-tools/hooks/session_start.py
+  - path: agent-tools/mcp.json
+  - path: agent-tools/onboarding.template.md
   - path: agent-tools/package.json
   - path: agent-tools/pi/session-start.ts
-  - path: agent-tools/hooks/session_start.py
-  - path: packaging/internal/query/generate-public-query.py
+  - path: agent-tools/skills/kast/SKILL.md
+  - path: agent-tools/skills/kast/public-cli.md
+  - path: agent-tools/skills/kast/recipes.md
   - path: build-logic/src/main/kotlin/support/tasks/control/GenerateAgentToolsTask.kt
+  - path: packaging/internal/query/generate-public-query.py
 ---
 
 # Agent integration
+
+## Scope
+
+Change shipped skills and host integrations here. For publication settings, see [the local catalog](../.agents/AGENTS.md).
+
+The Pi manifest loads `./pi/session-start.ts` and discovers skills under `./skills`.
 
 `onboarding.template.md` owns the shared prose.
 `packaging/internal/query/generate-public-query.py` owns `references/onboarding.md`, `references/query-schema.json`, and `references/query-examples.json`.

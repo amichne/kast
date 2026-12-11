@@ -4,8 +4,8 @@ title: "Kast source"
 description: "Defines exact source anchors, UTF-16 coordinates, snapshots, and bounded source reads through IntelliJ IDEA."
 resource: "repo://source"
 tags: [kast, navigation]
-timestamp: "2026-10-14T23:25:10Z"
-source_revision: e014a489bfd7e69cbf2c4b61140ee771d857a03e
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: source/contract/build.gradle.kts
   - path: source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceReadCursor.kt
@@ -19,10 +19,13 @@ code_sources:
   - path: source/service/src/main/kotlin/io/github/amichne/kast/source/service/SourceReadService.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: e9e206c7a991 -->
-
 # source
+
+## Scope
+
+Handle source coordinates, snapshots and selectors here. Check declaration identity in [symbol](../symbol/AGENTS.md).
+
+`SourceRegionKind` distinguishes anchors, declarations, callable bodies, class bodies, files and windows.
 
 ## Purpose
 

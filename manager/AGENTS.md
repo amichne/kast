@@ -1,13 +1,21 @@
 ---
 type: Module Guide
 title: "Kast manager"
-description: "Owns the Go Control executable: public queries through the persistent coordinator, reset, and every other entry on the JVM."
+description: "Owns the Go Control executable: command dispatch, installation, agent setup and coordinator access."
 resource: "repo://manager"
 tags: [kast, manager, frontend, coordinator]
-timestamp: "2026-11-27T00:00:00Z"
-source_revision: dfcd16821b1a90cd9d70a038c06d639fad6344d8
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
+  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/PublicInvocationProtocol.kt
+  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/runtime/PublicInvocationOperations.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/CoordinatorPublicInvocations.kt
+  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicFrontendCatalog.kt
+  - path: manager/acceptance
+  - path: manager/check
   - path: manager/cmd/kast/main.go
+  - path: manager/go.mod
   - path: manager/internal/agent/agent.go
   - path: manager/internal/agent/harness.go
   - path: manager/internal/frontend/catalog.go
@@ -17,21 +25,19 @@ code_sources:
   - path: manager/internal/reset/backup.go
   - path: manager/internal/reset/paths.go
   - path: manager/internal/reset/reset.go
-  - path: manager/go.mod
-  - path: manager/check
-  - path: manager/acceptance
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/PublicInvocationProtocol.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/runtime/PublicInvocationOperations.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/CoordinatorPublicInvocations.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicFrontendCatalog.kt
 ---
 
 # Manager
 
+## Scope
+
+Start at [frontend dispatch](internal/frontend/AGENTS.md) for command ownership. Keep native process observations at the executable boundary.
+
+The Go entry passes the working directory from `syscall.Getwd` to the frontend and uses an empty string on failure.
+
 ## Purpose
 
-This directory is the repository's only Go module. Its module path and the `internal/frontend` package keep the earlier name,
+Keep Go changes within the [directory policy](../AGENTS.claims#directory-policy). The module path and the `internal/frontend` package keep the earlier name,
 because a module path change alters the bootstrap bytes that `install.sh` pins.
 The Go binary is the installed Control executable at `share/kast/libexec/kast-management`, and the public `kast` command is its copy.
 It serves the public query commands through the persistent coordinator and owns bootstrap, transport, signals, output delivery, and process status for them.
@@ -43,7 +49,7 @@ The installed Python engine only finishes an upgrade that it recorded in `recove
 It connects Claude Code, Codex, GitHub Copilot, and Pi to the installed plugin for `kast agent`, through each agent's own commands.
 `kast find` and `kast recipe` replace the process with the plugin's shipped `kast-recipe` script, so agents need no skill path.
 The script runs each query through this same executable.
-Every other invocation replaces the process with `KastControlMain` on the Host's Java runtime, from the installation's `lib` class path.
+For JVM commands, check [the child process conditions](internal/frontend/AGENTS.claims#child-routing) before assuming process replacement.
 The coordinator and the JVM entry own lowering, defaults, workspace decisions, semantic admission, and presentation.
 Read the [tracer evidence](../docs/reviews/go-frontend-tracer.md) for the measured baseline.
 
@@ -57,7 +63,7 @@ Read the [tracer evidence](../docs/reviews/go-frontend-tracer.md) for the measur
   That file covers only the Go executable. It does not cover the JVM libraries of a product.
 - Forward the argument vector, working directory, and environment unchanged. Never lower flags or model requests in Go.
 - Route only the public query commands to the coordinator. `hook` and `workspace` read process-local state, so they run on the JVM.
-- Run the JVM by `exec`, so lifecycle owners observe one `java` process with the catalog's explicit class path and main class.
+- For process replacement, run the JVM by `exec`, so lifecycle owners observe one `java` process with the catalog's explicit class path and main class.
   Pass the invoked command as `-Dkast.command`, because the JVM cannot observe it after `exec`.
 - When stdout is a terminal and the caller names no format, present results as an outline. `--json`, `--jq`, and a set output setting keep the exact document.
   A pipe always receives the exact document.

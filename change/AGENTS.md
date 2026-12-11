@@ -4,8 +4,8 @@ title: "Kast change"
 description: "Owns typed source mutation through explicit intent, planning, application, receipt, and recovery phases."
 resource: "repo://change"
 tags: [kast, navigation]
-timestamp: "2026-10-14T23:25:10Z"
-source_revision: e014a489bfd7e69cbf2c4b61140ee771d857a03e
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: change/apply/build.gradle.kts
   - path: change/apply/src/main/kotlin/io/github/amichne/kast/change/apply/MutationAdmission.kt
@@ -25,10 +25,13 @@ code_sources:
   - path: change/verify/src/main/kotlin/io/github/amichne/kast/change/verify/VerifiedMutationService.kt
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: 8fe5e439c71c -->
-
 # change
+
+## Scope
+
+Start in `contract` for a new mutation. Follow the same intent through planning, application and recovery before changing an adapter.
+
+`ChangeIntent.AddDeclaration` carries the editable target, declaration text and expected delta.
 
 ## Purpose
 

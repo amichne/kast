@@ -1,0 +1,3 @@
+claim control-directory "The Go entry passes the working directory from `syscall.Getwd` to the frontend and uses an empty string on failure."
+  in manager/AGENTS.md#scope
+  pins lines manager/cmd/kast/main.go#L25-L34
