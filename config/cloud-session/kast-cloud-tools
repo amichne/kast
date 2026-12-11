@@ -52,7 +52,7 @@ EOF
   chmod 644 "$profile"
   # The agent's shell is not a login shell, and its snapshot sets PATH after any startup file, so the
   # profile's PATH does not reach it. Links in ~/.local/bin, which that PATH puts before the image's
-  # tools, do. The environment's BASH_ENV names the profile for the other settings.
+  # tools, do. BASH_ENV, set in the environment's settings, names the profile for the other settings.
   local dir tool
   mkdir -p "$links"
   for dir in $(cd "$repository" && mise bin-paths); do
