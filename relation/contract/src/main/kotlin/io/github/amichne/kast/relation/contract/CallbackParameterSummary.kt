@@ -66,6 +66,7 @@ private constructor(
                 is CallbackBindingEvidence.Default -> binding.binding.parameter
                 is CallbackBindingEvidence.DeferredDependency,
                 is CallbackBindingEvidence.DependencyContract,
+                is CallbackBindingEvidence.DeclaredInvoker,
                 is CallbackBindingEvidence.Direct,
                 is CallbackBindingEvidence.Unavailable ->
                     return Refinement.Rejected(CallbackInvocationFlowFailure.UNBOUND_INVOCATION)

@@ -63,6 +63,7 @@ private fun QueryCallbackFlowDocument.Observed.admittedExecutionRoot():
             is QueryCallbackBindingDocument.Bound -> binding.invocationOwner
             is QueryCallbackBindingDocument.Direct -> binding.owner
             is QueryCallbackBindingDocument.DependencyContract -> binding.owner
+            is QueryCallbackBindingDocument.DeclaredInvoker -> QueryCallbackBodyDocument.Named(binding.owner)
             is QueryCallbackBindingDocument.DeferredDependency -> QueryCallbackBodyDocument.Named(binding.owner)
             is QueryCallbackBindingDocument.Default,
             is QueryCallbackBindingDocument.Unavailable ->
@@ -90,6 +91,7 @@ internal fun QueryCallbackFlowDocument.Observed.admitLexicalSupplier(
             is QueryCallbackBindingDocument.Bound -> binding.invocationOwner
             is QueryCallbackBindingDocument.Direct -> binding.owner
             is QueryCallbackBindingDocument.DependencyContract -> binding.owner
+            is QueryCallbackBindingDocument.DeclaredInvoker -> QueryCallbackBodyDocument.Named(binding.owner)
             is QueryCallbackBindingDocument.DeferredDependency ->
                 return if (lexicalOwner.declaration.contains(binding.owner.declaration)) Refinement.Refined(Unit)
                 else Refinement.Rejected(QueryCallbackDocumentFailure.INVOCATION_OWNER_MISMATCH)

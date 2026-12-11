@@ -142,7 +142,8 @@ internal class CallbackEvidenceReadmission(private val endpoints: CallbackEndpoi
                     .callback()
                     .then { Refinement.Refined(CallbackBindingEvidence.Direct(it)) }
             is CallbackBindingEvidence.DeferredDependency,
-            is CallbackBindingEvidence.DependencyContract ->
+            is CallbackBindingEvidence.DependencyContract,
+            is CallbackBindingEvidence.DeclaredInvoker ->
                 Refinement.Rejected(CallbackSummaryReadmissionFailure.DependencyContractNeedsFreshRead)
             is CallbackBindingEvidence.Unavailable -> Refinement.Refined(previous)
         }

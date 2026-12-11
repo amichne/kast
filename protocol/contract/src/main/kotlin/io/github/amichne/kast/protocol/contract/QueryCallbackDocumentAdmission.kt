@@ -83,6 +83,7 @@ internal fun QueryCallbackFlowDocument.Observed.admitObservedFlow(
         is QueryCallbackBindingDocument.Direct -> admitDirectFlow(flow, binding)
         is QueryCallbackBindingDocument.DeferredDependency -> admitDeferredDependencyFlow(flow, binding)
         is QueryCallbackBindingDocument.DependencyContract -> admitDependencyContractFlow(flow, binding)
+        is QueryCallbackBindingDocument.DeclaredInvoker -> admitDeclaredInvokerFlow(flow, binding)
         is QueryCallbackBindingDocument.Unavailable -> binding.admitUnavailable(flow)
         is QueryCallbackBindingDocument.Bound ->
             when (val admitted = admitBinding(flow, binding)) {
@@ -134,6 +135,7 @@ private fun QueryCallbackFlowDocument.Observed.admitForwardingScan(): Refinement
                 is QueryCallbackBindingDocument.Default -> admitExhaustedGraphScan()
                 is QueryCallbackBindingDocument.DeferredDependency,
                 is QueryCallbackBindingDocument.DependencyContract,
+                is QueryCallbackBindingDocument.DeclaredInvoker,
                 is QueryCallbackBindingDocument.Direct,
                 is QueryCallbackBindingDocument.Unavailable -> rejected(QueryCallbackDocumentFailure.INVALID_SCAN_PROOF)
             }

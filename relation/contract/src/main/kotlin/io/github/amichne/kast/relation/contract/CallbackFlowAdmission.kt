@@ -24,15 +24,26 @@ internal fun admitCallbackFlowEvidence(
                 else -> Refinement.Refined(Unit)
             }
         is CallbackBindingEvidence.DependencyContract ->
-            when {
-                binding.binding.basis != basis -> Refinement.Rejected(CallbackInvocationFlowFailure.BASIS_MISMATCH)
-                body.file != binding.binding.occurrence.file ||
-                    !binding.binding.occurrence.range.containsValueRange(body.range) ->
-                    Refinement.Rejected(CallbackInvocationFlowFailure.BODY_OUTSIDE_ARGUMENT)
-                invocations.isNotEmpty() -> Refinement.Rejected(CallbackInvocationFlowFailure.UNBOUND_INVOCATION)
-                else -> Refinement.Refined(Unit)
-            }
+            admitSuppliedCallbackFlow(basis, body, binding.binding.basis, binding.binding.occurrence, invocations)
+        is CallbackBindingEvidence.DeclaredInvoker ->
+            admitSuppliedCallbackFlow(basis, body, binding.binding.basis, binding.binding.occurrence, invocations)
         is CallbackBindingEvidence.Unavailable -> admitUnboundCallbackFlow(binding, invocations, obligations)
+    }
+
+/** A contract or pack binding names the supplying call; the body must lie inside it and invoke nothing itself. */
+private fun admitSuppliedCallbackFlow(
+    basis: SemanticReadIdentity,
+    body: RelationCallableBody.Anonymous,
+    bindingBasis: SemanticReadIdentity,
+    occurrence: RelationOccurrence,
+    invocations: List<CallbackParameterInvocation>,
+): Refinement<Unit, CallbackInvocationFlowFailure> =
+    when {
+        bindingBasis != basis -> Refinement.Rejected(CallbackInvocationFlowFailure.BASIS_MISMATCH)
+        body.file != occurrence.file || !occurrence.range.containsValueRange(body.range) ->
+            Refinement.Rejected(CallbackInvocationFlowFailure.BODY_OUTSIDE_ARGUMENT)
+        invocations.isNotEmpty() -> Refinement.Rejected(CallbackInvocationFlowFailure.UNBOUND_INVOCATION)
+        else -> Refinement.Refined(Unit)
     }
 
 internal fun admitsExhaustiveCallbackScan(obligations: Set<CallbackInvocationFlowCause>): Boolean = obligations.all {
@@ -54,6 +65,8 @@ internal fun admitCallbackScan(
                 scan == CallbackInvocationScan.EXHAUSTIVE ||
                     scan.admitsOwnerGap(obligations) ||
                     binding.binding.admitsContradiction(scan, obligations)
+            is CallbackBindingEvidence.DeclaredInvoker ->
+                scan == CallbackInvocationScan.EXHAUSTIVE || admitsPackContradiction(scan, obligations)
             is CallbackBindingEvidence.Direct ->
                 scan == CallbackInvocationScan.NOT_APPLICABLE || scan.admitsOwnerGap(obligations)
             is CallbackBindingEvidence.Unavailable -> scan == CallbackInvocationScan.INCOMPLETE
@@ -69,9 +82,11 @@ private fun CallbackDependencyContract.admitsContradiction(
     scan: CallbackInvocationScan,
     obligations: Set<CallbackInvocationFlowCause>,
 ): Boolean =
-    authority is CallbackDependencyContractAuthority.DeclaredByPack &&
-        scan == CallbackInvocationScan.INCOMPLETE &&
-        CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in obligations
+    authority is CallbackDependencyContractAuthority.DeclaredByPack && admitsPackContradiction(scan, obligations)
+
+/** A refuted pack rule stays in the evidence only as an incomplete scan that names the contradiction. */
+private fun admitsPackContradiction(scan: CallbackInvocationScan, obligations: Set<CallbackInvocationFlowCause>) =
+    scan == CallbackInvocationScan.INCOMPLETE && CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in obligations
 
 private fun CallbackInvocationScan.admitsOwnerGap(obligations: Set<CallbackInvocationFlowCause>): Boolean =
     this == CallbackInvocationScan.INCOMPLETE &&
@@ -194,6 +209,7 @@ internal fun callbackExecutionNeedsQualification(
             is CallbackBindingEvidence.DeferredDependency -> return false
             is CallbackBindingEvidence.DependencyContract ->
                 return binding.binding.owner is RelationCallableBody.Anonymous
+            is CallbackBindingEvidence.DeclaredInvoker -> return false
             is CallbackBindingEvidence.Direct -> return binding.binding.owner is RelationCallableBody.Anonymous
             is CallbackBindingEvidence.Unavailable -> return false
         }

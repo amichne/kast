@@ -108,7 +108,11 @@ class DeclaredCallbackEffectsTest {
                             "steps.run",
                             target.evidence.compilerIdentity,
                             position = 1,
-                            effect = DeclaredCallbackEffect.InvokedBy(caller.evidence.compilerIdentity),
+                            effect =
+                                DeclaredCallbackEffect.InvokedBy(
+                                    caller.evidence.compilerIdentity,
+                                    caller.evidence.name,
+                                ),
                         )
                     )
                     .failure(),

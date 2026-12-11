@@ -162,6 +162,7 @@ private fun CallbackProjection.navigationEvidence(edge: StaticCallbackEdge): Que
         }
         is StaticCallbackEdge.ImmutableUses,
         is StaticCallbackEdge.DependencyContractInvoke,
+        is StaticCallbackEdge.DeclaredInvokerSupply,
         is StaticCallbackEdge.DependencyDeferredSupply,
         is StaticCallbackEdge.BodyClassReference -> null
     }
