@@ -19,6 +19,7 @@ import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
+import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
@@ -72,8 +73,9 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
         fixture: NativeScopedTraceFixture,
         summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
         packs: QueryCallbackEffectPacksDocument = QueryCallbackEffectPacksDocument.All,
+        output: QueryOutputDocument = NativePackQuery.symbols,
     ): QueryRunResult {
-        val (protocol, admitted) = admit(fixture, summaries, packs)
+        val (protocol, admitted) = admit(fixture, summaries, packs, output)
         val outcome = protocol.execute(request = admitted, lease = fixture.lease, budget = budget, policy = policy)
         assertTrue("Expected a complete answer under the pack, received $outcome", outcome is OperationOutcome.Complete)
         return (outcome as OperationOutcome.Complete).evidence.payload
@@ -83,8 +85,10 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
         fixture: NativeScopedTraceFixture,
         summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
         packs: QueryCallbackEffectPacksDocument = QueryCallbackEffectPacksDocument.All,
+        output: QueryOutputDocument = NativePackQuery.symbols,
     ): Pair<CanonicalQueryProtocol, QueryRunRequest> {
-        val selected = (request(packs).admitCallbackEffectPacks(fixture.workspacePath()) as Refinement.Refined).value
+        val selected =
+            (request(packs, output).admitCallbackEffectPacks(fixture.workspacePath()) as Refinement.Refined).value
         val admitted = (selected.bind(project, fixture.lease.workspaceRoot) as Refinement.Refined).value
         return fixture.protocol(effects = admitted.effects, summaries = summaries) to admitted.request
     }

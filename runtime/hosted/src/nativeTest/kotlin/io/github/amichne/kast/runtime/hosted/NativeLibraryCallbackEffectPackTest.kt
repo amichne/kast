@@ -152,8 +152,8 @@ internal class NativeLibraryCallbackEffectPackTest : NativeCallbackEffectPackFix
 
     private fun QueryRunResult.rows(): List<Pair<CompilerSignatureDocument, RelationCallerAttributionDocument>> =
         items.values.map { item ->
-            val row = item as QueryResultItemDocument.Occurrence
-            row.relation.source.compilerEvidence.signature to row.relation.attribution
+            val row = item as QueryResultItemDocument.ExactSymbol
+            checkNotNull(row.signature) to row.connections.values.single().attribution
         }
 
     private fun QueryRunResult.appliedRule(): QueryCallbackEffectRuleReferenceDocument {

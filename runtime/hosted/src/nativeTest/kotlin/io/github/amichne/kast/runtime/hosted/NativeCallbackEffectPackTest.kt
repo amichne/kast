@@ -38,9 +38,10 @@ internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTes
         assertCallbackGraphUnproven(fixture, request())
         val complete = complete(fixture)
         // The rule proves the lambda runs before `every` returns, so the lexical owner is the one named caller.
-        val row = complete.items.values.single() as QueryResultItemDocument.Occurrence
-        assertEquals("consumer.stubTarget", declaredIdentity(row.relation.source.compilerEvidence.signature))
-        val attribution = row.relation.attribution as RelationCallerAttributionDocument.CallbackInPlace
+        val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
+        val attribution =
+            row.connections.values.single().attribution as RelationCallerAttributionDocument.CallbackInPlace
         assertEquals("mocking.every", (attribution.proof as CallbackInPlaceProofDocument.PackRule).rule.rule.value)
         val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
         assertEquals(

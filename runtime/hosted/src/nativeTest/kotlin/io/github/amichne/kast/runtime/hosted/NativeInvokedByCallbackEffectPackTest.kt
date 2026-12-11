@@ -12,6 +12,7 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
+import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
@@ -34,6 +35,7 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
         val fixture = prepare(StepsCase.STORING.files, "steps-invoked-by.json")
         assertCallbackGraphUnproven(fixture, request())
         assertInvokerCloses(complete(fixture), StepsNames.MEMBER)
+        assertInvokerSeedsTheLexicalOwner(complete(fixture, output = QueryOutputDocument.Occurrences))
         // `kast packs check` reports the rule the query applied.
         assertEquals(listOf("steps.step" to applies), checkedRules(fixture))
     }
@@ -118,16 +120,22 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
         assertEquals(first.question, complete(fixture, summaries).question)
     }
 
-    private fun assertInvokerCloses(complete: QueryRunResult, names: StepsNames) {
-        // The invoker is the caller: the one row names it and the rule that says it runs the stored lambda.
+    /** IMPACT starts at the lexical owner, which makes the call; the invoker only runs the lambda. */
+    private fun assertInvokerSeedsTheLexicalOwner(complete: QueryRunResult) {
         val row = complete.items.values.single() as QueryResultItemDocument.Occurrence
-        assertEquals(names.run, declaredIdentity(row.relation.source.compilerEvidence.signature))
-        val attribution = row.relation.attribution as RelationCallerAttributionDocument.CallbackInvoker
-        assertEquals("steps.step", attribution.rule.rule.value)
-        // IMPACT starts at the lexical owner, which makes the call; the invoker only runs the lambda.
+        assertTrue(row.relation.attribution is RelationCallerAttributionDocument.CallbackInvoker)
         val seed = (row.producer as QueryOccurrenceProducerDocument.Seed).seed
         assertFalse(seed.enclosing == row.relation.source.selector)
         assertEquals(row.relation.target.selector, seed.callable)
+    }
+
+    private fun assertInvokerCloses(complete: QueryRunResult, names: StepsNames) {
+        // The invoker is the caller: the one row names it and the rule that says it runs the stored lambda.
+        val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals(names.run, declaredIdentity(checkNotNull(row.signature)))
+        val attribution =
+            row.connections.values.single().attribution as RelationCallerAttributionDocument.CallbackInvoker
+        assertEquals("steps.step", attribution.rule.rule.value)
         val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
         assertEquals(
             "consumer.build",

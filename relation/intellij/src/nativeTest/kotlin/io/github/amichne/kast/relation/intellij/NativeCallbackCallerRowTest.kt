@@ -62,8 +62,9 @@ class NativeCallbackCallerRowTest : NativeReferenceFixtureTest() {
         assertTrue(batch.callbackObservations.single().callerRow() is CallbackCallerRow.None)
     }
 
-    private fun RelationBatch.namedRows(): List<Pair<String, RelationCallerAttribution>> =
-        facts.map { fact -> fact.source.name.value to fact.attribution }
+    private fun RelationBatch.namedRows(): List<Pair<String, RelationCallerAttribution>> = facts.map { fact ->
+        fact.source.name.value to fact.attribution
+    }
 
     private fun callers(source: String): RelationBatch {
         val fixture = fixture(source)
