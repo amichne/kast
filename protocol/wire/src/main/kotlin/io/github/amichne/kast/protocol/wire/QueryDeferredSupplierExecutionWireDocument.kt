@@ -18,6 +18,8 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 internal sealed interface QueryDeferredSupplierExecutionWireDocument {
     @Serializable @SerialName("DECLARATION") data object Declaration : QueryDeferredSupplierExecutionWireDocument
 
+    @Serializable @SerialName("DELEGATE") data object Delegate : QueryDeferredSupplierExecutionWireDocument
+
     @Serializable
     @SerialName("ACCESSOR")
     data class Accessor(val kind: QueryCallbackAccessorKindDocument, val occurrence: RelationOccurrenceWireDocument) :
@@ -46,6 +48,7 @@ internal data class QueryDeferredDirectInvocationWireDocument(
 internal fun QueryDeferredSupplierExecutionDocument.callbackWire(): QueryDeferredSupplierExecutionWireDocument =
     when (this) {
         QueryDeferredSupplierExecutionDocument.Declaration -> QueryDeferredSupplierExecutionWireDocument.Declaration
+        QueryDeferredSupplierExecutionDocument.Delegate -> QueryDeferredSupplierExecutionWireDocument.Delegate
         is QueryDeferredSupplierExecutionDocument.Accessor ->
             QueryDeferredSupplierExecutionWireDocument.Accessor(kind, occurrence.callbackWire())
         is QueryDeferredSupplierExecutionDocument.Initializer ->
@@ -68,6 +71,8 @@ internal fun QueryDeferredSupplierExecutionWireDocument.toContract():
     when (this) {
         QueryDeferredSupplierExecutionWireDocument.Declaration ->
             WireDocumentConversion.Converted(QueryDeferredSupplierExecutionDocument.Declaration)
+        QueryDeferredSupplierExecutionWireDocument.Delegate ->
+            WireDocumentConversion.Converted(QueryDeferredSupplierExecutionDocument.Delegate)
         is QueryDeferredSupplierExecutionWireDocument.Accessor ->
             occurrence.toContract().mapConverted { QueryDeferredSupplierExecutionDocument.Accessor(kind, it) }
         is QueryDeferredSupplierExecutionWireDocument.Initializer ->

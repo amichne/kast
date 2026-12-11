@@ -282,6 +282,19 @@ Source evidence:
 - `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt`: `CallbackEffectPackIngress`.
 - `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt`: `PacksCheckResult`.
 
+### caller attribution
+
+The typed reason that a `CALLERS` row names its declaration: `lexical`, `callback-in-place`, `callback-invoker`, or `callback-deferred`.
+
+Example: A bound `INVOKED_BY` rule gives a `callback-invoker` row that names the rule.
+Keep distinct: An attribution other than `lexical` needs the callback observation that proves it. A call that has no proof has no row and stays in `excluded_callback_calls`.
+
+Source evidence:
+
+- [`RelationCallerAttribution`](https://github.com/amichne/kast/blob/f5a08205891e88a9d0a0198759744db324b6a927/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt), checked 2026-12-11.
+- `relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt`: `RelationCallerAttribution`.
+- `relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackCallerRow.kt`: `callerRow`.
+
 ### semantic completion
 
 Execution has exhausted its work under the compiler-static model. No item has failed, and no evidence is omitted. Callback graphs and original investigation ledgers also meet their proof rules.

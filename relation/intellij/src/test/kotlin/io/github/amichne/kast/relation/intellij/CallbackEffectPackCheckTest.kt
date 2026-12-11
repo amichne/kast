@@ -14,6 +14,8 @@ import io.github.amichne.kast.protocol.contract.PacksCheckResult
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
@@ -45,10 +47,11 @@ class CallbackEffectPackCheckTest {
             callbackEffectPackCheck(
                 listOf(CallbackEffectPackLoad.Admitted(steps), CallbackEffectPackLoad.Admitted(mocks)),
                 listOf(
-                    bound(steps, "steps-run", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE),
-                    bound(steps, "steps-again", "Steps#parallel", 0, CallbackEffectRuleOrigin.WORKSPACE),
-                    bound(mocks, "mock-every", "every", 0, CallbackEffectRuleOrigin.LIBRARY),
-                ),
+                        bound(steps, "steps-run", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE),
+                        bound(steps, "steps-again", "Steps#parallel", 0, CallbackEffectRuleOrigin.WORKSPACE),
+                        bound(mocks, "mock-every", "every", 0, CallbackEffectRuleOrigin.LIBRARY),
+                    )
+                    .let { it to applying(it) },
             )
 
         assertEquals(
@@ -72,9 +75,10 @@ class CallbackEffectPackCheckTest {
             callbackEffectPackCheck(
                 listOf(CallbackEffectPackLoad.Admitted(steps), malformed),
                 listOf(
-                    bound(steps, "steps-run", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE),
-                    CallbackEffectRuleBinding.Rejected(reference(steps, "steps-again"), unresolved),
-                ),
+                        bound(steps, "steps-run", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE),
+                        CallbackEffectRuleBinding.Rejected(reference(steps, "steps-again"), unresolved),
+                    )
+                    .let { it to applying(it) },
             )
 
         assertEquals(
@@ -107,10 +111,11 @@ class CallbackEffectPackCheckTest {
             callbackEffectPackCheck(
                 listOf(CallbackEffectPackLoad.Admitted(steps), CallbackEffectPackLoad.Admitted(mocks)),
                 listOf(
-                    bound(steps, "steps-run", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE),
-                    bound(steps, "steps-again", "Steps#sequential", 1, CallbackEffectRuleOrigin.WORKSPACE),
-                    bound(mocks, "mock-every", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE),
-                ),
+                        bound(steps, "steps-run", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE),
+                        bound(steps, "steps-again", "Steps#sequential", 1, CallbackEffectRuleOrigin.WORKSPACE),
+                        bound(mocks, "mock-every", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE),
+                    )
+                    .let { it to applying(it) },
             )
 
         val rejected = PacksCheckRuleBindingDocument.Rejected(duplicate)
@@ -125,7 +130,123 @@ class CallbackEffectPackCheckTest {
         )
     }
 
+    /** A rule the compiler already proves changes nothing, so the check qualifies with its own cause. */
+    @Test
+    fun `every rule binds but one the compiler proves makes the check compiler proven`() {
+        val run = bound(steps, "steps-run", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE)
+        val again = bound(steps, "steps-again", "Steps#parallel", 0, CallbackEffectRuleOrigin.WORKSPACE)
+        val check =
+            callbackEffectPackCheck(
+                listOf(CallbackEffectPackLoad.Admitted(steps)),
+                listOf(run, again) to
+                    mapOf(
+                        run.declared.identity to CallbackEffectRuleVerdict.Applies,
+                        again.declared.identity to
+                            CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.INLINE_PARAMETER),
+                    ),
+            )
+
+        assertEquals(
+            CallbackEffectPackCheck.CompilerProven(
+                result(
+                    admitted(
+                        steps,
+                        "steps-run" to workspace,
+                        "steps-again" to
+                            PacksCheckRuleBindingDocument.CompilerProven(
+                                PacksCheckRuleOriginDocument.WORKSPACE,
+                                PacksCheckRuleProofDocument.INLINE_PARAMETER,
+                            ),
+                    )
+                )
+            ),
+            check,
+        )
+    }
+
+    /** A refuted or unproven rule outranks a compiler-proven one: a `--packs` run would not apply it. */
+    @Test
+    fun `a contradicted or unproven rule rejects the check beside a compiler proven rule`() {
+        val run = bound(steps, "steps-run", "Steps#sequential", 0, CallbackEffectRuleOrigin.WORKSPACE)
+        val again = bound(steps, "steps-again", "Steps#parallel", 0, CallbackEffectRuleOrigin.WORKSPACE)
+        val every = bound(mocks, "mock-every", "every", 0, CallbackEffectRuleOrigin.LIBRARY)
+        val check =
+            callbackEffectPackCheck(
+                listOf(CallbackEffectPackLoad.Admitted(steps), CallbackEffectPackLoad.Admitted(mocks)),
+                listOf(run, again, every) to
+                    mapOf(
+                        run.declared.identity to CallbackEffectRuleVerdict.Contradicted,
+                        again.declared.identity to
+                            CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.SCAN),
+                        every.declared.identity to
+                            CallbackEffectRuleVerdict.Unproven(PacksCheckRuleUnprovenDocument.LIMIT_REACHED),
+                    ),
+            )
+
+        assertEquals(
+            CallbackEffectPackCheck.Rejecting(
+                result(
+                    admitted(
+                        steps,
+                        "steps-run" to
+                            PacksCheckRuleBindingDocument.Contradicted(PacksCheckRuleOriginDocument.WORKSPACE),
+                        "steps-again" to
+                            PacksCheckRuleBindingDocument.CompilerProven(
+                                PacksCheckRuleOriginDocument.WORKSPACE,
+                                PacksCheckRuleProofDocument.SCAN,
+                            ),
+                    ),
+                    admitted(
+                        mocks,
+                        "mock-every" to
+                            PacksCheckRuleBindingDocument.Unproven(
+                                PacksCheckRuleOriginDocument.LIBRARY,
+                                PacksCheckRuleUnprovenDocument.LIMIT_REACHED,
+                            ),
+                    ),
+                )
+            ),
+            check,
+        )
+    }
+
+    /** Nothing read a bound rule without a verdict, so the check cannot claim that a run applies it. */
+    @Test
+    fun `a bound rule without a verdict is unproven`() {
+        val check =
+            callbackEffectPackCheck(
+                listOf(CallbackEffectPackLoad.Admitted(mocks)),
+                listOf(bound(mocks, "mock-every", "every", 0, CallbackEffectRuleOrigin.LIBRARY)) to emptyMap(),
+            )
+
+        assertEquals(
+            CallbackEffectPackCheck.Rejecting(
+                result(
+                    admitted(
+                        mocks,
+                        "mock-every" to
+                            PacksCheckRuleBindingDocument.Unproven(
+                                PacksCheckRuleOriginDocument.LIBRARY,
+                                PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED,
+                            ),
+                    )
+                )
+            ),
+            check,
+        )
+    }
+
     private val workspace = PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.WORKSPACE)
+
+    private fun callbackEffectPackCheck(
+        loads: List<CallbackEffectPackLoad>,
+        read: Pair<List<CallbackEffectRuleBinding>, Map<DeclaredCallbackEffectRuleIdentity, CallbackEffectRuleVerdict>>,
+    ) = io.github.amichne.kast.relation.intellij.callbackEffectPackCheck(loads, read.first, read.second)
+
+    private fun applying(bindings: List<CallbackEffectRuleBinding>) =
+        bindings.filterIsInstance<CallbackEffectRuleBinding.Bound>().associate {
+            it.declared.identity to CallbackEffectRuleVerdict.Applies
+        }
 
     private fun result(vararg packs: PacksCheckPackDocument) = PacksCheckResult.of(packs.toList())
 

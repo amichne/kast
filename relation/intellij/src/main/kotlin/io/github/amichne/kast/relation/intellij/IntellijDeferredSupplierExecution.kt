@@ -14,9 +14,12 @@ import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.psi.KtClassInitializer
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtFunction
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPropertyAccessor
+import org.jetbrains.kotlin.psi.KtPsiUtil
 
 /** The lexical declaration and its actual execution site remain separate compiler facts. */
 internal class IntellijDeferredSupplierExecution(private val context: IntellijCallbackFlowContext) {
@@ -34,7 +37,7 @@ internal class IntellijDeferredSupplierExecution(private val context: IntellijCa
                     it is KtPropertyAccessor ||
                         it is KtClassInitializer ||
                         it is KtFunction ||
-                        (it is org.jetbrains.kotlin.psi.KtProperty && !it.isLocal)
+                        (it is KtProperty && !it.isLocal)
                 }
         return when (site) {
             is KtPropertyAccessor -> accessor(site, occurrence)
@@ -43,8 +46,25 @@ internal class IntellijDeferredSupplierExecution(private val context: IntellijCa
             is KtFunction ->
                 if (site is KtNamedFunction && site.name != null) declaration(element, occurrence)
                 else invoked(site, occurrence)
+            // Only the exact delegate expression makes the property read run `lazy`; any other use stays a declaration.
+            is KtProperty ->
+                if (site.delegates(element)) delegate(site, occurrence) else declaration(element, occurrence)
             else -> declaration(element, occurrence)
         }
+    }
+
+    /** `by lazy {}` and `by kotlin.lazy {}`, with or without parentheses; no other expression of the delegate. */
+    private fun KtProperty.delegates(element: PsiElement): Boolean {
+        val expression = KtPsiUtil.safeDeparenthesize(delegateExpression ?: return false)
+        return expression === element || (expression as? KtDotQualifiedExpression)?.selectorExpression === element
+    }
+
+    private fun delegate(
+        site: KtProperty,
+        occurrence: RelationOccurrence,
+    ): Refinement<CallbackDeferredSupplier, CallbackInvocationFlowCause> {
+        val evidence = context.receiverDeclaration(site) ?: return rejected()
+        return CallbackDeferredSupplier.delegate(context.scope.request.subject.lease.identity, occurrence, evidence)
     }
 
     private fun declaration(

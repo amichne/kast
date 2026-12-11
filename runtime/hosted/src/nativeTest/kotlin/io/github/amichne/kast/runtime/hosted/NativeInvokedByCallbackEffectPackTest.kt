@@ -2,6 +2,9 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
@@ -9,8 +12,12 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
+import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
+import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
@@ -19,8 +26,8 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * A storing DSL keeps its lambda and a member runs it later, which the compiler cannot follow. An `INVOKED_BY` rule
- * closes CALLERS under `--packs` and names the member as the invoker; a callable that never lets the lambda leave
- * refutes the rule.
+ * closes CALLERS under `--packs` and gives a row that names the member as the caller; a callable that never lets the
+ * lambda leave refutes the rule.
  */
 internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
@@ -29,6 +36,9 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
         val fixture = prepare(StepsCase.STORING.files, "steps-invoked-by.json")
         assertCallbackGraphUnproven(fixture, request())
         assertInvokerCloses(complete(fixture), StepsNames.MEMBER)
+        assertInvokerSeedsTheLexicalOwner(complete(fixture, output = QueryOutputDocument.Occurrences))
+        // `kast packs check` reports the rule the query applied.
+        assertEquals(listOf("steps.step" to applies), checkedRules(fixture))
     }
 
     /** A package owner rules a top-level `step`; the read finds its top-level `run` by the rule's member name. */
@@ -36,6 +46,7 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
         val fixture = prepare(TOP_LEVEL_FILES, "steps-top-level.json")
         assertCallbackGraphUnproven(fixture, request())
         assertInvokerCloses(complete(fixture), StepsNames.TOP_LEVEL)
+        assertEquals(listOf("steps.step" to applies), checkedRules(fixture))
     }
 
     /**
@@ -76,6 +87,42 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
             listOf("acme-steps" to emptyList<String>()),
             result.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
         )
+        // `kast packs check` reports the refutation the query found, from the rule's parameter alone.
+        assertEquals(
+            "$case",
+            listOf("steps.step" to PacksCheckRuleBindingDocument.Contradicted(PacksCheckRuleOriginDocument.WORKSPACE)),
+            checkedRules(fixture),
+        )
+    }
+
+    private val applies = PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.WORKSPACE)
+
+    /**
+     * A query reads the lambda of a function that returns a function as an immutable value, which no rule closes. The
+     * check must say so too, and the query must not name the invoker.
+     */
+    fun testACallableThatReturnsTheLambdaKeepsTheRuleUnproven(): Unit = runBlocking {
+        val fixture = prepare(RETURNING_FILES, "steps-invoked-by.json")
+        val (protocol, admitted) = admit(fixture)
+        val outcome = protocol.execute(request = admitted, lease = fixture.lease, budget = budget, policy = policy)
+        val rows = (outcome as? OperationOutcome.Complete)?.evidence?.payload?.items?.values.orEmpty()
+        assertTrue(
+            "No row may name the invoker: $rows",
+            rows.none { row ->
+                row is QueryResultItemDocument.ExactSymbol &&
+                    row.connections.values.any { it.attribution is RelationCallerAttributionDocument.CallbackInvoker }
+            },
+        )
+        assertEquals(
+            listOf(
+                "steps.step" to
+                    PacksCheckRuleBindingDocument.Unproven(
+                        PacksCheckRuleOriginDocument.WORKSPACE,
+                        PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED,
+                    )
+            ),
+            checkedRules(fixture),
+        )
     }
 
     fun testAMemberTheOwnerLacksRejectsTheRunBeforeExecution(): Unit = runBlocking {
@@ -102,9 +149,22 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
         assertEquals(first.question, complete(fixture, summaries).question)
     }
 
+    /** IMPACT starts at the lexical owner, which makes the call; the invoker only runs the lambda. */
+    private fun assertInvokerSeedsTheLexicalOwner(complete: QueryRunResult) {
+        val row = complete.items.values.single() as QueryResultItemDocument.Occurrence
+        assertTrue(row.relation.attribution is RelationCallerAttributionDocument.CallbackInvoker)
+        val seed = (row.producer as QueryOccurrenceProducerDocument.Seed).seed
+        assertFalse(seed.enclosing == row.relation.source.selector)
+        assertEquals(row.relation.target.selector, seed.callable)
+    }
+
     private fun assertInvokerCloses(complete: QueryRunResult, names: StepsNames) {
-        // The lambda is not a named caller; its relationship is the callback observation, which names the invoker.
-        assertTrue(complete.items.values.isEmpty())
+        // The invoker is the caller: the one row names it and the rule that says it runs the stored lambda.
+        val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals(names.run, declaredIdentity(checkNotNull(row.signature)))
+        val attribution =
+            row.connections.values.single().attribution as RelationCallerAttributionDocument.CallbackInvoker
+        assertEquals("steps.step", attribution.rule.rule.value)
         val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
         assertEquals(
             "consumer.build",
@@ -178,6 +238,30 @@ fun build() {
     step { proof.target() }
 }
 """,
+    )
+
+/** `step` keeps the lambda for `run` and also returns it. */
+private val RETURNING_FILES =
+    listOf(
+        "Targets.kt" to STEPS_TARGETS,
+        "Steps.kt" to
+            """
+package steps
+
+class Steps {
+    private val blocks = mutableListOf<() -> Unit>()
+
+    fun step(block: () -> Unit): () -> Unit {
+        blocks.add(block)
+        return block
+    }
+
+    fun run() {
+        for (block in blocks) block()
+    }
+}
+""",
+        "Caller.kt" to STEPS_CALLER,
     )
 
 private enum class StepsCase(step: String) {

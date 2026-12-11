@@ -34,6 +34,7 @@ import io.github.amichne.kast.query.service.QueryService
 import io.github.amichne.kast.relation.contract.CallbackArgumentBinding
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
 import io.github.amichne.kast.relation.contract.CallbackExclusionReason
+import io.github.amichne.kast.relation.contract.CallbackInPlaceProof
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlow
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
@@ -47,10 +48,13 @@ import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationByteCount
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
+import io.github.amichne.kast.relation.contract.RelationCallerAttribution
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.RelationFact
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationOperations
+import io.github.amichne.kast.relation.contract.RelationProvenance
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationResultCount
@@ -215,14 +219,15 @@ internal class CallbackByteFixture(private val shape: CallbackByteFlow = Callbac
     private fun relation(request: RelationRequest): RelationReadResult {
         check(relationCalls++ == 0) { "Unexpected additional native expansion" }
         val callback = callback(request)
+        val facts = facts(request)
+        val bytes = (facts.map { it.canonicalProjection() } + callback.canonicalProjection()).sumOf { it.utf8Size() }
         val batch =
             RelationBatch.create(
                     request,
-                    emptyList(),
-                    RelationByteCount.parse(callback.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong())
-                        .callbackValue(),
+                    facts,
+                    RelationByteCount.parse(bytes).callbackValue(),
                     RelationWorkCount.parse(1).callbackValue(),
-                    RelationResultCount.parse(0).callbackValue(),
+                    RelationResultCount.parse(facts.size).callbackValue(),
                     callbackObservations = listOf(callback),
                 )
                 .callbackValue()
@@ -230,6 +235,32 @@ internal class CallbackByteFixture(private val shape: CallbackByteFlow = Callbac
         projectedBytes = QueryRelationObservation.from(result).projectedUtf8Size()
         return result
     }
+
+    /** A proven direct invocation makes the lexical owner an in-place caller; an unresolved flow names none. */
+    private fun facts(request: RelationRequest): List<RelationFact> =
+        when (shape) {
+            CallbackByteFlow.NESTED_UNRESOLVED -> emptyList()
+            CallbackByteFlow.DIRECT_PROVEN ->
+                listOf(
+                    RelationFact.create(
+                            request,
+                            RelationEndpoint.resolve(
+                                    request.subject.lease,
+                                    request.searchScope,
+                                    read,
+                                    request.searchConstraints,
+                                )
+                                .callbackValue(),
+                            request.subject,
+                            occurrence(30, 42),
+                            RelationProvenance.K2_AUTHORED_SOURCE,
+                            attribution = RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan),
+                        )
+                        .callbackValue()
+                )
+        }
+
+    private fun String.utf8Size(): Long = toByteArray(Charsets.UTF_8).size.toLong()
 
     private fun callback(request: RelationRequest): RelationCallbackObservation {
         return RelationCallbackObservation.fromNativeBoundary(

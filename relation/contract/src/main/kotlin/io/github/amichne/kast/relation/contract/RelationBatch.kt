@@ -244,19 +244,28 @@ private fun admitCallbacks(
     observations: List<RelationCallbackObservation>,
 ): Refinement<Unit, RelationBatchFailure> =
     when {
-        observations.any { callback ->
-            callback.policy.requiresSupportingFact() && facts.none(callback::supportsNamedFact)
+        observations.any { callback -> callback.requiresSupportingFact() && facts.none(callback::supportsNamedFact) } ->
+            Refinement.Rejected(RelationBatchFailure.INVALID_CALLBACK_EXCLUSION)
+        // A callback attribution is only as good as the observation that proves it.
+        facts.any { fact ->
+            fact.attribution != RelationCallerAttribution.Lexical && observations.none { it.supportsNamedFact(fact) }
         } -> Refinement.Rejected(RelationBatchFailure.INVALID_CALLBACK_EXCLUSION)
         observations.any { !it.belongsTo(request) } || observations != observations.distinct().sorted() ->
             Refinement.Rejected(RelationBatchFailure.INVALID_CALLBACK_EXCLUSION)
         else -> Refinement.Refined(Unit)
     }
 
-private fun CallbackNamedCallPolicy.requiresSupportingFact(): Boolean =
-    when (this) {
+/** An admitted call and a proven callback edge each name a row; the page must keep that row. */
+private fun RelationCallbackObservation.requiresSupportingFact(): Boolean =
+    when (policy) {
         CallbackNamedCallPolicy.AdmittedDirect,
         CallbackNamedCallPolicy.AdmittedInline -> true
-        is CallbackNamedCallPolicy.Excluded,
+        is CallbackNamedCallPolicy.Excluded ->
+            when (callerRow()) {
+                is CallbackCallerRow.Named -> true
+                CallbackCallerRow.AlreadyNamed,
+                is CallbackCallerRow.None -> false
+            }
         is CallbackNamedCallPolicy.Unavailable -> false
     }
 

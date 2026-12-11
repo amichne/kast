@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "pack": { "id": "acme-flow", "version": 1 },
+  "callbacks": [
+    {
+      "id": "flow.once",
+      "callable": { "owner": "flow.Flow", "name": "once", "parameters": ["kotlin.Function0"] },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "EXACTLY_ONCE" }
+    },
+    {
+      "id": "flow.inlined",
+      "callable": { "owner": "flow.Flow", "name": "inlined", "parameters": ["kotlin.Function0"] },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "EXACTLY_ONCE" }
+    }
+  ]
+}

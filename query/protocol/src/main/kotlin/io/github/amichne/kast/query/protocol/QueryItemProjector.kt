@@ -198,8 +198,10 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
         val expected =
             evidence.constructor?.let { it.protocolDocument(authority)?.selector ?: return null }
                 ?: relation.target.selector
+        // An invoker row names the member that runs the callback; the seed callable is the lexical owner of the call.
+        val callable = evidence.owner?.let { it.protocolDocument(authority)?.selector ?: return null }
         return io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument(
-            relation.source.selector,
+            callable ?: relation.source.selector,
             expected,
             anchor,
             issued.selector,

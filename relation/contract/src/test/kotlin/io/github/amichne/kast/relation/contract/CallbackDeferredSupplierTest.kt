@@ -58,6 +58,26 @@ class CallbackDeferredSupplierTest {
         }
 
     @Test
+    fun `only a property can own a lazy delegate`() =
+        with(fixture) {
+            val property =
+                declaration(
+                    CompilerSymbolKind.PROPERTY,
+                    CanonicalCompilerSignature.property("fixture.Owner", null, emptyList(), "Unit").value(),
+                )
+            val klass =
+                declaration(CompilerSymbolKind.CLASSLIKE, CanonicalCompilerSignature.classLike("fixture.Owner").value())
+            val supply = occurrence(40, 60)
+            val delegate = CallbackDeferredSupplier.delegate(lease.identity, supply, property).value()
+            assertSame(CallbackDeferredExecution.Delegate, delegate.execution)
+            assertSame(property, delegate.evidence)
+            assertEquals(
+                CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE,
+                CallbackDeferredSupplier.delegate(lease.identity, supply, klass).failure(),
+            )
+        }
+
+    @Test
     fun `direct execution preserves every step and rejects missing parent or changed basis`() =
         with(fixture) {
             val outer = anonymous(20, 150)

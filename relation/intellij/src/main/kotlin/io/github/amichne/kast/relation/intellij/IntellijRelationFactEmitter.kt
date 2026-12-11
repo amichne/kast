@@ -6,6 +6,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.util.PsiUtilCore
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.RelationCallerAttribution
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationFact
 import io.github.amichne.kast.relation.contract.RelationLimitation
@@ -14,6 +15,7 @@ import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationProducer
 import io.github.amichne.kast.relation.contract.RelationProvenance
 import io.github.amichne.kast.relation.contract.RelationRequest
+import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 
 /** Named graph facts preserve endpoint, occurrence, provenance, and callback admission together. */
 internal class IntellijRelationFactEmitter(
@@ -40,6 +42,33 @@ internal class IntellijRelationFactEmitter(
         relativeRange: com.intellij.openapi.util.TextRange,
         callback: io.github.amichne.kast.relation.contract.RelationCallbackObservation? = null,
         producer: RelationProducer = RelationProducer.Unassessed,
+    ): Boolean =
+        emitEvidence(
+            related.evidence,
+            occurrenceElement,
+            relativeRange,
+            callback,
+            producer,
+            RelationCallerAttribution.Lexical,
+        )
+
+    /** A proven callback edge names [source]; its observation proves [attribution]. */
+    fun emitCallbackRow(
+        source: CompilerGroundedSymbolEvidence,
+        occurrenceElement: PsiElement,
+        relativeRange: TextRange,
+        callback: io.github.amichne.kast.relation.contract.RelationCallbackObservation,
+        producer: RelationProducer,
+        attribution: RelationCallerAttribution,
+    ): Boolean = emitEvidence(source, occurrenceElement, relativeRange, callback, producer, attribution)
+
+    private fun emitEvidence(
+        evidence: CompilerGroundedSymbolEvidence,
+        occurrenceElement: PsiElement,
+        relativeRange: TextRange,
+        callback: io.github.amichne.kast.relation.contract.RelationCallbackObservation?,
+        producer: RelationProducer,
+        attribution: RelationCallerAttribution,
     ): Boolean {
         val endpoint =
             when (
@@ -47,7 +76,7 @@ internal class IntellijRelationFactEmitter(
                     RelationEndpoint.resolve(
                         request.subject.lease,
                         request.searchScope,
-                        related.evidence,
+                        evidence,
                         request.searchConstraints,
                     )
             ) {
@@ -71,7 +100,7 @@ internal class IntellijRelationFactEmitter(
                     return omit(RelationLimitation.UNSUPPORTED_ITEM, occurrenceElement, relativeRange)
             }
         val fact =
-            when (val result = fact(endpoint, occurrence, provenance, producer)) {
+            when (val result = fact(endpoint, occurrence, provenance, producer, attribution)) {
                 is Refinement.Refined -> result.value
                 is Refinement.Rejected ->
                     return omit(RelationLimitation.UNSUPPORTED_ITEM, occurrenceElement, relativeRange)
@@ -84,6 +113,7 @@ internal class IntellijRelationFactEmitter(
         occurrence: RelationOccurrence,
         provenance: RelationProvenance,
         producer: RelationProducer,
+        attribution: RelationCallerAttribution,
     ) =
         if (request.meaning == RelationMeaning.Callees)
             RelationFact.create(request, request.subject, endpoint, occurrence, provenance)
@@ -95,6 +125,7 @@ internal class IntellijRelationFactEmitter(
                 occurrence,
                 provenance,
                 producer,
+                attribution,
             )
 
     private fun detachOccurrence(

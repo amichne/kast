@@ -1,20 +1,24 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
-import io.github.amichne.kast.protocol.contract.PacksCheckPackDocument
+import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
+import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
-import io.github.amichne.kast.relation.intellij.CallbackEffectPackCheck
+import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
+import io.github.amichne.kast.protocol.contract.QueryRunResult
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
-import io.github.amichne.kast.runtime.hosted.packs.callbackEffectPackCheck
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 
@@ -27,11 +31,19 @@ internal class NativeLibraryCallbackEffectPackTest : NativeCallbackEffectPackFix
     fun testAPackRuleMatchingABinaryContractKeepsTheBinaryAuthority(): Unit = runBlocking {
         DeclaredEffectArchive.compile().use { archive ->
             val fixture = prepareBinary(archive, "effects-exactly-once.json")
-            assertLibraryBinding(fixture)
+            assertLibraryBinding(
+                fixture,
+                PacksCheckRuleBindingDocument.CompilerProven(
+                    PacksCheckRuleOriginDocument.LIBRARY,
+                    PacksCheckRuleProofDocument.BINARY_CONTRACT,
+                ),
+            )
             val result = complete(fixture)
-            val flow =
-                result.relationObservations.values.flatMap { it.callbackObservations.values }.single().flow
-                    as QueryCallbackFlowDocument.Observed
+            val callback = result.relationObservations.values.flatMap { it.callbackObservations.values }.single()
+            // The binary contract proves the lambda runs in place, so the lexical owner is the named caller.
+            val owner = callback.lexicalOwner.compilerTarget.compilerEvidence.signature
+            assertEquals(listOf(owner to inPlace(CallbackInPlaceProofDocument.BinaryContract)), result.rows())
+            val flow = callback.flow as QueryCallbackFlowDocument.Observed
             assertTrue(flow.obligations.values.isEmpty())
             val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
             val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.Binary
@@ -47,6 +59,10 @@ internal class NativeLibraryCallbackEffectPackTest : NativeCallbackEffectPackFix
     fun testAPackRuleDisagreeingWithABinaryContractIsContradicted(): Unit = runBlocking {
         DeclaredEffectArchive.compile().use { archive ->
             val fixture = prepareBinary(archive, "effects-at-most-once.json")
+            assertLibraryBinding(
+                fixture,
+                PacksCheckRuleBindingDocument.Contradicted(PacksCheckRuleOriginDocument.LIBRARY),
+            )
             val (protocol, admitted) = admit(fixture)
             val rejection = assertCallbackGraphUnproven(fixture, admitted, protocol)
             val retained = rejection.evidence as QueryCompletionEvidenceDocument.Retained
@@ -107,25 +123,48 @@ internal class NativeLibraryCallbackEffectPackTest : NativeCallbackEffectPackFix
         }
     }
 
-    /** `kast packs check` reports where the compiler read the ruled callable: here, the compiled library. */
-    private suspend fun assertLibraryBinding(fixture: NativeScopedTraceFixture) {
-        val check = callbackEffectPackCheck(project, fixture.lease.workspaceRoot) as CallbackEffectPackCheck.Applicable
-        val pack = check.result.packs.values.single() as PacksCheckPackDocument.Admitted
-        assertEquals(
+    /**
+     * `kast packs check` reports where the compiler read the ruled callable, here the compiled library, and what a
+     * `--packs` query does with the rule.
+     */
+    private suspend fun assertLibraryBinding(
+        fixture: NativeScopedTraceFixture,
+        expected: PacksCheckRuleBindingDocument =
             PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.LIBRARY),
-            pack.rules.values.single().binding,
-        )
+    ) {
+        assertEquals(expected, checkedRules(fixture).single().second)
     }
 
     private suspend fun assertLibraryRuleCloses(fixture: NativeScopedTraceFixture) {
         assertCallbackGraphUnproven(fixture, request())
         assertLibraryBinding(fixture)
-        val rule = complete(fixture).question.completion.packs.values.single().rules.values.single()
+        val result = complete(fixture)
+        assertEquals(
+            listOf(inPlace(CallbackInPlaceProofDocument.PackRule(result.appliedRule()))),
+            result.rows().map { it.second },
+        )
+        val rule = result.question.completion.packs.values.single().rules.values.single()
         assertEquals("effects.string", rule.id.value)
         assertEquals("effects.exactlyOnce(kotlin/String,()->kotlin/Unit)", rule.declaration.value)
         val origin = rule.origin as QueryAppliedCallbackEffectOriginDocument.Library
         assertTrue(origin.artifact.value, origin.artifact.value.contains("effects.jar!/effects/"))
     }
+
+    private fun QueryRunResult.rows(): List<Pair<CompilerSignatureDocument, RelationCallerAttributionDocument>> =
+        items.values.map { item ->
+            val row = item as QueryResultItemDocument.ExactSymbol
+            checkNotNull(row.signature) to row.connections.values.single().attribution
+        }
+
+    private fun QueryRunResult.appliedRule(): QueryCallbackEffectRuleReferenceDocument {
+        val flow =
+            relationObservations.values.flatMap { it.callbackObservations.values }.single().flow
+                as QueryCallbackFlowDocument.Observed
+        val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
+        return (binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack).rule
+    }
+
+    private fun inPlace(proof: CallbackInPlaceProofDocument) = RelationCallerAttributionDocument.CallbackInPlace(proof)
 
     /** The R1 control that calls the contract-free `exactlyOnce(String, () -> Unit)` overload in the archive. */
     private fun prepareOverload(libraries: PackLibraries): NativeScopedTraceFixture =

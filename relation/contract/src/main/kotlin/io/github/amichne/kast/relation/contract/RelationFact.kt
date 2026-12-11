@@ -212,6 +212,7 @@ enum class RelationFactFailure {
     ENDPOINT_SCOPE_MISMATCH,
     SUBJECT_ORIENTATION_MISMATCH,
     INVOCATION_SCOPE_MISMATCH,
+    ATTRIBUTION_MEANING_MISMATCH,
 }
 
 @ConsistentCopyVisibility
@@ -226,6 +227,7 @@ private constructor(
     val provenance: RelationProvenance,
     val coverage: RelationFactCoverage,
     val producer: RelationProducer,
+    val attribution: RelationCallerAttribution,
 ) : Comparable<RelationFact> {
     override fun compareTo(other: RelationFact): Int = RELATION_FACT_ORDER.compare(this, other)
 
@@ -246,9 +248,11 @@ private constructor(
                 appendFactField(producer.invocation.startInclusive.toString())
                 appendFactField(producer.invocation.endExclusive.toString())
                 producer.constructor?.let { constructor -> appendFactField(constructor.fingerprint.value) }
+                producer.owner?.let { owner -> appendFactField(owner.fingerprint.value) }
             }
             is RelationProducer.Unseedable -> appendFactField(producer.reason.name)
         }
+        attribution.canonicalFields().forEach(::appendFactField)
     }
 
     companion object {
@@ -257,8 +261,9 @@ private constructor(
          * RelationProvenance) -> Refinement<RelationFact, RelationFactFailure>`.
          *
          * Establishes one exact compiler-confirmed edge with closed orientation, subject lease and scope, exact
-         * occurrence, authority, and provenance. [RelationFactFailure] is the closed expected failure. Native values
-         * may enter only through already-detached endpoints and occurrence evidence.
+         * occurrence, authority, provenance, and caller attribution. Only a caller fact can carry a callback
+         * attribution. [RelationFactFailure] is the closed expected failure. Native values may enter only through
+         * already-detached endpoints and occurrence evidence.
          */
         fun create(
             request: RelationRequest,
@@ -267,6 +272,7 @@ private constructor(
             occurrence: RelationOccurrence,
             provenance: RelationProvenance,
             producer: RelationProducer = RelationProducer.Unassessed,
+            attribution: RelationCallerAttribution = RelationCallerAttribution.Lexical,
         ): Refinement<RelationFact, RelationFactFailure> {
             if (source.lease != request.subject.lease || target.lease != request.subject.lease) {
                 return Refinement.Rejected(RelationFactFailure.ENDPOINT_LEASE_MISMATCH)
@@ -274,7 +280,9 @@ private constructor(
             if (!request.admitsEndpoint(source) || !request.admitsEndpoint(target)) {
                 return Refinement.Rejected(RelationFactFailure.ENDPOINT_SCOPE_MISMATCH)
             }
-            if (!producer.admittedBy(request, source, target, occurrence))
+            if (!attribution.admittedBy(request))
+                return Refinement.Rejected(RelationFactFailure.ATTRIBUTION_MEANING_MISMATCH)
+            if (!producer.admittedBy(request, source, target, occurrence, attribution))
                 return Refinement.Rejected(RelationFactFailure.INVOCATION_SCOPE_MISMATCH)
             val oriented =
                 when (request.meaning) {
@@ -301,6 +309,7 @@ private constructor(
                     provenance = provenance,
                     coverage = RelationFactCoverage.EXACT_COMPILER_CONFIRMED,
                     producer = producer,
+                    attribution = attribution,
                 )
             )
         }
@@ -313,6 +322,7 @@ private constructor(
                 { it.occurrence.file.stableValue },
                 { it.occurrence.range.startInclusive },
                 { it.occurrence.range.endExclusive },
+                { it.attribution.canonicalFields().joinToString("\u0000") },
             )
     }
 }

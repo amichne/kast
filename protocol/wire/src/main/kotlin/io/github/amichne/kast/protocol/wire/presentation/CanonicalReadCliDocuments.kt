@@ -3,12 +3,17 @@
 package io.github.amichne.kast.protocol.wire.presentation
 
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckFailure
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckQualification
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckResult
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.contract.RelationFactDocument
 import io.github.amichne.kast.protocol.contract.SourceRangeDocument
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonClassDiscriminator
 
 object CanonicalReadCliDocuments {
     fun projectDiagnostics(
@@ -24,7 +29,38 @@ data class RelationFactCliDocument(
     val occurrence: RelationOccurrenceCliDocument,
     val provenance: String,
     val coverage: String,
+    val attribution: RelationCallerAttributionCliDocument,
 )
+
+/** Why the source of a caller fact is its caller; `lexical` for every fact that is not a callback edge. */
+@Serializable
+@JsonClassDiscriminator("kind")
+sealed interface RelationCallerAttributionCliDocument {
+    @Serializable @SerialName("lexical") data object Lexical : RelationCallerAttributionCliDocument
+
+    @Serializable
+    @SerialName("callback-invoker")
+    data class CallbackInvoker(val rule: QueryCallbackEffectRuleReferenceDocument) :
+        RelationCallerAttributionCliDocument
+
+    @Serializable
+    @SerialName("callback-in-place")
+    data class CallbackInPlace(val proof: CallbackInPlaceProofCliDocument) : RelationCallerAttributionCliDocument
+
+    @Serializable @SerialName("callback-deferred") data object CallbackDeferred : RelationCallerAttributionCliDocument
+}
+
+@Serializable
+@JsonClassDiscriminator("kind")
+sealed interface CallbackInPlaceProofCliDocument {
+    @Serializable @SerialName("compiler-scan") data object CompilerScan : CallbackInPlaceProofCliDocument
+
+    @Serializable @SerialName("binary-contract") data object BinaryContract : CallbackInPlaceProofCliDocument
+
+    @Serializable
+    @SerialName("pack-rule")
+    data class PackRule(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofCliDocument
+}
 
 @Serializable
 data class RelationOccurrenceCliDocument(
@@ -45,6 +81,23 @@ fun RelationFactDocument.toCliDocument(): RelationFactCliDocument =
         ),
         provenance.cliName(),
         coverage.cliName(),
+        attribution.toCliDocument(),
     )
+
+fun RelationCallerAttributionDocument.toCliDocument(): RelationCallerAttributionCliDocument =
+    when (this) {
+        RelationCallerAttributionDocument.Lexical -> RelationCallerAttributionCliDocument.Lexical
+        is RelationCallerAttributionDocument.CallbackInvoker ->
+            RelationCallerAttributionCliDocument.CallbackInvoker(rule)
+        is RelationCallerAttributionDocument.CallbackInPlace ->
+            RelationCallerAttributionCliDocument.CallbackInPlace(
+                when (val proof = proof) {
+                    CallbackInPlaceProofDocument.CompilerScan -> CallbackInPlaceProofCliDocument.CompilerScan
+                    CallbackInPlaceProofDocument.BinaryContract -> CallbackInPlaceProofCliDocument.BinaryContract
+                    is CallbackInPlaceProofDocument.PackRule -> CallbackInPlaceProofCliDocument.PackRule(proof.rule)
+                }
+            )
+        RelationCallerAttributionDocument.CallbackDeferred -> RelationCallerAttributionCliDocument.CallbackDeferred
+    }
 
 private fun SourceRangeDocument.toReadCliDocument() = SourceRangeCliDocument(startInclusive.value, endExclusive.value)

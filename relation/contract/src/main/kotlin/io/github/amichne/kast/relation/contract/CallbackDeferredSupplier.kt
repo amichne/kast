@@ -15,6 +15,9 @@ enum class CallbackAccessorKind {
 sealed interface CallbackDeferredExecution {
     data object Declaration : CallbackDeferredExecution
 
+    /** The `lazy` call is the delegate of the property, so its first read runs the callback. */
+    data object Delegate : CallbackDeferredExecution
+
     data class Accessor internal constructor(val kind: CallbackAccessorKind, val occurrence: RelationOccurrence) :
         CallbackDeferredExecution
 
@@ -86,6 +89,16 @@ private constructor(
             )
                 return rejected()
             return admit(basis, occurrence, evidence, CallbackDeferredExecution.Declaration)
+        }
+
+        /** K2 must first confirm that the `lazy` call at [occurrence] is the delegate expression of [evidence]. */
+        fun delegate(
+            basis: SemanticReadIdentity,
+            occurrence: RelationOccurrence,
+            evidence: CompilerGroundedSymbolEvidence,
+        ): Refinement<CallbackDeferredSupplier, CallbackInvocationFlowCause> {
+            if (evidence.signature !is CanonicalCompilerSignature.Property) return rejected()
+            return admit(basis, occurrence, evidence, CallbackDeferredExecution.Delegate)
         }
 
         fun accessor(
