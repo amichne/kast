@@ -17,6 +17,7 @@ import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
@@ -236,7 +237,8 @@ class NativeScopedCacheManagerTraceTest : NativeSmartModeFixtureTest() {
         assertEquals(QueryCallbackInvocationScanDocument.EXHAUSTIVE, flow.scan)
         assertTrue(flow.obligations.values.isEmpty())
         assertTrue(flow.invocations.values.isEmpty())
-        assertTrue(binding.classDigest.value.matches(Regex("^[0-9a-f]{64}$")))
+        val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.Binary
+        assertTrue(authority.classDigest.value.matches(Regex("^[0-9a-f]{64}$")))
         assertTrue(binding.target.file.value.endsWith(".class"))
     }
 

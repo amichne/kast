@@ -45,7 +45,7 @@ A file that the generator writes without an attribute fails as `WROTE_UNATTRIBUT
 An attributed file that it does not write fails as `NOT_WRITTEN`.
 An output with different bytes fails as `STALE`.
 
-The artifacts are `installer`, `query-projections`, `glossary`, `verification-graph`, and `platform-lines`.
+The artifacts are `installer`, `query-projections`, `glossary`, `verification-graph`, `platform-lines`, and `callback-effect-schemas`.
 Recorded evidence that no generator reproduces carries `generator=recorded`, as in `config/kotlin-semantic-coverage/.gitattributes`.
 To add a generator, add its artifact to `generated.py`, then run `mise run generated <artifact>` with no attributes.
 Each file that it writes appears as `WROTE_UNATTRIBUTED`. Attribute those files.

@@ -181,28 +181,7 @@ class PublicToolTerminalContractTest {
             )
         terminals.zip(expected).forEach { (terminal, shape) ->
             assertEquals(shape, Json.encodeToJsonElement(PublicToolTerminalStep.serializer(), terminal))
-            val input =
-                PublicToolQuerySymbols(
-                    PublicToolRunAction(
-                        PublicToolLocationSource(text("src/Order.kt"), 17),
-                        terminalStep = terminal,
-                    )
-                )
-            val admitted = admitted(Json.encodeToJsonElement(PublicToolQuerySymbols.serializer(), input))
-            val encoded = PublicToolContract.encode(admitted).jsonObject
-            val run = encoded.getValue("request").jsonObject
-            assertEquals(
-                setOf("type", "source", "steps", "terminalStep", "retention", "executionBudget", "executionMode"),
-                run.keys,
-            )
-            assertEquals(
-                json.encodeToJsonElement(PublicToolTerminalStep.serializer(), terminal),
-                run.getValue("terminalStep"),
-            )
-            assertEquals(JsonNull, run.getValue("steps"))
-            assertEquals(JsonNull, run.getValue("retention"))
-            assertEquals(JsonNull, run.getValue("executionBudget"))
-            assertEquals(JsonNull, run.getValue("executionMode"))
+            assertEncodedRun(terminal)
         }
         assertEquals(
             json.encodeToJsonElement(TraceEncodedShape("TRACE")),
@@ -212,6 +191,41 @@ class PublicToolTerminalContractTest {
             json.encodeToJsonElement(EmitShape("EMIT")),
             json.encodeToJsonElement(PublicToolTerminalStep.serializer(), PublicToolEmit()),
         )
+    }
+
+    /** The admitted run encodes every field, with absent options as explicit nulls. */
+    private fun assertEncodedRun(terminal: PublicToolTerminalStep) {
+        val input =
+            PublicToolQuerySymbols(
+                PublicToolRunAction(
+                    PublicToolLocationSource(text("src/Order.kt"), 17),
+                    terminalStep = terminal,
+                )
+            )
+        val admitted = admitted(Json.encodeToJsonElement(PublicToolQuerySymbols.serializer(), input))
+        val encoded = PublicToolContract.encode(admitted).jsonObject
+        val run = encoded.getValue("request").jsonObject
+        assertEquals(
+            setOf(
+                "type",
+                "source",
+                "steps",
+                "terminalStep",
+                "retention",
+                "executionBudget",
+                "executionMode",
+                "packs",
+            ),
+            run.keys,
+        )
+        assertEquals(
+            json.encodeToJsonElement(PublicToolTerminalStep.serializer(), terminal),
+            run.getValue("terminalStep"),
+        )
+        assertEquals(JsonNull, run.getValue("steps"))
+        assertEquals(JsonNull, run.getValue("retention"))
+        assertEquals(JsonNull, run.getValue("executionBudget"))
+        assertEquals(JsonNull, run.getValue("executionMode"))
     }
 
     private inline fun <reified T> admit(run: T): AdmittedPublicTool =

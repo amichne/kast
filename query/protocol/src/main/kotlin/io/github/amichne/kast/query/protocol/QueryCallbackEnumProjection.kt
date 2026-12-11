@@ -98,6 +98,7 @@ internal fun CallbackInvocationFlowCause.protocolCallbackDocument(): QueryCallba
         CallbackInvocationFlowCause.TIME_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.TIME_LIMIT_REACHED
         CallbackInvocationFlowCause.RESULT_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.RESULT_LIMIT_REACHED
         CallbackInvocationFlowCause.BYTE_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.BYTE_LIMIT_REACHED
+        CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED -> QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED
     }
 
 internal fun CallbackInvocationFlowFailure.protocolCallbackDocument(): QueryCallbackFlowFailureDocument =
@@ -138,4 +139,33 @@ internal fun CallbackInvocationScan.protocolCallbackDocument(): QueryCallbackInv
         CallbackInvocationScan.EXHAUSTIVE -> QueryCallbackInvocationScanDocument.EXHAUSTIVE
         CallbackInvocationScan.INCOMPLETE -> QueryCallbackInvocationScanDocument.INCOMPLETE
         CallbackInvocationScan.NOT_APPLICABLE -> QueryCallbackInvocationScanDocument.NOT_APPLICABLE
+    }
+
+/** Relation-owned pack identities re-enter the protocol primitives; a rejection is a projection defect. */
+internal fun io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity.protocolRuleReference():
+    io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument? {
+    val pack =
+        io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument.parse(pack.value).refinedOrNull()
+            ?: return null
+    val version =
+        io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument.parse(version.value).refinedOrNull()
+            ?: return null
+    val digest =
+        io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest.parse(digest.value).refinedOrNull()
+            ?: return null
+    val rule =
+        io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument.parse(rule.value).refinedOrNull()
+            ?: return null
+    return io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument(
+        pack,
+        version,
+        digest,
+        rule,
+    )
+}
+
+private fun <Value> io.github.amichne.kast.kernel.Refinement<Value, *>.refinedOrNull(): Value? =
+    when (this) {
+        is io.github.amichne.kast.kernel.Refinement.Refined -> value
+        is io.github.amichne.kast.kernel.Refinement.Rejected -> null
     }

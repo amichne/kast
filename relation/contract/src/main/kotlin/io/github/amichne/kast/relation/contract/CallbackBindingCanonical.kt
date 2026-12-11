@@ -38,8 +38,7 @@ internal fun StringBuilder.binding(evidence: CallbackBindingEvidence) {
             field(evidence.binding.target.name.value)
             field(evidence.binding.target.signature.canonicalEncoding().value)
             field(evidence.binding.position.value.toString())
-            field(evidence.binding.classDigest.value)
-            field(evidence.binding.provenance.name)
+            contractAuthority(evidence.binding.authority)
             field(evidence.binding.invocationKind.name)
         }
         is CallbackBindingEvidence.Unavailable -> {

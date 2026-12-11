@@ -34,8 +34,9 @@ class CallbackDependencyContractTest {
         assertTrue(flow.invocations.isEmpty())
         assertTrue(flow.obligations.isEmpty())
         assertTrue(flow.canonicalProjection().contains("DEPENDENCY_CONTRACT"))
-        assertTrue(flow.canonicalProjection().contains(contract.classDigest.value))
-        assertEquals(CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT, contract.provenance)
+        val authority = contract.authority as CallbackDependencyContractAuthority.Binary
+        assertTrue(flow.canonicalProjection().contains(authority.classDigest.value))
+        assertEquals(CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT, authority.provenance)
         assertEquals(kind, contract.invocationKind)
         assertEquals("jar:///library.jar!/fixture/Boundary.class", contract.target.file.stableValue)
     }

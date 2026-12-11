@@ -96,7 +96,8 @@ class RegistryTest(unittest.TestCase):
                     self.assertTrue(found and all(path.exists() for path in found), source)
                 scripts = [part for command in selected.write for part in command
                            if part.endswith((".py", ".mjs")) or part.startswith("docs/internal/tooling/")]
-                self.assertTrue(scripts)
+                gradle = [command for command in selected.write if command[0] == "./gradlew"]
+                self.assertTrue(scripts or gradle)
                 for script in scripts:
                     self.assertTrue((ROOT / script).exists(), script)
 

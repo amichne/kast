@@ -31,7 +31,15 @@ enum class CallbackDependencyInvocationKind {
     ZERO_OR_MORE,
 }
 
-/** Static in-place evidence for the selected dependency parameter. Provenance identifies its authority. */
+/** Who states the in-place effect: the dependency binary, or a workspace pack rule the query applied. */
+sealed interface CallbackDependencyContractAuthority {
+    data class Binary(val classDigest: DependencyClassDigest, val provenance: CallbackDependencyContractProvenance) :
+        CallbackDependencyContractAuthority
+
+    data class DeclaredByPack(val rule: DeclaredCallbackEffectRuleIdentity) : CallbackDependencyContractAuthority
+}
+
+/** Static in-place evidence for the selected dependency parameter. [authority] identifies who states it. */
 @ConsistentCopyVisibility
 data class CallbackDependencyContract
 private constructor(
@@ -40,8 +48,7 @@ private constructor(
     val owner: RelationCallableBody,
     val target: CompilerGroundedSymbolEvidence,
     val position: ValueArgumentPosition,
-    val classDigest: DependencyClassDigest,
-    val provenance: CallbackDependencyContractProvenance,
+    val authority: CallbackDependencyContractAuthority,
     val invocationKind: CallbackDependencyInvocationKind,
 ) {
     private fun admit(): Refinement<CallbackDependencyContract, CallbackInvocationFlowFailure> {
@@ -50,16 +57,20 @@ private constructor(
         val signature =
             target.signature as? CanonicalCompilerSignature.Function
                 ?: return Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
-        val file =
-            target.file as? SymbolDiscoveryFileIdentity.External
-                ?: return Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
-        if (
-            !file.url.value.startsWith("jar://") ||
-                !file.url.value.endsWith(".class") ||
-                position.value !in signature.valueParameters.indices
-        )
+        if (position.value !in signature.valueParameters.indices)
             return Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
-        return Refinement.Refined(this)
+        return when (authority) {
+            is CallbackDependencyContractAuthority.Binary -> {
+                val file =
+                    target.file as? SymbolDiscoveryFileIdentity.External
+                        ?: return Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
+                if (!file.url.value.startsWith("jar://") || !file.url.value.endsWith(".class"))
+                    Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
+                else Refinement.Refined(this)
+            }
+            // A pack may describe a workspace callable or a library one; binding already resolved it.
+            is CallbackDependencyContractAuthority.DeclaredByPack -> Refinement.Refined(this)
+        }
     }
 
     companion object {
@@ -84,11 +95,38 @@ private constructor(
                     owner = owner,
                     target = target,
                     position = position,
-                    classDigest = classDigest,
-                    provenance = provenance,
+                    authority = CallbackDependencyContractAuthority.Binary(classDigest, provenance),
                     invocationKind = invocationKind,
                 )
                 .admit()
+        }
+
+        /** The applied rule must name this exact callable and parameter; its effect fixes the invocation kind. */
+        fun fromPack(
+            basis: SemanticReadIdentity,
+            occurrence: RelationOccurrence,
+            owner: RelationCallableBody,
+            target: CompilerGroundedSymbolEvidence,
+            rule: DeclaredCallbackEffectRule,
+        ): Refinement<CallbackDependencyContract, CallbackInvocationFlowFailure> {
+            if (target.compilerIdentity != rule.callable)
+                return Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
+            return when (val effect = rule.effect) {
+                is DeclaredCallbackEffect.InPlace ->
+                    CallbackDependencyContract(
+                            basis = basis,
+                            occurrence = occurrence,
+                            owner = owner,
+                            target = target,
+                            position = rule.position,
+                            authority = CallbackDependencyContractAuthority.DeclaredByPack(rule.identity),
+                            invocationKind = effect.invocation,
+                        )
+                        .admit()
+                // A stored callback is not an in-place contract; its member edge is a different authority.
+                is DeclaredCallbackEffect.InvokedBy ->
+                    Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
+            }
         }
 
         fun fromReviewedIteration(
@@ -103,11 +141,41 @@ private constructor(
                     owner = owner,
                     target = operation.target,
                     position = operation.position,
-                    classDigest = operation.classDigest,
-                    provenance = operation.provenance,
+                    authority = CallbackDependencyContractAuthority.Binary(operation.classDigest, operation.provenance),
                     invocationKind = CallbackDependencyInvocationKind.ZERO_OR_MORE,
                 )
                 .admit()
+    }
+}
+
+internal fun CallbackDependencyContractAuthority.isKotlinBinaryContract(): Boolean =
+    when (this) {
+        is CallbackDependencyContractAuthority.Binary ->
+            provenance == CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT
+        is CallbackDependencyContractAuthority.DeclaredByPack -> false
+    }
+
+fun CallbackDependencyContractAuthority.isReviewedIterableForEach(): Boolean =
+    when (this) {
+        is CallbackDependencyContractAuthority.Binary ->
+            provenance == CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH
+        is CallbackDependencyContractAuthority.DeclaredByPack -> false
+    }
+
+/** Canonical encoding keeps the two authorities distinct, so a pack contract never shares a binary identity. */
+internal fun StringBuilder.contractAuthority(authority: CallbackDependencyContractAuthority) {
+    when (authority) {
+        is CallbackDependencyContractAuthority.Binary -> {
+            field(authority.classDigest.value)
+            field(authority.provenance.name)
+        }
+        is CallbackDependencyContractAuthority.DeclaredByPack -> {
+            field("DECLARED_BY_PACK")
+            field(authority.rule.pack.value)
+            field(authority.rule.version.value.toString())
+            field(authority.rule.digest.value)
+            field(authority.rule.rule.value)
+        }
     }
 }
 

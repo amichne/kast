@@ -21,6 +21,7 @@ enum class QuerySemanticHeaderDocumentCompletionPolicy {
 @Serializable
 enum class QuerySemanticHeaderDocumentCompletionModel {
     @SerialName("COMPILER_RESOLVED_STATIC_V1") COMPILER_RESOLVED_STATIC_V1,
+    @SerialName("COMPILER_RESOLVED_DECLARED_EFFECTS_V1") COMPILER_RESOLVED_DECLARED_EFFECTS_V1,
     @SerialName("UNAVAILABLE") UNAVAILABLE,
 }
 

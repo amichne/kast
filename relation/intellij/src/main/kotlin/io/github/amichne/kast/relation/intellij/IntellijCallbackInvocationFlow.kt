@@ -5,6 +5,8 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.ImmutableCallbackValueOrigin
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -47,6 +49,7 @@ internal fun readCallbackInvocationFlow(
             summaries = summaries,
             literal = literal,
             body = body,
+            effects = summaries.effects,
         )
         .read()
 }
@@ -57,6 +60,7 @@ internal class NativeCallbackInvocationFlow(
     private val summaries: CallbackParameterSummaries,
     private val literal: KtFunction,
     private val body: RelationCallableBody.Anonymous,
+    private val effects: DeclaredCallbackEffects = DeclaredCallbackEffects.None,
 ) {
     fun read(): CallbackInvocationFlowRead {
         val prepared = IntellijCallbackBindingReader(context, lexicalOwner).prepare(literal)
@@ -72,12 +76,53 @@ internal class NativeCallbackInvocationFlow(
                 is CallbackBindingPreparation.ContractRejected ->
                     return CallbackInvocationFlowRead.ContractRejected(prepared.cause)
             }
-        return summaries.bodyReads.read(
-            body = body,
-            binding = binding,
-            basis = context.scope.request.subject.lease.identity,
-        ) {
-            readPrepared(prepared)
+        val compiled =
+            summaries.bodyReads.read(
+                body = body,
+                binding = binding,
+                basis = context.scope.request.subject.lease.identity,
+            ) {
+                readPrepared(prepared)
+            }
+        return declared(compiled)
+    }
+
+    /**
+     * Applies a pack rule after the compiler-only read, so no rule reaches a shared summary. An inline parameter or a
+     * compiler proof keeps precedence; a refuting read keeps the rule in its evidence and fails closed.
+     */
+    private fun declared(compiled: CallbackInvocationFlowRead): CallbackInvocationFlowRead {
+        val supply = context.declaredSupply(literal, effects) ?: return compiled
+        if (supply.inline) return compiled
+        val effect =
+            when (val declared = supply.rule.effect) {
+                is DeclaredCallbackEffect.InPlace -> declared
+                is DeclaredCallbackEffect.InvokedBy -> return compiled
+            }
+        val verdict = compiled.declaredVerdict(effect)
+        val contract =
+            when (verdict) {
+                DeclaredCallbackEffectVerdict.CompilerProven,
+                DeclaredCallbackEffectVerdict.StillFailing -> return compiled
+                DeclaredCallbackEffectVerdict.Closable,
+                is DeclaredCallbackEffectVerdict.Contradicted ->
+                    when (val built = context.declaredContract(supply)) {
+                        is Refinement.Refined -> built.value
+                        is Refinement.Rejected -> return compiled
+                    }
+            }
+        return when (verdict) {
+            DeclaredCallbackEffectVerdict.Closable -> dependency(contract)
+            is DeclaredCallbackEffectVerdict.Contradicted ->
+                context.observed(
+                    body = body,
+                    binding = CallbackBindingEvidence.DependencyContract(contract),
+                    invocations = emptyList(),
+                    obligations = verdict.evidence + CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED,
+                    scan = io.github.amichne.kast.relation.contract.CallbackInvocationScan.INCOMPLETE,
+                )
+            DeclaredCallbackEffectVerdict.CompilerProven,
+            DeclaredCallbackEffectVerdict.StillFailing -> compiled
         }
     }
 

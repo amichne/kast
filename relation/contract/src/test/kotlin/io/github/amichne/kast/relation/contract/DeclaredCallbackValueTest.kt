@@ -46,7 +46,10 @@ class DeclaredCallbackValueTest {
             assertTrue(condition.origin.matches(source))
             assertEquals(flowRange(20, 90), condition.useRange)
             assertEquals(kind, condition.binding.contract.invocationKind)
-            assertEquals("ab".repeat(32), condition.binding.contract.classDigest.value)
+            assertEquals(
+                "ab".repeat(32),
+                (condition.binding.contract.authority as CallbackDependencyContractAuthority.Binary).classDigest.value,
+            )
         }
     }
 

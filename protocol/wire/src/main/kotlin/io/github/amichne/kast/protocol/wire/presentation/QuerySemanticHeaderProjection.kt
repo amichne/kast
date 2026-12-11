@@ -83,9 +83,12 @@ private class SemanticHeaderProjection(
             if (completion?.stringAt("type") == "COMPLETE_ONLY")
                 QuerySemanticHeaderDocumentCompletionPolicy.COMPLETE_ONLY
             else QuerySemanticHeaderDocumentCompletionPolicy.UNAVAILABLE,
-            if (model == "COMPILER_RESOLVED_STATIC_V1")
-                QuerySemanticHeaderDocumentCompletionModel.COMPILER_RESOLVED_STATIC_V1
-            else QuerySemanticHeaderDocumentCompletionModel.UNAVAILABLE,
+            when (model) {
+                "COMPILER_RESOLVED_STATIC_V1" -> QuerySemanticHeaderDocumentCompletionModel.COMPILER_RESOLVED_STATIC_V1
+                "COMPILER_RESOLVED_DECLARED_EFFECTS_V1" ->
+                    QuerySemanticHeaderDocumentCompletionModel.COMPILER_RESOLVED_DECLARED_EFFECTS_V1
+                else -> QuerySemanticHeaderDocumentCompletionModel.UNAVAILABLE
+            },
             interpretation?.stringAt("type")?.protocolText(),
             cause?.protocolText(),
         )
