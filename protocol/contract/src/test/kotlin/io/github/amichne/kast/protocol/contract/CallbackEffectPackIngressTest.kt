@@ -48,7 +48,11 @@ class CallbackEffectPackIngressTest {
 
     @Test
     fun `an unknown pack id in the selection rejects`() {
-        val files = ScriptedFiles(manifest = bytes(manifest(listOf("a.json"))), packs = mapOf("a.json" to bytes(pack(id = "a"))))
+        val files =
+            ScriptedFiles(
+                manifest = bytes(manifest(listOf("a.json"))),
+                packs = mapOf("a.json" to bytes(pack(id = "a"))),
+            )
         assertEquals(
             Refinement.Rejected(CallbackEffectPackFailure.UnknownPackId(packId("missing"))),
             CallbackEffectPackIngress.load(files, named("missing")),
@@ -59,7 +63,10 @@ class CallbackEffectPackIngressTest {
     fun `a missing manifest rejects`() {
         assertEquals(
             Refinement.Rejected(CallbackEffectPackFailure.ManifestMissing),
-            CallbackEffectPackIngress.load(ScriptedFiles(manifest = null, packs = emptyMap()), CallbackEffectPackSelection.All),
+            CallbackEffectPackIngress.load(
+                ScriptedFiles(manifest = null, packs = emptyMap()),
+                CallbackEffectPackSelection.All,
+            ),
         )
     }
 
@@ -103,7 +110,10 @@ class CallbackEffectPackIngressTest {
             )
         for ((raw, failure) in cases) {
             val files = ScriptedFiles(bytes(manifest(listOf("a.json"))), mapOf("a.json" to raw.toByteArray()))
-            assertEquals(Refinement.Rejected(failure), CallbackEffectPackIngress.load(files, CallbackEffectPackSelection.All))
+            assertEquals(
+                Refinement.Rejected(failure),
+                CallbackEffectPackIngress.load(files, CallbackEffectPackSelection.All),
+            )
         }
     }
 
@@ -131,7 +141,11 @@ class CallbackEffectPackIngressTest {
     @Test
     fun `an unlistable directory names its pattern, not the manifest`() {
         val files =
-            ScriptedFiles(bytes(manifest(listOf("kast/*.json"))), emptyMap(), expansion = CallbackEffectGlobExpansion.Unreadable)
+            ScriptedFiles(
+                bytes(manifest(listOf("kast/*.json"))),
+                emptyMap(),
+                expansion = CallbackEffectGlobExpansion.Unreadable,
+            )
         assertEquals(
             Refinement.Rejected(CallbackEffectPackFailure.PatternUnreadable(pattern("kast/*.json"))),
             CallbackEffectPackIngress.load(files, CallbackEffectPackSelection.All),
@@ -142,7 +156,11 @@ class CallbackEffectPackIngressTest {
     fun `more matches than the pack limit reject before any pack is read`() {
         val paths = (0..MAX_CALLBACK_EFFECT_PACKS).map { path("kast/p$it.json") }
         val files =
-            ScriptedFiles(bytes(manifest(listOf("kast/*.json"))), emptyMap(), expansion = CallbackEffectGlobExpansion.Matched(paths))
+            ScriptedFiles(
+                bytes(manifest(listOf("kast/*.json"))),
+                emptyMap(),
+                expansion = CallbackEffectGlobExpansion.Matched(paths),
+            )
         assertEquals(
             Refinement.Rejected(CallbackEffectPackFailure.TooManyPacks),
             CallbackEffectPackIngress.load(files, CallbackEffectPackSelection.All),
@@ -152,7 +170,8 @@ class CallbackEffectPackIngressTest {
 
     @Test
     fun `a link that leaves the workspace rejects as outside it`() {
-        val files = ScriptedFiles(
+        val files =
+            ScriptedFiles(
                 bytes(manifest(listOf("linked/*.json"))),
                 emptyMap(),
                 expansion = CallbackEffectGlobExpansion.OutsideWorkspace,
@@ -171,7 +190,9 @@ class CallbackEffectPackIngressTest {
                 mapOf("a.json" to bytes(pack(id = "same")), "b.json" to bytes(pack(id = "same", version = 2))),
             )
         assertEquals(
-            Refinement.Rejected(CallbackEffectPackFailure.DuplicatePackId(packId("same"), path("a.json"), path("b.json"))),
+            Refinement.Rejected(
+                CallbackEffectPackFailure.DuplicatePackId(packId("same"), path("a.json"), path("b.json"))
+            ),
             CallbackEffectPackIngress.load(files, CallbackEffectPackSelection.All),
         )
     }
@@ -218,7 +239,10 @@ class CallbackEffectPackIngressTest {
     }
 
     private fun load(manifest: String) =
-        CallbackEffectPackIngress.load(ScriptedFiles(manifest.toByteArray(), emptyMap()), CallbackEffectPackSelection.All)
+        CallbackEffectPackIngress.load(
+            ScriptedFiles(manifest.toByteArray(), emptyMap()),
+            CallbackEffectPackSelection.All,
+        )
 
     /** Case-owned files: a fixed manifest and pack bytes, recording every pack read. */
     private class ScriptedFiles(
@@ -251,16 +275,25 @@ private fun pack(
     rules: List<CallbackEffectRuleDocument> = listOf(invokedBy("steps-sequential"), inPlace("mock-every")),
 ) =
     CallbackEffectPackDocument(
-        schema = refined(CallbackEffectSchemaReferenceDocument.parse("https://example.invalid/callback-effect-pack.schema.json")),
+        schema =
+            refined(
+                CallbackEffectSchemaReferenceDocument.parse("https://example.invalid/callback-effect-pack.schema.json")
+            ),
         format = CallbackEffectFormatDocument.Current,
-        pack = CallbackEffectPackIdentityDocument(packId(id), refined(CallbackEffectPackVersionDocument.parse(version))),
+        pack =
+            CallbackEffectPackIdentityDocument(packId(id), refined(CallbackEffectPackVersionDocument.parse(version))),
         callbacks = bounded(rules),
     )
 
 private fun invokedBy(id: String) =
     CallbackEffectRuleDocument(
         id = ruleId(id),
-        callable = CallbackEffectCallableDocument(name("com.acme.flow.Steps"), simple("sequential"), bounded(listOf(name("kotlin.Function0")))),
+        callable =
+            CallbackEffectCallableDocument(
+                name("com.acme.flow.Steps"),
+                simple("sequential"),
+                bounded(listOf(name("kotlin.Function0"))),
+            ),
         parameter = refined(CallbackEffectParameterIndexDocument.parse(0)),
         effect = CallbackEffectDocument.InvokedBy(CallbackEffectMemberDocument(simple("run"), bounded(emptyList()))),
     )
@@ -268,13 +301,21 @@ private fun invokedBy(id: String) =
 private fun inPlace(id: String) =
     CallbackEffectRuleDocument(
         id = ruleId(id),
-        callable = CallbackEffectCallableDocument(name("com.acme.test"), simple("every"), bounded(listOf(name("kotlin.Function1")))),
+        callable =
+            CallbackEffectCallableDocument(
+                name("com.acme.test"),
+                simple("every"),
+                bounded(listOf(name("kotlin.Function1"))),
+            ),
         parameter = refined(CallbackEffectParameterIndexDocument.parse(0)),
         effect = CallbackEffectDocument.InPlace(CallbackEffectInvocationDocument.EXACTLY_ONCE),
     )
 
 private fun manifest(patterns: List<String> = listOf("kast/packs/*.json", "tools/acme-steps.json")) =
-    CallbackEffectPackManifestDocument(format = CallbackEffectFormatDocument.Current, packs = bounded(patterns.map(::pattern)))
+    CallbackEffectPackManifestDocument(
+        format = CallbackEffectFormatDocument.Current,
+        packs = bounded(patterns.map(::pattern)),
+    )
 
 private fun bytes(document: CallbackEffectPackDocument) =
     Json.encodeToString(CallbackEffectPackDocument.serializer(), document).toByteArray()

@@ -14,17 +14,28 @@ import java.nio.file.Path
  * Loads the packs a run selects before any semantic work. A run without a selection reads no pack file and keeps the
  * static basis; a pack failure rejects the run before execution.
  */
-internal fun QueryRunRequest.admitCallbackEffectPacks(workspaceRoot: Path): Refinement<QueryRunRequest, QueryRunRejection> =
+internal fun QueryRunRequest.admitCallbackEffectPacks(
+    workspaceRoot: Path
+): Refinement<QueryRunRequest, QueryRunRejection> =
     when (this) {
         is QueryRunRequest.Run ->
             when (val selected = packs) {
                 null -> Refinement.Refined(this)
                 else ->
-                    when (val loaded = CallbackEffectPackIngress.load(HostedCallbackEffectPackFiles(workspaceRoot), selected.selection())) {
-                        is Refinement.Refined -> Refinement.Refined(copy(completionBasis = completionBasis.union(loaded.value.basis())))
+                    when (
+                        val loaded =
+                            CallbackEffectPackIngress.load(
+                                HostedCallbackEffectPackFiles(workspaceRoot),
+                                selected.selection(),
+                            )
+                    ) {
+                        is Refinement.Refined ->
+                            Refinement.Refined(copy(completionBasis = completionBasis.union(loaded.value.basis())))
                         is Refinement.Rejected ->
                             Refinement.Rejected(
-                                QueryRunRejection.CallbackEffectPackRejected(QueryCallbackEffectPackFailureDocument.from(loaded.failure))
+                                QueryRunRejection.CallbackEffectPackRejected(
+                                    QueryCallbackEffectPackFailureDocument.from(loaded.failure)
+                                )
                             )
                     }
             }

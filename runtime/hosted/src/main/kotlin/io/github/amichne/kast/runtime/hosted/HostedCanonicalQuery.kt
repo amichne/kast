@@ -7,7 +7,6 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetReport
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
@@ -24,6 +23,7 @@ import io.github.amichne.kast.query.protocol.selectPeerSites
 import io.github.amichne.kast.query.service.QueryService
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationByteLimit
+import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
 import io.github.amichne.kast.source.contract.SourceTextByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalBudget
 import io.github.amichne.kast.traversal.contract.TraversalByteLimit
@@ -101,7 +101,10 @@ private suspend fun evaluateHostedQuery(
     request: HostedRequest.Query,
 ): HostedResponse {
     val admittedRequest =
-        when (val admitted = request.request.admitCallbackEffectPacks(java.nio.file.Path.of(context.authority.workspaceRoot.value))) {
+        when (
+            val admitted =
+                request.request.admitCallbackEffectPacks(java.nio.file.Path.of(context.authority.workspaceRoot.value))
+        ) {
             is Refinement.Refined -> admitted.value
             is Refinement.Rejected -> return rejectedPeerQuery(admitted.failure, context)
         }

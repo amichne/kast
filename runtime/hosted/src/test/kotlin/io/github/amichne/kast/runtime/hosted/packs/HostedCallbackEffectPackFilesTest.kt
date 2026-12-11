@@ -47,13 +47,17 @@ class HostedCallbackEffectPackFilesTest {
     @Test
     fun `a run with packs names each applied pack in its completion basis`() {
         val root = workspace()
-        val admitted = (run(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(root) as Refinement.Refined).value
+        val admitted =
+            (run(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(root) as Refinement.Refined).value
         val basis = (admitted as QueryRunRequest.Run).completionBasis
         assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, basis.model)
         val pack = basis.packs.values.single()
         assertEquals("acme-steps", pack.id.value)
         assertEquals(3, pack.version.value)
-        assertEquals(CallbackEffectPackDigest.of(Files.readAllBytes(root.resolve("kast/packs/steps.json"))), pack.sha256)
+        assertEquals(
+            CallbackEffectPackDigest.of(Files.readAllBytes(root.resolve("kast/packs/steps.json"))),
+            pack.sha256,
+        )
         assertEquals(emptyList<String>(), pack.rules.values.map { it.value })
     }
 
@@ -166,7 +170,8 @@ private fun run(packs: QueryCallbackEffectPacksDocument?) =
         packs = packs,
     )
 
-private fun glob(raw: String) = refined(CallbackEffectPackGlob.parse(refined(CallbackEffectPackPatternDocument.parse(raw))))
+private fun glob(raw: String) =
+    refined(CallbackEffectPackGlob.parse(refined(CallbackEffectPackPatternDocument.parse(raw))))
 
 private fun path(raw: String) = refined(CallbackEffectPackPath.parse(raw))
 

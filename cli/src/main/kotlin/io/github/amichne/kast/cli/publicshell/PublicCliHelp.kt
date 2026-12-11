@@ -11,19 +11,7 @@ internal fun publicCliHelp(command: PublicCliCommandId?): String =
 internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
     commands.joinToString("\n\n") { selected ->
         "kast ${selected.argv.joinToString(" ")} " +
-            flagsFor(selected).joinToString(" ") { flag ->
-                listOf(
-                        "[",
-                        flag.spelling,
-                        when {
-                            flag.takesValue -> " VALUE"
-                            flag.inlineValue -> listOf("[", "=VALUE", "]").joinToString("")
-                            else -> ""
-                        },
-                        "]",
-                    )
-                    .joinToString("")
-            } +
+            flagsFor(selected).joinToString(" ") { it.usage() } +
             "\n" +
             selected
                 .toolIdentity()
@@ -69,3 +57,16 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
                     "Omit --pointer to export the full section: kast describe query --section input --json > input-schema.json"
             else -> "Use an issued source reference. Bound source text with --max-returned-bytes."
         }
+
+private fun PublicCliFlag.usage(): String =
+    listOf(
+            "[",
+            spelling,
+            when {
+                takesValue -> " VALUE"
+                inlineValue -> listOf("[", "=VALUE", "]").joinToString("")
+                else -> ""
+            },
+            "]",
+        )
+        .joinToString("")
