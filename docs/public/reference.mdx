@@ -22,7 +22,7 @@ Run `kast COMMAND --help` for the options of any command, and `kast describe` fo
 | `kast result read` | Read or resume a stored query result. |
 | `kast source read` | Read source from a reference that Kast issued. |
 | `kast diagnostic check` | Read compiler diagnostics for a file or directory. |
-| `kast packs check` | List each declared [callback effect pack](#callback-effect-packs) and whether each rule binds, without running a query. |
+| `kast packs check` | List each declared [callback effect pack](#callback-effect-packs) and what a `--packs` query does with each rule, without running a query. |
 | `kast describe` | Show installed commands, schemas, and examples. |
 | `kast agent install`, `refresh`, `remove` | Connect, update, or disconnect coding agents. |
 | `kast install skill` | Export the Kast skill for an agent without a Kast plugin. |
@@ -168,7 +168,18 @@ kast query --name step --relation callers --packs
 kast query --name step --relation callers --packs=acme-steps
 ```
 
-`kast packs check` lists every declared pack and each rule's binding on the current read. It exits `0` when a `--packs` query would apply every rule. It exits `10`, and names each cause, when a pack or rule would be rejected or the manifest is missing or invalid.
+`kast packs check` lists every declared pack. For each rule, it reads the rule's parameter with the compiler alone and reports what a `--packs` query does with the rule on the current read:
+
+| Binding | Meaning |
+| --- | --- |
+| `BOUND` | The compiler leaves the rule's question open, and the rule closes it. |
+| `COMPILER_PROVEN` | The compiler already proves the answer, so the rule changes nothing. `proof` is `SCAN`, `BINARY_CONTRACT`, or `INLINE_PARAMETER`. |
+| `CONTRADICTED` | Compiler evidence refutes the rule. A query keeps the rule in its evidence and fails. |
+| `UNPROVEN` | The rule cannot close what the compiler leaves open. `reason` is `NOT_A_FUNCTION_PARAMETER`, `TARGET_UNGROUNDED`, `REVIEWED_MODEL`, `CAUSE_NOT_CLOSED`, or `LIMIT_REACHED`. |
+| `REJECTED` | The rule does not bind to exactly one function, or another rule binds the same parameter. |
+
+It exits `0` when every rule is `BOUND`. It exits `10`, and names each cause, in all other cases: the qualification is `RULES_COMPILER_PROVEN` when every rule binds and the compiler proves at least one; it is `PACKS_REJECTED` when a pack or rule is rejected, contradicted, or unproven. It also exits `10` when the manifest is missing or invalid.
+The check reads each rule's parameter one time, with the budget of a query. A query reads each call site. At a call that the parameter read cannot see, a query can give a different answer.
 A bare `--packs` applies every declared pack; `--packs=ID,ID` applies the named packs. A query rejects if a selected pack fails to load or one of its rules does not bind to exactly one function. A pack file that fails before Kast reads its pack id rejects every `--packs` query, because that file can declare any pack. A broken pack that `--packs=ID,ID` does not name does not reject the query.
 
 A rule is your claim, not compiler proof. It supplies only proof that the compiler lacks: compiler evidence that contradicts a rule refutes it, and a compiled `callsInPlace` contract outranks it.

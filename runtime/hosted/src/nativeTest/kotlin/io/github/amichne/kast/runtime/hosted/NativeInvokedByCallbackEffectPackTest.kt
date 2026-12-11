@@ -2,6 +2,8 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
@@ -29,6 +31,8 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
         val fixture = prepare(StepsCase.STORING.files, "steps-invoked-by.json")
         assertCallbackGraphUnproven(fixture, request())
         assertInvokerCloses(complete(fixture), StepsNames.MEMBER)
+        // `kast packs check` reports the rule the query applied.
+        assertEquals(listOf("steps.step" to applies), checkedRules(fixture))
     }
 
     /** A package owner rules a top-level `step`; the read finds its top-level `run` by the rule's member name. */
@@ -36,6 +40,7 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
         val fixture = prepare(TOP_LEVEL_FILES, "steps-top-level.json")
         assertCallbackGraphUnproven(fixture, request())
         assertInvokerCloses(complete(fixture), StepsNames.TOP_LEVEL)
+        assertEquals(listOf("steps.step" to applies), checkedRules(fixture))
     }
 
     /**
@@ -76,7 +81,15 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
             listOf("acme-steps" to emptyList<String>()),
             result.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
         )
+        // `kast packs check` reports the refutation the query found, from the rule's parameter alone.
+        assertEquals(
+            "$case",
+            listOf("steps.step" to PacksCheckRuleBindingDocument.Contradicted(PacksCheckRuleOriginDocument.WORKSPACE)),
+            checkedRules(fixture),
+        )
     }
+
+    private val applies = PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.WORKSPACE)
 
     fun testAMemberTheOwnerLacksRejectsTheRunBeforeExecution(): Unit = runBlocking {
         val failure = bindingFailure(prepare(StepsCase.STORING.files, "steps-unresolved-member.json"))

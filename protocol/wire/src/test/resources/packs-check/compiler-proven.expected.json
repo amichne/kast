@@ -1,0 +1,19 @@
+{
+  "status": "qualified",
+  "packs": [
+    {
+      "type": "ADMITTED",
+      "path": "packs/steps.json",
+      "id": "acme-steps",
+      "version": 2,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rules": [
+        { "id": "steps-run", "binding": { "type": "COMPILER_PROVEN", "origin": "WORKSPACE", "proof": "SCAN" } },
+        { "id": "steps-inline", "binding": { "type": "COMPILER_PROVEN", "origin": "WORKSPACE", "proof": "INLINE_PARAMETER" } },
+        { "id": "steps-binary", "binding": { "type": "COMPILER_PROVEN", "origin": "LIBRARY", "proof": "BINARY_CONTRACT" } }
+      ]
+    }
+  ],
+  "qualification": "RULES_COMPILER_PROVEN",
+  "operation": "packs.check"
+}

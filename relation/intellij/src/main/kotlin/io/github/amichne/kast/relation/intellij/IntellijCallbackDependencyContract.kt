@@ -19,11 +19,8 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import java.io.InputStream
 import java.security.MessageDigest
-import org.jetbrains.kotlin.analysis.api.contracts.description.KaContractCallsInPlaceContractEffectDeclaration
-import org.jetbrains.kotlin.analysis.api.contracts.description.KaContractReturnsResultOfEffectDeclaration
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
-import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtExpression
 
@@ -162,24 +159,10 @@ private fun org.jetbrains.kotlin.analysis.api.KaSession.binaryContract(
     val parameter =
         resolved.valueArgumentMapping[expression]?.symbol
             ?: return Refinement.Rejected(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
-    if (parameter.returnType !is KaFunctionType)
-        return Refinement.Rejected(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
-    val effects =
-        symbol.contractEffects
-            .filterIsInstance<KaContractCallsInPlaceContractEffectDeclaration>()
-            .filter { it.valueParameterReference.symbol == parameter }
-            .map { it.invocationKind }
     val candidate =
-        if (effects.isEmpty()) {
-            if (symbol.isLazyInitializer(parameter)) NativeDependencyCandidate.LazyInitializer
-            else if (symbol.isIterationAction(parameter)) NativeDependencyCandidate.Iteration
-            else return Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN)
-        } else {
-            when (val admitted = admitDeclaredCallbackInvocationKind(effects)) {
-                is Refinement.Refined ->
-                    NativeDependencyCandidate.CallsInPlace(admitted.value, symbol.resultEffect(parameter))
-                is Refinement.Rejected -> return admitted
-            }
+        when (val read = dependencyCandidate(symbol, parameter)) {
+            is Refinement.Refined -> read.value
+            is Refinement.Rejected -> return read
         }
     val position =
         when (val parsed = ValueArgumentPosition.parse(symbol.valueParameters.indexOf(parameter))) {
@@ -189,17 +172,6 @@ private fun org.jetbrains.kotlin.analysis.api.KaSession.binaryContract(
         }
     return loadBinaryContract(context = context, symbol = symbol, position = position, candidate = candidate)
 }
-
-private fun KaNamedFunctionSymbol.resultEffect(
-    parameter: org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
-): DeclaredCallbackResultEffect =
-    if (
-        contractEffects.filterIsInstance<KaContractReturnsResultOfEffectDeclaration>().any {
-            it.valueParameterReference.symbol == parameter
-        }
-    )
-        DeclaredCallbackResultEffect.RETURNS_RESULT_OF
-    else DeclaredCallbackResultEffect.UNSPECIFIED
 
 private fun org.jetbrains.kotlin.analysis.api.KaSession.loadBinaryContract(
     context: IntellijCallbackFlowContext,
@@ -335,9 +307,16 @@ internal fun org.jetbrains.kotlin.analysis.api.KaSession.contractTarget(
     symbol: org.jetbrains.kotlin.analysis.api.symbols.KaSymbol,
     declaration: PsiNamedElement,
     file: com.intellij.openapi.vfs.VirtualFile,
+): CompilerGroundedSymbolEvidence? = contractTarget(context.targetRead, symbol, declaration, file)
+
+internal fun org.jetbrains.kotlin.analysis.api.KaSession.contractTarget(
+    read: CallbackTargetRead,
+    symbol: org.jetbrains.kotlin.analysis.api.symbols.KaSymbol,
+    declaration: PsiNamedElement,
+    file: com.intellij.openapi.vfs.VirtualFile,
 ): CompilerGroundedSymbolEvidence? {
     val detached =
-        when (val value = detachRelationFile(file, context.scope.request.subject.lease.workspaceRoot)) {
+        when (val value = detachRelationFile(file, read.workspaceRoot)) {
             is IntellijDetachedRelationFile.Found -> value.identity
             IntellijDetachedRelationFile.Unsupported -> return null
         }
@@ -347,8 +326,8 @@ internal fun org.jetbrains.kotlin.analysis.api.KaSession.contractTarget(
                 symbol.compilerProjection(
                     this,
                     detached,
-                    observation = context.observation,
-                    workAllowance = context.scope.request.budget.resources.workAllowance,
+                    observation = read.observation,
+                    workAllowance = read.workAllowance,
                 )
         ) {
             is IntellijCompilerProjectionResult.Projected -> value.projection
@@ -381,14 +360,3 @@ private sealed interface NativeDependencyEffect {
 }
 
 private const val MAX_CONTRACT_CLASS_BYTES = 1_048_576L
-
-private sealed interface NativeDependencyCandidate {
-    data class CallsInPlace(
-        val kind: CallbackDependencyInvocationKind,
-        val resultEffect: DeclaredCallbackResultEffect,
-    ) : NativeDependencyCandidate
-
-    data object Iteration : NativeDependencyCandidate
-
-    data object LazyInitializer : NativeDependencyCandidate
-}

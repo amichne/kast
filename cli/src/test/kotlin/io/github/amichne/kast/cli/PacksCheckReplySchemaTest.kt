@@ -21,6 +21,8 @@ import io.github.amichne.kast.protocol.contract.PacksCheckResult
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.ToolOutputDetail
@@ -95,6 +97,7 @@ class PacksCheckReplySchemaTest {
                     )
                     .refined(),
             )
+        val verdicts = verdictPack()
         val rejected =
             PacksCheckPackDocument.Rejected(
                 text("kast/packs/broken.json"),
@@ -106,6 +109,12 @@ class PacksCheckReplySchemaTest {
             CanonicalPacksCheckCliDocuments.project(OperationOutcome.Complete(envelope(listOf(admitted)))),
             CanonicalPacksCheckCliDocuments.project(
                 OperationOutcome.Qualified(envelope(listOf(admitted, rejected)), PacksCheckQualification.PACKS_REJECTED)
+            ),
+            CanonicalPacksCheckCliDocuments.project(
+                OperationOutcome.Qualified(envelope(listOf(verdicts)), PacksCheckQualification.PACKS_REJECTED)
+            ),
+            CanonicalPacksCheckCliDocuments.project(
+                OperationOutcome.Qualified(envelope(listOf(admitted)), PacksCheckQualification.RULES_COMPILER_PROVEN)
             ),
             CanonicalPacksCheckCliDocuments.project(
                 OperationOutcome.Rejected(
@@ -126,6 +135,41 @@ class PacksCheckReplySchemaTest {
                     .value
             )
             .jsonObject
+
+    /** One pack whose rules carry each verdict a bound rule can have besides `BOUND`. */
+    private fun verdictPack(): PacksCheckPackDocument =
+        PacksCheckPackDocument.Admitted(
+            text("kast/packs/flow.json"),
+            CallbackEffectPackIdDocument.parse("acme-flow").refined(),
+            CallbackEffectPackVersionDocument.parse(1).refined(),
+            CallbackEffectPackDigest.parse("c".repeat(64)).refined(),
+            BoundedProtocolList.create(
+                    listOf(
+                        rule(
+                            "flow.once",
+                            PacksCheckRuleBindingDocument.CompilerProven(
+                                PacksCheckRuleOriginDocument.WORKSPACE,
+                                PacksCheckRuleProofDocument.SCAN,
+                            ),
+                        ),
+                        rule(
+                            "flow.eager",
+                            PacksCheckRuleBindingDocument.Contradicted(PacksCheckRuleOriginDocument.WORKSPACE),
+                        ),
+                        rule(
+                            "flow.value",
+                            PacksCheckRuleBindingDocument.Unproven(
+                                PacksCheckRuleOriginDocument.LIBRARY,
+                                PacksCheckRuleUnprovenDocument.NOT_A_FUNCTION_PARAMETER,
+                            ),
+                        ),
+                    )
+                )
+                .refined(),
+        )
+
+    private fun rule(id: String, binding: PacksCheckRuleBindingDocument) =
+        PacksCheckRuleDocument(CallbackEffectRuleIdDocument.parse(id).refined(), binding)
 
     private fun text(raw: String) = ProtocolText.parse(raw).refined()
 

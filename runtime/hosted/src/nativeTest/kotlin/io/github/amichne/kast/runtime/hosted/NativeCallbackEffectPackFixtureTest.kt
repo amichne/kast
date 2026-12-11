@@ -14,6 +14,8 @@ import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CALLBACK_EFFECT_MANIFEST_FILE
+import io.github.amichne.kast.protocol.contract.PacksCheckPackDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
@@ -22,12 +24,14 @@ import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
 import io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort
+import io.github.amichne.kast.relation.intellij.CallbackEffectPackCheck
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.resourceBytes
 import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
 import io.github.amichne.kast.runtime.hosted.packs.bind
+import io.github.amichne.kast.runtime.hosted.packs.callbackEffectPackCheck
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
@@ -98,6 +102,22 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
     }
 
     protected fun NativeScopedTraceFixture.workspacePath(): Path = Path.of(lease.workspaceRoot.value)
+
+    /** Each rule `kast packs check` lists, by rule id in pack and rule order; every pack must have loaded. */
+    protected suspend fun checkedRules(
+        fixture: NativeScopedTraceFixture
+    ): List<Pair<String, PacksCheckRuleBindingDocument>> {
+        val result =
+            when (val check = callbackEffectPackCheck(project, fixture.packsCheckRead())) {
+                is CallbackEffectPackCheck.Applicable -> check.result
+                is CallbackEffectPackCheck.CompilerProven -> check.result
+                is CallbackEffectPackCheck.Rejecting -> check.result
+                is CallbackEffectPackCheck.Unavailable -> error("packs check unavailable: ${check.cause}")
+            }
+        return result.packs.values.flatMap { pack ->
+            (pack as PacksCheckPackDocument.Admitted).rules.values.map { it.id.value to it.binding }
+        }
+    }
 
     protected fun prepare(
         sources: List<Pair<String, String>>,

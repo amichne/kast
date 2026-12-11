@@ -29,7 +29,7 @@ import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtValueArgument
 
 internal data class CallbackScanFrame(
-    val prepared: PreparedCallbackFlow,
+    val prepared: CallbackScanRoot,
     val forwardings: List<CallbackParameterForwarding>,
     val aliases: MutableMap<KtProperty, List<ValueTransfer>> = linkedMapOf(),
 )
@@ -37,7 +37,7 @@ internal data class CallbackScanFrame(
 /** One bounded mapped-body scan; aliases reuse the existing compiler-confirmed local value-flow facts. */
 internal class IntellijCallbackFlowScan(
     private val context: IntellijCallbackFlowContext,
-    private val prepared: PreparedCallbackFlow,
+    private val prepared: CallbackScanRoot,
     private val summaries: CallbackParameterSummaries,
     private val selectedFrames: List<ValueCallFrame> = emptyList(),
 ) {

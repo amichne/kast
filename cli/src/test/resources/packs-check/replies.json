@@ -242,6 +242,168 @@
         },
         "operation": "packs.check"
       }
+    },
+    {
+      "defect": "unknown compiler proof",
+      "document": {
+        "status": "complete",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "COMPILER_PROVEN",
+                  "origin": "WORKSPACE",
+                  "proof": "GUESS"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "packs.check"
+      }
+    },
+    {
+      "defect": "compiler proven rule without its proof",
+      "document": {
+        "status": "complete",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "COMPILER_PROVEN",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "packs.check"
+      }
+    },
+    {
+      "defect": "unknown unproven reason",
+      "document": {
+        "status": "complete",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "UNPROVEN",
+                  "origin": "LIBRARY",
+                  "reason": "UNKNOWN"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "packs.check"
+      }
+    },
+    {
+      "defect": "contradicted rule without its origin",
+      "document": {
+        "status": "complete",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "CONTRADICTED"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "packs.check"
+      }
+    },
+    {
+      "defect": "unknown qualification",
+      "document": {
+        "status": "qualified",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "BOUND",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "packs.check",
+        "qualification": "RULES_IGNORED"
+      }
     }
   ]
 }
