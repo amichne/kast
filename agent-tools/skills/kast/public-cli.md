@@ -42,10 +42,10 @@ A Kast caller is a declaration that runs the call. Each caller row has an `attri
 
 | `attribution.kind` | The row names | Proof |
 | --- | --- | --- |
-| `lexical` | The function that contains the call and runs it in its body, also through an inline lambda. | The compiler. |
-| `callback-in-place` | The function that contains a lambda that runs before its callee returns. | `proof.kind` is `compiler-scan`, `binary-contract`, or `pack-rule`. |
-| `callback-invoker` | The member that a pack rule names as the code that later runs the stored lambda. | `rule` names the pack rule. |
-| `callback-deferred` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |
+| `"lexical"` | The function that contains the call and runs it in its body, also through an inline lambda. | The compiler. |
+| `"callback-in-place"` | The function that contains a lambda that runs before its callee returns. | `proof.kind` is `compiler-scan`, `binary-contract`, or `pack-rule`. |
+| `"callback-invoker"` | The member that a pack rule names as the code that later runs the stored lambda. | `rule` names the pack rule. |
+| `"callback-deferred"` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |
 
 When Kast cannot prove when a lambda runs, the lambda is stored: for example, a lambda passed to a `fun interface` constructor, a class constructor, or a non-inline parameter.
 For `fun build() = Gateway { target() }`, IntelliJ reports `build` as a caller of `target`. Kast does not.
