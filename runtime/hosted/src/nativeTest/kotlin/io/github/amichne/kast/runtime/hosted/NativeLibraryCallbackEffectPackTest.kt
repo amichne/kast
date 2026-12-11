@@ -1,22 +1,20 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
-import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.PacksCheckPackDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
-import io.github.amichne.kast.relation.intellij.CallbackEffectRuleBinding
-import io.github.amichne.kast.relation.intellij.CallbackEffectRuleOrigin
-import io.github.amichne.kast.relation.intellij.IntellijCallbackEffectRuleBinder
+import io.github.amichne.kast.relation.intellij.CallbackEffectPackCheck
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
-import io.github.amichne.kast.runtime.hosted.packs.HostedCallbackEffectSelection
-import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
+import io.github.amichne.kast.runtime.hosted.packs.callbackEffectPackCheck
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 
@@ -29,18 +27,7 @@ internal class NativeLibraryCallbackEffectPackTest : NativeCallbackEffectPackFix
     fun testAPackRuleMatchingABinaryContractKeepsTheBinaryAuthority(): Unit = runBlocking {
         DeclaredEffectArchive.compile().use { archive ->
             val fixture = prepareBinary(archive, "effects-exactly-once.json")
-            val selected =
-                (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
-                        as Refinement.Refined)
-                    .value as HostedCallbackEffectSelection.Selected
-            val bindings =
-                (IntellijCallbackEffectRuleBinder.inspect(project, fixture.lease.workspaceRoot, selected.packs)
-                        as Refinement.Refined)
-                    .value
-            assertEquals(
-                CallbackEffectRuleOrigin.LIBRARY,
-                (bindings.single() as CallbackEffectRuleBinding.Bound).origin,
-            )
+            assertLibraryBinding(fixture)
             val result = complete(fixture)
             val flow =
                 result.relationObservations.values.flatMap { it.callbackObservations.values }.single().flow
@@ -120,17 +107,19 @@ internal class NativeLibraryCallbackEffectPackTest : NativeCallbackEffectPackFix
         }
     }
 
+    /** `kast packs check` reports where the compiler read the ruled callable: here, the compiled library. */
+    private suspend fun assertLibraryBinding(fixture: NativeScopedTraceFixture) {
+        val check = callbackEffectPackCheck(project, fixture.lease.workspaceRoot) as CallbackEffectPackCheck.Applicable
+        val pack = check.result.packs.values.single() as PacksCheckPackDocument.Admitted
+        assertEquals(
+            PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.LIBRARY),
+            pack.rules.values.single().binding,
+        )
+    }
+
     private suspend fun assertLibraryRuleCloses(fixture: NativeScopedTraceFixture) {
         assertCallbackGraphUnproven(fixture, request())
-        val selected =
-            (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
-                    as Refinement.Refined)
-                .value as HostedCallbackEffectSelection.Selected
-        val bindings =
-            (IntellijCallbackEffectRuleBinder.inspect(project, fixture.lease.workspaceRoot, selected.packs)
-                    as Refinement.Refined)
-                .value
-        assertEquals(CallbackEffectRuleOrigin.LIBRARY, (bindings.single() as CallbackEffectRuleBinding.Bound).origin)
+        assertLibraryBinding(fixture)
         val rule = complete(fixture).question.completion.packs.values.single().rules.values.single()
         assertEquals("effects.string", rule.id.value)
         assertEquals("effects.exactlyOnce(kotlin/String,()->kotlin/Unit)", rule.declaration.value)

@@ -240,6 +240,7 @@ internal class HostedSocketExchangeFixture {
                 "QUERY_RUN",
                 "SOURCE_READ",
                 "DIAGNOSTIC_CHECK",
+                "PACKS_CHECK",
                 "CHANGE_PLAN",
                 "CHANGE_APPLY",
                 "CHANGE_RECOVER",

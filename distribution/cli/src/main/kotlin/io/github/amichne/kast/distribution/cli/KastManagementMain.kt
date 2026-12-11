@@ -58,6 +58,7 @@ internal fun parseManagementCommand(arguments: List<String>): ManagementParsing 
                 PublicQueryNamespace("result"),
                 PublicQueryNamespace("source"),
                 PublicQueryNamespace("diagnostic"),
+                PublicQueryNamespace("packs"),
                 PublicQueryNamespace("describe"),
             )
     var selected: ManagementCommand? = null

@@ -13,9 +13,14 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
         "kast ${selected.argv.joinToString(" ")} " +
             flagsFor(selected).joinToString(" ") { it.usage() } +
             "\n" +
-            selected
-                .toolIdentity()
-                .descriptionFor(io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE) +
+            when (selected) {
+                PublicCliCommandId.PACKS_CHECK ->
+                    publicCliDescription(selected, io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE)
+                else ->
+                    selected
+                        .toolIdentity()
+                        .descriptionFor(io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE)
+            } +
             "\nContract: kast describe ${selected.id}" +
             "\nSchema page: kast describe ${selected.id} --section input --pointer '' --json"
     } +
@@ -26,37 +31,44 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
         "--jq-max-bytes defaults to 16777216 (1..67108864). Limits are independent of semantic work.\n" +
         "Embedded jq supports navigation, map, select and composition; see describe for numeric and builtin limits.\n" +
         "Schema pages default to 16 entries and 16384 bytes. Follow pointers and next_cursor for more.\n" +
-        when {
-            commands.singleOrNull() == PublicCliCommandId.DIAGNOSTIC_CHECK ->
-                "Select a file or directory with --path; use --path . explicitly for the workspace root.\n" +
-                    "Example: kast diagnostic check --path src/main/kotlin --max-diagnostics 100 --json\n" +
-                    "--request FILE or --request - accepts the packaged diagnostic input. Preserve incomplete coverage."
-            commands.any { it == PublicCliCommandId.QUERY || it == PublicCliCommandId.QUERY_PLAN } ->
-                "--request FILE reads JSON from a file; --request - reads JSON from stdin.\n" +
-                    "Supply a RUN action directly or a full public argument document.\n" +
-                    "Example: kast query --request - --json < query.json\n" +
-                    "--fields accepts unique values: ${CliField.entries.joinToString(",") { it.spelling }}; " +
-                    "use with --output symbols.\n" +
-                    "Bound presentation with --max-results and --max-returned-bytes; preserve qualifications.\n" +
-                    "Sources: --name, --ref, --file/--offset, --all (with --kind, --in, --source-set), " +
-                    "--library PACKAGE with --name, or --from RESULT for a retained result.\n" +
-                    "Pipeline stages apply in argv order: --relation, --visibility LIST, and set stages " +
-                    "--intersect, --union, --minus, --with (semi join), --without (anti join), each naming a " +
-                    "retained RESULT from --retain. --minus and --without prove absence only from " +
-                    "complete right coverage.\n" +
-                    "--relation-in DIR, --relation-source-set NAME, --relation-production-only, and " +
-                    "--relation-exclude-generated restrict destinations of every --relation hop and trace before " +
-                    "enumeration across all imported source sets, with test and generated sources included.\n" +
-                    "Use kast describe query --section examples --json for request documents."
-            commands.any { it == PublicCliCommandId.RESULT_READ || it == PublicCliCommandId.RESULT_RESUME } ->
-                "Use issued result references, both cursors, or an issued output continuation.\n" +
-                    "One command reads one bounded page; it does not drain later pages or rerun the query."
-            commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
-                "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +
-                    "Schema pages accept --cursor, --max-results 1..128, and --max-returned-bytes 1024..65536.\n" +
-                    "Omit --pointer to export the full section: kast describe query --section input --json > input-schema.json"
-            else -> "Use an issued source reference. Bound source text with --max-returned-bytes."
-        }
+        commandNotes(commands)
+
+private fun commandNotes(commands: List<PublicCliCommandId>): String =
+    when {
+        commands.singleOrNull() == PublicCliCommandId.DIAGNOSTIC_CHECK ->
+            "Select a file or directory with --path; use --path . explicitly for the workspace root.\n" +
+                "Example: kast diagnostic check --path src/main/kotlin --max-diagnostics 100 --json\n" +
+                "--request FILE or --request - accepts the packaged diagnostic input. Preserve incomplete coverage."
+        commands.any { it == PublicCliCommandId.QUERY || it == PublicCliCommandId.QUERY_PLAN } ->
+            "--request FILE reads JSON from a file; --request - reads JSON from stdin.\n" +
+                "Supply a RUN action directly or a full public argument document.\n" +
+                "Example: kast query --request - --json < query.json\n" +
+                "--fields accepts unique values: ${CliField.entries.joinToString(",") { it.spelling }}; " +
+                "use with --output symbols.\n" +
+                "Bound presentation with --max-results and --max-returned-bytes; preserve qualifications.\n" +
+                "Sources: --name, --ref, --file/--offset, --all (with --kind, --in, --source-set), " +
+                "--library PACKAGE with --name, or --from RESULT for a retained result.\n" +
+                "Pipeline stages apply in argv order: --relation, --visibility LIST, and set stages " +
+                "--intersect, --union, --minus, --with (semi join), --without (anti join), each naming a " +
+                "retained RESULT from --retain. --minus and --without prove absence only from " +
+                "complete right coverage.\n" +
+                "--relation-in DIR, --relation-source-set NAME, --relation-production-only, and " +
+                "--relation-exclude-generated restrict destinations of every --relation hop and trace before " +
+                "enumeration across all imported source sets, with test and generated sources included.\n" +
+                "Use kast describe query --section examples --json for request documents."
+        commands.any { it == PublicCliCommandId.RESULT_READ || it == PublicCliCommandId.RESULT_RESUME } ->
+            "Use issued result references, both cursors, or an issued output continuation.\n" +
+                "One command reads one bounded page; it does not drain later pages or rerun the query."
+        commands.singleOrNull() == PublicCliCommandId.PACKS_CHECK ->
+            "Reads kast-packs.json at the workspace root and every pack it declares. " +
+                "No --packs selection applies.\n" +
+                "Example: kast packs check --json"
+        commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
+            "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +
+                "Schema pages accept --cursor, --max-results 1..128, and --max-returned-bytes 1024..65536.\n" +
+                "Omit --pointer to export the full section: kast describe query --section input --json > input-schema.json"
+        else -> "Use an issued source reference. Bound source text with --max-returned-bytes."
+    }
 
 private fun PublicCliFlag.usage(): String =
     listOf(

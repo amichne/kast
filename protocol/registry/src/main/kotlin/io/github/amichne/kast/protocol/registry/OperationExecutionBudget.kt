@@ -25,6 +25,7 @@ enum class OperationExecutionBudget(operationMillis: Long) {
                 CanonicalOperation.SOURCE_READ,
                 CanonicalOperation.QUERY_RUN,
                 CanonicalOperation.DIAGNOSTIC_CHECK,
+                CanonicalOperation.PACKS_CHECK,
                 CanonicalOperation.CHANGE,
                 CanonicalOperation.CHANGE_PLAN,
                 CanonicalOperation.CHANGE_APPLY,

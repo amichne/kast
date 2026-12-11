@@ -249,12 +249,38 @@ Source evidence:
 The fixed `COMPILER_RESOLVED_STATIC_V1` model of source relationships resolved by the compiler. It does not prove that code ran or that a path can run.
 
 Example: A call site supports a compiler-resolved source relationship.
-Keep distinct: A source relationship does not prove that a runtime path executed.
+Keep distinct: A source relationship does not prove that a runtime path executed. A run that applies a callback effect pack uses the declared-effects model instead.
 
 Source evidence:
 
 - [`QueryCompletionDocument`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-10-13.
 - `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
+
+### declared-effects model
+
+The `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` model of a query that applied at least one callback effect pack. Its completion names each applied pack and rule.
+
+Example: A CALLERS answer that a pack rule closed reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and the rule id.
+Keep distinct: The compiler-static model uses compiler evidence alone. The declared-effects model adds rules the workspace declared, which the compiler did not prove.
+
+Source evidence:
+
+- [`QueryStaticModelDocument`](https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-12-11.
+- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryStaticModelDocument`.
+
+### callback effect pack
+
+A workspace JSON file, declared by `kast-packs.json`, whose rules state how a named Kotlin function uses one function-typed parameter. A query applies packs only under `--packs`; each rule must bind to exactly one function on the current read.
+
+Example: A rule says `Steps.step` stores its lambda and only `Steps.run` invokes it, so CALLERS can name `run` as the invoker under `--packs`.
+Keep distinct: A pack rule supplies only missing effect proof. Compiler evidence that contradicts the rule refutes it, and a binary `callsInPlace` contract outranks it. `kast packs check` lists every pack and rule binding without running a query.
+
+Source evidence:
+
+- [`CallbackEffectPackDocument`](https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt), checked 2026-12-11.
+- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt`: `CallbackEffectPackDocument`.
+- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt`: `CallbackEffectPackIngress`.
+- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt`: `PacksCheckResult`.
 
 ### semantic completion
 

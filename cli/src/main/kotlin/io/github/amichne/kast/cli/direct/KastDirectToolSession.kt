@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.direct
 
+import io.github.amichne.kast.appserver.DaemonCanonicalRead
 import io.github.amichne.kast.appserver.DaemonOperationCall
 import io.github.amichne.kast.appserver.DaemonOperationClient
 import io.github.amichne.kast.appserver.DaemonOperationResult
@@ -14,6 +15,7 @@ import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.boundaryExit
 import io.github.amichne.kast.cli.ide.ExistingIdeCliCapabilities
 import io.github.amichne.kast.cli.ide.executeAdmittedPublicTool
+import io.github.amichne.kast.cli.ide.executeCanonicalRead
 import io.github.amichne.kast.cli.mcp.McpInvestigationTools
 import io.github.amichne.kast.cli.mcp.McpSingleChangeTool
 import io.github.amichne.kast.cli.mcp.McpStructuredResults
@@ -43,6 +45,10 @@ internal class KastDirectToolSession(
     val queryCatalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
     /** Null means the invocation cannot be made visible to lifecycle transitions, so it must not run. */
     val beginInvocation: (InvocationRecordKind) -> AutoCloseable? = { null },
+    /** Canonical reads that have no public tool; the public CLI reaches them by command, never by tool name. */
+    val invokeCanonical: (DaemonCanonicalRead) -> CliExit = { _ ->
+        boundaryExit(CliBoundaryExitStatus.USAGE, "direct-tool-unsupported")
+    },
 ) {
     /** Invocation admission uses compiled registrations; schema projection is only a discovery effect. */
     val catalog: List<DirectToolDocument>
@@ -140,6 +146,7 @@ internal class KastDirectToolSession(
                 },
                 queryCatalog = queryCatalog,
                 beginInvocation = { kind -> witness.begin(binding, kind) },
+                invokeCanonical = { read -> executeCanonicalRead(read, directory, capabilities) },
             )
         }
     }

@@ -12,7 +12,12 @@ enum class WorkspaceOperationAdmission {
 
 fun DaemonOperationCall.workspaceAdmission(): WorkspaceOperationAdmission =
     when (this) {
-        is DaemonOperationCall.Canonical -> WorkspaceOperationAdmission.EXISTING_AUTHORITY
+        is DaemonOperationCall.Canonical ->
+            when (read) {
+                is DaemonCanonicalRead.SourceRead -> WorkspaceOperationAdmission.EXISTING_AUTHORITY
+                // The check issues no authority and binds rules against the current model, so it prepares it.
+                DaemonCanonicalRead.PacksCheck -> WorkspaceOperationAdmission.PREPARE
+            }
         is DaemonOperationCall.Change -> WorkspaceOperationAdmission.EXISTING_AUTHORITY
         DaemonOperationCall.WorkspaceStatus,
         DaemonOperationCall.PrepareWorkspace -> WorkspaceOperationAdmission.PREPARE

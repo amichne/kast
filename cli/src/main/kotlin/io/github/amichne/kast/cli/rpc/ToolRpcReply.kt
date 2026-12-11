@@ -17,7 +17,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /** The public CLI's closed reply document and its finite failures. */
-internal fun presentToolRpcExit(name: String, exit: CliExit): ToolRpcReply {
+internal fun presentToolRpcExit(name: String, exit: CliExit): ToolRpcReply =
+    presentToolRpcExit(exit) { McpStructuredResults.validatesSemantic(name, it) }
+
+/** [validates] admits a semantic document against the schema its operation owns. */
+internal fun presentToolRpcExit(exit: CliExit, validates: (JsonObject) -> Boolean): ToolRpcReply {
     val document =
         try {
             toolRpcJson.parseToJsonElement(exit.document.value) as? JsonObject
@@ -32,9 +36,7 @@ internal fun presentToolRpcExit(name: String, exit: CliExit): ToolRpcReply {
             is CliExit.PublicInputRejected -> true
             is CliExit.Complete,
             is CliExit.Qualified,
-            is CliExit.OperationRejected ->
-                McpStructuredResults.validatesSemantic(name, document) &&
-                    McpStructuredResults.matchesExit(exit, document)
+            is CliExit.OperationRejected -> validates(document) && McpStructuredResults.matchesExit(exit, document)
             is CliExit.Delegated -> false
         }
     if (!admitted) return ToolRpcReply.Rejected(ToolRpcFailure.INVALID_RESULT)

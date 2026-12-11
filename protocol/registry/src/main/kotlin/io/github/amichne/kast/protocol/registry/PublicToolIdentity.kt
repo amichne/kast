@@ -42,9 +42,10 @@ enum class PublicToolIdentity(
             "stricted transitive reachability.\n\nREAD_RESULT and RESUME only deliver produced evidence; READ_S" +
             "OURCE reads source under an issued selector. Use simple exact-name flags for discovery; use one JS" +
             "ON RUN request for WALK or IMPACT. Inspect only the needed syntax after choosing the operation.\n" +
-            "\nEvery RUN uses COMPLETE_ONLY under COMPILER_RESOLVED_STATIC_V1. Preserve incomplete verdicts and" +
-            " recovery evidence. Presentation limits do not reduce the semantic question. Copy issued reference" +
-            "s unchanged; inspect overload signatures before exact selection.",
+            "\nEvery RUN uses COMPLETE_ONLY. Its model is COMPILER_RESOLVED_STATIC_V1, or COMPILER_RESOLVED_DEC" +
+            "LARED_EFFECTS_V1 when the run applies a callback effect pack. Preserve incomplete verdicts and rec" +
+            "overy evidence. Presentation limits do not reduce the semantic question. Copy issued references un" +
+            "changed; inspect overload signatures before exact selection.",
         HostedToolLoading.DEFERRED,
     ),
     CHECK_DIAGNOSTICS("check_diagnostics", CanonicalOperation.DIAGNOSTIC_CHECK,

@@ -72,7 +72,7 @@ Owns query plans, semantic execution, strict completion, and retained output und
 ## Navigation Hints
 
 - Trace a public `RUN` through `CanonicalQueryProtocol` into `QueryService` and its domain operations.
-- Every public run uses `COMPLETE_ONLY` under `COMPILER_RESOLVED_STATIC_V1`. Unproved completion remains a typed rejection.
+- Every public run uses `COMPLETE_ONLY` under `COMPILER_RESOLVED_STATIC_V1`, or under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` when it applies a callback effect pack. Unproved completion remains a typed rejection.
 - `QueryCallbackCompletion` selects source completeness for terminal `TRACE` from source symbols with only filters or deduplication before it. Callback effects remain explicit evidence.
 - Explicit relation operations, traversal, composition, retained sources, and impact sources keep callback graph completeness. Retained presentation uses the original question's interpretation.
 - `RESUME` presents produced output. `READ_RESULT` presents immutable rows and evidence. Neither operation restarts semantic execution.

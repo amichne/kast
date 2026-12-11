@@ -15,6 +15,7 @@ internal enum class ExistingIdeResponseOperation {
     QUERY_RUN,
     SOURCE_READ,
     DIAGNOSTIC_CHECK,
+    PACKS_CHECK,
     CHANGE_PLAN,
     CHANGE_APPLY,
     CHANGE_RECOVER,
@@ -30,6 +31,7 @@ internal fun ExistingIdeOperation.responseOperation(): ExistingIdeResponseOperat
                 ExistingIdeReadOperation.QUERY_RUN -> ExistingIdeResponseOperation.QUERY_RUN
                 ExistingIdeReadOperation.SOURCE_READ -> ExistingIdeResponseOperation.SOURCE_READ
                 ExistingIdeReadOperation.DIAGNOSTIC_CHECK -> ExistingIdeResponseOperation.DIAGNOSTIC_CHECK
+                ExistingIdeReadOperation.PACKS_CHECK -> ExistingIdeResponseOperation.PACKS_CHECK
             }
         is ExistingIdeOperation.Plan -> ExistingIdeResponseOperation.CHANGE_PLAN
         is ExistingIdeOperation.Mutation ->

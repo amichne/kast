@@ -111,16 +111,18 @@ private constructor(private val rules: Map<DeclaredCallbackEffectKey, DeclaredCa
         /** Two rules on the same parameter would make the applied authority depend on order, so both are refused. */
         fun of(
             rules: List<DeclaredCallbackEffectRule>
-        ): Refinement<DeclaredCallbackEffects, DeclaredCallbackEffectDuplicate> {
-            val keyed = linkedMapOf<DeclaredCallbackEffectKey, DeclaredCallbackEffectRule>()
-            rules.forEach { rule ->
-                val key = DeclaredCallbackEffectKey(rule.callable, rule.position)
-                when (val first = keyed.putIfAbsent(key, rule)) {
-                    null -> Unit
-                    else -> return Refinement.Rejected(DeclaredCallbackEffectDuplicate(first.identity, rule.identity))
-                }
+        ): Refinement<DeclaredCallbackEffects, DeclaredCallbackEffectDuplicate> =
+            when (val first = duplicates(rules).firstOrNull()) {
+                null -> Refinement.Refined(DeclaredCallbackEffects(rules.associateByTo(linkedMapOf()) { it.key() }))
+                else -> Refinement.Rejected(first)
             }
-            return Refinement.Refined(DeclaredCallbackEffects(keyed))
+
+        /** Every rule that binds a parameter an earlier rule already binds, paired with that earlier rule, in order. */
+        fun duplicates(rules: List<DeclaredCallbackEffectRule>): List<DeclaredCallbackEffectDuplicate> {
+            val keyed = mutableMapOf<DeclaredCallbackEffectKey, DeclaredCallbackEffectRule>()
+            return rules.mapNotNull { rule ->
+                keyed.putIfAbsent(rule.key(), rule)?.let { DeclaredCallbackEffectDuplicate(it.identity, rule.identity) }
+            }
         }
     }
 }
@@ -137,6 +139,8 @@ sealed interface DeclaredCallbackEffectLookup {
 }
 
 private data class DeclaredCallbackEffectKey(val callable: CompilerSymbolIdentity, val position: ValueArgumentPosition)
+
+private fun DeclaredCallbackEffectRule.key() = DeclaredCallbackEffectKey(callable, position)
 
 private val DECLARED_IDENTIFIER = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 private const val SHA256_HEX = 64

@@ -177,6 +177,7 @@ private fun inputSchema(command: PublicCliCommandId, catalog: PublicToolCatalog)
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE", catalog)
         PublicCliCommandId.DIAGNOSTIC_CHECK ->
             PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS, catalog)
+        PublicCliCommandId.PACKS_CHECK -> generatedRequestSchema(PacksCheckInput.serializer())
     }
 
 private fun actionInputSchema(action: String, catalog: PublicToolCatalog): JsonObject {
@@ -211,11 +212,16 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
                     )
                 )
                 .jsonObject
-        else -> semanticReplySchema(command.toolIdentity())
+        PublicCliCommandId.PACKS_CHECK ->
+            semanticReplySchema(
+                io.github.amichne.kast.cli.installedSemanticResultSchema(
+                    io.github.amichne.kast.protocol.contract.CanonicalOperation.PACKS_CHECK
+                )
+            )
+        else -> semanticReplySchema(McpStructuredResults.semanticSchemaFor(command.toolIdentity().toolName))
     }
 
-private fun semanticReplySchema(identity: PublicToolIdentity): JsonObject {
-    val semantic = McpStructuredResults.semanticSchemaFor(identity.toolName)
+private fun semanticReplySchema(semantic: JsonObject): JsonObject {
     val variants =
         listOf("complete", "qualified", "rejected_document").map { outcome ->
             val payload =
@@ -261,7 +267,8 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
                     .examples
                     .values
                     .toList()
-            PublicCliCommandId.DESCRIBE -> return emptyList()
+            PublicCliCommandId.DESCRIBE,
+            PublicCliCommandId.PACKS_CHECK -> return emptyList()
         }
     return PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS, catalog).examples.values.filter { example ->
         action == null ||
@@ -297,6 +304,9 @@ private data class ReplyDocumentSchema(
 @Serializable private data class ActionInputConstraint(val properties: ActionInputProperties)
 
 @Serializable private data class ActionInputProperties(val request: ReplyTypeSchema)
+
+/** The check reads only the workspace; it has no request document of its own. */
+@Serializable private data object PacksCheckInput
 
 @Serializable
 private data class DescribeInput(
@@ -347,6 +357,10 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
         PublicCliCommandId.DIAGNOSTIC_CHECK ->
             "Read compiler diagnostics for one workspace-relative file or directory; preserve coverage and " +
                 "incomplete verdicts. This does not perform a declaration traversal, trace or impact investigation."
+        PublicCliCommandId.PACKS_CHECK ->
+            "List each callback effect pack the workspace manifest declares, with each rule's binding on the " +
+                "current read. Runs no query and applies no rule; a pack or rule that a --packs run would reject " +
+                "qualifies the answer."
         PublicCliCommandId.DESCRIBE ->
             "Read the installed command purposes, schemas and examples offline. No workspace preparation " +
                 "or semantic execution. Choose the operation from its purpose before inspecting its syntax."

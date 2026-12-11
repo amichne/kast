@@ -91,7 +91,8 @@ private fun lowerAction(
         }
         PublicCliCommandId.SOURCE_READ -> lowerReadSource(arguments, budget)
         PublicCliCommandId.DESCRIBE,
-        PublicCliCommandId.DIAGNOSTIC_CHECK -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+        PublicCliCommandId.DIAGNOSTIC_CHECK,
+        PublicCliCommandId.PACKS_CHECK -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
     }
 
 private fun lowerRun(

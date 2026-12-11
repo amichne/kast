@@ -117,6 +117,7 @@ supports a weaker generation schema. Passing a JSON Schema is not a capability.
 ## Completion and trace
 
 Every public `RUN` uses `COMPLETE_ONLY` under `COMPILER_RESOLVED_STATIC_V1`.
+A run that applies a callback effect pack uses `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` instead, and its completion names each applied pack and rule.
 Completion needs exhausted execution, no item failures, and no omitted evidence.
 Callback graphs and original impact investigations keep their own proof obligations.
 Unproved completion preserves typed rejection and recovery evidence.

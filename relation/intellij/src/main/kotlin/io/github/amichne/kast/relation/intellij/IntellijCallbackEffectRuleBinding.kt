@@ -13,6 +13,7 @@ import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPacks
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectInvocationDocument
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackLoad
 import io.github.amichne.kast.protocol.contract.CallbackEffectQualifiedNameDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
@@ -77,7 +78,7 @@ object IntellijCallbackEffectRuleBinder {
         packs: AdmittedCallbackEffectPacks,
     ): Refinement<DeclaredCallbackEffects, QueryCallbackEffectPackFailureDocument> {
         val bindings =
-            when (val read = inspect(project, workspaceRoot, packs)) {
+            when (val read = inspect(project, workspaceRoot, packs.packs)) {
                 is Refinement.Refined -> read.value
                 is Refinement.Rejected -> return read
             }
@@ -99,11 +100,31 @@ object IntellijCallbackEffectRuleBinder {
         }
     }
 
-    /** Every rule's binding in pack and rule order, or the reason the compiler could not be read at all. */
-    suspend fun inspect(
+    /**
+     * Lists every declared pack with each rule's binding on the current read, as `kast packs check` reports it. Packs
+     * that failed to load are listed with their failure, and no rule of theirs is bound.
+     */
+    suspend fun check(
         project: Project,
         workspaceRoot: CanonicalWorkspaceRoot,
-        packs: AdmittedCallbackEffectPacks,
+        loads: List<CallbackEffectPackLoad>,
+    ): CallbackEffectPackCheck {
+        val admitted = loads.filterIsInstance<CallbackEffectPackLoad.Admitted>().map { it.pack }
+        val bindings =
+            if (admitted.isEmpty()) emptyList()
+            else
+                when (val read = inspect(project, workspaceRoot, admitted)) {
+                    is Refinement.Refined -> read.value
+                    is Refinement.Rejected -> return CallbackEffectPackCheck.Unavailable(read.failure)
+                }
+        return callbackEffectPackCheck(loads, bindings)
+    }
+
+    /** Every rule's binding in pack and rule order, or the reason the compiler could not be read at all. */
+    private suspend fun inspect(
+        project: Project,
+        workspaceRoot: CanonicalWorkspaceRoot,
+        packs: List<AdmittedCallbackEffectPack>,
     ): Refinement<List<CallbackEffectRuleBinding>, QueryCallbackEffectPackFailureDocument> =
         try {
             if (project.isDisposed || DumbService.isDumb(project))
@@ -111,7 +132,7 @@ object IntellijCallbackEffectRuleBinder {
             else
                 readAction {
                     Refinement.Refined(
-                        packs.packs.flatMap { pack ->
+                        packs.flatMap { pack ->
                             pack.document.callbacks.values.map {
                                 bindRule(RuleBindingRead(project, workspaceRoot), pack, it)
                             }

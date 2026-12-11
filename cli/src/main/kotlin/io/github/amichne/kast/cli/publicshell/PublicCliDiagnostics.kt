@@ -5,7 +5,7 @@ internal fun publicCliArgumentDiagnostic(failure: PublicCliArgumentFailure): Str
     "kast: ${failure.name}. " +
         when (failure) {
             PublicCliArgumentFailure.INVALID_COMMAND ->
-                "Use kast --help, kast source --help, or kast result --help for supported commands."
+                "Use kast --help, kast source --help, kast result --help, or kast packs --help for supported commands."
             PublicCliArgumentFailure.UNKNOWN_OPTION -> "Use kast query --help for supported flags."
             PublicCliArgumentFailure.MISSING_VALUE ->
                 "Supply each necessary flag value. Use kast --help for command syntax."

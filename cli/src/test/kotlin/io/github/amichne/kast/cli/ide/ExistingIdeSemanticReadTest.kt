@@ -159,6 +159,7 @@ class ExistingIdeSemanticReadTest {
     private fun canonicalKind(read: DaemonCanonicalRead): ExistingIdeReadOperation =
         when (read) {
             is DaemonCanonicalRead.SourceRead -> ExistingIdeReadOperation.SOURCE_READ
+            DaemonCanonicalRead.PacksCheck -> ExistingIdeReadOperation.PACKS_CHECK
         }
 
     private fun publicIdentity(command: String): io.github.amichne.kast.protocol.registry.PublicToolIdentity =

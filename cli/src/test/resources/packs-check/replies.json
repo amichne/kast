@@ -1,0 +1,247 @@
+{
+  "valid": {
+    "status": "complete",
+    "packs": [
+      {
+        "type": "ADMITTED",
+        "path": "kast/packs/steps.json",
+        "id": "acme-steps",
+        "version": 1,
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "rules": [
+          {
+            "id": "steps.step",
+            "binding": {
+              "type": "BOUND",
+              "origin": "WORKSPACE"
+            }
+          }
+        ]
+      }
+    ],
+    "live": {
+      "root": "/workspace",
+      "host": "00000000-0000-0000-0000-000000000001",
+      "epoch": 7,
+      "contentView": "SAVED_PSI_COMMITTED",
+      "version": 1
+    },
+    "operation": "packs.check"
+  },
+  "invalid": [
+    {
+      "defect": "unknown status",
+      "document": {
+        "status": "partial",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "BOUND",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "packs.check"
+      }
+    },
+    {
+      "defect": "another operation",
+      "document": {
+        "status": "complete",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "BOUND",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "query.run"
+      }
+    },
+    {
+      "defect": "missing operation",
+      "document": {
+        "status": "complete",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "BOUND",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        }
+      }
+    },
+    {
+      "defect": "unknown pack outcome",
+      "document": {
+        "status": "complete",
+        "packs": [
+          {
+            "type": "PENDING",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "BOUND",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "packs.check"
+      }
+    },
+    {
+      "defect": "unknown rule binding",
+      "document": {
+        "status": "complete",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "SKIPPED"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "packs.check"
+      }
+    },
+    {
+      "defect": "unknown rule origin",
+      "document": {
+        "status": "complete",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "BOUND",
+                  "origin": "CLASSPATH"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "packs.check"
+      }
+    },
+    {
+      "defect": "admitted pack without rules",
+      "document": {
+        "status": "complete",
+        "packs": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/packs/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": []
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "packs.check"
+      }
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
+import io.github.amichne.kast.protocol.contract.PacksCheckRequest
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
@@ -79,6 +80,8 @@ internal sealed interface HostedRequest {
     data class Source(override val root: CanonicalWorkspaceRoot, val request: SourceReadRequest) : Read
 
     data class Diagnostic(override val root: CanonicalWorkspaceRoot, val request: DiagnosticCheckRequest) : Read
+
+    data class PacksCheck(override val root: CanonicalWorkspaceRoot, val request: PacksCheckRequest) : Read
 }
 
 internal object HostedRequests {
@@ -145,6 +148,7 @@ internal object HostedRequests {
                 "QUERY_RUN",
                 "SOURCE_READ",
                 "DIAGNOSTIC_CHECK",
+                "PACKS_CHECK",
                 "CHANGE_PLAN" -> {
                     if (json.keySet() != setOf("type", "root", "document")) return rejected
                     val envelope =
@@ -168,6 +172,10 @@ internal object HostedRequests {
                         "DIAGNOSTIC_CHECK" ->
                             decode(CanonicalOperationWireBindings.diagnosticCheck.decodeRequest(envelope)) {
                                 HostedRequest.Diagnostic(root, it)
+                            }
+                        "PACKS_CHECK" ->
+                            decode(CanonicalOperationWireBindings.packsCheck.decodeRequest(envelope)) {
+                                HostedRequest.PacksCheck(root, it)
                             }
                         else -> rejected
                     }

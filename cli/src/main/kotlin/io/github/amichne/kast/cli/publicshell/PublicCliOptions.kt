@@ -149,6 +149,7 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
                     PublicCliFlag.VERBOSE,
                 )
         PublicCliCommandId.DIAGNOSTIC_CHECK -> processFlags + diagnosticFlags
+        PublicCliCommandId.PACKS_CHECK -> processFlags
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(

@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import sun.misc.Signal
 
-internal val publicQueryNamespaces = setOf("query", "result", "source", "diagnostic", "describe")
+internal val publicQueryNamespaces = setOf("query", "result", "source", "diagnostic", "packs", "describe")
 
 fun isPublicQueryNamespace(name: String?): Boolean = name in publicQueryNamespaces
 
@@ -25,6 +25,7 @@ internal class PublicQueryNamespace(private val namespace: String) : ManagementN
             "result" -> "Read or resume a retained query result."
             "source" -> "Read source from an issued reference."
             "diagnostic" -> "Read compiler diagnostics for a selected path."
+            "packs" -> "List each declared callback effect pack and whether each rule binds."
             "describe" -> "Discover installed commands, schemas, and examples."
             "hook" -> "Prepare a supported workspace through the shared session hook."
             "workspace" -> "Wait for the selected workspace to become ready."

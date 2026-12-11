@@ -27,6 +27,7 @@ import io.github.amichne.kast.relation.contract.RelationByteLimit
 import io.github.amichne.kast.runtime.hosted.packs.HostedCallbackEffectAdmission
 import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
 import io.github.amichne.kast.runtime.hosted.packs.bind
+import io.github.amichne.kast.runtime.hosted.packs.checkHostedCallbackEffectPacks
 import io.github.amichne.kast.source.contract.SourceTextByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalBudget
 import io.github.amichne.kast.traversal.contract.TraversalByteLimit
@@ -104,6 +105,7 @@ internal suspend fun evaluateHostedCanonicalQuery(
             return withHostedServices(project, context, DeclaredCallbackEffects.None) { services ->
                 evaluateHostedDiagnostic(project, services, context, request)
             }
+        is HostedRequest.PacksCheck -> return checkHostedCallbackEffectPacks(project, context)
     }
 }
 
