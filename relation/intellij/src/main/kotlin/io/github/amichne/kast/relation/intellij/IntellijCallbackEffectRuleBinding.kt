@@ -12,20 +12,13 @@ import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPack
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPacks
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectInvocationDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackLoad
 import io.github.amichne.kast.protocol.contract.CallbackEffectQualifiedNameDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
-import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectPackDigest
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectPackId
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectPackVersion
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRule
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleId
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
@@ -78,7 +71,7 @@ object IntellijCallbackEffectRuleBinder {
         packs: AdmittedCallbackEffectPacks,
     ): Refinement<DeclaredCallbackEffects, QueryCallbackEffectPackFailureDocument> {
         val bindings =
-            when (val read = inspect(project, workspaceRoot, packs.packs)) {
+            when (val read = inspect(project, workspaceRoot, packs.packs) { rules -> rules.map { it.binding } }) {
                 is Refinement.Refined -> read.value
                 is Refinement.Rejected -> return read
             }
@@ -101,42 +94,60 @@ object IntellijCallbackEffectRuleBinder {
     }
 
     /**
-     * Lists every declared pack with each rule's binding on the current read, as `kast packs check` reports it. Packs
-     * that failed to load are listed with their failure, and no rule of theirs is bound.
+     * Lists every declared pack with each rule's binding on the current read, as `kast packs check` reports it, and
+     * reads each bound rule's parameter once to report what a `--packs` query does with it. Packs that failed to load
+     * are listed with their failure, and no rule of theirs is bound.
      */
     suspend fun check(
         project: Project,
-        workspaceRoot: CanonicalWorkspaceRoot,
+        read: CallbackEffectRuleCheckRead,
         loads: List<CallbackEffectPackLoad>,
     ): CallbackEffectPackCheck {
         val admitted = loads.filterIsInstance<CallbackEffectPackLoad.Admitted>().map { it.pack }
-        val bindings =
-            if (admitted.isEmpty()) emptyList()
-            else
-                when (val read = inspect(project, workspaceRoot, admitted)) {
-                    is Refinement.Refined -> read.value
-                    is Refinement.Rejected -> return CallbackEffectPackCheck.Unavailable(read.failure)
-                }
-        return callbackEffectPackCheck(loads, bindings)
+        if (admitted.isEmpty()) return callbackEffectPackCheck(loads, emptyList(), emptyMap())
+        val (bindings, verdicts) =
+            when (
+                val inspected =
+                    inspect(project, read.authority.workspaceRoot, admitted) { rules ->
+                        rules.map { it.binding } to
+                            rules
+                                .mapNotNull { rule ->
+                                    (rule.binding as? CallbackEffectRuleBinding.Bound)?.let { bound ->
+                                        bound.declared.identity to read.ruleVerdict(project, rule.function, bound)
+                                    }
+                                }
+                                .toMap()
+                    }
+            ) {
+                is Refinement.Refined -> inspected.value
+                is Refinement.Rejected -> return CallbackEffectPackCheck.Unavailable(inspected.failure)
+            }
+        return callbackEffectPackCheck(loads, bindings, verdicts)
     }
 
-    /** Every rule's binding in pack and rule order, or the reason the compiler could not be read at all. */
-    private suspend fun inspect(
+    /**
+     * Every rule's binding in pack and rule order, given to [finish] inside the same read action, or the reason the
+     * compiler could not be read at all.
+     */
+    private suspend fun <Result> inspect(
         project: Project,
         workspaceRoot: CanonicalWorkspaceRoot,
         packs: List<AdmittedCallbackEffectPack>,
-    ): Refinement<List<CallbackEffectRuleBinding>, QueryCallbackEffectPackFailureDocument> =
+        finish: (List<InspectedRule>) -> Result,
+    ): Refinement<Result, QueryCallbackEffectPackFailureDocument> =
         try {
             if (project.isDisposed || DumbService.isDumb(project))
                 Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleBindingUnavailable)
             else
                 readAction {
                     Refinement.Refined(
-                        packs.flatMap { pack ->
-                            pack.document.callbacks.values.map {
-                                bindRule(RuleBindingRead(project, workspaceRoot), pack, it)
+                        finish(
+                            packs.flatMap { pack ->
+                                pack.document.callbacks.values.map {
+                                    bindRule(RuleBindingRead(project, workspaceRoot), pack, it)
+                                }
                             }
-                        }
+                        )
                     )
                 }
         } catch (cancelled: CancellationException) {
@@ -149,11 +160,11 @@ object IntellijCallbackEffectRuleBinder {
         read: RuleBindingRead,
         pack: AdmittedCallbackEffectPack,
         rule: CallbackEffectRuleDocument,
-    ): CallbackEffectRuleBinding {
+    ): InspectedRule {
         val reference =
             QueryCallbackEffectRuleReferenceDocument(pack.id, pack.document.pack.version, pack.digest, rule.id)
         fun rejected(failure: QueryCallbackEffectPackFailureDocument) =
-            CallbackEffectRuleBinding.Rejected(reference, failure)
+            InspectedRule(CallbackEffectRuleBinding.Rejected(reference, failure), null)
         val owner = rule.callable.owner.value
         val match =
             when (
@@ -171,36 +182,50 @@ object IntellijCallbackEffectRuleBinder {
                     return rejected(QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange(reference))
             }
         val effect =
-            when (val declared = rule.effect) {
-                is CallbackEffectDocument.InPlace -> declared.invocation.declared()
-                is CallbackEffectDocument.InvokedBy -> {
-                    val name =
-                        when (val parsed = SymbolDiscoveryCandidateName.parse(declared.member.name.value)) {
-                            is Refinement.Refined -> parsed.value
-                            is Refinement.Rejected ->
-                                return rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
-                        }
-                    when (
-                        val member =
-                            uniqueCallable(
-                                read,
-                                reference,
-                                owner,
-                                declared.member.name.value,
-                                declared.member.parameters,
-                            )
-                    ) {
-                        is Refinement.Refined -> DeclaredCallbackEffect.InvokedBy(member.value.identity, name)
-                        is Refinement.Rejected -> return rejected(member.failure)
-                    }
-                }
+            when (val declared = declaredEffect(read, reference, owner, rule.effect)) {
+                is Refinement.Refined -> declared.value
+                is Refinement.Rejected -> return rejected(declared.failure)
             }
-        return CallbackEffectRuleBinding.Bound(
-            reference,
-            DeclaredCallbackEffectRule(reference.declaredIdentity(), match.identity, position, effect),
-            match.origin,
+        return InspectedRule(
+            CallbackEffectRuleBinding.Bound(
+                reference,
+                DeclaredCallbackEffectRule(reference.admittedRuleIdentity(), match.identity, position, effect),
+                match.origin,
+            ),
+            match.declaration,
         )
     }
+
+    /** An `INVOKED_BY` rule's member must bind on the rule's owner exactly as the rule's own callable does. */
+    private fun declaredEffect(
+        read: RuleBindingRead,
+        reference: QueryCallbackEffectRuleReferenceDocument,
+        owner: String,
+        effect: CallbackEffectDocument,
+    ): Refinement<DeclaredCallbackEffect, QueryCallbackEffectPackFailureDocument> =
+        when (effect) {
+            is CallbackEffectDocument.InPlace -> Refinement.Refined(effect.invocation.admittedInPlace())
+            is CallbackEffectDocument.InvokedBy ->
+                when (val name = SymbolDiscoveryCandidateName.parse(effect.member.name.value)) {
+                    is Refinement.Rejected ->
+                        Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
+                    is Refinement.Refined ->
+                        when (
+                            val member =
+                                uniqueCallable(
+                                    read,
+                                    reference,
+                                    owner,
+                                    effect.member.name.value,
+                                    effect.member.parameters,
+                                )
+                        ) {
+                            is Refinement.Refined ->
+                                Refinement.Refined(DeclaredCallbackEffect.InvokedBy(member.value.identity, name.value))
+                            is Refinement.Rejected -> member
+                        }
+                }
+        }
 
     /** Exactly one declaration must match; none is unresolved and several are ambiguous. */
     private fun uniqueCallable(
@@ -307,7 +332,12 @@ object IntellijCallbackEffectRuleBinder {
                 IntellijCompilerProjectionResult.Unsupported -> return null
             }
         val origin = function.ruleOrigin(read.workspaceRoot) ?: return null
-        return BoundCallable(projection.identity, function.valueParameters.size, origin)
+        return BoundCallable(
+            projection.identity,
+            function.valueParameters.size,
+            origin,
+            function.psi as? KtNamedFunction,
+        )
     }
 
     /**
@@ -321,38 +351,16 @@ object IntellijCallbackEffectRuleBinder {
         }
 }
 
-/** Pack primitives were admitted by ingress with the same grammar, so a rejection here is a defect. */
-private fun QueryCallbackEffectRuleReferenceDocument.declaredIdentity(): DeclaredCallbackEffectRuleIdentity =
-    DeclaredCallbackEffectRuleIdentity(
-        DeclaredCallbackEffectPackId.parse(pack.value).admittedOrDefect(),
-        DeclaredCallbackEffectPackVersion.parse(version.value).admittedOrDefect(),
-        DeclaredCallbackEffectPackDigest.parse(sha256.value).admittedOrDefect(),
-        DeclaredCallbackEffectRuleId.parse(rule.value).admittedOrDefect(),
-    )
-
-private fun <Value> Refinement<Value, *>.admittedOrDefect(): Value =
-    when (this) {
-        is Refinement.Refined -> value
-        is Refinement.Rejected -> error("An admitted pack primitive was rejected: $failure")
-    }
-
-/** The pack grammar has no unbounded in-place count, so the in-place refinement cannot reject. */
-private fun CallbackEffectInvocationDocument.declared(): DeclaredCallbackEffect.InPlace =
-    DeclaredCallbackEffect.InPlace.of(
-            when (this) {
-                CallbackEffectInvocationDocument.EXACTLY_ONCE -> CallbackDependencyInvocationKind.EXACTLY_ONCE
-                CallbackEffectInvocationDocument.AT_MOST_ONCE -> CallbackDependencyInvocationKind.AT_MOST_ONCE
-                CallbackEffectInvocationDocument.AT_LEAST_ONCE -> CallbackDependencyInvocationKind.AT_LEAST_ONCE
-                CallbackEffectInvocationDocument.UNKNOWN -> CallbackDependencyInvocationKind.UNKNOWN
-            }
-        )
-        .admittedOrDefect()
-
+/** [declaration] is live PSI and stays inside the binder's read action. */
 private data class BoundCallable(
     val identity: CompilerSymbolIdentity,
     val parameterCount: Int,
     val origin: CallbackEffectRuleOrigin,
+    val declaration: KtNamedFunction?,
 )
+
+/** One rule's binding and, when it bound, its live declaration; neither leaves the binder's read action. */
+private class InspectedRule(val binding: CallbackEffectRuleBinding, val function: KtNamedFunction?)
 
 private const val MAX_CANDIDATE_DECLARATIONS = 64
 

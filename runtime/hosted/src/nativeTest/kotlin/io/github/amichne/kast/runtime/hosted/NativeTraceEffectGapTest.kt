@@ -13,6 +13,7 @@ import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.LocalPropertyMutabilityDocument
@@ -40,6 +41,7 @@ import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
@@ -84,7 +86,6 @@ class NativeTraceEffectGapTest : NativeSmartModeFixtureTest() {
             expression = "val outer = { scope { proof.target() } }; outer()",
             causes = emptySet(),
             localDeclaration = "val outer = { scope { proof.target() } }",
-            expectedFunctions = setOf("proof.target"),
         )
 
     fun testStoredCallbackInsideAnonymousOwnerKeepsItsComposedProof() =
@@ -92,7 +93,6 @@ class NativeTraceEffectGapTest : NativeSmartModeFixtureTest() {
             expression = "scope { val outer = { scope { proof.target() } }; outer() }",
             causes = emptySet(),
             localDeclaration = "val outer = { scope { proof.target() } }",
-            expectedFunctions = setOf("proof.target"),
         )
 
     fun testOpaqueOuterKeepsItsEffectGapAroundContractedInner() {
@@ -108,7 +108,8 @@ class NativeTraceEffectGapTest : NativeSmartModeFixtureTest() {
         }
     }
 
-    fun testStrictCallerQueryAdmitsComposedGraphWithoutInventingNamedCaller() = runBlocking {
+    /** Both lambdas run before `scope` returns, so the composed graph names `client` as an in-place caller. */
+    fun testStrictCallerQueryNamesTheComposedInPlaceCaller() = runBlocking {
         val fixture =
             prepare(
                 "package consumer\nfun scope(block: () -> Unit) { block() }\n" +
@@ -130,7 +131,12 @@ class NativeTraceEffectGapTest : NativeSmartModeFixtureTest() {
         assertTrue("Expected complete invocation graph, received $outcome", outcome is OperationOutcome.Complete)
         val result = (outcome as OperationOutcome.Complete).evidence.payload
         assertEquals(QueryResultInterpretationDocument.QueryResult, result.interpretation)
-        assertTrue(result.items.values.isEmpty())
+        val row = result.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("consumer.client", declaredIdentity(checkNotNull(row.signature)))
+        assertEquals(
+            RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan),
+            row.connections.values.single().attribution,
+        )
         val callback = result.relationObservations.values.flatMap { it.callbackObservations.values }.single()
         val flow = callback.flow as QueryCallbackFlowDocument.Observed
         assertTrue(flow.obligations.values.isEmpty())

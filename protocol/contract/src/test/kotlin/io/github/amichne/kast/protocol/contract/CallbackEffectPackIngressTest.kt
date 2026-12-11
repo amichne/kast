@@ -1,6 +1,19 @@
 package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.ScriptedFiles
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.bytes
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.expected
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.inPlace
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.manifest
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.named
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.pack
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.packId
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.path
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.pattern
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.refined
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.ruleId
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackFixtures.sha256
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -249,7 +262,7 @@ class CallbackEffectPackIngressTest {
             loads[2],
         )
         assertEquals("other", (loads[3] as CallbackEffectPackLoad.Admitted).pack.id.value)
-        // A run needs every pack, so the first rejected pack in path order rejects it.
+        // A bare selection applies every pack, so the first rejected file in path order rejects it.
         assertEquals(
             Refinement.Rejected(
                 CallbackEffectPackFailure.MalformedDocument(CallbackEffectDocumentSource.Pack(path("b.json")))
@@ -290,110 +303,4 @@ class CallbackEffectPackIngressTest {
             ScriptedFiles(manifest.toByteArray(), emptyMap()),
             CallbackEffectPackSelection.All,
         )
-
-    /** Case-owned files: a fixed manifest and pack bytes, recording every pack read. */
-    private class ScriptedFiles(
-        private val manifest: ByteArray?,
-        private val packs: Map<String, ByteArray>,
-        /** A scripted expansion answer; absent expands over [packs]. */
-        private val expansion: CallbackEffectGlobExpansion? = null,
-    ) : CallbackEffectPackFiles {
-        val reads = mutableListOf<String>()
-
-        override fun manifest(): CallbackEffectFileRead =
-            manifest?.let { CallbackEffectFileRead.Found(it) } ?: CallbackEffectFileRead.Missing
-
-        override fun expand(glob: CallbackEffectPackGlob): CallbackEffectGlobExpansion =
-            expansion
-                ?: CallbackEffectGlobExpansion.Matched(
-                    packs.keys.map { path(it) }.filter { it.value.startsWith(glob.base.joinToString("/")) }
-                )
-
-        override fun read(path: CallbackEffectPackPath): CallbackEffectFileRead {
-            reads += path.value
-            return packs[path.value]?.let { CallbackEffectFileRead.Found(it) } ?: CallbackEffectFileRead.Missing
-        }
-    }
 }
-
-private fun pack(
-    id: String = "acme-steps",
-    version: Int = 3,
-    rules: List<CallbackEffectRuleDocument> = listOf(invokedBy("steps-sequential"), inPlace("mock-every")),
-) =
-    CallbackEffectPackDocument(
-        schema =
-            refined(
-                CallbackEffectSchemaReferenceDocument.parse("https://example.invalid/callback-effect-pack.schema.json")
-            ),
-        format = CallbackEffectFormatDocument.Current,
-        pack =
-            CallbackEffectPackIdentityDocument(packId(id), refined(CallbackEffectPackVersionDocument.parse(version))),
-        callbacks = bounded(rules),
-    )
-
-private fun invokedBy(id: String) =
-    CallbackEffectRuleDocument(
-        id = ruleId(id),
-        callable =
-            CallbackEffectCallableDocument(
-                name("com.acme.flow.Steps"),
-                simple("sequential"),
-                bounded(listOf(name("kotlin.Function0"))),
-            ),
-        parameter = refined(CallbackEffectParameterIndexDocument.parse(0)),
-        effect = CallbackEffectDocument.InvokedBy(CallbackEffectMemberDocument(simple("run"), bounded(emptyList()))),
-    )
-
-private fun inPlace(id: String) =
-    CallbackEffectRuleDocument(
-        id = ruleId(id),
-        callable =
-            CallbackEffectCallableDocument(
-                name("com.acme.test"),
-                simple("every"),
-                bounded(listOf(name("kotlin.Function1"))),
-            ),
-        parameter = refined(CallbackEffectParameterIndexDocument.parse(0)),
-        effect = CallbackEffectDocument.InPlace(CallbackEffectInvocationDocument.EXACTLY_ONCE),
-    )
-
-private fun manifest(patterns: List<String> = listOf("kast/packs/*.json", "tools/acme-steps.json")) =
-    CallbackEffectPackManifestDocument(
-        format = CallbackEffectFormatDocument.Current,
-        packs = bounded(patterns.map(::pattern)),
-    )
-
-private fun bytes(document: CallbackEffectPackDocument) =
-    Json.encodeToString(CallbackEffectPackDocument.serializer(), document).toByteArray()
-
-private fun bytes(document: CallbackEffectPackManifestDocument) =
-    Json.encodeToString(CallbackEffectPackManifestDocument.serializer(), document).toByteArray()
-
-private fun expected(resource: String) =
-    Json.parseToJsonElement(checkNotNull(CallbackEffectPackIngressTest::class.java.getResource(resource)).readText())
-
-private fun sha256(bytes: ByteArray) =
-    java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes))
-
-private fun named(vararg ids: String) = refined(CallbackEffectPackSelection.Named.of(ids.map(::packId)))
-
-private fun packId(raw: String) = refined(CallbackEffectPackIdDocument.parse(raw))
-
-private fun ruleId(raw: String) = refined(CallbackEffectRuleIdDocument.parse(raw))
-
-private fun name(raw: String) = refined(CallbackEffectQualifiedNameDocument.parse(raw))
-
-private fun simple(raw: String) = refined(CallbackEffectSimpleNameDocument.parse(raw))
-
-private fun pattern(raw: String) = refined(CallbackEffectPackPatternDocument.parse(raw))
-
-private fun path(raw: String) = refined(CallbackEffectPackPath.parse(raw))
-
-private fun <Value> bounded(values: List<Value>) = refined(BoundedProtocolList.create(values))
-
-private fun <Value> refined(refinement: Refinement<Value, *>): Value =
-    when (refinement) {
-        is Refinement.Refined -> refinement.value
-        is Refinement.Rejected -> error("Fixture rejected: ${refinement.failure}")
-    }

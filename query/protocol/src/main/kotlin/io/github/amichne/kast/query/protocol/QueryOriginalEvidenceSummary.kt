@@ -15,8 +15,10 @@ import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.query.contract.QueryItemFailure
 import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QuerySourceFailure
+import io.github.amichne.kast.relation.contract.CallbackCallerRow
 import io.github.amichne.kast.relation.contract.CallbackNamedCallPolicy
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
+import io.github.amichne.kast.relation.contract.callerRow
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 
 /** Pure metadata over original facts, before presentation selection or issued-reference effects. */
@@ -73,9 +75,19 @@ private fun QueryResult.callbackObservations(): List<RelationCallbackObservation
     relationObservations.flatMap { it.callbackObservations } +
         walkObservations.flatMap { it.callbackObservations }.map { it.observation }
 
-/** A stored-lambda call is not a caller row; counting it keeps a caller list from reading as a call-site list. */
+/**
+ * A callback call that no proof names is not a caller row; counting it keeps a caller list from reading as a call-site
+ * list. A proven callback edge is a row, so it is not counted.
+ */
 private fun List<RelationCallbackObservation>.excludedCallCount(): Int {
-    val excluded = filter { it.policy is CallbackNamedCallPolicy.Excluded }
+    val excluded = filter { observation ->
+        observation.policy is CallbackNamedCallPolicy.Excluded &&
+            when (observation.callerRow()) {
+                is CallbackCallerRow.Named -> false
+                CallbackCallerRow.AlreadyNamed,
+                is CallbackCallerRow.None -> true
+            }
+    }
     return excluded.map { it.occurrence }.distinct().size
 }
 

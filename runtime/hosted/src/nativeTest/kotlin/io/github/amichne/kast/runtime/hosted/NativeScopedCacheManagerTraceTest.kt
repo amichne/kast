@@ -40,6 +40,7 @@ import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument.EXACT_NAME
 import io.github.amichne.kast.protocol.contract.SymbolDocument
@@ -131,11 +132,14 @@ class NativeScopedCacheManagerTraceTest : NativeSmartModeFixtureTest() {
         if (outcome is OperationOutcome.Rejected) printLazyRejection(protocol, fixture, outcome.reason)
         assertTrue("Expected complete lazy TRACE", outcome is OperationOutcome.Complete)
         val result = (outcome as OperationOutcome.Complete).evidence.payload
-        val names =
-            result.items.values
-                .map { identity(checkNotNull((it as QueryResultItemDocument.ExactSymbol).signature)) }
-                .toSet()
-        assertTrue(names.isEmpty())
+        val rows = result.items.values.map { it as QueryResultItemDocument.ExactSymbol }
+        val names = rows.map { identity(checkNotNull(it.signature)) }.toSet()
+        // The `by lazy` delegate runs the constructor on the property's first read, so the property is its caller.
+        assertEquals(setOf("scoped.InterestRatesModule.interestRatesClient"), names)
+        assertEquals(
+            listOf(RelationCallerAttributionDocument.CallbackDeferred),
+            rows.flatMap { row -> row.connections.values.map { it.attribution } },
+        )
         assertFalse(names.any { it.startsWith("unrelated.") })
         assertTrue(result.failures.values.isEmpty())
         assertTrue(result.omissions.values.isEmpty())

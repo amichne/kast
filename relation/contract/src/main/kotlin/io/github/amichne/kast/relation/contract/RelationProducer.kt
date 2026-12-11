@@ -16,10 +16,15 @@ sealed interface RelationProducer {
 
     /**
      * The invocation whose exact source range is [invocation] produces a value that a producer seed can select.
-     * [constructor] is the constructor that K2 selected when the subject is a class.
+     * [constructor] is the constructor that K2 selected when the subject is a class. [owner] is the declaration that
+     * lexically contains the invocation when the fact names another source, as a callback invoker row does; it is null
+     * when the source contains the invocation.
      */
-    data class Seedable(val invocation: ExactDeclarationTextRange, val constructor: RelationEndpoint?) :
-        RelationProducer
+    data class Seedable(
+        val invocation: ExactDeclarationTextRange,
+        val constructor: RelationEndpoint?,
+        val owner: RelationEndpoint? = null,
+    ) : RelationProducer
 
     /** The occurrence invokes the subject and produces a value, but no producer seed can select it. */
     data class Unseedable(val reason: RelationProducerUnseedable) : RelationProducer
@@ -37,20 +42,35 @@ enum class RelationProducerUnseedable {
     CONSTRUCTOR_UNAVAILABLE,
 }
 
-/** Only a caller fact examines invocations, and a seed range must lie inside its caller and around its occurrence. */
+/**
+ * Only a caller fact examines invocations, and a seed range must lie inside the declaration that lexically contains it
+ * and around its occurrence. Only an invoker row names a source that does not contain the invocation, so only it
+ * carries a separate owner.
+ */
 internal fun RelationProducer.admittedBy(
     request: RelationRequest,
     source: RelationEndpoint,
     target: RelationEndpoint,
     occurrence: RelationOccurrence,
+    attribution: RelationCallerAttribution,
 ): Boolean =
     when (this) {
         RelationProducer.Unassessed -> true
         RelationProducer.NotInvocation,
         is RelationProducer.Unseedable -> request.meaning == RelationMeaning.Callers
         is RelationProducer.Seedable ->
-            invocation.isCallerInvocation(request, source, occurrence) &&
+            owner.admittedFor(request, attribution) &&
+                invocation.isCallerInvocation(request, owner ?: source, occurrence) &&
                 (constructor == null || constructor.isConstructorOf(target))
+    }
+
+private fun RelationEndpoint?.admittedFor(request: RelationRequest, attribution: RelationCallerAttribution): Boolean =
+    when (attribution) {
+        is RelationCallerAttribution.CallbackInvoker ->
+            this != null && lease == request.subject.lease && request.admitsEndpoint(this)
+        RelationCallerAttribution.Lexical,
+        is RelationCallerAttribution.CallbackInPlace,
+        RelationCallerAttribution.CallbackDeferred -> this == null
     }
 
 private fun RelationEndpoint.isConstructorOf(target: RelationEndpoint): Boolean {

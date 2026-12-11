@@ -108,6 +108,14 @@ internal class NativeScopedTraceFixture(
 
     fun sourceProtocol() = CanonicalSourceReadProtocol(source(), references)
 
+    /** The read `kast packs check` gives each rule: this fixture's lease and model with its one-hop budget. */
+    fun packsCheckRead() =
+        io.github.amichne.kast.relation.intellij.CallbackEffectRuleCheckRead(
+            lease,
+            model,
+            RelationBudget(resources, RelationByteLimit.parse(RETURNED_BYTES).traceRefined()),
+        )
+
     fun valueServices() =
         NativePacketQueryServices(project = project, root = lease.workspaceRoot, model = model, files = files)
 

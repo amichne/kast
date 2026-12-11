@@ -14,20 +14,25 @@ import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CALLBACK_EFFECT_MANIFEST_FILE
+import io.github.amichne.kast.protocol.contract.PacksCheckPackDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
+import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
 import io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort
+import io.github.amichne.kast.relation.intellij.CallbackEffectPackCheck
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.resourceBytes
 import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
 import io.github.amichne.kast.runtime.hosted.packs.bind
+import io.github.amichne.kast.runtime.hosted.packs.callbackEffectPackCheck
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
@@ -54,11 +59,23 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
         return ((rejected as Refinement.Rejected).failure as QueryRunRejection.CallbackEffectPackRejected).cause
     }
 
+    /** The failure that rejects a run with this selection before any binding or execution. */
+    protected fun admissionFailure(
+        fixture: NativeScopedTraceFixture,
+        packs: QueryCallbackEffectPacksDocument,
+    ): QueryCallbackEffectPackFailureDocument {
+        val rejected = request(packs).admitCallbackEffectPacks(fixture.workspacePath())
+        assertTrue("Expected a pack admission rejection, received $rejected", rejected is Refinement.Rejected)
+        return ((rejected as Refinement.Rejected).failure as QueryRunRejection.CallbackEffectPackRejected).cause
+    }
+
     protected suspend fun complete(
         fixture: NativeScopedTraceFixture,
         summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
+        packs: QueryCallbackEffectPacksDocument = QueryCallbackEffectPacksDocument.All,
+        output: QueryOutputDocument = NativePackQuery.symbols,
     ): QueryRunResult {
-        val (protocol, admitted) = admit(fixture, summaries)
+        val (protocol, admitted) = admit(fixture, summaries, packs, output)
         val outcome = protocol.execute(request = admitted, lease = fixture.lease, budget = budget, policy = policy)
         assertTrue("Expected a complete answer under the pack, received $outcome", outcome is OperationOutcome.Complete)
         return (outcome as OperationOutcome.Complete).evidence.payload
@@ -67,11 +84,11 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
     protected suspend fun admit(
         fixture: NativeScopedTraceFixture,
         summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
+        packs: QueryCallbackEffectPacksDocument = QueryCallbackEffectPacksDocument.All,
+        output: QueryOutputDocument = NativePackQuery.symbols,
     ): Pair<CanonicalQueryProtocol, QueryRunRequest> {
         val selected =
-            (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
-                    as Refinement.Refined)
-                .value
+            (request(packs, output).admitCallbackEffectPacks(fixture.workspacePath()) as Refinement.Refined).value
         val admitted = (selected.bind(project, fixture.lease.workspaceRoot) as Refinement.Refined).value
         return fixture.protocol(effects = admitted.effects, summaries = summaries) to admitted.request
     }
@@ -89,6 +106,22 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
     }
 
     protected fun NativeScopedTraceFixture.workspacePath(): Path = Path.of(lease.workspaceRoot.value)
+
+    /** Each rule `kast packs check` lists, by rule id in pack and rule order; every pack must have loaded. */
+    protected suspend fun checkedRules(
+        fixture: NativeScopedTraceFixture
+    ): List<Pair<String, PacksCheckRuleBindingDocument>> {
+        val result =
+            when (val check = callbackEffectPackCheck(project, fixture.packsCheckRead())) {
+                is CallbackEffectPackCheck.Applicable -> check.result
+                is CallbackEffectPackCheck.CompilerProven -> check.result
+                is CallbackEffectPackCheck.Rejecting -> check.result
+                is CallbackEffectPackCheck.Unavailable -> error("packs check unavailable: ${check.cause}")
+            }
+        return result.packs.values.flatMap { pack ->
+            (pack as PacksCheckPackDocument.Admitted).rules.values.map { it.id.value to it.binding }
+        }
+    }
 
     protected fun prepare(
         sources: List<Pair<String, String>>,

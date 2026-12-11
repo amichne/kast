@@ -47,6 +47,7 @@ private fun CallbackProjection.deferredExecution(
 ): QueryDeferredSupplierExecutionDocument? =
     when (value) {
         CallbackDeferredExecution.Declaration -> QueryDeferredSupplierExecutionDocument.Declaration
+        CallbackDeferredExecution.Delegate -> QueryDeferredSupplierExecutionDocument.Delegate
         is CallbackDeferredExecution.Accessor ->
             QueryDeferredSupplierExecutionDocument.Accessor(
                 when (value.kind) {

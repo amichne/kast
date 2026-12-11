@@ -80,14 +80,31 @@ private constructor(
             effectiveDomain == request.scopeFingerprint &&
             meaning == request.meaning
 
-    fun supportsNamedFact(fact: RelationFact): Boolean =
-        (policy == CallbackNamedCallPolicy.AdmittedInline || policy == CallbackNamedCallPolicy.AdmittedDirect) &&
+    /**
+     * An admitted call supports the lexical fact of its owner. A proven callback edge supports the fact that names the
+     * declaration [callerRow] names, with the same attribution; no other fact.
+     */
+    fun supportsNamedFact(fact: RelationFact): Boolean {
+        val same =
             fact.subject.fingerprint == subject &&
-            fact.authority == basis.identity &&
-            fact.meaning == meaning &&
-            fact.occurrence == occurrence &&
-            fact.source.matches(lexicalOwner) &&
-            fact.target.matches(target)
+                fact.authority == basis.identity &&
+                fact.meaning == meaning &&
+                fact.occurrence == occurrence &&
+                fact.target.matches(target)
+        if (!same) return false
+        return when (policy) {
+            CallbackNamedCallPolicy.AdmittedInline,
+            CallbackNamedCallPolicy.AdmittedDirect ->
+                fact.attribution == RelationCallerAttribution.Lexical && fact.source.matches(lexicalOwner)
+            is CallbackNamedCallPolicy.Excluded ->
+                when (val row = callerRow()) {
+                    is CallbackCallerRow.Named -> fact.attribution == row.attribution && fact.source.matches(row.source)
+                    CallbackCallerRow.AlreadyNamed,
+                    is CallbackCallerRow.None -> false
+                }
+            is CallbackNamedCallPolicy.Unavailable -> false
+        }
+    }
 
     override fun compareTo(other: RelationCallbackObservation): Int =
         canonicalProjection().compareTo(other.canonicalProjection())

@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.contract
 internal fun deferredExecutionEdges(execution: CallbackDeferredExecution): List<StaticCallbackEdge> =
     when (execution) {
         CallbackDeferredExecution.Declaration,
+        CallbackDeferredExecution.Delegate,
         is CallbackDeferredExecution.Accessor,
         is CallbackDeferredExecution.Initializer -> emptyList()
         is CallbackDeferredExecution.Invoked ->
@@ -20,6 +21,7 @@ internal fun deferredExecutionEdges(execution: CallbackDeferredExecution): List<
 internal fun StringBuilder.deferredExecution(execution: CallbackDeferredExecution) {
     when (execution) {
         CallbackDeferredExecution.Declaration -> field("DECLARATION")
+        CallbackDeferredExecution.Delegate -> field("DELEGATE")
         is CallbackDeferredExecution.Accessor -> {
             field(execution.kind.name)
             occurrence(execution.occurrence)

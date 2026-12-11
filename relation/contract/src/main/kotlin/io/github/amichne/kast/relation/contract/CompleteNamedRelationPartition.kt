@@ -20,7 +20,10 @@ private constructor(
 ) {
     val endpoints: List<RelationEndpoint> =
         Collections.unmodifiableList(
-            (listOf(subject) + facts.flatMap { listOfNotNull(it.source, it.target, it.producerConstructor()) })
+            (listOf(subject) +
+                    facts.flatMap {
+                        listOfNotNull(it.source, it.target, it.producerConstructor(), it.producerOwner())
+                    })
                 .distinct()
         )
     val sourceFiles =
@@ -152,28 +155,44 @@ private class NamedRelationReadmissions(
         val source = if (request.meaning == RelationMeaning.Callees) request.subject else restored
         val target = if (request.meaning == RelationMeaning.Callees) restored else request.subject
         val producer =
-            when (val retained = old.producer) {
-                is RelationProducer.Seedable ->
-                    RelationProducer.Seedable(
-                        retained.invocation,
-                        retained.constructor?.let {
-                            when (val restoredConstructor = endpoints.endpoint(it)) {
-                                is Refinement.Refined -> restoredConstructor.value
-                                is Refinement.Rejected ->
-                                    return Refinement.Rejected(
-                                        NamedRelationReadmissionFailure.Endpoint(restoredConstructor.failure)
-                                    )
-                            }
-                        },
-                    )
-                RelationProducer.Unassessed,
-                RelationProducer.NotInvocation,
-                is RelationProducer.Unseedable -> retained
+            when (val restoredProducer = producer(old.producer)) {
+                is Refinement.Refined -> restoredProducer.value
+                is Refinement.Rejected -> return restoredProducer
             }
-        val fact = RelationFact.create(request, source, target, old.occurrence, old.provenance, producer)
+        val fact =
+            RelationFact.create(request, source, target, old.occurrence, old.provenance, producer, old.attribution)
         return when (fact) {
             is Refinement.Refined -> fact
             is Refinement.Rejected -> Refinement.Rejected(NamedRelationReadmissionFailure.Fact(fact.failure))
+        }
+    }
+
+    private fun producer(retained: RelationProducer): Refinement<RelationProducer, NamedRelationReadmissionFailure> =
+        when (retained) {
+            is RelationProducer.Seedable -> {
+                val constructor =
+                    when (val restored = optionalEndpoint(retained.constructor)) {
+                        is Refinement.Refined -> restored.value
+                        is Refinement.Rejected -> return restored
+                    }
+                when (val owner = optionalEndpoint(retained.owner)) {
+                    is Refinement.Refined ->
+                        Refinement.Refined(RelationProducer.Seedable(retained.invocation, constructor, owner.value))
+                    is Refinement.Rejected -> owner
+                }
+            }
+            RelationProducer.Unassessed,
+            RelationProducer.NotInvocation,
+            is RelationProducer.Unseedable -> Refinement.Refined(retained)
+        }
+
+    private fun optionalEndpoint(
+        previous: RelationEndpoint?
+    ): Refinement<RelationEndpoint?, NamedRelationReadmissionFailure> {
+        if (previous == null) return Refinement.Refined(null)
+        return when (val restored = endpoints.endpoint(previous)) {
+            is Refinement.Refined -> Refinement.Refined(restored.value)
+            is Refinement.Rejected -> Refinement.Rejected(NamedRelationReadmissionFailure.Endpoint(restored.failure))
         }
     }
 
@@ -193,3 +212,5 @@ private class NamedRelationReadmissions(
 
 private fun RelationFact.producerConstructor(): RelationEndpoint? =
     (producer as? RelationProducer.Seedable)?.constructor
+
+private fun RelationFact.producerOwner(): RelationEndpoint? = (producer as? RelationProducer.Seedable)?.owner

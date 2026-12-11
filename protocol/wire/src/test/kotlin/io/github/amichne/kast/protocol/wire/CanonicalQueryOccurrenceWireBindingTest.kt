@@ -18,6 +18,7 @@ import io.github.amichne.kast.protocol.contract.QueryRelationOmissionDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRowReference
 import io.github.amichne.kast.protocol.contract.QueryRunResult
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.contract.RelationFactCoverageDocument
 import io.github.amichne.kast.protocol.contract.RelationFactDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
@@ -109,6 +110,7 @@ class CanonicalQueryOccurrenceWireBindingTest {
                 RelationOccurrenceDocument(text("candidate:call"), caller.file, caller.range),
                 RelationProvenanceDocument.K2_AUTHORED_SOURCE,
                 RelationFactCoverageDocument.EXACT_COMPILER_CONFIRMED,
+                RelationCallerAttributionDocument.Lexical,
             )
         val identity = SymbolIdDocument.parse("sym:" + "A".repeat(43)).refined()
         val symbol =
@@ -241,6 +243,7 @@ class CanonicalQueryOccurrenceWireBindingTest {
                 RelationOccurrenceDocument(text("candidate:call"), caller.file, caller.range),
                 RelationProvenanceDocument.K2_AUTHORED_SOURCE,
                 RelationFactCoverageDocument.EXACT_COMPILER_CONFIRMED,
+                RelationCallerAttributionDocument.Lexical,
             )
         val omission =
             RelationOmissionDocument.create(

@@ -18,6 +18,8 @@ import io.github.amichne.kast.protocol.contract.PacksCheckResult
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
@@ -73,6 +75,68 @@ class PacksCheckCliDocumentTest {
         )
     }
 
+    /** Every rule binds, but the compiler already proves each answer, so the listing has a qualification of its own. */
+    @Test
+    fun `a listing whose rules the compiler already proves is qualified with its own cause`() {
+        val result =
+            PacksCheckResult.of(
+                listOf(
+                    steps(
+                        "steps-run" to
+                            PacksCheckRuleBindingDocument.CompilerProven(
+                                PacksCheckRuleOriginDocument.WORKSPACE,
+                                PacksCheckRuleProofDocument.SCAN,
+                            ),
+                        "steps-inline" to
+                            PacksCheckRuleBindingDocument.CompilerProven(
+                                PacksCheckRuleOriginDocument.WORKSPACE,
+                                PacksCheckRuleProofDocument.INLINE_PARAMETER,
+                            ),
+                        "steps-binary" to
+                            PacksCheckRuleBindingDocument.CompilerProven(
+                                PacksCheckRuleOriginDocument.LIBRARY,
+                                PacksCheckRuleProofDocument.BINARY_CONTRACT,
+                            ),
+                    )
+                )
+            )
+        val projected =
+            CanonicalPacksCheckCliDocuments.project(
+                OperationOutcome.Qualified(envelope(result), PacksCheckQualification.RULES_COMPILER_PROVEN)
+            )
+
+        assertDocument("compiler-proven", (projected as ProjectedOperationOutcome.Qualified).document)
+    }
+
+    @Test
+    fun `a contradicted and an unproven rule keep their origin and reason`() {
+        val result =
+            PacksCheckResult.of(
+                listOf(
+                    steps(
+                        "steps-run" to
+                            PacksCheckRuleBindingDocument.Contradicted(PacksCheckRuleOriginDocument.WORKSPACE),
+                        "steps-value" to
+                            PacksCheckRuleBindingDocument.Unproven(
+                                PacksCheckRuleOriginDocument.LIBRARY,
+                                PacksCheckRuleUnprovenDocument.NOT_A_FUNCTION_PARAMETER,
+                            ),
+                        "steps-limit" to
+                            PacksCheckRuleBindingDocument.Unproven(
+                                PacksCheckRuleOriginDocument.WORKSPACE,
+                                PacksCheckRuleUnprovenDocument.LIMIT_REACHED,
+                            ),
+                    )
+                )
+            )
+        val projected =
+            CanonicalPacksCheckCliDocuments.project(
+                OperationOutcome.Qualified(envelope(result), PacksCheckQualification.PACKS_REJECTED)
+            )
+
+        assertDocument("unapplied", (projected as ProjectedOperationOutcome.Qualified).document)
+    }
+
     @Test
     fun `a listing that cannot be read is rejected with its typed cause`() {
         val projected =
@@ -108,15 +172,18 @@ class PacksCheckCliDocumentTest {
         )
 
     private fun steps(ruleBinding: PacksCheckRuleBindingDocument): PacksCheckPackDocument =
+        steps("steps-run" to ruleBinding)
+
+    private fun steps(vararg rules: Pair<String, PacksCheckRuleBindingDocument>): PacksCheckPackDocument =
         PacksCheckPackDocument.Admitted(
             text("packs/steps.json"),
             CallbackEffectPackIdDocument.parse("acme-steps").refined(),
             CallbackEffectPackVersionDocument.parse(2).refined(),
             CallbackEffectPackDigest.parse(digest).refined(),
             BoundedProtocolList.create(
-                    listOf(
-                        PacksCheckRuleDocument(CallbackEffectRuleIdDocument.parse("steps-run").refined(), ruleBinding)
-                    )
+                    rules.map { (id, binding) ->
+                        PacksCheckRuleDocument(CallbackEffectRuleIdDocument.parse(id).refined(), binding)
+                    }
                 )
                 .refined(),
         )

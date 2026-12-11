@@ -172,7 +172,10 @@ data class RelationOccurrenceDocument(
     val range: SourceRangeDocument,
 )
 
-/** Exact compiler-confirmed relation fact with orientation and source occurrence intact. */
+/**
+ * Exact compiler-confirmed relation fact with orientation and source occurrence intact. [attribution] says why the
+ * source is a caller: lexically, or as the declaration that runs a callback.
+ */
 data class RelationFactDocument(
     val meaning: RelationKindDocument,
     val source: SymbolDocument,
@@ -180,6 +183,7 @@ data class RelationFactDocument(
     val occurrence: RelationOccurrenceDocument,
     val provenance: RelationProvenanceDocument,
     val coverage: RelationFactCoverageDocument,
+    val attribution: RelationCallerAttributionDocument,
 )
 
 @Serializable

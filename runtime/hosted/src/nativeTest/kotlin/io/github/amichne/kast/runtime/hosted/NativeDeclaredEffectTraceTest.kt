@@ -13,6 +13,7 @@ import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
@@ -37,11 +38,13 @@ import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationCoverageDocument
+import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
@@ -126,11 +129,17 @@ class NativeDeclaredEffectTraceTest : NativeSmartModeFixtureTest() {
     }
 
     private fun assertResult(case: DeclaredTraceCase, classDigest: String, result: QueryRunResult) {
-        assertTrue(result.items.values.isEmpty())
+        // The binary contract proves the lambda runs before the callee returns, so its owner is an in-place caller.
+        val row = result.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("consumer.${case.owner}", declaredIdentity(checkNotNull(row.signature)))
+        assertEquals(
+            RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.BinaryContract),
+            row.connections.values.single().attribution,
+        )
         assertTrue(result.failures.values.isEmpty())
         assertTrue(result.omissions.values.isEmpty())
         val callbacks = result.relationObservations.values.flatMap { it.callbackObservations.values }
-        assertEquals("An empty named result still needs its exact callback relationship", 1, callbacks.size)
+        assertEquals("The named row keeps its exact callback relationship", 1, callbacks.size)
         val callback = callbacks.single()
         val flow = callback.flow as QueryCallbackFlowDocument.Observed
         val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract

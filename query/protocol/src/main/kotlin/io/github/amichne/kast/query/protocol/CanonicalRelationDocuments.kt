@@ -33,8 +33,27 @@ fun RelationFact.protocolDocument(authority: QueryReferenceAuthority): RelationF
             ),
         provenance = provenance.protocolDocument(),
         coverage = coverage.protocolDocument(),
+        attribution = attribution.protocolDocument() ?: return null,
     )
 }
+
+/** A rule with no protocol form drops the fact, as an endpoint with no selector does. */
+internal fun RelationCallerAttribution.protocolDocument(): RelationCallerAttributionDocument? =
+    when (this) {
+        RelationCallerAttribution.Lexical -> RelationCallerAttributionDocument.Lexical
+        is RelationCallerAttribution.CallbackInvoker ->
+            RelationCallerAttributionDocument.CallbackInvoker(rule.protocolRuleReference() ?: return null)
+        is RelationCallerAttribution.CallbackInPlace ->
+            RelationCallerAttributionDocument.CallbackInPlace(
+                when (val proof = proof) {
+                    CallbackInPlaceProof.CompilerScan -> CallbackInPlaceProofDocument.CompilerScan
+                    CallbackInPlaceProof.BinaryContract -> CallbackInPlaceProofDocument.BinaryContract
+                    is CallbackInPlaceProof.PackRule ->
+                        CallbackInPlaceProofDocument.PackRule(proof.rule.protocolRuleReference() ?: return null)
+                }
+            )
+        RelationCallerAttribution.CallbackDeferred -> RelationCallerAttributionDocument.CallbackDeferred
+    }
 
 internal fun RelationEndpoint.protocolDocument(
     authority: QueryReferenceAuthority

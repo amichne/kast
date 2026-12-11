@@ -30,7 +30,7 @@ internal sealed interface CallOwnershipFailure {
         override val limitation = RelationLimitation.UNRESOLVED_TARGET
     }
 
-    /** A proven callback boundary has no named caller edge in the static call graph. */
+    /** A lambda boundary that the owner does not run directly; its callback observation decides the caller row. */
     data class ExcludedCallback(
         val boundary: org.jetbrains.kotlin.psi.KtFunction,
         val reason: io.github.amichne.kast.relation.contract.CallbackExclusionReason,

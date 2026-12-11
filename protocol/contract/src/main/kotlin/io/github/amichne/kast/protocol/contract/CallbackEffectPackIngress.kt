@@ -110,7 +110,10 @@ object CallbackEffectPackIngress {
         isLenient = false
     }
 
-    /** A run needs every declared pack admitted; the first rejected pack, in path order, rejects it. */
+    /**
+     * A run needs every pack it selects. The first rejected file, in path order, that can block the selection rejects
+     * the run before the selection is applied; a rejected file that declares only an unselected pack does not.
+     */
     fun load(
         files: CallbackEffectPackFiles,
         selection: CallbackEffectPackSelection,
@@ -120,11 +123,14 @@ object CallbackEffectPackIngress {
                 is Refinement.Refined -> read.value
                 is Refinement.Rejected -> return read
             }
-        val packs = loads.map { load ->
-            when (load) {
-                is CallbackEffectPackLoad.Admitted -> load.pack
-                is CallbackEffectPackLoad.Rejected -> return Refinement.Rejected(load.failure)
-            }
+        val packs = mutableListOf<AdmittedCallbackEffectPack>()
+        for (load in loads) when (load) {
+            is CallbackEffectPackLoad.Admitted -> packs += load.pack
+            is CallbackEffectPackLoad.Rejected ->
+                when (CallbackEffectPackSelectionBlock.of(selection, load.failure.subject)) {
+                    CallbackEffectPackSelectionBlock.BLOCKS -> return Refinement.Rejected(load.failure)
+                    CallbackEffectPackSelectionBlock.SPARES -> Unit
+                }
         }
         return select(packs, selection)
     }
@@ -207,7 +213,7 @@ object CallbackEffectPackIngress {
     fun admitPack(
         path: CallbackEffectPackPath,
         bytes: ByteArray,
-    ): Refinement<AdmittedCallbackEffectPack, CallbackEffectPackFailure> {
+    ): Refinement<AdmittedCallbackEffectPack, CallbackEffectPackFileFailure> {
         val source = CallbackEffectDocumentSource.Pack(path)
         val document =
             when (val decoded = decode(bytes, source, CallbackEffectPackDocument.serializer())) {
@@ -271,7 +277,7 @@ object CallbackEffectPackIngress {
     private fun readPack(
         files: CallbackEffectPackFiles,
         path: CallbackEffectPackPath,
-    ): Refinement<AdmittedCallbackEffectPack, CallbackEffectPackFailure> {
+    ): Refinement<AdmittedCallbackEffectPack, CallbackEffectPackFileFailure> {
         val source = CallbackEffectDocumentSource.Pack(path)
         return when (val read = files.read(path)) {
             is CallbackEffectFileRead.Found -> admitPack(path, read.bytes)
@@ -301,7 +307,7 @@ object CallbackEffectPackIngress {
         bytes: ByteArray,
         source: CallbackEffectDocumentSource,
         serializer: KSerializer<Document>,
-    ): Refinement<Document, CallbackEffectPackFailure> {
+    ): Refinement<Document, CallbackEffectPackFileFailure> {
         if (bytes.size > MAX_CALLBACK_EFFECT_DOCUMENT_BYTES)
             return Refinement.Rejected(CallbackEffectPackFailure.Oversized(source))
         val text =

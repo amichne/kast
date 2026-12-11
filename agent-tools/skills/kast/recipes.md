@@ -60,7 +60,7 @@ Choose the strongest capability that answers the task:
 3. **Map an edit, then verify it.** `TRACE` lists the affected declarations and files before the edit.
    After the edit, `diagnostic check` compiles exactly those files without a Gradle build.
 4. **Follow values.** `IMPACT` follows a produced value forward and records each boundary that it cannot resolve.
-5. **Separate stored lambdas.** Kast separates a call that runs in place from a lambda that later code invokes.
+5. **Separate stored lambdas.** Each `callers` row tells why it is a caller: the call text, a lambda that runs in place, the member that runs a stored lambda, or a `by lazy` property.
 
 ## Decide first
 
@@ -93,7 +93,7 @@ Its answer has three parts:
 
 - The `Verdict:` line says `complete` with the row count, or names what keeps the result from being complete:
   its status, a search that is not exhaustive, failures, omissions, and incomplete evidence.
-  It also counts the stored-lambda calls left out.
+  It also counts the stored-lambda calls that have no caller row.
 - The `Result:` line names the retained result. Pass it to `--from` or to a set stage.
 - One line per row, read from every page.
 
@@ -137,8 +137,8 @@ kast recipe verdict --ref "$ref" --relation implementations --relation callers
 
 Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
 
-A `callers` row names a calling declaration. It is not a call site.
-A call inside a lambda passed to a non-inline parameter runs later, so Kast does not count its enclosing function as a caller.
+A `callers` row names a calling declaration. It is not a call site. Its `attribution` tells why the declaration is a caller.
+A call inside a stored lambda has no row when Kast cannot prove who runs the lambda.
 The verdict counts those calls as stored-lambda calls left out. The rows leave that many calls out.
 To list call sites, use `call-sites`:
 
@@ -454,9 +454,9 @@ If Kast cannot answer, use ordinary source reads and state the limitation.
 - Java primitives appear as Kotlin types. Java `relay(int)` has the single parameter `kotlin/Int`.
 - A cursor on a call selects the enclosing declaration, not the callee.
 - Discovery covers all imported source sets in scope by default. Pass each `--source-set` that the task requests.
-- A lambda stored in a constructor or a non-inline parameter has no caller in the enclosing function.
+- A lambda stored in a constructor or a non-inline parameter has a caller row only when Kast proves who runs it.
   A `CALLERS` stage can reject with `CALLBACK_GRAPH_UNPROVEN`. See [stored lambdas](public-cli.md#calls-inside-stored-lambdas).
-- To count use sites, use `references`. `callers` omits calls in stored lambdas, such as most coroutine builder bodies.
+- To count use sites, use `references`. `callers` omits calls in stored lambdas that Kast cannot attribute, such as most coroutine builder bodies.
 - Operators, loops, destructuring, and delegates call functions without call syntax. `callers` and `callees` include them.
   Incoming reads of operator `next`, `hasNext`, `getValue`, `setValue`, or `set` stay qualified. Report "at least these".
 - Kotlin property syntax calls Java methods: `bean.label` calls `getLabel()`, and `bean.label = x` calls `setLabel(x)`.
