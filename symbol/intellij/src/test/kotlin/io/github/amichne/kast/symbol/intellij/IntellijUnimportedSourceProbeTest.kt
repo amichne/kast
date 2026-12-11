@@ -38,8 +38,10 @@ import org.junit.jupiter.api.io.TempDir
 class IntellijUnimportedSourceProbeTest {
     @TempDir lateinit var temp: Path
 
-    private val mainRoot: Path by lazy { temp.resolve("app/src") }
-    private val integrationRoot: Path by lazy { temp.resolve("app/src/integration") }
+    // The workspace root is canonical, so every root under it must be too: on macOS the temporary directory is a link.
+    private val root: Path by lazy { temp.toRealPath() }
+    private val mainRoot: Path by lazy { root.resolve("app/src") }
+    private val integrationRoot: Path by lazy { root.resolve("app/src/integration") }
 
     @Test
     fun `a new file owned by a deeper unselected root does not reject a main-only scope`() {
@@ -200,7 +202,7 @@ class IntellijUnimportedSourceProbeTest {
         when (
             val compilation =
                 WorkspaceSearchScopeModel.compile(
-                    CanonicalWorkspaceRoot.fromCanonicalPath(temp.toRealPath()).refined(),
+                    CanonicalWorkspaceRoot.fromCanonicalPath(root).refined(),
                     ImportedWorkspaceModelState.COMPLETE,
                     listOf(
                         boundary("main", mainRoot, WorkspaceSourceRootKind.PRODUCTION),
@@ -215,7 +217,7 @@ class IntellijUnimportedSourceProbeTest {
     private fun boundary(sourceSet: String, root: Path, kind: WorkspaceSourceRootKind): WorkspaceSourceRootBoundary =
         WorkspaceSourceRootBoundary(
             ideaModuleName = "app.$sourceSet",
-            linkedBuildRoot = temp,
+            linkedBuildRoot = root,
             gradleProjectPath = ":app",
             sourceSetName = sourceSet,
             sourceRoot = root,
