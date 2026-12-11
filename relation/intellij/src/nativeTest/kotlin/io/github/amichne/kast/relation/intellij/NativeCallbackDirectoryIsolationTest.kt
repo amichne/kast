@@ -13,17 +13,18 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
-import io.github.amichne.kast.relation.contract.CallbackInPlaceProof
+import io.github.amichne.kast.relation.contract.CallbackCallerRow
+import io.github.amichne.kast.relation.contract.CallbackCallerRowAbsence
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CallbackResultProjection
 import io.github.amichne.kast.relation.contract.CompleteStaticCallbackGraph
 import io.github.amichne.kast.relation.contract.RelationCallableBody
-import io.github.amichne.kast.relation.contract.RelationCallerAttribution
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
+import io.github.amichne.kast.relation.contract.callerRow
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
@@ -74,16 +75,10 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
             compilation is RelationCompilation.Complete,
         )
         val batch = (compilation as RelationCompilation.Complete).batch
-        // The formal runs the lambda before it returns, so the lexical owner is a named in-place caller.
-        // Fact order follows fingerprints, which change with the fixture path, so compare the rows as a set.
-        assertEquals(
-            setOf(
-                "direct" to RelationCallerAttribution.Lexical,
-                "caller" to RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan),
-            ),
-            batch.facts.map { fact -> fact.source.name.value to fact.attribution }.toSet(),
-        )
+        assertEquals(listOf("direct"), batch.facts.map { it.source.name.value })
         val callback = batch.callbackObservations.single()
+        // The lexical owner is outside the selected directory, so the proven edge names no caller row.
+        assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.DestinationUnproven), callback.callerRow())
         val projection = callback.resultProjection
         assertTrue(projection is CallbackResultProjection.Admitted)
         val flow = (callback.flow as CallbackInvocationFlowRead.Observed).flow

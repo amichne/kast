@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallableTargetDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
@@ -14,6 +15,7 @@ import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryImmutableCallbackValueOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunResult
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import kotlinx.coroutines.runBlocking
 
@@ -44,6 +46,7 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
                 relation = RelationKindDocument.CALLERS,
                 destination = CrossModuleCallbackRequests.domain(CrossModuleCallbackUnit.CLIENT),
             )
+        assertInPlaceCaller(result)
         assertAnonymousCallback(result)
     }
 
@@ -56,6 +59,7 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
                 relation = RelationKindDocument.CALLERS,
                 destination = QueryExpansionScopeDocument.Workspace,
             )
+        assertInPlaceCaller(result)
         assertAnonymousCallback(result)
     }
 
@@ -68,6 +72,7 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
                 relation = RelationKindDocument.CALLEES,
                 destination = CrossModuleCallbackRequests.domain(CrossModuleCallbackUnit.SIGNAL),
             )
+        assertTrue("A non-inline callback must not fabricate a named-call edge", result.items.values.isEmpty())
         assertAnonymousCallback(result)
     }
 
@@ -102,11 +107,22 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
                 relation = RelationKindDocument.CALLERS,
                 destination = CrossModuleCallbackRequests.domain(CrossModuleCallbackUnit.RELAY),
             )
+        // The lexical owner `client.supply` is outside the RELAY destination, so no caller row may name it.
+        assertTrue("A caller row must stay inside the destination", result.items.values.isEmpty())
         assertAnonymousCallback(result)
     }
 
+    /** `relay.forward` runs the lambda through `relay.deliver` before it returns, so the lexical owner is a caller. */
+    private fun assertInPlaceCaller(result: QueryRunResult) {
+        val row = result.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("client.supply", identity(checkNotNull(row.signature)))
+        assertEquals(
+            RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.CompilerScan),
+            row.connections.values.single().attribution,
+        )
+    }
+
     private fun assertAnonymousCallback(result: QueryRunResult) {
-        assertTrue("A non-inline callback must not fabricate a named-call edge", result.items.values.isEmpty())
         val callbacks = result.relationObservations.values.flatMap { it.callbackObservations.values }
         assertEquals("The query must preserve the callback path", 1, callbacks.size)
         val callback = callbacks.single()

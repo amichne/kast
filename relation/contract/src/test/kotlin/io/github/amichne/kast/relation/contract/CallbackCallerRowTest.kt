@@ -83,6 +83,49 @@ class CallbackCallerRowTest {
     }
 
     @Test
+    fun `a proven edge names no caller unless the occurrence is inside the destination`() {
+        val flow = CallbackInvocationFlowRead.Observed(dependencyFlow())
+        val outside =
+            observation(flow, excluded(), destination = null)
+                .projectResult(
+                    request(sink, RelationMeaning.Callers),
+                    CallbackResultProjection.Unproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN),
+                )
+                .value()
+        assertEquals(none(CallbackCallerRowAbsence.DestinationUnproven), outside.callerRow())
+        val invocation =
+            CallbackParameterInvocation.fromCompiler(
+                    fixture.occurrence(270, 285),
+                    RelationCallableBody.Named.fromCompiler(fixture.target.evidence).value(),
+                )
+                .value()
+        val scanned =
+            CallbackInvocationFlowRead.Observed(
+                CallbackInvocationFlow.fromCompiler(
+                        fixture.lease.identity,
+                        fixture.body,
+                        CallbackBindingEvidence.Bound(fixture.binding),
+                        listOf(invocation),
+                        emptySet(),
+                        CallbackInvocationScan.EXHAUSTIVE,
+                    )
+                    .value()
+            )
+        assertEquals(
+            named(
+                fixture.caller.evidence,
+                RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan),
+            ),
+            row(scanned),
+        )
+        // Only the invocation is inside the destination: the lexical owner, which the row names, is not.
+        assertEquals(
+            none(CallbackCallerRowAbsence.DestinationUnproven),
+            observation(scanned, excluded(), CallbackResultSite.Invocation(invocation)).callerRow(),
+        )
+    }
+
+    @Test
     fun `only a callers read names a callback edge`() {
         val workspace = fixture.endpoint("run", 420, 500, emptyList()).evidence
         val flow = CallbackInvocationFlowRead.Observed(invokerFlow(workspace))
@@ -111,18 +154,29 @@ class CallbackCallerRowTest {
     private fun excluded() =
         CallbackNamedCallPolicy.Excluded(CallbackExclusionReason.NON_INLINE_ARGUMENT, fixture.occurrence(20, 180))
 
-    private fun observation(flow: CallbackInvocationFlowRead, policy: CallbackNamedCallPolicy) =
-        RelationCallbackObservation.fromNativeBoundary(
-                request(sink, RelationMeaning.Callers),
-                fixture.occurrence(40, 41),
-                sink.evidence,
-                fixture.caller.evidence,
-                fixture.occurrence(30, 60),
-                policy,
-                flow,
-                CallbackResultProjection.Unproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN),
-            )
-            .value()
+    /** By default native membership admits the occurrence, so the lexical owner is inside the destination. */
+    private fun observation(
+        flow: CallbackInvocationFlowRead,
+        policy: CallbackNamedCallPolicy,
+        destination: CallbackResultSite? = CallbackResultSite.Occurrence(fixture.occurrence(40, 41)),
+    ): RelationCallbackObservation {
+        val read = request(sink, RelationMeaning.Callers)
+        val observation =
+            RelationCallbackObservation.fromNativeBoundary(
+                    read,
+                    fixture.occurrence(40, 41),
+                    sink.evidence,
+                    fixture.caller.evidence,
+                    fixture.occurrence(30, 60),
+                    policy,
+                    flow,
+                    CallbackResultProjection.Unproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN),
+                )
+                .value()
+        if (destination == null) return observation
+        val membership = CallbackResultMembership.fromNativeScope(read, destination).value()
+        return observation.projectResult(read, CallbackResultProjection.Admitted(membership)).value()
+    }
 
     private fun dependencyFlow(): CallbackInvocationFlow =
         with(fixture) {

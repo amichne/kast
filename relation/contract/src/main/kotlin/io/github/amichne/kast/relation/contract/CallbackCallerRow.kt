@@ -49,6 +49,12 @@ sealed interface CallbackCallerRowAbsence {
 
     /** The flow evidence failed its contract. */
     data class ContractRejected(val failure: CallbackInvocationFlowFailure) : CallbackCallerRowAbsence
+
+    /**
+     * No admitted result site places the occurrence, and so its lexical owner, inside the destination. The edge stays
+     * callback evidence: a caller row may not cross the destination scope.
+     */
+    data object DestinationUnproven : CallbackCallerRowAbsence
 }
 
 /** The row this observation adds: decided over each binding variant, never by a default branch. */
@@ -59,9 +65,26 @@ fun RelationCallbackObservation.callerRow(): CallbackCallerRow {
         CallbackNamedCallPolicy.AdmittedInline -> CallbackCallerRow.AlreadyNamed
         is CallbackNamedCallPolicy.Unavailable ->
             CallbackCallerRow.None(CallbackCallerRowAbsence.PolicyUnavailable(policy.cause))
-        is CallbackNamedCallPolicy.Excluded -> flow.callerRow(lexicalOwner)
+        is CallbackNamedCallPolicy.Excluded ->
+            when (val row = flow.callerRow(lexicalOwner)) {
+                is CallbackCallerRow.Named ->
+                    if (occurrenceInDestination()) row
+                    else CallbackCallerRow.None(CallbackCallerRowAbsence.DestinationUnproven)
+                CallbackCallerRow.AlreadyNamed,
+                is CallbackCallerRow.None -> row
+            }
     }
 }
+
+/**
+ * The occurrence is the first result site, so native membership names it whenever the selected scope admits it. The
+ * occurrence lies inside its lexical owner, so the same proof places that owner inside the destination.
+ */
+private fun RelationCallbackObservation.occurrenceInDestination(): Boolean =
+    when (val projection = resultProjection) {
+        is CallbackResultProjection.Admitted -> projection.membership.site == CallbackResultSite.Occurrence(occurrence)
+        is CallbackResultProjection.Unproven -> false
+    }
 
 private fun CallbackInvocationFlowRead.callerRow(lexicalOwner: CompilerGroundedSymbolEvidence): CallbackCallerRow =
     when (this) {
