@@ -53,14 +53,19 @@ class RequiredChecksTest(unittest.TestCase):
                 documentation="skip", scope="PRODUCT" if qualified else "SOURCE",
             )
             needs["source-work"] = {"result": "success"}
+            needs["native-fixtures"] = {"result": "success"}
             # Native work is independent of the source result.
             for native in ("success", "failure", "cancelled", "skipped"):
                 needs["kotlin"] = {"result": native}
                 self.assertEqual(Verdict.COMPLETE, source_proof(needs))
-            for result in ("failure", "cancelled", "", "skipped"):
-                rejected = deepcopy(needs)
-                rejected["source-work"]["result"] = result
-                self.assertEqual(Verdict.CHECK_FAILED, source_proof(rejected))
+            for job in ("source-work", "native-fixtures"):
+                for result in ("failure", "cancelled", "", "skipped"):
+                    rejected = deepcopy(needs)
+                    rejected[job]["result"] = result
+                    self.assertEqual(Verdict.CHECK_FAILED, source_proof(rejected))
+                missing = deepcopy(needs)
+                del missing[job]
+                self.assertEqual(Verdict.CHECK_FAILED, source_proof(missing))
             del needs["source-work"]
             self.assertEqual(Verdict.CHECK_FAILED, source_proof(needs))
         self.assertEqual(Verdict.INVALID_SELECTION, source_proof(docs_only_results()))

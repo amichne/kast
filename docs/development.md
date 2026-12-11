@@ -321,9 +321,10 @@ mise run module :distribution:cli
 
 The task includes formatting, both file-length guards, `Detekt`, and the module's unit tests.
 It does not assemble the product or compile the native command.
-In `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted`, it also runs the module's complete `nativeFixtureTest` suite.
-That suite starts the pinned IntelliJ Platform headless, and the relation suite alone takes about five minutes.
-Select one class with `--tests` on `nativeFixtureTest` for a faster edit loop.
+In `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted`, it also runs the module's complete native fixture suite.
+That suite starts the pinned IntelliJ Platform headless.
+The relation and hosted suites run as shards (`nativeFixtureShard1`, `nativeFixtureShard2`, and so on) in parallel IDE processes, because the relation suite alone takes about 11 minutes in one process.
+`nativeFixtureTest` runs the same classes in one process. Select one class with `--tests` on `nativeFixtureTest` for a faster edit loop.
 CI runs the same suites, as the [native compiler fixture gate](../.github/scripts/ci/README.md#native-compiler-fixture-gate) describes.
 Use fully qualified module paths, and name several to run them together.
 Repeat the same command after each source change.
