@@ -96,8 +96,8 @@ class NativeDeclaredEffectCallbackTest : NativeReferenceFixtureTest() {
                 val binding = (flow.binding as CallbackBindingEvidence.DependencyContract).binding
                 assertEquals(effect, binding.invocationKind.name)
                 assertEquals(1, binding.position.value)
-                assertEquals("KOTLIN_BINARY_CONTRACT", binding.provenance.name)
-                assertEquals(archive.classDigest, binding.classDigest.value)
+                assertEquals("KOTLIN_BINARY_CONTRACT", binding.binary.provenance.name)
+                assertEquals(archive.classDigest, binding.binary.classDigest.value)
                 assertEquals(fixture.request.subject.lease.identity, binding.basis)
                 val dependency = binding.target.signature as CanonicalCompilerSignature.Function
                 assertEquals("effects.${api(ownerName)}", dependency.qualifiedIdentity.value)

@@ -20,6 +20,8 @@ import io.github.amichne.kast.query.protocol.QueryReferenceAuthority
 import io.github.amichne.kast.query.protocol.ReacquiringQueryReferences
 import io.github.amichne.kast.query.protocol.decodingFailure
 import io.github.amichne.kast.query.service.QueryService
+import io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationByteLimit
 import io.github.amichne.kast.relation.intellij.ProjectBoundIntellijRelationPort
@@ -109,8 +111,26 @@ internal class NativeScopedTraceFixture(
     fun valueServices() =
         NativePacketQueryServices(project = project, root = lease.workspaceRoot, model = model, files = files)
 
-    fun protocol(branchObservation: QueryBranchObservation = QueryBranchObservation.None): CanonicalQueryProtocol =
-        protocol(authority = lease, references = references, capture = null, branchObservation = branchObservation)
+    fun protocol(
+        branchObservation: QueryBranchObservation = QueryBranchObservation.None,
+        effects: DeclaredCallbackEffects = DeclaredCallbackEffects.None,
+        summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
+    ): CanonicalQueryProtocol =
+        protocol(
+            authority = lease,
+            references = references,
+            capture = null,
+            branchObservation = branchObservation,
+            callbacks = NativeCallbackInputs(effects, summaries),
+        )
+
+    /** The Host's project fact store, prepared for this fixture's model, so successive runs share its facts. */
+    fun hostedSummaries(authority: LiveSemanticReadAuthority): CallbackSummaryCachePreparationPort {
+        val store =
+            (project.getService(HostedSemanticCallbackFacts::class.java).selectStore(limits) as Refinement.Refined)
+                .value
+        return HostedCallbackFactPreparation(project, authority, model, limits, observation, store)
+    }
 
     fun reacquiringProtocol(
         authority: LiveSemanticReadAuthority,
@@ -164,6 +184,7 @@ internal class NativeScopedTraceFixture(
         references: QueryReferenceAuthority,
         capture: IntellijExactRevalidationCapture?,
         branchObservation: QueryBranchObservation = QueryBranchObservation.None,
+        callbacks: NativeCallbackInputs = NativeCallbackInputs(),
     ): CanonicalQueryProtocol {
         val validation = validation(authority)
         val symbols =
@@ -186,6 +207,8 @@ internal class NativeScopedTraceFixture(
                     fileAdmission = admission,
                     observation = observation,
                     limits = limits,
+                    summaries = callbacks.summaries,
+                    effects = callbacks.effects,
                 ),
             )
         return CanonicalQueryProtocol(
@@ -279,3 +302,9 @@ internal fun <Value, Failure> Refinement<Value, Failure>.traceRefined(): Value =
         is Refinement.Refined -> value
         is Refinement.Rejected -> error("Invalid native TRACE fixture: $failure")
     }
+
+/** The pack rules a run applies and the project fact store it shares; both default to none. */
+internal data class NativeCallbackInputs(
+    val effects: DeclaredCallbackEffects = DeclaredCallbackEffects.None,
+    val summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
+)

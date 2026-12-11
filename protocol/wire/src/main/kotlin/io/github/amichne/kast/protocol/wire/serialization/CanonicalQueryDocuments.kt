@@ -125,6 +125,12 @@ internal sealed interface QueryRunRejectionWireDocument {
     ) : QueryRunRejectionWireDocument
 
     @Serializable
+    @SerialName("CALLBACK_EFFECT_PACK_REJECTED")
+    data class CallbackEffectPackRejected(
+        val cause: io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+    ) : QueryRunRejectionWireDocument
+
+    @Serializable
     @SerialName("IMPACT_PRESENTATION_REJECTED")
     data class ImpactPresentationRejected(
         val cause: io.github.amichne.kast.protocol.contract.ImpactPresentationFailureDocument
@@ -419,6 +425,8 @@ private fun QueryRunRejection.toQueryWireDocument(): QueryRunRejectionWireDocume
         is QueryRunRejection.CompletionUnsupported -> QueryRunRejectionWireDocument.CompletionUnsupported(this)
         is QueryRunRejection.CompletionUnproven -> QueryRunRejectionWireDocument.CompletionUnproven(toCompletionWire())
         is QueryRunRejection.ImpactSourceRejected -> QueryRunRejectionWireDocument.ImpactSourceRejected(cause)
+        is QueryRunRejection.CallbackEffectPackRejected ->
+            QueryRunRejectionWireDocument.CallbackEffectPackRejected(cause)
         is QueryRunRejection.ImpactExecutionRejected -> QueryRunRejectionWireDocument.ImpactExecutionRejected(cause)
         is QueryRunRejection.ImpactPresentationRejected ->
             QueryRunRejectionWireDocument.ImpactPresentationRejected(cause)
@@ -451,6 +459,8 @@ private fun QueryRunRejectionWireDocument.toContract(): WireDocumentConversion<Q
         is QueryRunRejectionWireDocument.CompletionUnproven -> detail.toContract()
         is QueryRunRejectionWireDocument.ImpactSourceRejected ->
             WireDocumentConversion.Converted(QueryRunRejection.ImpactSourceRejected(cause))
+        is QueryRunRejectionWireDocument.CallbackEffectPackRejected ->
+            WireDocumentConversion.Converted(QueryRunRejection.CallbackEffectPackRejected(cause))
         is QueryRunRejectionWireDocument.ImpactExecutionRejected ->
             WireDocumentConversion.Converted(QueryRunRejection.ImpactExecutionRejected(cause))
         is QueryRunRejectionWireDocument.ImpactPresentationRejected ->

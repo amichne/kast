@@ -308,31 +308,49 @@ private fun admitDependencyContractFlow(
     )
         return rejected(QueryCallbackDocumentFailure.BINDING_MISMATCH)
     if (!binding.validDependencyContractTarget()) return rejected(QueryCallbackDocumentFailure.BINDING_MISMATCH)
-    if (
-        !flow.admitsOwnerExecutionScan(QueryCallbackInvocationScanDocument.EXHAUSTIVE) ||
-            flow.invocations.values.isNotEmpty()
-    )
+    if (!flow.admitsDependencyContractScan(binding) || flow.invocations.values.isNotEmpty())
         return rejected(QueryCallbackDocumentFailure.INVALID_SCAN_PROOF)
     if (binding.owner is QueryCallbackBodyDocument.Anonymous && !flow.admitsExecutionOwner(binding.owner))
         return rejected(QueryCallbackDocumentFailure.MISSING_OBLIGATION)
     return Refinement.Refined(Unit)
 }
 
+/**
+ * An exhaustive owner scan, or a pack rule the body contradicted, which keeps the scan incomplete and names the cause.
+ */
+private fun QueryCallbackFlowDocument.Observed.admitsDependencyContractScan(
+    binding: QueryCallbackBindingDocument.DependencyContract
+): Boolean =
+    admitsOwnerExecutionScan(QueryCallbackInvocationScanDocument.EXHAUSTIVE) ||
+        (binding.authority is QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack &&
+            scan == QueryCallbackInvocationScanDocument.INCOMPLETE &&
+            QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED in obligations.values)
+
 internal fun QueryCallbackBindingDocument.DependencyContract.validDependencyContractTarget(): Boolean {
     val signature = target.compilerEvidence.signature as? CompilerSignatureDocument.Function ?: return false
-    val reviewed =
-        when (provenance) {
-            QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT -> false
-            QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
-            QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> true
+    if (
+        !target.compilerEvidence.signature.supports(target.kind) ||
+            position.value !in signature.valueParameters.values.indices
+    )
+        return false
+    return when (val authority = authority) {
+        is QueryCallbackDependencyContractAuthorityDocument.Binary -> {
+            val reviewed =
+                when (authority.provenance) {
+                    QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT -> false
+                    QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
+                    QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> true
+                }
+            reviewed == (invocationKind == QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE) &&
+                target.file.value.startsWith("jar://") &&
+                target.file.value.endsWith(".class") &&
+                authority.classDigest.value.length == SHA256_HEX_LENGTH &&
+                authority.classDigest.value.all { it in '0'..'9' || it in 'a'..'f' }
         }
-    return reviewed == (invocationKind == QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE) &&
-        target.compilerEvidence.signature.supports(target.kind) &&
-        target.file.value.startsWith("jar://") &&
-        target.file.value.endsWith(".class") &&
-        position.value in signature.valueParameters.values.indices &&
-        classDigest.value.length == SHA256_HEX_LENGTH &&
-        classDigest.value.all { it in '0'..'9' || it in 'a'..'f' }
+        // A pack names a bounded count; the bound callable may be workspace source or a library class.
+        is QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack ->
+            invocationKind != QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE
+    }
 }
 
 private const val SHA256_HEX_LENGTH = 64

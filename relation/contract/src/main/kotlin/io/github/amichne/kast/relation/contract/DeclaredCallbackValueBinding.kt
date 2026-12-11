@@ -93,7 +93,7 @@ private constructor(
             resultEffect: DeclaredCallbackResultEffect,
         ): Refinement<DeclaredCallbackValueBinding, DeclaredCallbackValueFailure> =
             when {
-                contract.provenance != CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT ->
+                !contract.authority.isKotlinBinaryContract() ->
                     Refinement.Rejected(DeclaredCallbackValueFailure.DECLARED_CONTRACT_UNAVAILABLE)
                 contract.basis != enclosing.lease.identity ->
                     Refinement.Rejected(DeclaredCallbackValueFailure.BASIS_MISMATCH)

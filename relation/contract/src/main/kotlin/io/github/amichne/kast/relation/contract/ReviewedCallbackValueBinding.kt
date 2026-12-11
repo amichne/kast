@@ -280,8 +280,13 @@ private constructor(
                 binding.contract.position != position
         )
             return Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
-        if (binding.contract.classDigest.value != artifact.facadeSha256)
-            return Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
+        when (val authority = binding.contract.authority) {
+            is CallbackDependencyContractAuthority.Binary ->
+                if (authority.classDigest.value != artifact.facadeSha256)
+                    return Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
+            is CallbackDependencyContractAuthority.DeclaredByPack ->
+                return Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
+        }
         return Refinement.Refined(
             ReviewedCallbackValueBinding(
                 enclosing,

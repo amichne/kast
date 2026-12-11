@@ -193,6 +193,29 @@ tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateConfigurationC
     outputFile.set(layout.buildDirectory.file("generated/configuration/configuration-schema.json"))
 }
 
+// Published callback effect pack schemas; `mise run generated --write callback-effect-schemas` refreshes the copies.
+val callbackEffectPackSchemaTasks =
+    listOf("PACK" to "callback-effect-pack.schema.json", "MANIFEST" to "callback-effect-manifest.schema.json").map {
+        (schema, file) ->
+        tasks.register<support.tasks.WriteJavaProcessOutputTask>(
+            "generateCallbackEffect${schema.lowercase().replaceFirstChar(Char::uppercase)}Schema"
+        ) {
+            group = "build"
+            description = "Writes the published $file from the callback effect pack serializers."
+            dependsOn(tasks.named("classes"))
+            classpath.from(sourceSets.main.get().runtimeClasspath)
+            mainClass.set("io.github.amichne.kast.cli.packs.CallbackEffectPackSchemas")
+            arguments.set(listOf(schema))
+            outputFile.set(repositoryRoot.file("docs/public/schemas/$file"))
+        }
+    }
+
+tasks.register("generateCallbackEffectPackSchemas") {
+    group = "build"
+    description = "Writes both published callback effect pack schemas."
+    dependsOn(callbackEffectPackSchemaTasks)
+}
+
 // Pure schema projection at build time; App Server never launches Kast for qualification.
 tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateProviderCatalog") {
     group = "build"

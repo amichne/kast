@@ -11,8 +11,10 @@ import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolStringConstraint
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyInvocationKindDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackForwardingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackParameterIdentityDocument
@@ -68,6 +70,19 @@ internal sealed interface QueryCallbackBindingWireDocument {
         @ProtocolIntegerConstraint(minimum = 0) val position: Int,
         @SerialName("class_digest") val classDigest: String,
         val provenance: QueryCallbackDependencyContractProvenanceDocument,
+        @SerialName("invocation_kind") val invocationKind: QueryCallbackDependencyInvocationKindDocument,
+    ) : QueryCallbackBindingWireDocument
+
+    /** An in-place contract a workspace pack rule declares; the query applied that exact rule. */
+    @Serializable
+    @SerialName("DECLARED_DEPENDENCY_CONTRACT")
+    data class DeclaredDependencyContract(
+        val basis: ImpactSemanticBasisDocument,
+        val occurrence: RelationOccurrenceWireDocument,
+        val owner: QueryCallbackBodyWireDocument,
+        val target: QueryExcludedCompilerTargetWireDocument,
+        @ProtocolIntegerConstraint(minimum = 0) val position: Int,
+        val rule: QueryCallbackEffectRuleReferenceDocument,
         @SerialName("invocation_kind") val invocationKind: QueryCallbackDependencyInvocationKindDocument,
     ) : QueryCallbackBindingWireDocument
 
@@ -128,17 +143,7 @@ internal fun QueryCallbackBindingDocument.callbackWire(): QueryCallbackBindingWi
             QueryCallbackBindingWireDocument.Default(parameter.callbackWire(), defaultValue.callbackWire())
         is QueryCallbackBindingDocument.Direct ->
             QueryCallbackBindingWireDocument.Direct(basis, occurrence.callbackWire(), owner.callbackWire())
-        is QueryCallbackBindingDocument.DependencyContract ->
-            QueryCallbackBindingWireDocument.DependencyContract(
-                basis,
-                occurrence.callbackWire(),
-                owner.callbackWire(),
-                target.callbackWire(),
-                position.value,
-                classDigest.value,
-                provenance,
-                invocationKind,
-            )
+        is QueryCallbackBindingDocument.DependencyContract -> dependencyContractWire()
         is QueryCallbackBindingDocument.Unavailable -> QueryCallbackBindingWireDocument.Unavailable(cause)
         is QueryCallbackBindingDocument.DeferredDependency ->
             QueryCallbackBindingWireDocument.DeferredDependency(
@@ -157,6 +162,32 @@ internal fun QueryCallbackBindingDocument.callbackWire(): QueryCallbackBindingWi
                     binary.modeDispatch.value,
                 ),
                 execution.callbackWire(),
+            )
+    }
+
+/** A binary contract keeps its exact wire shape; a pack contract names its rule in its own variant. */
+private fun QueryCallbackBindingDocument.DependencyContract.dependencyContractWire(): QueryCallbackBindingWireDocument =
+    when (val authority = authority) {
+        is QueryCallbackDependencyContractAuthorityDocument.Binary ->
+            QueryCallbackBindingWireDocument.DependencyContract(
+                basis,
+                occurrence.callbackWire(),
+                owner.callbackWire(),
+                target.callbackWire(),
+                position.value,
+                authority.classDigest.value,
+                authority.provenance,
+                invocationKind,
+            )
+        is QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack ->
+            QueryCallbackBindingWireDocument.DeclaredDependencyContract(
+                basis,
+                occurrence.callbackWire(),
+                owner.callbackWire(),
+                target.callbackWire(),
+                position.value,
+                authority.rule,
+                invocationKind,
             )
     }
 
@@ -194,6 +225,7 @@ internal fun QueryCallbackBindingWireDocument.toContract(): WireDocumentConversi
                 QueryCallbackBindingDocument.Direct(basis, occurrence, owner)
             }
         is QueryCallbackBindingWireDocument.DependencyContract -> dependencyContractDocument()
+        is QueryCallbackBindingWireDocument.DeclaredDependencyContract -> declaredDependencyContractDocument()
         is QueryCallbackBindingWireDocument.DeferredDependency -> deferredDependencyDocument()
         is QueryCallbackBindingWireDocument.Bound ->
             invocationOccurrence.toContract().flatMapConverted { callOccurrence ->
@@ -301,8 +333,26 @@ private fun QueryCallbackBindingWireDocument.DependencyContract.dependencyContra
                     owner,
                     target,
                     position,
-                    digest,
-                    provenance,
+                    QueryCallbackDependencyContractAuthorityDocument.Binary(digest, provenance),
+                    invocationKind,
+                )
+            }
+        }
+
+private fun QueryCallbackBindingWireDocument.DeclaredDependencyContract.declaredDependencyContractDocument():
+    WireDocumentConversion<QueryCallbackBindingDocument> =
+    combineConverted(occurrence.toContract(), owner.toContract(), target.toContract()) { occurrence, owner, target ->
+            Triple(occurrence, owner, target)
+        }
+        .flatMapConverted { (occurrence, owner, target) ->
+            ProtocolOffset.parse(position).toWireDocumentConversion().mapConverted { position ->
+                QueryCallbackBindingDocument.DependencyContract(
+                    basis,
+                    occurrence,
+                    owner,
+                    target,
+                    position,
+                    QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack(rule),
                     invocationKind,
                 )
             }

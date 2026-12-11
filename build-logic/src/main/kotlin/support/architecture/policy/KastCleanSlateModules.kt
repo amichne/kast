@@ -431,6 +431,8 @@ internal object KastCleanSlateModules {
                     JvmClassName("io/github/amichne/kast/runtime/hosted/DeadHostedEndpointOwner\$Companion"),
                     // Only the two gradle.properties files of a managed import, for a trust store they already name.
                     JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStoreKt"),
+                    // Only the callback effect pack manifest and the pack files its globs name, inside the root.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackFiles"),
                 ),
                 ForbiddenEffect.SOURCE_CONTENT_HASH to setOf(JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion")),
                 ForbiddenEffect.GRADLE_IMPORT to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.specOwner),
@@ -439,7 +441,10 @@ internal object KastCleanSlateModules {
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleNative"),
                 ),
                 ForbiddenEffect.RECURSIVE_VFS_REFRESH to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.bundleOwner),
-                ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(HostedWorkspaceRefreshAuthority.childrenOwner),
+                ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(
+                    HostedWorkspaceRefreshAuthority.childrenOwner,
+                    HostedWorkspaceRefreshAuthority.packFilesOwner,
+                ),
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to InstallationParentDerivationOwners.hostedEndpoint,
             ),
         ),

@@ -44,7 +44,7 @@ class NativeIterationReferenceTest : NativeDependencyCallbackFixture() {
                 flow is NamedCallbackReferenceFlow.ReviewedSupply,
             )
             val binding = (flow as NamedCallbackReferenceFlow.ReviewedSupply).binding
-            assertEquals("REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH", binding.provenance.name)
+            assertEquals("REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH", binding.binary.provenance.name)
             assertEquals("ZERO_OR_MORE", binding.invocationKind.name)
             val target = value.target.evidence.signature as CanonicalCompilerSignature.Function
             assertEquals("consumer.Ledger.post", target.qualifiedIdentity.value)

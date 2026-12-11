@@ -19,6 +19,7 @@ import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBodyDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackNamedPolicyDocument
@@ -147,8 +148,9 @@ class NativeDeclaredEffectTraceTest : NativeSmartModeFixtureTest() {
         assertOverload(binding)
         assertEquals(case.effect, binding.invocationKind.name)
         assertEquals(1, binding.position.value)
-        assertEquals(classDigest, binding.classDigest.value)
-        assertEquals("KOTLIN_BINARY_CONTRACT", binding.provenance.name)
+        val authority = binding.binaryAuthority()
+        assertEquals(classDigest, authority.classDigest.value)
+        assertEquals("KOTLIN_BINARY_CONTRACT", authority.provenance.name)
         assertEquals(flow.basis, binding.basis)
         assertEquals(QueryCallbackInvocationScanDocument.EXHAUSTIVE, flow.scan)
         assertTrue(flow.obligations.values.isEmpty())
@@ -219,7 +221,7 @@ class NativeDeclaredEffectTraceTest : NativeSmartModeFixtureTest() {
                         end = binding.occurrence.range.endExclusive.value,
                         effect = binding.invocationKind.name,
                         formal = binding.position.value,
-                        classDigest = binding.classDigest.value,
+                        classDigest = binding.binaryAuthority().classDigest.value,
                     ),
                     DeclaredTraceEdge.Body(
                         supplier = declaredIdentity(callback.lexicalOwner.compilerTarget.compilerEvidence.signature),
@@ -380,3 +382,6 @@ internal fun declaredIdentity(signature: CompilerSignatureDocument): String =
 private fun declaredText(value: String) = ProtocolText.parse(value).traceRefined()
 
 private fun <Value> declaredBounded(values: List<Value>) = BoundedProtocolList.create(values).traceRefined()
+
+private fun QueryCallbackBindingDocument.DependencyContract.binaryAuthority() =
+    authority as QueryCallbackDependencyContractAuthorityDocument.Binary

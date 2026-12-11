@@ -51,6 +51,8 @@ internal class HostedSemanticServices(
     private val project: Project,
     private val context: HostedSemanticReadContext,
     transport: QueryReferenceTransport,
+    effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
+        io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
 ) {
     val budgets = HostedSemanticBudgets(context.limits, context.executionBudget)
     private val capture =
@@ -98,6 +100,7 @@ internal class HostedSemanticServices(
                 observation = context.observation,
                 limits = context.limits,
                 summaries = project.getService(HostedSemanticCallbackFacts::class.java).preparation(project, context),
+                effects = effects,
             ),
         )
     val references =
@@ -267,6 +270,8 @@ internal class HostedSemanticServices(
 internal fun admitHostedSemanticServices(
     project: Project,
     context: HostedSemanticReadContext,
+    effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
+        io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
 ): Refinement<HostedSemanticServices, LiveSemanticReadFailure> =
     when (
         val admitted =
@@ -274,6 +279,6 @@ internal fun admitHostedSemanticServices(
                 .getService(HostedReferenceStore::class.java)
                 .transport(context.authority, context.limits, context.observation)
     ) {
-        is Refinement.Refined -> Refinement.Refined(HostedSemanticServices(project, context, admitted.value))
+        is Refinement.Refined -> Refinement.Refined(HostedSemanticServices(project, context, admitted.value, effects))
         is Refinement.Rejected -> admitted
     }

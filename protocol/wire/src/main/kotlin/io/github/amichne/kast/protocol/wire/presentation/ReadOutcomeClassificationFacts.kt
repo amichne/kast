@@ -68,6 +68,7 @@ private fun QueryRejectionCliDocument.invocationStop(): QueryInvocationStop? =
         is QueryRejectionCliDocument.SourceRejected,
         is QueryRejectionCliDocument.ImpactExecutionRejected,
         is QueryRejectionCliDocument.ImpactSourceRejected,
+        is QueryRejectionCliDocument.CallbackEffectPackRejected,
         is QueryRejectionCliDocument.ImpactPresentationRejected,
         QueryRejectionCliDocument.WorkspaceNotReady -> null
     }

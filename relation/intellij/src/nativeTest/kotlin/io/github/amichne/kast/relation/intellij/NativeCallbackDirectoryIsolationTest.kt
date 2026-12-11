@@ -106,7 +106,7 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
             assertEquals(emptySet<CallbackInvocationFlowCause>(), flow.obligations)
             val binding = flow.binding as CallbackBindingEvidence.DependencyContract
             assertEquals("EXACTLY_ONCE", binding.binding.invocationKind.name)
-            assertEquals("KOTLIN_BINARY_CONTRACT", binding.binding.provenance.name)
+            assertEquals("KOTLIN_BINARY_CONTRACT", binding.binding.binary.provenance.name)
             assertTrue(CompleteStaticCallbackGraph.admit(callback) is Refinement.Refined)
         } else {
             assertEquals(setOf(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN), flow.obligations)

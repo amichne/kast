@@ -5,7 +5,6 @@ import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CompilerSymbolEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBodyBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBodyDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBodySupplyDocument
@@ -25,8 +24,6 @@ import io.github.amichne.kast.protocol.contract.RelationOccurrenceDocument
 import io.github.amichne.kast.protocol.contract.SourceRangeDocument
 import io.github.amichne.kast.protocol.contract.TraversalDepthDocument
 import io.github.amichne.kast.query.contract.QueryRelationQuestion
-import io.github.amichne.kast.relation.contract.CallbackArgumentBinding
-import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
 import io.github.amichne.kast.relation.contract.CallbackBodyBinding
 import io.github.amichne.kast.relation.contract.CallbackBodySupply
 import io.github.amichne.kast.relation.contract.CallbackForwardingEvidence
@@ -329,64 +326,6 @@ internal class CallbackProjection(val authority: QueryReferenceAuthority, val ba
     fun parameter(value: CallbackParameterIdentity): QueryCallbackParameterIdentityDocument? {
         return QueryCallbackParameterIdentityDocument(
             callable(value.callable) ?: return null,
-            ProtocolOffset.parse(value.position.value).callbackValue() ?: return null,
-            occurrence(value.parameter) ?: return null,
-        )
-    }
-
-    private fun binding(value: CallbackBindingEvidence): QueryCallbackBindingDocument? {
-        return when (value) {
-            is CallbackBindingEvidence.Unavailable ->
-                QueryCallbackBindingDocument.Unavailable(value.cause.protocolCallbackDocument())
-            is CallbackBindingEvidence.Bound -> bound(value.binding)
-            is CallbackBindingEvidence.Default ->
-                QueryCallbackBindingDocument.Default(
-                    parameter(value.binding.parameter) ?: return null,
-                    occurrence(value.binding.defaultValue) ?: return null,
-                )
-            is CallbackBindingEvidence.DeferredDependency -> deferredDependency(value.binding)
-            is CallbackBindingEvidence.DependencyContract -> dependencyContract(value.binding)
-            is CallbackBindingEvidence.Direct -> direct(value.binding)
-        }
-    }
-
-    fun direct(
-        value: io.github.amichne.kast.relation.contract.CallbackDirectInvocationBinding
-    ): QueryCallbackBindingDocument.Direct? =
-        QueryCallbackBindingDocument.Direct(
-            value.basis.impactDocument().callbackValue() ?: return null,
-            occurrence(value.occurrence) ?: return null,
-            body(value.owner) ?: return null,
-        )
-
-    fun dependencyContract(
-        value: io.github.amichne.kast.relation.contract.CallbackDependencyContract
-    ): QueryCallbackBindingDocument.DependencyContract? =
-        QueryCallbackBindingDocument.DependencyContract(
-            value.basis.impactDocument().callbackValue() ?: return null,
-            occurrence(value.occurrence) ?: return null,
-            body(value.owner) ?: return null,
-            dependencyTarget(value.target) ?: return null,
-            ProtocolOffset.parse(value.position.value).callbackValue() ?: return null,
-            ProtocolText.parse(value.classDigest.value).callbackValue() ?: return null,
-            value.provenance.protocolCallbackDocument(),
-            value.invocationKind.protocolCallbackDocument(),
-        )
-
-    fun bound(value: CallbackArgumentBinding): QueryCallbackBindingDocument.Bound? {
-        if (value.frame.target != io.github.amichne.kast.relation.contract.ValueCallTarget.Direct) return null
-        return QueryCallbackBindingDocument.Bound(
-            value.invocation.impactDocument().callbackValue() ?: return null,
-            occurrence(
-                RelationOccurrence.fromBoundary(
-                        value.invocation.enclosing.file,
-                        value.invocation.range.startInclusive,
-                        value.invocation.range.endExclusive,
-                    )
-                    .callbackValue() ?: return null
-            ) ?: return null,
-            body(value.invocationOwner) ?: return null,
-            callable(value.invocation.callable) ?: return null,
             ProtocolOffset.parse(value.position.value).callbackValue() ?: return null,
             occurrence(value.parameter) ?: return null,
         )

@@ -90,7 +90,8 @@ private fun CallbackInvocationFlowCause.nativeCallbackInputCause(): ValueFlowUns
         CallbackInvocationFlowCause.PARAMETER_ESCAPES,
         CallbackInvocationFlowCause.CALLBACK_CYCLE,
         CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION,
-        CallbackInvocationFlowCause.NO_INVOCATION_PROVEN -> ValueFlowUnsupportedCause.NESTED_EXECUTION
+        CallbackInvocationFlowCause.NO_INVOCATION_PROVEN,
+        CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED -> ValueFlowUnsupportedCause.NESTED_EXECUTION
     }
 
 private fun implementationCapacityCause(
