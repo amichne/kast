@@ -10,21 +10,16 @@ The environment's setup script runs this after the cloud seed restore:
 cd /home/user/kast && config/cloud-session/kast-cloud-tools install
 ```
 
-`install` does four things:
+`install` does these things:
 
 1. It runs `mise install` for the tools that `mise.toml` pins: the Temurin JDK, Node, Go, uv, and jq.
-2. It writes `/etc/profile.d/zz-kast-cloud-tools.sh`. Each login shell of the session then:
-   - puts the directories of the pinned tools first on `PATH`. It does not use mise shims, because a shim fails in a copy of the checkout whose `mise.toml` mise does not trust, such as a sealed verification copy;
-   - sets `JAVA_HOME` to the pinned JDK, because a Gradle toolchain does not find a JDK through `PATH`;
-   - sets `LC_ALL=C.UTF-8`, because some Gradle tests read non-ASCII sources;
-   - uses the cloud seed's Gradle home (`config/cloud-seed/README.md`) when `GRADLE_USER_HOME` is not set, so Gradle downloads only what the seed lacks;
-   - starts the Docker daemon if it does not run. The image has Docker, but nothing starts its daemon.
+2. It links each pinned tool into `~/.local/bin`. The agent's shell in a session is not a login shell, and its shell snapshot sets the environment after any startup file. The snapshot's `PATH` puts `~/.local/bin` before the image's tools (Java 21, Node 22, Go 1.24), so the links win.
+3. It sets `org.gradle.java.home` to the pinned JDK in `~/.gradle/gradle.properties`. The shell's `JAVA_HOME` stays at the image's Java 21, which a session cannot change, and `build-logic` needs JVM 25. Plain `./gradlew` then runs its daemon on the pinned JDK.
+4. It writes a `docker` wrapper to `~/.local/bin`. The image has Docker, but nothing starts its daemon, and a daemon that setup starts does not survive into the session: its process and socket file remain, but nothing listens. The wrapper asks the daemon for `_ping`. If no answer comes, it stops the old processes, removes the socket file, and starts `dockerd`.
+5. It writes `/etc/uv/uv.toml` with `system-certs = true`. Sealed verification runs uv with a scrubbed environment, which lacks the session's CA variables. The system certificate store holds the CA of the session's TLS gateway.
+6. It writes `/etc/profile.d/zz-kast-cloud-tools.sh` for login shells: the tool directories on `PATH`, `JAVA_HOME`, `LC_ALL=C.UTF-8`, and the seed's Gradle home (`config/cloud-seed/README.md`) when `GRADLE_USER_HOME` is not set.
 
-3. It writes `/etc/uv/uv.toml` with `system-certs = true`. Sealed verification runs uv with a scrubbed environment, which lacks the session's CA variables. The system certificate store holds the CA of the session's TLS gateway.
-
-4. It links each pinned tool into `~/.local/bin`.
-
-The agent's shell in a session is not a login shell, so it does not read `/etc/profile.d`. Its shell snapshot also sets `PATH` after any startup file. So set the environment variable `BASH_ENV=/etc/profile.d/zz-kast-cloud-tools.sh` in the environment's settings (a session cannot set it). Each `bash -c` then reads the profile for `JAVA_HOME`, `LC_ALL`, `GRADLE_USER_HOME`, and the Docker daemon. The links in `~/.local/bin` give the pinned tools on the snapshot's `PATH`, where that directory comes before the image's tools.
+The environment sets `LC_ALL=C.UTF-8`, because some Gradle tests read non-ASCII sources. `mise run` tasks set the pinned tools and `JAVA_HOME` themselves.
 
 The cloud environment saves the result after setup, so a later session starts with the tools. Only the Docker daemon starts again in each session.
 
