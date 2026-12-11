@@ -11,8 +11,8 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 /**
  * A workspace-declared callback effect pack: finite typed data that states how a callable runs a lambda argument.
  *
- * A pack never evaluates expressions. Its rules apply only to a query that selects the pack, and an answer that uses
- * a rule names the pack, its digest, and the rule.
+ * A pack never evaluates expressions. Its rules apply only to a query that selects the pack, and an answer that uses a
+ * rule names the pack, its digest, and the rule.
  */
 @Serializable
 data class CallbackEffectPackDocument(
