@@ -80,10 +80,7 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
         summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
         packs: QueryCallbackEffectPacksDocument = QueryCallbackEffectPacksDocument.All,
     ): Pair<CanonicalQueryProtocol, QueryRunRequest> {
-        val selected =
-            (request(packs).admitCallbackEffectPacks(fixture.workspacePath())
-                    as Refinement.Refined)
-                .value
+        val selected = (request(packs).admitCallbackEffectPacks(fixture.workspacePath()) as Refinement.Refined).value
         val admitted = (selected.bind(project, fixture.lease.workspaceRoot) as Refinement.Refined).value
         return fixture.protocol(effects = admitted.effects, summaries = summaries) to admitted.request
     }

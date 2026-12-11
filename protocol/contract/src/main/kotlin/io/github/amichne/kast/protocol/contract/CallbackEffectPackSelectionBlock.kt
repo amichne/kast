@@ -35,15 +35,20 @@ enum class CallbackEffectPackSelectionBlock {
     companion object {
         /**
          * A bare selection applies every pack, so every rejected file blocks it. A named selection is blocked by a file
-         * that declares a named pack, and by a file whose pack id is unknown, because that file can declare a named pack.
+         * that declares a named pack, and by a file whose pack id is unknown, because that file can declare a named
+         * pack.
          */
-        fun of(selection: CallbackEffectPackSelection, subject: CallbackEffectPackFileSubject): CallbackEffectPackSelectionBlock =
+        fun of(
+            selection: CallbackEffectPackSelection,
+            subject: CallbackEffectPackFileSubject,
+        ): CallbackEffectPackSelectionBlock =
             when (selection) {
                 CallbackEffectPackSelection.All -> BLOCKS
                 is CallbackEffectPackSelection.Named ->
                     when (subject) {
                         CallbackEffectPackFileSubject.Unidentified -> BLOCKS
-                        is CallbackEffectPackFileSubject.Identified -> if (subject.pack in selection.ids) BLOCKS else SPARES
+                        is CallbackEffectPackFileSubject.Identified ->
+                            if (subject.pack in selection.ids) BLOCKS else SPARES
                     }
             }
     }
