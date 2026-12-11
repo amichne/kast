@@ -17,10 +17,16 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 /** Compiler-resolved source relationships; this model makes no runtime reachability claim. */
 @Serializable
 enum class QueryStaticModelDocument {
-    COMPILER_RESOLVED_STATIC_V1
+    COMPILER_RESOLVED_STATIC_V1,
+
+    /** Compiler-resolved, with callback effects a workspace pack declares where the compiler proves none. */
+    COMPILER_RESOLVED_DECLARED_EFFECTS_V1,
 }
 
-/** Fixed compiler-static completion proof retained with every admitted question. */
+/**
+ * Completion proof retained with every admitted question. A declared-effects model always names its packs, and a
+ * static model never does, so a pack basis cannot be dropped from an answer that used one.
+ */
 @Serializable
 data class QueryCompletionDocument(
     @kotlinx.serialization.Required
@@ -29,7 +35,44 @@ data class QueryCompletionDocument(
     @kotlinx.serialization.Required
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
     val model: QueryStaticModelDocument = QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
-)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @ProtocolCollectionConstraint(maximumItems = MAX_CALLBACK_EFFECT_PACKS, uniqueItems = true)
+    val packs: BoundedProtocolList<QueryAppliedCallbackEffectPackDocument> = NO_APPLIED_PACKS,
+) {
+    init {
+        require((model == QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1) == packs.values.isNotEmpty()) {
+            "A declared-effects completion names its packs, and a static completion names none"
+        }
+    }
+
+    /** The union of two completion bases, as a stage that consumes both answers inherits it. */
+    fun union(other: QueryCompletionDocument): QueryCompletionDocument = declaredEffects(packs.values + other.packs.values)
+
+    companion object {
+        /** A completion basis for [packs]; with no packs this is the static model. */
+        fun declaredEffects(packs: List<QueryAppliedCallbackEffectPackDocument>): QueryCompletionDocument {
+            val merged =
+                packs
+                    .groupBy { Triple(it.id, it.version, it.sha256) }
+                    .map { (_, same) ->
+                        same.first().copy(
+                            rules =
+                                BoundedProtocolList.create(same.flatMap { it.rules.values }.distinct().sortedBy { it.value })
+                                    .refinedOrDefect()
+                        )
+                    }
+                    .sortedWith(compareBy({ it.id.value }, { it.version.value }, { it.sha256.value }))
+            if (merged.isEmpty()) return QueryCompletionDocument()
+            return QueryCompletionDocument(
+                model = QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1,
+                packs = BoundedProtocolList.create(merged).refinedOrDefect(),
+            )
+        }
+    }
+}
+
+private val NO_APPLIED_PACKS: BoundedProtocolList<QueryAppliedCallbackEffectPackDocument> =
+    BoundedProtocolList.create(emptyList<QueryAppliedCallbackEffectPackDocument>()).refinedOrDefect()
 
 @Serializable
 enum class QueryCompletionTypeDocument {

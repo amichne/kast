@@ -14,6 +14,7 @@ internal fun QueryRunRejection.originalFailure():
     when (this) {
         is QueryRunRejection.ImpactExecutionRejected -> Refinement.Refined(this)
         is QueryRunRejection.ImpactSourceRejected -> Refinement.Refined(this)
+        is QueryRunRejection.CallbackEffectPackRejected -> Refinement.Refined(this)
         is QueryRunRejection.ImpactPresentationRejected -> Refinement.Refined(this)
         QueryRunRejection.WorkspaceNotReady -> Refinement.Refined(QueryRunRejection.WorkspaceNotReady)
         is QueryRunRejection.ReferenceRejected -> Refinement.Refined(this)

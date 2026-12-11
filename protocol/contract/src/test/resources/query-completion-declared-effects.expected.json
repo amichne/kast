@@ -1,0 +1,18 @@
+{
+  "type": "COMPLETE_ONLY",
+  "model": "COMPILER_RESOLVED_DECLARED_EFFECTS_V1",
+  "packs": [
+    {
+      "id": "acme-flow",
+      "version": 2,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rules": ["flow.run", "flow.sequential"]
+    },
+    {
+      "id": "acme-mocking",
+      "version": 1,
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "rules": []
+    }
+  ]
+}

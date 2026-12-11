@@ -18,6 +18,7 @@ internal fun rejectInvocationCompletion(
     failure: QueryCompletionFailure,
     accumulated: AccumulatedSymbolQuery,
     progress: QueryQualifiedProgressDocument?,
+    model: io.github.amichne.kast.protocol.contract.QueryStaticModelDocument,
     retain: () -> Refinement<QueryCompletionEvidenceDocument, QueryRunRejection>,
 ): QueryPublishedPage {
     val originalFailure =
@@ -49,7 +50,7 @@ internal fun rejectInvocationCompletion(
         }
     return OperationOutcome.Rejected(
         QueryRunRejection.CompletionUnproven(
-            QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
+            model,
             failure.protocolCompletionCause(),
             coverage,
             accumulated.stop,

@@ -16,6 +16,6 @@ data class QueryQuestionDocument(
 ) {
     companion object {
         fun from(request: QueryRunRequest.Run): QueryQuestionDocument =
-            QueryQuestionDocument(request.from, request.steps, request.output)
+            QueryQuestionDocument(request.from, request.steps, request.output, request.completionBasis)
     }
 }

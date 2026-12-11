@@ -192,7 +192,7 @@ class PublicToolTerminalContractTest {
             val encoded = PublicToolContract.encode(admitted).jsonObject
             val run = encoded.getValue("request").jsonObject
             assertEquals(
-                setOf("type", "source", "steps", "terminalStep", "retention", "executionBudget", "executionMode"),
+                setOf("type", "source", "steps", "terminalStep", "retention", "executionBudget", "executionMode", "packs"),
                 run.keys,
             )
             assertEquals(

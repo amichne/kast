@@ -12,7 +12,17 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
     commands.joinToString("\n\n") { selected ->
         "kast ${selected.argv.joinToString(" ")} " +
             flagsFor(selected).joinToString(" ") { flag ->
-                listOf("[", flag.spelling, if (flag.takesValue) " VALUE" else "", "]").joinToString("")
+                listOf(
+                        "[",
+                        flag.spelling,
+                        when {
+                            flag.takesValue -> " VALUE"
+                            flag.inlineValue -> listOf("[", "=VALUE", "]").joinToString("")
+                            else -> ""
+                        },
+                        "]",
+                    )
+                    .joinToString("")
             } +
             "\n" +
             selected

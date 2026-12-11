@@ -7,6 +7,7 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetReport
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
@@ -99,8 +100,13 @@ private suspend fun evaluateHostedQuery(
     context: HostedSemanticReadContext,
     request: HostedRequest.Query,
 ): HostedResponse {
+    val admittedRequest =
+        when (val admitted = request.request.admitCallbackEffectPacks(java.nio.file.Path.of(context.authority.workspaceRoot.value))) {
+            is Refinement.Refined -> admitted.value
+            is Refinement.Rejected -> return rejectedPeerQuery(admitted.failure, context)
+        }
     val peerAdmissions =
-        when (val admitted = prepareHostedPeerSites(request.request, services, context)) {
+        when (val admitted = prepareHostedPeerSites(admittedRequest, services, context)) {
             is HostedPeerSiteAdmissions.Admitted -> admitted.values
             is HostedPeerSiteAdmissions.HostedRejected -> return admitted.response
             is HostedPeerSiteAdmissions.QueryRejected -> return rejectedPeerQuery(admitted.cause, context)
@@ -116,7 +122,7 @@ private suspend fun evaluateHostedQuery(
             is Refinement.Rejected -> return rejectedHostedEpoch(admitted.failure)
         }
     val callerContext = currentCoroutineContext()
-    val publication = HostedQueryPublicationSession(context, request.request)
+    val publication = HostedQueryPublicationSession(context, admittedRequest)
     return QueryPresentationExecution.evaluateAndFit(
         evaluate = { presentationOwner ->
             hostedCanonicalQueryProtocol(
@@ -128,7 +134,7 @@ private suspend fun evaluateHostedQuery(
                     peerAdmissions,
                 )
                 .execute(
-                    request.request,
+                    admittedRequest,
                     context.authority,
                     services.budgets.hostedQueryBudget,
                     hostedSymbolInvocationPolicy(context, callerContext),

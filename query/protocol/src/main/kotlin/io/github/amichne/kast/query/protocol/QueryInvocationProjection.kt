@@ -164,7 +164,13 @@ internal class QueryInvocationProjection(
             capture: () -> Refinement<QueryCompletionEvidenceDocument, QueryRunRejection>,
         ): QueryPublishedPage =
             fitQueryCompletionRejection(
-                rejectInvocationCompletion(failure, stopped, progress, capture),
+                rejectInvocationCompletion(
+                    failure,
+                    stopped,
+                    progress,
+                    QueryQuestionDocument.from(request).completion.model,
+                    capture,
+                ),
                 policy.inlinePresentation,
                 ::contractRejected,
             )

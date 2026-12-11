@@ -112,6 +112,7 @@ sealed interface CallbackEffectPackSelection {
 
 /** The SHA-256 of a pack file's exact bytes. */
 @JvmInline
+@kotlinx.serialization.Serializable(with = CallbackEffectPackDigestSerializer::class)
 value class CallbackEffectPackDigest private constructor(val value: String) {
     companion object {
         fun of(bytes: ByteArray): CallbackEffectPackDigest =
@@ -122,6 +123,18 @@ value class CallbackEffectPackDigest private constructor(val value: String) {
                 Refinement.Refined(CallbackEffectPackDigest(raw))
             else Refinement.Rejected(CallbackEffectPrimitiveFailure.INVALID_IDENTIFIER)
     }
+}
+
+internal object CallbackEffectPackDigestSerializer :
+    RefiningStringSerializer<CallbackEffectPackDigest>(
+        "CallbackEffectPackDigest",
+        SHA256_HEX_LENGTH,
+        SHA256_HEX_LENGTH,
+        "^[0-9a-f]{64}$",
+    ) {
+    override fun raw(value: CallbackEffectPackDigest): String = value.value
+
+    override fun refine(raw: String): Refinement<CallbackEffectPackDigest, *> = CallbackEffectPackDigest.parse(raw)
 }
 
 /** One admitted pack with the identity of the bytes it was decoded from. */

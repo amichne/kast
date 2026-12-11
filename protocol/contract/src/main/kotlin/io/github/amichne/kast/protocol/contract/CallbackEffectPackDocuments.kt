@@ -98,6 +98,8 @@ enum class CallbackEffectPrimitiveFailure {
     NEGATIVE,
     UNSUPPORTED_FORMAT,
     EMPTY,
+    TOO_MANY,
+    DUPLICATE,
 }
 
 /** The one supported document format for both the manifest and a pack. */

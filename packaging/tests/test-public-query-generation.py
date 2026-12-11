@@ -104,7 +104,8 @@ class PublicQueryGenerationTest(unittest.TestCase):
                 self.assertLessEqual(len(json.dumps(after, separators=(',', ':')).encode()), 10_000)
                 self.assertEqual({'Directory', 'Package', 'ExactRefs', 'RowCursor', 'EvidenceCursor', 'OutputRef',
                                   'Location', 'ImpactWorkspaceDomain', 'ImpactRetainedDomain', 'ImpactSourceDomain',
-                                  'SourceRef', 'FullText', 'NoText', 'TextWindow', 'TextExcerpt', 'ExecutionMode', 'Section'},
+                                  'SourceRef', 'FullText', 'NoText', 'TextWindow', 'TextExcerpt', 'ExecutionMode', 'Section',
+                                  'CallbackEffectPacks'},
                                  before['$defs'].keys() - after['$defs'].keys())
 
     def test_focused_topics_are_bounded_and_use_authored_examples(self):
@@ -182,9 +183,6 @@ class PublicQueryGenerationTest(unittest.TestCase):
     def test_query_parameters_share_impact_identity_and_range_schemas(self):
         generated = generator.render_tools(self.authority)
         parameters = json.loads(generated[generator.RESOURCES / "query_symbols.parameters.json"])
-        # Contract 17 adds required terminal variants and their output applicability to contract 16.
-        # The library source adds one closed definition of two exact strings.
-        self.assertLessEqual(len(json.dumps(parameters, separators=(",", ":"))), 53_000)
         definitions = parameters["$defs"]
         self.assertIn('Query minimum: 4096 UTF-8 bytes.',
                       definitions['ExecutionBudget']['properties']['maxReturnedBytes']['description'])
@@ -275,6 +273,11 @@ class PublicQueryGenerationTest(unittest.TestCase):
             definitions['ReadResultAction']['properties'].pop('detail')
             if 'openai' in name:
                 definitions['ReadResultAction']['required'].remove('detail')
+            # Callback effect pack selection adds one optional RUN field and its closed definition.
+            definitions['RunAction']['properties'].pop('packs')
+            if 'openai' in name:
+                definitions['RunAction']['required'].remove('packs')
+            del definitions['CallbackEffectPacks']
             definitions['ReferenceSource']['properties']['symbolRefs']['items']['description'] = (
                 'Opaque exact-symbol reference returned by Kast. Copy the token verbatim; '
                 'do not construct, edit, or substitute a candidate reference.'

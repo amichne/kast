@@ -61,6 +61,23 @@ fun QueryRunFailure.recoveryAction(): ReadRecoveryAction =
                 ReadRecoveryAction.ADJUST_BUDGET_OR_SCOPE
             else ReadRecoveryAction.REPORT_FAILURE
         is QueryRunRejection.ExecutionRejected -> rejection.reason.recoveryAction()
+        is QueryRunRejection.CallbackEffectPackRejected -> rejection.cause.recoveryAction()
+    }
+
+private fun QueryCallbackEffectPackFailureDocument.recoveryAction(): ReadRecoveryAction =
+    when (this) {
+        is QueryCallbackEffectPackFailureDocument.Unreadable -> ReadRecoveryAction.REPORT_FAILURE
+        is QueryCallbackEffectPackFailureDocument.ManifestMissing,
+        is QueryCallbackEffectPackFailureDocument.Oversized,
+        is QueryCallbackEffectPackFailureDocument.Malformed,
+        is QueryCallbackEffectPackFailureDocument.UnknownFormat,
+        is QueryCallbackEffectPackFailureDocument.InvalidPattern,
+        is QueryCallbackEffectPackFailureDocument.OutsideWorkspace,
+        is QueryCallbackEffectPackFailureDocument.UnmatchedPattern,
+        QueryCallbackEffectPackFailureDocument.TooManyPacks,
+        is QueryCallbackEffectPackFailureDocument.DuplicatePackId,
+        is QueryCallbackEffectPackFailureDocument.DuplicateRuleId,
+        is QueryCallbackEffectPackFailureDocument.UnknownPackId -> ReadRecoveryAction.CORRECT_REQUEST
     }
 
 private fun QueryExecutionRejectionDocument.recoveryAction(): ReadRecoveryAction =
