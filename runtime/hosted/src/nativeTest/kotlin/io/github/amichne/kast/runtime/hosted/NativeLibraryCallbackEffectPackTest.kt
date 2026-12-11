@@ -34,7 +34,9 @@ internal class NativeLibraryCallbackEffectPackTest : NativeCallbackEffectPackFix
                         as Refinement.Refined)
                     .value as HostedCallbackEffectSelection.Selected
             val bindings =
-                (IntellijCallbackEffectRuleBinder.inspect(project, selected.packs) as Refinement.Refined).value
+                (IntellijCallbackEffectRuleBinder.inspect(project, fixture.lease.workspaceRoot, selected.packs)
+                        as Refinement.Refined)
+                    .value
             assertEquals(
                 CallbackEffectRuleOrigin.LIBRARY,
                 (bindings.single() as CallbackEffectRuleBinding.Bound).origin,
@@ -124,7 +126,10 @@ internal class NativeLibraryCallbackEffectPackTest : NativeCallbackEffectPackFix
             (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
                     as Refinement.Refined)
                 .value as HostedCallbackEffectSelection.Selected
-        val bindings = (IntellijCallbackEffectRuleBinder.inspect(project, selected.packs) as Refinement.Refined).value
+        val bindings =
+            (IntellijCallbackEffectRuleBinder.inspect(project, fixture.lease.workspaceRoot, selected.packs)
+                    as Refinement.Refined)
+                .value
         assertEquals(CallbackEffectRuleOrigin.LIBRARY, (bindings.single() as CallbackEffectRuleBinding.Bound).origin)
         val rule = complete(fixture).question.completion.packs.values.single().rules.values.single()
         assertEquals("effects.string", rule.id.value)

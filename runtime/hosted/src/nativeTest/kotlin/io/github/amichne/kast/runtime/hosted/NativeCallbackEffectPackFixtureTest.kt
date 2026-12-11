@@ -49,7 +49,7 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
             (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
                     as Refinement.Refined)
                 .value
-        val rejected = selected.bind(project)
+        val rejected = selected.bind(project, fixture.lease.workspaceRoot)
         assertTrue("Expected a binding rejection, received $rejected", rejected is Refinement.Rejected)
         return ((rejected as Refinement.Rejected).failure as QueryRunRejection.CallbackEffectPackRejected).cause
     }
@@ -72,7 +72,7 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
             (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
                     as Refinement.Refined)
                 .value
-        val admitted = (selected.bind(project) as Refinement.Refined).value
+        val admitted = (selected.bind(project, fixture.lease.workspaceRoot) as Refinement.Refined).value
         return fixture.protocol(effects = admitted.effects, summaries = summaries) to admitted.request
     }
 

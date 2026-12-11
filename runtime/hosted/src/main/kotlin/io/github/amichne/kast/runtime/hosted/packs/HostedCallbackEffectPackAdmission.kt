@@ -11,6 +11,7 @@ import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.intellij.IntellijCallbackEffectRuleBinder
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.nio.file.Path
 
 /** The packs a request selects, loaded but not yet bound to declarations. */
@@ -62,13 +63,14 @@ internal fun QueryRunRequest.admitCallbackEffectPacks(
 
 /** Binds every selected rule through K2 on the current read; one unbound rule rejects the whole run. */
 internal suspend fun HostedCallbackEffectSelection.bind(
-    project: Project
+    project: Project,
+    workspaceRoot: CanonicalWorkspaceRoot,
 ): Refinement<HostedCallbackEffectAdmission, QueryRunRejection> =
     when (this) {
         is HostedCallbackEffectSelection.Unselected ->
             Refinement.Refined(HostedCallbackEffectAdmission(request, DeclaredCallbackEffects.None))
         is HostedCallbackEffectSelection.Selected ->
-            when (val bound = IntellijCallbackEffectRuleBinder.bind(project, packs)) {
+            when (val bound = IntellijCallbackEffectRuleBinder.bind(project, workspaceRoot, packs)) {
                 is Refinement.Refined -> Refinement.Refined(HostedCallbackEffectAdmission(request, bound.value))
                 is Refinement.Rejected -> rejected(bound.failure)
             }

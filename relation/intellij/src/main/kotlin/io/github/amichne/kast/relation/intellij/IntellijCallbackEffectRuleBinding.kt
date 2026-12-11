@@ -5,7 +5,6 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.kernel.Refinement
@@ -29,6 +28,8 @@ import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdenti
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
@@ -71,10 +72,11 @@ enum class CallbackEffectRuleOrigin {
 object IntellijCallbackEffectRuleBinder {
     suspend fun bind(
         project: Project,
+        workspaceRoot: CanonicalWorkspaceRoot,
         packs: AdmittedCallbackEffectPacks,
     ): Refinement<DeclaredCallbackEffects, QueryCallbackEffectPackFailureDocument> {
         val bindings =
-            when (val read = inspect(project, packs)) {
+            when (val read = inspect(project, workspaceRoot, packs)) {
                 is Refinement.Refined -> read.value
                 is Refinement.Rejected -> return read
             }
@@ -99,6 +101,7 @@ object IntellijCallbackEffectRuleBinder {
     /** Every rule's binding in pack and rule order, or the reason the compiler could not be read at all. */
     suspend fun inspect(
         project: Project,
+        workspaceRoot: CanonicalWorkspaceRoot,
         packs: AdmittedCallbackEffectPacks,
     ): Refinement<List<CallbackEffectRuleBinding>, QueryCallbackEffectPackFailureDocument> =
         try {
@@ -108,7 +111,9 @@ object IntellijCallbackEffectRuleBinder {
                 readAction {
                     Refinement.Refined(
                         packs.packs.flatMap { pack ->
-                            pack.document.callbacks.values.map { bindRule(project, pack, it) }
+                            pack.document.callbacks.values.map {
+                                bindRule(RuleBindingRead(project, workspaceRoot), pack, it)
+                            }
                         }
                     )
                 }
@@ -119,7 +124,7 @@ object IntellijCallbackEffectRuleBinder {
         }
 
     private fun bindRule(
-        project: Project,
+        read: RuleBindingRead,
         pack: AdmittedCallbackEffectPack,
         rule: CallbackEffectRuleDocument,
     ): CallbackEffectRuleBinding {
@@ -130,8 +135,7 @@ object IntellijCallbackEffectRuleBinder {
         val owner = rule.callable.owner.value
         val match =
             when (
-                val bound =
-                    uniqueCallable(project, reference, owner, rule.callable.name.value, rule.callable.parameters)
+                val bound = uniqueCallable(read, reference, owner, rule.callable.name.value, rule.callable.parameters)
             ) {
                 is Refinement.Refined -> bound.value
                 is Refinement.Rejected -> return rejected(bound.failure)
@@ -151,7 +155,7 @@ object IntellijCallbackEffectRuleBinder {
                     when (
                         val member =
                             uniqueCallable(
-                                project,
+                                read,
                                 reference,
                                 owner,
                                 declared.member.name.value,
@@ -171,13 +175,13 @@ object IntellijCallbackEffectRuleBinder {
 
     /** Exactly one declaration must match; none is unresolved and several are ambiguous. */
     private fun uniqueCallable(
-        project: Project,
+        read: RuleBindingRead,
         reference: QueryCallbackEffectRuleReferenceDocument,
         owner: String,
         name: String,
         parameters: BoundedProtocolList<CallbackEffectQualifiedNameDocument>,
     ): Refinement<BoundCallable, QueryCallbackEffectPackFailureDocument> {
-        val matches = candidates(project, owner, name, parameters.values.map { it.value }).distinctBy { it.identity }
+        val matches = candidates(read, owner, name, parameters.values.map { it.value }).distinctBy { it.identity }
         return when (matches.size) {
             0 -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
             1 -> Refinement.Refined(matches.single())
@@ -187,20 +191,20 @@ object IntellijCallbackEffectRuleBinder {
 
     /** Member functions of the named class or object, and top-level functions when the owner names a package. */
     private fun candidates(
-        project: Project,
+        read: RuleBindingRead,
         owner: String,
         name: String,
         parameters: List<String>,
     ): List<BoundCallable> {
-        val scope = ProjectScope.getAllScope(project)
+        val scope = ProjectScope.getAllScope(read.project)
         val classes = mutableListOf<KtClassOrObject>()
-        KotlinFullClassNameIndex.processElements(owner, project, scope) {
+        KotlinFullClassNameIndex.processElements(owner, read.project, scope) {
             ProgressManager.checkCanceled()
             classes += it
             classes.size <= MAX_CANDIDATE_DECLARATIONS
         }
         val functions = mutableListOf<KtNamedFunction>()
-        KotlinTopLevelFunctionFqnNameIndex.processElements("$owner.$name", project, scope) {
+        KotlinTopLevelFunctionFqnNameIndex.processElements("$owner.$name", read.project, scope) {
             ProgressManager.checkCanceled()
             functions += it
             functions.size <= MAX_CANDIDATE_DECLARATIONS
@@ -212,28 +216,28 @@ object IntellijCallbackEffectRuleBinder {
                     ?.declaredMemberScope
                     ?.callables(Name.identifier(name))
                     ?.filterIsInstance<KaNamedFunctionSymbol>()
-                    ?.mapNotNull { boundCallable(project, it, parameters) }
+                    ?.mapNotNull { boundCallable(read, it, parameters) }
                     ?.toList()
                     .orEmpty()
             }
         }
         val topLevel = functions.mapNotNull { declaration ->
             analyze(declaration) {
-                (declaration.symbol as? KaNamedFunctionSymbol)?.let { boundCallable(project, it, parameters) }
+                (declaration.symbol as? KaNamedFunctionSymbol)?.let { boundCallable(read, it, parameters) }
             }
         }
         return members + topLevel
     }
 
     /**
-     * The project model decides between workspace and library: K2 reports a decompiled declaration, and a library
-     * declaration read from attached sources, as source. Java and synthesized origins cannot carry a rule.
+     * The workspace root decides between workspace and library, as it does for the rule's use in the basis: K2 reports
+     * a decompiled declaration, and a library declaration read from attached sources, as source. Java and synthesized
+     * origins cannot carry a rule.
      */
-    private fun KaNamedFunctionSymbol.ruleOrigin(project: Project): CallbackEffectRuleOrigin? =
+    private fun KaNamedFunctionSymbol.ruleOrigin(workspaceRoot: CanonicalWorkspaceRoot): CallbackEffectRuleOrigin? =
         when (origin) {
             KaSymbolOrigin.SOURCE,
-            KaSymbolOrigin.LIBRARY ->
-                psi?.containingFile?.virtualFile?.let { ProjectFileIndex.getInstance(project).ruleOrigin(it) }
+            KaSymbolOrigin.LIBRARY -> psi?.containingFile?.virtualFile?.let { ruleOrigin(it, workspaceRoot) }
             KaSymbolOrigin.SOURCE_MEMBER_GENERATED,
             KaSymbolOrigin.JAVA_SOURCE,
             KaSymbolOrigin.JAVA_LIBRARY,
@@ -249,17 +253,19 @@ object IntellijCallbackEffectRuleBinder {
             KaSymbolOrigin.NATIVE_FORWARD_DECLARATION -> null
         }
 
-    /** A file in neither a library nor the project content cannot carry a rule. */
-    private fun ProjectFileIndex.ruleOrigin(file: VirtualFile): CallbackEffectRuleOrigin? =
-        when {
-            isInLibrary(file) -> CallbackEffectRuleOrigin.LIBRARY
-            isInContent(file) -> CallbackEffectRuleOrigin.WORKSPACE
-            else -> null
+    private fun ruleOrigin(file: VirtualFile, workspaceRoot: CanonicalWorkspaceRoot): CallbackEffectRuleOrigin? =
+        when (val detached = detachRelationFile(file, workspaceRoot)) {
+            is IntellijDetachedRelationFile.Found ->
+                when (detached.identity) {
+                    is SymbolDiscoveryFileIdentity.Workspace -> CallbackEffectRuleOrigin.WORKSPACE
+                    is SymbolDiscoveryFileIdentity.External -> CallbackEffectRuleOrigin.LIBRARY
+                }
+            IntellijDetachedRelationFile.Unsupported -> null
         }
 
     /** A function matches when its erased value-parameter types equal the rule's, in order. */
     private fun KaSession.boundCallable(
-        project: Project,
+        read: RuleBindingRead,
         function: KaNamedFunctionSymbol,
         parameters: List<String>,
     ): BoundCallable? {
@@ -271,7 +277,7 @@ object IntellijCallbackEffectRuleBinder {
                 is IntellijCompilerProjectionResult.LocalRejected,
                 IntellijCompilerProjectionResult.Unsupported -> return null
             }
-        val origin = function.ruleOrigin(project) ?: return null
+        val origin = function.ruleOrigin(read.workspaceRoot) ?: return null
         return BoundCallable(projection.identity, function.valueParameters.size, origin)
     }
 
@@ -320,3 +326,6 @@ private data class BoundCallable(
 )
 
 private const val MAX_CANDIDATE_DECLARATIONS = 64
+
+/** The project the rules are bound in and the workspace root that separates workspace from library declarations. */
+private class RuleBindingRead(val project: Project, val workspaceRoot: CanonicalWorkspaceRoot)

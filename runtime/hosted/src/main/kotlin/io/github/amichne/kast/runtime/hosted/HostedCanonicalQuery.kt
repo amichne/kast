@@ -128,7 +128,7 @@ private suspend fun admitHostedCallbackEffects(
         val selected =
             request.request.admitCallbackEffectPacks(java.nio.file.Path.of(context.authority.workspaceRoot.value))
     ) {
-        is Refinement.Refined -> selected.value.bind(project)
+        is Refinement.Refined -> selected.value.bind(project, context.authority.workspaceRoot)
         is Refinement.Rejected -> selected
     }
 
