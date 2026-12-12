@@ -80,7 +80,7 @@
     "directory-policy": {
       "symbol .github/scripts/ci/directory_toolchains.py::DIRECTORIES": {
         "algorithm": "sha256",
-        "sha256": "0e454cd8ee95cc0ae076bf8c12cbf5566e883e784a4bb1cbe1aa0370d2e6cb02"
+        "sha256": "166b32185078a276345500f9c4ff35696a19349c788a6535b6d0d94a8f0a6bca"
       },
       "symbol .github/scripts/ci/directory_toolchains.py::admitted": {
         "algorithm": "sha256",

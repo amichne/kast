@@ -354,12 +354,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "evidence/sqlite/src/main/java",
-                "evidence/sqlite/src/main/kotlin",
-                "evidence/sqlite/src/main/resources",
-                "evidence/sqlite/src/test/java",
-                "evidence/sqlite/src/test/kotlin",
-                "evidence/sqlite/src/test/resources"
+                "kotlin/adapters/sqlite/evidence/src/main/java",
+                "kotlin/adapters/sqlite/evidence/src/main/kotlin",
+                "kotlin/adapters/sqlite/evidence/src/main/resources",
+                "kotlin/adapters/sqlite/evidence/src/test/java",
+                "kotlin/adapters/sqlite/evidence/src/test/kotlin",
+                "kotlin/adapters/sqlite/evidence/src/test/resources"
             ]
         },
         {

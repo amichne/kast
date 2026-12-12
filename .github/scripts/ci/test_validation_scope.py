@@ -264,7 +264,7 @@ class ValidationScopeTest(unittest.TestCase):
     def test_native_and_installation_inputs_keep_qualification(self):
         for path in (
             "kotlin/engine/kernel/src/main/kotlin/Outcome.kt",
-            "evidence/sqlite/src/main/kotlin/Database.kt",
+            "kotlin/adapters/sqlite/evidence/src/main/kotlin/Database.kt",
             "kotlin/engine/change/recovery/src/main/kotlin/Recovery.kt",
             "kotlin/engine/relation/contract/src/main/kotlin/Binding.kt",
             "cli/src/main/kotlin/installation/Install.kt",
