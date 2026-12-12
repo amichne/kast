@@ -1,5 +1,8 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.change.verify.ProjectedBodyVerification
+import io.github.amichne.kast.change.verify.LiveReceiptFailure
+import io.github.amichne.kast.change.verify.confirm
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.change.apply.LiveAppliedDurabilityState
@@ -10,8 +13,12 @@ import io.github.amichne.kast.change.intellij.HostedLiveAddDeclarationVerifier
 import io.github.amichne.kast.change.intellij.HostedLiveReplaceBodyVerifier
 import io.github.amichne.kast.change.protocol.liveChangeEvidence
 import io.github.amichne.kast.change.protocol.protocolPreview
+import io.github.amichne.kast.change.verify.LiveAddDeclarationReplay
 import io.github.amichne.kast.change.verify.LiveAddDeclarationVerificationPorts
+import io.github.amichne.kast.change.verify.LiveAddDeclarationVerificationReplay
 import io.github.amichne.kast.change.verify.LiveChangeReceiptIssuance
+import io.github.amichne.kast.change.verify.LiveReceiptEncoding
+import io.github.amichne.kast.change.verify.ReceiptCodec
 import io.github.amichne.kast.change.verify.VerifiedLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.VerifiedLiveReplaceBodyReceipt
 import io.github.amichne.kast.kernel.OperationOutcome
@@ -66,6 +73,7 @@ internal suspend fun completeHostedApplication(
 }
 
 @Suppress("LongMethod") // Keep the ordered mutation phases at their existing owner.
+@OptIn(ReceiptCodec::class)
 private suspend fun completeHostedAddDeclarationApplication(
     project: Project,
     query: HostedQueryService,
@@ -86,7 +94,7 @@ private suspend fun completeHostedAddDeclarationApplication(
                                     context,
                                     plan,
                                     write.content,
-                                    verificationPorts(project, context),
+                                    verificationReplay(project, context),
                                 )
                             }
                         },
@@ -114,7 +122,7 @@ private suspend fun completeHostedAddDeclarationApplication(
     return when (
         val issued =
             observeHostedChange(HostedChangeStage.RECEIPT_PERSISTENCE, plan.planId) {
-                resources.receipts.issueReceipt(receipt)
+                resources.receipts.issueReceipt(receipt).confirm(receipt.identity)
             }
     ) {
         is LiveChangeReceiptIssuance.Issued ->
@@ -122,7 +130,10 @@ private suspend fun completeHostedAddDeclarationApplication(
                 liveChangeEvidence(
                     CanonicalOperation.CHANGE_APPLY,
                     issued.receipt.after.reference,
-                    ChangeApplyResult.Verified(hostedProtocolText(issued.identity.value), plan.protocolPreview()),
+                    ChangeApplyResult.Verified(
+                        hostedProtocolText(LiveReceiptEncoding.identity(issued.receipt)),
+                        plan.protocolPreview(),
+                    ),
                 )
             )
         is LiveChangeReceiptIssuance.Rejected ->
@@ -131,6 +142,7 @@ private suspend fun completeHostedAddDeclarationApplication(
 }
 
 @Suppress("LongMethod") // Keep post-write verification and receipt issuance in one ordered effect boundary.
+@OptIn(ReceiptCodec::class)
 private suspend fun completeHostedReplaceBodyApplication(
     project: Project,
     query: HostedQueryService,
@@ -185,17 +197,24 @@ private suspend fun completeHostedReplaceBodyApplication(
                 return unverified(plan, ChangeApplyUnverifiedReason.VERIFICATION_UNAVAILABLE)
             }
         }
-    val fresh =
-        when (val encoded = CanonicalSelectorCodec.encodeExact(verification.freshReference)) {
-            is CanonicalSelectorEncoding.Encoded -> encoded.token
-            is CanonicalSelectorEncoding.Rejected -> {
+    val projection =
+        when (
+            val projected = ProjectedBodyVerification.project(verification) { selector ->
+                when (val encoded = CanonicalSelectorCodec.encodeExact(selector)) {
+                    is CanonicalSelectorEncoding.Encoded -> Refinement.Refined(encoded.token.value)
+                    is CanonicalSelectorEncoding.Rejected -> Refinement.Rejected(LiveReceiptFailure.COMPILER_EVIDENCE_MISMATCH)
+                }
+            }
+        ) {
+            is Refinement.Refined -> projected.value
+            is Refinement.Rejected -> {
                 logger.info("kast_replace_body_completion stage=FRESH_REFERENCE outcome=REJECTED")
                 return unverified(plan, ChangeApplyUnverifiedReason.VERIFICATION_FAILED)
             }
         }
     logger.info("kast_replace_body_completion stage=FRESH_REFERENCE outcome=COMPLETED")
     val receipt =
-        when (val admitted = VerifiedLiveReplaceBodyReceipt.admit(write, applied, verification, fresh.value)) {
+        when (val admitted = VerifiedLiveReplaceBodyReceipt.admit(write, applied, projection)) {
             is Refinement.Refined -> admitted.value
             is Refinement.Rejected -> {
                 logger.info(
@@ -208,7 +227,7 @@ private suspend fun completeHostedReplaceBodyApplication(
     return when (
         val issued =
             observeHostedChange(HostedChangeStage.RECEIPT_PERSISTENCE, plan.planId) {
-                resources.receipts.issueReceipt(receipt)
+                resources.receipts.issueReceipt(receipt).confirm(receipt.identity)
             }
     ) {
         is LiveChangeReceiptIssuance.Issued -> {
@@ -218,8 +237,8 @@ private suspend fun completeHostedReplaceBodyApplication(
                     CanonicalOperation.CHANGE_APPLY,
                     issued.receipt.after.reference,
                     ChangeApplyResult.VerifiedBody(
-                        hostedProtocolText(issued.identity.value),
-                        fresh,
+                        hostedProtocolText(LiveReceiptEncoding.identity(issued.receipt)),
+                        hostedProtocolText(LiveReceiptEncoding.reference(receipt.historical)),
                         plan.protocolPreview(),
                     ),
                 )
@@ -232,15 +251,18 @@ private suspend fun completeHostedReplaceBodyApplication(
     }
 }
 
-private fun verificationPorts(
+private fun verificationReplay(
     project: Project,
     context: HostedSemanticReadContext,
-): LiveAddDeclarationVerificationPorts {
+): LiveAddDeclarationReplay {
     val services =
         HostedSemanticServices(project, context, io.github.amichne.kast.query.protocol.QueryReferenceTransport.Inline)
-    return LiveAddDeclarationVerificationPorts(
-        services.relations,
-        hostedTraversalOperations(services.relations),
-        services.diagnostics,
+    return LiveAddDeclarationVerificationReplay.bind(
+        context.authority,
+        LiveAddDeclarationVerificationPorts(
+            services.relations,
+            hostedTraversalOperations(services.relations),
+            services.diagnostics,
+        ),
     )
 }

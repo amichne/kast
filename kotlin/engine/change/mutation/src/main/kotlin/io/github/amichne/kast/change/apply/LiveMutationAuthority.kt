@@ -30,7 +30,7 @@ sealed interface LiveMutationPreparation {
 
     data object AlreadyAttempted : LiveMutationPreparation
 
-    data object ClaimedWithoutRecovery : LiveMutationPreparation
+    data object AttemptInterrupted : LiveMutationPreparation
 
     data class Rejected(val failure: LiveMutationAdmissionFailure) : LiveMutationPreparation
 }
@@ -76,23 +76,29 @@ private constructor(
             val (identity, preparation, postimage) = admitted
             val plan = candidate.plan
             val observed = candidate.observed
+            // Only check liveness inside the owner monitor. Storage and source work may block.
+            if (candidate.current.withCurrentOwner { Unit } is Refinement.Rejected)
+                return rejected(LiveMutationAdmissionFailure.BASIS_MOVED)
             when (val attempt = attempts.claimApplication(identity)) {
                 is LiveChangeApplicationClaim.Claimed -> {
                     // The attempt may already be permanent. Never retry or advance a different plan.
-                    if (attempt.identity != identity) return LiveMutationPreparation.ClaimedWithoutRecovery
+                    if (attempt.identity != identity) return LiveMutationPreparation.AttemptInterrupted
                 }
                 LiveChangeApplicationClaim.AlreadyAttempted -> return LiveMutationPreparation.AlreadyAttempted
                 LiveChangeApplicationClaim.Missing,
                 is LiveChangeApplicationClaim.Rejected ->
                     return rejected(LiveMutationAdmissionFailure.ATTEMPT_UNAVAILABLE)
             }
+            if (candidate.current.withCurrentOwner { Unit } is Refinement.Rejected)
+                return LiveMutationPreparation.AttemptInterrupted
             val prepared =
                 when (val result = recovery.prepare(preparation)) {
                     is PrepareAddDeclarationRecoveryResult.Prepared -> result.recovery
-                    is PrepareAddDeclarationRecoveryResult.Rejected ->
-                        return LiveMutationPreparation.ClaimedWithoutRecovery
+                    is PrepareAddDeclarationRecoveryResult.Rejected -> return LiveMutationPreparation.AttemptInterrupted
                 }
-            if (prepared.input !== preparation) return LiveMutationPreparation.ClaimedWithoutRecovery
+            if (prepared.input !== preparation) return LiveMutationPreparation.AttemptInterrupted
+            if (candidate.current.withCurrentOwner { Unit } is Refinement.Rejected)
+                return LiveMutationPreparation.AttemptInterrupted
             return LiveMutationPreparation.Ready(
                 LiveMutationAuthority(
                     plan = plan,

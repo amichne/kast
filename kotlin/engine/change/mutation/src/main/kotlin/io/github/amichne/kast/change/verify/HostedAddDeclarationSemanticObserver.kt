@@ -47,12 +47,9 @@ class CompilerReobservedMutationAnchor private constructor(val evidence: Compile
             if (current.range.startInclusive != prior.range.startInclusive) {
                 return Refinement.Rejected(CompilerReobservedMutationAnchorFailure.START_OFFSET_MISMATCH)
             }
-            if (
-                current.qualifiedIdentity != prior.qualifiedIdentity ||
-                    current.kind != prior.kind ||
-                    current.signature != prior.signature ||
-                    current.compilerIdentity != prior.compilerIdentity
-            ) {
+            val sameSignature =
+                current.signature == prior.signature && current.compilerIdentity == prior.compilerIdentity
+            if (current.qualifiedIdentity != prior.qualifiedIdentity || current.kind != prior.kind || !sameSignature) {
                 return Refinement.Rejected(CompilerReobservedMutationAnchorFailure.COMPILER_EVIDENCE_MISMATCH)
             }
             return Refinement.Refined(CompilerReobservedMutationAnchor(current))

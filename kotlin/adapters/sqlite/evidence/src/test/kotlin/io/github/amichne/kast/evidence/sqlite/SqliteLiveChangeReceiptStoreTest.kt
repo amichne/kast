@@ -1,5 +1,6 @@
 package io.github.amichne.kast.evidence.sqlite
 
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.verify.HistoricalLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.LiveAddDeclarationReceiptCodec
@@ -7,6 +8,7 @@ import io.github.amichne.kast.change.verify.LiveChangeReceiptIssuance
 import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStoreFailure
 import io.github.amichne.kast.change.verify.LiveReceiptFailure
+import io.github.amichne.kast.change.verify.ReceiptCodec
 import io.github.amichne.kast.evidence.contract.HostedWorkspaceStateLocation
 import io.github.amichne.kast.evidence.contract.KastUserStateRoot
 import io.github.amichne.kast.evidence.contract.MutationDatabaseLocation
@@ -25,6 +27,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
 import org.junit.jupiter.api.io.TempDir
 
+@OptIn(ReceiptCodec::class)
 class SqliteLiveChangeReceiptStoreTest {
     @TempDir lateinit var temporary: Path
 
@@ -33,7 +36,9 @@ class SqliteLiveChangeReceiptStoreTest {
         val historical = checkNotNull(javaClass.getResource("/live-add-declaration-receipt-v1.json")).readText()
         assertEquals(
             LiveReceiptFailure.PLAN_MISMATCH,
-            assertInstanceOf<Refinement.Rejected<LiveReceiptFailure>>(LiveAddDeclarationReceiptCodec.decode(historical))
+            assertInstanceOf<Refinement.Rejected<LiveReceiptFailure>>(
+                    LiveAddDeclarationReceiptCodec.decode(MutationPathSyntax(temporary.fileSystem), historical)
+                )
                 .failure,
         )
     }
@@ -187,8 +192,8 @@ class SqliteLiveChangeReceiptStoreTest {
         val recovery = MutationRecoveryEvidenceFixture()
         assertInstanceOf<MutationRecoveryPersistResult.Durable<*>>(legacy.journal.prepare(recovery.prepared))
         database(location) { connection ->
-            connection.createStatement().use {
-                it.execute(
+            connection.createStatement().use { statement ->
+                statement.execute(
                     """CREATE TABLE hosted_change_plan(
                         identity TEXT PRIMARY KEY, plan_id TEXT, document TEXT, document_sha256 TEXT
                     )"""
@@ -242,7 +247,8 @@ class SqliteLiveChangeReceiptStoreTest {
 
     private fun fixture() =
         LiveAddDeclarationReceiptCodec.decode(
-                checkNotNull(javaClass.getResource("/live-add-declaration-receipt-v1-plan-v2.json")).readText()
+                MutationPathSyntax(temporary.fileSystem),
+                checkNotNull(javaClass.getResource("/live-add-declaration-receipt-v1-plan-v2.json")).readText(),
             )
             .refined()
 

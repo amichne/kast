@@ -45,18 +45,6 @@ data class AddFileVerificationEvidence(
     val observedDelta: ObservedAddFileDelta,
 ) : ChangeVerificationEvidence
 
-enum class AddFileProofFailure : ChangeProofFailure {
-    RESULT_SOURCE_MISMATCH,
-    RESULT_SOURCE_CONTENT_MISMATCH,
-    DIAGNOSTIC_EVIDENCE_REQUIRED,
-    DIAGNOSTIC_EVIDENCE_INCOMPLETE,
-    DIAGNOSTIC_LEASE_MISMATCH,
-    DIAGNOSTIC_SCOPE_MISMATCH,
-    COMPILER_DIAGNOSTICS_REJECTED,
-    FILE_IDENTITY_MISMATCH,
-    OBLIGATION_SET_MISMATCH,
-}
-
 /** Complete G0-absence-to-G1-file proof for one exact AddFile plan. */
 class CompleteAddFileVerification
 private constructor(
