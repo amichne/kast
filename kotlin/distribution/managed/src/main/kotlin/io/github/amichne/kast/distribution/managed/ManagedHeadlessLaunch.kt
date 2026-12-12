@@ -36,7 +36,11 @@ private constructor(
             val runtime = installation
             val state = runtime.state
             val java = runtime.launch.bundledJavaHome
-            return runtime.dependencyCacheEnvironment +
+            val dependencies = when (val cache = runtime.dependencyCache) {
+                ManagedDependencyCache.Absent -> emptyMap()
+                is ManagedDependencyCache.Shared -> mapOf("GRADLE_RO_DEP_CACHE" to cache.directory.toString())
+            }
+            return dependencies +
                 gradleEnvironment.processVariables() +
                 mapOf(
                     "PATH" to executablePath.value,

@@ -34,7 +34,7 @@ private constructor(
     val plugins: Path,
     val assembly: ManagedHeadlessAssemblyRecord,
     val gradleHome: Path,
-    internal val dependencyCacheEnvironment: Map<String, String>,
+    val dependencyCache: ManagedDependencyCache,
     /** The shared JBR copy for Gradle and the project SDK; null keeps the Host's own JBR. */
     val gradleJavaHome: Path? = null,
 ) {
@@ -94,6 +94,7 @@ private constructor(
                     is Refinement.Rejected -> return selected
                     is Refinement.Refined -> selected.value
                 }
+            val dependencyHome = state.fileSystem.getPath(gradleHome.path)
             return Refinement.Refined(
                 ManagedHeadlessInstallation(
                     launch,
@@ -101,8 +102,8 @@ private constructor(
                     userHome,
                     plugins,
                     record,
-                    Path.of(gradleHome.path),
-                    gradleHome.cacheEnvironment(),
+                    dependencyHome,
+                    gradleHome.dependencyCache(dependencyHome),
                     gradleHome.javaHome?.let(Path::of),
                 )
             )
@@ -183,11 +184,18 @@ private constructor(
     }
 }
 
-private fun ManagedHeadlessGradleHome.cacheEnvironment(): Map<String, String> {
-    if (!sharedDependencies) return emptyMap()
-    val cache = Path.of(path).resolve(ManagedHeadlessGradleHome.READ_ONLY_DIRECTORY)
+/** Only a selected, resolved cache directory can reach a child. Launch owns the variable name. */
+sealed interface ManagedDependencyCache {
+    data object Absent : ManagedDependencyCache
+
+    class Shared internal constructor(val directory: Path) : ManagedDependencyCache
+}
+
+private fun ManagedHeadlessGradleHome.dependencyCache(home: Path): ManagedDependencyCache {
+    if (!sharedDependencies) return ManagedDependencyCache.Absent
+    val cache = home.resolve(ManagedHeadlessGradleHome.READ_ONLY_DIRECTORY)
     val modules = cache.resolve("modules-2")
     return if (Files.isDirectory(modules) && modules.toRealPath() == modules)
-        mapOf("GRADLE_RO_DEP_CACHE" to cache.toString())
-    else emptyMap()
+        ManagedDependencyCache.Shared(cache)
+    else ManagedDependencyCache.Absent
 }
