@@ -10,6 +10,10 @@ code_sources:
   - path: distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/CliOutputFailure.kt
   - path: distribution/output/build.gradle.kts
   - path: distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/JsonProjectionDocument.kt
+x-slopsentral-claims: |
+  claim projection-loss "When a re-encoding parses but fails the value comparison, `JsonProjectionDocument.reencoded` rejects it with `OUTPUT_VALUE_LOSS`."
+    in distribution/output/AGENTS.md#scope
+    pins symbol distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/JsonProjectionDocument.kt::JsonProjectionDocument
 ---
 
 # CLI output

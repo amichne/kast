@@ -1,4 +1,0 @@
-claim documentation-job "The documentation job runs `mise run docs:contracts` before installing the Mintlify CLI."
-  in .github/AGENTS.md#scope
-  pins key .github/workflows/docs.yml#/jobs/validate/steps/4/run
-  pins key .github/workflows/docs.yml#/jobs/validate/steps/5/run

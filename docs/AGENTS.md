@@ -21,6 +21,10 @@ code_sources:
   - path: docs/public/use.mdx
   - path: docs/topology-impact.md
   - path: install.sh
+x-slopsentral-claims: |
+  claim site-pages "The Kast navigation group lists `index`, `use` and `reference` in that order."
+    in docs/AGENTS.md#scope
+    pins key docs/public/docs.json#/navigation/groups/0
 ---
 
 # docs
@@ -42,6 +46,7 @@ This directory owns the three-page Mintlify site, contributor guides, and glossa
 - [documentation-structure.md](internal/documentation-structure.md) - page purposes, source owners, and acceptance steps.
 - [glossary.json](glossary.json) - terms, their source evidence, and the pages they govern.
 - [GLOSSARY.md](GLOSSARY.md) - generated view of the terms.
+- [Repository map](repository-map.md) - trace a request, find the relevant guide and choose a check.
 - [development.md](development.md) - commands to change code and select a focused test.
 - [topology-impact.md](topology-impact.md) - rules for dependency impact, report fields, and the off switch.
 - [hosted-read-configuration.md](hosted-read-configuration.md) - read grants, retention, and limits.

@@ -8,6 +8,10 @@ timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: fixtures/semantic-fixture/settings.gradle.kts
+x-slopsentral-claims: |
+  claim semantic-projects "The semantic fixture includes `:core`, `:logging` and `:noise0`."
+    in fixtures/AGENTS.md#scope
+    pins lines fixtures/semantic-fixture/settings.gradle.kts#L2-L2
 ---
 
 # Product test workspaces
@@ -18,5 +22,5 @@ Keep test workspaces minimal and preserve the inputs the consuming tests exercis
 
 The semantic fixture includes `:core`, `:logging` and `:noise0`.
 
-Find the consumer by fixture directory name before changing a source root or dependency. Run its focused selector and check [the fixture switch](../AGENTS.claims#fixture-selection) before reporting compiler coverage.
+Find the consumer by fixture directory name before changing a source root or dependency. Run its focused selector and check [the fixture switch](../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) before reporting compiler coverage.
 Keep evaluation-only tasks in [experiments](../experiments/AGENTS.md).

@@ -14,6 +14,18 @@ code_sources:
   - path: docs/glossary.json
   - path: mise.toml
   - path: settings.gradle.kts
+x-slopsentral-claims: |
+  claim directory-policy "The directory policy permits Go source files only under `manager/`."
+    in AGENTS.md#subdirectories
+    pins symbol .github/scripts/ci/directory_toolchains.py::DIRECTORIES
+    pins symbol .github/scripts/ci/directory_toolchains.py::observed
+    pins symbol .github/scripts/ci/directory_toolchains.py::admitted
+    pins symbol .github/scripts/ci/directory_toolchains.py::violations
+
+  claim fixture-selection "Gradle excludes the tasks listed in `config/ci/semantic-fixture-tasks.txt` unless `KAST_SEMANTIC_FIXTURES=true`."
+    in AGENTS.md#testing
+    pins lines settings.gradle.kts#L41-L56
+    requires file config/ci/semantic-fixture-tasks.txt
 ---
 
 # Kast
@@ -24,7 +36,7 @@ Kast gives coding agents compiler-grounded Kotlin queries, diagnostics and contr
 
 Apply this guide everywhere. For each changed file, read the guides on its directory path from root to leaf. More specific rules apply only within their subtree.
 For example, public query admission needs both [app-server](app-server/AGENTS.md) and its [query package](app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
-The [module projection](build-logic/AGENTS.claims#module-scope) records governing and descendant guides separately.
+The [module projection](build-logic/AGENTS.md?x-slopsentral-claim=module-scope#scope) records governing and descendant guides separately.
 
 ## Repository discovery
 
@@ -46,7 +58,7 @@ Declare a new top-level directory in `.github/scripts/ci/directory_toolchains.py
 - For guidance see [docs](docs/AGENTS.md), [shipped agent tools](agent-tools/AGENTS.md), [checkout setup](.agents/AGENTS.md) and [repository commands](bin/AGENTS.md).
 
 Start with the domain contract, then its service. Open IntelliJ adapters for platform effects. Verify behavior in source and focused tests.
-Preserve the [completion model and applied packs](protocol/AGENTS.claims#completion-packs) through query delivery. A page alone cannot prove completion.
+Preserve the [completion model and applied packs](protocol/AGENTS.md?x-slopsentral-claim=completion-packs#scope) through query delivery. A page alone cannot prove completion.
 
 ## Entry Points
 
@@ -73,12 +85,13 @@ Restart IntelliJ IDEA as needed for Kast development, diagnosis, tests or recove
 
 ## Guide maintenance
 
-Never exclude agent files from Git. Keep the guides, their adjacent `AGENTS.claims` files and the root `knowledge.lock` in Git.
+Never exclude agent files from Git. Track each guide and the root `knowledge.lock` in Git.
 Preserve the Engineering Dictum and local rules when updating navigation.
 Use [OKF](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) front matter with type, title, description, resource, tags, review timestamp, examined source revision and repository-relative `code_sources`.
 Treat these as authored guides. Review the source when behavior changes.
 
-Use one host section per fact. Cite it elsewhere with an ordinary link to the ledger, as in [tracked guides](build-logic/AGENTS.claims#tracked-guides).
+Declare each fact once in the owning guide’s `x-slopsentral-claims` YAML literal block. Keep the sentence in its host section.
+Cite the claim elsewhere with a link to that guide, as in [tracked guides](build-logic/AGENTS.md?x-slopsentral-claim=tracked-guides#scope).
 Follow the [ledger workflow](.agents/marketplaces.md) before changing evidence and when checking guides.
 Link each guide from its nearest parent. Add one where a different owner, constraint or verification step changes the work.
 

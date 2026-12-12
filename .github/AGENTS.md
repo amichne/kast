@@ -8,6 +8,11 @@ timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: .github/workflows/docs.yml
+x-slopsentral-claims: |
+  claim documentation-job "The documentation job runs `mise run docs:contracts` before installing the Mintlify CLI."
+    in .github/AGENTS.md#scope
+    pins key .github/workflows/docs.yml#/jobs/validate/steps/4/run
+    pins key .github/workflows/docs.yml#/jobs/validate/steps/5/run
 ---
 
 # GitHub workflows and CI checks
