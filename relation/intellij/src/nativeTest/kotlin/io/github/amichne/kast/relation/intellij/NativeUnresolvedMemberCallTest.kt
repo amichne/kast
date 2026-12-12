@@ -2,6 +2,7 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.PathManager
+import com.intellij.openapi.application.readAction
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.roots.OrderRootType
 import com.intellij.testFramework.IndexingTestUtil
@@ -13,7 +14,17 @@ import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
 import io.github.amichne.kast.relation.contract.RelationRemediation
+import io.github.amichne.kast.relation.contract.RelationRequest
+import io.github.amichne.kast.relation.contract.RelationSearchBoundary
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackage
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadCallOutcome
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearchScope
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
@@ -129,6 +140,65 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
         assertEquals(1, fixture.complete(RelationMeaning.References).referenceOccurrences.size)
     }
 
+    fun testPackageConstrainedSelectorsStopAtTheWorkGrant() {
+        val fixture = fixture("package demo\n" + OTHER_CALLS)
+        for (meaning in MEANINGS) {
+            val observed = SelectorSearchObservation()
+            val result = fixture.readInDemo(meaning, observed)
+            assertTrue("Expected incomplete $meaning, got $result", result is RelationCompilation.Qualified)
+            val qualified = result as RelationCompilation.Qualified
+            assertEquals(setOf(RelationLimitation.WORK_LIMIT_REACHED), qualified.coverage.limitations)
+            assertEquals(1L, qualified.batch.examinedWorkUnits.value)
+            // One reservation and one refusal. Counting receiver checks alone would miss eager index collection.
+            assertEquals(2, observed.names.get())
+        }
+    }
+
+    fun testExcludedPackagesDoNotSpendSelectorWork() {
+        val fixture =
+            fixture(
+                "package elsewhere\n" + OTHER_CALLS,
+                targetSource = SERVER + "fun inside(other: elsewhere.Other) = other.isAlive()\n",
+            )
+        for (meaning in MEANINGS) {
+            val result = fixture.readInDemo(meaning)
+            assertTrue("Expected complete $meaning, got $result", result is RelationCompilation.Complete)
+            val batch = (result as RelationCompilation.Complete).batch
+            assertEquals(1L, batch.examinedWorkUnits.value)
+            assertTrue(batch.facts.isEmpty())
+            assertTrue(batch.referenceOccurrences.isEmpty())
+        }
+    }
+
+    private fun NativeReferenceFixture.readInDemo(
+        meaning: RelationMeaning,
+        observation: IntellijReadObservation = IntellijReadObservation.None,
+    ): RelationCompilation = runBlocking {
+        val owner = this@NativeUnresolvedMemberCallTest.project
+        val subject =
+            readAction {
+                val projection = IntellijK2RelationProjection(owner, request.subject.lease.workspaceRoot)
+                val evidence = (projection.project(target) as IntellijRelationDeclarationProjection.Projected).evidence
+                reissuedNativeRelationRequest(request, evidence, meaning).subject
+            }
+        val demo =
+            SymbolDiscoveryPackageConstraint(
+                SymbolDiscoveryPackage.parse("demo").nativeRefined(),
+                SymbolDiscoveryContainment.DIRECT,
+            )
+        val resources = request.budget.resources as ResourceBudget.Bounded
+        val small = resources.copy(workUnitLimit = WorkUnitLimit.parse(1).nativeRefined())
+        val selected =
+            RelationRequest.start(
+                subject = subject,
+                meaning = meaning,
+                budget = request.budget.copy(resources = small),
+                boundary = RelationSearchBoundary.Explicit(request.searchScope, packageName = demo),
+            )
+        IntellijRelationCompilerQuery(observation = observation)
+            .read(project = owner, currentLease = subject.lease, request = selected, modelCompilation = model)
+    }
+
     fun testAnUnrelatedReceiverWrongArityAndPlainTextAreNotCandidates() {
         val fixture =
             fixture(
@@ -202,6 +272,22 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
         return fixture
     }
 }
+
+private class SelectorSearchObservation : IntellijReadObservation by IntellijReadObservation.None {
+    val names = AtomicInteger()
+
+    override fun enterSearch(search: IntellijReadSearch): IntellijReadSearchScope =
+        object : IntellijReadSearchScope {
+            override fun callbackEntered() {
+                if (search == IntellijReadSearch.REFERENCES) names.incrementAndGet()
+            }
+
+            override fun finish(outcome: IntellijReadCallOutcome) = Unit
+        }
+}
+
+private val OTHER_CALLS =
+    "class Other { fun isAlive() = true }\nfun unrelated(other: Other) { " + "other.isAlive(); ".repeat(256) + "}\n"
 
 private val MEANINGS = listOf(RelationMeaning.References, RelationMeaning.Callers)
 private const val SERVER = "package demo\nclass Server { fun isAlive() = true; fun unused() = false }\n"
