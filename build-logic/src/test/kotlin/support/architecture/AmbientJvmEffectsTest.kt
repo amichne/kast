@@ -1,0 +1,101 @@
+package support.architecture
+
+import java.nio.file.FileSystems
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+import java.time.Clock
+import java.time.Instant
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
+import org.junit.jupiter.api.io.TempDir
+
+class AmbientJvmEffectsTest {
+    @Test
+    fun `kernel cannot select process time environment or path syntax`(@TempDir directory: Path) {
+        val policy = assertInstanceOf<ArchitecturePolicyValidation.Valid>(KastArchitecturePolicy.validate()).architecture
+        val type = AmbientReads::class.java
+        val bytecode = directory.resolve("AmbientReads.class")
+        type.getResourceAsStream("/" + type.name.replace('.', '/') + ".class").use { stream ->
+            Files.copy(requireNotNull(stream), bytecode)
+        }
+        val scanned = assertInstanceOf<BytecodeScanOutcome.Scanned>(
+            JvmEffectScanner.scan(policy.modules.getValue(ModuleId.KERNEL), listOf(bytecode)),
+        )
+        val rejection = assertInstanceOf<ArchitectureAdmission.Rejected>(
+            ArchitectureAdmission.evaluate(
+                policy,
+                ObservedArchitecture(
+                    policy.modules.values.filter { it.lifecycle == ModuleLifecycle.ACTIVE }.map { it.id }.toSet(),
+                    emptySet(),
+                    scanned.effects(),
+                ),
+            ),
+        )
+        val findings = rejection.violations.map { assertInstanceOf<ArchitectureViolation.ForbiddenEffectUse>(it).observation }
+        assertTrue(findings.all { it.module == ModuleId.KERNEL && it.caller.owner.internalName == type.name.replace('.', '/') })
+        val expected = mapOf(
+            "monotonic" to "SYSTEM_CLOCK:java/lang/System.nanoTime",
+            "wall" to "SYSTEM_CLOCK:java/lang/System.currentTimeMillis",
+            "unbound" to "SYSTEM_CLOCK:java/time/Instant.now",
+            "environment" to "PROCESS_ENVIRONMENT:java/lang/System.getenv",
+            "property" to "PROCESS_ENVIRONMENT:java/lang/System.getProperty",
+            "tick" to "SYSTEM_CLOCK:java/time/Clock.tickMillis",
+            "provider" to "DEFAULT_FILESYSTEM:java/nio/file/FileSystems.getDefault",
+            "factory" to "DEFAULT_FILESYSTEM:java/nio/file/Path.of",
+            "oldFactory" to "DEFAULT_FILESYSTEM:java/nio/file/Paths.get",
+        )
+        assertEquals(
+            expected.entries.map { it.key to it.value }.toSet(),
+            findings.map { entry ->
+                entry.caller.name.value to "${entry.effect}:${entry.target.owner.internalName}.${entry.target.name.value}"
+            }.toSet(),
+        )
+    }
+    @Test
+    fun `one reviewed reference confers no authority on another member or effect`() {
+        val target = JvmMember.of("java/lang/System", "nanoTime", "()J")
+        val caller = JvmMember.of("example/Owner", "begin", "()J")
+        val call = EffectObservation(ModuleId.CLI, ForbiddenEffect.SYSTEM_CLOCK, caller, target, caller)
+        val other = JvmMember.of("example/Owner", "end", "()J")
+        val neighbors = setOf(
+            call.copy(caller = JvmMember.of("example/Owner", "begin", "(I)J")),
+            call.copy(module = ModuleId.KERNEL),
+            call.copy(caller = other, compiledCaller = other),
+            call.copy(target = JvmMember.of("java/lang/System", "currentTimeMillis", "()J")),
+            call.copy(effect = ForbiddenEffect.FILESYSTEM_WRITE),
+        )
+        val header = ExistingAmbientEffects.header
+        val row = ":cli\tSYSTEM_CLOCK\texample/Owner\tbegin\tjava/lang/System\tnanoTime\t()J\t()J"
+        val result = assertInstanceOf<ExistingAmbientEffects.Review.Accepted>(
+            ExistingAmbientEffects.reconcile(listOf(header, row), neighbors + call),
+        )
+        assertEquals(neighbors, result.remaining)
+        assertInstanceOf<ExistingAmbientEffects.Review.Rejected>(
+            ExistingAmbientEffects.reconcile(listOf(header, row), neighbors),
+        )
+        assertInstanceOf<ExistingAmbientEffects.Review.Rejected>(
+            ExistingAmbientEffects.reconcile(listOf(header, row, row), setOf(call)),
+        )
+        assertInstanceOf<ExistingAmbientEffects.Review.Rejected>(
+            ExistingAmbientEffects.reconcile(listOf(header, row.replace("SYSTEM_CLOCK", "FILESYSTEM_WRITE")), neighbors),
+        )
+    }
+}
+
+private class AmbientReads {
+    fun monotonic() = System.nanoTime()
+    fun wall() = System.currentTimeMillis()
+    fun unbound() = Instant.now()
+    fun supplied(clock: Clock) = Instant.now(clock)
+    fun elapsed(started: Long, now: Long) = now - started
+    fun environment(name: String) = System.getenv(name)
+    fun property(name: String) = System.getProperty(name)
+    fun tick() = Clock.tickMillis(java.time.ZoneOffset.UTC)
+    fun provider() = FileSystems.getDefault()
+    fun factory(path: String) = Path.of(path)
+    fun oldFactory(path: String) = Paths.get(path)
+    fun typed(path: Path) = path.normalize()
+}
