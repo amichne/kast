@@ -31,7 +31,7 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /** Verifies the exact postimage and unchanged callable identity in a fresh original-owner read. */
-object HostedLiveReplaceBodyVerifier {
+internal object HostedLiveReplaceBodyVerifier {
     private val logger = Logger.getInstance(HostedLiveReplaceBodyVerifier::class.java)
 
     private enum class Stage {

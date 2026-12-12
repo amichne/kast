@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.change.contract.AddDeclarationPlanningEvidenceInput
+import io.github.amichne.kast.change.contract.AddDeclarationSourceText
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.LiveAddDeclarationCompilation
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanRequest
@@ -11,8 +12,9 @@ import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.contract.LiveReplaceBodyCompilation
 import io.github.amichne.kast.change.contract.LiveReplaceBodyPlanRequest
 import io.github.amichne.kast.change.contract.LiveReplaceBodyPlanResult
-import io.github.amichne.kast.change.intellij.HostedLiveAddDeclarationCompiler
-import io.github.amichne.kast.change.intellij.HostedLiveReplaceBodyCompiler
+import io.github.amichne.kast.change.contract.ReplaceBodySourceText
+import io.github.amichne.kast.change.intellij.bindAddDeclarationCompiler
+import io.github.amichne.kast.change.intellij.bindReplaceBodyCompiler
 import io.github.amichne.kast.change.plan.PureAddDeclarationPlanningService
 import io.github.amichne.kast.change.plan.PureReplaceBodyPlanningService
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckRequest
@@ -61,7 +63,9 @@ internal suspend fun prepareHostedAddDeclaration(
         }
     val compiled =
         when (
-            val result = HostedLiveAddDeclarationCompiler.compile(project, context, selector, intent.declaration.value)
+            val result =
+                bindAddDeclarationCompiler(project, context)
+                    .compile(selector, AddDeclarationSourceText.parse(intent.declaration.value))
         ) {
             is LiveAddDeclarationCompilation.Compiled -> result
             is LiveAddDeclarationCompilation.Rejected -> return canonicalRejected(ChangePlanRejection.INTENT_REJECTED)
@@ -105,7 +109,11 @@ internal suspend fun prepareHostedReplaceBody(
             is Refinement.Rejected -> return canonicalRejected(restored.failure)
         }
     val compiled =
-        when (val result = HostedLiveReplaceBodyCompiler.compile(project, context, selector, intent.body.value)) {
+        when (
+            val result =
+                bindReplaceBodyCompiler(project, context)
+                    .compile(selector, ReplaceBodySourceText.parse(intent.body.value))
+        ) {
             is LiveReplaceBodyCompilation.Compiled -> result
             is LiveReplaceBodyCompilation.Rejected -> return canonicalRejected(ChangePlanRejection.INTENT_REJECTED)
         }

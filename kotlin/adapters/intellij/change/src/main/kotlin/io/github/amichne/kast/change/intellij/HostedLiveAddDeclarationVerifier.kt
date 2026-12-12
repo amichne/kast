@@ -17,7 +17,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 
 /** Explicit compiler and source effects scoped to the saved/committed original-owner read after mutation. */
-object HostedLiveAddDeclarationVerifier {
+internal object HostedLiveAddDeclarationVerifier {
     private val logger = Logger.getInstance(HostedLiveAddDeclarationVerifier::class.java)
 
     private enum class Stage {
