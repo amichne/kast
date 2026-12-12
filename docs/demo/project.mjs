@@ -11,7 +11,7 @@ const [capture, auditFile] = process.argv.slice(2);
 assert(capture && auditFile, 'Usage: node docs/demo/project.mjs CAPTURE_ROOT AUDIT_JSON');
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
-const sourceFile = resolve(here, '../../relation/intellij/testData/request-response/src/main/kotlin/fixture/variants/v0/V0.kt');
+const sourceFile = resolve(here, '../../kotlin/adapters/intellij/relation/testData/request-response/src/main/kotlin/fixture/variants/v0/V0.kt');
 const source = readFileSync(sourceFile, 'utf8');
 assert.equal(hash(sourceFile), '75defdcdc8cb7cca72dd1991f5797ab71d8deb35acd76316813b165b5fec57a6');
 const audit = read(auditFile);
