@@ -7,29 +7,29 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: app-server/README.md
-  - path: app-server/build.gradle.kts
-  - path: app-server/docs/compatibility.md
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinator.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeDocuments.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeSocketClient.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLaunchPlatform.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleDeployment.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/ide/ManagedSemanticDeployment.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/provider/KastInvocationInput.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/runtime/DaemonUpgradeGate.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceExecutionAccess.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparations.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/storage/PrivateRecordFiles.kt
-  - path: app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json
-  - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionPolicyTest.kt
-  - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContractTest.kt
+  - path: kotlin/apps/coordinator/README.md
+  - path: kotlin/apps/coordinator/build.gradle.kts
+  - path: kotlin/apps/coordinator/docs/compatibility.md
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinator.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeDocuments.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeSocketClient.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLaunchPlatform.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleDeployment.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ManagedSemanticDeployment.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/provider/KastInvocationInput.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/DaemonUpgradeGate.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceExecutionAccess.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparations.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/storage/PrivateRecordFiles.kt
+  - path: kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json
+  - path: kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionPolicyTest.kt
+  - path: kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContractTest.kt
 x-slopsentral-claims: |
   claim broker-rejection "`CodexIntegrationRun` distinguishes a broker rejection from a Codex integration failure and a completed process exit."
-    in app-server/AGENTS.md#scope
-    pins symbol app-server/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt::CodexIntegrationRun
+    in kotlin/apps/coordinator/AGENTS.md#scope
+    pins symbol kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt::CodexIntegrationRun
 ---
 
 # app-server
@@ -86,4 +86,4 @@ Owns the shared coordinator, workspace preparation, host adapters, Codex transpo
 - Coordinator readiness alone does not establish workspace enrollment or semantic availability.
 - `KastInvocationInput` keeps the admitted execution mode through provider dispatch. `WorkspaceExecutionAccess.RunnerControlledQuery` carries an unlimited semantic lifetime only for a schema-admitted query with a read effect. Provider dispatch and the workspace lane omit semantic deadlines for that access. Queue admission and output limits keep their existing grants.
 - `ExistingIdeSocketClient` bounds connection and request writes. For an admitted `RUNNER_CONTROLLED` query, it waits for the semantic response until caller cancellation.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+- Read the [root guide](../../../AGENTS.md) for engineering rules.
