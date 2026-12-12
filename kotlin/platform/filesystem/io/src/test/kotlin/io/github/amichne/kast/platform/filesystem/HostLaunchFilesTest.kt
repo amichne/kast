@@ -38,10 +38,15 @@ class HostLaunchFilesTest {
 
     @Test
     fun `selected product metadata may be linked but remains bounded`(@TempDir root: Path) {
-        val metadata = Files.writeString(root.resolve("selected"), "{}")
+        val metadata = Files.writeString(root.resolve("selected"), "vendor metadata")
         val product = Files.createSymbolicLink(root.resolve("product-info.json"), metadata)
-        assertEquals(Refinement.Refined("{}"), HostLaunchFiles.product(product))
-        Files.write(metadata, ByteArray(1_048_577))
+        assertEquals(Refinement.Refined("vendor metadata"), HostLaunchFiles.product(product))
+        // Launch interprets the document. The file reader bounds bytes, including multibyte UTF-8.
+        val atLimit = "é".repeat(524_288)
+        Files.writeString(metadata, atLimit)
+        assertEquals(1_048_576L, Files.size(product))
+        assertEquals(Refinement.Refined(atLimit), HostLaunchFiles.product(product))
+        Files.writeString(metadata, atLimit + "x")
         assertEquals(Refinement.Rejected(LaunchReadFailure.INVALID), HostLaunchFiles.product(product))
     }
 
