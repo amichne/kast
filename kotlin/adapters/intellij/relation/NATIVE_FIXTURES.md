@@ -39,7 +39,10 @@ requires the latter when using the core classloader. Official transitive test
 framework dependencies are verified by the checked Gradle checksum metadata.
 
 `IndexedKotlinReferenceTest` extends JetBrains' externally supported
-`NewLightKotlinCodeInsightFixtureTestCase`. It asserts actual K2 mode, persistent
+`NewLightKotlinCodeInsightFixtureTestCase`. Its descriptor keeps the Java level
+and SDK of `JAVA_LATEST` and omits the automatic Maven download of annotations.
+Neither Kotlin source in this fixture uses annotations.
+It asserts actual K2 mode, persistent
 VFS identities, an indexed named function and exact cross-file resolution.
 It checks one real reference-search result and an empty negative control.
 After a committed edit and index readiness, it checks that the removed reference
