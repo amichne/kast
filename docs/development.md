@@ -638,7 +638,8 @@ It runs the native fixture suites of `:relation:intellij`, `:symbol:intellij`, a
 It also runs the reviewed carrier gate, `verifyKotlinSemanticInputs`, and the verification graph check first.
 
 - A stale graph fails with `STALE_GRAPH`. It happens only when a module dependency or source root changes. Run `mise run generated --write verification-graph`, then review the diff of `config/ci/verification-graph.json`.
-- A changed fixture carrier fails with `CARRIER_CHANGED` and prints its reviewed and current digests. Review the change, then run `mise run semantic-carrier-review <artifact>...`.
+- A changed fixture carrier fails with `CARRIER_CHANGED` and prints its reviewed and current digests. Review the change, then run `mise run semantic-carrier-review <artifact>...`. This also updates the source digests for that carrier in `cases.tsv`.
+- `SOURCE_CHANGED` identifies stale case input bytes. Review the [case and carrier rules](../config/kotlin-semantic-coverage/README.md). Each native owner also compares the compiled fixture methods with its manifest in `verifySemanticDeclarations`. A passing declaration check says nothing about whether the IDE ran the test.
 
 The scoped check does not run the architecture policy. After a Kotlin compiler change, run it once:
 
