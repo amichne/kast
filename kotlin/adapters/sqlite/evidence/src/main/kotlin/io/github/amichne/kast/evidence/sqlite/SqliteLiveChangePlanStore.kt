@@ -1,12 +1,13 @@
 package io.github.amichne.kast.evidence.sqlite
 
+import io.github.amichne.kast.change.apply.LiveMutationAttemptStore
+import io.github.amichne.kast.change.apply.WithheldMutation
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanDecodeFailure
 import io.github.amichne.kast.change.contract.LiveChangeApplicationClaim
 import io.github.amichne.kast.change.contract.LiveChangeApplicationHistory
-import io.github.amichne.kast.change.contract.LiveChangeApplicationStore
 import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.contract.LiveChangePlanIssuance
 import io.github.amichne.kast.change.contract.LiveChangePlanLookup
@@ -34,7 +35,7 @@ internal sealed interface SqliteLiveChangePlanStoreOpenResult {
 /** Separate immutable live-plan table, sharing the existing recovery database connection capability. */
 internal class SqliteLiveChangePlanStore
 private constructor(private val connections: InitializedSqliteMutationRecoveryConnections) :
-    LiveChangePlanStore, LiveChangeApplicationStore {
+    LiveChangePlanStore, LiveMutationAttemptStore {
     override fun applicationHistory(identity: ChangePlanIdentity): LiveChangeApplicationHistory =
         storage({ LiveChangeApplicationHistory.Rejected(it) }) {
             when (val loaded = loadPlan(identity)) {
@@ -43,16 +44,13 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
                 is LiveChangePlanLookup.Found -> Unit
             }
             connections.use { connection ->
-                connection.prepareStatement("SELECT identity FROM live_change_attempt WHERE identity = ?").use {
-                    statement ->
-                    statement.setString(1, identity.value)
-                    statement.executeQuery().use { rows ->
-                        if (rows.next()) LiveChangeApplicationHistory.Attempted
-                        else LiveChangeApplicationHistory.NeverAttempted
-                    }
-                }
+                connection.autoCommit = false
+                connection.attemptHistory(identity)
             }
         }
+
+    override fun recordWithheld(proof: WithheldMutation): Refinement<WithheldMutation, LiveChangePlanStoreFailure> =
+        storage({ Refinement.Rejected(it) }) { connections.use { it.persistWithheld(proof) } }
 
     override fun claimApplication(identity: ChangePlanIdentity): LiveChangeApplicationClaim =
         storage({ LiveChangeApplicationClaim.Rejected(it) }) {
@@ -62,6 +60,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
                 is LiveChangePlanLookup.Found -> Unit
             }
             connections.use { connection ->
+                if (connection.hasWithheld(identity)) return@use LiveChangeApplicationClaim.AlreadyAttempted
                 connection.prepareStatement("INSERT OR IGNORE INTO live_change_attempt(identity) VALUES (?)").use {
                     statement ->
                     statement.setString(1, identity.value)

@@ -4,7 +4,7 @@ import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.change.contract.LiveChangeApplicationClaim
-import io.github.amichne.kast.change.contract.LiveChangeApplicationStore
+import io.github.amichne.kast.change.contract.LiveChangePlanStoreFailure
 import io.github.amichne.kast.change.recovery.AppliedAddDeclarationRecovery
 import io.github.amichne.kast.change.recovery.PrepareAddDeclarationRecoveryResult
 import io.github.amichne.kast.change.recovery.PreparedAddDeclarationRecovery
@@ -105,7 +105,7 @@ class LiveMutationClaimTest {
     fun `a claim racing retirement stays interrupted before recovery`() {
         val result = prepare(current(), LiveChangeApplicationClaim.Claimed(requested), onClaim = { source.retire() })
         assertEquals(LiveMutationPreparation.AttemptInterrupted, result)
-        assertEquals(listOf("claim"), events)
+        assertEquals(listOf("claim", "withhold"), events)
     }
 
     @Test
@@ -115,7 +115,7 @@ class LiveMutationClaimTest {
                 RecoveryPreparationPort { input -> delegate.prepare(input).also { source.retire() } }
             }
         assertEquals(LiveMutationPreparation.AttemptInterrupted, result)
-        assertEquals(listOf("claim", "prepare"), events)
+        assertEquals(listOf("claim", "prepare", "withhold"), events)
     }
 
     @Test
@@ -144,12 +144,18 @@ class LiveMutationClaimTest {
         preparation: (RecoveryPreparationPort) -> RecoveryPreparationPort = { it },
     ): LiveMutationPreparation {
         val attempts =
-            object : LiveChangeApplicationStore {
+            object : LiveMutationAttemptStore {
                 override fun claimApplication(identity: ChangePlanIdentity): LiveChangeApplicationClaim {
                     assertEquals(requested, identity)
                     events.add("claim")
                     onClaim()
                     return response
+                }
+
+                override fun recordWithheld(proof: WithheldMutation): Refinement.Rejected<LiveChangePlanStoreFailure> {
+                    assertEquals(requested, proof.identity)
+                    events.add("withhold")
+                    return Refinement.Rejected(LiveChangePlanStoreFailure.STORAGE_UNAVAILABLE)
                 }
 
                 override fun applicationHistory(identity: ChangePlanIdentity): Nothing =

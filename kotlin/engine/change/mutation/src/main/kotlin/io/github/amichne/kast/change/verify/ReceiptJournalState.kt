@@ -1,7 +1,7 @@
 package io.github.amichne.kast.change.verify
 
-import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.apply.matchesLivePlan
+import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.evidence.contract.MutationPlanBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
@@ -61,7 +61,8 @@ fun HistoricalLiveChangeReceipt.journalState(record: MutationRecoveryRecord): Re
         is MutationRecoveryRecord.AppliedWritesDurable ->
             if (recovery.matches(record)) ReceiptJournalState.APPLIED else ReceiptJournalState.UNCONFIRMED
         is MutationRecoveryRecord.RolledBack ->
-            if (recovery.matchesPredecessor(record)) ReceiptJournalState.ROLLED_BACK else ReceiptJournalState.UNCONFIRMED
+            if (recovery.matchesPredecessor(record)) ReceiptJournalState.ROLLED_BACK
+            else ReceiptJournalState.UNCONFIRMED
         is MutationRecoveryRecord.PreWriteDurable,
         is MutationRecoveryRecord.RecoveryRequired -> ReceiptJournalState.UNCONFIRMED
     }

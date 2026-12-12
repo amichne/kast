@@ -70,6 +70,8 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
         val identity = LiveReceiptEncoding.identity(receipt)
         return storage({ LiveChangeReceiptIssuance.Rejected(it) }) {
             connections.use { connection ->
+                if (connection.hasWithheld(planIdentity))
+                    return@use LiveChangeReceiptIssuance.Rejected(LiveChangeReceiptStoreFailure.IDENTITY_COLLISION)
                 connection
                     .prepareStatement(
                         """INSERT OR IGNORE INTO live_change_receipt(
@@ -120,7 +122,10 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
             connections.use { connection ->
                 when (val observed = connection.receiptRow(planIdentity)) {
                     LiveReceiptRowObservation.Missing -> LiveChangeReceiptLookup.Missing
-                    is LiveReceiptRowObservation.Found -> decode(connections.paths, planIdentity, observed.row)
+                    is LiveReceiptRowObservation.Found ->
+                        if (connection.hasWithheld(planIdentity))
+                            LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
+                        else decode(connections.paths, planIdentity, observed.row)
                 }
             }
         }

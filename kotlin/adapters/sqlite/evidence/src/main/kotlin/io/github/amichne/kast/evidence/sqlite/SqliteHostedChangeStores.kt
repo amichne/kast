@@ -1,6 +1,6 @@
 package io.github.amichne.kast.evidence.sqlite
 
-import io.github.amichne.kast.change.contract.LiveChangeApplicationStore
+import io.github.amichne.kast.change.apply.LiveMutationAttemptStore
 import io.github.amichne.kast.change.contract.LiveChangePlanStore
 import io.github.amichne.kast.change.contract.LiveChangePlanStoreFailure
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStore
@@ -26,7 +26,7 @@ private constructor(
     val receipts: LiveChangeReceiptStore,
 ) {
     val plans: LiveChangePlanStore = planStore
-    val attempts: LiveChangeApplicationStore = planStore
+    val attempts: LiveMutationAttemptStore = planStore
     val journal: MutationRecoveryEvidenceStore = recovery
     val inspection: MutationRecoveryInspection = MutationRecoveryInspection(recovery::settlement)
 

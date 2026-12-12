@@ -50,6 +50,8 @@ sealed interface LiveChangeApplicationHistory {
 
     data object Attempted : LiveChangeApplicationHistory
 
+    data object Withheld : LiveChangeApplicationHistory
+
     data object Missing : LiveChangeApplicationHistory
 
     data class Rejected(val failure: LiveChangePlanStoreFailure) : LiveChangeApplicationHistory

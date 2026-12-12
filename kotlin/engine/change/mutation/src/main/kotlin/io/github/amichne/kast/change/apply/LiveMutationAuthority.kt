@@ -2,7 +2,6 @@ package io.github.amichne.kast.change.apply
 
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.contract.LiveChangeApplicationClaim
-import io.github.amichne.kast.change.contract.LiveChangeApplicationStore
 import io.github.amichne.kast.change.contract.LiveChangeBasisComparison
 import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.contract.SourceTextMutation
@@ -31,6 +30,8 @@ sealed interface LiveMutationPreparation {
     data object AlreadyAttempted : LiveMutationPreparation
 
     data object AttemptInterrupted : LiveMutationPreparation
+
+    data object Withheld : LiveMutationPreparation
 
     data class Rejected(val failure: LiveMutationAdmissionFailure) : LiveMutationPreparation
 }
@@ -65,7 +66,7 @@ private constructor(
     companion object {
         fun prepare(
             candidate: LiveMutationCandidate,
-            attempts: LiveChangeApplicationStore,
+            attempts: LiveMutationAttemptStore,
             recovery: RecoveryPreparationPort,
         ): LiveMutationPreparation {
             val admitted =
@@ -90,7 +91,7 @@ private constructor(
                     return rejected(LiveMutationAdmissionFailure.ATTEMPT_UNAVAILABLE)
             }
             if (candidate.current.withCurrentOwner { Unit } is Refinement.Rejected)
-                return LiveMutationPreparation.AttemptInterrupted
+                return attempts.withhold(WithheldMutation.afterClaim(identity, preparation.binding))
             val prepared =
                 when (val result = recovery.prepare(preparation)) {
                     is PrepareAddDeclarationRecoveryResult.Prepared -> result.recovery
@@ -98,7 +99,7 @@ private constructor(
                 }
             if (prepared.input !== preparation) return LiveMutationPreparation.AttemptInterrupted
             if (candidate.current.withCurrentOwner { Unit } is Refinement.Rejected)
-                return LiveMutationPreparation.AttemptInterrupted
+                return attempts.withhold(WithheldMutation.afterPreparation(identity, prepared.record))
             return LiveMutationPreparation.Ready(
                 LiveMutationAuthority(
                     plan = plan,
