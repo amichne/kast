@@ -29,7 +29,6 @@ import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.traversal.contract.TraversalPlan
-import io.github.amichne.kast.traversal.service.traversalOperations
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 import java.nio.file.Path
 
@@ -218,7 +217,7 @@ private suspend fun observeHostedPlanningEvidence(
                 )
         }
     val traversal =
-        when (val result = traversalOperations(relations).run(traversalPlan).planningEvidence()) {
+        when (val result = hostedTraversalOperations(relations).run(traversalPlan).planningEvidence()) {
             is Refinement.Refined -> result.value
             is Refinement.Rejected -> return result
         }

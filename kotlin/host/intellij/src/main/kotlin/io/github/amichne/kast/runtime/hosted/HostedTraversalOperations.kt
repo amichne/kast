@@ -2,9 +2,13 @@ package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.traversal.contract.TraversalOperations
+import io.github.amichne.kast.traversal.service.TraversalNanoClock
 import io.github.amichne.kast.traversal.service.traversalOperations
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
+
+internal fun hostedTraversalOperations(relations: RelationOperations): TraversalOperations =
+    traversalOperations(relations, TraversalNanoClock(System::nanoTime))
 
 /**
  * Observes exclusive traversal coordination intervals, including unphased relation-service overhead. Native relation
@@ -16,7 +20,7 @@ internal fun hostedTraversalOperations(
     observation: IntellijReadObservation,
 ): TraversalOperations {
     val traversal =
-        traversalOperations(
+        hostedTraversalOperations(
             RelationOperations { request ->
                 try {
                     relations.read(request)
