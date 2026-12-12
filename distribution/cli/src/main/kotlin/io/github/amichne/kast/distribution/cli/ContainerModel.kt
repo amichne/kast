@@ -60,12 +60,7 @@ internal data class ContainerGenerationRetirement(
     val workspaceRecordSha256: String,
     val generationRecordSha256: String,
     @Required val schemaVersion: Int = 1,
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val retiredHost: RetiredHostIdentity? = null,
 )
-
-/** The process and lifetime admitted through this generation's live application advertisement before shutdown. */
-@Serializable internal data class RetiredHostIdentity(val pid: Long, val lifetime: String)
 
 internal class AdmittedContainerCreation
 internal constructor(

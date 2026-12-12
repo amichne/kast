@@ -246,19 +246,14 @@ internal class ContainerStore(
             when (val existing = readContainerRetirement(destination)) {
                 is Refinement.Rejected -> return@containerFiles existing
                 is Refinement.Refined ->
-                    if (existing.value == retirementBinding(container, existing.value.retiredHost))
+                    if (beforeShutdown == RetiringHost.Unproven && existing.value == retirementBinding(container))
                         return@containerFiles Refinement.Refined(Unit)
             }
         }
-        val retiredHost =
-            when (beforeShutdown) {
-                RetiringHost.Unproven -> null
-                is RetiringHost.Observed ->
-                    beforeShutdown.identity.takeIf { beforeShutdown.container === container && ideStopped(container) }
-            }
         val temporary = container.directory.resolve(".retirement-${java.util.UUID.randomUUID()}")
-        writeContainerRecord(temporary, retirementBinding(container, retiredHost))
+        writeContainerRecord(temporary, retirementBinding(container))
         Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        recordRetiredHost(container, beforeShutdown)
         Refinement.Refined(Unit)
     }
 

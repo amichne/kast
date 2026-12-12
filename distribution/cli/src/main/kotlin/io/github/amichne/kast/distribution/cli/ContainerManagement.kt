@@ -34,6 +34,7 @@ internal fun resumeContainerState(container: AdmittedContainer): Refinement<Unit
             is Refinement.Refined -> Files.delete(retirement)
         }
     }
+    invalidateRetiredHost(container)
     when (val state = containerDisposition(container)) {
         is Refinement.Rejected -> state
         is Refinement.Refined -> {

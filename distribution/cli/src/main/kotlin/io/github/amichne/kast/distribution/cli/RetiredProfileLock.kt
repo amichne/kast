@@ -80,7 +80,7 @@ internal fun settleWorkspaceHost(
     return if (recovered) settled else shutdown
 }
 
-private data class RetiredMarker(val fileKey: Any, val host: RetiredHostIdentity)
+private data class RetiredMarker(val fileKey: Any, val receipt: HostRetirementReceipt)
 
 private fun retiredMarker(
     container: AdmittedContainer,
@@ -90,16 +90,14 @@ private fun retiredMarker(
     val store = ContainerStore(container.owned.store, container.runtime.manifest.platform)
     val current = store.admitGeneration(container.owned, container.runtime)
     if (current !is Refinement.Refined || current.value.profile != container.profile) return rejected
-    val receipt = container.directory.resolve("generation-retirement.json")
-    if (!privateRecord(receipt)) return rejected
-    val retirement = admitContainerRetirement(container)
+    val retirement = readRetiredHost(container)
     if (retirement !is Refinement.Refined) return rejected
-    val retired = retirement.value.retiredHost ?: return rejected
+    val retired = retirement.value.retiredHost
     val state = container.state
     val progress = state.resolve(HostProgressRecord.FILE_NAME)
     val lock = profile.resolve(".lock")
     if (
-        !privateRecord(progress) ||
+        !privateRetirementRecord(progress) ||
             !protectedProfile(container.home, profile) ||
             !protectedRecord(lock) ||
             admitPrivateContainerDirectory(state.resolve("system")) !is Refinement.Refined ||
@@ -113,7 +111,7 @@ private fun retiredMarker(
     if (!namesProcess(lock, retired.pid) || fileKey(lock) != identity) return rejected
     // A present PID, even with a different start time, cannot prove a PID-only marker stale.
     if (ProcessHandle.of(retired.pid).isPresent) return rejected
-    return Refinement.Refined(RetiredMarker(identity, retired))
+    return Refinement.Refined(RetiredMarker(identity, retirement.value))
 }
 
 private fun withIdleEndpoint(
@@ -166,7 +164,7 @@ private fun protectedProfile(home: Path, profile: Path): Boolean {
     return true
 }
 
-private fun privateRecord(path: Path): Boolean =
+internal fun privateRetirementRecord(path: Path): Boolean =
     admitPrivateContainerDirectory(path.parent) is Refinement.Refined &&
         protectedRecord(path) &&
         Files.getPosixFilePermissions(path, NOFOLLOW_LINKS) == privateMode

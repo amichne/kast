@@ -11,9 +11,13 @@ import io.github.amichne.kast.protocol.contract.HostProgressRecord
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.WRITE
+import java.nio.file.attribute.FileTime
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.UUID
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -76,7 +80,7 @@ class RetiredProfileLockTest {
             readWorkspaceApplicationHost(host).observation.reason,
         )
         assertEquals(success(), stop { Refinement.Refined(Unit) })
-        assertEquals(Refinement.Refined(retirementBinding(host, retired)), admitContainerRetirement(host))
+        assertEquals(retired, recordedHost().retiredHost)
         Files.writeString(lock, saved)
         val evidence = Files.writeString(host.state.resolve("retained-change"), "preserve")
         val config = Files.readString(host.configuration)
@@ -100,7 +104,7 @@ class RetiredProfileLockTest {
             }
         assertEquals(Refinement.Refined(Unit), result)
         assertTrue(coordinatorRetired)
-        assertEquals(Refinement.Refined(retirementBinding(host, retired)), admitContainerRetirement(host))
+        assertEquals(retired, recordedHost().retiredHost)
         assertEquals(saved, Files.readString(lock))
         assertEquals("preserve", Files.readString(evidence))
         assertEquals(config, Files.readString(host.configuration))
@@ -128,6 +132,7 @@ class RetiredProfileLockTest {
             )
         assertEquals(success(), scoped())
         assertEquals(Refinement.Refined(Unit), resumeContainerState(host))
+        assertTrue(Files.notExists(host.hostRetirement))
         assertEquals(rejected(), scoped())
         assertTrue(Files.notExists(other.directory.resolve("generation-retirement.json")))
         assertEquals("other", Files.readString(retained))
@@ -141,9 +146,70 @@ class RetiredProfileLockTest {
         Files.delete(lock)
         assertEquals(Refinement.Refined(Unit), store.recordRetirement(host))
         assertEquals(success(), stop { Refinement.Refined(Unit) })
-        assertEquals(Refinement.Refined(retirementBinding(host)), admitContainerRetirement(host))
+        assertEquals(Refinement.Refined(Unit), admitContainerRetirement(host))
+        assertTrue(Files.notExists(host.hostRetirement))
         Files.writeString(lock, owner.pid.toString())
         assertEquals(rejected(), stop { refused })
+    }
+
+    @Serializable
+    private data class LegacyRetirement(
+        val workspaceRecordSha256: String,
+        val generationRecordSha256: String,
+        val schemaVersion: Int,
+    )
+
+    @Test
+    fun `the strict version one reader can reopen a stopped workspace but a byte identical rewrite loses proof`() {
+        restoreRetiredMarker()
+        val primary = host.directory.resolve("generation-retirement.json")
+        val bytes = Files.readString(primary)
+        val legacy = containerJson.decodeFromString<LegacyRetirement>(bytes)
+        assertEquals(1, legacy.schemaVersion)
+        assertEquals(sha256(host.directory.resolve("container.json")), legacy.workspaceRecordSha256)
+        assertEquals(sha256(host.directory.resolve("generation.json")), legacy.generationRecordSha256)
+        val replacement = host.directory.resolve("legacy-replacement")
+        writeContainerRecord(replacement, legacy)
+        Files.move(replacement, primary, ATOMIC_MOVE, REPLACE_EXISTING)
+        assertEquals(bytes, Files.readString(primary))
+        assertEquals(Refinement.Refined(Unit), admitContainerRetirement(host))
+        assertEquals(rejected(), stop { refused })
+        assertEquals(Refinement.Refined(Unit), resumeContainerState(host))
+        assertTrue(Files.notExists(host.hostRetirement))
+    }
+
+    @Test
+    fun `a touched generation receipt cannot reuse an optional Host proof`() {
+        restoreRetiredMarker()
+        val primary = host.directory.resolve("generation-retirement.json")
+        val stamp = Files.getLastModifiedTime(primary)
+        Files.setLastModifiedTime(primary, FileTime.fromMillis(stamp.toMillis() + 10_000))
+        assertEquals(rejected(), stop { refused })
+    }
+
+    @Test
+    fun `an invalid Host lifetime rejects recovery without throwing or blocking ordinary admission`() {
+        restoreRetiredMarker()
+        val receipt = recordedHost()
+        Files.delete(host.hostRetirement)
+        val invalid = receipt.copy(retiredHost = receipt.retiredHost.copy(lifetime = "malformed"))
+        writeContainerRecord(host.hostRetirement, invalid)
+        assertEquals(refused, readRetiredHost(host))
+        assertEquals(rejected(), stop { refused })
+        assertEquals(Refinement.Refined(Unit), admitContainerRetirement(host))
+        assertEquals(Refinement.Refined(Unit), resumeContainerState(host))
+    }
+
+    @Test
+    fun `a redirected side record grants no authority and never changes the target`() {
+        restoreRetiredMarker()
+        val evidence = Files.move(host.hostRetirement, temporary.resolve("preserved"))
+        val original = Files.readString(evidence)
+        Files.createSymbolicLink(host.hostRetirement, evidence)
+        assertEquals(rejected(), stop { refused })
+        assertEquals(Refinement.Refined(Unit), resumeContainerState(host))
+        assertTrue(Files.isSymbolicLink(host.hostRetirement))
+        assertEquals(original, Files.readString(evidence))
     }
 
     @Test
@@ -152,7 +218,7 @@ class RetiredProfileLockTest {
         Files.delete(host.state.resolve(HostProgressRecord.FILE_NAME))
         restore(retired.copy(lifetime = UUID.randomUUID().toString()))
         assertEquals(rejected(), stop { refused })
-        assertEquals(Refinement.Refined(retirementBinding(host, retired)), admitContainerRetirement(host))
+        assertEquals(retired, recordedHost().retiredHost)
     }
 
     @Test
@@ -176,7 +242,7 @@ class RetiredProfileLockTest {
         Files.copy(otherProgress, destination)
         val result = stopManagedWorkspaces(store, WorkspaceScope.Explicit(host.workspace), temporary) { refused }
         assertEquals(rejected(), workspaceStopOutcome(result))
-        assertEquals(Refinement.Refined(retirementBinding(host, retired)), admitContainerRetirement(host))
+        assertEquals(retired, recordedHost().retiredHost)
         assertEquals(foreign.pid.toString(), Files.readString(lock))
     }
 
@@ -216,8 +282,12 @@ class RetiredProfileLockTest {
     fun `a live or reused PID is protected even if a retirement receipt remains`() {
         val current = ProcessHandle.current()
         val reused = RetiredHostIdentity(current.pid(), UUID.randomUUID().toString())
+        cleanStop()
+        val receipt = recordedHost()
+        Files.delete(host.state.resolve(HostProgressRecord.FILE_NAME))
         restore(reused)
-        writeContainerRecord(host.directory.resolve("generation-retirement.json"), retirementBinding(host, reused))
+        Files.delete(host.hostRetirement)
+        writeContainerRecord(host.hostRetirement, receipt.copy(retiredHost = reused))
         assertEquals(rejected(), stop { refused })
         assertTrue(current.isAlive)
         assertEquals(current.pid().toString(), Files.readString(lock))
@@ -271,10 +341,10 @@ class RetiredProfileLockTest {
 
     @Test
     fun `a mismatched generation receipt cannot authorize recovery`() {
-        val retired = restoreRetiredMarker()
+        restoreRetiredMarker()
         val receipt = host.directory.resolve("generation-retirement.json")
         Files.delete(receipt)
-        writeContainerRecord(receipt, retirementBinding(host, retired).copy(generationRecordSha256 = "f".repeat(64)))
+        writeContainerRecord(receipt, retirementBinding(host).copy(generationRecordSha256 = "f".repeat(64)))
         assertEquals(rejected(), stop { refused })
     }
 
@@ -357,6 +427,14 @@ class RetiredProfileLockTest {
             1,
         )
 
+    private fun recordedHost(): HostRetirementReceipt {
+        assertEquals(Refinement.Refined(Unit), admitContainerRetirement(host))
+        val receipt = (readRetiredHost(host) as Refinement.Refined).value
+        assertEquals(retirementBinding(host), receipt.generation)
+        assertEquals(1, receipt.schemaVersion)
+        return receipt
+    }
+
     private fun restoreRetiredMarker(): RetiredHostIdentity =
         cleanStop().also { Files.writeString(lock, it.pid.toString()) }
 
@@ -379,7 +457,7 @@ class RetiredProfileLockTest {
                     Refinement.Refined(Unit)
                 }
             assertEquals(success(), workspaceStopOutcome(result))
-            assertEquals(Refinement.Refined(retirementBinding(host, owner)), admitContainerRetirement(host))
+            assertEquals(owner, recordedHost().retiredHost)
             return owner
         } finally {
             child.outputStream.close()
