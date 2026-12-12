@@ -32,6 +32,7 @@ import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
+import org.jetbrains.kotlin.psi.KtProperty
 
 /** Request-local exact lookup and K2 projection for relation subjects and endpoints. */
 internal class IntellijK2RelationProjection(
@@ -175,12 +176,31 @@ internal class IntellijK2RelationProjection(
     fun confirmTarget(admitted: IntellijRelationReferenceAdmission.Admitted): IntellijK2TargetConfirmation =
         when (admitted) {
             is IntellijRelationReferenceAdmission.Admitted.ExactSymbol ->
-                confirmExactTarget(admitted.reference, admitted.endpoint)
+                confirmExactTarget(admitted.reference, admitted.plan)
             is IntellijRelationReferenceAdmission.Admitted.ClassConstruction ->
                 confirmClassConstruction(admitted, workspaceRoot, observation, workAllowance)
         }
 
-    fun confirmReferenceTarget(reference: KtReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
+    /** A local name in `value()` reads the binding. Only a caller or callee question needs its invoke target. */
+    fun confirmReferenceTarget(
+        reference: KtReference,
+        plan: IntellijRelationPlan.References,
+    ): IntellijReferenceTargetResult {
+        val property = plan.subject
+        if (property is KtProperty && property.isLocal && reference.element is KtNameReferenceExpression) {
+            return when (confirmLocalBindingReference(reference, property, observation)) {
+                LocalBindingReferenceConfirmation.EXACT_BINDING -> confirmDeclaration(property, plan.endpoint)
+                LocalBindingReferenceConfirmation.OTHER_BINDING -> IntellijReferenceTargetResult.Different
+                LocalBindingReferenceConfirmation.UNRESOLVED -> IntellijReferenceTargetResult.Unresolved
+            }
+        }
+        return confirmKotlinTarget(reference, plan)
+    }
+
+    private fun confirmKotlinTarget(reference: KtReference, plan: IntellijRelationPlan.References) =
+        resolveKotlinTarget(reference, plan.endpoint).checkMemberReceiver(reference, plan.subject, observation)
+
+    private fun resolveKotlinTarget(reference: KtReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
         if (reference.namesDeclarationSet()) return confirmDeclarationSetTarget(reference, subject)
         val site = reference.element
         if (site is KtNameReferenceExpression && site.canUsePropertySyntax()) {
@@ -237,8 +257,11 @@ internal class IntellijK2RelationProjection(
         }
     }
 
-    private fun confirmExactTarget(reference: KtReference, subject: RelationEndpoint): IntellijK2TargetConfirmation =
-        when (confirmReferenceTarget(reference, subject)) {
+    private fun confirmExactTarget(
+        reference: KtReference,
+        plan: IntellijRelationPlan.References,
+    ): IntellijK2TargetConfirmation =
+        when (confirmKotlinTarget(reference, plan)) {
             is IntellijReferenceTargetResult.Confirmed -> IntellijK2TargetConfirmation.EXACT_SUBJECT
             IntellijReferenceTargetResult.Different -> IntellijK2TargetConfirmation.DIFFERENT_SYMBOL
             IntellijReferenceTargetResult.Unresolved -> IntellijK2TargetConfirmation.UNRESOLVED
