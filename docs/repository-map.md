@@ -42,7 +42,7 @@ Follow a request from the command you ran to the evidence behind the answer.
 | Locate a declaration and read its text | [Symbol discovery](../kotlin/engine/symbol/AGENTS.md#key-files) and [source coordinates](../kotlin/engine/source/AGENTS.md#key-files) |
 | Trace callers through several functions | [One relationship](../kotlin/engine/relation/AGENTS.md#key-files), then [traversal](../kotlin/engine/traversal/AGENTS.md#key-files) |
 | Explain a compiler finding | [Diagnostics](../kotlin/engine/diagnostic/AGENTS.md#key-files) and [workspace checks](../kotlin/engine/workspace/AGENTS.md#entry-points) |
-| Investigate a partial edit | [Change planning and application](../kotlin/engine/change/AGENTS.md#key-files) and [durable evidence](../evidence/AGENTS.md#key-files) |
+| Investigate a partial edit | [Change planning and application](../kotlin/engine/change/AGENTS.md#key-files) and [durable evidence](../kotlin/engine/evidence/AGENTS.md#key-files) |
 
 ### Install or distribute Kast
 
