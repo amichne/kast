@@ -5,6 +5,7 @@ import support.tasks.nativefixtures.DependencyFixtureArguments
 import support.tasks.nativefixtures.NativeFixtureJvmArguments
 import support.tasks.nativefixtures.NativeFixtureShards
 import support.tasks.nativefixtures.SharedNativeFixtureIdea
+import support.tasks.nativefixtures.checkSemanticDeclarations
 import support.tasks.nativefixtures.publishSemanticReports
 
 plugins {
@@ -329,8 +330,7 @@ tasks.named("check") { dependsOn(dependencyFixtureTest, nativeFixtureShardTasks)
 
 tasks.named("scopedCheck") { dependsOn(dependencyFixtureTest, nativeFixtureShardTasks) }
 
-registerRelationNativeFixtures(
-    "semanticCoverageFixtureTest",
+val semanticFilters =
     listOf(
         "*NativeConstructorPropertyStorageTest",
         "*NativeImplicitLambdaParameterTest",
@@ -376,7 +376,10 @@ registerRelationNativeFixtures(
         "*NativeDestructuringFormsTest",
         "*NativeJavaStaticValueFlowTest",
         "*NativeJavaProducerTraceTest",
-    ),
-)
+    )
+
+registerRelationNativeFixtures("semanticCoverageFixtureTest", semanticFilters)
+
+checkSemanticDeclarations(nativeTest.output.classesDirs, semanticFilters)
 
 publishSemanticReports()

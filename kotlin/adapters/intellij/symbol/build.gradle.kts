@@ -1,6 +1,7 @@
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import support.tasks.nativefixtures.NativeFixtureJvmArguments
 import support.tasks.nativefixtures.SharedNativeFixtureIdea
+import support.tasks.nativefixtures.checkSemanticDeclarations
 import support.tasks.nativefixtures.publishSemanticReports
 
 plugins {
@@ -149,6 +150,10 @@ tasks.named("check") { dependsOn(nativeFixtureTest) }
 // This module owns a reviewed fixture carrier; report a changed carrier in the module loop, not in ship.
 tasks.named("scopedCheck") { dependsOn(nativeFixtureTest, ":verifyKotlinSemanticInputs") }
 
-registerSymbolNativeFixtures("semanticCoverageFixtureTest", listOf("*LocalDeclarationOwnerNativeTest"))
+val semanticFilters = listOf("*LocalDeclarationOwnerNativeTest")
+
+registerSymbolNativeFixtures("semanticCoverageFixtureTest", semanticFilters)
+
+checkSemanticDeclarations(nativeTest.output.classesDirs, semanticFilters)
 
 publishSemanticReports()
