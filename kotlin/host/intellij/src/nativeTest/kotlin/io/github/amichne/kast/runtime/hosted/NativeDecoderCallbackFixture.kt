@@ -23,7 +23,6 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompil
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
-import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.Locale
@@ -126,12 +125,9 @@ internal enum class DecoderFixtureModule(val directory: String, val fileName: St
 
     val relativePath = "$directory/src/main/kotlin/example/$directory/$fileName"
 
-    fun source(): String = Files.readString(fixtureRoot.resolve(relativePath))
-
-    companion object {
-        val fixtureRoot: Path =
-            generateSequence(Path.of("").toAbsolutePath()) { it.parent }
-                .first { Files.isDirectory(it.resolve("runtime/hosted")) }
-                .resolve("fixtures/nested-callback-fixture")
+    fun source(): String {
+        val resource = "/nested-callback-fixture/$relativePath"
+        val stream = checkNotNull(javaClass.getResourceAsStream(resource)) { "Missing decoder fixture $resource" }
+        return stream.use { it.readBytes().decodeToString(throwOnInvalidSequence = true) }
     }
 }
