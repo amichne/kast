@@ -2,7 +2,7 @@ kind	id	directory	capability	role
 parent	:change	kotlin/engine/change	-	-
 parent	:diagnostic	kotlin/engine/diagnostic	-	-
 parent	:distribution	distribution	-	-
-parent	:evidence	evidence	-	-
+parent	:evidence	kotlin/engine/evidence	-	-
 parent	:protocol	protocol	-	-
 parent	:query	kotlin/engine/query	-	-
 parent	:relation	kotlin/engine/relation	-	-
@@ -45,7 +45,7 @@ member	:change:apply	kotlin/engine/change/apply	change	SERVICE
 member	:change:verify	kotlin/engine/change/verify	change	SERVICE
 member	:change:recovery	kotlin/engine/change/recovery	change	SERVICE
 member	:change:intellij	change/intellij	change	INTELLIJ_WRITE_ADAPTER
-boundary	:evidence:contract	evidence/contract	evidence	CONTRACT
+boundary	:evidence:contract	kotlin/engine/evidence/contract	evidence	CONTRACT
 member	:evidence:sqlite	evidence/sqlite	evidence	SQLITE_ADAPTER
 boundary	:runtime:hosted	runtime/hosted	host	IDE_HOST
 boundary	:app-server	app-server	coordinator	APP_SERVER

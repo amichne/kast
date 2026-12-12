@@ -334,12 +334,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "evidence/contract/src/main/java",
-                "evidence/contract/src/main/kotlin",
-                "evidence/contract/src/main/resources",
-                "evidence/contract/src/test/java",
-                "evidence/contract/src/test/kotlin",
-                "evidence/contract/src/test/resources"
+                "kotlin/engine/evidence/contract/src/main/java",
+                "kotlin/engine/evidence/contract/src/main/kotlin",
+                "kotlin/engine/evidence/contract/src/main/resources",
+                "kotlin/engine/evidence/contract/src/test/java",
+                "kotlin/engine/evidence/contract/src/test/kotlin",
+                "kotlin/engine/evidence/contract/src/test/resources"
             ]
         },
         {
