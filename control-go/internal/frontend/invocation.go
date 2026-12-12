@@ -160,45 +160,55 @@ func exchange(ctx context.Context, conn *websocket.Conn, request invocationReque
 	if err := conn.Write(ctx, websocket.MessageText, encoded); err != nil {
 		return nil, &TransportError{Failure: Unobserved}
 	}
-	answered := false
-	for {
-		kind, message, err := conn.Read(ctx)
-		if err != nil || kind != websocket.MessageText {
+	received := readReply(ctx, conn)
+	if received.Type == "input_required" {
+		if received.MaximumBytes == nil || *received.MaximumBytes < 0 {
 			return nil, &TransportError{Failure: Unobserved}
 		}
-		var received reply
-		if json.Unmarshal(message, &received) != nil {
+		received, err = answerInput(ctx, conn, stdin, int64(*received.MaximumBytes))
+		if err != nil {
+			return nil, err
+		}
+	}
+	switch received.Type {
+	case "completed":
+		if received.Coordinator == nil || received.ExitCode == nil || received.Output == nil {
 			return nil, &TransportError{Failure: Unobserved}
 		}
-		switch received.Type {
-		case "input_required":
-			if answered || received.MaximumBytes == nil || *received.MaximumBytes < 0 {
-				return nil, &TransportError{Failure: Unobserved}
-			}
-			answered = true
-			input, err := readInput(ctx, stdin, int64(*received.MaximumBytes))
-			if err != nil {
-				return nil, err
-			}
-			if err := conn.Write(ctx, websocket.MessageBinary, input); err != nil {
-				return nil, &TransportError{Failure: Unobserved}
-			}
-		case "completed":
-			if received.Coordinator == nil || received.ExitCode == nil || received.Output == nil {
-				return nil, &TransportError{Failure: Unobserved}
-			}
-			return &Completed{*received.Coordinator, *received.ExitCode, *received.Output, received.Diagnostics}, nil
-		case "rejected":
-			return nil, &TransportError{Failure: Rejected, Reason: received.Failure}
-		default:
-			return nil, &TransportError{Failure: Unobserved}
-		}
+		return &Completed{*received.Coordinator, *received.ExitCode, *received.Output, received.Diagnostics}, nil
+	case "rejected":
+		return nil, &TransportError{Failure: Rejected, Reason: received.Failure}
+	default:
+		return nil, &TransportError{Failure: Unobserved}
 	}
 }
 
-// readInput reads at most limit bytes of stdin. A terminal or a stalled pipe can block indefinitely, so cancellation
-// returns without the read; closing the connection then cancels the coordinator's request.
-func readInput(ctx context.Context, stdin io.Reader, limit int64) ([]byte, error) {
+// A missing, non-text or malformed reply cannot establish the outcome of a sent request.
+func readReply(ctx context.Context, conn *websocket.Conn) reply {
+	kind, message, err := conn.Read(ctx)
+	var received reply
+	if err != nil || kind != websocket.MessageText || json.Unmarshal(message, &received) != nil {
+		return reply{}
+	}
+	return received
+}
+
+// The coordinator owns the input deadline. Keep exactly one socket reader while waiting for the caller.
+// A refusal or disconnect can end the request even if stdin never reaches EOF or a write stalls.
+func answerInput(ctx context.Context, conn *websocket.Conn, stdin io.Reader, limit int64) (reply, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	terminal := make(chan reply, 1)
+	go func() {
+		received := readReply(ctx, conn)
+		terminal <- received
+		if received.Type != "completed" {
+			cancel()
+		}
+	}()
+
+	// An arbitrary reader cannot be interrupted. Only the bounded read can outlive the invocation.
+	// It never owns the connection and cannot send input after this function returns.
 	type result struct {
 		input []byte
 		err   error
@@ -208,15 +218,34 @@ func readInput(ctx context.Context, stdin io.Reader, limit int64) ([]byte, error
 		input, err := io.ReadAll(io.LimitReader(stdin, limit))
 		read <- result{input, err}
 	}()
+	var ready result
 	select {
-	case <-ctx.Done():
-		return nil, &TransportError{Failure: Unobserved}
-	case received := <-read:
-		if received.err != nil {
-			return nil, &TransportError{Failure: InputUnreadable}
-		}
-		return received.input, nil
+	case received := <-terminal:
+		return beforeInput(received)
+	case ready = <-read:
 	}
+	// Both channels can be ready at once. Honor a terminal reply already received before sending anything.
+	select {
+	case received := <-terminal:
+		return beforeInput(received)
+	default:
+	}
+	if ready.err != nil {
+		return reply{}, &TransportError{Failure: InputUnreadable}
+	}
+	if err := conn.Write(ctx, websocket.MessageBinary, ready.input); err != nil {
+		cancel()
+		return beforeInput(<-terminal)
+	}
+	return <-terminal, nil
+}
+
+func beforeInput(received reply) (reply, error) {
+	if received.Type == "rejected" {
+		return received, nil
+	}
+	// The peer cannot report completion before it receives the requested input.
+	return reply{}, &TransportError{Failure: Unobserved}
 }
 
 func isUnreachable(err error) bool {
