@@ -148,7 +148,7 @@ class VerificationPlanTest(unittest.TestCase):
 
     def test_both_endpoints_and_deleted_owner_contribute_obligations(self):
         plan = self.plan(
-            "query/service/src/main/kotlin/Old.kt", "source/service/src/main/kotlin/New.kt"
+            "query/service/src/main/kotlin/Old.kt", "kotlin/engine/source/service/src/main/kotlin/New.kt"
         )
         self.assertIsInstance(plan, selection.Plan)
         self.assertEqual((":query:service", ":source:service"), plan.owners)

@@ -39,7 +39,7 @@ Follow a request from the command you ran to the evidence behind the answer.
 
 | Task | Guides to follow |
 | --- | --- |
-| Locate a declaration and read its text | [Symbol discovery](../kotlin/engine/symbol/AGENTS.md#key-files) and [source coordinates](../source/AGENTS.md#key-files) |
+| Locate a declaration and read its text | [Symbol discovery](../kotlin/engine/symbol/AGENTS.md#key-files) and [source coordinates](../kotlin/engine/source/AGENTS.md#key-files) |
 | Trace callers through several functions | [One relationship](../relation/AGENTS.md#key-files), then [traversal](../kotlin/engine/traversal/AGENTS.md#key-files) |
 | Explain a compiler finding | [Diagnostics](../diagnostic/AGENTS.md#key-files) and [workspace checks](../kotlin/engine/workspace/AGENTS.md#entry-points) |
 | Investigate a partial edit | [Change planning and application](../change/AGENTS.md#key-files) and [durable evidence](../evidence/AGENTS.md#key-files) |
