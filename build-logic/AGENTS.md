@@ -66,6 +66,7 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 
 ## Subdirectories
 
+- [project-layout/](project-layout/) checks Gradle project names and locations before project configuration. Keep settings independent of the product’s Kotlin plugin.
 - [src/main/kotlin/conventions/](src/main/kotlin/conventions/) - shared JVM conventions and verification tasks.
 - [src/main/kotlin/conventions/jsoncontracts/](src/main/kotlin/conventions/jsoncontracts/) - the isolated Kotlin syntax parser.
 - [src/main/kotlin/kast/role/](src/main/kotlin/kast/role/) - module roles and permitted effects.
@@ -77,7 +78,7 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 - Root `settings.gradle.kts` includes this separate Gradle build.
 - Keep each project's mutable Gradle model inside its own convention. Share outputs through consumable configurations.
 - Resolve module inventories separately because distinct project paths can share Maven coordinates.
-- Run `mise run gradle -p build-logic test --tests '*VerificationGraphTaskTest'` for the isolated graph tests.
+- Run `mise run gradle -p build-logic :test --tests '*VerificationGraphTaskTest'` for the isolated graph tests. Run `mise run gradle -p build-logic :project-layout:test` for the settings tests.
 - The build-logic `check` task includes the separate JSON parser suite. A focused `test` invocation excludes that suite.
 - Run `mise run json` from the repository root for the JSON syntax gate.
 - Run `mise run module :distribution:cli` for one module's quality guards and unit tests. Keep product assembly in the full gate.
