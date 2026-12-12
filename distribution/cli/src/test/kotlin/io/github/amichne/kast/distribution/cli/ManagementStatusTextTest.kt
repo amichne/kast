@@ -2,13 +2,50 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.HostedServiceStatus
 import io.github.amichne.kast.distribution.contract.InstalledBuildIdentity
+import io.github.amichne.kast.distribution.contract.ManagementRoot
 import io.github.amichne.kast.distribution.contract.UpdatePolicy
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 class ManagementStatusTextTest {
+    @Test
+    fun `a pinned shutdown uses the installed producer to recommend a supported recovery`(@TempDir temporary: Path) {
+        val fixture = productFixture(temporary)
+        val root = fixture.installation.parent
+        val layout = ManagementRoot.of(root).management
+        val record = fixture.installation.resolve("share/kast/build-record.json")
+        val published = containerJson.decodeFromString<ProductBuildRecord>(Files.readString(record))
+        val executable = Files.createDirectories(fixture.installation.resolve("bin")).resolve("kast")
+        Files.writeString(executable, "fixture Control")
+        Files.writeString(layout.shutdownFence, "held")
+
+        fun transaction(): String {
+            val reference =
+                fixture.reference.copy(buildRecordSha256 = sha256(record), policy = ProductSelectionPolicy.PinnedBuild)
+            writeProductReference(fixture.installation, reference)
+            writeProductManagement(fixture.installation, executable, reference)
+            val status = readStatus(root, executable.toString())
+            assertTrue(status.updatePolicy.value is UpdatePolicy.PinnedBuild)
+            assertEquals("held", Files.readString(layout.shutdownFence))
+            return status.asText().lines().single { it.startsWith("Unresolved transaction:") }
+        }
+
+        assertTrue("`kast upgrade --repair`" in transaction())
+        Files.writeString(record, containerJson.encodeToString(localProductRecord(published, fixture.reference.target)))
+        assertEquals(
+            "Unresolved transaction: shutdown fence; run `kast install --local-artifact DIR` to finish it",
+            transaction(),
+        )
+        Files.createDirectories(layout.replacementRecovery)
+        assertTrue("`kast upgrade`" in transaction())
+    }
+
     @Test
     fun `running coordinator and Host read as plain lines`() {
         val host =
