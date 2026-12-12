@@ -1,8 +1,13 @@
 package io.github.amichne.kast.evidence.sqlite
 
+import io.github.amichne.kast.change.contract.LiveChangeApplicationStore
+import io.github.amichne.kast.change.contract.LiveChangePlanStore
 import io.github.amichne.kast.change.contract.LiveChangePlanStoreFailure
+import io.github.amichne.kast.change.verify.LiveChangeReceiptStore
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStoreFailure
 import io.github.amichne.kast.evidence.contract.MutationDatabaseLocation
+import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
+import io.github.amichne.kast.evidence.contract.MutationRecoveryInspection
 import io.github.amichne.kast.kernel.Refinement
 
 sealed interface SqliteHostedChangeStoresFailure {
@@ -16,10 +21,15 @@ sealed interface SqliteHostedChangeStoresFailure {
 /** All durable change stores retain one admitted and initialized connection source. */
 class SqliteHostedChangeStores
 private constructor(
-    val plans: SqliteLiveChangePlanStore,
-    val journal: SqliteMutationRecoveryJournal,
-    val receipts: SqliteLiveChangeReceiptStore,
+    planStore: SqliteLiveChangePlanStore,
+    recovery: SqliteMutationRecoveryJournal,
+    val receipts: LiveChangeReceiptStore,
 ) {
+    val plans: LiveChangePlanStore = planStore
+    val attempts: LiveChangeApplicationStore = planStore
+    val journal: MutationRecoveryEvidenceStore = recovery
+    val inspection: MutationRecoveryInspection = MutationRecoveryInspection(recovery::settlement)
+
     companion object {
         fun open(
             location: MutationDatabaseLocation

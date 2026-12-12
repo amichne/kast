@@ -17,4 +17,5 @@ dependencies {
     implementation(project(":workspace:contract"))
     implementation(project(":symbol:contract"))
     implementation(libs.sqlite.jdbc)
+    testImplementation(testFixtures(project(":workspace:contract")))
 }
