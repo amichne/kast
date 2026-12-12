@@ -2,12 +2,15 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdsDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
@@ -35,6 +38,15 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
     fun testAStoringDslRejectsWithoutPacksAndNamesItsInvokerWithThem(): Unit = runBlocking {
         val fixture = prepare(StepsCase.STORING.files, "steps-invoked-by.json")
         assertCallbackGraphUnproven(fixture, request())
+        // The installed guide selects just acme-steps for callers of target inside step { target() }.
+        val named =
+            QueryCallbackEffectPacksDocument.Named(
+                CallbackEffectPackIdsDocument.parse(
+                        listOf(CallbackEffectPackIdDocument.parse("acme-steps").traceRefined())
+                    )
+                    .traceRefined()
+            )
+        assertInvokerCloses(complete(fixture, packs = named), StepsNames.MEMBER)
         assertInvokerCloses(complete(fixture), StepsNames.MEMBER)
         assertInvokerSeedsTheLexicalOwner(complete(fixture, output = QueryOutputDocument.Occurrences))
         // `kast packs check` reports the rule the query applied.

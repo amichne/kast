@@ -43,4 +43,11 @@ internal data class PublicCliFlagDescriptor(
     /** The packaged JSON Schema fragment is dynamic schema data, not a second semantic contract. */
     val schema: JsonObject? = null,
     @SerialName("value_spellings") val valueSpellings: List<String> = emptyList(),
+    /** A bare flag that also accepts a value after '=' in the same argument. Never consumes the next word. */
+    @SerialName("optional_inline_value") val optionalInlineValue: PublicCliInlineValue? = null,
 )
+
+@Serializable
+internal enum class PublicCliInlineValue {
+    @SerialName("=ID[,ID...]") COMMA_SEPARATED_PACK_IDS
+}

@@ -8,7 +8,7 @@ internal enum class PublicCliFlag(
     val takesValue: Boolean = true,
     val repeated: Boolean = false,
     /** A bare flag, or one value given only as `--flag=VALUE`, so it never consumes the next word. */
-    val inlineValue: Boolean = false,
+    val inlineValue: PublicCliInlineValue? = null,
 ) {
     WORKSPACE("--workspace"),
     CATALOG("--catalog"),
@@ -35,7 +35,7 @@ internal enum class PublicCliFlag(
     OUTPUT("--output"),
     FIELDS("--fields"),
     RETAIN("--retain", false),
-    PACKS("--packs", false, inlineValue = true),
+    PACKS("--packs", false, inlineValue = PublicCliInlineValue.COMMA_SEPARATED_PACK_IDS),
     ALL("--all", false),
     FROM("--from"),
     VISIBILITY("--visibility", repeated = true),
@@ -218,7 +218,7 @@ private fun lexOption(
     if (flag.takesValue) return lexValue(argv, index, flag)
     if ('=' !in token) return Refinement.Refined(LexicalOption(flag, "", 1))
     val inline = token.substringAfter('=')
-    if (!flag.inlineValue || inline.isEmpty()) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+    if (flag.inlineValue == null || inline.isEmpty()) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
     return Refinement.Refined(LexicalOption(flag, inline, 1))
 }
 
