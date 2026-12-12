@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROOT_BUILD = ROOT / "build.gradle.kts"
 CONTROL_LIMITS = (
     ROOT
-    / "distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract"
+    / "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract"
     / "ControlDistributionLimits.kt"
 )
 INSTALLATION_LIFECYCLE = ROOT / "packaging/internal/installation/installation-lifecycle.py"

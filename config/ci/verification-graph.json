@@ -273,12 +273,12 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "distribution/contract/src/main/java",
-                "distribution/contract/src/main/kotlin",
-                "distribution/contract/src/main/resources",
-                "distribution/contract/src/test/java",
-                "distribution/contract/src/test/kotlin",
-                "distribution/contract/src/test/resources"
+                "kotlin/distribution/contract/src/main/java",
+                "kotlin/distribution/contract/src/main/kotlin",
+                "kotlin/distribution/contract/src/main/resources",
+                "kotlin/distribution/contract/src/test/java",
+                "kotlin/distribution/contract/src/test/kotlin",
+                "kotlin/distribution/contract/src/test/resources"
             ]
         },
         {
@@ -290,15 +290,15 @@
                 ":distribution:managed"
             ],
             "sourceRoots": [
-                "distribution/managed/src/main/java",
-                "distribution/managed/src/main/kotlin",
-                "distribution/managed/src/main/resources",
-                "distribution/managed/src/test/java",
-                "distribution/managed/src/test/kotlin",
-                "distribution/managed/src/test/resources",
-                "distribution/managed/src/testFixtures/java",
-                "distribution/managed/src/testFixtures/kotlin",
-                "distribution/managed/src/testFixtures/resources"
+                "kotlin/distribution/managed/src/main/java",
+                "kotlin/distribution/managed/src/main/kotlin",
+                "kotlin/distribution/managed/src/main/resources",
+                "kotlin/distribution/managed/src/test/java",
+                "kotlin/distribution/managed/src/test/kotlin",
+                "kotlin/distribution/managed/src/test/resources",
+                "kotlin/distribution/managed/src/testFixtures/java",
+                "kotlin/distribution/managed/src/testFixtures/kotlin",
+                "kotlin/distribution/managed/src/testFixtures/resources"
             ]
         },
         {
@@ -308,12 +308,12 @@
                 ":distribution:output"
             ],
             "sourceRoots": [
-                "distribution/output/src/main/java",
-                "distribution/output/src/main/kotlin",
-                "distribution/output/src/main/resources",
-                "distribution/output/src/test/java",
-                "distribution/output/src/test/kotlin",
-                "distribution/output/src/test/resources"
+                "kotlin/distribution/output/src/main/java",
+                "kotlin/distribution/output/src/main/kotlin",
+                "kotlin/distribution/output/src/main/resources",
+                "kotlin/distribution/output/src/test/java",
+                "kotlin/distribution/output/src/test/kotlin",
+                "kotlin/distribution/output/src/test/resources"
             ]
         },
         {
