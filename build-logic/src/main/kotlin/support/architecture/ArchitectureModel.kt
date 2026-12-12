@@ -9,6 +9,9 @@ enum class ModuleLifecycle {
 }
 
 enum class ForbiddenEffect {
+    SYSTEM_CLOCK,
+    PROCESS_ENVIRONMENT,
+    DEFAULT_FILESYSTEM,
     INTELLIJ_PLATFORM,
     NATIVE_RELATION_SEARCH,
     PROJECT_FILE_INDEX_AUTHORITY,
