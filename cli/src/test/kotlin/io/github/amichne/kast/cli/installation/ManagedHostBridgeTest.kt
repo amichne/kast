@@ -70,6 +70,35 @@ class ManagedHostBridgeTest {
     }
 
     @Test
+    fun `an unreachable Host requires a separate profile lock check before shutdown`() {
+        val fixture = fixture()
+        val profile = fixture.profile
+        val lock = profile.resolve(".lock")
+        fun stop() =
+            stopManagedHeadlessHost(
+                fixture.idea.toString(),
+                profile.toString(),
+                { request ->
+                    assertTrue(request is ManagedHostRequest.Inspect)
+                    executeManagedHost(
+                        request,
+                        fixture.home,
+                        processes = { unavailableHeadlessInventory(profile) },
+                        exchange = { _, _ -> error("No live owner was established") },
+                    )
+                },
+                awaitExit = { error("No admitted process") },
+                terminate = { error("No admitted process") },
+            )
+        assertEquals(ManagedHeadlessShutdownOutcome.Completed, stop())
+        val live = ProcessHandle.current()
+        Files.writeString(lock, live.pid().toString())
+        assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.PROFILE_LOCK_UNPROVEN), stop())
+        assertEquals(live.pid().toString(), Files.readString(lock))
+        assertTrue(live.isAlive)
+    }
+
+    @Test
     fun `multiple IDEA instances reject before Host inspection`() {
         val fixture = fixture()
         val result =

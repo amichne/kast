@@ -76,6 +76,21 @@ internal fun shutdownContainerHost(
         0 -> Refinement.Refined(Unit)
         PublicQuerySignal.INTERRUPT.exit -> Refinement.Rejected(ContainerFailure.CANCELLED_INTERRUPT)
         PublicQuerySignal.TERMINATE.exit -> Refinement.Rejected(ContainerFailure.CANCELLED_TERMINATE)
-        else -> Refinement.Rejected(ContainerFailure.SHUTDOWN_FAILED)
+        else -> Refinement.Rejected(shutdownFailure(exit, diagnostics.lastLine))
     }
 }
+
+/** Only a rejected initial inspection can be reconsidered with the workspace's own retirement evidence. */
+internal fun shutdownFailure(exit: Int, report: String?): ContainerFailure {
+    val rejection = admitServiceRejection(report)
+    return if (
+        exit == SERVICE_REJECTED_EXIT &&
+            rejection is ServiceRejection.Host &&
+            rejection.failure.code == ContainerFailure.PROFILE_LOCK_UNPROVEN.name
+    )
+        ContainerFailure.PROFILE_LOCK_UNPROVEN
+    else ContainerFailure.SHUTDOWN_FAILED
+}
+
+// KastServiceMain's exit for an admitted service rejection. A lost child is never a clean stop.
+private const val SERVICE_REJECTED_EXIT = 64

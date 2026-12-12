@@ -112,7 +112,10 @@ private fun workspaceHostText(host: Observation<LoadedApplicationHost>): String 
     host.value?.runtimeIdentity?.let { "running, version ${it.buildIdentity.version} (PID ${it.pid})" }
         ?: when (host.reason) {
             ApplicationHostFailure.DESCRIPTOR_ABSENT.name -> "not running"
-            ApplicationHostFailure.PROCESS_UNAVAILABLE.name -> "no live process found for its endpoint"
+            ApplicationHostFailure.PROFILE_LOCK_PRESENT.name ->
+                "no endpoint advertised. A profile lock remains. Run `kast stop --workspace PATH` to verify ownership."
+            ApplicationHostFailure.PROCESS_UNAVAILABLE.name ->
+                "no live process found for its endpoint. Leave the endpoint in place. Stop also checks profile ownership."
             else -> couldNotTell(host.reason)
         }
 

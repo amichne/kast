@@ -65,6 +65,17 @@ class ManagementStatusTextTest {
     }
 
     @Test
+    fun `a remaining workspace lock explains why stop requires ownership proof`() {
+        val host = Observation.unavailable<LoadedApplicationHost>(ApplicationHostFailure.PROFILE_LOCK_PRESENT.name)
+        val status =
+            status(Observation.verified("1.2.3"), RuntimeObservationFailure.BROKER_NOT_OBSERVED)
+                .copy(workspaces = Observation.verified(listOf(workspace(host))))
+        val text = status.asText()
+        assertTrue("Workspace Host: no endpoint advertised. A profile lock remains." in text, text)
+        assertTrue("kast stop --workspace PATH" in text, text)
+    }
+
+    @Test
     fun `unknown coordinator state names its reason`() {
         val expected =
             mapOf(

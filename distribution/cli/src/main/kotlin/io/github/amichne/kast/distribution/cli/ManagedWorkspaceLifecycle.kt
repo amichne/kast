@@ -114,7 +114,7 @@ private fun stopWorkspaceHost(
 ): WorkspaceHostStop {
     val stopped = containerFiles {
         ContainerQueryLease.whileIdle(container) {
-            when (val retired = retire(container)) {
+            when (val retired = settleWorkspaceHost(container, retire(container))) {
                 is Refinement.Rejected -> retired
                 is Refinement.Refined -> store.recordRetirement(container)
             }
@@ -215,6 +215,10 @@ internal fun workspaceStopReport(outcome: WorkspaceStopOutcome.Incomplete): Stri
 internal fun workspaceStopFailure(failure: ContainerFailure, scope: WorkspaceScope): String {
     val next =
         when (failure) {
+            ContainerFailure.PROFILE_LOCK_UNPROVEN ->
+                "status checks for a running Host. Stop also needs proof that the profile lock is stale. " +
+                    "Leave the lock and endpoints in place. After any active Host exits, retry kast stop --workspace PATH. " +
+                    "If it still fails, report the code and Kast version"
             ContainerFailure.SHUTDOWN_FAILED ->
                 "the Host diagnostic above names the cause; retry that workspace with kast stop --workspace PATH"
             ContainerFailure.BUSY -> "a request is running in that workspace; retry after it finishes"
