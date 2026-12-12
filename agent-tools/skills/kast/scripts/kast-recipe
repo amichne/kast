@@ -272,11 +272,20 @@ qualified_exit() {
     case "$1" in 10|11|124) return 0 ;; *) return 1 ;; esac
 }
 
+# $1 result, $2 row cursor, $3 evidence cursor (empty for rows), then the admitted output and any --fields.
 # QUALIFIED_PAGES=accept admits projected rows and evidence from a qualified answer.
 # Only a caller that reports the qualification itself may set it.
 read_page() {
+    _rp_ref=$1 _rp_row=$2 _rp_evidence=$3
+    shift 3
+    # The result read flags support only these two presentations.
+    case "$1" in
+        symbols|occurrences) set -- --output "$@" ;;
+        *) refuse PAGE_OUTPUT_UNSUPPORTED ;;
+    esac
+    if [ -n "$_rp_evidence" ]; then set -- --evidence-cursor "$_rp_evidence" "$@"; fi
     status=0
-    page=$(kast_json result read "$@") || status=$?
+    page=$(kast_json result read --ref "$_rp_ref" --cursor "$_rp_row" "$@") || status=$?
     [ "$status" -ne 0 ] || return 0
     case "${QUALIFIED_PAGES:-}:$page" in
         'accept:["'*) qualified_exit "$status" && return 0 ;;
@@ -286,16 +295,17 @@ read_page() {
 
 # A first page presents only the evidence that fits beside its rows, so its evidence_window can say MORE. Read a
 # retained result's evidence from position 0, after its last row, and settle evidence_complete on all of it. Evidence
-# stays incomplete when a page defers an entry. $1 verdict, $2 result, $3 kind.
+# stays incomplete when a page defers an entry. $1 verdict, $2 result, then the same output as the rows.
 settled_verdict() {
-    verdict=$1 ref=$2 kind=$3
+    verdict=$1 ref=$2
+    shift 2
     case "$verdict" in *'"evidence_complete":false}') ;; *) printf '%s' "$verdict"; return 0 ;; esac
     if [ "$ref" = "none" ]; then printf '%s' "$verdict"; return 0; fi
     rows=$(printf '%s' "$verdict" | sed -n 's/^.*"total":\([0-9][0-9]*\),.*$/\1/p')
     [ -n "$rows" ] || refuse PAGE_UNREADABLE
     position=0 complete=false
     while :; do
-        read_page --ref "$ref" --cursor "$rows" --evidence-cursor "$position" --output "$kind" \
+        read_page "$ref" "$rows" "$position" "$@" \
             --max-returned-bytes "$BUDGET" --jq "$EVIDENCE_PAGE"
         meta=$(meta_of "$page")
         [ -n "$meta" ] || refuse PAGE_UNREADABLE
@@ -311,12 +321,12 @@ settled_verdict() {
     printf '%s' "$verdict" | sed "s/\"evidence_complete\":false}\$/\"evidence_complete\":$complete}/"
 }
 
-# Items of every page after the first, with the same requested fields as the initial query.
+# Items of every page after the first, with the same presentation as the first page.
 remaining_items() {
-    ref=$1 cursor=$2 kind=$3 joined=""
-    if [ -n "$4" ]; then set -- --fields "$4"; else set --; fi
+    ref=$1 cursor=$2 joined=""
+    shift 2
     while [ "$cursor" != "null" ]; do
-        read_page --ref "$ref" --cursor "$cursor" --output "$kind" "$@" \
+        read_page "$ref" "$cursor" "" "$@" \
             --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, [.document.items[]? | $SYMBOL]]"
         meta=$(meta_of "$page")
         [ -n "$meta" ] || refuse PAGE_UNREADABLE
@@ -329,7 +339,8 @@ remaining_items() {
 
 cmd_verdict() {
     [ "$#" -gt 0 ] || usage
-    kind=symbols previous="" fields="" rows="--max-results $ROWS" query_status=0
+    kind=symbols previous="" rows="--max-results $ROWS" query_status=0
+    unset fields
     for argument in "$@"; do
         case "$argument" in
             --jq|--jq=*|--retain) refuse FLAG_OWNED_BY_RECIPE ;;
@@ -342,15 +353,18 @@ cmd_verdict() {
         previous=$argument
     done
     page_meta=$META
-    if [ "$1" = "--request" ]; then
-        # Let Kast parse the request. Its admitted output and fields apply to every retained page.
-        [ "$#" -eq 2 ] || refuse REQUEST_TAKES_ONE_FILE
-        page_meta="$META + \" \" + (.document.question.output.type // \"symbols\")
-          + \" \" + ((.document.question.output.fields // []) | join(\",\"))"
-    else
-        # shellcheck disable=SC2086 # $rows is empty or one flag and its number.
-        set -- "$@" --retain --max-returned-bytes "$BUDGET" $rows
-    fi
+    case "$#:$1" in
+        2:--request|1:--request=*)
+            # A retained read can select a different presentation without changing the original question.
+            page_meta="$META + \" \" + ((.document.presentation_output // .document.question.output)
+              | .type + \" \" + ((.fields // []) | join(\",\")))"
+            ;;
+        *:--request|*:--request=*) refuse REQUEST_TAKES_ONE_FILE ;;
+        *)
+            # shellcheck disable=SC2086 # $rows is empty or one flag and its number.
+            set -- "$@" --retain --max-returned-bytes "$BUDGET" $rows
+            ;;
+    esac
     first=$(kast_json query "$@" --jq "[$page_meta, $VERDICT, [.document.items[]? | $SYMBOL]]") || query_status=$?
     # A qualified answer is projected too. Keep its verdict and exit status through row and evidence reads.
     if [ "$query_status" -ne 0 ]; then
@@ -364,15 +378,20 @@ cmd_verdict() {
     items=$(printf '%s' "$payload" | sed -e 's/^\[//' -e 's/\]\]$//')
     cursor=${meta%% *} ref=${meta#* }
     case "$ref" in
-        *' '*) output=${ref#* } ref=${ref%% *} kind=${output%% *} fields=${output#* } ;;
+        *' '*)
+            output=${ref#* } ref=${ref%% *} kind=${output%% *}
+            if [ "$kind" = symbols ]; then fields=${output#* }; fi
+            ;;
     esac
-    [ -n "$fields" ] || fields=${VERDICT_FIELDS:-}
+    # An explicit empty fields list requests identity and kind only. Omitting --fields selects the defaults.
+    set -- "$kind"
+    if [ "${fields+set}" ]; then set -- "$@" --fields "$fields"; fi
     if [ "$cursor" != "null" ]; then
         [ "$ref" != "none" ] || refuse PAGES_NOT_RETAINED
-        more=$(remaining_items "$ref" "$cursor" "$kind" "$fields") || pass_through "$more" $?
+        more=$(remaining_items "$ref" "$cursor" "$@") || pass_through "$more" $?
         if [ -n "$more" ]; then items=${items:+$items,}$more; fi
     fi
-    verdict=$(settled_verdict "$verdict" "$ref" "$kind") || pass_through "$verdict" $?
+    verdict=$(settled_verdict "$verdict" "$ref" "$@") || pass_through "$verdict" $?
     # The last evidence page settles only the evidence window. A deferred row on any page still lacks its proof.
     case "$items" in
         *'"type":"DEFERRED_DETAIL"'*)
@@ -962,7 +981,7 @@ cmd_dispatch_sites() {
     trap 'rm -f "$request"' EXIT
     printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["%s"]},"steps":[{"type":"WALK","relation":"OVERRIDES"%s},{"type":"DISTINCT_SYMBOLS"}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","SIGNATURE","LOCATION"]}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
         "$subject" "$(expansion_scope "$impl_in" "$impl_sets" "$impl_policy" "$impl_generated" "$impl_package")" "$BUDGET" > "$request"
-    overrides=$(VERDICT_FIELDS=name,signature,location SYMBOL=$row cmd_verdict --request "$request") ||
+    overrides=$(SYMBOL=$row cmd_verdict --request "$request") ||
         pass_through "$overrides" $?
     excluded=""
     rows=$(items_of "$overrides")
@@ -1565,7 +1584,7 @@ affected_file_declarations() {
             sed -n 's/^.*"evidence":{"type":"RETAINED","result":"\(result:v1:[0-9a-f-]*\)".*$/\1/p')
         proved=""
         if [ -n "$retained" ]; then
-            proved=$(SYMBOL=$row_symbol QUALIFIED_PAGES=accept remaining_items "$retained" 0 symbols name,location) ||
+            proved=$(SYMBOL=$row_symbol QUALIFIED_PAGES=accept remaining_items "$retained" 0 symbols --fields name,location) ||
                 proved=""
         fi
         if [ -z "$proved" ]; then
