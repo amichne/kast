@@ -81,7 +81,8 @@ class HostedHistoricalReceiptTest {
 
     private fun live(path: String, owner: UUID) =
         EvidenceBasis.Live(
-            ReadRootSyntax(FileSystems.getDefault()).decode(
+            ReadRootSyntax(FileSystems.getDefault())
+                .decode(
                     workspaceRoot = path,
                     host = owner,
                     epoch = 2,

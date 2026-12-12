@@ -1,6 +1,5 @@
 package io.github.amichne.kast.protocol.wire
 
-import io.github.amichne.kast.platform.filesystem.nativeReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.EvidenceGeneration
@@ -8,6 +7,7 @@ import io.github.amichne.kast.kernel.LiveReadContentView
 import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.filesystem.nativeReadRootSyntax
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.CanonicalOperationResolution
 import io.github.amichne.kast.protocol.contract.OperationQualification

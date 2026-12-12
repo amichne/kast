@@ -224,7 +224,8 @@ object AgentInterfaceDiscoveryFixture {
 
     fun basis(): EvidenceBasis =
         EvidenceBasis.Live(
-            ReadRootSyntax(FileSystems.getDefault()).decode("/workspace", UUID.fromString(HOST), 7, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
+            ReadRootSyntax(FileSystems.getDefault())
+                .decode("/workspace", UUID.fromString(HOST), 7, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
                 .value()
         )
 

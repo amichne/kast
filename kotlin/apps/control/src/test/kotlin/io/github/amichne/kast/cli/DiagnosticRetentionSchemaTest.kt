@@ -91,7 +91,8 @@ class DiagnosticRetentionSchemaTest {
                         EvidenceEnvelope(
                             CanonicalOperation.DIAGNOSTIC_CHECK.id,
                             EvidenceBasis.Live(
-                                ReadRootSyntax(FileSystems.getDefault()).decode(
+                                ReadRootSyntax(FileSystems.getDefault())
+                                    .decode(
                                         "/workspace",
                                         UUID.fromString("00000000-0000-0000-0000-000000000002"),
                                         1,

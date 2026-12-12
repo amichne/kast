@@ -27,7 +27,8 @@ class ReadAcquisitionSchemaTest {
         with(LiveReadOutputSchemaTest()) {
             val basis =
                 EvidenceBasis.Live(
-                    ReadRootSyntax(FileSystems.getDefault()).decode("/workspace", UUID(0, 1), 7, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
+                    ReadRootSyntax(FileSystems.getDefault())
+                        .decode("/workspace", UUID(0, 1), 7, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
                         .proven()
                 )
             val acquisitions =
