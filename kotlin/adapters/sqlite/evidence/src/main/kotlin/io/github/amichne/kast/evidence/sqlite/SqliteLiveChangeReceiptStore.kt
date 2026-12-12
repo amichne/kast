@@ -26,7 +26,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-sealed interface SqliteLiveChangeReceiptStoreOpenResult {
+internal sealed interface SqliteLiveChangeReceiptStoreOpenResult {
     data class Opened(val store: SqliteLiveChangeReceiptStore) : SqliteLiveChangeReceiptStoreOpenResult
 
     data class Rejected(val failure: LiveChangeReceiptStoreFailure) : SqliteLiveChangeReceiptStoreOpenResult
@@ -42,7 +42,7 @@ internal const val LIVE_CHANGE_RECEIPT_SCHEMA =
                             document_sha256 TEXT NOT NULL CHECK(length(document_sha256) = 64)
                         ) WITHOUT ROWID"""
 
-class SqliteLiveChangeReceiptStore
+internal class SqliteLiveChangeReceiptStore
 private constructor(private val connections: InitializedSqliteMutationRecoveryConnections) : LiveChangeReceiptStore {
     override fun issueReceipt(receipt: VerifiedLiveAddDeclarationReceipt): LiveChangeReceiptIssuance =
         persistHistorical(receipt.historical)
@@ -54,7 +54,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
      * Adapter-local persistence of an already admitted historical projection; public issuance requires complete proof.
      */
     @OptIn(ReceiptCodec::class)
-    internal fun persistHistorical(receipt: HistoricalLiveChangeReceipt): LiveChangeReceiptIssuance {
+    private fun persistHistorical(receipt: HistoricalLiveChangeReceipt): LiveChangeReceiptIssuance {
         val planIdentity = planIdentity(receipt)
         val document =
             when (receipt) {
@@ -209,6 +209,8 @@ private fun planIdentity(receipt: HistoricalLiveChangeReceipt): ChangePlanIdenti
 
 @Serializable private data class StoredReceiptContentKind(val kind: String, val version: Int)
 
+private val receiptHeader = Json { ignoreUnknownKeys = true }
+
 private fun digest(value: String): String =
     java.util.HexFormat.of()
         .formatHex(MessageDigest.getInstance("SHA-256").digest(value.toByteArray(StandardCharsets.UTF_8)))
@@ -230,13 +232,13 @@ private fun decode(
     planIdentity: ChangePlanIdentity,
     row: LiveReceiptRow,
 ): LiveChangeReceiptLookup {
-    if (row.version !in setOf(1L, 2L))
+    if (row.version !in 1L..2L)
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.VERSION_UNSUPPORTED)
     if (digest(row.document) != row.digest)
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
     val content =
         try {
-            Json { ignoreUnknownKeys = true }.decodeFromString<StoredReceiptKind>(row.document).content
+            receiptHeader.decodeFromString<StoredReceiptKind>(row.document).content
         } catch (_: SerializationException) {
             return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
         }

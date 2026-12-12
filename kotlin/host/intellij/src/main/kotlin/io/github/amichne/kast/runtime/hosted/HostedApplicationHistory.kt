@@ -29,7 +29,7 @@ internal fun observeHostedApplication(
 ): HostedApplicationHistory {
     val identity = checkNotNull(ChangePlanIdentity.parse("plan:${plan.planId.value}"))
     return observeHostedApplication(plan, resources.receipts.loadReceipt(identity)) {
-        resources.plans.applicationHistory(identity)
+        resources.attempts.applicationHistory(identity)
     }
 }
 
