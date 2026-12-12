@@ -208,12 +208,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "diagnostic/contract/src/main/java",
-                "diagnostic/contract/src/main/kotlin",
-                "diagnostic/contract/src/main/resources",
-                "diagnostic/contract/src/test/java",
-                "diagnostic/contract/src/test/kotlin",
-                "diagnostic/contract/src/test/resources"
+                "kotlin/engine/diagnostic/contract/src/main/java",
+                "kotlin/engine/diagnostic/contract/src/main/kotlin",
+                "kotlin/engine/diagnostic/contract/src/main/resources",
+                "kotlin/engine/diagnostic/contract/src/test/java",
+                "kotlin/engine/diagnostic/contract/src/test/kotlin",
+                "kotlin/engine/diagnostic/contract/src/test/resources"
             ]
         },
         {
@@ -238,12 +238,12 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "diagnostic/service/src/main/java",
-                "diagnostic/service/src/main/kotlin",
-                "diagnostic/service/src/main/resources",
-                "diagnostic/service/src/test/java",
-                "diagnostic/service/src/test/kotlin",
-                "diagnostic/service/src/test/resources"
+                "kotlin/engine/diagnostic/service/src/main/java",
+                "kotlin/engine/diagnostic/service/src/main/kotlin",
+                "kotlin/engine/diagnostic/service/src/main/resources",
+                "kotlin/engine/diagnostic/service/src/test/java",
+                "kotlin/engine/diagnostic/service/src/test/kotlin",
+                "kotlin/engine/diagnostic/service/src/test/resources"
             ]
         },
         {

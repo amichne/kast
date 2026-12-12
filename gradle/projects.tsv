@@ -1,6 +1,6 @@
 kind	id	directory	capability	role
 parent	:change	change	-	-
-parent	:diagnostic	diagnostic	-	-
+parent	:diagnostic	kotlin/engine/diagnostic	-	-
 parent	:distribution	distribution	-	-
 parent	:evidence	evidence	-	-
 parent	:protocol	protocol	-	-
@@ -35,8 +35,8 @@ member	:traversal:service	kotlin/engine/traversal/service	traversal	SERVICE
 boundary	:query:contract	kotlin/engine/query/contract	query	CONTRACT
 member	:query:service	kotlin/engine/query/service	query	SERVICE
 member	:query:protocol	query/protocol	query	SERVICE
-boundary	:diagnostic:contract	diagnostic/contract	diagnostic	CONTRACT
-member	:diagnostic:service	diagnostic/service	diagnostic	SERVICE
+boundary	:diagnostic:contract	kotlin/engine/diagnostic/contract	diagnostic	CONTRACT
+member	:diagnostic:service	kotlin/engine/diagnostic/service	diagnostic	SERVICE
 member	:diagnostic:intellij	diagnostic/intellij	diagnostic	INTELLIJ_READ_ADAPTER
 boundary	:change:contract	change/contract	change	CONTRACT
 member	:change:plan	change/plan	change	SERVICE
