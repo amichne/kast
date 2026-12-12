@@ -75,7 +75,7 @@ private constructor(
     val forwardings: List<CallbackParameterForwarding>,
 ) {
     val retainedBytes: Long
-        get() = 4096L + canonicalProjection().toByteArray(Charsets.UTF_8).size * 4L
+        get() = 4096L + canonicalProjection().utf8Size() * 4L
 
     companion object {
         fun fromCompiler(

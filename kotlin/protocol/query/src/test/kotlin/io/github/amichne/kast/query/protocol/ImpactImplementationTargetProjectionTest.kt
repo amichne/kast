@@ -234,7 +234,7 @@ private class ImplementationProjectionFixture {
         RelationBatch.create(
                 request,
                 facts,
-                RelationByteCount.parse(facts.sumOf { it.canonicalProjection().toByteArray().size.toLong() }).value(),
+                RelationByteCount.parse(facts.sumOf { it.canonicalProjection().utf8Size() }).value(),
                 RelationWorkCount.parse(work).value(),
                 RelationResultCount.parse(2).value(),
             )

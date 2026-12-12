@@ -173,7 +173,7 @@ internal fun traceBatch(read: RelationRequest, facts: List<RelationFact>) =
     RelationBatch.create(
             read,
             facts,
-            RelationByteCount.parse(facts.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() })
+            RelationByteCount.parse(facts.sumOf { it.canonicalProjection().utf8Size() })
                 .refined(),
             RelationWorkCount.parse(facts.size.toLong()).refined(),
             RelationResultCount.parse(facts.size).refined(),

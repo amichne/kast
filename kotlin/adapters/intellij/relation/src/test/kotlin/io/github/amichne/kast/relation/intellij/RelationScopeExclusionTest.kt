@@ -45,7 +45,7 @@ class RelationScopeExclusionTest {
         assertEquals(emptyList<RelationOmissionEvidence>(), complete.batch.omissions)
         assertEquals(1L, complete.batch.examinedWorkUnits.value)
         assertEquals(
-            exclusion.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong(),
+            exclusion.canonicalProjection().utf8Size(),
             complete.batch.encodedBytes.value,
         )
         assertFalse(complete.batch.scopeExclusions.single().target.compilerIdentity.value.isBlank())

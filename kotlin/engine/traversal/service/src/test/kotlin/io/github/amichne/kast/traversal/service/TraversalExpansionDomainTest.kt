@@ -139,7 +139,7 @@ class TraversalExpansionDomainTest {
                     RelationScopeExclusionReason.SOURCE_DOMAIN,
                 )
                 .refined()
-        val bytes = exclusion.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong()
+        val bytes = exclusion.canonicalProjection().utf8Size()
         val batch =
             RelationBatch.create(
                     request,

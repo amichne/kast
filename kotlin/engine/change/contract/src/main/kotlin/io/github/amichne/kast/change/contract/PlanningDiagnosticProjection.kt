@@ -3,15 +3,20 @@ package io.github.amichne.kast.change.contract
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticFact
 
-internal fun diagnosticProjection(result: DiagnosticCheckResult.Complete): String = buildString {
+internal fun diagnosticProjection(result: DiagnosticCheckResult.Complete): ChangePlanningEvidenceProjection {
     val scope = result.batch.scope
-    appendPlanningField(scope.lease.workspaceRoot.value)
-    appendPlanningField(scope.lease.identity.revisionKey.value)
+    val filesAndFacts = buildString {
     scope.files.forEach { file -> appendPlanningField(file.value) }
     result.coverage.analyzedFiles.forEach { file -> appendPlanningField(file.value) }
     result.batch.facts.sortedBy(::diagnosticFactProjection).forEach { fact ->
         appendPlanningField(diagnosticFactProjection(fact))
     }
+    }
+    return ChangePlanningEvidenceProjection.diagnostics(
+        scope.lease.workspaceRoot.readRoot,
+        scope.lease.identity.revisionKey,
+        filesAndFacts,
+    )
 }
 
 private fun diagnosticFactProjection(fact: DiagnosticFact): String = buildString {

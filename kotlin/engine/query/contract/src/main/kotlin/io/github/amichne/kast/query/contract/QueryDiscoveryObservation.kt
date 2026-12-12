@@ -100,7 +100,7 @@ private constructor(
             return 768L +
                 targetBytes +
                 scopeBytes +
-                2L * (authority.workspaceRoot.value.length + authority.identity.revisionKey.value.length) +
+                2L * (authority.workspaceRoot.value.length + authority.identity.revisionKey.length) +
                 constraints.fingerprintFields().sumOf { 48L + 2L * it.length }
         }
 

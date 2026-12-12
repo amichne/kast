@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.verifyFixture
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
@@ -33,9 +34,10 @@ class CallbackDependencyContractTest {
         assertSame(contract, (flow.binding as CallbackBindingEvidence.DependencyContract).binding)
         assertTrue(flow.invocations.isEmpty())
         assertTrue(flow.obligations.isEmpty())
-        assertTrue(flow.canonicalProjection().contains("DEPENDENCY_CONTRACT"))
+        val expected = flow.canonicalProjection().verifyFixture(CallbackDependencyContractTest::class.java, "dependency-${kind.name}")
+        assertTrue(expected.contains("DEPENDENCY_CONTRACT"))
         val authority = contract.authority as CallbackDependencyContractAuthority.Binary
-        assertTrue(flow.canonicalProjection().contains(authority.classDigest.value))
+        assertTrue(expected.contains(authority.classDigest.value))
         assertEquals(CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT, authority.provenance)
         assertEquals(kind, contract.invocationKind)
         assertEquals("jar:///library.jar!/fixture/Boundary.class", contract.target.file.stableValue)

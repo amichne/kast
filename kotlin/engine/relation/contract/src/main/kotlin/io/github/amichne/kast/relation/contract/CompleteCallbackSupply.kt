@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 
 /** One compiler-selected argument/default at one call, independent of source-wide use exhaustion. */
@@ -25,24 +26,21 @@ private constructor(
     }
 }
 
-internal fun CompleteCallbackSupply.canonicalProjection(): String = buildString {
-    fun field(value: String) {
-        append(value.length).append(':').append(value)
-    }
-    field("CALLBACK_SUPPLY")
-    field(supplier.canonicalProjection())
-    field(summary.formal.canonicalProjection())
-    field(summary.invocations.size.toString())
-    summary.invocations.forEach { field(it.canonicalProjection()) }
+internal fun CompleteCallbackSupply.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+    utf16Field("CALLBACK_SUPPLY")
+    utf16Field(supplier.canonicalProjection())
+    utf16Field(summary.formal.canonicalProjection())
+    utf16Field(summary.invocations.size.toString())
+    summary.invocations.forEach { utf16Field(it.canonicalProjection()) }
     when (val proof = summary.forwarding) {
-        CallbackForwardingEvidence.InvocationRoutes -> field("INVOCATION_ROUTES")
+        CallbackForwardingEvidence.InvocationRoutes -> utf16Field("INVOCATION_ROUTES")
         is CallbackForwardingEvidence.ExhaustedGraph -> {
-            field("EXHAUSTED_GRAPH")
-            field(proof.graph.root.canonicalProjection())
-            field(proof.graph.formals.size.toString())
-            proof.graph.formals.forEach { field(it.canonicalProjection()) }
-            field(proof.graph.forwardings.size.toString())
-            proof.graph.forwardings.forEach { field(it.canonicalProjection()) }
+            utf16Field("EXHAUSTED_GRAPH")
+            utf16Field(proof.graph.root.canonicalProjection())
+            utf16Field(proof.graph.formals.size.toString())
+            proof.graph.formals.forEach { utf16Field(it.canonicalProjection()) }
+            utf16Field(proof.graph.forwardings.size.toString())
+            proof.graph.forwardings.forEach { utf16Field(it.canonicalProjection()) }
         }
     }
 }
@@ -82,13 +80,10 @@ private constructor(val values: List<CompleteCallbackSupply>, val formals: List<
     }
 }
 
-internal fun CompleteCallbackSupplies.canonicalProjection(): String = buildString {
-    fun field(value: String) {
-        append(value.length).append(':').append(value)
-    }
-    field("CALLBACK_SUPPLIES")
-    field(formals.size.toString())
-    formals.forEach { field(it.canonicalProjection()) }
-    field(values.size.toString())
-    values.forEach { field(it.canonicalProjection()) }
+internal fun CompleteCallbackSupplies.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+    utf16Field("CALLBACK_SUPPLIES")
+    utf16Field(formals.size.toString())
+    formals.forEach { utf16Field(it.canonicalProjection()) }
+    utf16Field(values.size.toString())
+    values.forEach { utf16Field(it.canonicalProjection()) }
 }

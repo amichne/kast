@@ -72,10 +72,7 @@ private constructor(
     val retainedBytes: Long =
         4096L
             .addBytes(
-                canonicalProjection(includeOwnerExecution = false)
-                    .toByteArray(Charsets.UTF_8)
-                    .size
-                    .toLong()
+                canonicalProjection(includeOwnerExecution = false).utf8Size()
                     .multiplyBytes(4)
             )
             .let { bytes ->

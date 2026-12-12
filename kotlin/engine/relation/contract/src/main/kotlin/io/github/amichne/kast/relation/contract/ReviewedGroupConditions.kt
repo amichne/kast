@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 
@@ -53,21 +54,21 @@ private constructor(
     }
 }
 
-internal fun StringBuilder.reviewedGroupMembership(condition: ReviewedGroupMembership) {
+internal fun CanonicalWriter.reviewedGroupMembership(condition: ReviewedGroupMembership) {
     field("REVIEWED_GROUP_MEMBERSHIP")
     conditionOrigin(condition.origin)
     range(condition.useRange)
     reviewedGroupBucket(condition.entry)
 }
 
-internal fun StringBuilder.reviewedGroupKeyRepresentative(condition: ReviewedGroupKeyRepresentative) {
+internal fun CanonicalWriter.reviewedGroupKeyRepresentative(condition: ReviewedGroupKeyRepresentative) {
     field("REVIEWED_GROUP_KEY_REPRESENTATIVE")
     conditionOrigin(condition.origin)
     range(condition.useRange)
     reviewedGroupBucket(condition.entry)
 }
 
-internal fun StringBuilder.reviewedGroupBucket(entry: ReviewedGroupBucket) {
+internal fun CanonicalWriter.reviewedGroupBucket(entry: ReviewedGroupBucket) {
     reviewedCallbackBinding(entry.callbacks.selector)
     when (val callbacks = entry.callbacks) {
         is ReviewedGroupCallbacks.OriginalElements -> field("ORIGINAL_ELEMENTS")

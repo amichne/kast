@@ -1,5 +1,6 @@
 package io.github.amichne.kast.query.service
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.query.contract.QueryArrivalEvidence
 import io.github.amichne.kast.query.contract.QueryBindingRow
@@ -256,10 +257,10 @@ internal fun QueryWalkObservation.projectedUtf8Size(): Long =
             },
     )
 
-private fun SymbolSelector.projectedUtf8Size(): Long = buildString {
+private fun SymbolSelector.projectedUtf8Size(): Long = CanonicalMaterial.build {
     append(lease.workspaceRoot.value)
     append('\u0000')
-    append(lease.identity.revisionKey.value)
+    append(lease.identity.revisionKey)
     append('\u0000')
     append(file.stableValue)
     append('\u0000')

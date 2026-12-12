@@ -58,7 +58,7 @@ class TraversalCallableObservationTest {
             (observed.observation.target as RelationCallableTarget.SourceLess).disposition,
         )
         assertEquals(
-            observed.observation.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong(),
+            observed.observation.canonicalProjection().utf8Size(),
             complete.page.encodedBytes.value,
         )
         assertThrows(UnsupportedOperationException::class.java) {
@@ -111,7 +111,7 @@ class TraversalCallableObservationTest {
             RelationBatch.create(
                     request,
                     emptyList(),
-                    RelationByteCount.parse(observation.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong())
+                    RelationByteCount.parse(observation.canonicalProjection().utf8Size())
                         .refined(),
                     RelationWorkCount.parse(1).refined(),
                     RelationResultCount.parse(0).refined(),

@@ -146,7 +146,7 @@ internal class AutomaticServiceRowQueryTest : AutomaticSymbolQueryCase() {
                                     plan,
                                     records,
                                     records.sumOf {
-                                        it.fact.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong()
+                                        it.fact.canonicalProjection().utf8Size()
                                     },
                                     1,
                                     0,

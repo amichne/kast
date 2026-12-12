@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
@@ -54,7 +55,7 @@ private constructor(
             request.meaning == RelationMeaning.Callees &&
             occurrence.file == request.subject.file
 
-    fun canonicalProjection(): String = buildString {
+    fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
         append(subject.value)
         append('\u0000')
         append(effectiveDomain.value)

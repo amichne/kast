@@ -1,9 +1,9 @@
 package io.github.amichne.kast.symbol.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
-import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 
 private const val MAX_DISCOVERY_CANDIDATE_NAME_LENGTH = 512
@@ -259,16 +259,16 @@ private constructor(
     fun projectedUtf8Size(): SymbolDiscoveryByteCount =
         when (
             val size =
-                SymbolDiscoveryByteCount.parse(canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong())
+                SymbolDiscoveryByteCount.parse(canonicalProjection().utf8Size())
         ) {
             is Refinement.Refined -> size.value
             is Refinement.Rejected -> error("UTF-8 byte size cannot be negative")
         }
 
-    private fun canonicalProjection(): String = buildString {
+    private fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
         append(lease.workspaceRoot.value)
         append('\u0000')
-        append(lease.identity.revisionKey.value)
+        append(lease.identity.revisionKey)
         append('\u0000')
         append(kind.name)
         append('\u0000')
@@ -355,7 +355,7 @@ private constructor(
         private val DISCOVERY_CANDIDATE_ORDER =
             compareBy<SymbolDiscoveryCandidate>(
                 { it.lease.workspaceRoot.value },
-                { it.lease.identity.revisionKey.value },
+                { it.lease.identity.revisionKey },
                 { it.kind.ordinal },
                 { it.name.value },
                 { it.location.file.stableValue },

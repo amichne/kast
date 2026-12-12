@@ -1,5 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.SemanticReadIdentity
 
@@ -83,7 +85,7 @@ sealed interface ValueCallbackInputFailure {
                 )
 }
 
-internal fun ValueCallbackInputFailure.canonicalProjection(): String = buildString {
+internal fun ValueCallbackInputFailure.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
     when (val failure = this@canonicalProjection) {
         is ValueCallbackInputFailure.ImplementationRejected -> {
             field("IMPLEMENTATION_REJECTED")
@@ -108,7 +110,7 @@ internal fun ValueCallbackInputFailure.canonicalProjection(): String = buildStri
     }
 }
 
-private fun StringBuilder.callbackGraphFailure(failure: StaticCallbackGraphFailure) {
+private fun CanonicalWriter.callbackGraphFailure(failure: StaticCallbackGraphFailure) {
     when (failure) {
         is StaticCallbackGraphFailure.Unavailable -> {
             field("UNAVAILABLE")

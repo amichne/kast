@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
@@ -50,8 +51,10 @@ private constructor(
             domain == request.scopeFingerprint &&
             meaning == request.meaning
 
-    fun canonicalProjection(): String =
-        listOf(subject.value, domain.value, meaning.toString(), site.canonicalProjection()).joinToString("\u0000")
+    fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+            append(subject.value).append('\u0000').append(domain.value).append('\u0000')
+            append(meaning.toString()).append('\u0000').append(site.canonicalProjection())
+        }
 
     fun supportsCallback(
         meaning: RelationMeaning,
@@ -119,10 +122,11 @@ sealed interface CallbackResultProjection {
 
     data class Unproven(val cause: CallbackInvocationFlowCause) : CallbackResultProjection
 
-    fun canonicalProjection(): String =
-        when (this) {
-            is Admitted -> "ADMITTED:${membership.canonicalProjection()}"
-            is Unproven -> "UNPROVEN:${cause.name}"
+    fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+            when (this@CallbackResultProjection) {
+                is Admitted -> append("ADMITTED:").append(membership.canonicalProjection())
+                is Unproven -> append("UNPROVEN:${cause.name}")
+            }
         }
 }
 
@@ -141,14 +145,15 @@ private fun CallbackResultSite.insideDeclaredFile(request: RelationRequest): Boo
     }
 }
 
-private fun CallbackResultSite.canonicalProjection(): String =
-    when (this) {
-        is CallbackResultSite.Occurrence -> "OCCURRENCE:${occurrence.file.stableValue}:${occurrence.range}"
-        is CallbackResultSite.Invocation -> "INVOCATION:${invocation.canonicalProjection()}"
+private fun CallbackResultSite.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+    when (this@canonicalProjection) {
+        is CallbackResultSite.Occurrence -> append("OCCURRENCE:${occurrence.file.stableValue}:${occurrence.range}")
+        is CallbackResultSite.Invocation -> append("INVOCATION:").append(invocation.canonicalProjection())
         is CallbackResultSite.DirectInvocation ->
-            "DIRECT:${binding.occurrence}:${binding.owner.file.stableValue}:${binding.owner.range}:${binding.owner.compilerIdentity.value}"
+            append("DIRECT:${binding.occurrence}:${binding.owner.file.stableValue}:${binding.owner.range}:${binding.owner.compilerIdentity.value}")
         is CallbackResultSite.Target ->
-            "TARGET:${target.file.stableValue}:${target.range}:${target.compilerIdentity.value}"
+            append("TARGET:${target.file.stableValue}:${target.range}:${target.compilerIdentity.value}")
         is CallbackResultSite.AnonymousTarget ->
-            "ANONYMOUS:${body.file.stableValue}:${body.range}:${body.compilerIdentity.value}"
+            append("ANONYMOUS:${body.file.stableValue}:${body.range}:${body.compilerIdentity.value}")
     }
+}

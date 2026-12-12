@@ -3,7 +3,6 @@ package io.github.amichne.kast.traversal.contract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationReadRejection
-import java.nio.charset.StandardCharsets
 
 @JvmInline value class TraversalExactRecordCount internal constructor(val value: Int)
 
@@ -276,19 +275,19 @@ private constructor(
             }
             val measured =
                 records.sumOf { record ->
-                    record.fact.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                    record.fact.canonicalProjection().utf8Size()
                 } +
                     referenceOccurrences.sumOf {
-                        it.reference.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                        it.reference.canonicalProjection().utf8Size()
                     } +
                     callableObservations.sumOf {
-                        it.observation.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                        it.observation.canonicalProjection().utf8Size()
                     } +
                     callbackObservations.sumOf {
-                        it.observation.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                        it.observation.canonicalProjection().utf8Size()
                     } +
                     scopeExclusions.sumOf {
-                        it.exclusion.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                        it.exclusion.canonicalProjection().utf8Size()
                     }
             return if (measured != encodedBytes) Refinement.Rejected(TraversalPageFailure.ENCODED_BYTE_COUNT_MISMATCH)
             else Refinement.Refined(Unit)

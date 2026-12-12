@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationByteCount
 import io.github.amichne.kast.relation.contract.RelationCallableObservation
@@ -9,7 +10,6 @@ import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationScopeExclusion
-import java.nio.charset.StandardCharsets
 
 /** Native page counters are supplied before detached evidence can mutate the request-local buffer. */
 internal data class IntellijRelationEvidenceAllowance(
@@ -88,13 +88,13 @@ internal class IntellijRelationEvidenceBuffer(private val request: RelationReque
     private fun <Value> retain(
         value: Value,
         values: MutableList<Value>,
-        canonicalProjection: () -> String,
+        canonicalProjection: () -> CanonicalMaterial,
         allowance: IntellijRelationEvidenceAllowance,
     ): IntellijRelationEvidenceAdmission {
         if (value in values) return IntellijRelationEvidenceAdmission.Duplicate
         if (resultCount(allowance) >= request.budget.outputResults.value)
             return IntellijRelationEvidenceAdmission.Limited(RelationLimitation.RESULT_LIMIT_REACHED)
-        val bytes = canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+        val bytes = canonicalProjection().utf8Size()
         if (!request.budget.permitsReturnedBytes(allowance.retainedBytes + bytes))
             return IntellijRelationEvidenceAdmission.Limited(RelationLimitation.BYTE_LIMIT_REACHED)
         val measured =

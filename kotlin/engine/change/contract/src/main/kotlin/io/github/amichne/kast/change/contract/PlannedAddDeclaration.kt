@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.Serializable
@@ -107,6 +108,8 @@ value class ChangePlanId private constructor(val value: String) {
             } else {
                 Refinement.Rejected(ChangePlanIdFailure.INVALID)
             }
+
+        internal fun fromCanonicalIdentity(value: CanonicalMaterial): ChangePlanId = ChangePlanId(value.sha256Hex())
 
         internal fun fromCanonicalIdentity(value: String): ChangePlanId = ChangePlanId(sha256Hex(value.toByteArray()))
     }
