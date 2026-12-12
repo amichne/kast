@@ -4,7 +4,7 @@ parent	:diagnostic	diagnostic	-	-
 parent	:distribution	distribution	-	-
 parent	:evidence	evidence	-	-
 parent	:protocol	protocol	-	-
-parent	:query	query	-	-
+parent	:query	kotlin/engine/query	-	-
 parent	:relation	kotlin/engine/relation	-	-
 parent	:runtime	runtime	-	-
 parent	:source	kotlin/engine/source	-	-
@@ -32,8 +32,8 @@ member	:relation:service	kotlin/engine/relation/service	relation	SERVICE
 member	:relation:intellij	relation/intellij	relation	INTELLIJ_READ_ADAPTER
 boundary	:traversal:contract	kotlin/engine/traversal/contract	traversal	CONTRACT
 member	:traversal:service	kotlin/engine/traversal/service	traversal	SERVICE
-boundary	:query:contract	query/contract	query	CONTRACT
-member	:query:service	query/service	query	SERVICE
+boundary	:query:contract	kotlin/engine/query/contract	query	CONTRACT
+member	:query:service	kotlin/engine/query/service	query	SERVICE
 member	:query:protocol	query/protocol	query	SERVICE
 boundary	:diagnostic:contract	diagnostic/contract	diagnostic	CONTRACT
 member	:diagnostic:service	diagnostic/service	diagnostic	SERVICE

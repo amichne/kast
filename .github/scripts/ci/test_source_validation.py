@@ -143,7 +143,7 @@ class SourceValidationTest(unittest.TestCase):
     def test_selected_command_keeps_complete_owner_population_and_manifest_fields(self):
         plan = verification_plan.plan(
             ROOT, PRODUCT_MODULES,
-            ("query/contract/src/main/kotlin/QueryRows.kt",),
+            ("kotlin/engine/query/contract/src/main/kotlin/QueryRows.kt",),
             "a" * 40, "b" * 40, "c" * 40, "d" * 40, "pull_request",
         )
         self.assertIsInstance(plan, verification_plan.Plan)

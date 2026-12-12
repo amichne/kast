@@ -34,11 +34,11 @@ class VerificationPlanTest(unittest.TestCase):
     def test_leaf_contract_adapter_and_shared_resource_consumers(self):
         matrix = (
             (
-                "query/service/src/main/kotlin/PipelineCheckpoint.kt",
+                "kotlin/engine/query/service/src/main/kotlin/PipelineCheckpoint.kt",
                 {":query:service", ":query:protocol", ":runtime:hosted", ":cli"},
             ),
             (
-                "query/contract/src/main/kotlin/QueryRows.kt",
+                "kotlin/engine/query/contract/src/main/kotlin/QueryRows.kt",
                 {":query:contract", ":query:service", ":query:protocol", ":runtime:hosted", ":cli"},
             ),
             (
@@ -123,7 +123,7 @@ class VerificationPlanTest(unittest.TestCase):
                 self.assertNotIn(":workspace:intellij-read", plan.consumers)
 
     def test_kotlin_inputs_keep_source_guards_without_unrelated_prose_tooling(self):
-        plan = self.plan("query/contract/src/main/kotlin/QueryRows.kt")
+        plan = self.plan("kotlin/engine/query/contract/src/main/kotlin/QueryRows.kt")
         self.assertIsInstance(plan, selection.Plan)
         self.assertLessEqual(
             {":verifyKastArchitecture", ":verifyJsonContracts", ":verifyConfigurationIngress",
@@ -148,7 +148,7 @@ class VerificationPlanTest(unittest.TestCase):
 
     def test_both_endpoints_and_deleted_owner_contribute_obligations(self):
         plan = self.plan(
-            "query/service/src/main/kotlin/Old.kt", "kotlin/engine/source/service/src/main/kotlin/New.kt"
+            "kotlin/engine/query/service/src/main/kotlin/Old.kt", "kotlin/engine/source/service/src/main/kotlin/New.kt"
         )
         self.assertIsInstance(plan, selection.Plan)
         self.assertEqual((":query:service", ":source:service"), plan.owners)
@@ -156,15 +156,15 @@ class VerificationPlanTest(unittest.TestCase):
         self.assertIn(":query:protocol:check", plan.tasks)
         for path in (
             "unknown/source.kt",
-            "query/service/src/../build.gradle.kts",
-            "query/service/new-input.json",
-            "query/service/src/unregistered/kotlin/Unknown.kt",
-            "query/service/testData/unknown.json",
+            "kotlin/engine/query/service/src/../build.gradle.kts",
+            "kotlin/engine/query/service/new-input.json",
+            "kotlin/engine/query/service/src/unregistered/kotlin/Unknown.kt",
+            "kotlin/engine/query/service/testData/unknown.json",
         ):
             self.assertEqual(selection.Failure.UNKNOWN_OWNER, self.plan(path))
 
     def test_wrong_source_basis_omitted_class_case_or_task_rejects_receipt(self):
-        plan = self.plan("query/contract/src/main/kotlin/QueryRows.kt")
+        plan = self.plan("kotlin/engine/query/contract/src/main/kotlin/QueryRows.kt")
         self.assertIsInstance(plan, selection.Plan)
         document = json.loads(json.dumps(asdict(plan)))
         self.assertEqual(plan, selection.admit(document, plan))

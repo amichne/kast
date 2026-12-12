@@ -218,7 +218,7 @@ Keep distinct: A complete enumeration does not alone discharge callback activati
 Source evidence:
 
 - [`QueryExecution`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt), checked 2026-10-13.
-- `query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
+- `kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
 
 ### qualified coverage
 
@@ -230,7 +230,7 @@ Keep distinct: An empty completed search can establish absence in its declared s
 Source evidence:
 
 - [`QueryExecution`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt), checked 2026-10-13.
-- `query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
+- `kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
 
 ### known minimum
 
@@ -317,7 +317,7 @@ Keep distinct: A new `RUN` establishes a separate semantic answer.
 Source evidence:
 
 - [`QueryRetainedResult`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRetainedResult.kt), checked 2026-10-13.
-- `query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRetainedResult.kt`: `QueryRetainedResult`.
+- `kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRetainedResult.kt`: `QueryRetainedResult`.
 
 Rejected forms:
 
