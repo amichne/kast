@@ -369,7 +369,8 @@ A `READ_RESULT` request can choose new fields for retained symbols. For example,
 after a names-only query. Request occurrences in the initial query if you need use sites.
 The recipe keeps the requested presentation and symbol fields on
 later pages, including an explicit empty field list. In the raw query response, `question.output`
-describes the original query. When the read changes that choice, `presentation_output` records the new one.
+describes the original query. A changed selection appears in `presentation_output`. On compact
+graph pages, read the selection from `relation_graph.detail.request.output` instead.
 If another presentation needs paging, `PAGE_OUTPUT_UNSUPPORTED` means to read it directly with
 `kast query --request` using the returned cursors and the same output.
 
