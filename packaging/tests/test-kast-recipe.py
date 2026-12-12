@@ -971,7 +971,7 @@ class FindTest(KastRecipeCase):
         offset = len(prefix.encode("utf-16-le")) // 2
         end = len(source.rstrip().encode("utf-16-le")) // 2
         row = f"exact:v5:A|demo.value|a.kt|0|{end}|{offset}|function"
-        last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "4"}
+        last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[1,4]"}
         result, _ = self.run_recipe([self.declarations(row), last, self.uses_at("")],
                                     "find", "value", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -989,13 +989,43 @@ class FindTest(KastRecipeCase):
                 (self.directory / "a.kt").write_bytes((bom + source.replace("\n", newline)).encode())
                 start = len(prefix.encode("utf-16-le")) // 2
                 row = f"exact:v5:A|demo.value|a.kt|{start}|{start + 15}|{start + 4}|function"
-                line = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "3"}
-                result, _ = self.run_recipe([self.declarations(row), line, line, self.uses_at("")],
+                line = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[3,3]"}
+                result, _ = self.run_recipe([self.declarations(row), line, self.uses_at("")],
                                             "find", "value", "--fields", "lines")
                 self.assertEqual(0, result.returncode, result.stderr)
                 answer = json.loads(result.stdout)
                 self.assertEqual("a.kt:3", answer["declarations"][0]["at"])
                 self.assertEqual(0, answer["text_only_total"])
+
+    def test_ascii_spans_count_the_last_character_before_the_end_even_without_a_final_newline(self) -> None:
+        for ending in ("\n", ""):
+            with self.subTest(ending=ending):
+                prefix, body = "// prefix\n\n", "fun value() =\n    1" + ending
+                suffix = "// café after the range\n" if ending else ""
+                (self.directory / "a.kt").write_text(prefix + body + suffix)
+                start = len(prefix)
+                row = f"exact:v5:A|demo.value|a.kt|{start}|{start + len(body)}|{start + 4}|function"
+                result, _ = self.run_recipe([self.declarations(row), self.uses_at("")], "find", "value")
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual("a.kt:3-4", json.loads(result.stdout)["declarations"][0]["at"])
+
+    def test_short_prefix_uses_one_admitted_range_and_preserves_its_failures(self) -> None:
+        (self.directory / "a.kt").write_text("fun value")
+        bounds = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[2,5]"}
+        result, calls = self.run_recipe([self.declarations(VALUE_ROW), bounds, self.uses_at("")], "find", "value")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("a.kt:2-5", json.loads(result.stdout)["declarations"][0]["at"])
+        projection = calls[1]["argv"][calls[1]["argv"].index("--jq") + 1]
+        self.assertIn("startInclusive", projection)
+        self.assertIn("endInclusive", projection)
+        for output in ("", "not a range", "[4,null]", "[3,2]", "[0,5]", "[2,4,6]"):
+            with self.subTest(output=output):
+                invalid = {**bounds, "stdout": output}
+                result, _ = self.run_recipe([self.declarations(VALUE_ROW), invalid], "find", "value")
+                self.assertEqual((64, "LINE_UNAVAILABLE"), (result.returncode, json.loads(result.stdout)["reason"]))
+        failure = {**bounds, "stdout": '{"type":"lost"}', "status": 4}
+        result, _ = self.run_recipe([self.declarations(VALUE_ROW), failure], "find", "value")
+        self.assertEqual((4, failure["stdout"]), (result.returncode, result.stdout.strip()))
 
     def test_a_single_file_scope_keeps_the_path_for_each_text_match(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n// value\n")
@@ -1233,7 +1263,7 @@ class FindTest(KastRecipeCase):
         (self.directory / "a.kt").write_text('fun value() =\n    "é"\n')
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
                 "stdout": f'["null {RESULT}",{VERDICT},""]'}
-        last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "2"}
+        last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[1,2]"}
         result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|21|4|function"), last, uses],
                                     "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1398,7 +1428,8 @@ class FindTest(KastRecipeCase):
         # prevents a race from being the only way to observe a search started before validation.
         mktemp = self.directory / "mktemp"
         original = shutil.which("mktemp")
-        assert original is not None
+        if original is None:
+            self.fail("mktemp is required by the recipe")
         mktemp.write_text(
             '#!/bin/sh\ncase "$*" in *"/kast-find."*) exit 73 ;; esac\n'
             f'exec {shlex.quote(original)} "$@"\n'
