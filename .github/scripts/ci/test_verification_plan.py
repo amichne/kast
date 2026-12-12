@@ -109,6 +109,28 @@ class VerificationPlanTest(unittest.TestCase):
                 self.assertIn(reader + ":scopedCheck", changed.tasks)
                 self.assertNotIn(reader, neighbor.consumers)
 
+    def test_root_tasks_follow_their_direct_catalog_and_release_inputs(self):
+        shell = "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell"
+        broker = "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver"
+        fixtures = {
+            f"{shell}/PublicFrontendCatalog.kt": ":frontendTest",
+            f"{shell}/PublicShellExit.kt": ":frontendTest",
+            f"{broker}/PublicInvocationProtocol.kt": ":frontendTest",
+            f"{broker}/BrokerOperationalLimits.kt": ":frontendTest",
+            "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json": ":componentReleaseTest",
+        }
+        for path, task in fixtures.items():
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).is_file())
+                changed = self.plan(path)
+                neighbor = self.plan(path + ".backup")
+                self.assertIn(task, changed.tasks)
+                self.assertNotIn(task, neighbor.tasks)
+                self.assertEqual(neighbor.consumers, changed.consumers)
+                self.assertEqual(neighbor.caseIds, changed.caseIds)
+        combined = self.plan(*fixtures)
+        self.assertTrue(set(fixtures.values()).issubset(combined.tasks))
+
     def test_file_consumers_do_not_expand_neighboring_inputs(self):
         for path in (
             "kotlin/apps/control/src/main/resources/query-delivery.schema.json.backup",
