@@ -1,5 +1,7 @@
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.testing.Test
+import support.ControlLibraryLayout
+import support.copyControlLibraries
 
 plugins {
     id("kast.runtime-serialization-app")
@@ -252,8 +254,7 @@ val assembleControlLibraries =
         group = "build"
         description = "Assembles the Control JVM entry's libraries for the installation's lib directory."
         into(layout.buildDirectory.dir("control-libraries"))
-        from(tasks.named("jar"))
-        from(configurations.runtimeClasspath)
+        copyControlLibraries(files(tasks.named("jar"), configurations.runtimeClasspath), ControlLibraryLayout.LIBRARIES)
     }
 
 configurations.consumable("controlLibraryElements") {

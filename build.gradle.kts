@@ -1,3 +1,5 @@
+import support.ControlLibraryLayout
+import support.copyControlLibraries
 import support.consumeProjectOutput
 import org.gradle.process.CommandLineArgumentProvider
 import org.gradle.api.tasks.testing.Test
@@ -197,7 +199,7 @@ val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
     }
     from(buildControlExecutable) { into("share/kast/libexec") }
     from("manager/THIRD_PARTY_NOTICES.txt") { into("share/kast/licenses/frontend") }
-    from(controlLibraryFiles) { into("lib") }
+    copyControlLibraries(files(controlLibraryFiles), ControlLibraryLayout.PRODUCT)
     from(frontendCatalogFiles) { into("share/kast") }
     from(installerSupportDirectory) { into("share/kast") }
     from("distribution/cli/lifecycle-fence-v1") { into("share/kast") }
