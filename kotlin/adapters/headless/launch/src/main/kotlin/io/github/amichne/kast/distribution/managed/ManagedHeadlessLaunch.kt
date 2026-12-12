@@ -1,15 +1,15 @@
 package io.github.amichne.kast.distribution.managed
 
-import io.github.amichne.kast.distribution.contract.HostExitRecord
 import io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown
 import io.github.amichne.kast.distribution.contract.configuration.HostMaxHeap
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
 import io.github.amichne.kast.distribution.contract.gradle.SharedGradleJdk
 import io.github.amichne.kast.kernel.Refinement
-import java.io.StringReader
-import java.nio.file.Files
-import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import io.github.amichne.kast.platform.filesystem.FontConfiguration
+import io.github.amichne.kast.platform.filesystem.HostLaunchFiles
+import io.github.amichne.kast.platform.filesystem.LaunchReadFailure
+import io.github.amichne.kast.platform.filesystem.LaunchWrite
 import java.nio.file.Path
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -23,23 +23,25 @@ private constructor(
     private val executablePath: ManagedHeadlessExecutablePath,
     private val gradleEnvironment: GradleImportEnvironment,
 ) {
+    internal val files = HostLaunchFiles(installation.state)
     internal val linuxSupport: ManagedLinuxSupport = ManagedLinuxSupport.select(installation)
 
     val arguments: List<String>
         get() = listOf(installation.launch.executable, "kast-headless")
 
     val launcherLog: Path
-        get() = installation.state.resolve("launcher.log")
+        get() = files.launcherLog
 
     val environment: Map<String, String>
         get() {
             val runtime = installation
             val state = runtime.state
             val java = runtime.launch.bundledJavaHome
-            val dependencies = when (val cache = runtime.dependencyCache) {
-                ManagedDependencyCache.Absent -> emptyMap()
-                is ManagedDependencyCache.Shared -> mapOf("GRADLE_RO_DEP_CACHE" to cache.directory.toString())
-            }
+            val dependencies =
+                when (val cache = runtime.dependencyCache) {
+                    ManagedDependencyCache.Absent -> emptyMap()
+                    is ManagedDependencyCache.Shared -> mapOf("GRADLE_RO_DEP_CACHE" to cache.directory.toString())
+                }
             return dependencies +
                 gradleEnvironment.processVariables() +
                 mapOf(
@@ -47,7 +49,7 @@ private constructor(
                     "HOME" to runtime.userHome.toString(),
                     "JAVA_HOME" to java.toString(),
                     "IDEA_JDK" to java.toString(),
-                    "IDEA_VM_OPTIONS" to runtime.options.toString(),
+                    "IDEA_VM_OPTIONS" to files.options.toString(),
                     "GRADLE_USER_HOME" to runtime.gradleHome.toString(),
                     "XDG_RUNTIME_DIR" to state.resolve("tmp").toString(),
                     "TMPDIR" to state.resolve("tmp").toString(),
@@ -64,8 +66,6 @@ private constructor(
         }
 
     companion object {
-        private const val MAXIMUM_OPTIONS_BYTES = 65_536
-        private const val MAXIMUM_PRODUCT_BYTES = 1_048_576
 
         fun prepare(
             runtime: ManagedHeadlessInstallation,
@@ -89,9 +89,12 @@ private constructor(
                 }
             return try {
                 val path =
-                    vendorOptions(runtime) ?: return Refinement.Rejected(ManagedHeadlessLaunchFailure.INVALID_METADATA)
+                    when (val selected = vendorOptions(runtime)) {
+                        is Refinement.Rejected -> return selected
+                        is Refinement.Refined -> selected.value
+                    }
                 val vendor =
-                    when (val read = readOptions(path)) {
+                    when (val read = HostLaunchFiles.options(path).forLaunch()) {
                         is Refinement.Rejected -> return read
                         is Refinement.Refined -> read.value
                     }
@@ -112,7 +115,7 @@ private constructor(
                             ManagedHeadlessLaunch(runtime, options.value, heap, search, gradleEnvironment)
                         )
                 }
-            } catch (_: java.io.IOException) {
+            } catch (_: SecurityException) {
                 Refinement.Rejected(ManagedHeadlessLaunchFailure.METADATA_UNAVAILABLE)
             } catch (_: kotlinx.serialization.SerializationException) {
                 Refinement.Rejected(ManagedHeadlessLaunchFailure.INVALID_METADATA)
@@ -144,32 +147,38 @@ private constructor(
             else Refinement.Refined(lines.joinToString("\n", postfix = "\n"))
         }
 
-        private fun vendorOptions(runtime: ManagedHeadlessInstallation): Path? {
+        private fun vendorOptions(
+            runtime: ManagedHeadlessInstallation
+        ): Refinement<Path, ManagedHeadlessLaunchFailure> {
             val target = runtime.launch
-            val home = Path.of(target.home)
-            val bytes =
-                Files.newInputStream(home.resolve(target.layout.metadata)).use {
-                    it.readNBytes(MAXIMUM_PRODUCT_BYTES + 1)
+            val home = runtime.state.fileSystem.getPath(target.home)
+            val metadata =
+                when (val read = HostLaunchFiles.product(home.resolve(target.layout.metadata)).forLaunch()) {
+                    is Refinement.Rejected -> return read
+                    is Refinement.Refined -> read.value
                 }
-            if (bytes.size > MAXIMUM_PRODUCT_BYTES) return null
-            val product = Json { ignoreUnknownKeys = true }.decodeFromString<Product>(bytes.decodeToString())
+            val product = Json { ignoreUnknownKeys = true }.decodeFromString<Product>(metadata)
             val root = if (target.layout == SelectedIdeLayout.MACOS_BUNDLE) home.resolve("Resources") else home
-            val specs =
-                product.launch.filter { root.resolve(it.launcherPath).normalize().toString() == target.executable }
-            if (specs.size != 1) return null
-            val path = root.resolve(specs.single().vmOptionsFilePath).normalize()
-            return path.takeIf { it.startsWith(home) }
+            val selected =
+                product.launch.singleOrNull {
+                    root.resolve(it.launcherPath).normalize().toString() == target.executable
+                } ?: return Refinement.Rejected(ManagedHeadlessLaunchFailure.INVALID_METADATA)
+            val path = root.resolve(selected.vmOptionsFilePath).normalize()
+            return if (path.startsWith(home)) Refinement.Refined(path)
+            else Refinement.Rejected(ManagedHeadlessLaunchFailure.INVALID_METADATA)
         }
 
-        private fun readOptions(path: Path): Refinement<List<String>, ManagedHeadlessLaunchFailure> {
-            if (path.toRealPath() != path || !Files.isRegularFile(path, NOFOLLOW_LINKS))
-                return Refinement.Rejected(ManagedHeadlessLaunchFailure.INVALID_METADATA)
-            val bytes = Files.newInputStream(path, NOFOLLOW_LINKS).use { it.readNBytes(MAXIMUM_OPTIONS_BYTES + 1) }
-            if (bytes.size > MAXIMUM_OPTIONS_BYTES)
-                return Refinement.Rejected(ManagedHeadlessLaunchFailure.INVALID_METADATA)
-            val lines = StringReader(bytes.decodeToString(throwOnInvalidSequence = true)).buffered().readLines()
-            return Refinement.Refined(lines)
-        }
+        private fun <T> Refinement<T, LaunchReadFailure>.forLaunch(): Refinement<T, ManagedHeadlessLaunchFailure> =
+            when (this) {
+                is Refinement.Refined -> this
+                is Refinement.Rejected ->
+                    Refinement.Rejected(
+                        when (failure) {
+                            LaunchReadFailure.INVALID -> ManagedHeadlessLaunchFailure.INVALID_METADATA
+                            LaunchReadFailure.UNAVAILABLE -> ManagedHeadlessLaunchFailure.METADATA_UNAVAILABLE
+                        }
+                    )
+            }
 
         private fun readPrivateOptions(
             runtime: ManagedHeadlessInstallation,
@@ -179,8 +188,7 @@ private constructor(
             val path = runtime.config.resolve(vendorOptions.fileName)
             return when (policy) {
                 is HostHeapPolicy.Explicit -> Refinement.Refined(emptyList())
-                HostHeapPolicy.Inherit ->
-                    if (Files.notExists(path, NOFOLLOW_LINKS)) Refinement.Refined(emptyList()) else readOptions(path)
+                HostHeapPolicy.Inherit -> HostLaunchFiles.privateOptions(path).forLaunch()
             }
         }
 
@@ -239,38 +247,17 @@ enum class ManagedHeadlessLaunchFailure {
  * so a record that survives belongs to the launch it follows; a record that cannot be deleted blocks the launch.
  */
 object ManagedHeadlessLaunchFiles {
-    fun write(specification: ManagedHeadlessLaunch): Refinement<Unit, ManagedHeadlessLaunchFailure> =
-        try {
-            Files.writeString(
-                specification.installation.options,
-                specification.options,
-                java.nio.file.StandardOpenOption.CREATE,
-                java.nio.file.StandardOpenOption.WRITE,
-                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING,
-                java.nio.file.LinkOption.NOFOLLOW_LINKS,
-            )
+    fun write(specification: ManagedHeadlessLaunch): Refinement<Unit, ManagedHeadlessLaunchFailure> {
+        val fonts =
             when (val support = specification.linuxSupport) {
-                ManagedLinuxSupport.Absent -> Unit
-                is ManagedLinuxSupport.Bundled ->
-                    Files.writeString(
-                        support.fontConfiguration,
-                        support.fontConfigurationContent,
-                        java.nio.file.StandardOpenOption.CREATE,
-                        java.nio.file.StandardOpenOption.WRITE,
-                        java.nio.file.StandardOpenOption.TRUNCATE_EXISTING,
-                        NOFOLLOW_LINKS,
-                    )
+                ManagedLinuxSupport.Absent -> FontConfiguration.Absent
+                is ManagedLinuxSupport.Bundled -> FontConfiguration.Bundled(support.fontConfigurationContent)
             }
-            Files.deleteIfExists(HostExitRecord.path(specification.installation.state))
-            Files.writeString(
-                specification.launcherLog,
-                "heap_source=${specification.heap.source.name} heap_mib=${specification.heap.value.mebibytes}\n",
-                java.nio.file.StandardOpenOption.CREATE,
-                java.nio.file.StandardOpenOption.APPEND,
-                NOFOLLOW_LINKS,
-            )
-            Refinement.Refined(Unit)
-        } catch (_: java.io.IOException) {
-            Refinement.Rejected(ManagedHeadlessLaunchFailure.WRITE_FAILED)
+        val heap = specification.heap
+        val line = "heap_source=${heap.source.name} heap_mib=${heap.value.mebibytes}\n"
+        return when (specification.files.write(specification.options, fonts, line)) {
+            LaunchWrite.READY -> Refinement.Refined(Unit)
+            LaunchWrite.FAILED -> Refinement.Rejected(ManagedHeadlessLaunchFailure.WRITE_FAILED)
         }
+    }
 }

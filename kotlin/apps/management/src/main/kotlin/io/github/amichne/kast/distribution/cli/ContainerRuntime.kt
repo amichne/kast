@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.RuntimeTarget
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessAssemblyRecord
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
@@ -30,12 +31,16 @@ internal enum class ContainerPlatform(val publicName: String, val host: String) 
             system: String = System.getProperty("os.name"),
             arch: String = System.getProperty("os.arch"),
         ): Refinement<ContainerPlatform, ContainerFailure> =
-            when {
-                system.startsWith("Mac") && arch in setOf("aarch64", "arm64") -> Refinement.Refined(MACOS_ARM64)
-                system.startsWith("Mac") && arch in setOf("x86_64", "amd64") -> Refinement.Refined(MACOS_X64)
-                system == "Linux" && arch in setOf("aarch64", "arm64") -> Refinement.Refined(LINUX_ARM64)
-                system == "Linux" && arch in setOf("x86_64", "amd64") -> Refinement.Refined(LINUX_X64)
-                else -> Refinement.Rejected(ContainerFailure.UNSUPPORTED_PLATFORM)
+            when (val target = RuntimeTarget.select(system, arch)) {
+                is Refinement.Rejected -> Refinement.Rejected(ContainerFailure.UNSUPPORTED_PLATFORM)
+                is Refinement.Refined -> Refinement.Refined(
+                    when (target.value) {
+                        RuntimeTarget.MACOS_ARM64 -> MACOS_ARM64
+                        RuntimeTarget.MACOS_X64 -> MACOS_X64
+                        RuntimeTarget.LINUX_ARM64 -> LINUX_ARM64
+                        RuntimeTarget.LINUX_X64 -> LINUX_X64
+                    }
+                )
             }
     }
 }

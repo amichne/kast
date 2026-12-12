@@ -50,6 +50,22 @@ class KastCleanSlatePolicyTest {
     }
 
     @Test
+    fun `launch cannot perform file writes and no launch adapter reaches the IDE runtime`() {
+        val definition = KastArchitecturePolicy.definition()
+        val launch = definition.modules.single { it.id == ModuleId.HEADLESS_LAUNCH }
+        assertEquals(emptySet<ForbiddenEffect>(), launch.allowedEffects)
+        val host = definition.modules.single { it.id == ModuleId.RUNTIME_HOSTED }
+        val forbidden = setOf(ModuleId.HEADLESS_LAUNCH, ModuleId.PLATFORM_FILESYSTEM)
+        val injected = definition.copy(modules = definition.modules.map { module ->
+            if (module.id == host.id) module.copy(
+                allowedProjectDependencies = module.allowedProjectDependencies + forbidden,
+            ) else module
+        })
+        val invalid = assertInstanceOf<ArchitecturePolicyValidation.Invalid>(ArchitecturePolicyValidator.validate(injected))
+        assertTrue(ArchitecturePolicyFailure.InvalidHostedRuntimeDependencies(emptySet(), forbidden) in invalid.failures)
+    }
+
+    @Test
     fun `terminal policy contains exactly the clean slate project surface`() {
         val architecture = canonicalArchitecture()
 
@@ -58,6 +74,8 @@ class KastCleanSlatePolicyTest {
                 ":kernel",
                 ":evidence:read",
                 ":platform:root-syntax",
+                ":platform:filesystem",
+                ":headless:launch",
                 ":distribution:contract",
                 ":distribution:cli",
                 ":distribution:managed",
@@ -189,6 +207,7 @@ class KastCleanSlatePolicyTest {
                 ForbiddenEffect.PROJECT_OPEN to setOf(ModuleId.RUNTIME_HOSTED),
                 ForbiddenEffect.INTELLIJ_WRITE to setOf(ModuleId.CHANGE_INTELLIJ),
                 ForbiddenEffect.FILESYSTEM_WRITE to setOf(
+                    ModuleId.PLATFORM_FILESYSTEM,
                     ModuleId.APP_SERVER,
                     ModuleId.DISTRIBUTION_MANAGED,
                     ModuleId.DISTRIBUTION_CLI,
