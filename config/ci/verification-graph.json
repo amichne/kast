@@ -270,6 +270,8 @@
                 ":distribution:contract",
                 ":distribution:managed",
                 ":distribution:output",
+                ":headless:launch",
+                ":platform:filesystem",
                 ":runtime:hosted"
             ],
             "sourceRoots": [
@@ -287,7 +289,8 @@
                 ":app-server",
                 ":cli",
                 ":distribution:cli",
-                ":distribution:managed"
+                ":distribution:managed",
+                ":headless:launch"
             ],
             "sourceRoots": [
                 "kotlin/distribution/managed/src/main/java",
@@ -416,6 +419,22 @@
             ]
         },
         {
+            "owner": ":headless:launch",
+            "affected": [
+                ":app-server",
+                ":cli",
+                ":headless:launch"
+            ],
+            "sourceRoots": [
+                "kotlin/adapters/headless/launch/src/main/java",
+                "kotlin/adapters/headless/launch/src/main/kotlin",
+                "kotlin/adapters/headless/launch/src/main/resources",
+                "kotlin/adapters/headless/launch/src/test/java",
+                "kotlin/adapters/headless/launch/src/test/kotlin",
+                "kotlin/adapters/headless/launch/src/test/resources"
+            ]
+        },
+        {
             "owner": ":kernel",
             "affected": [
                 ":app-server",
@@ -437,7 +456,9 @@
                 ":evidence:contract",
                 ":evidence:read",
                 ":evidence:sqlite",
+                ":headless:launch",
                 ":kernel",
+                ":platform:filesystem",
                 ":platform:root-syntax",
                 ":protocol:contract",
                 ":protocol:registry",
@@ -467,6 +488,23 @@
                 "kotlin/engine/kernel/src/test/java",
                 "kotlin/engine/kernel/src/test/kotlin",
                 "kotlin/engine/kernel/src/test/resources"
+            ]
+        },
+        {
+            "owner": ":platform:filesystem",
+            "affected": [
+                ":app-server",
+                ":cli",
+                ":headless:launch",
+                ":platform:filesystem"
+            ],
+            "sourceRoots": [
+                "kotlin/platform/filesystem/io/src/main/java",
+                "kotlin/platform/filesystem/io/src/main/kotlin",
+                "kotlin/platform/filesystem/io/src/main/resources",
+                "kotlin/platform/filesystem/io/src/test/java",
+                "kotlin/platform/filesystem/io/src/test/kotlin",
+                "kotlin/platform/filesystem/io/src/test/resources"
             ]
         },
         {
