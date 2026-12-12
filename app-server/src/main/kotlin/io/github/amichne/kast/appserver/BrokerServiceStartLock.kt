@@ -93,22 +93,21 @@ internal object BrokerServiceStartLock {
         return try {
             val key = admittedServiceStateFileKey(state.path, state.document) ?: return rejected
             val socket = InstallationLayout.of(state.installation).state.run.coordinatorSocket
-            when (val lease = UnixSocketPathOwnership.acquireLease(socket)) {
-                is UnixSocketOwnershipLeaseAcquisition.Acquired ->
-                    lease.lease.use {
-                        when (val retired = retireStaleSocket(state, socket)) {
-                            is Refinement.Rejected -> return retired
-                            is Refinement.Refined -> Unit
-                        }
-                        if (admittedServiceStateFileKey(state.path, state.document) != key) return rejected
-                        Files.delete(state.path)
-                        Refinement.Refined(Unit)
-                    }
-                UnixSocketOwnershipLeaseAcquisition.Owned ->
-                    Refinement.Rejected(PersistentBrokerServiceFailure.STALE_SOCKET_BUSY)
-                UnixSocketOwnershipLeaseAcquisition.Rejected,
-                UnixSocketOwnershipLeaseAcquisition.ParentRejected ->
-                    Refinement.Rejected(PersistentBrokerServiceFailure.SOCKET_PATH_REJECTED)
+            val lease =
+                when (val acquisition = UnixSocketPathOwnership.acquireLease(socket)) {
+                    is UnixSocketOwnershipLeaseAcquisition.Acquired -> acquisition.lease
+                    UnixSocketOwnershipLeaseAcquisition.Owned ->
+                        return Refinement.Rejected(PersistentBrokerServiceFailure.STALE_SOCKET_BUSY)
+                    UnixSocketOwnershipLeaseAcquisition.Rejected,
+                    UnixSocketOwnershipLeaseAcquisition.ParentRejected ->
+                        return Refinement.Rejected(PersistentBrokerServiceFailure.SOCKET_PATH_REJECTED)
+                }
+            lease.use {
+                val retired = retireStaleSocket(state, socket)
+                if (retired is Refinement.Rejected) return retired
+                if (admittedServiceStateFileKey(state.path, state.document) != key) return rejected
+                Files.delete(state.path)
+                Refinement.Refined(Unit)
             }
         } catch (_: IOException) {
             rejected

@@ -7,6 +7,7 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.PosixFilePermissions
+import java.nio.file.attribute.UserPrincipal
 
 /** Passive comparison only. Even a match needs a proven exit and an exclusive lease before retirement. */
 enum class CoordinatorSocketEvidence {
@@ -31,15 +32,7 @@ enum class CoordinatorSocketEvidence {
 
         private fun compare(installation: Path, socket: Path, recordedKey: String?): CoordinatorSocketEvidence {
             val owner = Files.getOwner(installation, NOFOLLOW_LINKS)
-            val parent = socket.parent
-            if (
-                parent.toRealPath() != parent ||
-                    Files.getOwner(parent, NOFOLLOW_LINKS) != owner ||
-                    Files.getPosixFilePermissions(parent, NOFOLLOW_LINKS) != privateDirectory ||
-                    Files.getOwner(socket, NOFOLLOW_LINKS) != owner ||
-                    Files.getPosixFilePermissions(socket, NOFOLLOW_LINKS) != privateFile
-            )
-                return UNVERIFIED
+            if (!privateSocketDirectory(socket.parent, owner) || !privateSocket(socket, owner)) return UNVERIFIED
             val mode = Files.getAttribute(socket, "unix:mode", NOFOLLOW_LINKS) as Int
             val attributes = Files.readAttributes(socket, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
             if (!attributes.isOther || mode and FILE_TYPE_MASK != SOCKET_TYPE) return UNVERIFIED
@@ -50,6 +43,15 @@ enum class CoordinatorSocketEvidence {
                 else -> MISMATCH
             }
         }
+
+        private fun privateSocketDirectory(directory: Path, owner: UserPrincipal): Boolean =
+            directory.toRealPath() == directory &&
+                Files.getOwner(directory, NOFOLLOW_LINKS) == owner &&
+                Files.getPosixFilePermissions(directory, NOFOLLOW_LINKS) == privateDirectory
+
+        private fun privateSocket(socket: Path, owner: UserPrincipal): Boolean =
+            Files.getOwner(socket, NOFOLLOW_LINKS) == owner &&
+                Files.getPosixFilePermissions(socket, NOFOLLOW_LINKS) == privateFile
 
         private val privateDirectory = PosixFilePermissions.fromString("rwx------")
         private val privateFile = PosixFilePermissions.fromString("rw-------")
