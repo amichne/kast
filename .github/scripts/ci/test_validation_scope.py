@@ -40,7 +40,7 @@ DOCS = frozenset({Check.DOCUMENTATION})
 PRODUCT = frozenset({Check.SOURCE, Check.PRODUCT, Check.PORTABLE})
 SOURCE_ONLY = frozenset({Check.SOURCE, Check.PORTABLE})
 PAGE = "docs/public/index.mdx"
-SOURCE = "cli/src/main/kotlin/Management.kt"
+SOURCE = "kotlin/apps/control/src/main/kotlin/Management.kt"
 
 
 
@@ -186,7 +186,7 @@ class ValidationScopeTest(unittest.TestCase):
             "experiments",
             "fixtures",
             "new-module",
-            "cli/nested",
+            "kotlin/apps/control/nested",
         ):
             for source_set in ("main", "test"):
                 path = f"{prefix}/src/{source_set}/kotlin/Probe.kt"
@@ -267,7 +267,7 @@ class ValidationScopeTest(unittest.TestCase):
             "kotlin/adapters/sqlite/evidence/src/main/kotlin/Database.kt",
             "kotlin/engine/change/recovery/src/main/kotlin/Recovery.kt",
             "kotlin/engine/relation/contract/src/main/kotlin/Binding.kt",
-            "cli/src/main/kotlin/installation/Install.kt",
+            "kotlin/apps/control/src/main/kotlin/installation/Install.kt",
         ):
             self.assertEqual(PRODUCT, classify_paths((path,)))
 

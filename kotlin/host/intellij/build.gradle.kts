@@ -190,7 +190,7 @@ tasks.register<Zip>("headlessBootstrapPlugin") {
 // The actual encoder is compared with the exact bytes also validated by CLI schema tests.
 tasks.named("test") {
     inputs
-        .file(repositoryRoot.file("cli/src/test/resources/hosted-endpoint-failure-encodings.json"))
+        .file(repositoryRoot.file("kotlin/apps/control/src/test/resources/hosted-endpoint-failure-encodings.json"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 

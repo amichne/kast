@@ -9,9 +9,9 @@ source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/PublicInvocationProtocol.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/PublicInvocationOperations.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/CoordinatorPublicInvocations.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicFrontendCatalog.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/CoordinatorPublicInvocations.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicFrontendCatalog.kt
   - path: manager/acceptance
   - path: manager/check
   - path: manager/cmd/kast/main.go

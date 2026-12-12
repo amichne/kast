@@ -20,7 +20,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Keep JSON value checks here. Route process limits and delivery failures to the [CLI](../../../cli/AGENTS.md).
+Keep JSON value checks here. Route process limits and delivery failures to the [CLI](../../apps/control/AGENTS.md).
 
 When a re-encoding parses but fails the value comparison, `JsonProjectionDocument.reencoded` rejects it with `OUTPUT_VALUE_LOSS`.
 

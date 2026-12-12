@@ -48,7 +48,7 @@ Defines installation contracts, the management command graph, managed filesystem
 ## Subdirectories
 
 - [contract/](contract/) - configuration, bootstrap, transport, and runtime identities.
-- [cli/](../apps/management/AGENTS.md) - the public command and authored lifecycle rules.
+- [kotlin/apps/control/](../apps/management/AGENTS.md) - the public command and authored lifecycle rules.
 - [output/](output/AGENTS.md) - JSON projection and exact value preservation.
 - [managed/](managed/) - installation trees, recovery receipts, IDE discovery, and endpoint effects.
 - [release/](../../distribution/release/) - release records, product gates, SBOM files, and archive assembly.

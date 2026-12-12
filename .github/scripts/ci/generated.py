@@ -71,7 +71,7 @@ def generator(artifact: Artifact) -> Generator:
         case Artifact.QUERY_PROJECTIONS:
             return Generator(
                 ("kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
-                 "cli/src/main/resources/query-delivery.schema.json"),
+                 "kotlin/apps/control/src/main/resources/query-delivery.schema.json"),
                 (), (("python3", "packaging/internal/query/generate-public-query.py"),))
         case Artifact.GLOSSARY:
             return Generator(("docs/glossary.json",), (), (
@@ -93,7 +93,7 @@ def generator(artifact: Artifact) -> Generator:
             # The published schemas are generated from the serializers that admit packs and manifests.
             return Generator(
                 ("kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-                 "cli/src/main/kotlin/io/github/amichne/kast/cli/packs/CallbackEffectPackSchemas.kt"),
+                 "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/packs/CallbackEffectPackSchemas.kt"),
                 (), (("./gradlew", "--console=plain", ":cli:generateCallbackEffectPackSchemas"),))
 
 

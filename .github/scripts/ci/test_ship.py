@@ -115,7 +115,7 @@ class KnownFailureTest(unittest.TestCase):
              KnownFailure.VERIFICATION_GRAPH_STALE, "mise run generated --write verification-graph"),
             ('{"issues":[{"code":"CARRIER_CHANGED","detail":"kotlin/adapters/intellij/relation/A.kt"}]}',
              KnownFailure.SEMANTIC_CARRIER_CHANGED, "mise run semantic-carrier-review"),
-            ("Kotlin files exceed the 400-line budget:\n  cli/A.kt: 401 lines (limit 400)\n",
+            ("Kotlin files exceed the 400-line budget:\n  kotlin/apps/control/A.kt: 401 lines (limit 400)\n",
              KnownFailure.KOTLIN_FILE_TOO_LONG, "mise run module"),
             ('{"findings": [{"condition": "GENERATED_SNAPSHOT_MISMATCH", "identity": "configuration-schema"}]}',
              KnownFailure.CONFIGURATION_SCHEMA_STALE, "packaging/configuration-schema.json"),

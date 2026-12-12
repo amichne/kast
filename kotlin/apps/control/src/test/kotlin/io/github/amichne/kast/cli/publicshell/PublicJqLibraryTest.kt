@@ -150,7 +150,7 @@ class PublicJqLibraryTest {
 
     @Test
     fun `the skill guard reads a rejected answer as its cause and recovery without rows`() {
-        val recipe = Files.readString(Path.of("../agent-tools/skills/kast/scripts/kast-recipe"))
+        val recipe = Files.readString(Path.of("../../../agent-tools/skills/kast/scripts/kast-recipe"))
         val rejected = Regex("""(?m)^REJECTED='([^']*)'$""").find(recipe)?.groupValues?.get(1)
         checkNotNull(rejected) { "the recipe defines no REJECTED projection" }
         val guard = "if .document.status == \"rejected\" then $rejected else (.document.items | length) end"
