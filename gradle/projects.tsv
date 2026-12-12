@@ -9,7 +9,7 @@ parent	:relation	relation	-	-
 parent	:runtime	runtime	-	-
 parent	:source	source	-	-
 parent	:symbol	symbol	-	-
-parent	:traversal	traversal	-	-
+parent	:traversal	kotlin/engine/traversal	-	-
 parent	:workspace	workspace	-	-
 boundary	:kernel	kernel	kernel	KERNEL
 boundary	:distribution:contract	distribution/contract	distribution	CONTRACT
@@ -30,7 +30,7 @@ member	:source:intellij	source/intellij	source	INTELLIJ_READ_ADAPTER
 boundary	:relation:contract	relation/contract	relation	CONTRACT
 member	:relation:service	relation/service	relation	SERVICE
 member	:relation:intellij	relation/intellij	relation	INTELLIJ_READ_ADAPTER
-boundary	:traversal:contract	traversal/contract	traversal	CONTRACT
+boundary	:traversal:contract	kotlin/engine/traversal/contract	traversal	CONTRACT
 member	:traversal:service	kotlin/engine/traversal/service	traversal	SERVICE
 boundary	:query:contract	query/contract	query	CONTRACT
 member	:query:service	query/service	query	SERVICE

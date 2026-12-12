@@ -40,7 +40,7 @@ Follow a request from the command you ran to the evidence behind the answer.
 | Task | Guides to follow |
 | --- | --- |
 | Locate a declaration and read its text | [Symbol discovery](../symbol/AGENTS.md#key-files) and [source coordinates](../source/AGENTS.md#key-files) |
-| Trace callers through several functions | [One relationship](../relation/AGENTS.md#key-files), then [traversal](../traversal/AGENTS.md#key-files) |
+| Trace callers through several functions | [One relationship](../relation/AGENTS.md#key-files), then [traversal](../kotlin/engine/traversal/AGENTS.md#key-files) |
 | Explain a compiler finding | [Diagnostics](../diagnostic/AGENTS.md#key-files) and [workspace checks](../workspace/AGENTS.md#entry-points) |
 | Investigate a partial edit | [Change planning and application](../change/AGENTS.md#key-files) and [durable evidence](../evidence/AGENTS.md#key-files) |
 
@@ -80,7 +80,7 @@ For code that depends on compiler behavior, check [which tests are enabled](../A
 
 **A caller is missing.** Pick one expected caller and its callee. First check the pair in
 [RelationServiceTest](../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt).
-If that edge exists, examine the expansion limits in the [traversal tests](../traversal/AGENTS.md#entry-points).
+If that edge exists, examine the expansion limits in the [traversal tests](../kotlin/engine/traversal/AGENTS.md#entry-points).
 If the traversal found it, compare the original result with the [retained page](../query/AGENTS.md#key-files).
 
 **A guide looks out of date.** Open the guide at the linked heading. The sentence is in the body.
