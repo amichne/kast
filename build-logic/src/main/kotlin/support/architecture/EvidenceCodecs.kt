@@ -10,7 +10,7 @@ internal class EvidenceCodecs(private val codecs: Set<JvmMember>) {
     private val owners = codecs.mapTo(hashSetOf()) { it.owner }
 
     fun record(module: ModuleId, caller: JvmMember, target: JvmMember) {
-        if (module == ModuleId.EVIDENCE_READ || target.owner !in owners || target !in codecs) return
+        if (target.owner !in owners || target !in codecs) return
         observed += identity(module, caller, target)
     }
 

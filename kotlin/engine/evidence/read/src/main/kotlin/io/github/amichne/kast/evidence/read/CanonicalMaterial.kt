@@ -34,10 +34,10 @@ value class CanonicalMaterial private constructor(private val content: String) :
 
     override fun toString(): String = "CanonicalMaterial"
 
-    @JvmSynthetic internal fun text(): String = content
+    @EvidenceRepresentation @JvmSynthetic internal fun text(): String = content
 
     companion object {
-        @JvmSynthetic internal fun written(content: String): CanonicalMaterial = CanonicalMaterial(content)
+        @EvidenceRepresentation @JvmSynthetic internal fun written(content: String): CanonicalMaterial = CanonicalMaterial(content)
 
         fun build(write: CanonicalWriter.() -> Unit): CanonicalMaterial = CanonicalWriter().apply(write).finish()
     }

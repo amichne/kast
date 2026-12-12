@@ -10,31 +10,36 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
+import kotlin.metadata.KmDeclarationContainer
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmType
+import kotlin.metadata.MemberKind
 import kotlin.metadata.Visibility
 import kotlin.metadata.isNullable
 import kotlin.metadata.isValue
 import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.kind
 import kotlin.metadata.visibility
 
 /** Read declaration types and codec annotations from the owner's bytes without loading a product class. */
 internal data class EvidenceInspection(val codecs: Set<JvmMember>, val issues: List<String>)
 
 internal object EvidenceDeclarations {
+    private const val representation = "Lio/github/amichne/kast/evidence/read/EvidenceRepresentation;"
     private const val marker = "Lio/github/amichne/kast/evidence/read/EvidenceCodec;"
 
     fun inspect(files: Iterable<Path>): EvidenceInspection {
         val codecs = linkedSetOf<JvmMember>()
         val issues = mutableListOf<String>()
-        val classes = linkedMapOf<String, KmClass>()
+        val declarations = linkedMapOf<String, KmDeclarationContainer>()
         for (file in files.sortedBy(Path::toString)) {
             try {
                 val reader = ClassReader(Files.readAllBytes(file))
                 val visitor = EvidenceClass(reader.className, codecs)
                 reader.accept(visitor, ClassReader.SKIP_CODE or ClassReader.SKIP_FRAMES or ClassReader.SKIP_DEBUG)
                 val type = visitor.declaration() ?: continue
-                require(classes.put(type.name, type) == null) { "Duplicate evidence class" }
+                val name = (type as? KmClass)?.name ?: reader.className
+                require(declarations.put(name, type) == null) { "Duplicate evidence class" }
             } catch (_: IOException) {
                 issues += "Unreadable evidence class $file"
             } catch (_: IllegalArgumentException) {
@@ -45,7 +50,7 @@ internal object EvidenceDeclarations {
                 issues += "Malformed evidence class $file"
             }
         }
-        issues += EvidenceTypes.issues(classes)
+        issues += EvidenceTypes.issues(declarations)
         return EvidenceInspection(codecs, issues)
     }
 
@@ -62,16 +67,20 @@ internal object EvidenceDeclarations {
             access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?,
         ): MethodVisitor = object : MethodVisitor(Opcodes.ASM9) {
             override fun visitAnnotation(annotation: String, visible: Boolean): AnnotationVisitor? {
-                if (annotation == marker) codecs += JvmMember.of(owner, name, descriptor)
+                if (annotation == marker || annotation == representation) codecs += JvmMember.of(owner, name, descriptor)
                 return null
             }
         }
 
-        fun declaration(): KmClass? {
+        fun declaration(): KmDeclarationContainer? {
             val metadata = header?.metadata() ?: return null
-            if (metadata.kind != KotlinClassMetadata.CLASS_KIND) return null
-            val declaration = KotlinClassMetadata.readStrict(metadata) as KotlinClassMetadata.Class
-            return declaration.kmClass
+            return when (val declaration = KotlinClassMetadata.readStrict(metadata)) {
+                is KotlinClassMetadata.Class -> declaration.kmClass
+                is KotlinClassMetadata.FileFacade -> declaration.kmPackage
+                is KotlinClassMetadata.MultiFileClassPart -> declaration.kmPackage
+                is KotlinClassMetadata.MultiFileClassFacade, is KotlinClassMetadata.SyntheticClass -> null
+                is KotlinClassMetadata.Unknown -> throw IllegalArgumentException("Unknown evidence metadata")
+            }
         }
     }
 }
@@ -149,6 +158,7 @@ private object EvidenceTypes {
         "change/contract/ChangePlanningEvidenceProjection.Companion.diagnostics filesAndFacts" to "kotlin/String",
         "change/contract/ChangePlanningEvidenceProjection.Companion.page header" to "kotlin/String",
         "change/contract/ChangePlanningEvidenceProjection.isBlank return" to "kotlin/Boolean",
+        "source/contract/SourceSelectorFrame.matchesLive return" to "kotlin/Boolean",
         "evidence/read/PositiveGeneration.matches return" to "kotlin/Boolean",
         "evidence/read/CanonicalMaterial.length" to "kotlin/Int",
         "evidence/read/CanonicalMaterial.projectedJsonTextBytes return" to "kotlin/Long",
@@ -157,38 +167,74 @@ private object EvidenceTypes {
         "evidence/read/CanonicalMaterial.sha256Hex return" to "kotlin/String",
     )
 
-    fun issues(classes: Map<String, KmClass>): List<String> = buildList {
+    // A missing publication field is meaningful only inside these dual-basis wire documents.
+    private val optionalGeneration = setOf(
+        "evidence/read/SnapshotFields.generation",
+        "evidence/read/SnapshotOutputFields.generation",
+        "evidence/read/selector/CandidateSelectorDocument.generation",
+        "evidence/read/selector/CandidateSelectorDocument.Declaration.generation",
+        "evidence/read/selector/CandidateSelectorDocument.Range.generation",
+        "evidence/read/selector/ExactSelectorDocument.generation",
+    )
+
+    fun issues(declarations: Map<String, KmDeclarationContainer>): List<String> = buildList {
+        val classes = declarations.values.filterIsInstance<KmClass>().associateBy { it.name }
+        val values = classes.filterValues { it.isValue }
+        val companions = values.values.mapNotNull { type -> type.companionObject?.let { "${type.name}.$it" } }.toSet()
         for (name in fundamentals) {
             if (classes[product + name]?.isValue != true) add("Missing evidence value class $name")
         }
-        for (type in classes.values.filter { it.isValue }) {
+        for (type in values.values) {
             val name = type.name
             if (type.constructors.any { it.visibility != Visibility.PRIVATE }) add("Open construction $name")
             val state = type.inlineClassUnderlyingPropertyName
             val field = type.properties.singleOrNull { it.name == state }
             val reviewed = "$name.$state".removePrefix(product) in documentProperties
             if (!reviewed && field?.visibility != Visibility.PRIVATE) add("Open storage $name.$state")
-            checkMembers(type)
             val companion = type.companionObject ?: continue
-            val holder = classes["$name.$companion"]
-            if (holder == null) add("Missing companion metadata $name") else checkMembers(holder)
+            if ("$name.$companion" !in classes) add("Missing companion metadata $name")
+        }
+        for ((name, declaration) in declarations) {
+            val constrained = name in values || name in companions
+            if (constrained || declaration !is KmClass || declaration.visibility.exported()) {
+                checkMembers(name, declaration, constrained, values.keys)
+            }
         }
     }
 
-    private fun MutableList<String>.checkMembers(type: KmClass) {
+    private fun KmType?.mentions(values: Set<String>): Boolean {
+        if (this == null) return false
+        return className() in values || arguments.any { it.type.mentions(values) }
+    }
+
+    private fun MutableList<String>.checkMembers(
+        owner: String,
+        type: KmDeclarationContainer,
+        constrained: Boolean,
+        values: Set<String>,
+    ) {
         for (property in type.properties) {
             if (!property.visibility.exported()) continue
-            val field = "${type.name}.${property.name}"
+            if (!constrained && !property.receiverParameterType.mentions(values) && !property.returnType.mentions(values)) continue
+            val field = "$owner.${property.name}"
             checkType(field, property.returnType)
             property.receiverParameterType?.let { checkType("$field receiver", it) }
         }
         for (method in type.functions) {
             if (!method.visibility.exported()) continue
-            val member = "${type.name}.${method.name}"
-            if (!standardResult(type, method)) checkType("$member return", method.returnType)
+            if (!constrained && method.kind == MemberKind.SYNTHESIZED) continue
+            val issuesValue = method.returnType.mentions(values)
+            val consumesValue = method.receiverParameterType.mentions(values) ||
+                method.valueParameters.any { it.type.mentions(values) }
+            if (!constrained && !issuesValue && !consumesValue) continue
+            val member = "$owner.${method.name}"
+            if (!standardResult(owner, method)) checkType("$member return", method.returnType)
+            // Plain consumers may take sibling document fields. Only a factory also needs
+            // its input slots checked for reconstruction from a raw scalar.
+            if (!constrained && !issuesValue) continue
             method.receiverParameterType?.let { checkType("$member receiver", it) }
             method.valueParameters.forEach { parameter ->
-                val equality = method.name == "equals" && standardResult(type, method)
+                val equality = method.name == "equals" && standardResult(owner, method)
                 if (!equality) checkType("$member ${parameter.name}", parameter.type)
             }
             method.typeParameters.forEach { parameter ->
@@ -197,13 +243,13 @@ private object EvidenceTypes {
         }
     }
 
-    private fun standardResult(type: KmClass, function: KmFunction): Boolean {
+    private fun standardResult(owner: String, function: KmFunction): Boolean {
         if (function.receiverParameterType != null || function.returnType.isNullable) return false
         val parameters = function.valueParameters.map { it.type.className() }
         val result = function.returnType.className()
         return when (function.name) {
             "equals" -> parameters == listOf("kotlin/Any") && result == "kotlin/Boolean"
-            "compareTo" -> parameters == listOf(type.name) && result == "kotlin/Int"
+            "compareTo" -> parameters == listOf(owner) && result == "kotlin/Int"
             "hashCode" -> parameters.isEmpty() && result == "kotlin/Int"
             "toString" -> parameters.isEmpty() && result == "kotlin/String"
             else -> false
@@ -215,11 +261,13 @@ private object EvidenceTypes {
 
     private fun MutableList<String>.checkType(slot: String, type: KmType) {
         val name = type.className()
-        if (type.isNullable || type.flexibleTypeUpperBound != null) add("Nullable $slot")
+        val optional = slot.removePrefix(product) in optionalGeneration && name == "${product}evidence/read/GenerationField"
+        if ((type.isNullable && !optional) || type.flexibleTypeUpperBound != null) add("Nullable $slot")
         if (name in primitives && approved[slot.removePrefix(product)] != name) add("Scalar $slot $name")
         type.arguments.forEachIndexed { index, argument ->
             val nested = argument.type
-            if (nested == null) add("Star projection $slot[$index]") else checkType("$slot[$index]", nested)
+            // A star supplies no type argument, as in the ignored payloads of a detached plan.
+            if (nested != null) checkType("$slot[$index]", nested)
         }
     }
 }
