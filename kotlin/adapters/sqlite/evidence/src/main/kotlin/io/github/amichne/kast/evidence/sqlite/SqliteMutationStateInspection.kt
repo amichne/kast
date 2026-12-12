@@ -1,5 +1,6 @@
 package io.github.amichne.kast.evidence.sqlite
 
+import io.github.amichne.kast.change.apply.matchesLivePlan
 import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.contract.LiveChangePlan
@@ -229,7 +230,7 @@ private fun Connection.readSettledBindings(
         val record = recoveryRecord(raw)
         val plan = plans[record.binding.value] ?: reject(SqliteMutationStateInspectionFailure.WORKSPACE_MISMATCH)
         if (
-            record.preparation.plannedWrites.map { it.source.value } != plan.writes.entries.map { it.source.path.value }
+            !record.matchesLivePlan(plan)
         )
             reject(SqliteMutationStateInspectionFailure.RECORD_REJECTED)
         inspectSettlement(record, receipts)
