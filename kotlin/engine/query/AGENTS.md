@@ -4,8 +4,8 @@ title: "Kast query"
 description: "Owns query plans, semantic execution, strict completion, and retained output under the original read authority."
 resource: "repo://query"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/engine/query/contract/build.gradle.kts
   - path: kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryImpactLedger.kt
@@ -68,7 +68,7 @@ Owns query plans, semantic execution, strict completion, and retained output und
 
 - [contract/](contract/) - sources, plans, row kinds, proof, budgets, and coverage.
 - [service/](service/) - stage tasks, joins, traversal composition, and value-flow execution.
-- [protocol/](../../protocol/query/) - canonical admission, issued references, completion, retention, and presentation.
+- [protocol/query/](../../protocol/query/) - canonical admission, issued references, completion, retention, and presentation.
 
 ## Entry Points
 

@@ -4,8 +4,8 @@ title: "Kast runtime"
 description: "Composes semantic services inside IntelliJ IDEA and owns hosted transport, query publication, diagnostics, and source changes."
 resource: "repo://runtime"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/host/intellij/build.gradle.kts
   - path: kotlin/host/intellij/src/headless/resources/META-INF/plugin.xml
@@ -32,7 +32,7 @@ x-slopsentral-claims: |
     pins symbol kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEpochStore.kt::HostedEpochStore
 ---
 
-# runtime
+# IntelliJ Host
 
 ## Scope
 
@@ -59,15 +59,15 @@ Composes semantic services inside IntelliJ IDEA and owns hosted transport, query
 
 ## Subdirectories
 
-- [hosted/](intellij/) - the single active runtime module, native fixtures, and plugin resources.
-- [hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/](intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/) - explicit asynchronous workspace refresh.
-- [hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/](intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/) - IDE project lifecycle coordination.
+- [intellij/](intellij/) - the single active runtime module, native fixtures, and plugin resources.
+- [Workspace refresh](intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/) - explicit asynchronous workspace refresh.
+- [Project lifecycle](intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/) - IDE project lifecycle coordination.
 
 ## Entry Points
 
 - Gradle project: `:runtime:hosted`.
 - Run `mise exec -- ./gradlew :runtime:hosted:headlessBootstrapPlugin` to package the bundled descriptor archive. This archive supplies no Host classes.
-- Read `hosted/NATIVE_FIXTURES.md` before native qualification.
+- Read the [Host fixture guide](intellij/NATIVE_FIXTURES.md) before native qualification.
 - Hosted declared-effect fixtures consume the relation-owned `compileDeclaredEffectFixture` archive. Each case keeps its own archive copy and project state.
 - `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and `nativeFixtureTest`.
 - Check [semantic coverage selection](../../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) separately before reporting compiler evidence.

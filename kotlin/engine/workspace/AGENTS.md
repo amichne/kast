@@ -4,8 +4,8 @@ title: "Kast workspace"
 description: "Defines workspace identity and read authority, then admits bounded semantic reads from projects open in IntelliJ IDEA."
 resource: "repo://workspace"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/engine/workspace/contract/build.gradle.kts
   - path: kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/CanonicalSemanticProjectRoot.kt
@@ -53,7 +53,7 @@ Defines workspace identity and read authority, then admits bounded semantic read
 ## Subdirectories
 
 - [contract/](contract/) - roots, model identities, epochs, and read evidence.
-- [intellij-read/](../../adapters/intellij/workspace-read/) - IDE model capture, freshness listeners, read admission, and diagnostics.
+- [adapters/intellij/workspace-read/](../../adapters/intellij/workspace-read/) - IDE model capture, freshness listeners, read admission, and diagnostics.
 
 ## Entry Points
 

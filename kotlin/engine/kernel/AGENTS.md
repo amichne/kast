@@ -4,8 +4,8 @@ title: "Kast kernel"
 description: "Defines shared outcomes, evidence, refinement, identity, budgets, and observability for the semantic domains."
 resource: "repo://kernel"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/engine/kernel/build.gradle.kts
   - path: kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt

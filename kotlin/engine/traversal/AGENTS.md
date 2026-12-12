@@ -4,8 +4,8 @@ title: "Kast traversal"
 description: "Defines graph traversal and executes it through the existing relation operation."
 resource: "repo://traversal"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/engine/traversal/contract/build.gradle.kts
   - path: kotlin/engine/traversal/contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalContinuation.kt

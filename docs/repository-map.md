@@ -11,6 +11,11 @@ For example, a change to public query syntax goes through the [App Server guide]
 and the [public query guide](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#scope).
 The [host guide](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md#scope) applies when you change how a client connects.
 
+To find a project by Gradle ID, read [the inventory](../gradle/projects.tsv) with `bin/kast-repo read gradle/projects.tsv`.
+Use its directory column to open sources and its ID to run checks.
+For example, `mise run module :traversal:service` checks [the traversal service](../kotlin/engine/traversal/service/).
+To change a PSI implementation, start with [the adapter table](../kotlin/adapters/AGENTS.md#scope).
+
 The guide names below link to the same headings you will find in the checkout. Short guides put the essential instructions under **Scope**.
 
 ## Purpose
@@ -36,6 +41,8 @@ Follow a request from the command you ran to the evidence behind the answer.
 ## Subdirectories
 
 ### Read or change Kotlin
+
+Choose a [Kotlin responsibility](../kotlin/AGENTS.md#scope) first. A domain guide also leads to the adapters and protocol code for that domain.
 
 | Task | Guides to follow |
 | --- | --- |

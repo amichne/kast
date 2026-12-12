@@ -4,8 +4,8 @@ title: "Kast evidence"
 description: "Stores workspace-bound mutation plans, receipts, and recovery records."
 resource: "repo://evidence"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/engine/evidence/contract/build.gradle.kts
   - path: kotlin/engine/evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/HostedWorkspaceStateLocation.kt
@@ -44,7 +44,7 @@ Stores workspace-bound mutation plans, receipts, and recovery records.
 ## Subdirectories
 
 - [contract/](contract/) - storage-neutral recovery and workspace publication contracts.
-- [sqlite/](../../adapters/sqlite/evidence/) - live mutation persistence and database admission.
+- [adapters/sqlite/evidence/](../../adapters/sqlite/evidence/) - live mutation persistence and database admission.
 
 ## Entry Points
 
