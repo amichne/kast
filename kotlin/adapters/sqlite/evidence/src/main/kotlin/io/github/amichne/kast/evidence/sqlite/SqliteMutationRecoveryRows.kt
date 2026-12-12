@@ -64,7 +64,7 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
                     if (!rows.next()) return MutationRecoveryLoadResult.Absent(binding)
                     RawRecoveryRow(
                         stage = rows.getString("stage"),
-                        version = rows.getInt("state_version"),
+                        version = rows.storedInteger("state_version"),
                         requirement = rows.getString("recovery_requirement").toSqlRequirement(),
                         digest = rows.getString("record_digest"),
                     )
@@ -80,11 +80,11 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
         when (raw.stage) {
             MutationRecoveryStage.PRE_WRITE_DURABLE.name ->
                 when {
-                    raw.version != 0 || raw.requirement !is SqlRecoveryRequirement.Absent -> return corrupt()
+                    raw.version != StoredInteger.Exact(0L) || raw.requirement !is SqlRecoveryRequirement.Absent -> return corrupt()
                     else -> prepared
                 }
             MutationRecoveryStage.APPLIED_WRITES_DURABLE.name -> {
-                if (raw.version != 1 || raw.requirement !is SqlRecoveryRequirement.Absent) {
+                if (raw.version != StoredInteger.Exact(1L) || raw.requirement !is SqlRecoveryRequirement.Absent) {
                     return corrupt()
                 }
                 when (val applied = reconstructApplied(prepared)) {
@@ -93,7 +93,7 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
                 }
             }
             MutationRecoveryStage.ROLLED_BACK.name -> {
-                if (raw.version != 2 || raw.requirement !is SqlRecoveryRequirement.Absent) {
+                if (raw.version != StoredInteger.Exact(2L) || raw.requirement !is SqlRecoveryRequirement.Absent) {
                     return corrupt()
                 }
                 val applied =
@@ -104,7 +104,7 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
                 MutationRecoveryRecord.rolledBack(applied)
             }
             MutationRecoveryStage.RECOVERY_REQUIRED.name -> {
-                if (raw.version != 2) return corrupt()
+                if (raw.version != StoredInteger.Exact(2L)) return corrupt()
                 val requirement =
                     when (val stored = raw.requirement) {
                         is SqlRecoveryRequirement.Present -> stored.value
@@ -148,9 +148,9 @@ private fun Connection.loadPreparation(
                 statement.setString(1, binding.value)
                 statement.executeQuery().use { rows ->
                     val collected = mutableListOf<PlannedRecoveryWrite>()
-                    var expectedOrdinal = 0
+                    var expectedOrdinal = 0L
                     while (rows.next()) {
-                        if (rows.getInt("ordinal") != expectedOrdinal) return decodeRejected()
+                        if (rows.storedInteger("ordinal") != StoredInteger.Exact(expectedOrdinal)) return decodeRejected()
                         val source =
                             when (val parsed = RecoverySourcePath.parse(rows.getString("source_path"))) {
                                 is Refinement.Refined -> parsed.value
@@ -198,9 +198,9 @@ private fun Connection.reconstructApplied(
                 statement.setString(1, prepared.binding.value)
                 statement.executeQuery().use { rows ->
                     val collected = mutableListOf<RecoverySourcePath>()
-                    var expectedOrdinal = 0
+                    var expectedOrdinal = 0L
                     while (rows.next()) {
-                        if (rows.getInt("ordinal") != expectedOrdinal) return decodeRejected()
+                        if (rows.storedInteger("ordinal") != StoredInteger.Exact(expectedOrdinal)) return decodeRejected()
                         when (val parsed = RecoverySourcePath.parse(rows.getString("source_path"))) {
                             is Refinement.Refined -> collected += parsed.value
                             is Refinement.Rejected -> return decodeRejected()
@@ -236,7 +236,7 @@ private fun <T> decodeRejected(): Refinement<T, SqlMutationRecoveryDecodeFailure
 
 private data class RawRecoveryRow(
     val stage: String,
-    val version: Int,
+    val version: StoredInteger,
     val requirement: SqlRecoveryRequirement,
     val digest: String,
 )

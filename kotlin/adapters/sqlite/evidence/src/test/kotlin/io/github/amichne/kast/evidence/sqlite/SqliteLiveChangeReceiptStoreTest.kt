@@ -180,6 +180,25 @@ class SqliteLiveChangeReceiptStoreTest {
     }
 
     @Test
+    fun `text and fractional receipt versions cannot be coerced to a supported integer`() {
+        val location = location()
+        val receipt = fixture()
+        seed(location, receipt)
+        for (version in listOf("1bad", 1.5)) {
+            database(location) { connection ->
+                connection.prepareStatement("UPDATE live_change_receipt SET codec_version = ?").use { statement ->
+                    statement.setObject(1, version)
+                    assertEquals(1, statement.executeUpdate())
+                }
+            }
+            assertEquals(
+                LiveChangeReceiptStoreFailure.CORRUPT_RECORD,
+                rejected(open(location).loadReceipt(planIdentity(receipt))),
+            )
+        }
+    }
+
+    @Test
     fun `recomputed storage checksum cannot hide tampered original invocation or receipt identity`() {
         val location = location()
         val receipt = fixture()

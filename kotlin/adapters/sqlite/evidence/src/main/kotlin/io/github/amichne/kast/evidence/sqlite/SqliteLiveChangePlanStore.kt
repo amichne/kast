@@ -101,7 +101,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
                 val expected =
                     LivePlanRow(
                         planId = plan.planId.value,
-                        version = LIVE_PLAN_STORAGE_VERSION.toLong(),
+                        version = StoredInteger.Exact(LIVE_PLAN_STORAGE_VERSION.toLong()),
                         document = document,
                         digest = digest,
                     )
@@ -168,12 +168,13 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
     }
 }
 
-private data class LivePlanRow(val planId: String, val version: Long, val document: String, val digest: String)
+private data class LivePlanRow(val planId: String, val version: StoredInteger, val document: String, val digest: String)
 
 private val planHeader = Json { ignoreUnknownKeys = true }
 
 private fun LivePlanRow.decode(expected: ChangePlanIdentity): LiveChangePlanLookup {
-    if (version != LIVE_PLAN_STORAGE_VERSION.toLong()) {
+    if (version !is StoredInteger.Exact) return LiveChangePlanLookup.Rejected(LiveChangePlanStoreFailure.CORRUPT_RECORD)
+    if (version.value != LIVE_PLAN_STORAGE_VERSION.toLong()) {
         return LiveChangePlanLookup.Rejected(LiveChangePlanStoreFailure.VERSION_UNSUPPORTED)
     }
     if (digest(document) != digest) {
@@ -237,7 +238,7 @@ private fun Connection.livePlanRow(identity: ChangePlanIdentity): LivePlanRowObs
                     LivePlanRowObservation.Found(
                         LivePlanRow(
                             planId = rows.getString("plan_id"),
-                            version = rows.getLong("codec_version"),
+                            version = rows.storedInteger("codec_version"),
                             document = rows.getString("document"),
                             digest = rows.getString("document_sha256"),
                         )
