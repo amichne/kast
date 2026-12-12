@@ -40,7 +40,12 @@ private constructor(
                     is Refinement.Rejected ->
                         return Refinement.Rejected(AddDeclarationRecoveryPreparationFailure.SOURCE_PATH_INVALID)
                 }
-            return admit(plan.planId, source, write.precondition, preimage)
+            return admit(
+                planId = plan.planId,
+                source = source,
+                precondition = write.precondition,
+                preimage = preimage,
+            )
         }
 
         /**
@@ -110,7 +115,12 @@ private constructor(
                     is Refinement.Rejected ->
                         return Refinement.Rejected(AddDeclarationRecoveryPreparationFailure.SOURCE_PATH_INVALID)
                 }
-            return admit(plan.planId, source, write.precondition, preimage)
+            return admit(
+                planId = plan.planId,
+                source = source,
+                precondition = write.precondition,
+                preimage = preimage,
+            )
         }
     }
 }

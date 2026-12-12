@@ -8,7 +8,7 @@ import org.junit.jupiter.api.assertInstanceOf
 class VerifiedMutationModuleBoundaryTest {
     private val exactDependencies = setOf(
         ModuleId.CHANGE_APPLY,
-        ModuleId.CHANGE_RECOVERY,
+        ModuleId.CHANGE_MUTATION,
         ModuleId.EVIDENCE_CONTRACT,
         ModuleId.CHANGE_CONTRACT,
         ModuleId.DIAGNOSTIC_CONTRACT,

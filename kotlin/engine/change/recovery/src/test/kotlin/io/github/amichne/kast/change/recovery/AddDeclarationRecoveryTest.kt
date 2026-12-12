@@ -90,11 +90,11 @@ class AddDeclarationRecoveryTest {
         val store = InMemoryMutationRecoveryEvidenceStore()
         val exact = request()
         val mismatched =
-            AddDeclarationRecoveryPreparation.admit(
-                exact.planId,
-                exact.source,
-                exact.precondition,
-                RecoveryPreimage.fromBoundary("changed".toByteArray(StandardCharsets.UTF_8)),
+            recoveryPreparationFixture(
+                planId = exact.planId,
+                source = exact.source,
+                precondition = exact.precondition,
+                preimage = RecoveryPreimage.fromBoundary("changed".toByteArray(StandardCharsets.UTF_8)),
             )
         assertEquals(
             AddDeclarationRecoveryPreparationFailure.PREIMAGE_MISMATCH,
@@ -107,20 +107,21 @@ class AddDeclarationRecoveryTest {
     fun `absent file recovery accepts only the canonical absence marker`() {
         val exact = request()
         val accepted =
-            AddDeclarationRecoveryPreparation.admit(
-                    exact.planId,
-                    exact.source,
-                    PlannedSourcePrecondition.Absent,
-                    RecoveryPreimage.fromBoundary(ByteArray(0)),
+            recoveryPreparationFixture(
+                    planId = exact.planId,
+                    source = exact.source,
+                    precondition = PlannedSourcePrecondition.Absent,
+                    preimage = RecoveryPreimage.fromBoundary(ByteArray(0)),
                 )
                 .refined()
         val rejected =
-            AddDeclarationRecoveryPreparation.admit(
-                exact.planId,
-                exact.source,
-                PlannedSourcePrecondition.Absent,
-                RecoveryPreimage.fromBoundary("present".toByteArray()),
-            ) as Refinement.Rejected
+            recoveryPreparationFixture(
+                planId = exact.planId,
+                source = exact.source,
+                precondition = PlannedSourcePrecondition.Absent,
+                preimage = RecoveryPreimage.fromBoundary("present".toByteArray()),
+            )
+                as Refinement.Rejected
 
         assertEquals(PlannedSourcePrecondition.Absent, accepted.precondition)
         assertEquals(
@@ -143,11 +144,11 @@ class AddDeclarationRecoveryTest {
         val rollbackService = AddDeclarationRecoveryService(rollbackStore)
         val applied = rollbackService.recordApplied(rollbackService.prepare(request()).prepared()).recorded()
         val rolledBack =
-            rollbackService.recover(applied.record.binding) {
+            rollbackService.recover(applied.record.binding) { record ->
                 assertEquals(
                     "before",
                     String(
-                        it.preparation.plannedWrites.single().preimage.decodeAtRecoveryBoundary(),
+                        record.preparation.plannedWrites.single().preimage.decodeAtRecoveryBoundary(),
                         StandardCharsets.UTF_8,
                     ),
                 )
@@ -252,7 +253,7 @@ class AddDeclarationRecoveryTest {
         val original = request()
         val empty = RecoveryPreimage.fromBoundary(ByteArray(0))
         val preparation =
-            AddDeclarationRecoveryPreparation.admit(
+            recoveryPreparationFixture(
                     planId = original.planId,
                     source = original.source,
                     precondition = PlannedSourcePrecondition.Absent,
@@ -274,7 +275,7 @@ class AddDeclarationRecoveryTest {
     fun `observation of another recovery record cannot confirm this plan`() {
         val store = InMemoryMutationRecoveryEvidenceStore()
         val otherRequest =
-            AddDeclarationRecoveryPreparation.admit(
+            recoveryPreparationFixture(
                     planId = AddDeclarationPlanId.parse("b".repeat(64)).refined(),
                     source = request().source,
                     precondition = request().precondition,
@@ -466,7 +467,7 @@ private fun observedPostimage(prior: MutationRecoveryRecord.PreWriteDurable): Co
 
 private fun request(plan: String = "a", content: String = "before"): AddDeclarationRecoveryPreparation {
     val bytes = content.toByteArray(StandardCharsets.UTF_8)
-    return AddDeclarationRecoveryPreparation.admit(
+    return recoveryPreparationFixture(
             planId = AddDeclarationPlanId.parse(plan.repeat(64)).refined(),
             source = RecoverySourcePath.parse("/workspace/app/src/main/kotlin/sample/Service.kt").refined(),
             precondition =

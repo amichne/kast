@@ -109,6 +109,7 @@ class KastCleanSlatePolicyTest {
                 ":change:contract",
                 ":change:plan",
                 ":change:protocol",
+                ":change:mutation",
                 ":change:apply",
                 ":change:verify",
                 ":change:recovery",

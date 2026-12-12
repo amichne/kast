@@ -14,7 +14,7 @@ class RecoveryModuleBoundaryTest {
         assertEquals(ModuleLifecycle.ACTIVE, recovery.lifecycle)
         assertEquals(ModuleRole.SERVICE, recovery.role)
         assertEquals(
-            setOf(ModuleId.CHANGE_CONTRACT, ModuleId.EVIDENCE_CONTRACT),
+            setOf(ModuleId.CHANGE_CONTRACT, ModuleId.CHANGE_MUTATION, ModuleId.EVIDENCE_CONTRACT),
             recovery.allowedProjectDependencies,
         )
         assertTrue(recovery.allowedEffects.isEmpty())
