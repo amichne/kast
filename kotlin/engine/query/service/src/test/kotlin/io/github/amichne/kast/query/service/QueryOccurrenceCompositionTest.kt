@@ -340,6 +340,7 @@ private fun QueryServiceTest.queryService(relations: RelationOperations): QueryS
         relations,
         unexpectedQueryTraversal(),
         queryTestTraversalCeiling(),
+        clock = QueryNanoClock { 0L },
     )
 
 private fun relationFact(read: RelationRequest, start: Int): RelationFact =

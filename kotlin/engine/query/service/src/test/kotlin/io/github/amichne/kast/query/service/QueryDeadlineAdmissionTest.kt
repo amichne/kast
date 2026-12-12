@@ -4,7 +4,9 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.query.contract.QueryContinuationState
 import io.github.amichne.kast.query.contract.QueryExecutionRequest
 import io.github.amichne.kast.query.contract.QueryExecutionResult
+import io.github.amichne.kast.query.contract.QueryLimitation
 import io.github.amichne.kast.query.contract.QueryTerminalReason
+import io.github.amichne.kast.query.contract.QueryWorkUsage
 import io.github.amichne.kast.source.contract.DeclarationVisibility
 import io.github.amichne.kast.source.contract.SourceReadOperations
 import io.github.amichne.kast.symbol.contract.ResolvedSymbol
@@ -13,9 +15,46 @@ import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
 import io.github.amichne.kast.symbol.contract.SymbolResolutionResult
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
 class QueryDeadlineAdmissionTest {
+    @Test
+    fun `one millisecond admits a new exact read only before the deadline`() = runTest {
+        QueryServiceTest().apply {
+            val plan = exactReferencePlan(listOf(selector(selection())))
+            val input = request(plan, workLimit = 8L, elapsedMillis = 1L)
+            for (elapsed in listOf(999_999L, 1_000_000L, 1_000_001L)) {
+                var now = 0L
+                var reads = 0
+                val service =
+                    service(
+                        clock = QueryNanoClock { now.also { now = elapsed } },
+                        exact =
+                            exactOperations(
+                                resolve = { error("No discovery expected") },
+                                describe = {
+                                    reads++
+                                    SymbolDescriptionResult.Described(SymbolDescription.from(it))
+                                },
+                            ),
+                    )
+                val result = service.run(input)
+                val usage = assertInstanceOf(QueryWorkUsage.Observed::class.java, result.workUsage)
+                if (elapsed == 999_999L) {
+                    assertInstanceOf(QueryExecutionResult.Complete::class.java, result)
+                    assertEquals(1, reads)
+                    assertEquals(1L, usage.count.value)
+                } else {
+                    val limited = assertInstanceOf(QueryExecutionResult.Qualified::class.java, result)
+                    assertEquals(listOf(QueryLimitation.TIME_LIMIT_REACHED), limited.coverage.limitations)
+                    assertEquals(0, reads)
+                    assertEquals(0L, usage.count.value)
+                }
+            }
+        }
+    }
+
     @Test
     fun `deadline boundaries preserve unstarted exact references`() = runTest {
         for (cutoff in 1..MAXIMUM_CLOCK_READS) verifyDeadline(cutoff, Stage.REFERENCE)
