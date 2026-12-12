@@ -227,6 +227,8 @@ locate_rows() {
             if (path in lines) return
             position = 0; n = 0
             while ((getline text < path) > 0) {
+                # Kast offsets count normalized newlines, including in a CRLF file.
+                sub(/\r$/, "", text)
                 n++; offset[path, n] = position; line_text[path, n] = text
                 plain = text; continuation = gsub(/[\200-\277]/, "", plain)
                 plain = text; supplementary = gsub(/[\360-\367]/, "", plain)
@@ -1045,6 +1047,23 @@ text_search() {
     printf '%s' "$status" > "$output.status"
 }
 
+# A Java constructor declares the class name at a separate token. The exact-name index selects the class only.
+# Ask for constructors in this file and keep only those whose compiler signature names the selected class.
+constructor_names() {
+    projection='(.location.file + "|" + (.signature.qualifiedIdentity // "") + "||"
+        + ((.location.nameOffset // "") | tostring))'
+    status=0
+    listing=$(SYMBOL=$projection cmd_verdict --all --in "$1" --kind constructor --fields signature,location) || status=$?
+    case "$status:$listing" in
+        0:*) ;;
+        '10:{"verdict":{"type":"qualified",'*) refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
+        *) pass_through "$listing" "$status" ;;
+    esac
+    is_complete "$(verdict_of "$listing")" || refuse CONSTRUCTOR_SELECTION_INCOMPLETE
+    items_of "$listing" | tr ';' '\n' | awk -F '|' -v file="$1" -v owner="$2" -v start="$3" -v end="$4" '
+        $1 == file && $2 == owner ".<init>" && $4 ~ /^[0-9]+$/ && start <= $4 && $4 < end { print }'
+}
+
 # Compiler answer first, text second. Kast selects every declaration named NAME and lists each one's resolved uses.
 # ripgrep then lists the word matches that no declaration or resolved use accounts for. The text search never narrows
 # the compiler search: an implicit use, such as a Java getter of a Kotlin property, need not contain the name.
@@ -1101,8 +1120,9 @@ find_one() {
     done
     site_format=grouped
 
-    row='(.ref + "|" + .signature.qualifiedIdentity + "|" + .location.file + "|"
-      + ((.location.range.startInclusive // "") | tostring) + "|" + ((.location.range.endExclusive // "") | tostring))'
+    row='(.ref + "|" + (.signature.qualifiedIdentity // "") + "|" + .location.file + "|"
+      + ((.location.range.startInclusive // "") | tostring) + "|" + ((.location.range.endExclusive // "") | tostring) + "|"
+      + ((.location.nameOffset // "") | tostring) + "|" + .kind)'
     # A rejected or incomplete declaration search names its reason and still lists the text matches, never complete.
     rejected="" rows=""
     locals_flag=""
@@ -1121,6 +1141,7 @@ find_one() {
     done
     keys=$work/keys
     : > "$keys"
+    : > "$work/names"
     declarations="" complete=true
     if [ -n "$rejected" ]; then complete=false; fi
     # A refusal for too many declarations shows the first CANDIDATES_SHOWN, grouped by file, and counts them all.
@@ -1131,7 +1152,9 @@ find_one() {
         ref=${entry%%|*} tail=${entry#*|}
         qualified=${tail%%|*} tail=${tail#*|}
         file=${tail%%|*} tail=${tail#*|}
-        case "$tail" in *'|'*) start=${tail%%|*} end=${tail#*|} ;; *) start=$tail end="" ;; esac
+        start=${tail%%|*} tail=${tail#*|}
+        end=${tail%%|*} tail=${tail#*|}
+        name_offset=${tail%%|*} declaration_kind=${tail#*|}
         case "$ref" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
         case "$qualified$file" in *'\'*|*'"'*|'') refuse NAME_NOT_REPRESENTABLE ;; esac
         if [ "$count" -gt "$max" ] && [ "$shown" -ge "$limit" ]; then continue; fi
@@ -1141,8 +1164,19 @@ find_one() {
             add_entry "$file" "$line: ${qualified:-local}" false
             continue
         fi
-        # Kast reports a declaration's range, not its name's position, so a declaration accounts for its first line.
-        printf '%s:%s:*\n' "$file" "$line" >> "$keys"
+        # A declaration accounts for its identifier only. Missing identifiers never stand for a whole line.
+        if [ -n "$name_offset" ]; then printf '%s|||%s\n' "$file" "$name_offset" >> "$work/names"; fi
+        case "$declaration_kind:$file" in
+            classlike:*.java)
+                if constructors=$(constructor_names "$file" "$qualified" "$start" "$end"); then
+                    if [ -n "$constructors" ]; then printf '%s\n' "$constructors" >> "$work/names"; fi
+                else
+                    status=$?
+                    rejected=$(rejection_reason "$constructors") || pass_through "$constructors" "$status"
+                    complete=false
+                fi
+                ;;
+        esac
         # The span lets a reader open only the declaration's lines. A row without an end keeps its first line.
         span=$line
         if [ -n "$end" ]; then
@@ -1181,6 +1215,8 @@ find_one() {
         exit 64
     fi
 
+    # Resolve absolute UTF-16 offsets to the same line and column keys used by reference occurrences.
+    locate_rows < "$work/names" | awk -F '|' '$5 != "" && $6 != "" { print $1 ":" $5 ":" $6 }' >> "$keys"
     wait "$searching" || true
     status=$(cat "$work/hits.status" 2> /dev/null) || refuse TEXT_SEARCH_FAILED
     case "$status" in 0|1) ;; *) refuse TEXT_SEARCH_FAILED ;; esac

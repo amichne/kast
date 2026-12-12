@@ -49,7 +49,10 @@ internal sealed interface IntellijSymbolSelectorLeaseAdmission {
 }
 
 internal sealed interface IntellijSymbolSelectorResolution {
-    data class Resolved(val selector: SymbolSelector) : IntellijSymbolSelectorResolution
+    data class Resolved(val description: SymbolDescription) : IntellijSymbolSelectorResolution {
+        val selector: SymbolSelector
+            get() = description.selector
+    }
 
     data class Rejected(val reason: IntellijSymbolSelectorRejection) : IntellijSymbolSelectorResolution
 }
@@ -97,17 +100,18 @@ internal class IntellijSymbolSelectorQuery(
             IntellijSymbolSelectorEnvironmentAdmission.Ready -> Unit
             is IntellijSymbolSelectorEnvironmentAdmission.Rejected -> return rejectedResolution(admission.reason)
         }
-        val evidence =
+        val found =
             when (val result = find(compiledScope, selection.lookupKey())) {
-                is IntellijCompilerSymbolLookupResult.Found -> result.evidence
+                is IntellijCompilerSymbolLookupResult.Found -> result
                 is IntellijCompilerSymbolLookupResult.Rejected -> return rejectedResolution(result.reason)
             }
         when (val admission = admitEnvironment()) {
             IntellijSymbolSelectorEnvironmentAdmission.Ready -> Unit
             is IntellijSymbolSelectorEnvironmentAdmission.Rejected -> return rejectedResolution(admission.reason)
         }
-        return when (val selector = SymbolSelector.issue(selection, evidence)) {
-            is Refinement.Refined -> IntellijSymbolSelectorResolution.Resolved(selector.value)
+        return when (val selector = SymbolSelector.issue(selection, found.evidence)) {
+            is Refinement.Refined ->
+                IntellijSymbolSelectorResolution.Resolved(SymbolDescription.from(selector.value, found.nameOffset))
             is Refinement.Rejected -> rejectedResolution(IntellijSymbolSelectorRejection.COMPILER_EVIDENCE_MISMATCH)
         }
     }
@@ -136,18 +140,20 @@ internal class IntellijSymbolSelectorQuery(
             IntellijSymbolSelectorEnvironmentAdmission.Ready -> Unit
             is IntellijSymbolSelectorEnvironmentAdmission.Rejected -> return rejectedDescription(admission.reason)
         }
-        val evidence =
+        val found =
             when (val result = find(compiledScope, selector.lookupKey())) {
-                is IntellijCompilerSymbolLookupResult.Found -> result.evidence
+                is IntellijCompilerSymbolLookupResult.Found -> result
                 is IntellijCompilerSymbolLookupResult.Rejected -> return rejectedDescription(result.reason)
             }
         when (val admission = admitEnvironment()) {
             IntellijSymbolSelectorEnvironmentAdmission.Ready -> Unit
             is IntellijSymbolSelectorEnvironmentAdmission.Rejected -> return rejectedDescription(admission.reason)
         }
-        return when (val proof = RevalidatedSymbolSelector.validate(selector, evidence)) {
+        return when (val proof = RevalidatedSymbolSelector.validate(selector, found.evidence)) {
             is Refinement.Refined ->
-                IntellijSymbolDescriptionResolution.Described(SymbolDescription.from(proof.value.selector))
+                IntellijSymbolDescriptionResolution.Described(
+                    SymbolDescription.from(proof.value.selector, found.nameOffset)
+                )
             is Refinement.Rejected -> rejectedDescription(IntellijSymbolSelectorRejection.DECLARATION_MOVED_OR_CHANGED)
         }
     }

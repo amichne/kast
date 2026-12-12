@@ -823,6 +823,7 @@ class DeclarationSelectorTest(KastRecipeCase):
 
 
 FIND_FIELDS = ["--fields", "name,signature,location", "--retain"]
+VALUE_ROW = "exact:v5:A|demo.value|a.kt|0|15|4|function"
 
 
 class SiteLineTest(KastRecipeCase):
@@ -855,11 +856,109 @@ class FindTest(KastRecipeCase):
         items = ",".join(f'"{row}"' for row in rows)
         return {"prefix": ["query", "--name", "value", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[{items}]]'}
 
+    def test_a_documented_declaration_accounts_for_its_identifier_only(self) -> None:
+        prefix = '/** value \U0001f600 */\n@Suppress("value")\nfun '
+        source = prefix + 'value() =\n    "value"\n'
+        (self.directory / "a.kt").write_text(source.replace("\n", "\r\n"))
+        offset = len(prefix.encode("utf-16-le")) // 2
+        end = len(source.rstrip().encode("utf-16-le")) // 2
+        row = f"exact:v5:A|demo.value|a.kt|0|{end}|{offset}|function"
+        last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "4"}
+        result, _ = self.run_recipe([self.declarations(row), last, self.uses_at("")],
+                                    "find", "value", "--fields", "lines")
+        self.assertEqual(0, result.returncode, result.stderr)
+        answer = json.loads(result.stdout)
+        self.assertEqual("a.kt:1-4", answer["declarations"][0]["at"])
+        self.assertEqual({"a.kt": ["1: /** value \U0001f600 */", '2: @Suppress("value")', '4: "value"']},
+                         answer["text_only"])
+
+    def test_a_declaration_and_a_string_on_the_same_line_leave_the_text_match(self) -> None:
+        (self.directory / "a.kt").write_text('fun value() = "value"\n')
+        row = "exact:v5:A|demo.value|a.kt|0|21|4|function"
+        result, _ = self.run_recipe([self.declarations(row), self.uses_at("")], "find", "value", "--fields", "lines")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual({"a.kt": ['1: fun value() = "value"']}, json.loads(result.stdout)["text_only"])
+
+    def test_a_missing_identifier_does_not_hide_an_unresolved_word(self) -> None:
+        (self.directory / "a.kt").write_text('val x = "value"\n')
+        row = "exact:v5:A|demo.value|a.kt|0|15||property"
+        result, _ = self.run_recipe([self.declarations(row), self.uses_at("")], "find", "value", "--fields", "lines")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual({"a.kt": ['1: val x = "value"']}, json.loads(result.stdout)["text_only"])
+
+    @unittest.skipUnless(shutil.which("jq"), "canonical declaration projection requires a reference jq")
+    def test_a_java_class_accounts_for_its_own_constructors_across_pages(self) -> None:
+        source = (
+            '/** Widget */\n@Deprecated\npublic class Widget {\n'
+            '    public Widget() {}\n    public Widget(int n) {}\n'
+            '    String label = "Widget";\n}\n'
+            'class Outer { class Widget { Widget() {} } }\n'
+        )
+        (self.directory / "Widget.java").write_text(source)
+        basis = {"type": "COMPLETE_ONLY", "model": "COMPILER_RESOLVED_STATIC_V1"}
+        name = source.index("Widget {")
+        end = source.index("\n}") + 2
+        widget = {"type": "exact-symbol", "kind": "classlike", "name": "Widget", "ref": "exact:v5:A",
+                  "signature": {"qualifiedIdentity": "demo.Widget"},
+                  "location": {"file": "Widget.java", "range": {"startInclusive": 0, "endExclusive": end},
+                               "nameOffset": name}}
+
+        def constructor(offset: int, owner: str) -> dict:
+            return {"type": "exact-symbol", "kind": "constructor", "ref": f"exact:v5:C{offset}",
+                    "signature": {"qualifiedIdentity": f"{owner}.<init>"},
+                    "location": {"file": "Widget.java", "nameOffset": offset}}
+
+        first = constructor(source.index("Widget()"), "demo.Widget")
+        second = constructor(source.index("Widget(int"), "demo.Widget")
+        other = constructor(source.rindex("Widget()"), "demo.Outer.Widget")
+        plan = [
+            {"prefix": ["query", "--name", "Widget", *FIND_FIELDS],
+             "answer": CallerVerdictTest.page(basis, widget)},
+            {"prefix": ["query", "--all", "--in", "Widget.java", "--kind", "constructor",
+                        "--fields", "signature,location"],
+             "answer": CallerVerdictTest.page(basis, first, total=3, cursor=1)},
+            {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1", "--output", "symbols",
+                        "--fields", "signature,location"],
+             "answer": CallerVerdictTest.page(basis, second, other, total=3)},
+            self.uses_at(""),
+        ]
+        result, _ = self.run_recipe(plan, "find", "Widget", "--fields", "lines")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertTrue(document["complete"])
+        self.assertEqual(1, len(document["declarations"]))
+        self.assertEqual("Widget.java:1-7", document["declarations"][0]["at"])
+        self.assertEqual({"Widget.java": ["1: /** Widget */", '6: String label = "Widget";',
+                                          "8: class Outer { class Widget { Widget() {} } }"]},
+                         document["text_only"])
+
+    def test_an_incomplete_constructor_query_keeps_the_class_and_the_unaccounted_word(self) -> None:
+        source = "class Widget {\n    Widget() {}\n}\n"
+        (self.directory / "Widget.java").write_text(source)
+        row = f"exact:v5:A|demo.Widget|Widget.java|0|{len(source.rstrip())}|6|classlike"
+        declaration = {"prefix": ["query", "--name", "Widget", *FIND_FIELDS],
+                       "stdout": f'["null {RESULT}",{VERDICT},["{row}"]]'}
+        for reply, reason in (
+            (f'["null {RESULT}",{QUALIFIED_VERDICT},[]]', "CONSTRUCTOR_SELECTION_INCOMPLETE"),
+            ('{"document":{"rejection":{"type":"COMPLETION_UNPROVEN"}}}', "COMPLETION_UNPROVEN"),
+        ):
+            with self.subTest(reason=reason):
+                inventory = {"prefix": ["query", "--all", "--in", "Widget.java", "--kind", "constructor"],
+                             "stdout": reply, "status": 10}
+                result, _ = self.run_recipe([declaration, inventory, self.uses_at("")],
+                                            "find", "Widget", "--fields", "lines")
+                self.assertEqual(0, result.returncode, result.stderr)
+                answer = json.loads(result.stdout)
+                self.assertFalse(answer["complete"])
+                self.assertEqual(reason, answer["rejected"])
+                self.assertEqual("demo.Widget", answer["declarations"][0]["declaration"])
+                self.assertEqual({"Widget.java": ["2: Widget() {}"]}, answer["text_only"])
+
     def test_locals_are_searched_only_on_request_and_the_answer_says_which(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT}]'}
-        declared = "exact:v5:A|demo.value|a.kt|0|15"
+                "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        declared = VALUE_ROW
         result, _ = self.run_recipe([self.declarations(declared), uses], "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("exclude", json.loads(result.stdout)["locals"])
@@ -874,7 +973,7 @@ class FindTest(KastRecipeCase):
         (self.directory / "b.kt").write_text('\tval x = value() + "a\\b"\t\x01\nval s = "value\\"\tok\n')
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:c|CODE|9"]'}
-        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
+        result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                     "find", "value", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
@@ -895,7 +994,7 @@ class FindTest(KastRecipeCase):
     def text_only(self, source: str, *markers: str) -> dict:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text(source)
-        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|15"), self.uses_at(source, *markers)],
+        result, _ = self.run_recipe([self.declarations(VALUE_ROW), self.uses_at(source, *markers)],
                                     "find", "value", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
         return json.loads(result.stdout)["text_only"]
@@ -908,7 +1007,7 @@ class FindTest(KastRecipeCase):
         (self.directory / "c.kt").write_text(lines)
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},"{";".join(rows)}"]'}
-        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|15"), uses],
+        result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                     "find", "value", "--fields", "lines", *arguments)
         self.assertEqual(0, result.returncode, result.stderr)
         return json.loads(result.stdout)["declarations"][0]
@@ -965,7 +1064,7 @@ class FindTest(KastRecipeCase):
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:c|CODE|8"]'}
         # The declaration spans offsets 13 to 32: "fun value() =" on line 2 through "1" on line 3.
-        plan = [self.declarations("exact:v5:A|demo.value|a.kt|13|32"), uses]
+        plan = [self.declarations("exact:v5:A|demo.value|a.kt|13|32|17|function"), uses]
         result, _ = self.run_recipe(plan, "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
         # The default answer is short: each declaration's span and the files that use it, with counts, and the
@@ -990,7 +1089,7 @@ class FindTest(KastRecipeCase):
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},""]'}
         # The names run concurrently, so their calls may interleave; the answers still print in the order given.
-        plan = [{**entry, "unordered": True} for entry in [self.declarations("exact:v5:A|demo.value|a.kt|4"), uses, empty]]
+        plan = [{**entry, "unordered": True} for entry in [self.declarations(VALUE_ROW), uses, empty]]
         result, _ = self.run_recipe(plan, "find", "value", "a.b", "other")
         self.assertEqual(64, result.returncode, result.stderr)
         lines = [json.loads(line) for line in result.stdout.splitlines()]
@@ -1004,7 +1103,7 @@ class FindTest(KastRecipeCase):
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
                 "stdout": f'["null {RESULT}",{VERDICT},""]'}
         last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "2"}
-        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|21"), last, uses],
+        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|21|4|function"), last, uses],
                                     "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("a.kt:1-2", json.loads(result.stdout)["declarations"][0]["at"])
@@ -1014,7 +1113,7 @@ class FindTest(KastRecipeCase):
         (self.directory / "b.kt").write_text("import demo.value\nval x = value()\n// value here\n")
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:i|IMPORT|12;b.kt|candidate:v5:c|CODE|26"]'}
-        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
+        result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                     "find", "value", "--fields", "ref,verdict,counts,lines")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
@@ -1033,7 +1132,7 @@ class FindTest(KastRecipeCase):
         rows = ";".join(f"b.kt|candidate:v5:{index}|CODE|{index * 8}" for index in range(3))
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}
-        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
+        result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                     "find", "value", "--max-sites", "1", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
@@ -1054,7 +1153,7 @@ class FindTest(KastRecipeCase):
         rows = f"{test_file}|candidate:v5:0|CODE|0;b.kt|candidate:v5:1|CODE|0;{test_file}|candidate:v5:2|CODE|8"
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}
-        plan = [self.declarations("exact:v5:A|demo.value|a.kt|4"), uses]
+        plan = [self.declarations(VALUE_ROW), uses]
         result, _ = self.run_recipe(plan, "find", "value", "--max-sites", "2", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
@@ -1078,7 +1177,7 @@ class FindTest(KastRecipeCase):
         (self.directory / "c.kt").write_text("val y = value\n")
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences",
                            "--relation-in", "src"], "stdout": f'["null {RESULT}",{VERDICT},""]'}
-        result, calls = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses],
+        result, calls = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                         "find", "value", "--relation-in", "src")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual({"src/b.kt": 1}, json.loads(result.stdout)["text_only"])
@@ -1086,8 +1185,8 @@ class FindTest(KastRecipeCase):
     def test_too_many_declarations_lists_the_first_candidates_by_file_without_relation_calls(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\nval value = 2\n")
         (self.directory / "b.kt").write_text("fun value() = 3\n")
-        rows = ["exact:v5:A|demo.value|a.kt|4", "exact:v5:B|demo.Other.value|a.kt|20"]
-        rows += [f"exact:v5:C{index}|demo.C{index}.value|b.kt|4" for index in range(25)]
+        rows = [VALUE_ROW, "exact:v5:B|demo.Other.value|a.kt|16|29|20|property"]
+        rows += [f"exact:v5:C{index}|demo.C{index}.value|b.kt|0|15|4|function" for index in range(25)]
         result, calls = self.run_recipe([self.declarations(*rows)], "find", "value", "--max-declarations", "1")
         self.assertEqual(64, result.returncode)
         rejection = json.loads(result.stdout)
@@ -1109,7 +1208,7 @@ class FindTest(KastRecipeCase):
     def test_a_rejected_or_incomplete_search_names_its_reason_and_lists_the_text(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text("val x = value()\n")
-        incomplete = self.declarations("exact:v5:A|demo.value|a.kt|4")
+        incomplete = self.declarations(VALUE_ROW)
         incomplete["stdout"] = incomplete["stdout"].replace('"exhaustive":true', '"exhaustive":false')
         kast_rejection = (
             '{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"COMPLETION_UNPROVEN",'
@@ -1128,7 +1227,7 @@ class FindTest(KastRecipeCase):
         # A rejected use list marks its declaration and leaves the text lines of that use unresolved.
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"], "stdout": kast_rejection,
                 "status": 1}
-        result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|4"), uses], "find", "value")
+        result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses], "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
         self.assertEqual((False, [{"declaration": "demo.value", "at": "a.kt:1", "complete": False,
@@ -1468,7 +1567,7 @@ class TextReplyTest(KastRecipeCase):
         (self.directory / "a.kt").write_text("package demo\nfun value() =\n    1\n")
         (self.directory / "b.kt").write_text('val x = value()\n// value is documented here\nval s = "value"\n')
         declarations = {"prefix": ["query", "--name", "value", *FIND_FIELDS],
-                        "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A|demo.value|a.kt|13|32"]]'}
+                        "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A|demo.value|a.kt|13|32|17|function"]]'}
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:c|CODE|8"]'}
         result, _ = self.run_recipe([declarations, uses], "find", "value", text=True)
@@ -1513,7 +1612,7 @@ class TextReplyTest(KastRecipeCase):
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text("value\nvalue\nvalue\n")
         declarations = {"prefix": ["query", "--name", "value", *FIND_FIELDS],
-                        "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A|demo.value|a.kt|4"]]'}
+                        "stdout": f'["null {RESULT}",{VERDICT},["{VALUE_ROW}"]]'}
         uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
                 "stdout": f'["null {RESULT}",{VERDICT},""]'}
         result, _ = self.run_recipe([declarations, uses], "find", "value", "--fields", "lines", "--max-sites", "1",
