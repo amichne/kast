@@ -162,10 +162,10 @@
       }
     },
     "fixture-selection": {
-      "lines settings.gradle.kts#L41-L56": {
+      "lines settings.gradle.kts#L43-L58": {
         "algorithm": "repo-lines-v1",
-        "start": 41,
-        "end": 56,
+        "start": 43,
+        "end": 58,
         "contentHash": "836db9306ddd7495e921158f5a16e5400ddbbf7ba845e3b317eb72a8aeae334b",
         "selectedLineCount": 16,
         "firstSelectedLineHash": "48bb28e7dac7847d7f7837819758b35706c5490eb5fd7dd98d63162b14e507f5",

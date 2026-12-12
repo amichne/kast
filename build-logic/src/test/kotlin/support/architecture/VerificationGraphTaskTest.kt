@@ -103,6 +103,74 @@ class VerificationGraphTaskTest {
         assertEquals(2, report.getValue("schemaVersion").jsonPrimitive.content.toInt())
     }
 
+    @Test
+    fun `authored roots cannot disappear under the owner's relocated output`() {
+        fixture()
+        val module = directory.resolve("kernel/build.gradle")
+        module.writeText(module.readText() + """
+            layout.buildDirectory = layout.projectDirectory.dir('work')
+            sourceSets.main.java.srcDir 'work/handwritten'
+        """.trimIndent())
+        val result = runner().buildAndFail()
+        assertTrue(result.output.contains("Authored source kernel/work/handwritten overlaps output kernel/work"), result.output)
+    }
+
+    @Test
+    fun `authored root cannot hide under a sibling output`() {
+        fixture()
+        val consumer = directory.resolve("symbol/contract/build.gradle")
+        consumer.writeText(consumer.readText() + "\nsourceSets.test.java.srcDir '../../kernel/build/shared'")
+        val result = runner().buildAndFail()
+        assertTrue(result.output.contains("Authored source kernel/build/shared overlaps output kernel/build"), result.output)
+    }
+
+    @Test
+    fun `authored root cannot hide under relocated root output`() {
+        fixture()
+        val build = directory.resolve("build.gradle")
+        build.writeText(build.readText() + "\nlayout.buildDirectory = layout.projectDirectory.dir('out')")
+        val module = directory.resolve("kernel/build.gradle")
+        module.writeText(module.readText() + "\nsourceSets.testFixtures.java.srcDir '../out/fixtures'")
+        val result = runner().buildAndFail()
+        assertTrue(result.output.contains("Authored source out/fixtures overlaps output out"), result.output)
+    }
+
+    @Test
+    fun `a declared generator supplies its source set without becoming an authored input`() {
+        fixture()
+        val module = directory.resolve("kernel/build.gradle")
+        directory.resolve("kernel/Generated.java").writeText("public class Generated {}\n")
+        module.writeText(module.readText() + """
+            def sources = layout.buildDirectory.dir('generated/api')
+            def emit = tasks.register('emit', Copy) {
+                from 'Generated.java'
+                into sources
+            }
+            sourceSets.main.java.srcDir(kastGeneratedSources.from(sources, emit))
+        """.trimIndent())
+        val result = runner().withArguments(
+            "generateVerificationGraph", ":kernel:compileJava", "--isolated-projects", "--console=plain",
+        ).build()
+        assertEquals(TaskOutcome.SUCCESS, result.task(":kernel:emit")?.outcome)
+        assertTrue(java.nio.file.Files.isRegularFile(directory.resolve("kernel/build/classes/java/main/Generated.class")))
+        assertFalse(report().toString().contains("generated/api"))
+    }
+
+    @Test
+    fun `an unrelated producer cannot authorize a directory of sources`() {
+        fixture()
+        val module = directory.resolve("kernel/build.gradle")
+        module.writeText(module.readText() + """
+            def sources = layout.buildDirectory.dir('handwritten')
+            def unrelated = tasks.register('unrelated', Copy) {
+                into layout.buildDirectory.dir('generated/something-else')
+            }
+            sourceSets.main.java.srcDir(kastGeneratedSources.from(sources, unrelated))
+        """.trimIndent())
+        val result = runner().buildAndFail()
+        assertTrue(result.output.contains("must contain an output of :kernel:unrelated"), result.output)
+    }
+
     private fun fixture() {
         directory.resolve("settings.gradle").writeText(
             "rootProject.name = 'verification-graph-fixture'\n" +

@@ -1,5 +1,5 @@
 rootProject.name = "build-logic"
-include("idea-libraries")
+include("idea-libraries", "project-layout")
 
 // The root settings explain this order: the mirror ahead of everything, Maven Central last.
 pluginManagement {
