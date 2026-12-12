@@ -24,6 +24,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearchScope
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -151,6 +152,9 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
             assertEquals(1L, qualified.batch.examinedWorkUnits.value)
             // One reservation and one refusal. Counting receiver checks alone would miss eager index collection.
             assertEquals(2, observed.names.get())
+            assertEquals(1, observed.fileSearches.get())
+            assertFalse(observed.overlapping.get())
+            assertEquals(0, observed.active.get())
         }
     }
 
@@ -168,6 +172,20 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
             assertTrue(batch.facts.isEmpty())
             assertTrue(batch.referenceOccurrences.isEmpty())
         }
+    }
+
+    fun testOnlyDeferredCallerSelectorsAreAdmittedOutsideThePackage() {
+        val source = "package elsewhere\n" + OTHER_CALLS + "fun deferred(other: Other) = { other.isAlive() }\n"
+        val fixture = fixture(source)
+        val references = fixture.readInDemo(RelationMeaning.References)
+        val callers = fixture.readInDemo(RelationMeaning.Callers)
+        assertTrue("Expected complete references, got $references", references is RelationCompilation.Complete)
+        assertTrue("Expected complete callers, got $callers", callers is RelationCompilation.Complete)
+        assertEquals(0L, (references as RelationCompilation.Complete).batch.examinedWorkUnits.value)
+        val batch = (callers as RelationCompilation.Complete).batch
+        assertEquals(1L, batch.examinedWorkUnits.value)
+        assertTrue(batch.facts.isEmpty())
+        assertTrue(batch.callbackObservations.isEmpty())
     }
 
     private fun NativeReferenceFixture.readInDemo(
@@ -275,15 +293,23 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
 
 private class SelectorSearchObservation : IntellijReadObservation by IntellijReadObservation.None {
     val names = AtomicInteger()
+    val fileSearches = AtomicInteger()
+    val active = AtomicInteger()
+    val overlapping = AtomicBoolean()
 
-    override fun enterSearch(search: IntellijReadSearch): IntellijReadSearchScope =
-        object : IntellijReadSearchScope {
+    override fun enterSearch(search: IntellijReadSearch): IntellijReadSearchScope {
+        if (active.incrementAndGet() > 1) overlapping.set(true)
+        if (search == IntellijReadSearch.SCOPED_FILES) fileSearches.incrementAndGet()
+        return object : IntellijReadSearchScope {
             override fun callbackEntered() {
                 if (search == IntellijReadSearch.REFERENCES) names.incrementAndGet()
             }
 
-            override fun finish(outcome: IntellijReadCallOutcome) = Unit
+            override fun finish(outcome: IntellijReadCallOutcome) {
+                active.decrementAndGet()
+            }
         }
+    }
 }
 
 private val OTHER_CALLS =

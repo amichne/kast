@@ -125,36 +125,35 @@ private class KotlinNameIndex(
     private val helper = PsiSearchHelper.getInstance(project)
     private val word = query.name.asString()
 
-    fun read(scope: SearchScope): Boolean =
-        when {
-            query.packages == null -> names(scope, query.eligible)
-            scope is GlobalSearchScope -> indexedFiles(scope)
-            scope is LocalSearchScope ->
+    fun read(scope: SearchScope): Boolean {
+        val packages = query.packages ?: return names(scope, query.eligible)
+        return when (scope) {
+            is GlobalSearchScope -> indexedFiles(scope, packages)
+            is LocalSearchScope ->
                 scope.scope.map { it.containingFile }.distinct().sortedBy { it.virtualFile?.path }.all { file ->
-                    readFile(file, scope.intersectWith(LocalSearchScope(file)))
+                    readFile(file, scope.intersectWith(LocalSearchScope(file)), packages)
                 }
             else -> false
         }
+    }
 
     /**
      * The word index has no stable delivery order. Keep only the next page of file paths, never unreserved selector
      * PSI. Finish the native query before reading a package or searching a file, and stop before the next page if a
      * reservation failed. The read action keeps the file universe fixed between pages.
      */
-    private fun indexedFiles(scope: GlobalSearchScope): Boolean {
+    private fun indexedFiles(scope: GlobalSearchScope, packages: KotlinNamePackages): Boolean {
         val manager = PsiManager.getInstance(project)
-        var after: String? = null
+        var page = KotlinNameFilePage()
         while (true) {
             admission.check()
-            val page = KotlinNameFilePage(after)
             if (!collectFiles(scope, page)) return false
-            for (candidate in page.files.values) {
+            for (candidate in page.files) {
                 admission.check()
                 val file = manager.findFile(candidate) ?: return false
-                if (!readFile(file, LocalSearchScope(file))) return false
+                if (!readFile(file, LocalSearchScope(file), packages)) return false
             }
-            if (!page.hasMore) return true
-            after = page.files.lastKey()
+            page = page.next() ?: return true
         }
     }
 
@@ -163,14 +162,13 @@ private class KotlinNameIndex(
             helper.processCandidateFilesForText(scope, UsageSearchContext.IN_CODE, true, word) { file ->
                 search.callbackEntered()
                 admission.check()
-                if (file.fileType == KotlinFileType.INSTANCE && scope.contains(file)) page.offer(file)
+                page.offer(file)
                 true
             }
         }
 
-    private fun readFile(file: PsiFile, scope: SearchScope): Boolean {
+    private fun readFile(file: PsiFile, scope: SearchScope, packages: KotlinNamePackages): Boolean {
         admission.check()
-        val packages = checkNotNull(query.packages)
         val membership = packages.constraint.admitPackage { file.relationPackageEvidence() }
         if (membership != IntellijRelationPackageAdmission.OUTSIDE_SCOPE) return names(scope, query.eligible)
         val auxiliary = packages.auxiliary ?: return true
@@ -212,18 +210,29 @@ private class KotlinNameIndex(
     }
 }
 
-private class KotlinNameFilePage(private val after: String?) {
-    val files = TreeMap<String, VirtualFile>()
-    var hasMore = false
-        private set
+/** A full page has a successor only when a distinct later path was actually observed. */
+internal class KotlinNameFilePage private constructor(private val after: String?) {
+    constructor() : this(null)
+
+    private val entries = TreeMap<String, VirtualFile>()
+    private var hasMore = false
+
+    val files: Collection<VirtualFile>
+        get() = entries.values
+
+    fun next(): KotlinNameFilePage? = if (hasMore) KotlinNameFilePage(entries.lastKey()) else null
 
     fun offer(file: VirtualFile) {
         val path = file.path
         if (after != null && path <= after) return
-        synchronized(files) {
-            files[path] = file
-            if (files.size > FILE_PAGE_SIZE) {
-                files.pollLastEntry()
+        synchronized(entries) {
+            if (entries.size == FILE_PAGE_SIZE && path > entries.lastKey()) {
+                hasMore = true
+                return
+            }
+            entries[path] = file
+            if (entries.size > FILE_PAGE_SIZE) {
+                entries.pollLastEntry()
                 hasMore = true
             }
         }
