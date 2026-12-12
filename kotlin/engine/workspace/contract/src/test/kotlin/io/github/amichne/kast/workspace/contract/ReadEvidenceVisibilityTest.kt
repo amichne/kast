@@ -40,7 +40,7 @@ class ReadEvidenceVisibilityTest {
             "ARGUMENT_TYPE_MISMATCH" to
                 "fun swap(root: CanonicalWorkspaceRoot, live: LiveReadEvidence) = SemanticReadLease(root, live.epoch)",
             "NO_ELSE_IN_WHEN" to
-                "fun partial(x: LiveReadEvidenceFailure): String = when (x) { LiveReadEvidenceFailure.INVALID_ROOT -> \"bad\" }",
+                "fun partial(x: LiveReadEvidenceFailure) = when (x) { LiveReadEvidenceFailure.INVALID_ROOT -> 0 }",
             "INVISIBLE_REFERENCE" to "fun manufacture() = EvidenceGeneration(-1L)",
         )
     }
