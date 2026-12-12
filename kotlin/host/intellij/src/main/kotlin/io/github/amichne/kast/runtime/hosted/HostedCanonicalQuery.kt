@@ -20,7 +20,6 @@ import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
 import io.github.amichne.kast.query.protocol.SourceProtocolBudget
 import io.github.amichne.kast.query.protocol.peerRejection
 import io.github.amichne.kast.query.protocol.selectPeerSites
-import io.github.amichne.kast.query.service.QueryNanoClock
 import io.github.amichne.kast.query.service.QueryService
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationBudget
@@ -49,7 +48,7 @@ internal suspend fun HostedQueryService.dispatchRead(
     limits: ReadLimits,
 ): HostedResponse {
     val budget = request.executionBudget()
-    val deadline = HostedReadDeadline(limits, System::nanoTime, budget, hostedReadPublicationAdmission)
+    val deadline = HostedReadDeadline(limits, HostedReadClock::now, budget, hostedReadPublicationAdmission)
     return when (
         val result =
             retryPresemanticIndexing(
@@ -236,7 +235,7 @@ private fun hostedCanonicalQueryProtocol(
             relations = services.relations,
             traversal = hostedTraversalOperations(services.relations, context.observation),
             traversalCeiling = services.budgets.hostedTraversalBudget,
-            clock = QueryNanoClock(System::nanoTime),
+            clock = HostedReadClock,
             valueFlow = services.valueFlow,
             presentation = presentation,
             checkpointObservation = hostedQueryCheckpointStorageObservation(context.observation),
