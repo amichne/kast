@@ -772,12 +772,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "traversal/contract/src/main/java",
-                "traversal/contract/src/main/kotlin",
-                "traversal/contract/src/main/resources",
-                "traversal/contract/src/test/java",
-                "traversal/contract/src/test/kotlin",
-                "traversal/contract/src/test/resources"
+                "kotlin/engine/traversal/contract/src/main/java",
+                "kotlin/engine/traversal/contract/src/main/kotlin",
+                "kotlin/engine/traversal/contract/src/main/resources",
+                "kotlin/engine/traversal/contract/src/test/java",
+                "kotlin/engine/traversal/contract/src/test/kotlin",
+                "kotlin/engine/traversal/contract/src/test/resources"
             ]
         },
         {
