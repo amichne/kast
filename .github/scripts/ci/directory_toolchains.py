@@ -52,7 +52,6 @@ DIRECTORIES: Mapping[str, Toolchain] = {
     "config": Toolchain.SUPPORT,
     "distribution": Toolchain.GRADLE,
     "docs": Toolchain.SUPPORT,
-    "evidence": Toolchain.GRADLE,
     "experiments": Toolchain.SUPPORT,
     "fixtures": Toolchain.SUPPORT,
     "gradle": Toolchain.SUPPORT,
