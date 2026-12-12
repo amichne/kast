@@ -397,6 +397,7 @@ internal object KastCleanSlateModules {
             ModuleId.CHANGE_RECOVERY,
             ModuleId.CHANGE_INTELLIJ,
             ModuleId.EVIDENCE_CONTRACT,
+            ModuleId.EVIDENCE_READ,
             ModuleId.EVIDENCE_SQLITE,
             ModuleId.KERNEL,
             ModuleId.PROTOCOL_CONTRACT,
