@@ -58,7 +58,8 @@ class ManagedPreparationRejectionTest {
 
     @Serializable private data class LegacyFailure(val type: String, val id: String, val cause: LegacyCause)
 
-    @Serializable private data class LegacyRejection(val status: String, val boundary: String, val failure: LegacyFailure)
+    @Serializable
+    private data class LegacyRejection(val status: String, val boundary: String, val failure: LegacyFailure)
 
     @Test
     fun `unrelated and legacy failures gain no JVM evidence or advice`() {
@@ -71,7 +72,11 @@ class ManagedPreparationRejectionTest {
     }
 
     private fun recovery(reason: GradleJvmRejectionReason, source: GradleJvmSource): String {
-        val cause = WorkspaceDemandCause.Lifecycle(IdeLifecycleFailure.GRADLE_JVM_UNAVAILABLE, GradleJvmRejection(reason, source))
+        val cause =
+            WorkspaceDemandCause.Lifecycle(
+                IdeLifecycleFailure.GRADLE_JVM_UNAVAILABLE,
+                GradleJvmRejection(reason, source),
+            )
         val document = Json.decodeFromString<Rejection>(rejection(cause))
         assertEquals("rejected", document.status)
         assertEquals("managed_preparation", document.boundary)

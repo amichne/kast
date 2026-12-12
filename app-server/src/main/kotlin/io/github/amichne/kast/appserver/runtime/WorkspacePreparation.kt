@@ -70,7 +70,9 @@ internal sealed interface WorkspacePreparationOutcome {
         val exchange: io.github.amichne.kast.protocol.contract.IdeLifecycleExchangeFailure? = null,
         val gradleJvm: GradleJvmRejection? = null,
     ) : WorkspacePreparationOutcome.Terminal {
-        constructor(result: IdeLifecycleResult.Blocked) : this(result.reason, result.preparation, result.exchange, result.gradleJvm)
+        constructor(
+            result: IdeLifecycleResult.Blocked
+        ) : this(result.reason, result.preparation, result.exchange, result.gradleJvm)
 
         fun demandCause() = WorkspaceDemandCause.Lifecycle(reason, gradleJvm)
     }

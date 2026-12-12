@@ -22,23 +22,29 @@ class PrivateGradleJvmPublicFailureTest {
 
     @Test
     fun `a missing distribution keeps its own failure without JVM evidence`() = runTest {
-        val rejected = rejectPrivateGradleJvmSettings(
-            PrivateGradleJvmFailure.GRADLE_DISTRIBUTION_UNAVAILABLE,
-            PrivateGradleJvmDeclaration.Unspecified,
-        ).failure
+        val rejected =
+            rejectPrivateGradleJvmSettings(
+                    PrivateGradleJvmFailure.GRADLE_DISTRIBUTION_UNAVAILABLE,
+                    PrivateGradleJvmDeclaration.Unspecified,
+                )
+                .failure
         assertEquals(WorkspaceRefreshResult.Rejected(WorkspaceRefreshFailure.GRADLE_DISTRIBUTION_UNAVAILABLE), rejected)
-        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.GRADLE_DISTRIBUTION_UNAVAILABLE), lifecycle(rejected))
+        assertEquals(
+            IdeLifecycleResult.Blocked(IdeLifecycleFailure.GRADLE_DISTRIBUTION_UNAVAILABLE),
+            lifecycle(rejected),
+        )
     }
 
     @Test
     fun `each unavailable JVM keeps its specific public reason across the lifecycle wire`() = runTest {
         val failures = PrivateGradleJvmFailure.entries - PrivateGradleJvmFailure.GRADLE_DISTRIBUTION_UNAVAILABLE
         for (failure in failures) {
-            val declaration = when (failure) {
-                PrivateGradleJvmFailure.DECLARED_HOME_INVALID,
-                PrivateGradleJvmFailure.DECLARED_JAVA_UNSUPPORTED -> declared
-                else -> PrivateGradleJvmDeclaration.Unspecified
-            }
+            val declaration =
+                when (failure) {
+                    PrivateGradleJvmFailure.DECLARED_HOME_INVALID,
+                    PrivateGradleJvmFailure.DECLARED_JAVA_UNSUPPORTED -> declared
+                    else -> PrivateGradleJvmDeclaration.Unspecified
+                }
             val rejected = failure.publicFailure(declaration)
             assertEquals(WorkspaceRefreshFailure.GRADLE_JVM_UNAVAILABLE, rejected.reason)
             val result = lifecycle(rejected)
@@ -72,11 +78,19 @@ class PrivateGradleJvmPublicFailureTest {
 
     @Test
     fun `a compatible full JDK binds the declared Gradle property`() {
-        val result = privateGradleJvmBinding(declared, "/bundled", mapOf(declared.home to GradleJavaHomeCompatibility.COMPATIBLE))
+        val result =
+            privateGradleJvmBinding(
+                declared,
+                "/bundled",
+                mapOf(declared.home to GradleJavaHomeCompatibility.COMPATIBLE),
+            )
         assertEquals(PrivateGradleJvmAuthority.GRADLE_PROPERTY, (result as Refinement.Refined).value.authority)
     }
 
-    private fun failure(declaration: PrivateGradleJvmDeclaration, observation: GradleJavaHomeCompatibility): GradleJvmRejection {
+    private fun failure(
+        declaration: PrivateGradleJvmDeclaration,
+        observation: GradleJavaHomeCompatibility,
+    ): GradleJvmRejection {
         val result = privateGradleJvmBinding(declaration, declared.home, mapOf(declared.home to observation))
         val rejected = rejectPrivateGradleJvmSettings((result as Refinement.Rejected).failure, declaration)
         return checkNotNull(rejected.failure.gradleJvm)
@@ -84,13 +98,14 @@ class PrivateGradleJvmPublicFailureTest {
 
     private suspend fun lifecycle(rejection: WorkspaceRefreshResult.Rejected): IdeLifecycleResult.Blocked {
         val operation = (NativeWorkspacePreparation.admit("open", 1000, { 0L }) as Refinement.Refined).value
-        val result = awaitLifecycleRefresh(
-            IdeProjectTarget("host", "project", "/workspace"),
-            operation,
-            rejection,
-            { error("Rejected initial link cannot poll") },
-            {},
-        )
+        val result =
+            awaitLifecycleRefresh(
+                IdeProjectTarget("host", "project", "/workspace"),
+                operation,
+                rejection,
+                { error("Rejected initial link cannot poll") },
+                {},
+            )
         val wire = Json.encodeToString(IdeLifecycleResult.serializer(), result)
         assertFalse(wire.contains(declared.home))
         return Json.decodeFromString(IdeLifecycleResult.serializer(), wire) as IdeLifecycleResult.Blocked

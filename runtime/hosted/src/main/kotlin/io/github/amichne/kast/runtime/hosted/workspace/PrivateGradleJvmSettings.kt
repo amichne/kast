@@ -80,7 +80,9 @@ internal fun rejectPrivateGradleJvmSettings(
 }
 
 /** Retain the setting that selected the home, without disclosing its value. */
-internal fun PrivateGradleJvmFailure.publicFailure(declaration: PrivateGradleJvmDeclaration): WorkspaceRefreshResult.Rejected {
+internal fun PrivateGradleJvmFailure.publicFailure(
+    declaration: PrivateGradleJvmDeclaration
+): WorkspaceRefreshResult.Rejected {
     val reason =
         when (this) {
             PrivateGradleJvmFailure.GRADLE_DISTRIBUTION_UNAVAILABLE ->

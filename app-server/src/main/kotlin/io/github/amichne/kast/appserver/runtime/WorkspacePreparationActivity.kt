@@ -98,7 +98,8 @@ internal fun WorkspacePreparation.activity(timing: WorkspacePreparationTiming? =
             is WorkspacePreparationOutcome.Pending -> WorkspacePreparationActivityOutcome.Pending(value.stage)
             is WorkspacePreparationOutcome.Complete -> WorkspacePreparationActivityOutcome.Completed
             is WorkspacePreparationOutcome.Rejected -> WorkspacePreparationActivityOutcome.Rejected(value.failure)
-            is WorkspacePreparationOutcome.Blocked -> WorkspacePreparationActivityOutcome.Blocked(value.reason, value.gradleJvm)
+            is WorkspacePreparationOutcome.Blocked ->
+                WorkspacePreparationActivityOutcome.Blocked(value.reason, value.gradleJvm)
         },
         preparation = timing,
         exchange = (state.value as? WorkspacePreparationOutcome.Blocked)?.exchange,

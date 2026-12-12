@@ -56,8 +56,10 @@ internal class IntellijWorkspaceRefreshPort(
     fun prepareInitialLink(): Refinement<Unit, WorkspaceRefreshResult.Rejected> {
         com.intellij.openapi.application.ApplicationManager.getApplication().assertIsDispatchThread()
         if (project.isDisposed) return Refinement.Rejected(WorkspaceRefreshResult.Rejected(PublicFailure.DISPOSED))
-        if (!TrustedProjects.isProjectTrusted(project)) return Refinement.Rejected(WorkspaceRefreshResult.Rejected(PublicFailure.UNLINKED_BUILD))
-        if (!saveProjectDocuments(root)) return Refinement.Rejected(WorkspaceRefreshResult.Rejected(PublicFailure.UNSAVED_DOCUMENTS))
+        if (!TrustedProjects.isProjectTrusted(project))
+            return Refinement.Rejected(WorkspaceRefreshResult.Rejected(PublicFailure.UNLINKED_BUILD))
+        if (!saveProjectDocuments(root))
+            return Refinement.Rejected(WorkspaceRefreshResult.Rejected(PublicFailure.UNSAVED_DOCUMENTS))
         if (ExternalSystemApiUtil.getSettings(project, GRADLE).linkedProjectsSettings.isNotEmpty())
             return Refinement.Rejected(WorkspaceRefreshResult.Rejected(PublicFailure.UNLINKED_BUILD))
         val headless = ManagedHeadlessHost.current()
@@ -87,7 +89,10 @@ internal class IntellijWorkspaceRefreshPort(
         val settings = GradleDefaultProjectSettings.createProjectSettings(root.toString())
         val version = GradleInstallationManager.guessGradleVersion(settings)
         if (version == null)
-            return rejectPrivateGradleJvmSettings(PrivateGradleJvmFailure.GRADLE_DISTRIBUTION_UNAVAILABLE, PrivateGradleJvmDeclaration.Unspecified)
+            return rejectPrivateGradleJvmSettings(
+                PrivateGradleJvmFailure.GRADLE_DISTRIBUTION_UNAVAILABLE,
+                PrivateGradleJvmDeclaration.Unspecified,
+            )
         if (GradleDaemonJvmHelper.isProjectUsingDaemonJvmCriteria(root, version)) {
             recordPrivateGradleJvm(PrivateGradleJvmObservation.DaemonCriteria)
             return Refinement.Refined(settings)

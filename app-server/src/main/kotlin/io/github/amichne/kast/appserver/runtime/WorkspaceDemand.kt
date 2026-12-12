@@ -162,9 +162,7 @@ internal class PreparedWorkspaceDemand(
                     WorkspaceDemandFailure.Operation(entry.id, root, WorkspaceDemandCause.Preparation(outcome.failure))
                 )
             is WorkspacePreparationOutcome.Blocked ->
-                Refinement.Rejected(
-                    WorkspaceDemandFailure.Operation(entry.id, root, outcome.demandCause())
-                )
+                Refinement.Rejected(WorkspaceDemandFailure.Operation(entry.id, root, outcome.demandCause()))
         }
     }
 

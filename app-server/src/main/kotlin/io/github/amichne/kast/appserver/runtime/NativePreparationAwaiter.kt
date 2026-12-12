@@ -149,10 +149,7 @@ internal class NativePreparationAwaiter(
     ): Refinement<NativeContinuationProject, WorkspacePreparationOutcome.Terminal> =
         when (val inspected = exchange(WorkspaceLifecycleRequest.Inspect)) {
             is IdeLifecycleResult.Inspected -> admitContinuationProject(inspected, expectedHost, project)
-            is IdeLifecycleResult.Blocked ->
-                Refinement.Rejected(
-                    WorkspacePreparationOutcome.Blocked(inspected)
-                )
+            is IdeLifecycleResult.Blocked -> Refinement.Rejected(WorkspacePreparationOutcome.Blocked(inspected))
             else ->
                 Refinement.Rejected(WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED))
         }
@@ -229,8 +226,7 @@ internal class NativePreparationAwaiter(
                             else -> WorkspacePreparationOutcome.Complete(admitted.value)
                         }
                 }
-            is IdeLifecycleResult.Blocked ->
-                WorkspacePreparationOutcome.Blocked(response)
+            is IdeLifecycleResult.Blocked -> WorkspacePreparationOutcome.Blocked(response)
             else -> WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED)
         }
 

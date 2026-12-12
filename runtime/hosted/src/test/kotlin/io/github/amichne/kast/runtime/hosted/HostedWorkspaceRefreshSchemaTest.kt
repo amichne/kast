@@ -57,7 +57,8 @@ class HostedWorkspaceRefreshSchemaTest {
 
     @Test
     fun `JVM evidence belongs only to the JVM rejection`() {
-        val details = GradleJvmRejection(GradleJvmRejectionReason.DECLARED_HOME_INVALID, GradleJvmSource.GRADLE_PROPERTY)
+        val details =
+            GradleJvmRejection(GradleJvmRejectionReason.DECLARED_HOME_INVALID, GradleJvmSource.GRADLE_PROPERTY)
         for (reason in WorkspaceRefreshFailure.entries) {
             val result = WorkspaceRefreshResult.Rejected(reason, details)
             val response = WorkspaceRefreshResponse("/fixture", "00000000-0000-0000-0000-000000000001", result)

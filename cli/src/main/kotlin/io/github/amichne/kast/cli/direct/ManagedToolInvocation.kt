@@ -190,8 +190,7 @@ private data class ManagedWorkspaceRejection(
 @Serializable
 private data class ManagedPreparationRejection(
     val failure: DaemonOperationFailure,
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val recovery: String? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val recovery: String? = null,
     @Required val status: String = "rejected",
     @Required val boundary: String = "managed_preparation",
 )
