@@ -242,7 +242,11 @@ class CallbackCallerRowTest {
                     identity = rule,
                     callable = target.evidence.compilerIdentity,
                     position = ValueArgumentPosition.parse(1).value(),
-                    effect = DeclaredCallbackEffect.InvokedBy(invoker.compilerIdentity, invoker.name),
+                    effect =
+                        DeclaredCallbackEffect.InvokedBy(
+                            invoker.signature as CanonicalCompilerSignature.Function,
+                            invoker.name,
+                        ),
                 )
             val binding =
                 CallbackDeclaredInvoker.fromPack(

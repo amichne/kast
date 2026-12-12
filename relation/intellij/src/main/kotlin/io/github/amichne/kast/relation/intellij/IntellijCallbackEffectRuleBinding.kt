@@ -21,6 +21,7 @@ import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRule
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
+import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateName
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
@@ -34,7 +35,6 @@ import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 import org.jetbrains.kotlin.idea.stubindex.KotlinFullClassNameIndex
-import org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelFunctionFqnNameIndex
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -173,7 +173,7 @@ object IntellijCallbackEffectRuleBinder {
                 is Refinement.Refined -> bound.value
                 is Refinement.Rejected -> return rejected(bound.failure)
             }
-        if (rule.parameter.value >= match.parameterCount)
+        if (rule.parameter.value >= match.signature.valueParameters.size)
             return rejected(QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange(reference))
         val position =
             when (val parsed = ValueArgumentPosition.parse(rule.parameter.value)) {
@@ -221,7 +221,7 @@ object IntellijCallbackEffectRuleBinder {
                                 )
                         ) {
                             is Refinement.Refined ->
-                                Refinement.Refined(DeclaredCallbackEffect.InvokedBy(member.value.identity, name.value))
+                                Refinement.Refined(DeclaredCallbackEffect.InvokedBy(member.value.signature, name.value))
                             is Refinement.Rejected -> member
                         }
                 }
@@ -241,7 +241,7 @@ object IntellijCallbackEffectRuleBinder {
         val ownersComplete =
             KotlinFullClassNameIndex.processElements(owner, read.project, scope) { declaration ->
                 ProgressManager.checkCanceled()
-                classes.size < MAX_CANDIDATE_DECLARATIONS && classes.add(declaration)
+                classes.size < RuleFunctionCandidates.LIMIT && classes.add(declaration)
             }
         val membersComplete = classes.all { declaration ->
             analyze(declaration) {
@@ -257,24 +257,27 @@ object IntellijCallbackEffectRuleBinder {
         }
         if (!membersComplete) return search.finish(reference, exhausted = false)
 
-        // Arity is available from the stub. Type aliases and imports require K2, outside the index callback.
-        val functions = mutableListOf<KtNamedFunction>()
-        val functionsComplete =
-            KotlinTopLevelFunctionFqnNameIndex.processElements("$owner.$name", read.project, scope) { declaration ->
-                ProgressManager.checkCanceled()
-                if (declaration.valueParameters.size != search.parameters.size) return@processElements true
-                // Retain the declaration which stops the index only as a possible witness to ambiguity.
-                functions += declaration
-                functions.size <= search.remaining
-            }
-        val refined = functions.all { declaration ->
-            search.inspect(declaration.valueParameters.size) {
-                analyze(declaration) {
-                    (declaration.symbol as? KaNamedFunctionSymbol)?.let { boundCallable(read, it, search.parameters) }
+        val functions =
+            RuleFunctionCandidates.topLevel(
+                project = read.project,
+                fqName = "$owner.$name",
+                arity = search.parameters.size,
+                capacity = search.remaining,
+            )
+        val refined =
+            functions.declarations.all { declaration ->
+                search.inspect(declaration.valueParameters.size) {
+                    analyze(declaration) {
+                        (declaration.symbol as? KaNamedFunctionSymbol)?.let {
+                            boundCallable(read, it, search.parameters)
+                        }
+                    }
                 }
             }
-        }
-        return search.finish(reference, ownersComplete && functionsComplete && refined)
+        return search.finish(
+            reference,
+            ownersComplete && functions.termination == ProviderTermination.TERMINAL && refined,
+        )
     }
 
     /**
@@ -328,7 +331,7 @@ object IntellijCallbackEffectRuleBinder {
         val origin = function.ruleOrigin(read.workspaceRoot) ?: return null
         return BoundCallable(
             projection.identity,
-            function.valueParameters.size,
+            projection.signature as? CanonicalCompilerSignature.Function ?: return null,
             origin,
             function.psi as? KtNamedFunction,
         )
@@ -348,7 +351,7 @@ object IntellijCallbackEffectRuleBinder {
 /** Member and top-level declarations share one bounded search. Only K2 can establish a match. */
 private class RuleCandidateSearch(val parameters: List<String>) {
     private val matches = mutableMapOf<CompilerSymbolIdentity, BoundCallable>()
-    var remaining = MAX_CANDIDATE_DECLARATIONS
+    var remaining = RuleFunctionCandidates.LIMIT
         private set
 
     fun inspect(arity: Int, candidate: () -> BoundCallable?): Boolean {
@@ -376,15 +379,13 @@ private class RuleCandidateSearch(val parameters: List<String>) {
 /** [declaration] is live PSI and stays inside the binder's read action. */
 private data class BoundCallable(
     val identity: CompilerSymbolIdentity,
-    val parameterCount: Int,
+    val signature: CanonicalCompilerSignature.Function,
     val origin: CallbackEffectRuleOrigin,
     val declaration: KtNamedFunction?,
 )
 
 /** One rule's binding and, when it bound, its live declaration; neither leaves the binder's read action. */
 private class InspectedRule(val binding: CallbackEffectRuleBinding, val function: KtNamedFunction?)
-
-private const val MAX_CANDIDATE_DECLARATIONS = 64
 
 /** The project the rules are bound in and the workspace root that separates workspace from library declarations. */
 private class RuleBindingRead(val project: Project, val workspaceRoot: CanonicalWorkspaceRoot)

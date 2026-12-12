@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
@@ -98,10 +99,22 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
 
     /** A package owner rules a top-level `step`; the read finds its top-level `run` by the rule's member name. */
     fun testATopLevelStoringDslNamesItsTopLevelInvoker(): Unit = runBlocking {
-        val fixture = prepare(TOP_LEVEL_FILES, "steps-top-level.json")
+        val fixture = prepare(topLevelFiles(), "steps-top-level.json")
         assertCallbackGraphUnproven(fixture, request())
         assertInvokerCloses(complete(fixture), StepsNames.TOP_LEVEL)
         assertEquals(listOf("steps.step" to applies), checkedRules(fixture))
+    }
+
+    fun testWrongArityOverloadsDoNotHideTheBoundTopLevelInvoker(): Unit = runBlocking {
+        val noise = buildString {
+            repeat(WRONG_ARITY_OVERLOADS) { index ->
+                appendLine("class P$index")
+                appendLine("fun run(p: P$index) = Unit")
+            }
+        }
+        val fixture = prepare(topLevelFiles(noise), "steps-top-level.json")
+        assertEquals(listOf("steps.step" to applies), checkedRules(fixture))
+        assertInvokerCloses(complete(fixture), StepsNames.TOP_LEVEL)
     }
 
     /**
@@ -216,7 +229,9 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
     private fun assertInvokerCloses(complete: QueryRunResult, names: StepsNames) {
         // The invoker is the caller: the one row names it and the rule that says it runs the stored lambda.
         val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
-        assertEquals(names.run, declaredIdentity(checkNotNull(row.signature)))
+        val signature = row.signature as CompilerSignatureDocument.Function
+        assertEquals(names.run, signature.qualifiedIdentity.value)
+        assertTrue(signature.valueParameters.values.isEmpty())
         val attribution =
             row.connections.values.single().attribution as RelationCallerAttributionDocument.CallbackInvoker
         assertEquals("steps.step", attribution.rule.rule.value)
@@ -270,7 +285,9 @@ private enum class StepsNames(val step: String, val run: String) {
     TOP_LEVEL("steps.step", "steps.run"),
 }
 
-private val TOP_LEVEL_FILES =
+private const val WRONG_ARITY_OVERLOADS = 65
+
+private fun topLevelFiles(overloads: String = "") =
     listOf(
         "Targets.kt" to STEPS_TARGETS,
         "Steps.kt" to
@@ -283,6 +300,7 @@ fun step(block: () -> Unit) {
     blocks.add(block)
 }
 
+$overloads
 fun run() {
     for (block in blocks) block()
 }
