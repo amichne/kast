@@ -4,6 +4,7 @@ import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.appserver.query.PublicToolContract
+import io.github.amichne.kast.cli.packs.CallbackEffectPackSchemas
 import io.github.amichne.kast.cli.rpc.QueryCostPlanReply
 import io.github.amichne.kast.cli.rpc.QueryDeliveryFixtures
 import io.github.amichne.kast.cli.rpc.planToolQuery
@@ -64,6 +65,20 @@ class PublicCliDiscoveryTest {
     }
 
     @Test
+    fun `query and pack descriptors advertise projection of unsuccessful semantic answers`() {
+        for (catalog in PublicToolCatalog.entries) {
+            for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.PACKS_CHECK)) {
+                val summary =
+                    document(command, PublicCliDescribeSection.SUMMARY, catalog).getValue("content").jsonObject
+                val scope = summary.getValue("projection").jsonObject.getValue("scope").jsonPrimitive.content
+                assertTrue(scope.contains("Complete, qualified and rejected semantic answers keep their exit status"))
+                assertTrue(scope.contains("Command, runtime, I/O and protocol failures pass through unchanged"))
+                assertTrue(scope.contains("Unfiltered output_schema"))
+            }
+        }
+    }
+
+    @Test
     fun `inventory has fixed contract fields and the supported commands`() {
         val result = document(null, PublicCliDescribeSection.INVENTORY)
         assertEquals(setOf("schema", "catalog", "public_contract_version", "section", "content"), result.keys)
@@ -109,10 +124,36 @@ class PublicCliDiscoveryTest {
     }
 
     @Test
+    fun `both catalogs show the optional inline list and pack selection schema for query and plan`() {
+        for (catalog in PublicToolCatalog.entries) {
+            for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN)) {
+                val summary =
+                    document(command, PublicCliDescribeSection.SUMMARY, catalog).getValue("content").jsonObject
+                val flags = summary.getValue("flags").jsonArray.map { it.jsonObject }
+                val packs = flags.single { it.containsKey("optional_inline_value") }
+                assertEquals("--packs", packs.getValue("name").jsonPrimitive.content)
+                assertEquals("false", packs.getValue("takes_value").jsonPrimitive.content)
+                assertEquals("=ID[,ID...]", packs.getValue("optional_inline_value").jsonPrimitive.content)
+                val schema = packs.getValue("schema").toString()
+                assertTrue("NAMED" in schema && "ALL" in schema)
+                assertTrue("--packs=ID,ID" in publicCliHelp(command))
+            }
+        }
+    }
+
+    @Test
     fun `packaged examples admit with the same catalog and misspelled examples reject`() {
         for (catalog in PublicToolCatalog.entries) for (command in
             PublicCliCommandId.entries.filter { it != PublicCliCommandId.DESCRIBE }) {
             val examples = document(command, PublicCliDescribeSection.EXAMPLES, catalog).getValue("content").jsonArray
+            if (command == PublicCliCommandId.PACKS_CHECK) {
+                val expected =
+                    CallbackEffectPackSchemas.Published.entries.map {
+                        Json.parseToJsonElement(CallbackEffectPackSchemas.render(it))
+                    }
+                assertEquals(expected, examples.map { it.jsonObject.getValue("value") })
+                continue
+            }
             for (example in examples) {
                 val value = example.jsonObject.getValue("value")
                 val identity = exampleIdentity(command)
