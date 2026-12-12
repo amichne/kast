@@ -135,10 +135,10 @@ internal object RecipeCallers {
             inPlace(20, CallbackInPlaceProofDocument.BinaryContract),
             occurrence(30, RelationCallerAttributionDocument.CallbackDeferred),
         )
-    val traversalRows = occurrenceRows.map {
+    val traversalRows = occurrenceRows.map { occurrence ->
         QueryResultItemDocument.TraversalRecord(
-            it.ref,
-            TraversalRecordDocument(TraversalDepthDocument.parse(1).fixtureValue(), it.relation),
+            occurrence.ref,
+            TraversalRecordDocument(TraversalDepthDocument.parse(1).fixtureValue(), occurrence.relation),
         )
     }
 
@@ -146,7 +146,11 @@ internal object RecipeCallers {
         val source =
             if (overloaded) function("outer", "demo.Steps.run", range(85, 120), "kotlin/Int")
             else function("outer", "outer", range(85, 120))
-        return row(source, edge(30, invoker), edge(90, lexical, source, destination = run))
+        return row(
+            source,
+            edge(30, invoker),
+            edge(start = 90, proof = lexical, source = source, destination = run),
+        )
     }
 
     fun fields(name: String) = row(function(name, "demo.$name", range(0, 20)))
@@ -288,9 +292,9 @@ internal object RecipeWidget {
         )
     val constructorRows =
         listOf(
-            constructorRow(52, 59, 70, signature = signature("demo.Widget.<init>")),
-            constructorRow(75, 82, 98, signature = signature("demo.Widget.<init>", "kotlin/Int")),
-            constructorRow(159, 159, 170, signature = signature("demo.Outer.Widget.<init>")),
+            constructorRow(start = 52, name = 59, end = 70, signature = signature("demo.Widget.<init>")),
+            constructorRow(start = 75, name = 82, end = 98, signature = signature("demo.Widget.<init>", "kotlin/Int")),
+            constructorRow(start = 159, name = 159, end = 170, signature = signature("demo.Outer.Widget.<init>")),
         )
 
     private fun constructorRow(start: Int, name: Int, end: Int, signature: CompilerSignatureDocument.Function) =

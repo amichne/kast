@@ -53,7 +53,12 @@ internal fun retained(
             relationObservations = observations,
             retention = QueryResultRetention.Retained(recipeResult),
             presentationWindow =
-                QueryRetainedPresentationWindow.create(recipeResult, QueryResultCursor.Start, end, resultEnd = end)
+                QueryRetainedPresentationWindow.create(
+                        reference = recipeResult,
+                        start = QueryResultCursor.Start,
+                        end = end,
+                        resultEnd = end,
+                    )
                     .fixtureValue(),
             presentationOutput = output,
             evidenceWindow = evidenceWindow(observations.values.size),
@@ -89,7 +94,12 @@ internal fun QueryRunResult.deferObservation(): QueryRunResult {
 
 private fun evidenceWindow(count: Int, deferred: Int = 0): QueryEvidenceWindowDocument {
     val end = QueryEvidenceCursor.parse(count).fixtureValue()
-    return QueryEvidenceWindowDocument.create(QueryEvidenceCursor.Start, end, total = end, deferredCount = deferred)
+    return QueryEvidenceWindowDocument.create(
+            start = QueryEvidenceCursor.Start,
+            end = end,
+            total = end,
+            deferredCount = deferred,
+        )
         .fixtureValue()
 }
 

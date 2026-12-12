@@ -59,7 +59,12 @@ internal object RecipePageFixtures {
             evidence: QueryEvidenceCursor? = null,
         ) =
             QueryCompletionPublicReadQuery(
-                QueryCompletionPublicReadRequest.rows(recipeResult, output.toCompletionPublicOutput(), cursor, evidence)
+                QueryCompletionPublicReadRequest.rows(
+                    result = recipeResult,
+                    output = output.toCompletionPublicOutput(),
+                    cursor = cursor,
+                    evidenceCursor = evidence,
+                )
             )
         val queries =
             linkedMapOf(
@@ -113,7 +118,13 @@ internal object RecipePageFixtures {
         put("fieldsFirst", complete(selected.firstPage()))
         put("fieldsLast", complete(selected.lastPage()))
         put("rowSuffix", complete(selected.lastPage()))
-        val observed = retained(original, rows, fields, callerEvidence(QueryRelationCoverageDocument.Exhausted))
+        val observed =
+            retained(
+                question = original,
+                rows = rows,
+                output = fields,
+                observations = callerEvidence(QueryRelationCoverageDocument.Exhausted),
+            )
         put("evidenceSuffix", complete(observed.afterFirstObservation()))
         val identities = retained(original, rows.map { it.copy(name = null, location = null) }, emptyFields)
         put("emptyFieldsFirst", complete(identities.firstPage()))

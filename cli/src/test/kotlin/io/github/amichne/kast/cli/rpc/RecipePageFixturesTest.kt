@@ -32,23 +32,7 @@ class RecipePageFixturesTest {
             assertEquals(recipeResult, read.result)
             assertEquals(if (name == "rowSuffix") 1 else 0, read.cursor.value)
             assertEquals(if (name == "evidenceSuffix") 1 else null, read.evidenceCursor?.value)
-            val pages =
-                when (name) {
-                    "traversal" -> listOf("traversalFirst")
-                    "rowSuffix",
-                    "evidenceSuffix" -> listOf(name)
-                    "occurrences" ->
-                        listOf(
-                            "occurrencesFirst",
-                            "occurrencesLast",
-                            "deliveryFirst",
-                            "deliveryLast",
-                            "timeoutFirst",
-                            "timeoutLast",
-                        )
-                    else -> listOf("${name}First", "${name}Last")
-                }
-            for (page in pages) {
+            for (page in pagesFor(name)) {
                 val document = replies.getValue(page).jsonObject.getValue("document").jsonObject
                 val question = document.getValue("question").jsonObject
                 if (name == "occurrences") {
@@ -61,6 +45,23 @@ class RecipePageFixturesTest {
             }
         }
     }
+
+    private fun pagesFor(name: String) =
+        when (name) {
+            "traversal" -> listOf("traversalFirst")
+            "rowSuffix",
+            "evidenceSuffix" -> listOf(name)
+            "occurrences" ->
+                listOf(
+                    "occurrencesFirst",
+                    "occurrencesLast",
+                    "deliveryFirst",
+                    "deliveryLast",
+                    "timeoutFirst",
+                    "timeoutLast",
+                )
+            else -> listOf("${name}First", "${name}Last")
+        }
 
     @Test
     fun `scripted qualified and rejected replies preserve their public exit classes`() {
