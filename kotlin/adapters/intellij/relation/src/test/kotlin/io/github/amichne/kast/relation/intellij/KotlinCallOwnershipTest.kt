@@ -94,7 +94,7 @@ class KotlinCallOwnershipTest {
         withParser(home) { factory ->
             val origin =
                 factory
-                    .createFile(Files.readString(Path.of("../../../../cli/src/test/resources/stabilization/Fixture.kt")))
+                    .createFile(Files.readString(Path.of("../../../apps/control/src/test/resources/stabilization/Fixture.kt")))
                     .declarations
                     .single { (it as? org.jetbrains.kotlin.psi.KtNamedDeclaration)?.name == "CapabilityImpl" }
             val wrapper =

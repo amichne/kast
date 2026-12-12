@@ -47,7 +47,6 @@ DIRECTORIES: Mapping[str, Toolchain] = {
     "bin": Toolchain.SUPPORT,
     "build-logic": Toolchain.GRADLE,
     "buildSrc": Toolchain.GRADLE,
-    "cli": Toolchain.GRADLE,
     "config": Toolchain.SUPPORT,
     "distribution": Toolchain.GRADLE,
     "docs": Toolchain.SUPPORT,

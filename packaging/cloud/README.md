@@ -44,7 +44,7 @@ For an installed composed Host, prepare the reusable image and each task separat
    ```sh
    python3 packaging/cloud/verify-kast.py \
      --root /absolute/installed-kast --workspace "$PWD" \
-     --name KastDirectToolSession --in cli/src/main --source-set main \
+     --name KastDirectToolSession --in kotlin/apps/control/src/main --source-set main \
      --expected-qualified-name io.github.amichne.kast.cli.direct.KastDirectToolSession
    ```
 

@@ -38,13 +38,13 @@ SHARED_INPUTS: dict[str, frozenset[str]] = {}
 # neighboring inputs keep their existing owner closure.
 FILE_CONSUMERS = {
     # Public-query generation reads this CLI owner for its protocol header projections.
-    "cli/src/main/resources/query-delivery.schema.json": frozenset({":app-server"}),
+    "kotlin/apps/control/src/main/resources/query-delivery.schema.json": frozenset({":app-server"}),
     # HostedFailureEncodingFixtureTest compares IntelliJ encoder output with this CLI fixture.
-    "cli/src/test/resources/hosted-read-failure-encodings.json": frozenset({":workspace:intellij-read"}),
+    "kotlin/apps/control/src/test/resources/hosted-read-failure-encodings.json": frozenset({":workspace:intellij-read"}),
     # HostedEndpointEncodingFixtureTest reads the CLI's endpoint failure examples.
-    "cli/src/test/resources/hosted-endpoint-failure-encodings.json": frozenset({":runtime:hosted"}),
+    "kotlin/apps/control/src/test/resources/hosted-endpoint-failure-encodings.json": frozenset({":runtime:hosted"}),
     # KotlinCallOwnershipTest and the relation dependency compiler read these exact fixtures.
-    "cli/src/test/resources/stabilization/Fixture.kt": frozenset({":relation:intellij"}),
+    "kotlin/apps/control/src/test/resources/stabilization/Fixture.kt": frozenset({":relation:intellij"}),
     "kotlin/host/intellij/src/nativeTest/resources/semantic-effects/DependencyEffects.kt": frozenset({":relation:intellij"}),
 }
 

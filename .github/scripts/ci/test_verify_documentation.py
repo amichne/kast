@@ -39,11 +39,11 @@ class DocumentationProofTest(unittest.TestCase):
                 "README.md",
                 "docs",
                 "AGENTS.md",
-                "cli/AGENTS.md",
+                "kotlin/apps/control/AGENTS.md",
                 "--check-render",
                 "docs/GLOSSARY.md",
             ),
-            commands(("AGENTS.md", "cli/AGENTS.md"))[-1],
+            commands(("AGENTS.md", "kotlin/apps/control/AGENTS.md"))[-1],
         )
 
     def test_parser_and_existing_documentation_tests_precede_prose_validation(self):
