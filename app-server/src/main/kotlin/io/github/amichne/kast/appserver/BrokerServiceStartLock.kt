@@ -1,8 +1,11 @@
 package io.github.amichne.kast.appserver
 
+import io.github.amichne.kast.appserver.runtime.BrokerSocketPath
 import io.github.amichne.kast.appserver.runtime.UnixSocketOwnershipLeaseAcquisition
 import io.github.amichne.kast.appserver.runtime.UnixSocketPathOwnership
+import io.github.amichne.kast.appserver.runtime.UnixSocketReachability
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.managed.endpoint.CoordinatorSocketEvidence
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.Validation
 import java.io.IOException
@@ -65,8 +68,10 @@ internal object BrokerServiceStartLock {
                     ) {
                         SemanticPublicationState.Missing -> submit()
                         is SemanticPublicationState.Stale ->
-                            if (retireStalePublication(state)) submit()
-                            else Refinement.Rejected(PersistentBrokerServiceFailure.READINESS_REJECTED)
+                            when (val retired = retireStalePublication(state)) {
+                                is Refinement.Refined -> submit()
+                                is Refinement.Rejected -> retired
+                            }
                         is SemanticPublicationState.Starting,
                         is SemanticPublicationState.Published -> Refinement.Refined(Unit)
                         is SemanticPublicationState.Rejected -> Refinement.Rejected(state.rejection.serviceFailure())
@@ -81,41 +86,72 @@ internal object BrokerServiceStartLock {
         }
     }
 
-    private fun retireStalePublication(state: SemanticPublicationState.Stale): Boolean {
+    private fun retireStalePublication(
+        state: SemanticPublicationState.Stale
+    ): Refinement<Unit, PersistentBrokerServiceFailure> {
+        val rejected = Refinement.Rejected(PersistentBrokerServiceFailure.SERVICE_RETIREMENT_REJECTED)
         return try {
-            val key = admittedServiceStateFileKey(state.path, state.document) ?: return false
-            if (!retireStaleSocket(InstallationLayout.of(state.installation).state.run.coordinatorSocket, state.socket))
-                return false
-            if (admittedServiceStateFileKey(state.path, state.document) != key) return false
-            Files.delete(state.path)
-            true
+            val key = admittedServiceStateFileKey(state.path, state.document) ?: return rejected
+            val socket = InstallationLayout.of(state.installation).state.run.coordinatorSocket
+            val lease =
+                when (val acquisition = UnixSocketPathOwnership.acquireLease(socket)) {
+                    is UnixSocketOwnershipLeaseAcquisition.Acquired -> acquisition.lease
+                    UnixSocketOwnershipLeaseAcquisition.Owned ->
+                        return Refinement.Rejected(PersistentBrokerServiceFailure.STALE_SOCKET_BUSY)
+                    UnixSocketOwnershipLeaseAcquisition.Rejected,
+                    UnixSocketOwnershipLeaseAcquisition.ParentRejected ->
+                        return Refinement.Rejected(PersistentBrokerServiceFailure.SOCKET_PATH_REJECTED)
+                }
+            lease.use {
+                val retired = retireStaleSocket(state, socket)
+                if (retired is Refinement.Rejected) return retired
+                if (admittedServiceStateFileKey(state.path, state.document) != key) return rejected
+                Files.delete(state.path)
+                Refinement.Refined(Unit)
+            }
         } catch (_: IOException) {
-            false
+            rejected
         } catch (_: SecurityException) {
-            false
+            rejected
         } catch (_: SerializationException) {
-            false
+            rejected
         } catch (_: IllegalArgumentException) {
-            false
+            rejected
         }
     }
 
-    /** The free lease excludes only a cooperating coordinator; unlinking also needs the exact recorded inode. */
-    private fun retireStaleSocket(socket: Path, evidence: StaleSocket): Boolean =
-        when (val lease = UnixSocketPathOwnership.acquireLease(socket)) {
-            is UnixSocketOwnershipLeaseAcquisition.Acquired ->
-                lease.lease.use {
-                    if (Files.notExists(socket, NOFOLLOW_LINKS)) return true
-                    if (evidence !is StaleSocket.Recorded) return false
-                    val attributes = Files.readAttributes(socket, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-                    if (!attributes.isOther || attributes.fileKey()?.toString() != evidence.key) return false
-                    Files.delete(socket)
-                    true
-                }
-            UnixSocketOwnershipLeaseAcquisition.Owned,
-            UnixSocketOwnershipLeaseAcquisition.Rejected,
-            UnixSocketOwnershipLeaseAcquisition.ParentRejected -> false
+    /** A free lease excludes cooperating owners. An inode match alone cannot exclude a new listener. */
+    private fun retireStaleSocket(
+        state: SemanticPublicationState.Stale,
+        socket: Path,
+    ): Refinement<Unit, PersistentBrokerServiceFailure> {
+        val key = (state.socket as? StaleSocket.Recorded)?.key
+        val unverified = Refinement.Rejected(PersistentBrokerServiceFailure.SOCKET_PATH_REJECTED)
+        when (CoordinatorSocketEvidence.observe(state.installation, key)) {
+            CoordinatorSocketEvidence.ABSENT -> return Refinement.Refined(Unit)
+            CoordinatorSocketEvidence.UNRECORDED ->
+                return Refinement.Rejected(PersistentBrokerServiceFailure.SOCKET_UNRECORDED)
+            CoordinatorSocketEvidence.MISMATCH ->
+                return Refinement.Rejected(PersistentBrokerServiceFailure.STALE_SOCKET_MISMATCH)
+            CoordinatorSocketEvidence.UNVERIFIED -> return unverified
+            CoordinatorSocketEvidence.MATCH -> Unit
         }
+        val transport = BrokerSocketPath.observe(BrokerEndpointAliases.transportPath(socket))
+        if (transport !is Validation.Validated || transport.value.physicalPath != socket) return unverified
+        when (UnixSocketPathOwnership.probe(transport.value.path)) {
+            UnixSocketReachability.REACHABLE ->
+                return Refinement.Rejected(PersistentBrokerServiceFailure.STALE_SOCKET_BUSY)
+            UnixSocketReachability.REJECTED -> return unverified
+            UnixSocketReachability.UNREACHABLE -> Unit
+        }
+        if (
+            transport.value.revalidate() !is Validation.Validated ||
+                CoordinatorSocketEvidence.observe(state.installation, key) != CoordinatorSocketEvidence.MATCH
+        )
+            return unverified
+        Files.delete(socket)
+        return Refinement.Refined(Unit)
+    }
 
     private fun prepareSemanticServiceState(command: SemanticServiceLaunch): Boolean {
         val directoryMode = PosixFilePermissions.fromString("rwx------")
@@ -245,7 +281,7 @@ internal object BrokerServiceStartLock {
         val stopped =
             when (val state = publication) {
                 SemanticPublicationState.Missing -> true
-                is SemanticPublicationState.Stale -> retireStalePublication(state)
+                is SemanticPublicationState.Stale -> retireStalePublication(state) is Refinement.Refined
                 else -> false
             }
         if (!stopped) return false
