@@ -113,7 +113,7 @@ func presentChild(ctx context.Context, argv []string, parsed invocation, process
 	if len(parsed.arguments) > 0 && (parsed.arguments[0] == "workspace" || parsed.arguments[0] == "query") {
 		done = follow(ctx, process, environment)
 	}
-	status, err := process.Capture(ctx, argv, process.Environment, process.Stdin, &stdout, stderr)
+	status, err := process.Capture(ctx, argv, process.jvmEnvironment(argv), process.Stdin, &stdout, stderr)
 	done()
 	if err != nil {
 		return 0, err
