@@ -72,7 +72,7 @@
       }
     },
     "diagnostic-scope": {
-      "symbol diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticOutcome.kt::DiagnosticBatch": {
+      "symbol kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticOutcome.kt::DiagnosticBatch": {
         "algorithm": "sha256",
         "sha256": "1f69dc11a17637a7a3beb8dfa61ec5b3ff3c6c08dd6d0a81b628948fe92c1583"
       }

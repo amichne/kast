@@ -98,7 +98,7 @@ Keep distinct: A diagnostic describes a source issue. It does not establish that
 Source evidence:
 
 - [`DiagnosticFact`](https://github.com/amichne/kast/blob/52b5599de559d9b82f990bbd16b882762dbdf402/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticFact.kt), checked 2026-10-15.
-- `diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticFact.kt`: `DiagnosticFact`.
+- `kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticFact.kt`: `DiagnosticFact`.
 
 ### Control
 
