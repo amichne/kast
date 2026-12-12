@@ -48,6 +48,18 @@ FILE_CONSUMERS = {
     "kotlin/host/intellij/src/nativeTest/resources/semantic-effects/DependencyEffects.kt": frozenset({":relation:intellij"}),
 }
 
+# Root tasks do not appear as project consumers in Gradle's graph. The Go gate
+# compares these generated fields with the installed frontend's constants.
+_CONTROL_SHELL = "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell"
+_COORDINATOR = "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver"
+ROOT_TASKS_BY_INPUT = {
+    f"{_CONTROL_SHELL}/PublicFrontendCatalog.kt": ":frontendTest",
+    f"{_CONTROL_SHELL}/PublicShellExit.kt": ":frontendTest",
+    f"{_COORDINATOR}/PublicInvocationProtocol.kt": ":frontendTest",
+    f"{_COORDINATOR}/BrokerOperationalLimits.kt": ":frontendTest",
+    # The component release schema resolves this external reference in its example validator.
+    "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json": ":componentReleaseTest",
+}
 
 # Files that can change module dependencies or source roots: a superset of the authored inputs
 # that `generateVerificationGraph` reads. The graph records topology only, never file digests,
@@ -268,6 +280,7 @@ def plan(
     tasks = set(SOURCE_GUARDS) | {
         f"{owner}:{task}" for owner in affected for task in ("check", "scopedCheck")
     }
+    tasks.update(ROOT_TASKS_BY_INPUT[path] for path in paths if path in ROOT_TASKS_BY_INPUT)
     # Each selectable family is an owner's whole fixture population, including its oracles and rejection controls.
     selected = tuple(row for row in rows if row.verification_owner in affected)
     if selected:
