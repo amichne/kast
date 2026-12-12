@@ -4,6 +4,7 @@ import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryPersistResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
+import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
 import java.nio.file.Path
 import java.sql.DriverManager
 import org.junit.jupiter.api.Assertions.assertEquals

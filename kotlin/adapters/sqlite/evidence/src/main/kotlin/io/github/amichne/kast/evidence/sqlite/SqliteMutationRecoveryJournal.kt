@@ -11,20 +11,21 @@ import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryPersistResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
+import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
 import io.github.amichne.kast.evidence.contract.RecoveryRequirement
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.SQLException
 
-sealed interface SqliteMutationRecoveryJournalOpenResult {
+internal sealed interface SqliteMutationRecoveryJournalOpenResult {
     data class Opened(val journal: SqliteMutationRecoveryJournal) : SqliteMutationRecoveryJournalOpenResult
 
     data class Rejected(val failure: SqliteMutationRecoveryJournalOpenFailure) : SqliteMutationRecoveryJournalOpenResult
 }
 
 /** SQLite owner of atomic clean-slate mutation recovery evidence transitions. */
-class SqliteMutationRecoveryJournal
+internal class SqliteMutationRecoveryJournal
 private constructor(
     private val connections: InitializedSqliteMutationRecoveryConnections,
     private val faults: MutationRecoveryFaultInjector,
@@ -371,6 +372,7 @@ private fun rollbackBeforeRethrow(
     connection: Connection,
     failure: Throwable,
 ): Nothing {
-    runCatching { connection.rollback() }
+    val rollback = runCatching { connection.rollback() }.exceptionOrNull()
+    if (rollback != null && rollback !== failure) failure.addSuppressed(rollback)
     throw failure
 }

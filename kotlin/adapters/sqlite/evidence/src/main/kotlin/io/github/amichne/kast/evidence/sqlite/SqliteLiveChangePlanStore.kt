@@ -25,14 +25,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-sealed interface SqliteLiveChangePlanStoreOpenResult {
+internal sealed interface SqliteLiveChangePlanStoreOpenResult {
     data class Opened(val store: SqliteLiveChangePlanStore) : SqliteLiveChangePlanStoreOpenResult
 
     data class Rejected(val failure: LiveChangePlanStoreFailure) : SqliteLiveChangePlanStoreOpenResult
 }
 
 /** Separate immutable live-plan table, sharing the existing recovery database connection capability. */
-class SqliteLiveChangePlanStore
+internal class SqliteLiveChangePlanStore
 private constructor(private val connections: InitializedSqliteMutationRecoveryConnections) :
     LiveChangePlanStore, LiveChangeApplicationStore {
     override fun applicationHistory(identity: ChangePlanIdentity): LiveChangeApplicationHistory =
@@ -170,6 +170,8 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
 
 private data class LivePlanRow(val planId: String, val version: Long, val document: String, val digest: String)
 
+private val planHeader = Json { ignoreUnknownKeys = true }
+
 private fun LivePlanRow.decode(expected: ChangePlanIdentity): LiveChangePlanLookup {
     if (version != LIVE_PLAN_STORAGE_VERSION.toLong()) {
         return LiveChangePlanLookup.Rejected(LiveChangePlanStoreFailure.VERSION_UNSUPPORTED)
@@ -179,7 +181,7 @@ private fun LivePlanRow.decode(expected: ChangePlanIdentity): LiveChangePlanLook
     }
     val format =
         try {
-            Json { ignoreUnknownKeys = true }.decodeFromString<StoredLivePlanHeader>(document).format
+            planHeader.decodeFromString<StoredLivePlanHeader>(document).format
         } catch (_: SerializationException) {
             return LiveChangePlanLookup.Rejected(LiveChangePlanStoreFailure.CORRUPT_RECORD)
         }

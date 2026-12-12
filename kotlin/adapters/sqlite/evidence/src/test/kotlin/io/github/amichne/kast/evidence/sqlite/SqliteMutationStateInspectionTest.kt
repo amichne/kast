@@ -14,6 +14,7 @@ import io.github.amichne.kast.evidence.contract.MutationPlanBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryPreparation
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
+import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
 import io.github.amichne.kast.evidence.contract.MutationRecoveryStage
 import io.github.amichne.kast.evidence.contract.PlannedRecoveryWrite
 import io.github.amichne.kast.evidence.contract.RecoveryPreimage
@@ -56,7 +57,7 @@ class SqliteMutationStateInspectionTest {
                 )
                 .refined()
         val identity = (stores.plans.issuePlan(plan) as LiveChangePlanIssuance.Issued).identity
-        stores.plans.claimApplication(identity)
+        stores.attempts.claimApplication(identity)
         val before = Files.readAllBytes(database)
         assertEquals(
             SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.UNSETTLED_MUTATION),
@@ -102,7 +103,7 @@ class SqliteMutationStateInspectionTest {
                     )
                     .refined()
             val identity = (stores.plans.issuePlan(plan) as LiveChangePlanIssuance.Issued).identity
-            stores.plans.claimApplication(identity)
+            stores.attempts.claimApplication(identity)
             persistRecoveryStage(stores, plan, stage)
             val before = Files.readAllBytes(database)
             if (stage == MutationRecoveryStage.ROLLED_BACK)
@@ -119,30 +120,25 @@ class SqliteMutationStateInspectionTest {
         }
     }
 
-    private fun receiptFixture(database: Path, matching: Boolean) =
+    private fun receiptFixture(database: Path, fixture: String) =
         LiveAddDeclarationReceiptCodec.decode(
                 MutationPathSyntax(database.fileSystem),
-                checkNotNull(
-                        javaClass.getResource(
-                            if (matching) "/live-add-declaration-receipt-settled-journal.json"
-                            else "/live-add-declaration-receipt-v1-plan-v2.json"
-                        )
-                    )
-                    .readText(),
+                checkNotNull(javaClass.getResource("/live-add-declaration-receipt-$fixture.json")).readText(),
             )
             .refined()
 
     @Test
     fun `applied journal requires a decoded receipt with its exact recovery chain`() {
-        for (matching in listOf(true, false)) {
-            val (database, stores) = fixture(Files.createDirectory(temporary.resolve(matching.toString())))
-            val receipt = receiptFixture(database, matching)
+        for (sample in listOf("settled-journal", "v1-plan-v2", "other-prepared", "other-applied")) {
+            val matching = sample == "settled-journal"
+            val (database, stores) = fixture(Files.createDirectory(temporary.resolve(sample)))
+            val receipt = receiptFixture(database, sample)
             val plan = receipt.plan
             val identity = (stores.plans.issuePlan(plan) as LiveChangePlanIssuance.Issued).identity
-            stores.plans.claimApplication(identity)
+            stores.attempts.claimApplication(identity)
             val applied = persistAppliedJournal(stores, plan)
-            assertEquals(MutationRecoverySettlement.Unresolved, stores.journal.settlement())
-            assertInstanceOf(LiveChangeReceiptIssuance.Issued::class.java, stores.receipts.persistHistorical(receipt))
+            assertEquals(MutationRecoverySettlement.Unresolved, stores.inspection.settlement())
+            seedLegacyReceipt(database, receipt)
             val reopened =
                 assertInstanceOf(
                         SqliteMutationRecoveryJournalOpenResult.Opened::class.java,
@@ -175,6 +171,19 @@ class SqliteMutationStateInspectionTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `a replace receipt settles the exact applied chain online and on disk after reopen`() {
+        val (database, stores) = fixture()
+        val verified = ReplaceReceiptFixture(stores).verified()
+        assertEquals(MutationRecoverySettlement.Unresolved, stores.inspection.settlement())
+        assertInstanceOf(LiveChangeReceiptIssuance.Issued::class.java, stores.receipts.issueReceipt(verified))
+        val (_, reopened) = fixture()
+        assertEquals(MutationRecoverySettlement.Settled, reopened.inspection.settlement())
+        val snapshot = Files.readAllBytes(database)
+        assertInstanceOf(SqliteMutationStateInspectionResult.Settled::class.java, inspect(database))
+        assertArrayEquals(snapshot, Files.readAllBytes(database))
     }
 
     @Test
@@ -302,8 +311,7 @@ class SqliteMutationStateInspectionTest {
         return applied
     }
 
-    private fun inspect(database: Path) =
-        SqliteMutationStateInspection.inspect(database, database.parent.fileName.toString())
+    private fun inspect(database: Path) = inspectSqliteMutationState(database)
 
     private fun fixture(directory: Path = temporary): Pair<Path, SqliteHostedChangeStores> {
         val state = KastUserStateRoot.parse(directory.toRealPath().resolve(".kast").toString()).refined()

@@ -1,6 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.evidence.sqlite.SqliteMutationStateInspection
+import io.github.amichne.kast.evidence.sqlite.inspectSqliteMutationState
 import io.github.amichne.kast.evidence.sqlite.SqliteMutationStateInspectionFailure
 import io.github.amichne.kast.evidence.sqlite.SqliteMutationStateInspectionResult
 import java.nio.channels.FileChannel
@@ -187,7 +187,7 @@ internal class UserStateInventoryBuilder(private val home: Path) : AutoCloseable
         if (name != base) return
         val header = Files.newInputStream(file, NOFOLLOW_LINKS).use { it.readNBytes(SQLITE_HEADER.size) }
         if (!header.contentEquals(SQLITE_HEADER)) reject()
-        when (val inspection = SqliteMutationStateInspection.inspect(file, file.parent.fileName.toString())) {
+        when (val inspection = inspectSqliteMutationState(file)) {
             is SqliteMutationStateInspectionResult.Settled -> settledMutations.add(inspection)
             is SqliteMutationStateInspectionResult.Rejected -> reject(inspection.failure.userStateFailure())
         }

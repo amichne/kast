@@ -47,11 +47,11 @@ class SqliteLiveChangeReceiptStoreTest {
     fun `historical receipt survives replacement and returns its original before after approval and scope`() {
         val location = location()
         val receipt = fixture()
-        val issued = assertInstanceOf<LiveChangeReceiptIssuance.Issued>(open(location).persistHistorical(receipt))
+        seed(location, receipt)
         val replacement = open(location)
         val restored = assertInstanceOf<LiveChangeReceiptLookup.Found>(replacement.loadReceipt(planIdentity(receipt)))
         val restoredAddition = assertInstanceOf<HistoricalLiveAddDeclarationReceipt>(restored.receipt)
-        assertEquals(issued.identity, restored.identity)
+        assertEquals(receipt.identity, restored.identity)
         assertEquals(
             LiveAddDeclarationReceiptCodec.encode(receipt),
             LiveAddDeclarationReceiptCodec.encode(restoredAddition),
@@ -63,10 +63,6 @@ class SqliteLiveChangeReceiptStoreTest {
             (restoredAddition.execution as io.github.amichne.kast.change.verify.HistoricalLiveApproval).call,
         )
         assertEquals(receipt.recovery, restoredAddition.recovery)
-        assertEquals(
-            issued.identity,
-            assertInstanceOf<LiveChangeReceiptIssuance.Issued>(replacement.persistHistorical(receipt)).identity,
-        )
         assertEquals(
             1,
             database(location) { connection ->
@@ -82,12 +78,13 @@ class SqliteLiveChangeReceiptStoreTest {
 
     @Test
     fun `concurrent persistence creates one immutable receipt`() {
-        val receipt = fixture()
-        val store = open(location())
+        val location = location()
+        val receipt = verified(location)
+        val store = open(location)
         val executor = Executors.newFixedThreadPool(4)
         val results =
             try {
-                executor.invokeAll(List(8) { Callable { store.persistHistorical(receipt) } }).map { it.get() }
+                executor.invokeAll(List(8) { Callable { store.issueReceipt(receipt) } }).map { it.get() }
             } finally {
                 executor.shutdownNow()
             }
@@ -95,16 +92,41 @@ class SqliteLiveChangeReceiptStoreTest {
             listOf(receipt.identity),
             results.map { assertInstanceOf<LiveChangeReceiptIssuance.Issued>(it).identity }.distinct(),
         )
+        val replacement = open(location)
+        assertEquals(
+            receipt.identity,
+            assertInstanceOf<LiveChangeReceiptIssuance.Issued>(replacement.issueReceipt(receipt)).identity,
+        )
+        assertEquals(
+            receipt.identity,
+            assertInstanceOf<LiveChangeReceiptLookup.Found>(
+                    replacement.loadReceipt(
+                        checkNotNull(ChangePlanIdentity.parse("plan:${receipt.historical.plan.planId.value}"))
+                    )
+                )
+                .identity,
+        )
+        assertEquals(
+            1,
+            database(location) { connection ->
+                connection.createStatement().use { statement ->
+                    statement.executeQuery("SELECT count(*) FROM live_change_receipt").use { rows ->
+                        rows.next()
+                        rows.getInt(1)
+                    }
+                }
+            },
+        )
     }
 
     @Test
     fun `missing corrupt and colliding records remain distinct and immutable`() {
         val location = location()
         val store = open(location)
-        val receipt = fixture()
-        val plan = planIdentity(receipt)
+        val receipt = verified(location)
+        val plan = checkNotNull(ChangePlanIdentity.parse("plan:${receipt.historical.plan.planId.value}"))
         assertEquals(LiveChangeReceiptLookup.Missing, store.loadReceipt(plan))
-        assertInstanceOf<LiveChangeReceiptIssuance.Issued>(store.persistHistorical(receipt))
+        assertInstanceOf<LiveChangeReceiptIssuance.Issued>(store.issueReceipt(receipt))
         database(location) { connection ->
             connection.createStatement().use { statement ->
                 statement.executeUpdate("UPDATE live_change_receipt SET document_sha256 = '${"0".repeat(64)}'")
@@ -113,7 +135,7 @@ class SqliteLiveChangeReceiptStoreTest {
         assertEquals(LiveChangeReceiptStoreFailure.CORRUPT_RECORD, rejected(open(location).loadReceipt(plan)))
         assertEquals(
             LiveChangeReceiptStoreFailure.IDENTITY_COLLISION,
-            assertInstanceOf<LiveChangeReceiptIssuance.Rejected>(store.persistHistorical(receipt)).failure,
+            assertInstanceOf<LiveChangeReceiptIssuance.Rejected>(store.issueReceipt(receipt)).failure,
         )
         assertEquals(LiveChangeReceiptStoreFailure.CORRUPT_RECORD, rejected(open(location).loadReceipt(plan)))
     }
@@ -122,7 +144,7 @@ class SqliteLiveChangeReceiptStoreTest {
     fun `stored historical receipt retains codec version and rejects a different supported row version`() {
         val location = location()
         val receipt = fixture()
-        assertInstanceOf<LiveChangeReceiptIssuance.Issued>(open(location).persistHistorical(receipt))
+        seed(location, receipt)
         database(location) { connection ->
             connection.createStatement().use { statement ->
                 statement.executeQuery("SELECT codec_version FROM live_change_receipt").use { rows ->
@@ -142,7 +164,7 @@ class SqliteLiveChangeReceiptStoreTest {
     fun `unknown row versions including integers wider than Int fail closed`() {
         val location = location()
         val receipt = fixture()
-        assertInstanceOf<LiveChangeReceiptIssuance.Issued>(open(location).persistHistorical(receipt))
+        seed(location, receipt)
         for (version in listOf(3L, 4294967297L)) {
             database(location) { connection ->
                 connection.prepareStatement("UPDATE live_change_receipt SET codec_version = ?").use { statement ->
@@ -161,8 +183,7 @@ class SqliteLiveChangeReceiptStoreTest {
     fun `recomputed storage checksum cannot hide tampered original invocation or receipt identity`() {
         val location = location()
         val receipt = fixture()
-        val store = open(location)
-        assertInstanceOf<LiveChangeReceiptIssuance.Issued>(store.persistHistorical(receipt))
+        seed(location, receipt)
         val changed = LiveAddDeclarationReceiptCodec.encode(receipt).replace("fixture-call", "different-call")
         val digest =
             MessageDigest.getInstance("SHA-256").digest(changed.toByteArray()).joinToString("") { byte ->
@@ -211,7 +232,8 @@ class SqliteLiveChangeReceiptStoreTest {
                     statement.executeUpdate()
                 }
         }
-        assertInstanceOf<LiveChangeReceiptIssuance.Issued>(open(location).persistHistorical(fixture()))
+        val current = verified(location)
+        assertInstanceOf<LiveChangeReceiptIssuance.Issued>(open(location).issueReceipt(current))
         val reopened =
             assertInstanceOf<SqliteMutationRecoveryJournalOpenResult.Opened>(
                 SqliteMutationRecoveryJournal.open(location)
@@ -240,6 +262,14 @@ class SqliteLiveChangeReceiptStoreTest {
             )
             .refined()
             .mutationDatabase
+
+    private fun verified(location: MutationDatabaseLocation) =
+        ReplaceReceiptFixture(SqliteHostedChangeStores.open(location).refined()).verified()
+
+    private fun seed(location: MutationDatabaseLocation, receipt: HistoricalLiveAddDeclarationReceipt) {
+        open(location)
+        seedLegacyReceipt(Path.of(location.valueAtSqliteBoundary()), receipt)
+    }
 
     private fun open(location: MutationDatabaseLocation) =
         assertInstanceOf<SqliteLiveChangeReceiptStoreOpenResult.Opened>(SqliteLiveChangeReceiptStore.open(location))

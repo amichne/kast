@@ -1,7 +1,7 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
 import com.intellij.openapi.project.ProjectManager
-import io.github.amichne.kast.evidence.sqlite.MutationRecoverySettlement
+import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.HostedChangeResources
 
@@ -24,7 +24,7 @@ internal fun inspectHostNativeSettlement(hasPreparation: () -> Boolean): HostNat
                 is Refinement.Refined -> opened.value
                 is Refinement.Rejected -> return HostNativeSettlement.UnresolvedMutation
             }
-        when (resources.journal.settlement()) {
+        when (resources.inspection.settlement()) {
             MutationRecoverySettlement.Settled -> Unit
             MutationRecoverySettlement.Unresolved,
             is MutationRecoverySettlement.Rejected -> return HostNativeSettlement.UnresolvedMutation
