@@ -4,7 +4,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.junit.jupiter.api.assertInstanceOf
 
 @Serializable
 private data class Product(val buildNumber: String, val dataDirectoryName: String, val launch: List<Launch>)
@@ -12,7 +11,7 @@ private data class Product(val buildNumber: String, val dataDirectoryName: Strin
 @Serializable
 private data class Launch(val os: String, val arch: String, val launcherPath: String, val vmOptionsFilePath: String)
 
-internal data class ManagedHeadlessInstallationFixture(
+data class ManagedHeadlessInstallationFixture(
     val root: Path,
     val state: Path,
     val launch: SelectedIdeLaunch.Resolved,
@@ -22,7 +21,7 @@ internal data class ManagedHeadlessInstallationFixture(
 )
 
 /** One case-owned installation and private state under the case's temporary directory. */
-internal fun managedHeadlessFixture(
+fun managedHeadlessFixture(
     directory: Path,
     build: String = "263.8311.190",
 ): ManagedHeadlessInstallationFixture {
@@ -45,7 +44,7 @@ internal fun managedHeadlessFixture(
             )
         ),
     )
-    val launch = assertInstanceOf<SelectedIdeLaunch.Resolved>(SelectedIdeInstallation.resolve(installation))
+    val launch = checkNotNull(SelectedIdeInstallation.resolve(installation) as? SelectedIdeLaunch.Resolved)
     val plugins = state.resolve("home/.local/share/JetBrains/IntelliJIdea2026.2/plugins")
     Files.createDirectories(plugins)
     val bootstrap = installation.resolve("third-party-plugins/kast-managed-headless/lib/kast-managed-headless.jar")
