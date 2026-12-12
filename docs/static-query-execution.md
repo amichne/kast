@@ -183,7 +183,7 @@ work allowance for both complete runs and retained presentation. The default is
 read, including reuse; increasing a grant does not remove work from the receipt.
 
 A Gradle CLI candidate also needs the source-owned
-`distribution/cli/one-shot-observation-v1` session marker staged at
+`kotlin/apps/management/one-shot-observation-v1` session marker staged at
 `share/kast/one-shot-observation-v1`. The candidate receipt checks its exact
 source and destination hashes. This candidate composition qualifies native
 semantic execution; it does not qualify managed installation or release delivery.

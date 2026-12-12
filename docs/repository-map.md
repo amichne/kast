@@ -48,7 +48,7 @@ Follow a request from the command you ran to the evidence behind the answer.
 
 | Task | Guides to follow |
 | --- | --- |
-| Trace an installation command | [Distribution](../kotlin/distribution/AGENTS.md#scope), [management CLI](../distribution/cli/AGENTS.md#scope) and [output checks](../kotlin/distribution/output/AGENTS.md#scope) |
+| Trace an installation command | [Distribution](../kotlin/distribution/AGENTS.md#scope), [management CLI](../kotlin/apps/management/AGENTS.md#scope) and [output checks](../kotlin/distribution/output/AGENTS.md#scope) |
 | Inspect a release | [Component versions](../distribution/release/AGENTS.md#scope) and [archive assembly](../packaging/AGENTS.md#scope) |
 | Change a tool exposed to agents | [Agent tools](../agent-tools/AGENTS.md#scope), [query generation](../packaging/internal/query/AGENTS.md#scope) and [input validation](../app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#admission) |
 

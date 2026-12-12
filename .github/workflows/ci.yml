@@ -378,7 +378,7 @@ jobs:
             build/reports/tests/publicLauncherTest/
             build/reports/native/reset-checks/
             build/reports/native/qualification/
-            distribution/cli/build/test-results/
+            kotlin/apps/management/build/test-results/
           if-no-files-found: warn
           retention-days: 14
 
