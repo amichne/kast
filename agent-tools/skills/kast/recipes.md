@@ -152,6 +152,18 @@ Put each known constraint on the first call. Select one row by its file and sign
 
 A name can match overloads and declarations in other packages. Never take the first row when several rows match.
 
+### Example — Distinguish function overloads
+
+When you know the parameter types, get the signatures and refs together.
+
+```sh
+kast query --name publish --kind function --fields name,signature,location --json
+```
+
+Match `location.file`, `signature.qualifiedIdentity`, the receiver and `signature.valueParameters` on the same
+`.document.items[]` row. For example, `[]` denotes no value parameters and `["kotlin/Int"]` denotes one `Int`.
+Copy that row's `ref`. If several rows still match, inspect their source before proceeding.
+
 ### Example — Select an exact class
 
 ```sh
@@ -161,7 +173,10 @@ kast recipe verdict --name OrderService --in services/orders --source-set main -
 
 ### Details — Select by file or position
 
-When you know the declaration file, pass `--name NAME --file PATH` to `call-sites` or `verdict`. Add `--line LINE` to select the declaration containing that 1-based line, or use `--file PATH --offset N` with a known UTF-16 offset. If several declarations match, the recipe lists each location, signature and ref so you can select the intended row.
+For `kast query`, narrow a name search with `--name NAME --in PATH`. Use the file or directory path.
+The combination `--name NAME --file PATH` belongs to the `call-sites` and `verdict` recipes.
+There, add `--line LINE` to select the declaration containing that 1-based line.
+If several declarations match, the recipe lists each location, signature and ref so you can select the intended row.
 
 For a position in a file, use `--file PATH --offset N`. The offset counts UTF-16 code units.
 Copy `N` from the `range` of a Kast result. Do not compute it from the file's bytes.
@@ -181,6 +196,21 @@ or a `callback-in-place` connection. For a workspace rule, cite the pack and rul
 See [calls inside stored lambdas](public-cli.md#calls-inside-stored-lambdas) for the full query and recovery steps.
 When Kast cannot establish who runs a stored lambda, report any proven callers and leave that edge open.
 To list source uses, including calls inside stored lambdas, use `call-sites`.
+
+### Example — Check a signature change
+
+```sh
+kast recipe verdict --ref "$ref" --relation references --output occurrences
+```
+
+Read the `CALLABLE_REFERENCE` rows as well as the `CODE` rows. The shorter `call-sites` list counts callable
+references separately. Follow import aliases and inspect the receiving function type for each `::function`.
+For a parameter reorder, check positional arguments and callback adapters even if diagnostics are clean.
+Named arguments can already preserve the intended mapping. Test with distinct values for same-typed inputs.
+
+For an interface member, [check dispatch sites](#find-uses-through-an-interface-and-its-implementations)
+to include calls bound to the interface or an override. Chaining `--relation implementations --relation callers`
+can miss calls bound to the interface itself.
 
 ### Example — Compare callers across implementations
 
@@ -501,7 +531,8 @@ If another presentation needs paging, `PAGE_OUTPUT_UNSUPPORTED` means to read it
 ## Find uses of a library declaration
 #topic/declarations/library
 
-`--library` takes the exact declaring package. Each overload and each imported library version has its own row.
+`--library` takes the exact declaring package. Omit `--kind` when using `--library`.
+Each overload and each imported library version has its own row.
 Select every row that the question covers. One row proves nothing about another overload or version.
 Destinations are workspace source. Operators and data class properties of a library stay qualified.
 A search that meets a Java library declaration rejects, and so does `callees`.
@@ -594,7 +625,9 @@ kast stop --workspace .
 ## Failures
 #topic/recovery/recipe
 
-A rejected answer exits with a nonzero status. A recipe prints it without its preview rows; its cause and `nextQuery` stay under `.document.rejection.detail`.
+A rejected answer exits with a nonzero status. A recipe prints it without its preview rows.
+Check `.document.rejection.detail.cause` and look for [issued recovery requests](public-cli.md#recover-callers-after-callback-rejection)
+under `.document.rejection.detail.evidence`.
 A refusal by `kast recipe` or `kast find` prints `Refused:` and its reason instead.
 Read `.document.rejection`, `.document.failure`, and `.document.next_action`, then use the [failure guide](public-cli.md#failures).
 Never repeat an identical failed call. Change an input or a prerequisite first.
