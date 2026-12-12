@@ -40,7 +40,7 @@ class QueryService(
     relations: RelationOperations,
     traversal: TraversalOperations,
     private val traversalCeiling: TraversalBudget,
-    private val clock: QueryNanoClock = SystemQueryNanoClock,
+    private val clock: QueryNanoClock,
     private val valueFlow: ValueFlowCompilerPort = unavailableValueFlowPort,
     private val presentation: QueryPresentationExecution? = null,
     private val checkpointObservation: QueryCheckpointStorageObservation = QueryCheckpointStorageObservation.None,

@@ -4,7 +4,3 @@ package io.github.amichne.kast.query.service
 fun interface QueryNanoClock {
     fun now(): Long
 }
-
-internal object SystemQueryNanoClock : QueryNanoClock {
-    override fun now(): Long = System.nanoTime()
-}
