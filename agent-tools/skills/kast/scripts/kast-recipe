@@ -167,8 +167,8 @@ first_page() {
     payload=${rest#"$verdict",}
 }
 
-# The 1-based line of the UTF-16 offset $2 in file $1. In an all-ASCII prefix each byte is one UTF-16 unit, so
-# counting its newlines is exact. Any other prefix, a short file or a missing offset asks Kast to map the selector $3.
+# The 1-based line of the UTF-16 offset $2 in file $1. Count bytes only for ASCII without carriage returns:
+# Kast normalizes CRLF to LF. Any other prefix, a short file or a missing offset asks Kast to map the selector $3.
 site_line() {
     case "$2" in
         ''|*[!0-9]*) ;;
@@ -176,7 +176,7 @@ site_line() {
             size=0
             if [ -f "$1" ]; then size=$(wc -c < "$1"); fi
             if [ "$((size))" -ge "$2" ] &&
-                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\177' | wc -c)" -eq 0 ]; then
+                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\014\016-\177' | wc -c)" -eq 0 ]; then
                 newlines=$(head -c "$2" "$1" | tr -cd '\n' | wc -c)
                 printf '%s' "$((newlines + 1))"
                 return 0
@@ -195,7 +195,7 @@ end_line() {
             size=0
             if [ -f "$1" ]; then size=$(wc -c < "$1"); fi
             if [ "$((size))" -ge "$2" ] &&
-                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\177' | wc -c)" -eq 0 ]; then
+                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\014\016-\177' | wc -c)" -eq 0 ]; then
                 newlines=$(head -c "$(($2 - 1))" "$1" | tr -cd '\n' | wc -c)
                 printf '%s' "$((newlines + 1))"
                 return 0
@@ -231,7 +231,8 @@ locate_rows() {
             if (path in lines) return
             position = 0; n = 0
             while ((getline text < path) > 0) {
-                # Kast offsets count normalized newlines, including in a CRLF file.
+                # The normalized document omits a leading UTF-8 BOM and counts a CRLF as one newline.
+                if (n == 0) sub(/^\357\273\277/, "", text)
                 sub(/\r$/, "", text)
                 n++; offset[path, n] = position; line_text[path, n] = text
                 plain = text; continuation = gsub(/[\200-\277]/, "", plain)
@@ -1056,9 +1057,9 @@ text_search() {
     # A background subshell owns these names, so find's own variables stay untouched.
     searched=$1 below=$2 output=$3
     if command -v rg > /dev/null 2>&1; then
-        set -- rg --no-config --no-heading --color never -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$searched"
+        set -- rg --no-config --no-heading --color never -H -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$searched"
     else
-        set -- grep -rnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$searched"
+        set -- grep -rHnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$searched"
     fi
     # Always name a path: without one, rg searches stdin whenever stdin is not a terminal.
     status=0
@@ -1073,14 +1074,27 @@ constructor_names() {
         + ((.location.nameOffset // "") | tostring))'
     status=0
     listing=$(SYMBOL=$projection cmd_verdict --all --in "$1" --kind constructor --fields signature,location) || status=$?
-    case "$status:$listing" in
-        0:*) ;;
-        '10:{"verdict":{"type":"qualified",'*) refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
-        *) pass_through "$listing" "$status" ;;
-    esac
+    if [ "$status" -ne 0 ]; then
+        case "$listing" in
+            '{"verdict":{"type":"qualified",'*) qualified_exit "$status" && refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
+        esac
+        pass_through "$listing" "$status"
+    fi
     is_complete "$(verdict_of "$listing")" || refuse CONSTRUCTOR_SELECTION_INCOMPLETE
     items_of "$listing" | tr ';' '\n' | awk -F '|' -v file="$1" -v owner="$2" -v start="$3" -v end="$4" '
         $1 == file && $2 == owner ".<init>" && $4 ~ /^[0-9]+$/ && start <= $4 && $4 < end { print }'
+}
+
+# Only a recognized query rejection can turn a failed inventory into an incomplete answer.
+constructor_rejection() {
+    case "$2:$1" in
+        '10:{"type":"rejected_document","document":{'*'"status":"rejected"'*)
+            cause=$(listing_rejection "$1")
+            case "$cause" in
+                execution-rejected/?*|source-rejected/?*) printf '%s' "$cause"; return 0 ;;
+            esac ;;
+    esac
+    rejection_reason "$1"
 }
 
 # Compiler answer first, text second. Kast selects every declaration named NAME and lists each one's resolved uses.
@@ -1191,7 +1205,7 @@ find_one() {
                     if [ -n "$constructors" ]; then printf '%s\n' "$constructors" >> "$work/names"; fi
                 else
                     status=$?
-                    rejected=$(rejection_reason "$constructors") || pass_through "$constructors" "$status"
+                    rejected=$(constructor_rejection "$constructors" "$status") || pass_through "$constructors" "$status"
                     complete=false
                 fi
                 ;;
@@ -1267,6 +1281,7 @@ find_one() {
             split($0, part, ":")
             place = part[1] ":" part[2]
             text = substr($0, length(part[1]) + length(part[2]) + 3)
+            if (part[2] == 1) sub(/^\357\273\277/, "", text)
             if ((place ":*") in seen || accounted(place, text)) next
             sub(/^[[:space:]]+/, "", text)
             print json_text(part[1]) "\t" part[2] "\t" json_text(text)
@@ -1520,7 +1535,7 @@ map_declarations() {
 # names neither.
 listing_rejection() {
     rejection=$(printf '%s' "$1" | head -n 1 |
-        sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)","reason":"\([a-z-]*\)".*$/\1\/\2/p')
+        sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)",\("kind":"constructor",\)\{0,1\}"reason":"\([a-z-]*\)".*$/\1\/\3/p')
     [ -n "$rejection" ] ||
         rejection=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)".*$/\1/p')
     printf '%s' "${rejection:-unreported}"

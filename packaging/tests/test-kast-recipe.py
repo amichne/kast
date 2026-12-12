@@ -995,6 +995,30 @@ class FindTest(KastRecipeCase):
         self.assertEqual({"a.kt": ["1: /** value \U0001f600 */", '2: @Suppress("value")', '4: "value"']},
                          answer["text_only"])
 
+    def test_name_offsets_ignore_a_leading_bom_and_count_normalized_utf16_lines(self) -> None:
+        for prefix, bom, newline in (("package demo\n\n", "\ufeff", "\n"),
+                                     ("package demo\n\n", "", "\r\n"),
+                                     ("package demo\n// \U0001f600\n", "\ufeff", "\r\n")):
+            with self.subTest(prefix=prefix, bom=bom, newline=newline):
+                source = prefix + "fun value() = 1\n"
+                (self.directory / "a.kt").write_bytes((bom + source.replace("\n", newline)).encode())
+                start = len(prefix.encode("utf-16-le")) // 2
+                row = f"exact:v5:A|demo.value|a.kt|{start}|{start + 15}|{start + 4}|function"
+                line = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "3"}
+                result, _ = self.run_recipe([self.declarations(row), line, line, self.uses_at("")],
+                                            "find", "value", "--fields", "lines")
+                self.assertEqual(0, result.returncode, result.stderr)
+                answer = json.loads(result.stdout)
+                self.assertEqual("a.kt:3", answer["declarations"][0]["at"])
+                self.assertEqual(0, answer["text_only_total"])
+
+    def test_a_single_file_scope_keeps_the_path_for_each_text_match(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n// value\n")
+        result, _ = self.run_recipe([self.declarations(VALUE_ROW), self.uses_at("")],
+                                    "find", "value", "--relation-in", "a.kt", "--fields", "lines")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual({"a.kt": ["2: // value"]}, json.loads(result.stdout)["text_only"])
+
     def test_a_declaration_and_a_string_on_the_same_line_leave_the_text_match(self) -> None:
         (self.directory / "a.kt").write_text('fun value() = "value"\n')
         row = "exact:v5:A|demo.value|a.kt|0|21|4|function"
@@ -1061,13 +1085,20 @@ class FindTest(KastRecipeCase):
         row = f"exact:v5:A|demo.Widget|Widget.java|0|{len(source.rstrip())}|6|classlike"
         declaration = {"prefix": ["query", "--name", "Widget", *FIND_FIELDS],
                        "stdout": f'["null {RESULT}",{VERDICT},["{row}"]]'}
-        for reply, reason in (
-            (f'["null {RESULT}",{QUALIFIED_VERDICT},[]]', "CONSTRUCTOR_SELECTION_INCOMPLETE"),
-            ('{"document":{"rejection":{"type":"COMPLETION_UNPROVEN"}}}', "COMPLETION_UNPROVEN"),
+        for status, reply, reason in (
+            (10, f'["null {RESULT}",{QUALIFIED_VERDICT},[]]', "CONSTRUCTOR_SELECTION_INCOMPLETE"),
+            (124, f'["null {RESULT}",{QUALIFIED_VERDICT},[]]', "CONSTRUCTOR_SELECTION_INCOMPLETE"),
+            (10, '{"document":{"rejection":{"type":"COMPLETION_UNPROVEN"}}}', "COMPLETION_UNPROVEN"),
+            (10, '{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"execution-rejected",'
+             '"reason":"discovery-directory-outside-source-roots"}}}',
+             "execution-rejected/discovery-directory-outside-source-roots"),
+            (10, '{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"source-rejected",'
+             '"kind":"constructor","reason":"unsupported-declaration-kind"}}}',
+             "source-rejected/unsupported-declaration-kind"),
         ):
-            with self.subTest(reason=reason):
+            with self.subTest(status=status, reason=reason):
                 inventory = {"prefix": ["query", "--all", "--in", "Widget.java", "--kind", "constructor"],
-                             "stdout": reply, "status": 10}
+                             "stdout": reply, "status": status}
                 result, _ = self.run_recipe([declaration, inventory, self.uses_at("")],
                                             "find", "Widget", "--fields", "lines")
                 self.assertEqual(0, result.returncode, result.stderr)
@@ -1076,6 +1107,12 @@ class FindTest(KastRecipeCase):
                 self.assertEqual(reason, answer["rejected"])
                 self.assertEqual("demo.Widget", answer["declarations"][0]["declaration"])
                 self.assertEqual({"Widget.java": ["2: Widget() {}"]}, answer["text_only"])
+
+        other = '{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"unknown-failure"}}}'
+        inventory = {"prefix": ["query", "--all", "--in", "Widget.java", "--kind", "constructor"],
+                     "stdout": other, "status": 10}
+        result, _ = self.run_recipe([declaration, inventory], "find", "Widget")
+        self.assertEqual((10, other), (result.returncode, result.stdout.strip()))
 
     def test_locals_are_searched_only_on_request_and_the_answer_says_which(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
