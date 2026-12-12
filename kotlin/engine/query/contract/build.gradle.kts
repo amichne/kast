@@ -16,4 +16,5 @@ dependencies {
     api(project(":symbol:contract"))
     api(project(":traversal:contract"))
     api(project(":workspace:contract"))
+    testImplementation(testFixtures(project(":evidence:read")))
 }

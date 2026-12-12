@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.QueryExecutionBudgetDocument
@@ -113,7 +113,7 @@ class QueryValuePathStateTest {
         )
         val store = QueryStateStore()
         val issued = store.issueResult(request(), retained) as QueryResultIssuance.Issued
-        val foreign = SemanticReadLease(fixture.authority.workspaceRoot, EvidenceGeneration.parse(8).refined())
+        val foreign = SemanticReadLease(fixture.authority.workspaceRoot, readTestGeneration(8).refined())
         assertEquals(QueryResultRestoration.StaleBasis, store.restoreResult(issued.reference, foreign))
         val restored = store.restoreResult(issued.reference, fixture.authority) as QueryResultRestoration.Restored
         assertSame(retained, restored.result)

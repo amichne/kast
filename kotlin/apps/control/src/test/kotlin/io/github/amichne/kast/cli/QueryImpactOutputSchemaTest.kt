@@ -1,8 +1,9 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -12,7 +13,6 @@ import io.github.amichne.kast.protocol.contract.ImpactAccountingStatusDocument
 import io.github.amichne.kast.protocol.contract.ImpactAccountingViewDocument
 import io.github.amichne.kast.protocol.contract.ImpactClosureDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowSemanticsDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactInvocationReferenceDocument
@@ -161,7 +161,7 @@ class QueryImpactOutputSchemaTest {
             OperationOutcome.Qualified(
                 EvidenceEnvelope(
                     CanonicalOperation.QUERY_RUN.id,
-                    EvidenceBasis.Published(EvidenceGeneration.parse(7).value()),
+                    EvidenceBasis.Published(readTestGeneration(7).value()),
                     result,
                 ),
                 QueryRunQualification.create(
@@ -196,7 +196,7 @@ class QueryImpactOutputSchemaTest {
             ImpactDeclarationReferenceDocument(
                 ImpactSemanticBasisDocument.Published(
                     text("/workspace"),
-                    ImpactEvidenceRevisionDocument.parse(7).value(),
+                    readTestPositiveGeneration(7).value(),
                 ),
                 text("/workspace/File.kt"),
                 ImpactSourceRangeDocument(offset(0), offset(100)),

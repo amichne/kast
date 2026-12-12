@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.BoundaryContractIdentity
 import io.github.amichne.kast.relation.contract.BoundaryKind
@@ -39,7 +39,7 @@ internal class ImpactPathProjectionFixture(val root: String = "/workspace", gene
     val lease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of(root)).refined(),
-            EvidenceGeneration.parse(generation).refined(),
+            readTestGeneration(generation).refined(),
         )
     val owner = endpoint("owner", 0, 200)
     val call =

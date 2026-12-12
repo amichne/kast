@@ -19,4 +19,5 @@ dependencies {
     implementation(project(":workspace:contract"))
 
     testImplementation(project(":change:plan"))
+    testImplementation(testFixtures(project(":evidence:read")))
 }

@@ -1,11 +1,11 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.networknt.schema.InputFormat
 import com.networknt.schema.Schema
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -77,7 +77,7 @@ class QueryRowWindowSchemaTest {
             val result = result(total)
             val kind = if (total == 0) "FINAL" else "MORE"
             val envelope =
-                EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, EvidenceGeneration.parse(1).value(), result)
+                EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, readTestGeneration(1).value(), result)
             val qualification =
                 QueryRunQualification.create(
                         QueryKnownMinimum.parse(0).value(),

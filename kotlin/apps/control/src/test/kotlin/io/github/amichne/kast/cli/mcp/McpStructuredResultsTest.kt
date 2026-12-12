@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.mcp
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.cli.generatedRequestSchema
@@ -191,7 +192,7 @@ class McpStructuredResultsTest {
         val fixture = io.github.amichne.kast.cli.LiveReadOutputSchemaTest()
         val basis =
             io.github.amichne.kast.kernel.EvidenceBasis.Published(
-                (io.github.amichne.kast.kernel.EvidenceGeneration.parse(1)
+                (readTestGeneration(1)
                         as io.github.amichne.kast.kernel.Refinement.Refined)
                     .value
             )

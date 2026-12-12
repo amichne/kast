@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -273,7 +274,7 @@ class ImpactValueConditionsTest {
                                             basis =
                                                 ImpactSemanticBasisDocument.Published(
                                                     f.text("/workspace"),
-                                                    ImpactEvidenceRevisionDocument.parse(8).conditionValue(),
+                                                    readTestPositiveGeneration(8).conditionValue(),
                                                 )
                                         )
                                 )
@@ -360,7 +361,7 @@ class ImpactValueConditionsTest {
                 basis =
                     ImpactSemanticBasisDocument.Published(
                         f.text("/other"),
-                        ImpactEvidenceRevisionDocument.parse(7).conditionValue(),
+                        readTestPositiveGeneration(7).conditionValue(),
                     )
             )
         val wrongFacts =

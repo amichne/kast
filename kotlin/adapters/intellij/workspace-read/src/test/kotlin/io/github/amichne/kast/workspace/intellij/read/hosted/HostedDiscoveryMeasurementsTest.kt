@@ -1,8 +1,8 @@
 package io.github.amichne.kast.workspace.intellij.read.hosted
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.diagnostic.Logger
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -209,7 +209,7 @@ class HostedDiscoveryMeasurementsTest {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/fixture")).refined(),
-                EvidenceGeneration.parse(1).refined(),
+                readTestGeneration(1).refined(),
             )
         val request =
             SymbolDiscoveryRequest(

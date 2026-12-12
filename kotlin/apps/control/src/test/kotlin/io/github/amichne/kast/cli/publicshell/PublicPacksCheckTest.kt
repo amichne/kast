@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.appserver.DaemonCanonicalRead
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.direct.DirectToolRegistration
@@ -8,7 +9,6 @@ import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -110,7 +110,7 @@ class PublicPacksCheckTest {
     private fun envelope(packs: List<PacksCheckPackDocument>) =
         EvidenceEnvelope(
             CanonicalOperation.PACKS_CHECK.id,
-            EvidenceBasis.Published(EvidenceGeneration.parse(1).refined()),
+            EvidenceBasis.Published(readTestGeneration(1).refined()),
             PacksCheckResult.of(packs),
         )
 

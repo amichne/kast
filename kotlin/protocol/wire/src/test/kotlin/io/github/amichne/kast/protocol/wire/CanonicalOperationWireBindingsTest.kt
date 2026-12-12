@@ -1,7 +1,7 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationId
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
@@ -214,7 +214,7 @@ class CanonicalOperationWireBindingsTest {
         val evidence =
             EvidenceEnvelope(
                 operation = binding.operation.id,
-                generation = EvidenceGeneration.parse(17).refinedValue(),
+                generation = readTestGeneration(17).refinedValue(),
                 payload = result,
             )
         listOf(

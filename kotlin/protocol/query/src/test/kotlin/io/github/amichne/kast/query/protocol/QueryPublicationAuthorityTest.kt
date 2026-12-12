@@ -1,8 +1,8 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.EvidenceBasis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -54,7 +54,7 @@ class QueryPublicationAuthorityTest {
     private val lease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-            EvidenceGeneration.parse(7).refined(),
+            readTestGeneration(7).refined(),
         )
     private val budget =
         QueryBudget(
@@ -143,7 +143,7 @@ class QueryPublicationAuthorityTest {
         val wrongBasis =
             OperationOutcome.Complete(
                 complete.evidence.copy(
-                    basis = io.github.amichne.kast.kernel.EvidenceBasis.Published(EvidenceGeneration.parse(8).refined())
+                    basis = io.github.amichne.kast.kernel.EvidenceBasis.Published(readTestGeneration(8).refined())
                 )
             )
         val wrongOperation =
@@ -182,7 +182,7 @@ class QueryPublicationAuthorityTest {
     @Test
     fun `publication checks the authority of transitive output dependencies`() = runTest {
         val store = QueryStateStore(capacity = 8, maximumBytes = 100_000L)
-        val foreign = SemanticReadLease(lease.workspaceRoot, EvidenceGeneration.parse(8).refined())
+        val foreign = SemanticReadLease(lease.workspaceRoot, readTestGeneration(8).refined())
         val result =
             store.issueResult(request(), QueryRetainedResult.capture(foreign, complete()).refined())
                 as QueryResultIssuance.Issued

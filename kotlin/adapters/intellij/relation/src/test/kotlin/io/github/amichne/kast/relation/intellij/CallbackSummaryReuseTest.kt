@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackArgumentBinding
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
@@ -55,7 +55,7 @@ class CallbackSummaryReuseTest {
         assertSame(captured.summary, summaries.find(formal))
         val other =
             RelationEndpoint.resolve(
-                    SemanticReadLease(request.subject.lease.workspaceRoot, EvidenceGeneration.parse(999L).refined()),
+                    SemanticReadLease(request.subject.lease.workspaceRoot, readTestGeneration(999L).refined()),
                     request.subject.scope,
                     target.evidence,
                 )

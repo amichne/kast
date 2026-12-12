@@ -1,8 +1,10 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
+import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -10,7 +12,6 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ImpactAccountingDocument
 import io.github.amichne.kast.protocol.contract.ImpactAccountingFailure
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathTerminalDocument
@@ -163,7 +164,7 @@ class ImpactAccountingWireTest {
             OperationOutcome.Complete(
                 EvidenceEnvelope(
                     CanonicalOperation.QUERY_RUN.id,
-                    EvidenceBasis.Published(EvidenceGeneration.parse(7).value()),
+                    EvidenceBasis.Published(readTestGeneration(7).value()),
                     result,
                 )
             )
@@ -175,7 +176,7 @@ class ImpactAccountingWireTest {
             WireEnvelopeDocument(
                 CanonicalOperationWireBindings.queryRun.schema.value,
                 CanonicalOperation.QUERY_RUN.id.value,
-                WireBodyDocument.Complete(7, payload),
+                WireBodyDocument.Complete(GenerationField.published(readTestGeneration(7).value()), payload),
             )
         assertEquals(
             WireDecoding.Rejected(failure),
@@ -197,7 +198,7 @@ class ImpactAccountingWireTest {
                 ImpactDeclarationReferenceDocument(
                     ImpactSemanticBasisDocument.Published(
                         text("/workspace"),
-                        ImpactEvidenceRevisionDocument.parse(7).value(),
+                        readTestPositiveGeneration(7).value(),
                     ),
                     text("/workspace/File.kt"),
                     ImpactSourceRangeDocument(offset(0), offset(100)),
@@ -233,7 +234,7 @@ class ImpactAccountingWireTest {
         OperationOutcome.Qualified(
             EvidenceEnvelope(
                 CanonicalOperation.QUERY_RUN.id,
-                EvidenceBasis.Published(EvidenceGeneration.parse(7).value()),
+                EvidenceBasis.Published(readTestGeneration(7).value()),
                 result,
             ),
             QueryRunQualification.create(

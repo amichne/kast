@@ -2,6 +2,7 @@
 
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetReport
 import io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint
 import io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint
@@ -31,16 +32,16 @@ data class CompactSourceReadDocument(
     val referenceAcquisitions: io.github.amichne.kast.protocol.contract.ReadReferenceAcquisitions? = null,
 )
 
-@Serializable
+@Serializable(with = CompactSnapshotCodec::class)
 data class CompactSourceSnapshotDocument(
     val canonicalRoot: String,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val generation: Long? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val sourceState: String? = null,
-    @Serializable(with = io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer::class) val file: String,
+    val generation: GenerationField? = null,
+    val sourceState: String? = null,
+    val file: String,
     val textIdentity: String,
     val coordinateUnit: SourceCoordinateUnitWireDocument,
-    @ProtocolIntegerConstraint(minimum = 0) val length: Int,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val live: CompactSourceLiveDocument? = null,
+    val length: Int,
+    val live: CompactSourceLiveDocument? = null,
 )
 
 @Serializable

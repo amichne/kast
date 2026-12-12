@@ -1,6 +1,6 @@
 package io.github.amichne.kast.symbol.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
@@ -172,7 +172,7 @@ class SymbolTextMatchContractTest {
     private fun lease(generation: Long = 1) =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-            EvidenceGeneration.parse(generation).refined(),
+            readTestGeneration(generation).refined(),
         )
 
     private fun <T, F> Refinement<T, F>.refined(): T =

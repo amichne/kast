@@ -1,7 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Test
 
 class QueryCheckpointReplayTest {
     private val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
-    private val lease = SemanticReadLease(root, EvidenceGeneration.parse(7).refined())
+    private val lease = SemanticReadLease(root, readTestGeneration(7).refined())
     private val budget =
         QueryBudget(
             ResourceBudget(
@@ -73,7 +73,7 @@ class QueryCheckpointReplayTest {
         val issued = store.issueResult(request(), snapshot) as QueryResultIssuance.Issued
         val restored = store.restoreResult(issued.reference, lease) as QueryResultRestoration.Restored
         assertEquals(emptyList<Any>(), (restored.result as QueryRetainedResult.Symbols).symbols)
-        val different = SemanticReadLease(root, EvidenceGeneration.parse(8).refined())
+        val different = SemanticReadLease(root, readTestGeneration(8).refined())
         assertEquals(QueryResultRestoration.StaleBasis, store.restoreResult(issued.reference, different))
         now = 600_000_000_001L
         assertEquals(QueryResultRestoration.Unavailable, store.restoreResult(issued.reference, lease))
@@ -155,7 +155,7 @@ class QueryCheckpointReplayTest {
                     CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/other")).refined(),
                     lease.generation,
                 ),
-                SemanticReadLease(root, EvidenceGeneration.parse(8).refined()),
+                SemanticReadLease(root, readTestGeneration(8).refined()),
                 LiveReadAuthorityFixture.create(root),
             )
         authorities.forEach { authority ->

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.relation.contract.*
 import io.github.amichne.kast.symbol.contract.*
@@ -113,7 +114,7 @@ class RelationPagingFixture(val authority: SemanticReadAuthority, subjectName: S
 
     companion object {
         fun published(): RelationPagingFixture =
-            RelationPagingFixture(SemanticReadLease(root(), EvidenceGeneration.parse(7).refined()))
+            RelationPagingFixture(SemanticReadLease(root(), readTestGeneration(7).refined()))
 
         fun live(): RelationPagingFixture = RelationPagingFixture(LiveReadAuthorityFixture.create(root()))
 

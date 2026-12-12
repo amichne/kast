@@ -1,7 +1,7 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeApplyQualification
@@ -206,7 +206,7 @@ class CanonicalChangeGeneratedSerializationTest {
                 binding
                     .encodeOutcome(
                         OperationOutcome.Qualified(
-                            EvidenceEnvelope(binding.operation.id, EvidenceGeneration.parse(17).refinedValue(), result),
+                            EvidenceEnvelope(binding.operation.id, readTestGeneration(17).refinedValue(), result),
                             qualifier,
                         )
                     )
@@ -247,7 +247,7 @@ class CanonicalChangeGeneratedSerializationTest {
                 OperationOutcome.Complete(
                     EvidenceEnvelope(
                         operation.id,
-                        EvidenceGeneration.parse(17).refinedValue(),
+                        readTestGeneration(17).refinedValue(),
                         result,
                     )
                 )
@@ -269,7 +269,7 @@ class CanonicalChangeGeneratedSerializationTest {
                 OperationOutcome.Qualified(
                     EvidenceEnvelope(
                         operation.id,
-                        EvidenceGeneration.parse(17).refinedValue(),
+                        readTestGeneration(17).refinedValue(),
                         result,
                     ),
                     qualification,

@@ -1,7 +1,7 @@
 package io.github.amichne.kast.query.service
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -67,7 +67,7 @@ import org.junit.jupiter.api.Test
 class QueryDenseReferenceRetentionTest {
     private val fixture = QueryServiceTest()
     private val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of(ROOT)).value()
-    private val lease = SemanticReadLease(root, EvidenceGeneration.parse(1).value())
+    private val lease = SemanticReadLease(root, readTestGeneration(1).value())
     private val file =
         SymbolDiscoveryFileIdentity.Workspace(CanonicalWorkspaceFilePath.fromCanonicalPath(root, Path.of(FILE)).value())
     private val scope =

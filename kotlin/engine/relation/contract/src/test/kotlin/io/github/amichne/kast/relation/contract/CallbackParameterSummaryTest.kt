@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
@@ -124,7 +125,7 @@ class CallbackParameterSummaryTest {
             val anotherLease =
                 io.github.amichne.kast.workspace.contract.SemanticReadLease(
                     root,
-                    io.github.amichne.kast.kernel.EvidenceGeneration.parse(2).value(),
+                    readTestGeneration(2).value(),
                 )
             val scope =
                 io.github.amichne.kast.symbol.contract.SymbolSearchScope.Workspace(

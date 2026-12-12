@@ -1,9 +1,10 @@
-package io.github.amichne.kast.query.protocol
+package io.github.amichne.kast.evidence.read.selector
 
+import io.github.amichne.kast.evidence.read.GenerationField
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-internal interface SelectorScopeDocumentFields {
+interface SelectorScopeDocumentFields {
     val sourceKinds: String
     val generatedSources: String
     val scope: String
@@ -14,16 +15,16 @@ internal interface SelectorScopeDocumentFields {
 
 /** One closed, versioned candidate payload; each variant carries only facts it has proved. */
 @Serializable
-internal sealed interface CandidateSelectorDocument {
+sealed interface CandidateSelectorDocument {
     val root: String
-    val generation: Long?
+    val generation: GenerationField?
     val live: LiveSelectorAuthorityDocument?
 
     @Serializable
     @SerialName("declaration")
     data class Declaration(
         override val root: String,
-        override val generation: Long? = null,
+        @Serializable(with = GenerationField.Codec::class) override val generation: GenerationField? = null,
         override val live: LiveSelectorAuthorityDocument? = null,
         override val sourceKinds: String,
         override val generatedSources: String,
@@ -42,7 +43,7 @@ internal sealed interface CandidateSelectorDocument {
     @SerialName("range")
     data class Range(
         override val root: String,
-        override val generation: Long? = null,
+        @Serializable(with = GenerationField.Codec::class) override val generation: GenerationField? = null,
         override val live: LiveSelectorAuthorityDocument? = null,
         val file: String,
         val startInclusive: Int,
@@ -53,9 +54,9 @@ internal sealed interface CandidateSelectorDocument {
 
 /** Fixed exact-selector token payload encoded by its compiler-generated serializer. */
 @Serializable
-internal data class ExactSelectorDocument(
+data class ExactSelectorDocument(
     val root: String,
-    val generation: Long? = null,
+    @Serializable(with = GenerationField.Codec::class) val generation: GenerationField? = null,
     val live: LiveSelectorAuthorityDocument? = null,
     override val sourceKinds: String,
     override val generatedSources: String,
@@ -77,17 +78,17 @@ internal data class ExactSelectorDocument(
 
 /** Detached revision facts; no decoding constructor creates live read authority. */
 @Serializable
-internal data class LiveSelectorAuthorityDocument(
+data class LiveSelectorAuthorityDocument(
     val host: String,
     val epoch: Long,
     val contentView: String,
     val version: Int,
 )
 
-@Serializable internal data class SelectorConstraintPathDocument(val value: String, val containment: String)
+@Serializable data class SelectorConstraintPathDocument(val value: String, val containment: String)
 
 @Serializable
-internal data class SelectorConstraintsDocument(
+data class SelectorConstraintsDocument(
     val directory: SelectorConstraintPathDocument? = null,
     val packageName: SelectorConstraintPathDocument? = null,
     val declarationKinds: List<String>? = null,
@@ -96,7 +97,7 @@ internal data class SelectorConstraintsDocument(
 
 /** Scope proof retained by range candidates; absent for exact-file scope. */
 @Serializable
-internal data class SelectorReadScopeDocument(
+data class SelectorReadScopeDocument(
     override val sourceKinds: String,
     override val generatedSources: String,
     override val scope: String,

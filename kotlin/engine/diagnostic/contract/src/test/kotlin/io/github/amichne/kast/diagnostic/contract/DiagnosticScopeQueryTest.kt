@@ -1,6 +1,6 @@
 package io.github.amichne.kast.diagnostic.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
@@ -13,7 +13,7 @@ class DiagnosticScopeQueryTest {
     private val lease =
         SemanticReadLease(
             (CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")) as Refinement.Refined).value,
-            (EvidenceGeneration.parse(1) as Refinement.Refined).value,
+            (readTestGeneration(1) as Refinement.Refined).value,
         )
 
     @Test

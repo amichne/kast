@@ -2,11 +2,11 @@
 
 package io.github.amichne.kast.source.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.psi.PsiManager
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -267,7 +267,7 @@ class DirectInterfaceMemberSourcePsiTest {
 
     private fun snapshot(home: Path, path: Path, text: String): SourceSnapshot {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(home.toRealPath()).refined()
-        val lease = SemanticReadLease(root, EvidenceGeneration.parse(42).refined())
+        val lease = SemanticReadLease(root, readTestGeneration(42).refined())
         val scope =
             SymbolSearchScope.Workspace(
                 SymbolSourceKindPolicy.PRODUCTION_AND_TEST,

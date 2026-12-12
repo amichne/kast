@@ -1,7 +1,8 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.positiveTestGeneration
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
@@ -68,7 +69,8 @@ class QueryCallbackForwardingGraphWireTest {
         val edge = graph.forwardings.single()
         val target = edge.target as QueryCallbackBindingWireDocument.Bound
         val original = flow.basis as ImpactSemanticBasisDocument.Published
-        val later = (ImpactEvidenceRevisionDocument.parse(original.generation.value + 1) as Refinement.Refined).value
+        val later = positiveTestGeneration(2)
+        assertNotEquals(original.generation, later)
         val wrongBasis =
             target.invocation.copy(
                 callable = target.invocation.callable.copy(basis = original.copy(generation = later))

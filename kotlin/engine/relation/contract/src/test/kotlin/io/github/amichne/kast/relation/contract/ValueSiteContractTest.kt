@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
@@ -484,7 +484,7 @@ private fun endpoint(
     val lease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/fixture")).refined(),
-            EvidenceGeneration.parse(generation).refined(),
+            readTestGeneration(generation).refined(),
         )
     val file =
         (SymbolDiscoveryCandidate.fromBoundary(

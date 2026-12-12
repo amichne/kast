@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.LiveReadOutputSchemaTest
 import io.github.amichne.kast.cli.rpc.QueryDeliveryFixtures
@@ -7,7 +8,6 @@ import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -39,7 +39,7 @@ class PublicSourceExitTest {
 
     @Test
     fun `source elapsed qualification needs explicit caller grant for expiry exit`() {
-        val basis = EvidenceBasis.Published(refined(EvidenceGeneration.parse(1)))
+        val basis = EvidenceBasis.Published(refined(readTestGeneration(1)))
         val result = LiveReadOutputSchemaTest().sourceResult(basis)
         val qualification =
             refined(

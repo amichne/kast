@@ -1,5 +1,6 @@
 package io.github.amichne.kast.traversal.service
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackExclusionReason
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
@@ -93,7 +94,7 @@ class TraversalCallbackObservationTest {
         val changedAuthority =
             io.github.amichne.kast.workspace.contract.SemanticReadLease(
                 fixture.lease.workspaceRoot,
-                io.github.amichne.kast.kernel.EvidenceGeneration.parse(32L).refined(),
+                readTestGeneration(32L).refined(),
             )
         val changed =
             io.github.amichne.kast.symbol.contract.SymbolSelector.issue(

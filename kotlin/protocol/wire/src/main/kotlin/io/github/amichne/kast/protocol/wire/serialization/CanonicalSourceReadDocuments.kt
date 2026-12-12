@@ -2,6 +2,7 @@
 
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.SnapshotFields
 import io.github.amichne.kast.protocol.contract.SourceDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.SourceDeclarationVisibilityDocument
 import kotlinx.serialization.EncodeDefault
@@ -23,18 +24,7 @@ internal data class SourceReadResultWireDocument(
     val referenceAcquisitions: io.github.amichne.kast.protocol.contract.ReadReferenceAcquisitions? = null,
 )
 
-@Serializable
-@OptIn(ExperimentalSerializationApi::class)
-internal data class SourceSnapshotWireDocument(
-    val canonicalRoot: String,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val generation: Long? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val sourceState: String? = null,
-    val file: String,
-    val textIdentity: String,
-    val coordinateUnit: SourceCoordinateUnitWireDocument,
-    val length: Int,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val live: LiveEvidenceDocument? = null,
-)
+internal typealias SourceSnapshotWireDocument = SnapshotFields<String, SourceCoordinateUnitWireDocument, LiveEvidenceDocument>
 
 @Serializable
 enum class SourceCoordinateUnitWireDocument {

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.command.WriteCommandAction
@@ -10,7 +11,6 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
@@ -251,7 +251,7 @@ class NativeNestedImportOccurrenceTest : HeavyPlatformTestCase() {
     ): RelationRequest {
         val file = target.containingFile.virtualFile
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(file.toNioPath().parent).nativeRefined()
-        val lease = SemanticReadLease(root, EvidenceGeneration.parse(1).nativeRefined())
+        val lease = SemanticReadLease(root, readTestGeneration(1).nativeRefined())
         val sourceRoot = (model(root) as WorkspaceSearchScopeModelCompilation.Compiled).model.sourceRoots.single()
         val scope =
             SymbolSearchScope.SourceSet(

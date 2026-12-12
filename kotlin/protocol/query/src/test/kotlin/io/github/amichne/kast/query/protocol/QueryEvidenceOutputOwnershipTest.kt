@@ -1,7 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test
 
 class QueryEvidenceOutputOwnershipTest {
     private val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
-    private val lease = SemanticReadLease(root, EvidenceGeneration.parse(7).refined())
+    private val lease = SemanticReadLease(root, readTestGeneration(7).refined())
     private val budget =
         QueryBudget(
             ResourceBudget(

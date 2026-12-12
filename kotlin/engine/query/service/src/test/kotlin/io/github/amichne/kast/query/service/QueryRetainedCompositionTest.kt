@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.service
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.query.contract.QueryCheckpoint
 import io.github.amichne.kast.query.contract.QueryContinuationState
@@ -229,7 +229,7 @@ class QueryRetainedCompositionTest {
             val prefixRequest = request(exactReferencePlan(listOf(selected)), 8L)
             val prefix = service.run(prefixRequest)
             val foreignLease =
-                SemanticReadLease(prefixRequest.lease.workspaceRoot, EvidenceGeneration.parse(8L).refined())
+                SemanticReadLease(prefixRequest.lease.workspaceRoot, readTestGeneration(8L).refined())
             val rejected =
                 assertInstanceOf(
                     Refinement.Rejected::class.java,
@@ -254,7 +254,7 @@ class QueryRetainedCompositionTest {
             val prefixRequest = request(exactReferencePlan(listOf(selected, selected)), 8L, resultLimit = 1)
             val prefix = assertInstanceOf(QueryExecutionResult.Qualified::class.java, service.run(prefixRequest))
             val foreignLease =
-                SemanticReadLease(prefixRequest.lease.workspaceRoot, EvidenceGeneration.parse(8L).refined())
+                SemanticReadLease(prefixRequest.lease.workspaceRoot, readTestGeneration(8L).refined())
             val foreignProgress =
                 QueryContinuationState.Resumable(
                     object : QueryCheckpoint {

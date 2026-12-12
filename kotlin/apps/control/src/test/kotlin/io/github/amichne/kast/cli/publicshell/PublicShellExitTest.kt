@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.rpc.QueryDeliveryFixtures
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
@@ -7,7 +8,6 @@ import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -62,7 +62,7 @@ class PublicShellExitTest {
         val result =
             sourceRelationshipsResult(rows, failures)
                 .copy(interpretation = QueryResultInterpretationDocument.QueryResult)
-        val basis = EvidenceBasis.Published((EvidenceGeneration.parse(1) as Refinement.Refined).value)
+        val basis = EvidenceBasis.Published((readTestGeneration(1) as Refinement.Refined).value)
         val evidence = EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, basis, result)
         val complete =
             CanonicalQueryCliDocuments.project(OperationOutcome.Complete(evidence))
@@ -105,7 +105,7 @@ class PublicShellExitTest {
                     interpretation = QueryResultInterpretationDocument.QueryResult,
                 )
             }
-        val basis = EvidenceBasis.Published((EvidenceGeneration.parse(1) as Refinement.Refined).value)
+        val basis = EvidenceBasis.Published((readTestGeneration(1) as Refinement.Refined).value)
         val complete =
             CanonicalQueryCliDocuments.project(
                 OperationOutcome.Complete(EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, basis, result))
@@ -150,7 +150,7 @@ class PublicShellExitTest {
         val empty = (BoundedProtocolList.create<QueryResultItemDocument>(emptyList()) as Refinement.Refined).value
         val failures = (BoundedProtocolList.create<QueryItemFailureDocument>(emptyList()) as Refinement.Refined).value
         val result = sourceRelationshipsResult(empty, failures)
-        val generation = (EvidenceGeneration.parse(1) as Refinement.Refined).value
+        val generation = (readTestGeneration(1) as Refinement.Refined).value
         val outcome =
             OperationOutcome.Complete(
                 EvidenceEnvelope(

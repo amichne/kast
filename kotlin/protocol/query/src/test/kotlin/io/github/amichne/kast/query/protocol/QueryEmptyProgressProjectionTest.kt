@@ -1,7 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -138,7 +138,7 @@ class QueryEmptyProgressProjectionTest {
 /** Only native discovery observations are virtual; the query scheduler and checkpoint projection are production. */
 private class EmptyProgressFixture {
     private val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refinedEmptyProgress()
-    val lease = SemanticReadLease(root, EvidenceGeneration.parse(7).refinedEmptyProgress())
+    val lease = SemanticReadLease(root, readTestGeneration(7).refinedEmptyProgress())
     val budget =
         QueryBudget(
             ResourceBudget(

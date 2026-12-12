@@ -61,6 +61,7 @@ dependencies {
     testFixturesApi(catalog.findLibrary("coroutines-core").get())
     testFixturesImplementation(project(":symbol:contract"))
     testFixturesImplementation(testFixtures(project(":workspace:contract")))
+    testImplementation(testFixtures(project(":evidence:read")))
 }
 
 private val workspaceContractClasses =

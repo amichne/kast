@@ -1,5 +1,6 @@
 package io.github.amichne.kast.kernel
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -9,7 +10,7 @@ class EvidenceOutcomeTest {
         val evidence =
             EvidenceEnvelope(
                 operation = OperationId.parse("query.run").refinedValue(),
-                generation = EvidenceGeneration.parse(7).refinedValue(),
+                generation = readTestGeneration(7).refinedValue(),
                 payload = listOf("io.github.Example"),
             )
 
@@ -18,11 +19,11 @@ class EvidenceOutcomeTest {
         val rejected: OperationOutcome<List<String>, String, String> = OperationOutcome.Rejected("not-ready")
 
         assertEquals("query.run", complete.evidence().operation.value)
-        assertEquals(EvidenceBasis.Published(EvidenceGeneration.parse(7).refinedValue()), qualified.evidence().basis)
+        assertEquals(EvidenceBasis.Published(readTestGeneration(7).refinedValue()), qualified.evidence().basis)
         assertEquals("not-ready", rejected.rejectionReason())
         assertEquals(
             EvidenceGenerationFailure.NEGATIVE,
-            EvidenceGeneration.parse(-1).rejectedFailure(),
+            readTestGeneration(-1).rejectedFailure(),
         )
     }
 

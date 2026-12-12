@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
@@ -17,7 +18,6 @@ import io.github.amichne.kast.protocol.contract.ImpactCapturedBodyDocument
 import io.github.amichne.kast.protocol.contract.ImpactCompilerTransferDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclaredCallbackValueBindingDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactExecutionOwnerDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowBudgetDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowDomainDocument
@@ -130,7 +130,7 @@ class ImplementationDispatchSchemaReuseTest {
 
     private fun dispatch(): ImpactImplementationDispatchDocument {
         val basis =
-            ImpactSemanticBasisDocument.Published(text("/workspace"), ImpactEvidenceRevisionDocument.parse(7).value())
+            ImpactSemanticBasisDocument.Published(text("/workspace"), readTestPositiveGeneration(7).value())
         val subject =
             ImpactDeclarationReferenceDocument(
                 basis,

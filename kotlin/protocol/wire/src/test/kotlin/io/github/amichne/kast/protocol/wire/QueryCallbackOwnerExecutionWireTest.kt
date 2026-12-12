@@ -1,7 +1,7 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDocumentFailure
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
@@ -42,7 +42,7 @@ class QueryCallbackOwnerExecutionWireTest {
         val owner = flow.ownerBindings.single()
         val execution = (owner.execution as QueryCallbackOwnerExecutionWireDocument.Observed).flow
         val published = execution.basis as ImpactSemanticBasisDocument.Published
-        val changedBasis = published.copy(generation = ImpactEvidenceRevisionDocument.parse(2L).refined())
+        val changedBasis = published.copy(generation = readTestPositiveGeneration(2L).refined())
         val bound = execution.binding as QueryCallbackBindingWireDocument.Direct
         val invalid =
             listOf(

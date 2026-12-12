@@ -1,10 +1,10 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -254,7 +254,7 @@ internal fun fileIdentity(path: String) =
 
 internal fun root(): CanonicalWorkspaceRoot = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
 
-internal fun lease(): SemanticReadLease = SemanticReadLease(root(), EvidenceGeneration.parse(21L).refined())
+internal fun lease(): SemanticReadLease = SemanticReadLease(root(), readTestGeneration(21L).refined())
 
 internal data class FakeEvent(val index: Int) : IntellijNativeRelationEvent
 

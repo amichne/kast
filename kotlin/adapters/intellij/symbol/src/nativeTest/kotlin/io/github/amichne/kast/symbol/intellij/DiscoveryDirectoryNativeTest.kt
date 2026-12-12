@@ -1,5 +1,6 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.module.JavaModuleType
@@ -10,7 +11,6 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -290,7 +290,7 @@ class DiscoveryDirectoryNativeTest : HeavyPlatformTestCase() {
 
     private fun nativeRequest(base: VirtualFile): SymbolDiscoveryRequest {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(base.toNioPath()).refined()
-        val lease = SemanticReadLease(root, EvidenceGeneration.parse(1).refined())
+        val lease = SemanticReadLease(root, readTestGeneration(1).refined())
         val scope =
             SymbolSearchScope.Workspace(
                 SymbolSourceKindPolicy.PRODUCTION_ONLY,

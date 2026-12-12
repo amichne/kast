@@ -1,9 +1,9 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.AdmittedExecutionBudget
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.ExecutionBudgetCapacity
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReadLimitParameter
@@ -146,7 +146,7 @@ class HostedQueryResponseTest {
         val envelope =
             EvidenceEnvelope(
                 CanonicalOperationWireBindings.queryRun.operation.id,
-                EvidenceGeneration.parse(1).refined(),
+                readTestGeneration(1).refined(),
                 QueryRunResult(
                     fixtureQueryQuestion(),
                     BoundedProtocolList.create(items).refined(),
@@ -301,7 +301,7 @@ class HostedQueryResponseTest {
     private fun envelope(items: List<QueryResultItemDocument>, failures: List<QueryItemFailureDocument>) =
         EvidenceEnvelope(
             CanonicalOperationWireBindings.queryRun.operation.id,
-            EvidenceGeneration.parse(1).refined(),
+            readTestGeneration(1).refined(),
             QueryRunResult(
                 fixtureQueryQuestion(),
                 BoundedProtocolList.create(items).refined(),

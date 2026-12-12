@@ -1,6 +1,13 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.selector.CandidateSelectorDocument
+import io.github.amichne.kast.evidence.read.selector.SelectorScopeDocumentFields
+import io.github.amichne.kast.evidence.read.selector.LiveSelectorAuthorityDocument
+import io.github.amichne.kast.evidence.read.selector.SelectorConstraintPathDocument
+import io.github.amichne.kast.evidence.read.selector.SelectorConstraintsDocument
+import io.github.amichne.kast.evidence.read.selector.ExactSelectorDocument
+import io.github.amichne.kast.evidence.read.selector.SelectorReadScopeDocument
+import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ReferenceAuthorityEpoch
 import io.github.amichne.kast.protocol.contract.ReferenceAuthorityMismatch
@@ -288,14 +295,14 @@ internal fun ExactSelectorDocument.admitExactSelector(
 }
 
 /**
- * Proof transition: `String + Long -> SelectorDocumentAdmission<SemanticReadLease>`.
+ * Proof transition: `root and revision fields -> SelectorDocumentAdmission<SemanticReadAuthority>`.
  *
- * Admission establishes a canonical workspace root and positive evidence generation. Rejection closes malformed paths
+ * Admission establishes a canonical workspace root and non-negative evidence generation. Rejection closes malformed paths
  * and failed contract refinement. Raw values leave only at those contract boundaries.
  */
 private fun admitAuthority(
     root: String,
-    generation: Long?,
+    generation: GenerationField?,
     live: LiveSelectorAuthorityDocument?,
     current: SemanticReadAuthority?,
 ): SelectorDocumentAdmission<SemanticReadAuthority> {
@@ -326,7 +333,7 @@ private fun admitAuthority(
             is Refinement.Rejected -> return SelectorDocumentAdmission.Rejected
         }
     val admittedGeneration =
-        when (val refined = EvidenceGeneration.parse(generation)) {
+        when (val refined = generation.admit()) {
             is Refinement.Refined -> refined.value
             is Refinement.Rejected -> return SelectorDocumentAdmission.Rejected
         }
@@ -488,7 +495,7 @@ internal fun LiveSelectorAuthorityDocument.admitReference(
 
 internal fun admitSelectorReference(
     root: String,
-    generation: Long?,
+    generation: GenerationField?,
     live: LiveSelectorAuthorityDocument?,
     current: SemanticReadAuthority?,
 ): CanonicalSelectorDecoding<SemanticReadAuthority> {

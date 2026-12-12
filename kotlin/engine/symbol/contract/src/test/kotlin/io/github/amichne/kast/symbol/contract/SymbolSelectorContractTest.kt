@@ -1,6 +1,6 @@
 package io.github.amichne.kast.symbol.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
@@ -42,7 +42,7 @@ class SymbolSelectorContractTest {
         assertEquals(fileScope, fileSelected.scope)
         val nextSnapshot =
             SymbolSelector.issue(
-                (broad.lease as SemanticReadLease).copy(generation = EvidenceGeneration.parse(999L).refined()),
+                (broad.lease as SemanticReadLease).copy(generation = readTestGeneration(999L).refined()),
                 broad.scope,
                 evidence,
             )

@@ -1,10 +1,10 @@
 package io.github.amichne.kast.appserver.ide
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.LiveReadContentView
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReadLimits
@@ -220,7 +220,7 @@ class ExistingIdeResponseEvidenceTest {
     @Test
     fun `published canonical evidence retains the precise private basis cause`() {
         val fixture = ResponseFixture()
-        val published = EvidenceBasis.Published((EvidenceGeneration.parse(7) as Refinement.Refined).value)
+        val published = EvidenceBasis.Published((readTestGeneration(7) as Refinement.Refined).value)
         val rejected = fixture.decode(fixture.replyWithBasis(published).decodeToString())
         assertEquals(ExistingIdeExchange.Rejected(ExistingIdeFailure.RESPONSE_REJECTED), rejected.exchange)
         assertEquals(

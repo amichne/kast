@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.workspace.contract.MovingLiveReadAuthorityFixture
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -34,7 +34,7 @@ class CallbackSupplierOwnerAdmissionTest {
             val complete = frame.mapping().withExecution(frame.flow()).value()
             val otherRoot =
                 RelationCallableBody.Named.fromCompiler(endpoint("other", 0, 200, emptyList()).evidence).value()
-            val otherBasis = SemanticReadLease(root, EvidenceGeneration.parse(2).value()).identity
+            val otherBasis = SemanticReadLease(root, readTestGeneration(2).value()).identity
             val foreignRoot = frame.mapping(otherRoot).withExecution(frame.flow(otherRoot)).value()
             val foreignBasis = frame.mapping(basis = otherBasis).withExecution(frame.flow(basis = otherBasis)).value()
             val other = Frame(parent = anonymous(15, 100))

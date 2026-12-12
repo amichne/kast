@@ -1,6 +1,6 @@
 package io.github.amichne.kast.change.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import java.util.Base64
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -79,7 +79,7 @@ class AddDeclarationRevalidationContractTest {
                 )
                 .refined()
         return AddDeclarationRevalidationObservation.observe(
-                generation = EvidenceGeneration.parse(generation).refined(),
+                generation = readTestGeneration(generation).refined(),
                 target = target,
                 currentFile = currentFile,
                 provenance = provenance,
@@ -111,7 +111,7 @@ class AddDeclarationRevalidationContractTest {
                     contentBase64 = Base64.getEncoder().encodeToString(POSTIMAGE),
                 )
                 .refined()
-        val generation = EvidenceGeneration.parse(7).refined()
+        val generation = readTestGeneration(7).refined()
         val evidence =
             AddDeclarationPlanningEvidence.admit(
                     intent = intent,
