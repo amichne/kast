@@ -19,6 +19,7 @@ tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateOperationRegis
 }
 
 dependencies {
+    implementation(project(":platform:root-syntax"))
     api(project(":kernel"))
     api(project(":protocol:contract"))
     api(project(":protocol:registry"))

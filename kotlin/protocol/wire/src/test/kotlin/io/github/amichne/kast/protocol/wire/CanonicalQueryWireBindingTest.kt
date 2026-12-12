@@ -1,7 +1,9 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.protocol.contract.*
+import java.nio.file.FileSystems
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -89,7 +91,7 @@ class CanonicalQueryWireBindingTest {
     @Test
     fun `live complete evidence round trips without a published generation`() {
         val live =
-            LiveReadEvidence.create(
+            ReadRootSyntax(FileSystems.getDefault()).decode(
                     "/workspace",
                     UUID.fromString("b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4"),
                     7,
@@ -161,7 +163,7 @@ class CanonicalQueryWireBindingTest {
     }
 
     private fun queryLiveEvidence() =
-        LiveReadEvidence.create(
+        ReadRootSyntax(FileSystems.getDefault()).decode(
                 "/workspace",
                 UUID.fromString("b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4"),
                 7,

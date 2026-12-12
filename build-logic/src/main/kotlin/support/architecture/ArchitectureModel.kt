@@ -44,6 +44,8 @@ enum class ForbiddenEffect {
 
 enum class ModuleId(val projectPath: String) {
     KERNEL(":kernel"),
+    EVIDENCE_READ(":evidence:read"),
+    PLATFORM_ROOT_SYNTAX(":platform:root-syntax"),
     DISTRIBUTION_CONTRACT(":distribution:contract"),
     DISTRIBUTION_CLI(":distribution:cli"),
     DISTRIBUTION_MANAGED(":distribution:managed"),

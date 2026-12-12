@@ -17,5 +17,6 @@ private val kotlinVersion = catalog.findVersion("kotlin").get().requiredVersion
 
 dependencies {
     api(project(":kernel"))
+    api(project(":evidence:read"))
     testImplementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kotlinVersion")
 }

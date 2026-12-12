@@ -3,10 +3,10 @@ package io.github.amichne.kast.appserver.ide
 import io.github.amichne.kast.appserver.query.PublicToolCanonical
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.LiveReadContentView
-import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -41,6 +41,7 @@ import io.github.amichne.kast.protocol.wire.presentation.QueryCompletionPublicRe
 import io.github.amichne.kast.protocol.wire.presentation.QueryPresentationHeaderDocument
 import io.github.amichne.kast.protocol.wire.presentation.QueryPresentationHeaderStatus
 import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
+import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.UUID
 import kotlinx.serialization.json.Json
@@ -177,7 +178,7 @@ class ExistingIdeQueryPresentationHeaderTest {
         fun header(detail: QueryEntryDetailDocument? = null): QueryPresentationHeaderDocument {
             val basis =
                 EvidenceBasis.Live(
-                    LiveReadEvidence.create(
+                    ReadRootSyntax(FileSystems.getDefault()).decode(
                             root.path.toString(),
                             descriptor.host,
                             7,

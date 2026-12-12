@@ -1,10 +1,10 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.LiveReadContentView
-import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -44,6 +44,7 @@ import io.github.amichne.kast.protocol.contract.TraversalDepthDocument
 import io.github.amichne.kast.protocol.contract.TraversalExtentDocument
 import io.github.amichne.kast.protocol.contract.TraversalProgressDocument
 import io.github.amichne.kast.protocol.contract.TraversalStrategyDocument
+import java.nio.file.FileSystems
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -288,7 +289,7 @@ class QueryCallbackEnvelopeBasisTest {
         val host = "00000000-0000-0000-0000-000000000001"
         val live =
             EvidenceBasis.Live(
-                LiveReadEvidence.create(
+                ReadRootSyntax(FileSystems.getDefault()).decode(
                         "/workspace",
                         UUID.fromString(host),
                         1,
