@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 OUTPUTS = (
-    "build", ".gradle", "runtime/hosted/build", "distribution/cli/build",
+    "build", ".gradle", "kotlin/host/intellij/build", "distribution/cli/build",
     ".github/tools/mintlify/node_modules", "docs/internal/tooling/rendered/node_modules",
 )
 

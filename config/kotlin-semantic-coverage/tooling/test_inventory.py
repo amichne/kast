@@ -597,7 +597,7 @@ def test_resource_guard_rejects_source_hash_alias_between_manifests(tmp_path: Pa
 
 def test_assertion_carrier_edits_do_not_change_resource_identity(tmp_path: Path) -> None:
     repository = owned_resource_inputs(tmp_path)
-    carrier = repository / "runtime/hosted/src/nativeTest/kotlin/Assertions.kt"
+    carrier = repository / "kotlin/host/intellij/src/nativeTest/kotlin/Assertions.kt"
     carrier.parent.mkdir(parents=True)
     _ = carrier.write_text("fun assertOld() = Unit\n")
     before = subject.resource_input_guard(repository)
@@ -610,7 +610,8 @@ def test_assertion_carrier_cannot_enter_the_semantic_resource_population(tmp_pat
     repository = owned_resource_inputs(tmp_path)
     identities = repository / subject.R1_ADAPTER_RESOURCES / "input-identities.tsv"
     _ = identities.write_text(
-        identities.read_text() + f"runtime/hosted/src/nativeTest/kotlin/Assertions.kt\t{'0' * 64}\n"
+        identities.read_text()
+        + f"kotlin/host/intellij/src/nativeTest/kotlin/Assertions.kt\t{'0' * 64}\n"
     )
     report = subject.resource_input_guard(repository)
     assert report.status == "FAIL"
@@ -620,12 +621,12 @@ def test_assertion_carrier_cannot_enter_the_semantic_resource_population(tmp_pat
 def reviewed_carrier(repository: Path) -> tuple[Path, subject.ReviewedCarriers]:
     import hashlib  # noqa: PLC0415 -- independent expected hash for a declared carrier
 
-    source = repository / "runtime/hosted/src/nativeTest/kotlin/Requests.kt"
+    source = repository / "kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt"
     source.parent.mkdir(parents=True, exist_ok=True)
     _ = source.write_text("val fixedLimit = 100\n")
     manifest = repository / "reviewed-carriers.tsv"
     _ = manifest.write_text(
-        f"artifact\tsha256\nruntime/hosted/src/nativeTest/kotlin/Requests.kt\t{hashlib.sha256(source.read_bytes()).hexdigest()}\n"
+        f"artifact\tsha256\nkotlin/host/intellij/src/nativeTest/kotlin/Requests.kt\t{hashlib.sha256(source.read_bytes()).hexdigest()}\n"
     )
     parsed = subject.read_carrier_review(manifest)
     assert isinstance(parsed, subject.Accepted)
@@ -643,7 +644,7 @@ def test_reviewed_carrier_matches_its_declared_bytes(tmp_path: Path) -> None:
 def test_changed_reviewed_request_carrier_fails(tmp_path: Path) -> None:
     repository = owned_resource_inputs(tmp_path)
     _, carriers = reviewed_carrier(repository)
-    source = repository / "runtime/hosted/src/nativeTest/kotlin/Requests.kt"
+    source = repository / "kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt"
     _ = source.write_text("val fixedLimit = 101\n")
     report = subject.resource_input_guard(repository, carriers)
     assert report.status == "FAIL"
@@ -656,22 +657,22 @@ def test_changed_carrier_reports_both_digests_and_the_record_command(tmp_path: P
     repository = owned_resource_inputs(tmp_path)
     _, carriers = reviewed_carrier(repository)
     reviewed = carriers.identities[0].sha256
-    _ = (repository / "runtime/hosted/src/nativeTest/kotlin/Requests.kt").write_text(
+    _ = (repository / "kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt").write_text(
         "val fixedLimit = 101\n"
     )
     current = hashlib.sha256(b"val fixedLimit = 101\n").hexdigest()
     report = subject.resource_input_guard(repository, carriers)
     expected = subject.CarrierChange(
-        artifact="runtime/hosted/src/nativeTest/kotlin/Requests.kt",
+        artifact="kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt",
         reviewed_sha256=reviewed,
         current_sha256=current,
     )
     assert report.changed_carriers == (expected,)
     assert subject.carrier_review_guidance(report.changed_carriers) == (
-        f"CARRIER_CHANGED: runtime/hosted/src/nativeTest/kotlin/Requests.kt reviewed {reviewed}, "
+        f"CARRIER_CHANGED: kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt reviewed {reviewed}, "
         f"current {current}\n"
         "Review each change, then record it: mise run semantic-carrier-review "
-        "runtime/hosted/src/nativeTest/kotlin/Requests.kt"
+        "kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt"
     )
 
 
@@ -751,7 +752,7 @@ def test_recording_rejects_unknown_and_missing_carriers_without_writing(tmp_path
 def test_missing_reviewed_carrier_fails(tmp_path: Path) -> None:
     repository = owned_resource_inputs(tmp_path)
     _, carriers = reviewed_carrier(repository)
-    (repository / "runtime/hosted/src/nativeTest/kotlin/Requests.kt").unlink()
+    (repository / "kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt").unlink()
     report = subject.resource_input_guard(repository, carriers)
     assert report.status == "FAIL"
     assert code_set(report.issues) == {subject.Code.CARRIER_MISSING}

@@ -81,5 +81,5 @@ It does not establish recurrence in that checkout, an installed Host result, run
 - [Binary effect reader](../../kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackDependencyContract.kt)
 - [Class-content reader](../../kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijKotlinLazyBinaryEvidence.kt)
 - [Graph admission](../../kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteStaticCallbackGraph.kt)
-- [Native caller fixture](../../runtime/hosted/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeScopedCacheManagerTraceTest.kt)
+- [Native caller fixture](../../kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeScopedCacheManagerTraceTest.kt)
 - [Kotlin lazy source](https://github.com/JetBrains/kotlin/blob/v2.3.20/libraries/stdlib/jvm/src/kotlin/util/LazyJVM.kt)

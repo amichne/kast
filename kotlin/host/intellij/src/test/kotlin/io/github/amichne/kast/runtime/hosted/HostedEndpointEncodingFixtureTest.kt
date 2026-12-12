@@ -35,7 +35,7 @@ class HostedEndpointEncodingFixtureTest {
         Files.createDirectories(reportPath.parent)
         Files.writeString(reportPath, actual)
         assertEquals(
-            Files.readString(Path.of("../../cli/src/test/resources/hosted-endpoint-failure-encodings.json")).trim(),
+            Files.readString(Path.of("../../../cli/src/test/resources/hosted-endpoint-failure-encodings.json")).trim(),
             actual,
         )
     }

@@ -80,7 +80,7 @@
     "directory-policy": {
       "symbol .github/scripts/ci/directory_toolchains.py::DIRECTORIES": {
         "algorithm": "sha256",
-        "sha256": "166b32185078a276345500f9c4ff35696a19349c788a6535b6d0d94a8f0a6bca"
+        "sha256": "56f1ee292c49ef8983a8a61fae694b4190d1909d22aa101fd7ce7375976ca14b"
       },
       "symbol .github/scripts/ci/directory_toolchains.py::admitted": {
         "algorithm": "sha256",
@@ -122,7 +122,7 @@
       }
     },
     "epoch-replacement": {
-      "symbol runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEpochStore.kt::HostedEpochStore": {
+      "symbol kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEpochStore.kt::HostedEpochStore": {
         "algorithm": "sha256",
         "sha256": "9ec1a8d75fcef72f9dc97319d2e61d5b787b2a1018877688fa5b621e369bad6a"
       }
@@ -479,8 +479,8 @@
         "passage": "15d9df2b2bf4da969bf782c4de734641a5f43c214b9c4b21247b3993b2f960ee",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
-      "runtime/AGENTS.md#entry-points": {
-        "passage": "910da3ebca2c674c3097235d3f7a344989f4da4ea124be58e657f55368a82795",
+      "kotlin/host/AGENTS.md#entry-points": {
+        "passage": "da7bce902993edc0d3e1ada15de025ee4d8bf349b23d5ca0a3365b0a4e8bd69e",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       }
     },
