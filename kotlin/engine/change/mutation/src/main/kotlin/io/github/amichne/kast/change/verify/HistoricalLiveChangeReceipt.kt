@@ -8,4 +8,5 @@ sealed interface HistoricalLiveChangeReceipt {
     val plan: LiveChangePlan
     val after: LiveChangeBasis
     val identity: ChangeReceiptIdentity
+    val recovery: HistoricalLiveRecovery
 }
