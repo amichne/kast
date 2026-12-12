@@ -217,6 +217,8 @@ private data class GuardDocument(
 
 @Serializable private data class GuardDetail(val cause: String, val evidence: GuardEvidence)
 
+// Only the question is opaque at the jq guard. Exercise a deliberately incompatible scalar beside
+// typed GuardQuestion inputs, while keeping the enclosing rejection and its recovery fixed.
 @Serializable
 private data class GuardEvidence(val preview: List<String>?, val question: JsonElement?, val nextQuery: GuardNextQuery)
 
