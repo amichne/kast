@@ -12,7 +12,8 @@ enum class EvidenceGenerationFailure {
 value class EvidenceGeneration private constructor(private val number: Long) : Comparable<EvidenceGeneration> {
     companion object {
         /** Refine an untrusted field only at admission of its containing record. */
-        @EvidenceRepresentation @JvmSynthetic
+        @EvidenceRepresentation
+        @JvmSynthetic
         internal fun read(raw: Long): Refinement<EvidenceGeneration, EvidenceGenerationFailure> =
             if (raw >= 0) Refinement.Refined(EvidenceGeneration(raw))
             else Refinement.Rejected(EvidenceGenerationFailure.NEGATIVE)

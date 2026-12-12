@@ -15,7 +15,8 @@ import kotlinx.serialization.encoding.Encoder
  */
 @JvmInline
 value class GenerationField private constructor(private val encoded: Long) {
-    @EvidenceRepresentation @JvmSynthetic
+    @EvidenceRepresentation
+    @JvmSynthetic
     internal fun admit(): Refinement<EvidenceGeneration, EvidenceGenerationFailure> = EvidenceGeneration.read(encoded)
 
     override fun toString(): String = "GenerationField"
