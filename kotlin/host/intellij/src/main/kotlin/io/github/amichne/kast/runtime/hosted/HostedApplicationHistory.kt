@@ -7,10 +7,10 @@ import io.github.amichne.kast.change.protocol.liveChangeEvidence
 import io.github.amichne.kast.change.protocol.protocolPreview
 import io.github.amichne.kast.change.verify.HistoricalLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.HistoricalLiveReplaceBodyReceipt
-import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
+import io.github.amichne.kast.change.verify.LiveChangeReplay
 import io.github.amichne.kast.change.verify.LiveReceiptEncoding
 import io.github.amichne.kast.change.verify.ReceiptCodec
-import io.github.amichne.kast.change.verify.forPlan
+import io.github.amichne.kast.change.verify.replay
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
@@ -28,20 +28,21 @@ internal fun observeHostedApplication(
     plan: LiveChangePlan,
 ): HostedApplicationHistory {
     val identity = checkNotNull(ChangePlanIdentity.parse("plan:${plan.planId.value}"))
-    return observeHostedApplication(plan, resources.receipts.loadReceipt(identity)) {
+    val replay = resources.receipts.loadReceipt(identity).replay(plan, resources.journal::load)
+    return observeHostedApplication(plan, replay) {
         resources.attempts.applicationHistory(identity)
     }
 }
 
-/** Receipt wins over attempt state; unreadable history never authorizes another write. */
+/** Only the exact journaled write can replay success. Any uncertain history blocks a repeated write. */
 @OptIn(ReceiptCodec::class)
 internal fun observeHostedApplication(
     plan: LiveChangePlan,
-    receipt: LiveChangeReceiptLookup,
+    match: LiveChangeReplay,
     history: () -> LiveChangeApplicationHistory,
 ): HostedApplicationHistory =
-    when (val match = receipt.forPlan(plan)) {
-        is LiveChangeReceiptLookup.Found ->
+    when (match) {
+        is LiveChangeReplay.Applied ->
             HostedApplicationHistory.Terminal(
                 OperationOutcome.Complete(
                     liveChangeEvidence(
@@ -63,8 +64,10 @@ internal fun observeHostedApplication(
                     )
                 )
             )
-        is LiveChangeReceiptLookup.Rejected -> interruptedApplication(plan)
-        LiveChangeReceiptLookup.Missing ->
+        LiveChangeReplay.RolledBack ->
+            HostedApplicationHistory.Terminal(OperationOutcome.Rejected(ChangeApplyRejection.ROLLED_BACK))
+        LiveChangeReplay.Unconfirmed -> interruptedApplication(plan)
+        LiveChangeReplay.Missing ->
             when (history()) {
                 LiveChangeApplicationHistory.NeverAttempted -> HostedApplicationHistory.Unattempted
                 LiveChangeApplicationHistory.Attempted,
