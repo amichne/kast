@@ -271,7 +271,7 @@ class CallerVerdictTest(KastRecipeCase):
 
     @staticmethod
     def attribution(name: str) -> dict:
-        directory = ROOT / "protocol/wire/src/test/resources/caller-attribution"
+        directory = ROOT / "kotlin/protocol/wire/src/test/resources/caller-attribution"
         return json.loads((directory / f"{name}.expected.json").read_text())
 
     @staticmethod

@@ -4,8 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = ROOT / 'cli/src/main/resources/query-delivery.schema.json'
-SEMANTIC_KOTLIN = ROOT / 'protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QuerySemanticHeaderDocument.kt'
-PRESENTATION_SCHEMA = ROOT / 'protocol/contract/src/main/resources/ide-hosted/query-presentation-header.schema.json'
+SEMANTIC_KOTLIN = ROOT / 'kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QuerySemanticHeaderDocument.kt'
+PRESENTATION_SCHEMA = ROOT / 'kotlin/protocol/contract/src/main/resources/ide-hosted/query-presentation-header.schema.json'
 
 
 def render_presentation_schema(schema: dict, public_read_schema: dict) -> str:

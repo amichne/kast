@@ -571,7 +571,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
         else description
 }
 ''')
-    outputs[ROOT / 'protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt'] = ''.join(identity_lines)
+    outputs[ROOT / 'kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt'] = ''.join(identity_lines)
     support_lines = [
         '// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.\n',
         'package io.github.amichne.kast.protocol.registry\n\n',
@@ -595,8 +595,8 @@ def render_tools(authority: dict) -> dict[Path, str]:
             '    ),\n'
         )
     support_lines.append('}\n')
-    outputs[ROOT / 'protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/SupportToolIdentity.kt'] = ''.join(support_lines)
-    minimum_owner = ROOT / 'protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PublicQueryOutputMinimum.kt'
+    outputs[ROOT / 'kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/SupportToolIdentity.kt'] = ''.join(support_lines)
+    minimum_owner = ROOT / 'kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PublicQueryOutputMinimum.kt'
     minimum_match = re.search(r'const val PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES = ([0-9]+)L', minimum_owner.read_text())
     if minimum_match is None:
         raise ValueError('Public output minimum must have one numeric protocol owner')

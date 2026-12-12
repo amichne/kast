@@ -14,7 +14,7 @@
       }
     },
     "change-operations": {
-      "symbol protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt::CanonicalOperation": {
+      "symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt::CanonicalOperation": {
         "algorithm": "sha256",
         "sha256": "985a15df5d4a6d0bb9daea8ca125566fcf07fccfc25a05ad695e77aa3ad71996"
       }
@@ -45,7 +45,7 @@
       }
     },
     "completion-packs": {
-      "symbol protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryCompletionDocument": {
+      "symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryCompletionDocument": {
         "algorithm": "sha256",
         "sha256": "77faa05b8d9b9069da582fa1d05cfae649339f1ca5ca5025556ace87a5707519"
       }
@@ -80,7 +80,7 @@
     "directory-policy": {
       "symbol .github/scripts/ci/directory_toolchains.py::DIRECTORIES": {
         "algorithm": "sha256",
-        "sha256": "09565f069d146f9e06bb6caee2b0378d2d2429dd6b26cad3a6d34406d479f22c"
+        "sha256": "b4a00230f404bf48fd89a7e5575662767d49d6409a119cea22696aadfc7632ee"
       },
       "symbol .github/scripts/ci/directory_toolchains.py::admitted": {
         "algorithm": "sha256",
@@ -324,7 +324,7 @@
     "release-owner": {
       "symbol distribution/release/component_release.py::admit": {
         "algorithm": "sha256",
-        "sha256": "74bb34fd85f12c7b120e8ad3fd3ce41b3387e86ff247f1e23723dff60a629def"
+        "sha256": "f5edd5c73bc7c84f3e437c857330508011782c5a1bf58cc94264905d2e3e2055"
       }
     },
     "schema-defaults": {
@@ -444,11 +444,11 @@
     },
     "completion-packs": {
       "AGENTS.md#subdirectories": {
-        "passage": "b25d43cef5681cd1b6b8c486a7dbf0c57eb485e71ad86ee22ebba883a4724488",
+        "passage": "5e66ae8ba4c1290149eb11c37741ff7de2c68fbc7f4191d532c574be90bacea0",
         "statement": "0a452c6240ecda085fca7ae98790f726440126e54e653b9b05b32b37f105b0ad"
       },
       "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#completion-and-trace": {
-        "passage": "03e8e1f7793e3caa3c6549f74269870f308011a427c00039e6926fb3bfc911df",
+        "passage": "0b0e2ad2c2046cb3f2cc5f3fc3526ee543b4c586b66d486976dcf316981cb2c1",
         "statement": "0a452c6240ecda085fca7ae98790f726440126e54e653b9b05b32b37f105b0ad"
       }
     },

@@ -25,7 +25,7 @@ Executed counts exclude skipped cases. Cached reports, setup failures, and zero 
 [Relation contracts](../../kotlin/engine/relation/contract/) own typed relationships, paths, callback owners, conditions, and resource accounting.
 [Native relation adapters](../../relation/intellij/) bind those facts to exact K2 symbols and reviewed artifacts.
 [Query contracts](../../kotlin/engine/query/contract/) keep ledger obligations and detached evidence.
-[Protocol contracts](../../protocol/contract/) and [query projections](../../query/protocol/) preserve the same finite facts in public results.
+[Protocol contracts](../../kotlin/protocol/contract/) and [query projections](../../kotlin/protocol/query/) preserve the same finite facts in public results.
 [CLI schemas](../../cli/) and their generated artifacts remain under their existing generators.
 No second traversal engine or configurable rule language was added.
 

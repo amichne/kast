@@ -693,7 +693,7 @@ val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
         "agent-tools/skills/kast/scripts/kast-recipe",
         "packaging/tests/test-kast-recipe.py",
         "cli/src/test/resources/recipe/*.json",
-        "protocol/wire/src/test/resources/caller-attribution/*.expected.json",
+        "kotlin/protocol/wire/src/test/resources/caller-attribution/*.expected.json",
     )
     executableFile.set(validationExecutable("python3"))
     arguments.set(listOf("packaging/tests/test-kast-recipe.py"))
@@ -757,7 +757,7 @@ val componentReleaseTest = tasks.register<Exec>("componentReleaseTest") {
     inputs.files("distribution/release/component_release.py", "distribution/release/test_component_release.py",
         "distribution/release/component-release.schema.json", "distribution/release/resolve_version.py",
         "distribution/release/test_resolve_version.py",
-        "protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json")
+        "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json")
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "distribution/release", "-p", "test_component_release.py")
 }
 

@@ -158,7 +158,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
     def test_registry_version_follows_the_authority(self):
         self.authority["contractVersion"] = 37
         generated = generator.render_tools(self.authority)
-        registry = generated[ROOT / "protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
+        registry = generated[ROOT / "kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
         self.assertIn("\nconst val PUBLIC_TOOL_CONTRACT_VERSION = 37\n", registry)
 
     def test_workflow_description_projects_to_registry_and_provider_catalogs(self):
@@ -167,7 +167,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
         description = 'Workflow "scope" \\ unchanged identities and qualified stops.'
         tool["description"] = description
         generated = generator.render_tools(self.authority)
-        registry = generated[ROOT / "protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
+        registry = generated[ROOT / "kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
         self.assertIn(generator.kotlin_description_literals(description), registry)
         app_server = json.loads(generated[generator.RESOURCES / "tools.app-server.json"])
         projected = next(item for item in app_server["tools"] if item["name"] == tool["name"])
@@ -203,7 +203,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
         generated = generator.render_tools(self.authority)
         app_server = json.loads(generated[generator.RESOURCES / "tools.app-server.json"])
         self.assertEqual(expected, {tool["name"]: tool["deferLoading"] for tool in app_server["tools"]})
-        registry = generated[ROOT / "protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
+        registry = generated[ROOT / "kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
         projected = dict(re.findall(r'\("([a-z_]+)", CanonicalOperation\.[A-Z_]+,.*?HostedToolLoading\.([A-Z]+),', registry, re.DOTALL))
         self.assertEqual({name: "DEFERRED" if deferred else "EAGER" for name, deferred in expected.items()}, projected)
 
@@ -366,7 +366,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
         literals = generator.kotlin_description_literals(description).split(' +\n            ')
         self.assertEqual(description, ''.join(json.loads(literal) for literal in literals))
         for identity in ("PublicToolIdentity", "SupportToolIdentity"):
-            source = generated[ROOT / f"protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/{identity}.kt"]
+            source = generated[ROOT / f"kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/{identity}.kt"]
             with self.subTest(identity=identity):
                 self.assertTrue(all(len(line) <= 120 for line in source.splitlines()), source)
 
