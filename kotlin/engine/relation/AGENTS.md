@@ -7,33 +7,33 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: relation/contract/build.gradle.kts
-  - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackSourceRelation.kt
-  - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteNamedCallbackSourceReference.kt
-  - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteStaticCallbackGraph.kt
-  - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallbackObservation.kt
-  - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationReferenceOccurrence.kt
-  - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt
-  - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RepresentationModel.kt
-  - path: relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ValueFlow.kt
+  - path: kotlin/engine/relation/contract/build.gradle.kts
+  - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackSourceRelation.kt
+  - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteNamedCallbackSourceReference.kt
+  - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteStaticCallbackGraph.kt
+  - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallbackObservation.kt
+  - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationReferenceOccurrence.kt
+  - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt
+  - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RepresentationModel.kt
+  - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ValueFlow.kt
   - path: relation/intellij/build.gradle.kts
   - path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackInvocationFlow.kt
   - path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackSummaryReadmission.kt
   - path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijK2RelationSearch.kt
-  - path: relation/service/build.gradle.kts
-  - path: relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/RelationService.kt
-  - path: relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt
+  - path: kotlin/engine/relation/service/build.gradle.kts
+  - path: kotlin/engine/relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/RelationService.kt
+  - path: kotlin/engine/relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt
 x-slopsentral-claims: |
   claim call-directions "`RelationMeaning` represents callers and callees as separate alternatives."
-    in relation/AGENTS.md#scope
-    pins symbol relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt::RelationMeaning
+    in kotlin/engine/relation/AGENTS.md#scope
+    pins symbol kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt::RelationMeaning
 ---
 
 # relation
 
 ## Scope
 
-Keep one-hop semantics here. Route multi-hop expansion and continuation decisions to [traversal](../kotlin/engine/traversal/AGENTS.md).
+Keep one-hop semantics here. Route multi-hop expansion and continuation decisions to [traversal](../traversal/AGENTS.md).
 
 `RelationMeaning` represents callers and callees as separate alternatives.
 
@@ -52,15 +52,15 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 - [ValueFlow.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ValueFlow.kt) - bounded one-hop transfers and unresolved obligations.
 - [RepresentationModel.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RepresentationModel.kt) - reviewed representation models.
 - [RelationService.kt](service/src/main/kotlin/io/github/amichne/kast/relation/service/RelationService.kt) - authority admission before and after compiler work.
-- [IntellijK2RelationSearch.kt](intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijK2RelationSearch.kt) - native relationship search.
-- [IntellijCallbackInvocationFlow.kt](intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackInvocationFlow.kt) - native callback invocation evidence.
-- [IntellijCallbackSummaryReadmission.kt](intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackSummaryReadmission.kt) - fresh endpoint admission for cached summaries.
+- [IntellijK2RelationSearch.kt](../../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijK2RelationSearch.kt) - native relationship search.
+- [IntellijCallbackInvocationFlow.kt](../../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackInvocationFlow.kt) - native callback invocation evidence.
+- [IntellijCallbackSummaryReadmission.kt](../../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackSummaryReadmission.kt) - fresh endpoint admission for cached summaries.
 
 ## Subdirectories
 
 - [contract/](contract/) - relation facts, callback graphs, model evidence, and finite failures.
 - [service/](service/) - relation admission and model transformations.
-- [intellij/](intellij/) - K2 search, callback supply, native value sites, and bounded inventories.
+- [intellij/](../../../relation/intellij/) - K2 search, callback supply, native value sites, and bounded inventories.
 
 ## Entry Points
 
@@ -68,7 +68,7 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 - Native fixtures live in `intellij/src/nativeTest`; their evidence differs from ordinary JVM tests.
 - `:relation:intellij:compileDeclaredEffectFixture` owns the immutable dependency archive for relation and hosted fixtures. Each case copies that archive into its temporary directory.
 - `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and `nativeFixtureTest`.
-- Check [semantic coverage selection](../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) separately before reporting compiler evidence.
+- Check [semantic coverage selection](../../../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) separately before reporting compiler evidence.
 - [RelationServiceTest.kt](service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt) - relation admission and finite outcomes.
 
 ## Navigation Hints
@@ -76,4 +76,4 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 - For missing callers, trace lexical ownership, callback supply, compiler bindings, and graph qualifications.
 - For reuse, trace dependency continuity in `kotlin/engine/workspace/contract` (`dependency`), the callback fact store in `service` (`callback`), and fresh endpoint admission here.
 - The query engine owns multi-hop scheduling, paging, and branch conservation. Relation supplies one-hop facts.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+- Read the [root guide](../../../AGENTS.md) for engineering rules.

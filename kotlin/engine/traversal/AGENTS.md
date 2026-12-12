@@ -27,7 +27,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Keep expansion limits and continuation state here. Test the limit boundary independently of [relation lookup](../../../relation/AGENTS.md).
+Keep expansion limits and continuation state here. Test the limit boundary independently of [relation lookup](../relation/AGENTS.md).
 
 `TraversalByteLimit.parse` rejects zero and negative values with `NOT_POSITIVE`.
 
