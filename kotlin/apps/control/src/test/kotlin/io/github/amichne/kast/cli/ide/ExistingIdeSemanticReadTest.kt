@@ -77,18 +77,7 @@ class ExistingIdeSemanticReadTest {
             (HostedEndpointOwnerPid.parse("123") as Refinement.Refined).value,
             UUID.fromString("00000000-0000-0000-0000-000000000001"),
         )
-    private val live =
-        EvidenceBasis.Live(
-            ReadRootSyntax(FileSystems.getDefault())
-                .decode(
-                    root.path.toString(),
-                    descriptor.host,
-                    7,
-                    LiveReadContentView.SAVED_PSI_COMMITTED,
-                    1,
-                )
-                .refined()
-        )
+    private val live = liveBasis(descriptor.host, 7)
     private val published = EvidenceBasis.Published(EvidenceGeneration.parse(7).refined())
     private val requests =
         listOf(
@@ -318,30 +307,8 @@ class ExistingIdeSemanticReadTest {
             Refinement.Refined(Unit),
             ExistingIdeReadOperation.SOURCE_READ.admitOutcome(document.toString(), root, descriptor),
         )
-        val foreign =
-            EvidenceBasis.Live(
-                ReadRootSyntax(FileSystems.getDefault())
-                    .decode(
-                        "/workspace",
-                        UUID.fromString("00000000-0000-0000-0000-000000000002"),
-                        7,
-                        LiveReadContentView.SAVED_PSI_COMMITTED,
-                        1,
-                    )
-                    .refined()
-            )
-        val moved =
-            EvidenceBasis.Live(
-                ReadRootSyntax(FileSystems.getDefault())
-                    .decode(
-                        "/workspace",
-                        descriptor.host,
-                        8,
-                        LiveReadContentView.SAVED_PSI_COMMITTED,
-                        1,
-                    )
-                    .refined()
-            )
+        val foreign = liveBasis(UUID.fromString("00000000-0000-0000-0000-000000000002"), 7)
+        val moved = liveBasis(descriptor.host, 8)
         for (basis in listOf(published, foreign, moved)) {
             val nested =
                 Json.parseToJsonElement(encoded(binding, sourceResult(basis), basis))
@@ -363,6 +330,13 @@ class ExistingIdeSemanticReadTest {
             )
         }
     }
+
+    private fun liveBasis(host: UUID, epoch: Long) =
+        EvidenceBasis.Live(
+            ReadRootSyntax(FileSystems.getDefault())
+                .decode(root.path.toString(), host, epoch, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
+                .refined()
+        )
 
     private fun sourceResult(basis: EvidenceBasis): SourceReadResult {
         val snapshot =
