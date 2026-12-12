@@ -102,7 +102,7 @@ class SharedNativeFixtureIdeaTest {
         fixture()
         val supplied = root.resolve("managed-host").createDirectories()
         supplied.resolve(PRODUCT_INFO).writeText(productInfo(PINNED))
-        supplied.resolve("kast-headless.json").writeText("{}")
+        Files.createFile(supplied.resolve("kast-headless.json"))
         assertRejected(supplied, "it is a managed Kast runtime with a reduced plugin set")
     }
 
