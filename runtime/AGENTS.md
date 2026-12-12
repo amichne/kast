@@ -26,6 +26,10 @@ code_sources:
   - path: runtime/hosted/src/main/resources/META-INF/plugin.xml
   - path: runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryPublicationProjectionTest.kt
   - path: runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryRetainedPresentationTest.kt
+x-slopsentral-claims: |
+  claim epoch-replacement "For the same owner, `HostedEpochStore` reuses the current value for identical authority and retires it with `BASIS_MOVED` when the authority changes."
+    in runtime/AGENTS.md#scope
+    pins symbol runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEpochStore.kt::HostedEpochStore
 ---
 
 # runtime
@@ -66,7 +70,7 @@ Composes semantic services inside IntelliJ IDEA and owns hosted transport, query
 - Read `hosted/NATIVE_FIXTURES.md` before native qualification.
 - Hosted declared-effect fixtures consume the relation-owned `compileDeclaredEffectFixture` archive. Each case keeps its own archive copy and project state.
 - `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and `nativeFixtureTest`.
-- Check [semantic coverage selection](../AGENTS.claims#fixture-selection) separately before reporting compiler evidence.
+- Check [semantic coverage selection](../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) separately before reporting compiler evidence.
 - [HostedQueryPublicationProjectionTest.kt](hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryPublicationProjectionTest.kt) - publication and projection cases.
 - [HostedQueryRetainedPresentationTest.kt](hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryRetainedPresentationTest.kt) - retained output cases.
 

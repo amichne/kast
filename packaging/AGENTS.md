@@ -29,6 +29,11 @@ code_sources:
   - path: packaging/tests/test-installer-entrypoint.py
   - path: packaging/tests/test_composition_bundle.py
   - path: packaging/tests/test_composition_platform.py
+x-slopsentral-claims: |
+  claim support-members "The bootstrap generator rejects duplicate support member names and refuses missing files and symbolic links."
+    in packaging/AGENTS.md#scope
+    pins symbol packaging/internal/bootstrap/generate_bootstrap.py::validate_members
+    pins symbol packaging/internal/bootstrap/generate_bootstrap.py::support_files
 ---
 
 # packaging

@@ -18,6 +18,11 @@ code_sources:
   - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTraceContractTest.kt
   - path: packaging/internal/query/generate-public-query.py
   - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt
+x-slopsentral-claims: |
+  claim common-catalog "The generator projects `COMMON` from canonical schema paths in `catalogs.COMMON`."
+    in app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#scope
+    pins symbol packaging/internal/query/generate-public-query.py::common_query_schema
+    pins key app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json#/catalogs/COMMON
 ---
 
 # Public query interface
@@ -124,7 +129,7 @@ supports a weaker generation schema. Passing a JSON Schema is not a capability.
 ## Completion and trace
 
 Public `RUN` uses `COMPLETE_ONLY`. Keep the default `COMPILER_RESOLVED_STATIC_V1` model unless the run applies a callback effect pack.
-Follow the [pack requirement](../../../../../../../../../../protocol/AGENTS.claims#completion-packs) and retain the rules used by each pack.
+Follow the [pack requirement](../../../../../../../../../../protocol/AGENTS.md?x-slopsentral-claim=completion-packs#scope) and retain the rules used by each pack.
 Completion needs exhausted execution, no item failures, and no omitted evidence.
 Callback graphs and original impact investigations keep their own proof obligations.
 Unproved completion preserves typed rejection and recovery evidence.

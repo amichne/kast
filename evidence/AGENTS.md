@@ -15,6 +15,10 @@ code_sources:
   - path: evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteLiveChangePlanStore.kt
   - path: evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteMutationRecoveryJournal.kt
   - path: evidence/sqlite/src/test/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStoresTest.kt
+x-slopsentral-claims: |
+  claim recovery-stages "`MutationRecoveryStage` distinguishes durable pre-write evidence, durable applied writes, rollback and required recovery."
+    in evidence/AGENTS.md#scope
+    pins symbol evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/MutationRecoveryRecord.kt::MutationRecoveryStage
 ---
 
 # evidence

@@ -432,77 +432,77 @@
   "references": {
     "child-routing": {
       "manager/AGENTS.md#purpose": {
-        "passage": "106876db7221dcf16426d724db81d186f3d1e04237b09fc4bb49d91b73a05846",
+        "passage": "9d54d30669f3654fe596132e020a30d0ee197bc10ff24c724877b510f27ca292",
         "statement": "06317ffc58f53030fc2fd754b946d097e13aee458e44a0a8f06deded620c8bff"
       }
     },
     "common-catalog": {
       "packaging/internal/query/AGENTS.md#scope": {
-        "passage": "e897386b407f138b4589ee61009e1546286d9e54e5432420e88e4b8191b7148f",
+        "passage": "de80b0fa59005761f3b3c1dd5d99005145c42665d8dd73363593c20e7159bf22",
         "statement": "348b5c5fa1d9f9fc341f2d3af216a52ba41834bbcc1301b287d7fce032a0d120"
       }
     },
     "completion-packs": {
       "AGENTS.md#subdirectories": {
-        "passage": "e8eccf41dc1eeddf749b781166bf0e2908f02672682b51f47a1f73408d65ac57",
+        "passage": "b25d43cef5681cd1b6b8c486a7dbf0c57eb485e71ad86ee22ebba883a4724488",
         "statement": "0a452c6240ecda085fca7ae98790f726440126e54e653b9b05b32b37f105b0ad"
       },
       "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#completion-and-trace": {
-        "passage": "3851480a3e38b79227ab012626c26f577c898e52a2f3f04e06dcc52e9622501b",
+        "passage": "03e8e1f7793e3caa3c6549f74269870f308011a427c00039e6926fb3bfc911df",
         "statement": "0a452c6240ecda085fca7ae98790f726440126e54e653b9b05b32b37f105b0ad"
       }
     },
     "directory-policy": {
       "manager/AGENTS.md#purpose": {
-        "passage": "106876db7221dcf16426d724db81d186f3d1e04237b09fc4bb49d91b73a05846",
+        "passage": "9d54d30669f3654fe596132e020a30d0ee197bc10ff24c724877b510f27ca292",
         "statement": "ced5a8df4addb24db48ab0a2fa810fe3a9002e27ef3f576fec486c15ef66ac19"
       }
     },
     "fixture-selection": {
       ".agents/marketplaces.md#ledger-workflow": {
-        "passage": "be7337820cda7e969c8d72956c2c9724e384082c60df91e328f5ec1da058735d",
+        "passage": "041712afc30efb8f2b1a44864035af8b0a7002fca9bb4ebd1ac74b2f8ee4aef6",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
       "config/ci/AGENTS.md#scope": {
-        "passage": "21546751d51bef19f99e0e850a22301697ad5a1d222652e3969fbffe685f3727",
+        "passage": "e39ad1a0b3eb6d700a36bd5343edd48c49046f058cbdd52ca0fef92049e83aa7",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
       "fixtures/AGENTS.md#scope": {
-        "passage": "5b3da35ee5b38108f4d5e369fe78b5f572f30fa3a85bf28da9e41693e1afbc52",
+        "passage": "c1d4c787c44aeca9c47382d6b274b6a2a335b7c0340ba546b5fd08e666a3ce89",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
       "relation/AGENTS.md#entry-points": {
-        "passage": "042730e35d784c187a5022e28489225a83fa95e79a823660bb06a98becccf3de",
+        "passage": "910da3ebca2c674c3097235d3f7a344989f4da4ea124be58e657f55368a82795",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
       "runtime/AGENTS.md#entry-points": {
-        "passage": "042730e35d784c187a5022e28489225a83fa95e79a823660bb06a98becccf3de",
+        "passage": "910da3ebca2c674c3097235d3f7a344989f4da4ea124be58e657f55368a82795",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
       "symbol/AGENTS.md#entry-points": {
-        "passage": "042730e35d784c187a5022e28489225a83fa95e79a823660bb06a98becccf3de",
+        "passage": "910da3ebca2c674c3097235d3f7a344989f4da4ea124be58e657f55368a82795",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       }
     },
     "install-routing": {
       "cli/AGENTS.md#navigation-hints": {
-        "passage": "e6dd23ddbe0813d514c9545546aebd7cd38dd85507f320127d017a3e98788543",
+        "passage": "d29ae2233fff3a9bd833f7a2dd0b6ad544f2948c7e4d26b65d32dd5a42f553aa",
         "statement": "ef677d2799370367c1f295899a6055475add903e17811bf8d7c33136ef4ea5be"
       },
       "distribution/cli/AGENTS.md#scope": {
-        "passage": "7734f8dcd55cd33ebef4e45febd19a14fb15545dae35a78637b6d9748c4616e4",
+        "passage": "418df1ad891e1513443db26d3243cdcdeecf6be2baa33e85dc379008061cbb95",
         "statement": "ef677d2799370367c1f295899a6055475add903e17811bf8d7c33136ef4ea5be"
       }
     },
     "module-scope": {
       "AGENTS.md#scope": {
-        "passage": "c436db7b20bc4f4335142e107d6fe965785258aa1178baa9c7054cace1aba3c7",
+        "passage": "ee2a760b7e5d6053da66d3a97b558c3c4eff8a53b663ea727e314c547dc491df",
         "statement": "e7cb67656f0c072eaa5f47c6369e07df87f87051fe9c6c8482243f07818d677b"
       }
     },
     "tracked-guides": {
       "AGENTS.md#guide-maintenance": {
-        "passage": "4bedda1ef4f3b2f86930e8ae4c0f4577a9eea72e6c9d563fae81918939a0343b",
+        "passage": "d740251b886779334ae339075251d247de63828c5bb677aeb1aab90cdc27c8b9",
         "statement": "a1423b8f7ba28e5979eb2b35640a49416370d1087d4e25c480489166c9d6c474"
       }
     }

@@ -20,6 +20,11 @@ code_sources:
   - path: symbol/service/src/main/kotlin/io/github/amichne/kast/symbol/service/ExactRevalidationService.kt
   - path: symbol/service/src/main/kotlin/io/github/amichne/kast/symbol/service/SymbolDiscoveryService.kt
   - path: symbol/service/src/main/kotlin/io/github/amichne/kast/symbol/service/SymbolExactService.kt
+x-slopsentral-claims: |
+  claim discovery-kinds "`SymbolDiscoveryKind` includes text search, while `SymbolNameDiscoveryKind` admits only files, classes and symbols."
+    in symbol/AGENTS.md#scope
+    pins symbol symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt::SymbolDiscoveryKind
+    pins symbol symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt::SymbolNameDiscoveryKind
 ---
 
 # symbol
@@ -56,7 +61,7 @@ Defines declaration discovery and exact identity, with domain services and Kotli
 
 - Gradle projects: `:symbol:contract`, `:symbol:service`, and `:symbol:intellij`.
 - `check` and `scopedCheck` in `:symbol:intellij` include `nativeFixtureTest`.
-- Check [semantic coverage selection](../AGENTS.claims#fixture-selection) separately before reporting compiler evidence.
+- Check [semantic coverage selection](../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) separately before reporting compiler evidence.
 - `:symbol:intellij:semanticCoverageFixtureTest` proves local compiler owners through the pinned IntelliJ fixtures. The root `verifyKotlinSemanticCoverage` gate admits its exact case population.
 
 ## Navigation Hints

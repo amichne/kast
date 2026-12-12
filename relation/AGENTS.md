@@ -23,6 +23,10 @@ code_sources:
   - path: relation/service/build.gradle.kts
   - path: relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/RelationService.kt
   - path: relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt
+x-slopsentral-claims: |
+  claim call-directions "`RelationMeaning` represents callers and callees as separate alternatives."
+    in relation/AGENTS.md#scope
+    pins symbol relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt::RelationMeaning
 ---
 
 # relation
@@ -64,7 +68,7 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 - Native fixtures live in `intellij/src/nativeTest`; their evidence differs from ordinary JVM tests.
 - `:relation:intellij:compileDeclaredEffectFixture` owns the immutable dependency archive for relation and hosted fixtures. Each case copies that archive into its temporary directory.
 - `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and `nativeFixtureTest`.
-- Check [semantic coverage selection](../AGENTS.claims#fixture-selection) separately before reporting compiler evidence.
+- Check [semantic coverage selection](../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) separately before reporting compiler evidence.
 - [RelationServiceTest.kt](service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt) - relation admission and finite outcomes.
 
 ## Navigation Hints

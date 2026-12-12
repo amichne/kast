@@ -8,6 +8,10 @@ timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: experiments/natural-tasks/protocol.json
+x-slopsentral-claims: |
+  claim evaluation-guardrail "The natural-task protocol compares paired token use per task and uses verified completion as a guardrail."
+    in experiments/AGENTS.md#scope
+    pins key experiments/natural-tasks/protocol.json#/owner_decisions_applied/primary_measure
 ---
 
 # Agent evaluations

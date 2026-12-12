@@ -1,3 +1,0 @@
-claim module-selector "The module task expands colon-prefixed arguments to `scopedCheck` tasks and requests `:verifyVerificationGraph` in the same Gradle invocation."
-  in config/ci/AGENTS.md#scope
-  pins key config/ci/tasks/dev.toml#/module/run

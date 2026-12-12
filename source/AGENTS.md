@@ -17,6 +17,10 @@ code_sources:
   - path: source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceTraversal.kt
   - path: source/service/build.gradle.kts
   - path: source/service/src/main/kotlin/io/github/amichne/kast/source/service/SourceReadService.kt
+x-slopsentral-claims: |
+  claim source-regions "`SourceRegionKind` distinguishes anchors, declarations, callable bodies, class bodies, files and windows."
+    in source/AGENTS.md#scope
+    pins symbol source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelector.kt::SourceRegionKind
 ---
 
 # source

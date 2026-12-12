@@ -8,6 +8,10 @@ timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: bin/kast-repo
+x-slopsentral-claims: |
+  claim navigation-launcher "`kast-repo` resolves `docs/internal/navigation.py` relative to its own file and runs it as `__main__`."
+    in bin/AGENTS.md#scope
+    pins lines bin/kast-repo#L20-L24
 ---
 
 # Repository command launchers

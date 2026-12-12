@@ -22,6 +22,14 @@ code_sources:
   - path: protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/OperationWireTable.kt
   - path: protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/CanonicalQueryCliDocuments.kt
   - path: protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/ReadOutcomeClassificationFacts.kt
+x-slopsentral-claims: |
+  claim change-operations "`CanonicalOperation` distinguishes `change.run`, `change.plan`, `change.apply` and `change.recover`."
+    in protocol/AGENTS.md#scope
+    pins symbol protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt::CanonicalOperation
+
+  claim completion-packs "`QueryCompletionDocument` requires a nonempty pack list exactly when the model is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`."
+    in protocol/AGENTS.md#scope
+    pins symbol protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryCompletionDocument
 ---
 
 # protocol

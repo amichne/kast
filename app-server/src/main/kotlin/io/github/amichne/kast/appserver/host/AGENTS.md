@@ -11,6 +11,10 @@ code_sources:
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/DesktopStdioHost.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostExecutable.kt
   - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostInvocation.kt
+x-slopsentral-claims: |
+  claim host-modes "`CodexHostMode` distinguishes the remote CLI client from App Server over stdio."
+    in app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md#scope
+    pins symbol app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostInvocation.kt::CodexHostMode
 ---
 
 # Codex Host Boundaries

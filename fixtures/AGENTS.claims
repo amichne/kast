@@ -1,3 +1,0 @@
-claim semantic-projects "The semantic fixture includes `:core`, `:logging` and `:noise0`."
-  in fixtures/AGENTS.md#scope
-  pins lines fixtures/semantic-fixture/settings.gradle.kts#L2-L2

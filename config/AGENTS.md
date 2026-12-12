@@ -8,6 +8,12 @@ timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: .github/scripts/ci/generated.py
+x-slopsentral-claims: |
+  claim generated-inventory "The inventory reader queries Git for the generated marker and generator owner of tracked files."
+    in config/AGENTS.md#scope
+    pins symbol .github/scripts/ci/generated.py::read_inventory
+    pins symbol .github/scripts/ci/generated.py::MARK
+    pins symbol .github/scripts/ci/generated.py::OWNER
 ---
 
 # Verification inputs

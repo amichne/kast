@@ -25,6 +25,10 @@ code_sources:
   - path: manager/internal/reset/backup.go
   - path: manager/internal/reset/paths.go
   - path: manager/internal/reset/reset.go
+x-slopsentral-claims: |
+  claim control-directory "The Go entry passes the working directory from `syscall.Getwd` to the frontend and uses an empty string on failure."
+    in manager/AGENTS.md#scope
+    pins lines manager/cmd/kast/main.go#L25-L34
 ---
 
 # Manager
@@ -37,7 +41,7 @@ The Go entry passes the working directory from `syscall.Getwd` to the frontend a
 
 ## Purpose
 
-Keep Go changes within the [directory policy](../AGENTS.claims#directory-policy). The module path and the `internal/frontend` package keep the earlier name,
+Keep Go changes within the [directory policy](../AGENTS.md?x-slopsentral-claim=directory-policy#subdirectories). The module path and the `internal/frontend` package keep the earlier name,
 because a module path change alters the bootstrap bytes that `install.sh` pins.
 The Go binary is the installed Control executable at `share/kast/libexec/kast-management`, and the public `kast` command is its copy.
 It serves the public query commands through the persistent coordinator and owns bootstrap, transport, signals, output delivery, and process status for them.
@@ -49,7 +53,7 @@ The installed Python engine only finishes an upgrade that it recorded in `recove
 It connects Claude Code, Codex, GitHub Copilot, and Pi to the installed plugin for `kast agent`, through each agent's own commands.
 `kast find` and `kast recipe` replace the process with the plugin's shipped `kast-recipe` script, so agents need no skill path.
 The script runs each query through this same executable.
-For JVM commands, check [the child process conditions](internal/frontend/AGENTS.claims#child-routing) before assuming process replacement.
+For JVM commands, check [the child process conditions](internal/frontend/AGENTS.md?x-slopsentral-claim=child-routing#scope) before assuming process replacement.
 The coordinator and the JVM entry own lowering, defaults, workspace decisions, semantic admission, and presentation.
 Read the [tracer evidence](../docs/reviews/go-frontend-tracer.md) for the measured baseline.
 
