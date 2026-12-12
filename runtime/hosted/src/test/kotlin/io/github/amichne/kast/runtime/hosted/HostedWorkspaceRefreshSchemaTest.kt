@@ -3,6 +3,9 @@ package io.github.amichne.kast.runtime.hosted
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
+import io.github.amichne.kast.protocol.contract.GradleJvmRejection
+import io.github.amichne.kast.protocol.contract.GradleJvmRejectionReason
+import io.github.amichne.kast.protocol.contract.GradleJvmSource
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshResponse
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshResult
@@ -49,6 +52,17 @@ class HostedWorkspaceRefreshSchemaTest {
                     WorkspaceRefreshResponse("/fixture", "00000000-0000-0000-0000-000000000001", result)
                 )
             assertTrue(schema.validate(document, InputFormat.JSON).isEmpty(), document)
+        }
+    }
+
+    @Test
+    fun `JVM evidence belongs only to the JVM rejection`() {
+        val details = GradleJvmRejection(GradleJvmRejectionReason.DECLARED_HOME_INVALID, GradleJvmSource.GRADLE_PROPERTY)
+        for (reason in WorkspaceRefreshFailure.entries) {
+            val result = WorkspaceRefreshResult.Rejected(reason, details)
+            val response = WorkspaceRefreshResponse("/fixture", "00000000-0000-0000-0000-000000000001", result)
+            val errors = schema.validate(Json.encodeToString(response), InputFormat.JSON)
+            assertTrue(errors.isEmpty() == (reason == WorkspaceRefreshFailure.GRADLE_JVM_UNAVAILABLE), reason.name)
         }
     }
 

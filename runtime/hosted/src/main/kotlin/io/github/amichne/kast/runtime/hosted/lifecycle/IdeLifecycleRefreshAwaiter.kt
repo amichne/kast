@@ -48,6 +48,6 @@ private fun refreshResult(
         }
         is WorkspaceRefreshResult.Failed ->
             IdeLifecycleResult.Blocked(terminal.reason.lifecycleFailure(), terminal.preparation)
-        is WorkspaceRefreshResult.Rejected -> IdeLifecycleResult.Blocked(terminal.reason.lifecycleFailure())
+        is WorkspaceRefreshResult.Rejected -> IdeLifecycleResult.Blocked(terminal.reason.lifecycleFailure(), gradleJvm = terminal.gradleJvm)
         else -> IdeLifecycleResult.Blocked(IdeLifecycleFailure.IMPORT_FAILED)
     }

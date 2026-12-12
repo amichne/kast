@@ -245,7 +245,7 @@ internal class WorkspacePreparations(
                         )
                 is IdeLifecycleResult.Blocked ->
                     return Refinement.Rejected(
-                        WorkspacePreparationOutcome.Blocked(inspected.reason, inspected.preparation, inspected.exchange)
+                        WorkspacePreparationOutcome.Blocked(inspected)
                     )
                 else ->
                     return Refinement.Rejected(

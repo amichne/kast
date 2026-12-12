@@ -151,7 +151,7 @@ internal class NativePreparationAwaiter(
             is IdeLifecycleResult.Inspected -> admitContinuationProject(inspected, expectedHost, project)
             is IdeLifecycleResult.Blocked ->
                 Refinement.Rejected(
-                    WorkspacePreparationOutcome.Blocked(inspected.reason, inspected.preparation, inspected.exchange)
+                    WorkspacePreparationOutcome.Blocked(inspected)
                 )
             else ->
                 Refinement.Rejected(WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED))
@@ -230,7 +230,7 @@ internal class NativePreparationAwaiter(
                         }
                 }
             is IdeLifecycleResult.Blocked ->
-                WorkspacePreparationOutcome.Blocked(response.reason, response.preparation, response.exchange)
+                WorkspacePreparationOutcome.Blocked(response)
             else -> WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED)
         }
 

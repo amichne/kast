@@ -268,8 +268,12 @@ The answer names the failed preparation stage.
 | `IMPORT_FAILED` | Fix the build or its credentials. `BUILD_FAILED` names the build file and line; `PARTIAL_MODEL` names the first sync error. |
 | `NETWORK_UNREACHABLE`, `TLS_REJECTED` | Set the proxy and trust store in the workspace Gradle home. `kast status --json` names it as `gradleHome`. |
 | `GRADLE_DISTRIBUTION_UNAVAILABLE` | Add a usable `gradle/wrapper/gradle-wrapper.properties`. |
-| `GRADLE_JVM_UNAVAILABLE` | Set `org.gradle.java.home`, or install a JDK that suits the Gradle version. |
+| `GRADLE_JVM_UNAVAILABLE` | Check `.document.failure.cause.gradleJvm.reason`. The setting to inspect appears in `.document.recovery`. |
 | Indexing | Wait, then ask again. `kast status` shows the current step. |
+
+For `DECLARED_HOME_INVALID`, point the setting to a full JDK with `java` and `javac`.
+For `DECLARED_JAVA_UNSUPPORTED`, select a JDK version the Gradle wrapper supports.
+For `NO_COMPATIBLE_LOCAL_JDK`, install a compatible JDK or set `org.gradle.java.home` to one.
 
 The Host log is `state/log/idea.log` and the Gradle output is `state/log/gradle-import.log` in the workspace directory that `kast status --json` names.
 Gradle reads init scripts from `init.d` and properties from `gradle.properties` in the workspace Gradle home.

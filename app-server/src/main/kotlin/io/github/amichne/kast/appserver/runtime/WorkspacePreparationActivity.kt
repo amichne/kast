@@ -1,6 +1,7 @@
 package io.github.amichne.kast.appserver.runtime
 
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSwitch
+import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
 import io.github.amichne.kast.protocol.contract.WorkspacePreparationTiming
@@ -41,7 +42,11 @@ internal sealed interface WorkspacePreparationActivityOutcome {
 
     @Serializable
     @SerialName("blocked")
-    data class Blocked(val reason: IdeLifecycleFailure) : WorkspacePreparationActivityOutcome
+    data class Blocked(
+        val reason: IdeLifecycleFailure,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val gradleJvm: GradleJvmRejection? = null,
+    ) : WorkspacePreparationActivityOutcome
 
     @Serializable
     @SerialName("checking_host")
@@ -93,7 +98,7 @@ internal fun WorkspacePreparation.activity(timing: WorkspacePreparationTiming? =
             is WorkspacePreparationOutcome.Pending -> WorkspacePreparationActivityOutcome.Pending(value.stage)
             is WorkspacePreparationOutcome.Complete -> WorkspacePreparationActivityOutcome.Completed
             is WorkspacePreparationOutcome.Rejected -> WorkspacePreparationActivityOutcome.Rejected(value.failure)
-            is WorkspacePreparationOutcome.Blocked -> WorkspacePreparationActivityOutcome.Blocked(value.reason)
+            is WorkspacePreparationOutcome.Blocked -> WorkspacePreparationActivityOutcome.Blocked(value.reason, value.gradleJvm)
         },
         preparation = timing,
         exchange = (state.value as? WorkspacePreparationOutcome.Blocked)?.exchange,

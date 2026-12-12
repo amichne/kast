@@ -2,6 +2,7 @@ package io.github.amichne.kast.appserver.runtime
 
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
@@ -67,7 +68,12 @@ internal sealed interface WorkspacePreparationOutcome {
         val reason: IdeLifecycleFailure,
         val preparation: WorkspacePreparationTiming? = null,
         val exchange: io.github.amichne.kast.protocol.contract.IdeLifecycleExchangeFailure? = null,
-    ) : WorkspacePreparationOutcome.Terminal
+        val gradleJvm: GradleJvmRejection? = null,
+    ) : WorkspacePreparationOutcome.Terminal {
+        constructor(result: IdeLifecycleResult.Blocked) : this(result.reason, result.preparation, result.exchange, result.gradleJvm)
+
+        fun demandCause() = WorkspaceDemandCause.Lifecycle(reason, gradleJvm)
+    }
 }
 
 internal class WorkspacePreparation

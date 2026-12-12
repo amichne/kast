@@ -143,7 +143,7 @@ Never repeat an identical failed call. Change an input or a prerequisite first.
 | Code | Meaning | Action |
 | --- | --- | --- |
 | `GRADLE_DISTRIBUTION_UNAVAILABLE` | No usable `gradle/wrapper/gradle-wrapper.properties` | Tell the user. Do not create a wrapper unless asked. |
-| `GRADLE_JVM_UNAVAILABLE` | No compatible JDK for that Gradle version | Tell the user to set `org.gradle.java.home` or install a JDK. |
+| `GRADLE_JVM_UNAVAILABLE` | The Host could not select a JDK for Gradle | Report `.document.failure.cause.gradleJvm.reason` and the setting or action in `.document.recovery`. |
 | `IMPORT_FAILED` | Gradle import failed | Report it. Do not repeat preparation until the build changes. |
 | `UNLINKED_BUILD` | The Host does not own the Gradle link | This can follow a failed first import. Report the earlier cause. |
 | `reacquire_authority` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
