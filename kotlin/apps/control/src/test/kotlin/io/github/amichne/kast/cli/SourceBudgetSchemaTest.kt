@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.EvidenceGeneration
@@ -24,6 +25,7 @@ import io.github.amichne.kast.protocol.wire.WireDecoding
 import io.github.amichne.kast.protocol.wire.WireEncoding
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalSourceReadCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
+import java.nio.file.FileSystems
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -50,7 +52,7 @@ class SourceBudgetSchemaTest {
         verifySource(
             io.github.amichne.kast.protocol.contract.SourceReadFormatDocument.COMPACT,
             EvidenceBasis.Live(
-                io.github.amichne.kast.kernel.LiveReadEvidence.create(
+                ReadRootSyntax(FileSystems.getDefault()).decode(
                         "/workspace",
                         java.util.UUID.fromString("00000000-0000-0000-0000-000000000001"),
                         7,

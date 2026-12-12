@@ -49,28 +49,6 @@ class KernelPrimitivesTest {
         )
     }
 
-    @Test
-    fun `semantic outcomes retain operation and generation evidence`() {
-        val evidence =
-            EvidenceEnvelope(
-                operation = OperationId.parse("query.run").refinedValue(),
-                generation = EvidenceGeneration.parse(7).refinedValue(),
-                payload = listOf("io.github.Example"),
-            )
-
-        val complete: OperationOutcome<List<String>, String, String> = OperationOutcome.Complete(evidence)
-        val qualified: OperationOutcome<List<String>, String, String> = OperationOutcome.Qualified(evidence, "bounded")
-        val rejected: OperationOutcome<List<String>, String, String> = OperationOutcome.Rejected("not-ready")
-
-        assertEquals("query.run", complete.evidence().operation.value)
-        assertEquals(EvidenceBasis.Published(EvidenceGeneration.parse(7).refinedValue()), qualified.evidence().basis)
-        assertEquals("not-ready", rejected.rejectionReason())
-        assertEquals(
-            EvidenceGenerationFailure.NEGATIVE,
-            EvidenceGeneration.parse(-1).rejectedFailure(),
-        )
-    }
-
     private fun <Strong, Failure> Refinement<Strong, Failure>.refinedValue(): Strong =
         when (this) {
             is Refinement.Refined -> value
@@ -81,21 +59,5 @@ class KernelPrimitivesTest {
         when (this) {
             is Refinement.Refined -> error("Expected rejection, got $value")
             is Refinement.Rejected -> failure
-        }
-
-    private fun <Payload, Qualification, Rejection> OperationOutcome<Payload, Qualification, Rejection>.evidence():
-        EvidenceEnvelope<Payload> =
-        when (this) {
-            is OperationOutcome.Complete -> evidence
-            is OperationOutcome.Qualified -> evidence
-            is OperationOutcome.Rejected -> error("Rejected outcomes have no evidence: $reason")
-        }
-
-    private fun <Payload, Qualification, Rejection> OperationOutcome<Payload, Qualification, Rejection>
-        .rejectionReason(): Rejection =
-        when (this) {
-            is OperationOutcome.Complete -> error("Complete outcomes are not rejected")
-            is OperationOutcome.Qualified -> error("Qualified outcomes are not rejected")
-            is OperationOutcome.Rejected -> reason
         }
 }

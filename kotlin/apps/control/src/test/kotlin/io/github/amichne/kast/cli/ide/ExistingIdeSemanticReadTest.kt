@@ -22,12 +22,14 @@ import io.github.amichne.kast.cli.command.CliRequestDocumentInput
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscoverer
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.*
 import io.github.amichne.kast.protocol.wire.*
 import io.github.amichne.kast.protocol.wire.presentation.HostedRequestEffect
 import io.github.amichne.kast.protocol.wire.presentation.preparedOperationFixture
+import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -77,7 +79,7 @@ class ExistingIdeSemanticReadTest {
         )
     private val live =
         EvidenceBasis.Live(
-            LiveReadEvidence.create(
+            ReadRootSyntax(FileSystems.getDefault()).decode(
                     root.path.toString(),
                     descriptor.host,
                     7,
@@ -317,7 +319,7 @@ class ExistingIdeSemanticReadTest {
         )
         val foreign =
             EvidenceBasis.Live(
-                LiveReadEvidence.create(
+                ReadRootSyntax(FileSystems.getDefault()).decode(
                         "/workspace",
                         UUID.fromString("00000000-0000-0000-0000-000000000002"),
                         7,
@@ -328,7 +330,7 @@ class ExistingIdeSemanticReadTest {
             )
         val moved =
             EvidenceBasis.Live(
-                LiveReadEvidence.create(
+                ReadRootSyntax(FileSystems.getDefault()).decode(
                         "/workspace",
                         descriptor.host,
                         8,

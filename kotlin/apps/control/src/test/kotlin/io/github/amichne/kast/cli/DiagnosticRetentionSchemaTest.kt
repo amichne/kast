@@ -1,10 +1,10 @@
 package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.cli.mcp.McpStructuredResults
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.LiveReadContentView
-import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -16,6 +16,7 @@ import io.github.amichne.kast.protocol.contract.DiagnosticRetentionFailureDocume
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.ToolOutputDetail
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalDiagnosticCliDocuments
+import java.nio.file.FileSystems
 import java.util.UUID
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -90,7 +91,7 @@ class DiagnosticRetentionSchemaTest {
                         EvidenceEnvelope(
                             CanonicalOperation.DIAGNOSTIC_CHECK.id,
                             EvidenceBasis.Live(
-                                LiveReadEvidence.create(
+                                ReadRootSyntax(FileSystems.getDefault()).decode(
                                         "/workspace",
                                         UUID.fromString("00000000-0000-0000-0000-000000000002"),
                                         1,

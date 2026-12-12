@@ -1,10 +1,10 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.LiveReadContentView
-import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -44,6 +44,7 @@ import io.github.amichne.kast.protocol.contract.SourceTextProjectionDocument
 import io.github.amichne.kast.protocol.contract.SourceTextRequestDocument
 import io.github.amichne.kast.protocol.contract.SourceVisibilitySelectionDocument
 import java.nio.charset.StandardCharsets
+import java.nio.file.FileSystems
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.UUID
@@ -196,7 +197,7 @@ class CanonicalSourceReadWireBindingTest {
     @Test
     fun `live source snapshot retains its epoch and rejects contradictory publication facts`() {
         val evidence =
-            LiveReadEvidence.create(
+            ReadRootSyntax(FileSystems.getDefault()).decode(
                     "/workspace",
                     UUID.randomUUID(),
                     4,

@@ -320,7 +320,7 @@
       }
     },
     "outcome-evidence": {
-      "symbol kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/OperationOutcome.kt::OperationOutcome": {
+      "symbol kotlin/engine/evidence/read/src/main/kotlin/io/github/amichne/kast/kernel/OperationOutcome.kt::OperationOutcome": {
         "algorithm": "sha256",
         "sha256": "2c5db44d3e97b511054b27a530f4155da857f1c4abd9e1971e99cbae452e1f9d"
       }

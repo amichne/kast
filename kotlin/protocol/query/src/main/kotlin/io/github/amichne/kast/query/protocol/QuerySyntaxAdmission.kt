@@ -255,7 +255,7 @@ fun SemanticReadAuthority.evidenceBasis(): EvidenceBasis =
             when (
                 val admitted =
                     LiveReadEvidence.create(
-                        workspaceRoot.value,
+                        workspaceRoot.readRoot,
                         reference.host.value,
                         reference.epoch.value,
                         LiveReadContentView.valueOf(reference.contentView.name),

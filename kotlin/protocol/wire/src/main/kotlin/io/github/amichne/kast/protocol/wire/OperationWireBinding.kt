@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.platform.filesystem.nativeReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.EvidenceGeneration
@@ -383,7 +384,7 @@ internal fun LiveEvidenceDocument.admit(): Refinement<LiveReadEvidence, Unit> {
             null
         } ?: return Refinement.Rejected(Unit)
     val view = LiveReadContentView.entries.singleOrNull { it.name == contentView } ?: return Refinement.Rejected(Unit)
-    return when (val admitted = LiveReadEvidence.create(root, hostIdentity, epoch, view, version)) {
+    return when (val admitted = nativeReadRootSyntax.decode(root, hostIdentity, epoch, view, version)) {
         is Refinement.Refined -> admitted
         is Refinement.Rejected -> Refinement.Rejected(Unit)
     }

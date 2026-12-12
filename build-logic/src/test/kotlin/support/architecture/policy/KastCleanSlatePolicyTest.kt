@@ -40,6 +40,8 @@ class KastCleanSlatePolicyTest {
         assertEquals(
             setOf(
                 ":kernel",
+                ":evidence:read",
+                ":platform:root-syntax",
                 ":distribution:contract",
                 ":distribution:cli",
                 ":distribution:managed",

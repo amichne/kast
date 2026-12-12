@@ -11,6 +11,7 @@ plugins {
 val repositoryRoot = project.isolated.rootProject.projectDirectory
 
 dependencies {
+    implementation(project(":platform:root-syntax"))
     testFixturesApi(project(":distribution:contract"))
     testFixturesApi(project(":protocol:contract"))
     testFixturesImplementation(project(":kernel"))

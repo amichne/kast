@@ -1,5 +1,6 @@
 package io.github.amichne.kast.appserver.provider
 
+import io.github.amichne.kast.platform.filesystem.nativeReadRootSyntax
 import io.github.amichne.kast.appserver.core.ObserverFileChange
 import io.github.amichne.kast.appserver.core.ObserverFileChangeKind
 import io.github.amichne.kast.appserver.core.ObserverFileChangeSet
@@ -588,7 +589,7 @@ internal object KastObserverProjector {
                 val live =
                     when (
                         val admitted =
-                            LiveReadEvidence.create(
+                            nativeReadRootSyntax.decode(
                                 root,
                                 host,
                                 raw.strictLong("epoch") ?: return null,
