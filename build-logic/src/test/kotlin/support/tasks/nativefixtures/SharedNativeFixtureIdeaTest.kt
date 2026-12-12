@@ -98,6 +98,15 @@ class SharedNativeFixtureIdeaTest {
     }
 
     @Test
+    fun `a managed runtime of the pinned build is rejected before fixture consumers`() {
+        fixture()
+        val supplied = root.resolve("managed-host").createDirectories()
+        supplied.resolve(PRODUCT_INFO).writeText(productInfo(PINNED))
+        supplied.resolve("kast-headless.json").writeText("{}")
+        assertRejected(supplied, "it is a managed Kast runtime with a reduced plugin set")
+    }
+
+    @Test
     fun `supplied home of another build fails admission before any consumer`() {
         fixture()
         val supplied = root.resolve("other-sdk").createDirectories()

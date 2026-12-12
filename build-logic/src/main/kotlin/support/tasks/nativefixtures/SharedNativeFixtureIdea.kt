@@ -114,6 +114,8 @@ object SharedNativeFixtureIdea {
 internal data class NativeFixtureIdeaBuild(val buildNumber: String)
 
 internal sealed interface NativeFixtureIdeaObservation {
+    data object ManagedRuntime : NativeFixtureIdeaObservation
+
     data object MissingDirectory : NativeFixtureIdeaObservation
 
     data object MissingProductInfo : NativeFixtureIdeaObservation
@@ -124,6 +126,8 @@ internal sealed interface NativeFixtureIdeaObservation {
 }
 
 internal sealed interface NativeFixtureIdeaRejection {
+    data object ManagedRuntime : NativeFixtureIdeaRejection
+
     data object MissingDirectory : NativeFixtureIdeaRejection
 
     data object MissingProductInfo : NativeFixtureIdeaRejection
@@ -147,6 +151,7 @@ internal object NativeFixtureIdeaAdmissionPolicy {
 
     fun observe(home: Path): NativeFixtureIdeaObservation {
         if (!Files.isDirectory(home)) return NativeFixtureIdeaObservation.MissingDirectory
+        if (Files.exists(home.resolve("kast-headless.json"))) return NativeFixtureIdeaObservation.ManagedRuntime
         val productInfo = home.resolve("product-info.json")
         if (!Files.isRegularFile(productInfo)) return NativeFixtureIdeaObservation.MissingProductInfo
         return try {
@@ -159,6 +164,7 @@ internal object NativeFixtureIdeaAdmissionPolicy {
     fun decide(observation: NativeFixtureIdeaObservation, pinnedBuild: String): NativeFixtureIdeaAdmission {
         val rejection =
             when (observation) {
+                NativeFixtureIdeaObservation.ManagedRuntime -> NativeFixtureIdeaRejection.ManagedRuntime
                 NativeFixtureIdeaObservation.MissingDirectory -> NativeFixtureIdeaRejection.MissingDirectory
                 NativeFixtureIdeaObservation.MissingProductInfo -> NativeFixtureIdeaRejection.MissingProductInfo
                 NativeFixtureIdeaObservation.UnreadableProductInfo -> NativeFixtureIdeaRejection.UnreadableProductInfo
@@ -187,6 +193,7 @@ internal object NativeFixtureIdeaAdmissionPolicy {
     ): String {
         val problem =
             when (rejection) {
+                NativeFixtureIdeaRejection.ManagedRuntime -> "it is a managed Kast runtime with a reduced plugin set"
                 NativeFixtureIdeaRejection.MissingDirectory -> "the directory does not exist"
                 NativeFixtureIdeaRejection.MissingProductInfo -> "the directory has no product-info.json"
                 NativeFixtureIdeaRejection.UnreadableProductInfo -> "its product-info.json cannot be read"
