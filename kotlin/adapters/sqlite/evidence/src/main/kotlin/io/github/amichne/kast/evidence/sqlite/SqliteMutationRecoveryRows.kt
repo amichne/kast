@@ -61,7 +61,7 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
             .use { statement ->
                 statement.setString(1, binding.value)
                 statement.executeQuery().use { rows ->
-                    if (!rows.next()) return MutationRecoveryLoadResult.Absent(binding)
+                    if (!rows.next()) return confirmAbsence(binding)
                     RawRecoveryRow(
                         stage = rows.getString("stage"),
                         version = rows.storedInteger("state_version"),
@@ -82,6 +82,7 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
                 when {
                     raw.version != StoredInteger.Exact(0L) || raw.requirement !is SqlRecoveryRequirement.Absent ->
                         return corrupt()
+                    hasAppliedWrites(binding) -> return corrupt()
                     else -> prepared
                 }
             MutationRecoveryStage.APPLIED_WRITES_DURABLE.name -> {
@@ -126,6 +127,22 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
         MutationRecoveryLoadResult.Found(reconstructed)
     } else {
         corrupt()
+    }
+}
+
+private fun Connection.hasAppliedWrites(binding: MutationPlanBinding): Boolean =
+    prepareStatement("SELECT 1 FROM mutation_recovery_applied_write WHERE plan_binding = ? LIMIT 1").use {
+        it.setString(1, binding.value)
+        it.executeQuery().use { rows -> rows.next() }
+    }
+
+private fun Connection.confirmAbsence(binding: MutationPlanBinding): MutationRecoveryLoadResult {
+    if (hasAppliedWrites(binding)) return corrupt()
+    return prepareStatement("SELECT 1 FROM mutation_recovery_planned_write WHERE plan_binding = ? LIMIT 1").use {
+        it.setString(1, binding.value)
+        it.executeQuery().use { rows ->
+            if (rows.next()) corrupt() else MutationRecoveryLoadResult.Absent(binding)
+        }
     }
 }
 
