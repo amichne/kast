@@ -1,6 +1,5 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.change.verify.forPlan
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.contract.LiveChangeApplicationHistory
 import io.github.amichne.kast.change.contract.LiveChangePlan
@@ -11,6 +10,7 @@ import io.github.amichne.kast.change.verify.HistoricalLiveReplaceBodyReceipt
 import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
 import io.github.amichne.kast.change.verify.LiveReceiptEncoding
 import io.github.amichne.kast.change.verify.ReceiptCodec
+import io.github.amichne.kast.change.verify.forPlan
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason

@@ -23,13 +23,13 @@ enum class LiveRecoverySourceFailure {
 }
 
 /** Fresh project-bound observation includes loaded buffers; storage never guesses whether a pre-write record wrote. */
-class HostedLiveSourceRecovery(private val project: Project) {
-    fun rollback(
+internal class HostedLiveSourceRecovery(private val project: Project) : HostedRecoverySource {
+    override fun rollback(
         authority: LiveRecoveryAuthority,
         observation: HostedPreWriteObservation,
     ): AddDeclarationRollbackResult = IntellijExistingSourceRollback(project).rollback(authority, observation)
 
-    fun observe(
+    override fun observe(
         source: RecoverySourcePath,
         limits: ReadLimits,
     ): Refinement<RecoverySourceObservation, LiveRecoverySourceFailure> {
