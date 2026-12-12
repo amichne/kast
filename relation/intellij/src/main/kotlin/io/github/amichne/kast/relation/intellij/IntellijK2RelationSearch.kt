@@ -208,7 +208,7 @@ internal class IntellijK2RelationSearch(
             if (request.meaning == RelationMeaning.References || request.meaning == RelationMeaning.TypeUses) {
                 return referenceEmitter.confirm(
                     reference,
-                    projection.confirmReferenceTarget(reference, request.subject).observedBy(observation),
+                    projection.confirmReferenceTarget(reference, plan).observedBy(observation),
                 )
             }
             return when (projection.confirmTarget(admitted).observedBy(observation)) {
