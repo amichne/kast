@@ -170,7 +170,7 @@ Keep distinct: A provenance record does not itself grant permission to run a que
 Source evidence:
 
 - [`EvidenceEnvelope`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt), checked 2026-10-13.
-- `kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt`: `EvidenceEnvelope`.
+- `kotlin/engine/evidence/read/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt`: `EvidenceEnvelope`.
 
 ### read epoch
 

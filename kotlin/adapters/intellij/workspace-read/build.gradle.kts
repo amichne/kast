@@ -123,7 +123,7 @@ val hostedQueryPlugin =
             from(hostedQueryPluginJar)
             from(configurations.runtimeClasspath) {
                 // Host owns Kotlin, coroutines, serialization, K2, IntelliJ, Java and Gradle libraries.
-                include("kernel-*.jar", "workspace-contract-*.jar", "symbol-contract-*.jar", "contract-*.jar")
+                include("kernel-*.jar", "evidence-read-*.jar", "workspace-contract-*.jar", "symbol-contract-*.jar", "contract-*.jar")
             }
         }
     }

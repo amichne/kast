@@ -3,6 +3,8 @@ package support.architecture
 internal object KastCleanSlateModules {
     val all: List<ModulePolicy> = listOf(
         target(ModuleId.KERNEL, ModuleRole.KERNEL),
+        target(ModuleId.EVIDENCE_READ, ModuleRole.CONTRACT, ModuleId.KERNEL),
+        target(ModuleId.PLATFORM_ROOT_SYNTAX, ModuleRole.CONTRACT, ModuleId.EVIDENCE_READ),
         target(
             ModuleId.CHANGE_PROTOCOL,
             ModuleRole.SERVICE,
@@ -97,9 +99,10 @@ internal object KastCleanSlateModules {
             ModuleId.PROTOCOL_CONTRACT,
             ModuleRole.CONTRACT,
             ModuleId.KERNEL,
+            ModuleId.EVIDENCE_READ,
             ModuleId.SYMBOL_CONTRACT,
         ),
-        target(ModuleId.WORKSPACE_CONTRACT, ModuleRole.CONTRACT, ModuleId.KERNEL),
+        target(ModuleId.WORKSPACE_CONTRACT, ModuleRole.CONTRACT, ModuleId.KERNEL, ModuleId.EVIDENCE_READ),
         target(
             ModuleId.SYMBOL_CONTRACT,
             ModuleRole.CONTRACT,
@@ -159,6 +162,7 @@ internal object KastCleanSlateModules {
         target(
             ModuleId.PROTOCOL_WIRE,
             ModuleRole.CONTRACT,
+            ModuleId.PLATFORM_ROOT_SYNTAX,
             ModuleId.KERNEL,
             ModuleId.PROTOCOL_CONTRACT,
             ModuleId.PROTOCOL_REGISTRY,
@@ -313,6 +317,7 @@ internal object KastCleanSlateModules {
         target(
             ModuleId.APP_SERVER,
             ModuleRole.APP_SERVER,
+            ModuleId.PLATFORM_ROOT_SYNTAX,
             ModuleId.KERNEL,
             ModuleId.WORKSPACE_CONTRACT,
             ModuleId.DISTRIBUTION_CONTRACT,

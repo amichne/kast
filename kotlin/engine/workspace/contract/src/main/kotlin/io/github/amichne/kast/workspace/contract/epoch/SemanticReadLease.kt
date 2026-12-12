@@ -1,5 +1,7 @@
 package io.github.amichne.kast.workspace.contract
 
+import io.github.amichne.kast.evidence.read.NormalizedReadRoot
+import io.github.amichne.kast.evidence.read.ReadRootFailure
 import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
@@ -11,7 +13,12 @@ enum class CanonicalWorkspaceRootFailure {
 
 /** Detached identity of the exact canonical workspace root admitted by a physical workspace adapter. */
 @JvmInline
-value class CanonicalWorkspaceRoot private constructor(val value: String) {
+value class CanonicalWorkspaceRoot private constructor(val readRoot: NormalizedReadRoot) {
+    val value: String
+        get() = readRoot.spelling
+
+    override fun toString(): String = "CanonicalWorkspaceRoot(value=$value)"
+
     companion object {
         /**
          * Proof transition: `Path -> Refinement<CanonicalWorkspaceRoot, CanonicalWorkspaceRootFailure>`.
@@ -21,10 +28,15 @@ value class CanonicalWorkspaceRoot private constructor(val value: String) {
          * root text may be extracted only at a physical workspace adapter boundary.
          */
         fun fromCanonicalPath(path: Path): Refinement<CanonicalWorkspaceRoot, CanonicalWorkspaceRootFailure> =
-            when {
-                !path.isAbsolute -> Refinement.Rejected(CanonicalWorkspaceRootFailure.NOT_ABSOLUTE)
-                path.normalize() != path -> Refinement.Rejected(CanonicalWorkspaceRootFailure.NOT_NORMALIZED)
-                else -> Refinement.Refined(CanonicalWorkspaceRoot(path.toString()))
+            when (val root = NormalizedReadRoot.fromPath(path)) {
+                is Refinement.Refined -> Refinement.Refined(CanonicalWorkspaceRoot(root.value))
+                is Refinement.Rejected ->
+                    Refinement.Rejected(
+                        when (root.failure) {
+                            ReadRootFailure.NOT_ABSOLUTE -> CanonicalWorkspaceRootFailure.NOT_ABSOLUTE
+                            ReadRootFailure.NOT_NORMALIZED -> CanonicalWorkspaceRootFailure.NOT_NORMALIZED
+                        }
+                    )
             }
     }
 }

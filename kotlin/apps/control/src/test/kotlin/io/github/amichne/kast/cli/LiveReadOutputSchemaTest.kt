@@ -4,6 +4,7 @@ import com.networknt.schema.InputFormat
 import com.networknt.schema.Schema
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.protocol.contract.*
 import io.github.amichne.kast.protocol.contract.SourceQualifiedProgressDocument
@@ -12,6 +13,7 @@ import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocume
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalReadCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalSourceReadCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
+import java.nio.file.FileSystems
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.Serializable
@@ -105,7 +107,7 @@ class LiveReadOutputSchemaTest {
 
     private val live =
         EvidenceBasis.Live(
-            LiveReadEvidence.create(
+            ReadRootSyntax(FileSystems.getDefault()).decode(
                     "/workspace",
                     UUID.fromString("00000000-0000-0000-0000-000000000001"),
                     7,

@@ -3,6 +3,7 @@ parent	:change	kotlin/engine/change	-	-
 parent	:diagnostic	kotlin/engine/diagnostic	-	-
 parent	:distribution	kotlin/distribution	-	-
 parent	:evidence	kotlin/engine/evidence	-	-
+parent	:platform	kotlin/platform	-	-
 parent	:protocol	kotlin/protocol	-	-
 parent	:query	kotlin/engine/query	-	-
 parent	:relation	kotlin/engine/relation	-	-
@@ -12,6 +13,8 @@ parent	:symbol	kotlin/engine/symbol	-	-
 parent	:traversal	kotlin/engine/traversal	-	-
 parent	:workspace	kotlin/engine/workspace	-	-
 boundary	:kernel	kotlin/engine/kernel	kernel	KERNEL
+boundary	:evidence:read	kotlin/engine/evidence/read	read-evidence	CONTRACT
+boundary	:platform:root-syntax	kotlin/platform/filesystem/syntax	root-syntax	CONTRACT
 boundary	:distribution:contract	kotlin/distribution/contract	distribution	CONTRACT
 boundary	:distribution:cli	kotlin/apps/management	management	CLI
 member	:distribution:managed	kotlin/distribution/managed	distribution	FILESYSTEM_WRITE_ADAPTER

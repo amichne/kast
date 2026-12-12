@@ -1,9 +1,9 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.LiveReadContentView
-import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -15,6 +15,7 @@ import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.WireDecoding
 import io.github.amichne.kast.protocol.wire.WireEncoding
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalSourceReadCliDocuments
+import java.nio.file.FileSystems
 import java.util.UUID
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,7 +27,7 @@ class ReadAcquisitionSchemaTest {
         with(LiveReadOutputSchemaTest()) {
             val basis =
                 EvidenceBasis.Live(
-                    LiveReadEvidence.create("/workspace", UUID(0, 1), 7, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
+                    ReadRootSyntax(FileSystems.getDefault()).decode("/workspace", UUID(0, 1), 7, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
                         .proven()
                 )
             val acquisitions =
