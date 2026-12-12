@@ -1,7 +1,5 @@
 package io.github.amichne.kast.relation.intellij
 
-import com.intellij.openapi.progress.ProgressManager
-import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackDeclaredInvoker
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
@@ -11,7 +9,6 @@ import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
-import org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelFunctionFqnNameIndex
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
@@ -36,8 +33,10 @@ internal fun IntellijCallbackFlowContext.declaredInvoker(
         supply.declaration as? KtNamedFunction
             ?: return Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_TARGET_UNAVAILABLE)
     val invoker =
-        groundedInvoker(function, effect, targetRead)
-            ?: return Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_TARGET_UNAVAILABLE)
+        when (val grounded = groundedInvoker(function, effect, targetRead)) {
+            is Refinement.Refined -> grounded.value
+            is Refinement.Rejected -> return grounded
+        }
     // A library invoker is no workspace caller, so the rule cannot close the answer; the compiler's cause stays.
     if (!invoker.inWorkspace()) return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
     return when (
@@ -64,23 +63,31 @@ internal fun groundedInvoker(
     function: KtNamedFunction,
     effect: DeclaredCallbackEffect.InvokedBy,
     read: CallbackTargetRead,
-): CompilerGroundedSymbolEvidence? {
+): Refinement<CompilerGroundedSymbolEvidence, CallbackInvocationFlowCause> {
     val name = effect.name.value
+    val arity = effect.signature.valueParameters.size
+    val owner = function.containingClassOrObject
     val candidates =
-        function.containingClassOrObject?.let { owner ->
-            owner.declarations.filterIsInstance<KtNamedFunction>().filter { it.name == name }
-        } ?: topLevelFunctions(function, name)
-    return candidates
-        .mapNotNull { candidate ->
-            read.observation.observedAnalyze(candidate) {
-                val symbol = candidate.symbol as? KaNamedFunctionSymbol ?: return@observedAnalyze null
-                supplyTarget(read, symbol, candidate)
-            }
+        if (owner != null) RuleFunctionCandidates.members(owner, name, arity)
+        else {
+            val fqName = function.containingKtFile.packageFqName.child(org.jetbrains.kotlin.name.Name.identifier(name))
+            RuleFunctionCandidates.topLevel(function.project, fqName.asString(), arity)
         }
-        .filter { it.compilerIdentity == effect.member }
-        // A compiled class and its attached source can both declare the member; they are one member.
-        .distinctBy { it.compilerIdentity }
-        .singleOrNull()
+    if (candidates.termination == ProviderTermination.HALTED)
+        return Refinement.Rejected(CallbackInvocationFlowCause.WORK_LIMIT_REACHED)
+    val invoker =
+        candidates.declarations
+            .asSequence()
+            .mapNotNull { candidate ->
+                read.observation.observedAnalyze(candidate) {
+                    val symbol = candidate.symbol as? KaNamedFunctionSymbol ?: return@observedAnalyze null
+                    supplyTarget(read, symbol, candidate)
+                }
+            }
+            .filter { it.compilerIdentity == effect.member }
+            .distinctBy { it.ruleDeclarationKey() }
+            .singleOrNull() ?: return Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_TARGET_UNAVAILABLE)
+    return Refinement.Refined(invoker)
 }
 
 /** Only a workspace member can be the CALLERS row an `INVOKED_BY` rule names. */
@@ -89,21 +96,3 @@ internal fun CompilerGroundedSymbolEvidence.inWorkspace(): Boolean =
         is SymbolDiscoveryFileIdentity.Workspace -> true
         is SymbolDiscoveryFileIdentity.External -> false
     }
-
-/** Top-level functions named [name] in [function]'s package, read from the index before any compiler session. */
-private fun topLevelFunctions(function: KtNamedFunction, name: String): List<KtNamedFunction> {
-    val functions = mutableListOf<KtNamedFunction>()
-    val fqName = function.containingKtFile.packageFqName.child(org.jetbrains.kotlin.name.Name.identifier(name))
-    KotlinTopLevelFunctionFqnNameIndex.processElements(
-        fqName.asString(),
-        function.project,
-        ProjectScope.getAllScope(function.project),
-    ) {
-        ProgressManager.checkCanceled()
-        functions += it
-        functions.size <= MAX_INVOKER_CANDIDATES
-    }
-    return functions
-}
-
-private const val MAX_INVOKER_CANDIDATES = 64

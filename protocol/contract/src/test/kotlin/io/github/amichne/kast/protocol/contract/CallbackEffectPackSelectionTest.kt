@@ -95,6 +95,7 @@ class CallbackEffectPackSelectionTest {
             mapOf(
                 CallbackEffectPackFailure.Unreadable(source) to CallbackEffectPackFileSubject.Unidentified,
                 CallbackEffectPackFailure.Oversized(source) to CallbackEffectPackFileSubject.Unidentified,
+                CallbackEffectPackFailure.TooManyRules(source.path) to CallbackEffectPackFileSubject.Unidentified,
                 CallbackEffectPackFailure.MalformedDocument(source) to CallbackEffectPackFileSubject.Unidentified,
                 CallbackEffectPackFailure.UnknownFormat(source) to CallbackEffectPackFileSubject.Unidentified,
                 CallbackEffectPackFailure.DuplicatePackId(flow, path("a.json"), path("b.json")) to

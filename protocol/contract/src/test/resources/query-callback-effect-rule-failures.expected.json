@@ -1,6 +1,7 @@
 [
   { "type": "RULE_UNRESOLVED", "rule": { "pack": "acme-steps", "version": 1, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "rule": "steps.run" } },
   { "type": "RULE_AMBIGUOUS", "rule": { "pack": "acme-steps", "version": 1, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "rule": "steps.run" } },
+  { "type": "RULE_CANDIDATE_LIMIT", "rule": { "pack": "acme-steps", "version": 1, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "rule": "steps.run" } },
   { "type": "RULE_PARAMETER_OUT_OF_RANGE", "rule": { "pack": "acme-steps", "version": 1, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "rule": "steps.run" } },
   { "type": "RULE_TARGET_DUPLICATE", "first": { "pack": "acme-steps", "version": 1, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "rule": "steps.run" }, "second": { "pack": "acme-steps", "version": 1, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "rule": "steps.again" } },
   { "type": "RULE_BINDING_UNAVAILABLE" }

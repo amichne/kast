@@ -23,6 +23,7 @@ import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleId
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
+import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -141,7 +142,10 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
                 ),
                 target.compilerIdentity,
                 ValueArgumentPosition.parse(0).refined(),
-                DeclaredCallbackEffect.InvokedBy(invoker.compilerIdentity, invoker.name),
+                DeclaredCallbackEffect.InvokedBy(
+                    invoker.signature as CanonicalCompilerSignature.Function,
+                    invoker.name,
+                ),
             )
         val binding =
             CallbackDeclaredInvoker.fromPack(
@@ -184,7 +188,7 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
                 "run",
                 "sample.Steps.run",
                 io.github.amichne.kast.symbol.contract.CompilerSymbolKind.FUNCTION,
-                io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.function(
+                CanonicalCompilerSignature.function(
                         "sample.Steps.run",
                         null,
                         emptyList(),

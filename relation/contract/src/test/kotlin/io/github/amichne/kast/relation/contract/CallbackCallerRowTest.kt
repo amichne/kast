@@ -1,6 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
@@ -72,18 +73,36 @@ class CallbackCallerRowTest {
     @Test
     fun `a declared invoker names the workspace member and rejects a library member`() {
         val workspace = fixture.endpoint("run", 420, 500, emptyList()).evidence
+        val destination = CallbackResultSite.Occurrence(fixture.occurrence(420, 500))
+        val flow = CallbackInvocationFlowRead.Observed(invokerFlow(workspace))
         assertEquals(
             named(workspace, RelationCallerAttribution.CallbackInvoker(rule)),
-            row(CallbackInvocationFlowRead.Observed(invokerFlow(workspace))),
+            observation(flow, excluded(), destination).callerRow(),
         )
         assertEquals(
             none(CallbackCallerRowAbsence.InvokerOutsideWorkspace),
-            row(CallbackInvocationFlowRead.Observed(invokerFlow(fixture.libraryInvoker()))),
+            observation(CallbackInvocationFlowRead.Observed(invokerFlow(fixture.libraryInvoker())), excluded(), null)
+                .callerRow(),
         )
     }
 
     @Test
-    fun `a proven edge names no caller unless the occurrence is inside the destination`() {
+    fun `a registration site cannot admit a declared invoker as a caller`() {
+        val invoker = fixture.endpoint("run", 420, 500, emptyList()).evidence
+        val flow = CallbackInvocationFlowRead.Observed(invokerFlow(invoker))
+        val raw = observation(flow, excluded(), destination = null)
+        assertEquals(none(CallbackCallerRowAbsence.DestinationUnproven), raw.callerRow())
+        val read = request(sink, RelationMeaning.Callers)
+        val registration = CallbackResultSite.Occurrence(raw.occurrence)
+        val membership = CallbackResultMembership.fromNativeScope(read, registration).value()
+        assertEquals(
+            Refinement.Rejected(RelationCallbackObservationFailure.RESULT_PROJECTION_MISMATCH),
+            raw.projectResult(read, CallbackResultProjection.Admitted(membership)),
+        )
+    }
+
+    @Test
+    fun `an in-place edge names no caller unless the occurrence is inside the destination`() {
         val flow = CallbackInvocationFlowRead.Observed(dependencyFlow())
         val outside =
             observation(flow, excluded(), destination = null)
@@ -223,7 +242,11 @@ class CallbackCallerRowTest {
                     identity = rule,
                     callable = target.evidence.compilerIdentity,
                     position = ValueArgumentPosition.parse(1).value(),
-                    effect = DeclaredCallbackEffect.InvokedBy(invoker.compilerIdentity, invoker.name),
+                    effect =
+                        DeclaredCallbackEffect.InvokedBy(
+                            invoker.signature as CanonicalCompilerSignature.Function,
+                            invoker.name,
+                        ),
                 )
             val binding =
                 CallbackDeclaredInvoker.fromPack(

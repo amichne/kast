@@ -7,7 +7,7 @@ import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
-import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
+import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateName
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -18,7 +18,16 @@ class CallbackEffectRuleVerdictTest {
     private val atMostOnce = inPlace(CallbackDependencyInvocationKind.AT_MOST_ONCE)
     private val invokedBy =
         DeclaredCallbackEffect.InvokedBy(
-            refined(CompilerSymbolIdentity.parse("Steps#run")),
+            refined(
+                CanonicalCompilerSignature.function(
+                    rawQualifiedIdentity = "steps.Steps.run",
+                    rawReceiverType = null,
+                    rawContextReceiverTypes = emptyList(),
+                    rawValueParameterTypes = emptyList(),
+                    rawTypeParameterCount = 0,
+                )
+            )
+                as CanonicalCompilerSignature.Function,
             refined(SymbolDiscoveryCandidateName.parse("run")),
         )
 

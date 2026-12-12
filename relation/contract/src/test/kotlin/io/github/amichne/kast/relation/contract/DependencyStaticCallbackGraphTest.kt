@@ -5,6 +5,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
+import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -91,12 +92,20 @@ class DependencyStaticCallbackGraphTest {
         with(fixture) {
             val invoker = libraryInvoker()
             val inPlace = DeclaredCallbackEffect.InPlace.of(CallbackDependencyInvocationKind.EXACTLY_ONCE).value()
-            val otherMember = DeclaredCallbackEffect.InvokedBy(target.evidence.compilerIdentity, invoker.name)
+            val otherMember =
+                DeclaredCallbackEffect.InvokedBy(
+                    target.evidence.signature as CanonicalCompilerSignature.Function,
+                    invoker.name,
+                )
             listOf(
                     invokerRule(effect = inPlace),
                     invokerRule(effect = otherMember),
                     invokerRule(
-                        effect = DeclaredCallbackEffect.InvokedBy(invoker.compilerIdentity, target.evidence.name)
+                        effect =
+                            DeclaredCallbackEffect.InvokedBy(
+                                invoker.signature as CanonicalCompilerSignature.Function,
+                                target.evidence.name,
+                            )
                     ),
                     invokerRule(position = 2, invoker = invoker),
                 )
@@ -160,7 +169,7 @@ class DependencyStaticCallbackGraphTest {
                 "run",
                 "steps.Steps.run",
                 target.evidence.kind,
-                io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.function(
+                CanonicalCompilerSignature.function(
                         rawQualifiedIdentity = "steps.Steps.run",
                         rawReceiverType = null,
                         rawContextReceiverTypes = emptyList(),
@@ -174,7 +183,8 @@ class DependencyStaticCallbackGraphTest {
     private fun CallbackInvocationFlowFixture.invokerRule(
         position: Int = 1,
         invoker: CompilerGroundedSymbolEvidence = libraryInvoker(),
-        effect: DeclaredCallbackEffect = DeclaredCallbackEffect.InvokedBy(invoker.compilerIdentity, invoker.name),
+        effect: DeclaredCallbackEffect =
+            DeclaredCallbackEffect.InvokedBy(invoker.signature as CanonicalCompilerSignature.Function, invoker.name),
     ) =
         DeclaredCallbackEffectRule(
             identity =
