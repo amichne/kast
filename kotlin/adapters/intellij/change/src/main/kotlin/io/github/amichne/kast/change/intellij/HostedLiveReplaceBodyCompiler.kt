@@ -16,6 +16,7 @@ import io.github.amichne.kast.change.contract.InstalledReplaceBodyIntent
 import io.github.amichne.kast.change.contract.LiveReplaceBodyCompilation
 import io.github.amichne.kast.change.contract.LiveReplaceBodyCompilationFailure
 import io.github.amichne.kast.change.contract.ReplaceBodyPreservation
+import io.github.amichne.kast.change.contract.ReplaceBodySourceFailure
 import io.github.amichne.kast.change.contract.ReplaceBodySourceText
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
@@ -34,13 +35,13 @@ import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 
 /** Parses a complete block and binds it to one exact existing Kotlin function before planning. */
-object HostedLiveReplaceBodyCompiler {
+internal object HostedLiveReplaceBodyCompiler {
     @Suppress("LongMethod") // Bind one exact target, observed preimage, and whole replacement block in order.
     suspend fun compile(
         project: Project,
         context: HostedSemanticReadContext,
         selector: SymbolSelector,
-        rawBody: String,
+        input: Refinement<ReplaceBodySourceText, ReplaceBodySourceFailure>,
     ): LiveReplaceBodyCompilation {
         if (
             selector.lease !== context.authority ||
@@ -52,7 +53,7 @@ object HostedLiveReplaceBodyCompiler {
             selector.file as? SymbolDiscoveryFileIdentity.Workspace
                 ?: return rejected(LiveReplaceBodyCompilationFailure.TARGET_UNAVAILABLE)
         val proposed =
-            when (val parsed = ReplaceBodySourceText.parse(rawBody)) {
+            when (val parsed = input) {
                 is Refinement.Refined -> parsed.value
                 is Refinement.Rejected -> return rejected(LiveReplaceBodyCompilationFailure.BODY_REJECTED)
             }

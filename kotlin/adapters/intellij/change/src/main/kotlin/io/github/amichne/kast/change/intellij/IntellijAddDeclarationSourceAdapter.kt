@@ -39,7 +39,7 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtPsiFactory
 
 /** Sole clean-slate IntelliJ observer, normal writer, and authority-bound recovery adapter. */
-class IntellijChangeSourceAdapter(private val project: Project) :
+internal class IntellijChangeSourceAdapter(private val project: Project) :
     AddDeclarationSourceObserver, AddDeclarationSourceWriter, AddDeclarationSourceRollback {
     private val protocol = IntellijSourceWriteProtocol()
     private val addFile = IntellijAddFileSourcePrimitive(project)

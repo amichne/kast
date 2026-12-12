@@ -1,5 +1,7 @@
 package io.github.amichne.kast.change.contract
 
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 
 enum class LiveAddDeclarationCompilationFailure {
@@ -16,4 +18,12 @@ sealed interface LiveAddDeclarationCompilation {
         LiveAddDeclarationCompilation
 
     data class Rejected(val failure: LiveAddDeclarationCompilationFailure) : LiveAddDeclarationCompilation
+}
+
+/** A compiler bound to a single live read. Resolve authority and target before reporting invalid input. */
+fun interface LiveAddDeclarationCompiler {
+    suspend fun compile(
+        selector: SymbolSelector,
+        input: Refinement<AddDeclarationSourceText, AddDeclarationSourceTextFailure>,
+    ): LiveAddDeclarationCompilation
 }

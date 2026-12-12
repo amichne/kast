@@ -4,7 +4,7 @@ import com.intellij.openapi.project.Project
 import io.github.amichne.kast.change.apply.LiveRecoveryAuthority
 import io.github.amichne.kast.change.contract.LiveChangeBasis
 import io.github.amichne.kast.change.contract.LiveChangePlan
-import io.github.amichne.kast.change.intellij.HostedLiveSourceRecovery
+import io.github.amichne.kast.change.intellij.bindHostedRecoverySource
 import io.github.amichne.kast.change.protocol.liveChangeEvidence
 import io.github.amichne.kast.change.recovery.AddDeclarationRecoveryOutcome
 import io.github.amichne.kast.change.recovery.AddDeclarationRecoveryService
@@ -113,7 +113,7 @@ private fun observeHostedRecovery(
         }
     val source = record.preparation.plannedWrites.single().source
     val observed =
-        when (val result = HostedLiveSourceRecovery(project).observe(source, context.limits)) {
+        when (val result = bindHostedRecoverySource(project).observe(source, context.limits)) {
             is Refinement.Refined -> result.value
             is Refinement.Rejected -> return rejected
         }
@@ -168,7 +168,7 @@ private fun executeHostedRecovery(
         service.recover(applied.binding) { actual ->
             if (actual.digest != applied.digest)
                 AddDeclarationRollbackResult.Rejected(AddDeclarationRollbackFailure.CONTENT_DIVERGED)
-            else HostedLiveSourceRecovery(project).rollback(fresh.authority, fresh.guard)
+            else bindHostedRecoverySource(project).rollback(fresh.authority, fresh.guard)
         }
     return when (outcome) {
         is AddDeclarationRecoveryOutcome.PriorState -> ChangeRecoveryDocumentState.PRIOR_STATE
@@ -215,7 +215,7 @@ private fun observeRecoveryCompletion(
         }
     val source = expected.record.preparation.plannedWrites.single().source
     val observed =
-        when (val result = HostedLiveSourceRecovery(project).observe(source, context.limits)) {
+        when (val result = bindHostedRecoverySource(project).observe(source, context.limits)) {
             is Refinement.Refined -> result.value
             is Refinement.Rejected -> return rejected
         }
