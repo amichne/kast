@@ -23,6 +23,7 @@ import support.architecture.ArchitectureVerificationAdmission
 import support.architecture.ArchitectureViolation
 import support.architecture.BytecodeScanFailure
 import support.architecture.BytecodeScanOutcome
+import support.architecture.ExistingAmbientEffects
 import support.architecture.JvmEffectScanner
 import support.architecture.KastArchitecturePolicy
 import support.architecture.ModuleLifecycle
@@ -42,18 +43,25 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
-@CacheableTask
-abstract class VerifyKastArchitectureTask : ModuleBuildFactsConsumer() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val inventoryFile: RegularFileProperty
-
+/** Identical bytecode and migration inputs for verification and the published knowledge projection. */
+abstract class CompiledArchitectureTask : ModuleBuildFactsConsumer() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val compiledClassDirectories: ConfigurableFileCollection
 
     @get:Internal
     abstract val rootDirectory: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val ambientEffectsFile: RegularFileProperty
+}
+
+@CacheableTask
+abstract class VerifyKastArchitectureTask : CompiledArchitectureTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val inventoryFile: RegularFileProperty
 
     @get:OutputFile
     abstract val reportFile: RegularFileProperty
@@ -95,6 +103,7 @@ abstract class VerifyKastArchitectureTask : ModuleBuildFactsConsumer() {
         val effects = when (
             val scan = scanArchitectureEffects(
                 policy,
+                ambientEffectsFile.get().asFile.readLines(),
                 facts.flatMap { it.classDirectoryOwners },
                 rootDirectory.get().asFile.toPath(),
             )
@@ -149,7 +158,7 @@ abstract class VerifyKastArchitectureTask : ModuleBuildFactsConsumer() {
 }
 
 @CacheableTask
-abstract class GenerateKastModuleKnowledgeTask : ModuleBuildFactsConsumer() {
+abstract class GenerateKastModuleKnowledgeTask : CompiledArchitectureTask() {
     init {
         agentGuidePaths.convention(emptyList())
     }
@@ -159,10 +168,6 @@ abstract class GenerateKastModuleKnowledgeTask : ModuleBuildFactsConsumer() {
 
     @get:Input
     abstract val sourceRevision: org.gradle.api.provider.Property<String>
-
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val compiledClassDirectories: ConfigurableFileCollection
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -174,9 +179,6 @@ abstract class GenerateKastModuleKnowledgeTask : ModuleBuildFactsConsumer() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val agentGuideFiles: ConfigurableFileCollection
-
-    @get:Internal
-    abstract val rootDirectory: DirectoryProperty
 
     @get:OutputFile
     abstract val outputFile: RegularFileProperty
@@ -208,6 +210,7 @@ abstract class GenerateKastModuleKnowledgeTask : ModuleBuildFactsConsumer() {
         val effects = when (
             val scan = scanArchitectureEffects(
                 architecture,
+                ambientEffectsFile.get().asFile.readLines(),
                 facts.flatMap { it.classDirectoryOwners },
                 root,
             )
@@ -309,6 +312,7 @@ private sealed interface ArchitectureEffectScan {
 
 private fun scanArchitectureEffects(
     policy: ValidatedArchitecturePolicy,
+    ambientEffects: List<String>,
     rawDirectoryOwners: List<String>,
     rootDirectory: Path,
 ): ArchitectureEffectScan {
@@ -337,7 +341,12 @@ private fun scanArchitectureEffects(
             )
         }
     }
-    return ArchitectureEffectScan.Scanned(effects)
+    return when (val review = ExistingAmbientEffects.reconcile(ambientEffects, effects)) {
+        is ExistingAmbientEffects.Review.Accepted -> ArchitectureEffectScan.Scanned(review.remaining)
+        is ExistingAmbientEffects.Review.Rejected -> ArchitectureEffectScan.Rejected(
+            review.issues.map { finding("INVALID_AMBIENT_EFFECT_INVENTORY", it) },
+        )
+    }
 }
 
 private fun classFiles(directory: Path): List<Path> {

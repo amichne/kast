@@ -80,3 +80,6 @@ val rootBuildPath = layout.buildDirectory.map { repositoryPath.relativize(it.asF
 tasks.withType<support.architecture.gradle.ModuleBuildFactsConsumer>().configureEach {
     rootOutput.set(rootBuildPath)
 }
+tasks.withType<support.architecture.gradle.CompiledArchitectureTask>().configureEach {
+    ambientEffectsFile.set(layout.projectDirectory.file("config/kotlin/ambient-effects.tsv"))
+}
