@@ -59,6 +59,7 @@ DIRECTORIES: Mapping[str, Toolchain] = {
     "fixtures": Toolchain.SUPPORT,
     "gradle": Toolchain.SUPPORT,
     "kernel": Toolchain.GRADLE,
+    "kotlin": Toolchain.GRADLE,
     "manager": Toolchain.GO,
     "packaging": Toolchain.PYTHON,
     "protocol": Toolchain.GRADLE,
