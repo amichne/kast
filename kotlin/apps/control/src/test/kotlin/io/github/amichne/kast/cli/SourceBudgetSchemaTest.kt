@@ -52,7 +52,8 @@ class SourceBudgetSchemaTest {
         verifySource(
             io.github.amichne.kast.protocol.contract.SourceReadFormatDocument.COMPACT,
             EvidenceBasis.Live(
-                ReadRootSyntax(FileSystems.getDefault()).decode(
+                ReadRootSyntax(FileSystems.getDefault())
+                    .decode(
                         "/workspace",
                         java.util.UUID.fromString("00000000-0000-0000-0000-000000000001"),
                         7,

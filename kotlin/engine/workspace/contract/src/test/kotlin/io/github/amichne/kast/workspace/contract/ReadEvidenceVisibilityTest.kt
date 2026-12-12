@@ -29,7 +29,8 @@ class ReadEvidenceVisibilityTest {
                 LiveReadEvidenceFailure.INVALID_EPOCH -> "epoch"
                 LiveReadEvidenceFailure.UNSUPPORTED_VERSION -> "version"
             }
-            """.trimIndent(),
+            """
+                .trimIndent(),
         )
     }
 
