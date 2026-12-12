@@ -18,6 +18,10 @@ code_sources:
   - path: distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedInstallationOwnedTree.kt
   - path: distribution/release/component_release.py
   - path: distribution/release/plugin-release.gradle.kts
+x-slopsentral-claims: |
+  claim schema-defaults "`ConfigurationSchemaDocument` defaults to operation `config-schema`, status `complete` and an empty list of operational limits."
+    in distribution/AGENTS.md#scope
+    pins symbol distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt::ConfigurationSchemaDocument
 ---
 
 # distribution

@@ -1,4 +1,0 @@
-claim extractor-dependency "`buildSrc` includes the neighboring build logic and declares `kast.build:idea-libraries` as an implementation dependency."
-  in buildSrc/AGENTS.md#scope
-  pins lines buildSrc/settings.gradle.kts#L1-L1
-  pins lines buildSrc/build.gradle.kts#L4-L4

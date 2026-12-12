@@ -1,3 +1,0 @@
-claim stdlib-alias "The `kotlin-stdlib` library alias uses the shared `kotlin` version reference."
-  in gradle/AGENTS.md#scope
-  pins key gradle/libs.versions.toml#/libraries/kotlin-stdlib/version/ref

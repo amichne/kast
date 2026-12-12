@@ -8,6 +8,11 @@ timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: .agents/plugins/marketplace.json
+x-slopsentral-claims: |
+  claim local-plugin "The local marketplace resolves the `kast` plugin from `./agent-tools`."
+    in .agents/AGENTS.md#scope
+    pins key .agents/plugins/marketplace.json#/plugins/0/source
+    pins key .agents/plugins/marketplace.json#/plugins/0/name
 ---
 
 # Agent setup and discovery

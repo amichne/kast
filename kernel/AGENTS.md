@@ -19,6 +19,10 @@ code_sources:
   - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/WorkAllowance.kt
   - path: kernel/src/test/kotlin/io/github/amichne/kast/kernel/ExecutionBudgetTest.kt
   - path: kernel/src/test/kotlin/io/github/amichne/kast/kernel/ReadLimitsTest.kt
+x-slopsentral-claims: |
+  claim outcome-evidence "Complete and qualified outcomes carry an `EvidenceEnvelope`, while `OperationOutcome.Rejected` carries only the rejection reason."
+    in kernel/AGENTS.md#scope
+    pins symbol kernel/src/main/kotlin/io/github/amichne/kast/kernel/OperationOutcome.kt::OperationOutcome
 ---
 
 # kernel

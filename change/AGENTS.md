@@ -23,6 +23,10 @@ code_sources:
   - path: change/recovery/src/main/kotlin/io/github/amichne/kast/change/recovery/AddDeclarationRecoveryService.kt
   - path: change/verify/build.gradle.kts
   - path: change/verify/src/main/kotlin/io/github/amichne/kast/change/verify/VerifiedMutationService.kt
+x-slopsentral-claims: |
+  claim declaration-intent "`ChangeIntent.AddDeclaration` carries the editable target, declaration text and expected delta."
+    in change/AGENTS.md#scope
+    pins symbol change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/ChangeIntent.kt::ChangeIntent
 ---
 
 # change

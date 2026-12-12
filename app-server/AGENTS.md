@@ -26,6 +26,10 @@ code_sources:
   - path: app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json
   - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionPolicyTest.kt
   - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContractTest.kt
+x-slopsentral-claims: |
+  claim broker-rejection "`CodexIntegrationRun` distinguishes a broker rejection from a Codex integration failure and a completed process exit."
+    in app-server/AGENTS.md#scope
+    pins symbol app-server/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt::CodexIntegrationRun
 ---
 
 # app-server

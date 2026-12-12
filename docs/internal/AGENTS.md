@@ -12,6 +12,10 @@ code_sources:
   - path: docs/internal/navigation.py
   - path: docs/internal/tests/test_navigation.py
   - path: docs/internal/tooling/check_glossary.py
+x-slopsentral-claims: |
+  claim discovery-defaults "The argument parser defaults to a list limit of 100 and a read limit of 65,536 bytes."
+    in docs/internal/AGENTS.md#scope
+    pins symbol docs/internal/navigation.py::parser
 ---
 
 # Documentation implementation
