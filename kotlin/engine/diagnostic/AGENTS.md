@@ -7,20 +7,20 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: diagnostic/contract/build.gradle.kts
-  - path: diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticOutcome.kt
-  - path: diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticScan.kt
-  - path: diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticScopeQuery.kt
+  - path: kotlin/engine/diagnostic/contract/build.gradle.kts
+  - path: kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticOutcome.kt
+  - path: kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticScan.kt
+  - path: kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticScopeQuery.kt
   - path: diagnostic/intellij/build.gradle.kts
   - path: diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilerAdapter.kt
-  - path: diagnostic/service/build.gradle.kts
-  - path: diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanService.kt
-  - path: diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticService.kt
-  - path: diagnostic/service/src/test/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanServiceTest.kt
+  - path: kotlin/engine/diagnostic/service/build.gradle.kts
+  - path: kotlin/engine/diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanService.kt
+  - path: kotlin/engine/diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticService.kt
+  - path: kotlin/engine/diagnostic/service/src/test/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanServiceTest.kt
 x-slopsentral-claims: |
   claim diagnostic-scope "`DiagnosticBatch.create` rejects a fact unless its scope is the same instance as the requested scope."
-    in diagnostic/AGENTS.md#scope
-    pins symbol diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticOutcome.kt::DiagnosticBatch
+    in kotlin/engine/diagnostic/AGENTS.md#scope
+    pins symbol kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticOutcome.kt::DiagnosticBatch
 ---
 
 # diagnostic
@@ -42,13 +42,13 @@ Defines compiler diagnostics and bounded scans, with service admission and Intel
 - [DiagnosticScan.kt](contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticScan.kt) - enumeration, analysis, and output progress.
 - [DiagnosticService.kt](service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticService.kt) - diagnostic admission and collection.
 - [DiagnosticScanService.kt](service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanService.kt) - bounded scan chunks and complete-file suffixes.
-- [IntellijDiagnosticCompilerAdapter.kt](intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilerAdapter.kt) - the native compiler adapter.
+- [IntellijDiagnosticCompilerAdapter.kt](../../../diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilerAdapter.kt) - the native compiler adapter.
 
 ## Subdirectories
 
 - [contract/](contract/) - diagnostic facts, scopes, scan state, and outcomes.
 - [service/](service/) - collection and scan orchestration.
-- [intellij/](intellij/) - project-bound enumeration and compiler-backed collection.
+- [intellij/](../../../diagnostic/intellij/) - project-bound enumeration and compiler-backed collection.
 
 ## Entry Points
 
@@ -59,4 +59,4 @@ Defines compiler diagnostics and bounded scans, with service admission and Intel
 
 - For missing diagnostics, examine scope and scan coverage before the native collector.
 - For timeout or output fitting, trace hosted diagnostic completion and retained suffixes in `runtime/hosted`.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+- Read the [root guide](../../../AGENTS.md) for engineering rules.
