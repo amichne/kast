@@ -57,7 +57,7 @@ The following invocation built the full SDK used for native checks:
 mise exec -- uv run --locked --script experiments/psi-provenance/prototype \
   --idea-home '/private/tmp/kast-psi-donor/IntelliJ IDEA.app/Contents' \
   --output /private/tmp/kast-psi-provenance-final-sdk \
-  --workspace-jar workspace/intellij-read/build/libs/workspace-intellij-read-0.51.3-9-g761140b84.jar
+  --workspace-jar kotlin/adapters/intellij/workspace-read/build/libs/workspace-intellij-read-0.51.3-9-g761140b84.jar
 ```
 
 `receipt.json` records input and output archive digests and replaced entries.

@@ -13,7 +13,7 @@ code_sources:
   - path: kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodec.kt
   - path: kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/AddDeclarationChangePlan.kt
   - path: kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/ChangeIntent.kt
-  - path: change/intellij/build.gradle.kts
+  - path: kotlin/adapters/intellij/change/build.gradle.kts
   - path: kotlin/engine/change/plan/build.gradle.kts
   - path: kotlin/engine/change/plan/src/main/kotlin/io/github/amichne/kast/change/plan/PureAddDeclarationPlanningService.kt
   - path: kotlin/protocol/change/build.gradle.kts
@@ -60,7 +60,7 @@ Owns typed source mutation through explicit intent, planning, application, recei
 - [apply/](apply/) - admitted mutation effects.
 - [verify/](verify/) - receipt and post-effect proof.
 - [recovery/](recovery/) - durable recovery preparation and execution.
-- [intellij/](../../../change/intellij/) - document, write, and rollback adapters.
+- [intellij/](../../adapters/intellij/change/) - document, write, and rollback adapters.
 
 ## Entry Points
 

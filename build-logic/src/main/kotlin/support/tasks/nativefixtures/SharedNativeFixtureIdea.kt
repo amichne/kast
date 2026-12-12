@@ -90,7 +90,7 @@ object SharedNativeFixtureIdea {
 
     fun select(project: Project, pinnedBuild: String): NativeFixtureIdea = with(project) {
         val consumerDirectory = layout.projectDirectory
-        val defaultHome = isolated.rootProject.projectDirectory.dir("relation/intellij/build/native-test/idea")
+        val defaultHome = isolated.rootProject.projectDirectory.dir("kotlin/adapters/intellij/relation/build/native-test/idea")
         val suppliedHome = providers.gradleProperty(PROPERTY)
         val home = suppliedHome.map(consumerDirectory::dir).orElse(providers.provider { defaultHome })
         val contents = files(home)

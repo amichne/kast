@@ -11,11 +11,11 @@ code_sources:
   - path: kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/CanonicalCompilerSignature.kt
   - path: kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/LocalDeclarationAddress.kt
   - path: kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt
-  - path: symbol/intellij/build.gradle.kts
-  - path: symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijIncrementalDeclarationDiscovery.kt
-  - path: symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijPsiExactDeclarationLookup.kt
-  - path: symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijScopedDeclarationEnumeration.kt
-  - path: symbol/intellij/src/nativeTest/kotlin/io/github/amichne/kast/symbol/intellij/LocalDeclarationOwnerNativeTest.kt
+  - path: kotlin/adapters/intellij/symbol/build.gradle.kts
+  - path: kotlin/adapters/intellij/symbol/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijIncrementalDeclarationDiscovery.kt
+  - path: kotlin/adapters/intellij/symbol/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijPsiExactDeclarationLookup.kt
+  - path: kotlin/adapters/intellij/symbol/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijScopedDeclarationEnumeration.kt
+  - path: kotlin/adapters/intellij/symbol/src/nativeTest/kotlin/io/github/amichne/kast/symbol/intellij/LocalDeclarationOwnerNativeTest.kt
   - path: kotlin/engine/symbol/service/build.gradle.kts
   - path: kotlin/engine/symbol/service/src/main/kotlin/io/github/amichne/kast/symbol/service/ExactRevalidationService.kt
   - path: kotlin/engine/symbol/service/src/main/kotlin/io/github/amichne/kast/symbol/service/SymbolDiscoveryService.kt
@@ -47,15 +47,15 @@ Defines declaration discovery and exact identity, with domain services and Kotli
 - [SymbolDiscoveryService.kt](service/src/main/kotlin/io/github/amichne/kast/symbol/service/SymbolDiscoveryService.kt) - current-authority discovery admission.
 - [SymbolExactService.kt](service/src/main/kotlin/io/github/amichne/kast/symbol/service/SymbolExactService.kt) - exact lookup admission.
 - [ExactRevalidationService.kt](service/src/main/kotlin/io/github/amichne/kast/symbol/service/ExactRevalidationService.kt) - fresh reacquisition of a detached exact locator.
-- [IntellijScopedDeclarationEnumeration.kt](../../../symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijScopedDeclarationEnumeration.kt) - scope and kind constraints before enumeration.
-- [IntellijIncrementalDeclarationDiscovery.kt](../../../symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijIncrementalDeclarationDiscovery.kt) - bounded discovery with structural continuation positions.
-- [IntellijPsiExactDeclarationLookup.kt](../../../symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijPsiExactDeclarationLookup.kt) - declaration ancestry within one file.
+- [IntellijScopedDeclarationEnumeration.kt](../../adapters/intellij/symbol/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijScopedDeclarationEnumeration.kt) - scope and kind constraints before enumeration.
+- [IntellijIncrementalDeclarationDiscovery.kt](../../adapters/intellij/symbol/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijIncrementalDeclarationDiscovery.kt) - bounded discovery with structural continuation positions.
+- [IntellijPsiExactDeclarationLookup.kt](../../adapters/intellij/symbol/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijPsiExactDeclarationLookup.kt) - declaration ancestry within one file.
 
 ## Subdirectories
 
 - [contract/](contract/) - identities, selectors, discovery requests, and outcomes.
 - [service/](service/) - discovery, exact lookup, and revalidation.
-- [intellij/](../../../symbol/intellij/) - PSI enumeration, K2 identity, and exact resolution.
+- [intellij/](../../adapters/intellij/symbol/) - PSI enumeration, K2 identity, and exact resolution.
 
 ## Entry Points
 
@@ -72,6 +72,6 @@ Defines declaration discovery and exact identity, with domain services and Kotli
 
 ## Exact declaration boundary
 
-- [IntellijPsiExactDeclarationLookup.kt](../../../symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijPsiExactDeclarationLookup.kt) owns file-bounded declaration ancestry. `PsiNamedElement` also includes files and directories: stop before `PsiFileSystemItem`, never treat these containers as declarations, and never request their parents. Continue checking all in-file ancestors; a first match must not erase ambiguity, stale PSI, or unsupported matching declarations. File validity and scope remain admission checks in `findLive`.
-- [IntellijExactDeclarationFileBoundaryTest.kt](../../../symbol/intellij/src/test/kotlin/io/github/amichne/kast/symbol/intellij/IntellijExactDeclarationFileBoundaryTest.kt) proves traversal limits, retained evidence, and closed rejection behavior with strict PSI observations. [IntellijExactDeclarationPhysicalPsiTest.kt](../../../symbol/intellij/src/test/kotlin/io/github/amichne/kast/symbol/intellij/IntellijExactDeclarationPhysicalPsiTest.kt) exercises the production lookup with real file-backed Kotlin and Java PSI and actual containing directories. Standalone doubles or in-memory files alone cannot prove filesystem-boundary behavior.
+- [IntellijPsiExactDeclarationLookup.kt](../../adapters/intellij/symbol/src/main/kotlin/io/github/amichne/kast/symbol/intellij/IntellijPsiExactDeclarationLookup.kt) owns file-bounded declaration ancestry. `PsiNamedElement` also includes files and directories: stop before `PsiFileSystemItem`, never treat these containers as declarations, and never request their parents. Continue checking all in-file ancestors; a first match must not erase ambiguity, stale PSI, or unsupported matching declarations. File validity and scope remain admission checks in `findLive`.
+- [IntellijExactDeclarationFileBoundaryTest.kt](../../adapters/intellij/symbol/src/test/kotlin/io/github/amichne/kast/symbol/intellij/IntellijExactDeclarationFileBoundaryTest.kt) proves traversal limits, retained evidence, and closed rejection behavior with strict PSI observations. [IntellijExactDeclarationPhysicalPsiTest.kt](../../adapters/intellij/symbol/src/test/kotlin/io/github/amichne/kast/symbol/intellij/IntellijExactDeclarationPhysicalPsiTest.kt) exercises the production lookup with real file-backed Kotlin and Java PSI and actual containing directories. Standalone doubles or in-memory files alone cannot prove filesystem-boundary behavior.
 - Start validation with `./gradlew :symbol:intellij:test --tests '*IntellijExactDeclaration*'`, then the owning module and affected consumers. These tests establish PSI lookup behavior, not K2 identity availability or installed-host qualification; keep those separate proofs.

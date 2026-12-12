@@ -42,7 +42,7 @@ class VerificationPlanTest(unittest.TestCase):
                 {":query:contract", ":query:service", ":query:protocol", ":runtime:hosted", ":cli"},
             ),
             (
-                "relation/intellij/src/main/kotlin/NativeValueImplementationDispatch.kt",
+                "kotlin/adapters/intellij/relation/src/main/kotlin/NativeValueImplementationDispatch.kt",
                 {":relation:intellij", ":runtime:hosted", ":query:protocol", ":cli"},
             ),
         )

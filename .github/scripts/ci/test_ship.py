@@ -113,7 +113,7 @@ class KnownFailureTest(unittest.TestCase):
         cases = (
             ("verification-plan: STALE_GRAPH; run `mise run generated --write verification-graph`",
              KnownFailure.VERIFICATION_GRAPH_STALE, "mise run generated --write verification-graph"),
-            ('{"issues":[{"code":"CARRIER_CHANGED","detail":"relation/intellij/A.kt"}]}',
+            ('{"issues":[{"code":"CARRIER_CHANGED","detail":"kotlin/adapters/intellij/relation/A.kt"}]}',
              KnownFailure.SEMANTIC_CARRIER_CHANGED, "mise run semantic-carrier-review"),
             ("Kotlin files exceed the 400-line budget:\n  cli/A.kt: 401 lines (limit 400)\n",
              KnownFailure.KOTLIN_FILE_TOO_LONG, "mise run module"),
