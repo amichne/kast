@@ -263,6 +263,7 @@ internal class HostedSemanticServices(
             context.validation,
             diagnosticPorts.enumeration,
             diagnostics,
+            clock = System::nanoTime,
         )
     }
 }
