@@ -30,16 +30,16 @@
     "distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementStatus.kt",
     "distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicResetConnections.kt",
     "install.sh",
-    "packaging/tests/installer_fixture.py",
+    "kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/HostedReadConfiguration.kt",
     "packaging/install-checkout.sh",
     "packaging/install-legacy.sh",
     "packaging/install-local.sh",
-    "packaging/tests/test-installer-fixture.py",
+    "packaging/internal/verification/run-installed-product.py",
+    "packaging/tests/installer_fixture.py",
     "packaging/tests/test-install-checkout.py",
     "packaging/tests/test-installer-entrypoint.py",
-    "packaging/internal/verification/run-installed-product.py",
-    "settings.gradle.kts",
-    "workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/HostedReadConfiguration.kt",
-    "runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ManagedHeadlessHost.kt"
+    "packaging/tests/test-installer-fixture.py",
+    "runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ManagedHeadlessHost.kt",
+    "settings.gradle.kts"
   ]
 }

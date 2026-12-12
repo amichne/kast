@@ -4473,7 +4473,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/intellij/src/test/kotlin/io/github/amichne/kast/change/intellij/PhysicalWriteCompletionTest.kt",
+        "path": "kotlin/adapters/intellij/change/src/test/kotlin/io/github/amichne/kast/change/intellij/PhysicalWriteCompletionTest.kt",
         "scope": "type:PhysicalWriteCompletionTest/fun:failed platform completion prevents physical observation and retains finite failure()",
         "kind": "JSON_LITERAL",
         "sha256": "e8167de3baee979f6ece7ebbd3149acb473cfd9505d565fb7f7918554944f6ca"
@@ -4483,7 +4483,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/intellij/src/test/kotlin/io/github/amichne/kast/change/intellij/PhysicalWriteCompletionTest.kt",
+        "path": "kotlin/adapters/intellij/change/src/test/kotlin/io/github/amichne/kast/change/intellij/PhysicalWriteCompletionTest.kt",
         "scope": "type:PhysicalWriteCompletionTest/fun:physical observation waits for queued content and emits completion evidence()",
         "kind": "JSON_LITERAL",
         "sha256": "c599abe514a8be564d9681e3b0e810df033bf54ec3a71820f18689bd0e82e609"
@@ -5543,7 +5543,7 @@
     },
     {
       "fingerprint": {
-        "path": "diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilationEvidence.kt",
+        "path": "kotlin/adapters/intellij/diagnostic/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilationEvidence.kt",
         "scope": "fun:logFields()23:DiagnosticErrorEvidence",
         "kind": "JSON_BUILDER",
         "sha256": "c6ae2fe80469be3ec33d0e453d9bed76615acf8031b995bd1f3388207ef28dbe"
@@ -5553,7 +5553,7 @@
     },
     {
       "fingerprint": {
-        "path": "diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilationEvidence.kt",
+        "path": "kotlin/adapters/intellij/diagnostic/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilationEvidence.kt",
         "scope": "fun:logFields()23:DiagnosticErrorEvidence/declaration:<anonymous>",
         "kind": "JSON_ARRAY",
         "sha256": "08504a66a06756abd007030085bd217ff856986393a4d042eaba4b5698772458"
@@ -5563,7 +5563,7 @@
     },
     {
       "fingerprint": {
-        "path": "diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilationEvidence.kt",
+        "path": "kotlin/adapters/intellij/diagnostic/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilationEvidence.kt",
         "scope": "fun:logFields()37:IntellijDiagnosticCompilationEvidence",
         "kind": "JSON_BUILDER",
         "sha256": "d89da781c9efddc2b79c63fe3c3014b5e22be2605116cad10f285bc933513ff7"
@@ -5573,7 +5573,7 @@
     },
     {
       "fingerprint": {
-        "path": "diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilationEvidence.kt",
+        "path": "kotlin/adapters/intellij/diagnostic/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilationEvidence.kt",
         "scope": "fun:logFields()37:IntellijDiagnosticCompilationEvidence/declaration:<anonymous>",
         "kind": "JSON_ARRAY",
         "sha256": "6a31bf6ffed59fc4fd7c3cb82b9b21659d043bea04044096c03dd38622afe630"
@@ -6103,7 +6103,7 @@
     },
     {
       "fingerprint": {
-        "path": "workspace/intellij-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/detached/DetachedModelFixtures.kt",
+        "path": "kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/detached/DetachedModelFixtures.kt",
         "scope": "val:EXPECTED_DETACHED_MODEL_REPORT",
         "kind": "JSON_LITERAL",
         "sha256": "fc04efcbe01b1c83b3356cc546a463f10b288cbcf5d3090ea7f0390bb3e6fd6b"

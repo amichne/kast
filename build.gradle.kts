@@ -798,9 +798,9 @@ val semanticTraceGate = tasks.register<Exec>("verifyKotlinSemanticCoverage") {
     workingDir(semanticCoverageDirectory.dir("tooling"))
     commandLine("uv", "run", "--locked", "--script", "inventory.py", "execution",
         "--required-cases", semanticCoverageDirectory.file("cases.tsv"),
-        "--junit", layout.projectDirectory.dir("relation/intellij/build/test-results/semanticCoverageFixtureTest"),
+        "--junit", layout.projectDirectory.dir("kotlin/adapters/intellij/relation/build/test-results/semanticCoverageFixtureTest"),
         "--junit", layout.projectDirectory.dir("runtime/hosted/build/test-results/semanticCoverageFixtureTest"),
-        "--junit", layout.projectDirectory.dir("symbol/intellij/build/test-results/semanticCoverageFixtureTest"))
+        "--junit", layout.projectDirectory.dir("kotlin/adapters/intellij/symbol/build/test-results/semanticCoverageFixtureTest"))
 }
 tasks.named("check") { dependsOn(semanticInputGate, semanticInventoryGate, semanticTraceGate) }
 

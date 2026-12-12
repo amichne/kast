@@ -76,12 +76,12 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "change/intellij/src/main/java",
-                "change/intellij/src/main/kotlin",
-                "change/intellij/src/main/resources",
-                "change/intellij/src/test/java",
-                "change/intellij/src/test/kotlin",
-                "change/intellij/src/test/resources"
+                "kotlin/adapters/intellij/change/src/main/java",
+                "kotlin/adapters/intellij/change/src/main/kotlin",
+                "kotlin/adapters/intellij/change/src/main/resources",
+                "kotlin/adapters/intellij/change/src/test/java",
+                "kotlin/adapters/intellij/change/src/test/kotlin",
+                "kotlin/adapters/intellij/change/src/test/resources"
             ]
         },
         {
@@ -223,12 +223,12 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "diagnostic/intellij/src/main/java",
-                "diagnostic/intellij/src/main/kotlin",
-                "diagnostic/intellij/src/main/resources",
-                "diagnostic/intellij/src/test/java",
-                "diagnostic/intellij/src/test/kotlin",
-                "diagnostic/intellij/src/test/resources"
+                "kotlin/adapters/intellij/diagnostic/src/main/java",
+                "kotlin/adapters/intellij/diagnostic/src/main/kotlin",
+                "kotlin/adapters/intellij/diagnostic/src/main/resources",
+                "kotlin/adapters/intellij/diagnostic/src/test/java",
+                "kotlin/adapters/intellij/diagnostic/src/test/kotlin",
+                "kotlin/adapters/intellij/diagnostic/src/test/resources"
             ]
         },
         {
@@ -576,15 +576,15 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "relation/intellij/src/main/java",
-                "relation/intellij/src/main/kotlin",
-                "relation/intellij/src/main/resources",
-                "relation/intellij/src/nativeTest/java",
-                "relation/intellij/src/nativeTest/kotlin",
-                "relation/intellij/src/nativeTest/resources",
-                "relation/intellij/src/test/java",
-                "relation/intellij/src/test/kotlin",
-                "relation/intellij/src/test/resources"
+                "kotlin/adapters/intellij/relation/src/main/java",
+                "kotlin/adapters/intellij/relation/src/main/kotlin",
+                "kotlin/adapters/intellij/relation/src/main/resources",
+                "kotlin/adapters/intellij/relation/src/nativeTest/java",
+                "kotlin/adapters/intellij/relation/src/nativeTest/kotlin",
+                "kotlin/adapters/intellij/relation/src/nativeTest/resources",
+                "kotlin/adapters/intellij/relation/src/test/java",
+                "kotlin/adapters/intellij/relation/src/test/kotlin",
+                "kotlin/adapters/intellij/relation/src/test/resources"
             ]
         },
         {
@@ -651,12 +651,12 @@
                 ":source:intellij"
             ],
             "sourceRoots": [
-                "source/intellij/src/main/java",
-                "source/intellij/src/main/kotlin",
-                "source/intellij/src/main/resources",
-                "source/intellij/src/test/java",
-                "source/intellij/src/test/kotlin",
-                "source/intellij/src/test/resources"
+                "kotlin/adapters/intellij/source/src/main/java",
+                "kotlin/adapters/intellij/source/src/main/kotlin",
+                "kotlin/adapters/intellij/source/src/main/resources",
+                "kotlin/adapters/intellij/source/src/test/java",
+                "kotlin/adapters/intellij/source/src/test/kotlin",
+                "kotlin/adapters/intellij/source/src/test/resources"
             ]
         },
         {
@@ -725,15 +725,15 @@
                 ":symbol:intellij"
             ],
             "sourceRoots": [
-                "symbol/intellij/src/main/java",
-                "symbol/intellij/src/main/kotlin",
-                "symbol/intellij/src/main/resources",
-                "symbol/intellij/src/nativeTest/java",
-                "symbol/intellij/src/nativeTest/kotlin",
-                "symbol/intellij/src/nativeTest/resources",
-                "symbol/intellij/src/test/java",
-                "symbol/intellij/src/test/kotlin",
-                "symbol/intellij/src/test/resources"
+                "kotlin/adapters/intellij/symbol/src/main/java",
+                "kotlin/adapters/intellij/symbol/src/main/kotlin",
+                "kotlin/adapters/intellij/symbol/src/main/resources",
+                "kotlin/adapters/intellij/symbol/src/nativeTest/java",
+                "kotlin/adapters/intellij/symbol/src/nativeTest/kotlin",
+                "kotlin/adapters/intellij/symbol/src/nativeTest/resources",
+                "kotlin/adapters/intellij/symbol/src/test/java",
+                "kotlin/adapters/intellij/symbol/src/test/kotlin",
+                "kotlin/adapters/intellij/symbol/src/test/resources"
             ]
         },
         {
@@ -861,15 +861,15 @@
                 ":workspace:intellij-read"
             ],
             "sourceRoots": [
-                "workspace/intellij-read/src/main/java",
-                "workspace/intellij-read/src/main/kotlin",
-                "workspace/intellij-read/src/main/resources",
-                "workspace/intellij-read/src/test/java",
-                "workspace/intellij-read/src/test/kotlin",
-                "workspace/intellij-read/src/test/resources",
-                "workspace/intellij-read/src/testFixtures/java",
-                "workspace/intellij-read/src/testFixtures/kotlin",
-                "workspace/intellij-read/src/testFixtures/resources"
+                "kotlin/adapters/intellij/workspace-read/src/main/java",
+                "kotlin/adapters/intellij/workspace-read/src/main/kotlin",
+                "kotlin/adapters/intellij/workspace-read/src/main/resources",
+                "kotlin/adapters/intellij/workspace-read/src/test/java",
+                "kotlin/adapters/intellij/workspace-read/src/test/kotlin",
+                "kotlin/adapters/intellij/workspace-read/src/test/resources",
+                "kotlin/adapters/intellij/workspace-read/src/testFixtures/java",
+                "kotlin/adapters/intellij/workspace-read/src/testFixtures/kotlin",
+                "kotlin/adapters/intellij/workspace-read/src/testFixtures/resources"
             ]
         }
     ],

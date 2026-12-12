@@ -76,7 +76,7 @@ An assessment does not establish reader comprehension.
 
 The focused native selection contains the five new classes, the five original acceptance classes, seven existing regression classes, and `NativeDeclaredEffectCallbackTest`.
 Its XML resides in `relation/intellij/build/test-results/nativeFixtureTest/`.
-The [relation build](../../relation/intellij/build.gradle.kts) also registers all five new classes in `semanticCoverageFixtureTest`.
+The [relation build](../../kotlin/adapters/intellij/relation/build.gradle.kts) also registers all five new classes in `semanticCoverageFixtureTest`.
 The full execution manifest contains 237 distinct case identities.
 Registration alone does not prove their execution.
 
