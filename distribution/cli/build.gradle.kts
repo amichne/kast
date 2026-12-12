@@ -63,10 +63,11 @@ val generateVersion =
         rename { "ManagementVersion.kt" }
     }
 
-val versionSources = kastGeneratedSources.from(
-    layout.buildDirectory.dir("generated/sources/management-version/kotlin"),
-    generateVersion,
-)
+val versionSources =
+    kastGeneratedSources.from(
+        layout.buildDirectory.dir("generated/sources/management-version/kotlin"),
+        generateVersion,
+    )
 
 kotlin.sourceSets.main {
     kotlin.srcDir(versionSources)
