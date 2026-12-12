@@ -246,7 +246,7 @@
       ],
       "localSources": [
         {
-          "path": "manager/cmd/kast/main.go",
+          "path": "control-go/cmd/kast/main.go",
           "locator": "main"
         }
       ],

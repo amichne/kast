@@ -105,7 +105,7 @@ class KnownFailureTest(unittest.TestCase):
 
     def test_diagnosis_names_each_matching_failure_and_nothing_for_unknown_output(self) -> None:
         output = ("Stale generated public tool artifacts:\nfoo.kt\n"
-                  "frontend-check: THIRD_PARTY is not current; run manager/check notices\n")
+                  "frontend-check: THIRD_PARTY is not current; run control-go/check notices\n")
         self.assertEqual((KnownFailure.QUERY_PROJECTIONS_STALE, KnownFailure.GO_NOTICES_STALE), diagnose(output))
         self.assertEqual((), diagnose("BUILD FAILED in 3m\n"))
 

@@ -30,6 +30,7 @@ class Failure(StrEnum):
     ABSENT_DIRECTORY = "ABSENT_DIRECTORY"
     ABSENT_BUILD = "ABSENT_BUILD"
     FOREIGN_TOOLCHAIN = "FOREIGN_TOOLCHAIN"
+    UNEXPECTED_GO_BUILD = "UNEXPECTED_GO_BUILD"
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,13 +49,13 @@ DIRECTORIES: Mapping[str, Toolchain] = {
     "build-logic": Toolchain.GRADLE,
     "buildSrc": Toolchain.GRADLE,
     "config": Toolchain.SUPPORT,
+    "control-go": Toolchain.GO,
     "distribution": Toolchain.GRADLE,
     "docs": Toolchain.SUPPORT,
     "experiments": Toolchain.SUPPORT,
     "fixtures": Toolchain.SUPPORT,
     "gradle": Toolchain.SUPPORT,
     "kotlin": Toolchain.GRADLE,
-    "manager": Toolchain.GO,
     "packaging": Toolchain.PYTHON,
 }
 
@@ -110,6 +111,11 @@ def violations(paths: Iterable[str], directories: Mapping[str, Toolchain]) -> li
             detail = f"needs {toolchain}, but its directory declares {declared}"
             found.append(Violation(Failure.FOREIGN_TOOLCHAIN, str(path), detail))
         if directory is not None and build_of(path) is declared:
+            # A nested module falls outside go test ./... and a workspace can change the package set.
+            if declared is Toolchain.GO and path != PurePosixPath(directory, "go.mod"):
+                detail = f"keep one Go module at {directory}/go.mod"
+                found.append(Violation(Failure.UNEXPECTED_GO_BUILD, str(path), detail))
+                continue
             built.add(directory)
     for directory, declared in directories.items():
         if directory not in present:
