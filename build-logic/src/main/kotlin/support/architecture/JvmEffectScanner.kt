@@ -79,6 +79,12 @@ object JvmEffectScanner {
     fun scan(
         module: ValidatedModulePolicy,
         classFiles: Iterable<Path>,
+    ): BytecodeScanOutcome = scan(module, classFiles, EvidenceCodecs(emptySet()))
+
+    internal fun scan(
+        module: ValidatedModulePolicy,
+        classFiles: Iterable<Path>,
+        evidence: EvidenceCodecs,
     ): BytecodeScanOutcome {
         val failures = mutableListOf<BytecodeScanFailure>()
         val classes = classFiles.sortedBy(Path::toString).mapNotNull { classFile ->
@@ -93,7 +99,7 @@ object JvmEffectScanner {
             }
         }
         if (failures.isNotEmpty()) return FailedBytecodeScanOutcome(failures)
-        return scanBytes(module, classes)
+        return scanBytes(module, classes, evidence)
     }
 
     /**
@@ -110,6 +116,7 @@ object JvmEffectScanner {
     internal fun scanBytes(
         module: ValidatedModulePolicy,
         classes: Iterable<HostedReadClassBytes>,
+        evidence: EvidenceCodecs = EvidenceCodecs(emptySet()),
     ): BytecodeScanOutcome {
         val sorted = classes.sortedBy(HostedReadClassBytes::relativeName)
         val attribution = when (val attributed = attribute(sorted)) {
@@ -128,7 +135,7 @@ object JvmEffectScanner {
             try {
                 artifact.useBytes { bytes ->
                     ClassReader(bytes).accept(
-                        EffectClassVisitor(module, attribution, effects),
+                        EffectClassVisitor(module, attribution, effects, evidence),
                         ClassReader.SKIP_FRAMES,
                     )
                 }
@@ -200,6 +207,7 @@ private class EffectClassVisitor(
     private val module: ValidatedModulePolicy,
     private val attribution: JvmSourceAttribution,
     private val effects: MutableSet<EffectObservation>,
+    private val evidence: EvidenceCodecs,
 ) : ClassVisitor(Opcodes.ASM9) {
     private lateinit var classInternalName: String
 
@@ -396,7 +404,9 @@ private class EffectClassVisitor(
         caller: JvmMember,
         target: JvmMember,
     ) {
-        JvmEffectClassifier.classify(module, attribution.declaringMember(caller), target).forEach { effect ->
+        val declaration = attribution.declaringMember(caller)
+        evidence.record(module.id, declaration, target)
+        JvmEffectClassifier.classify(module, declaration, target).forEach { effect ->
             observe(effect, caller, target)
         }
     }
