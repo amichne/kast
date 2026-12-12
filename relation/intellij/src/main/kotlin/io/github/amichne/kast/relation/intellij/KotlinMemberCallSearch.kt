@@ -65,6 +65,10 @@ internal sealed interface KotlinMemberCallSearch {
             else parameters.count { !it.isVarArg && !it.hasDefaultValue() }
         private val hasVararg = parameters.any { it.isVarArg }
 
+        // Package PSI is only available after the word-index search. Reserve work for those searches
+        // after the package check so unrelated packages cannot spend the grant.
+        private val checkPackage = destination.constraints.packageName != null
+
         override fun observe(reference: PsiReference) {
             (reference.element as? KtNameReferenceExpression)?.let(known::add)
         }
@@ -76,19 +80,8 @@ internal sealed interface KotlinMemberCallSearch {
             process: (PsiReference) -> Boolean,
         ): Boolean {
             val work = SelectorWork(collector)
-            // A package constraint needs PSI outside the word-index callback. Defer reservation for
-            // those searches so unrelated packages cannot spend the grant.
-            val checkPackage = destination.constraints.packageName != null
-            val query =
-                KotlinNameSearch(
-                    name = name,
-                    scope = sources.nativeScope,
-                    restrict = { it.intersectWith(PsiSearchHelper.getInstance(subject.project).getUseScope(subject)) },
-                    eligible = { eligible(it) && (checkPackage || canContribute(it)) },
-                    reserve = { checkPackage || work.reserve() },
-                )
             val exhausted =
-                observation.forEachKotlinName(subject.project, query, admission) { site ->
+                observation.forEachKotlinName(subject.project, indexedNames(work), admission) { site ->
                     if (checkPackage) {
                         if (!canContribute(site)) return@forEachKotlinName true
                         if (!work.reserve()) return@forEachKotlinName false
@@ -97,6 +90,15 @@ internal sealed interface KotlinMemberCallSearch {
                 }
             return work.finish(exhausted)
         }
+
+        private fun indexedNames(work: SelectorWork) =
+            KotlinNameSearch(
+                name = name,
+                scope = sources.nativeScope,
+                restrict = { it.intersectWith(PsiSearchHelper.getInstance(subject.project).getUseScope(subject)) },
+                eligible = { eligible(it) && (checkPackage || canContribute(it)) },
+                reserve = { checkPackage || work.reserve() },
+            )
 
         /** A lambda can be registered in one file and invoked by a caller in another. */
         private fun canContribute(site: KtNameReferenceExpression): Boolean {
