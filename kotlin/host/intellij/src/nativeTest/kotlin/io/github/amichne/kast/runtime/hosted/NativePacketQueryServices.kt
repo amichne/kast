@@ -1,9 +1,9 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement

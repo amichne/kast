@@ -1,6 +1,5 @@
 package io.github.amichne.kast.change.verify
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.change.apply.AddDeclarationApplyRequest
 import io.github.amichne.kast.change.apply.AppliedUnverified
 import io.github.amichne.kast.change.apply.ObservedMutationSource
@@ -34,6 +33,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitationReason
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSeverity
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -422,8 +422,7 @@ internal class VerifiedMutationFixture {
         return RelationBatch.create(
                 request,
                 listOf(fact),
-                RelationByteCount.parse(fact.canonicalProjection().utf8Size())
-                    .refined(),
+                RelationByteCount.parse(fact.canonicalProjection().utf8Size()).refined(),
                 RelationWorkCount.parse(1L).refined(),
                 RelationResultCount.parse(1).refined(),
             )

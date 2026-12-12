@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -408,8 +409,8 @@ class CallbackImplementationBindingTest {
         assertEquals(fullBinding.callable, partialBinding.callable)
         assertNotEquals(fullBinding, partialBinding)
         assertNotEquals(
-            buildString { binding(CallbackBindingEvidence.Bound(fullBinding)) },
-            buildString { binding(CallbackBindingEvidence.Bound(partialBinding)) },
+            CanonicalMaterial.build { binding(CallbackBindingEvidence.Bound(fullBinding)) },
+            CanonicalMaterial.build { binding(CallbackBindingEvidence.Bound(partialBinding)) },
         )
     }
 }

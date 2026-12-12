@@ -24,6 +24,7 @@ private constructor(
     val limitations: List<String>,
 ) {
     companion object {
+        @EvidenceCodec
         fun forRead(
             readId: String?,
             branch: String,

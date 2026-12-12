@@ -24,7 +24,8 @@ internal data class SourceReadResultWireDocument(
     val referenceAcquisitions: io.github.amichne.kast.protocol.contract.ReadReferenceAcquisitions? = null,
 )
 
-internal typealias SourceSnapshotWireDocument = SnapshotFields<String, SourceCoordinateUnitWireDocument, LiveEvidenceDocument>
+internal typealias SourceSnapshotWireDocument =
+    SnapshotFields<String, SourceCoordinateUnitWireDocument, LiveEvidenceDocument>
 
 @Serializable
 enum class SourceCoordinateUnitWireDocument {

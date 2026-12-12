@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -160,7 +161,10 @@ class ReviewedEntryPrefixTest {
             (first.entryReadOrder as ReviewedEntryReadOrder.Destructured).declarationRange,
         )
         assertNotEquals(first, second)
-        assertNotEquals(buildString { reviewedEntryRead(first) }, buildString { reviewedEntryRead(second) })
+        assertNotEquals(
+            CanonicalMaterial.build { reviewedEntryRead(first) },
+            CanonicalMaterial.build { reviewedEntryRead(second) },
+        )
         assertTrue(first.retainedBytes > current.retainedBytes)
         assertEquals(first.retainedBytes, second.retainedBytes)
     }

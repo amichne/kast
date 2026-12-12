@@ -185,9 +185,7 @@ internal class IntellijRelationCollector(
 
         if (callback != null && (!callback.belongsTo(request) || !callback.supportsNamedFact(fact)))
             return contractHalt()
-        val factBytes =
-            fact.canonicalProjection().utf8Size() +
-                (callback?.canonicalProjection()?.utf8Size() ?: 0L)
+        val factBytes = fact.canonicalProjection().utf8Size() + (callback?.canonicalProjection()?.utf8Size() ?: 0L)
         if (!request.budget.permitsReturnedBytes(retainedBytes + factBytes)) {
             return halt(RelationLimitation.BYTE_LIMIT_REACHED)
         }
@@ -327,9 +325,7 @@ internal class IntellijRelationCollector(
                 is Refinement.Refined -> projected.value
                 is Refinement.Rejected -> null
             }
-        val bytes =
-            value.canonicalProjection().utf8Size() +
-                (fact?.canonicalProjection()?.utf8Size() ?: 0L)
+        val bytes = value.canonicalProjection().utf8Size() + (fact?.canonicalProjection()?.utf8Size() ?: 0L)
         if (!request.budget.permitsReturnedBytes(retainedBytes + bytes))
             return halt(RelationLimitation.BYTE_LIMIT_REACHED)
         nextProviderCursor = nextProviderCursor.advance(pending)

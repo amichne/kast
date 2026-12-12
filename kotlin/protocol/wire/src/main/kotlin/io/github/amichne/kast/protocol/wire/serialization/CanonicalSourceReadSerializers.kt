@@ -1,5 +1,8 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.DecodedBasis
 import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -162,17 +165,12 @@ private fun SourceSnapshotDocument.toWireDocument(): SourceSnapshotWireDocument 
     }
 
 private fun SourceSnapshotWireDocument.toContract(): WireDocumentConversion<SourceSnapshotDocument> {
-    val generation = generation
     val sourceState = sourceState
-    val live = live
+    val basis = readBasis()
     val context =
         when {
-            generation != null && sourceState != null && live == null -> {
-                val admittedGeneration =
-                    when (val parsed = generation.admit()) {
-                        is Refinement.Refined -> parsed.value
-                        is Refinement.Rejected -> return WireDocumentConversion.Rejected
-                    }
+            basis is DecodedBasis.Published && sourceState != null -> {
+                val admittedGeneration = basis.generation
                 val admittedState =
                     when (val parsed = ProtocolText.parse(sourceState)) {
                         is Refinement.Refined -> parsed.value
@@ -180,9 +178,9 @@ private fun SourceSnapshotWireDocument.toContract(): WireDocumentConversion<Sour
                     }
                 SourceSnapshotContextDocument.Published(admittedGeneration, admittedState)
             }
-            generation == null && sourceState == null && live != null -> {
+            basis is DecodedBasis.Live && sourceState == null -> {
                 val evidence =
-                    when (val parsed = live.admit()) {
+                    when (val parsed = basis.document.admit()) {
                         is Refinement.Refined -> parsed.value
                         is Refinement.Rejected -> return WireDocumentConversion.Rejected
                     }

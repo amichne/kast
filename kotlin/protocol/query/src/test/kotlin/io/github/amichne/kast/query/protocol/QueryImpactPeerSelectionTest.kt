@@ -1,10 +1,10 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryRuleDocument
 import io.github.amichne.kast.protocol.contract.ImpactContentViewDocument
+import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactModelDocument
 import io.github.amichne.kast.protocol.contract.ImpactModelFormatDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
@@ -148,7 +148,7 @@ class QueryImpactPeerSelectionTest {
                                     ImpactSemanticBasisDocument.Live(
                                         f.text(root),
                                         f.text("12345678-1234-1234-1234-123456789abc"),
-                                        readTestPositiveGeneration(9).refined(),
+                                        ImpactEvidenceRevisionDocument.parse(9).refined(),
                                         ImpactContentViewDocument.SAVED_PSI_COMMITTED,
                                         ImpactModelFormatDocument.Current,
                                     ),

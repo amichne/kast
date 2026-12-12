@@ -1,5 +1,6 @@
 package io.github.amichne.kast.traversal.service
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOperations
@@ -82,12 +83,12 @@ class TraversalQualifiedCompositionTest {
         }
     }
 
-    private fun drain(capacity: Int, terminal: Boolean): Pair<List<String>, List<Pair<String, Long>>> {
+    private fun drain(capacity: Int, terminal: Boolean): Pair<List<CanonicalMaterial>, List<Pair<String, Long>>> {
         val reads = mutableListOf<Pair<String, Long>>()
         val relations = recordingRelations(reads, terminal)
         val operations = traversalOperations(relations, TraversalNanoClock { 0L })
         var plan = fixture.plan(a, aggregateRecords = capacity, oneHop = fixture.relationBudget(records = capacity))
-        val records = mutableListOf<String>()
+        val records = mutableListOf<CanonicalMaterial>()
         repeat(12) {
             val result = runSuspend { operations.run(plan) }
             val page =
@@ -150,7 +151,7 @@ class TraversalQualifiedCompositionTest {
     ): io.github.amichne.kast.relation.contract.RelationReadResult {
         val facts = facts(request, targets)
         var state = traversalCalleeInventory(request, facts.map { it.traversalCalleeLocator() })
-        val byDescriptor = facts.associateBy { it.canonicalProjection() }
+        val byDescriptor = facts.associateBy { it.canonicalProjection().sha256Hex() }
         val page =
             state.prepared.take(request.budget.resources.bounded().resultLimit.value).map { locator ->
                 byDescriptor.getValue(locator.descriptor.value)

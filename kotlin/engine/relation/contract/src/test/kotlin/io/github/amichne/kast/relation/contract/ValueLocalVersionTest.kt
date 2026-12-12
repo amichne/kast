@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerType
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -35,7 +36,7 @@ class ValueLocalVersionTest {
         )
         val erased = ValueSite.fromCompiler(owner, use, ValueRole.LocalRead).flowRefined()
         assertNotEquals(target.identity, erased.identity)
-        assertNotEquals(buildString { site(target) }, buildString { site(erased) })
+        assertNotEquals(CanonicalMaterial.build { site(target) }, CanonicalMaterial.build { site(erased) })
         assertTrue(target.retainedBytes > erased.retainedBytes)
         assertEquals(
             Refinement.Rejected(ValueSiteFailure.CONDITIONS_NOT_PRESERVED),
@@ -66,7 +67,7 @@ class ValueLocalVersionTest {
                 )
                 .flowRefined()
         assertEquals(2L * (1008 - "fixture.Payload".length), longRemainder.retainedBytes - shortRemainder.retainedBytes)
-        assertNotEquals(buildString { site(target) }, buildString { site(longer) })
+        assertNotEquals(CanonicalMaterial.build { site(target) }, CanonicalMaterial.build { site(longer) })
     }
 
     @Test
@@ -144,7 +145,7 @@ class ValueLocalVersionTest {
         val second = binding(owner, secondProof)
         assertNotEquals(first.identity, second.identity)
         assertNotEquals(first.identity, unversioned.identity)
-        assertNotEquals(buildString { site(first) }, buildString { site(unversioned) })
+        assertNotEquals(CanonicalMaterial.build { site(first) }, CanonicalMaterial.build { site(unversioned) })
         assertSame(first.localVersion, first.withState().flowRefined().localVersion)
         assertTrue(first.retainedBytes > unversioned.retainedBytes)
         assertFalse(secondProof.admitsRead(flowRange(70, 71)))

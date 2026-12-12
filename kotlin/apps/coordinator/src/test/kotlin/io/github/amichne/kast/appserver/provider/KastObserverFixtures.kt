@@ -285,8 +285,7 @@ internal object KastObserverFixtures {
                 omissions = bounded(emptyList()),
                 walkObservations = bounded(walkObservations),
             )
-        val envelope =
-            EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, readTestGeneration(17).required(), result)
+        val envelope = EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, readTestGeneration(17).required(), result)
         val outcome: OperationOutcome<QueryRunResult, QueryRunQualification, QueryRunRejection> =
             if (qualified) {
                 OperationOutcome.Qualified(

@@ -1,9 +1,13 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.change.contract
 
 import io.github.amichne.kast.evidence.read.CompilerContextFields
 import io.github.amichne.kast.evidence.read.DetachedPlanFields
 import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.evidence.read.VerificationFields
+import io.github.amichne.kast.evidence.read.readGeneration
+import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.json.Json
 
@@ -115,6 +119,35 @@ object AddDeclarationPlanCodec {
 }
 
 private fun PlanRecord.revalidatedOrNull(): PlannedAddDeclaration? {
+    val refinedIntent = revalidatedIntent() ?: return null
+    val refinedTarget = revalidatedTarget(refinedIntent) ?: return null
+    val refinedFile = revalidatedFile(refinedTarget) ?: return null
+    val writes = revalidatedWrites() ?: return null
+    val delta = revalidatedDelta() ?: return null
+    val admittedGeneration = readGeneration().valueOrNull() ?: return null
+    val expectedVerification = AddDeclarationVerificationContract.forGeneration(admittedGeneration)
+    if (expectedVerification.fields() != verification) return null
+    val expectedCompilerContext = revalidatedContext(admittedGeneration) ?: return null
+    val detachedCompilerEvidence =
+        DetachedCompilerEvidence.admit(compilerEvidence.canonicalJson).valueOrNull() ?: return null
+    if (detachedCompilerEvidence != compilerEvidence) return null
+    val evidence =
+        AddDeclarationPlanningEvidence.admit(
+                intent = refinedIntent,
+                generation = admittedGeneration,
+                target = refinedTarget,
+                expectedFile = refinedFile,
+                declaredWriteSet = writes,
+                expectedSemanticDelta = delta,
+                verification = expectedVerification,
+                compilerContext = expectedCompilerContext,
+                compilerEvidence = detachedCompilerEvidence,
+            )
+            .valueOrNull() ?: return null
+    return PlannedAddDeclaration.issue(evidence)
+}
+
+private fun PlanRecord.revalidatedIntent(): AddDeclarationIntent? {
     val refinedIntent =
         RawAddDeclarationPlanRequest(
                 workspaceRoot = intent.workspaceRoot.value,
@@ -124,7 +157,10 @@ private fun PlanRecord.revalidatedOrNull(): PlannedAddDeclaration? {
             )
             .refine()
             .valueOrNull() ?: return null
-    if (refinedIntent != intent) return null
+    return refinedIntent.takeIf { it == intent }
+}
+
+private fun PlanRecord.revalidatedTarget(refinedIntent: AddDeclarationIntent): AddDeclarationTargetCapability? {
     val refinedOwner =
         AddDeclarationSourceOwner.admit(
                 sourceRoot = target.owner.sourceRoot,
@@ -135,7 +171,10 @@ private fun PlanRecord.revalidatedOrNull(): PlannedAddDeclaration? {
             )
             .valueOrNull() ?: return null
     val refinedTarget = AddDeclarationTargetCapability.admit(refinedIntent, refinedOwner).valueOrNull() ?: return null
-    if (refinedTarget != target) return null
+    return refinedTarget.takeIf { it == target }
+}
+
+private fun PlanRecord.revalidatedFile(refinedTarget: AddDeclarationTargetCapability): ExpectedFileProof? {
     val preimage =
         ExactFileContentProof.admit(
                 expectedFile.preimage.sha256.value,
@@ -149,9 +188,13 @@ private fun PlanRecord.revalidatedOrNull(): PlannedAddDeclaration? {
             )
             .valueOrNull() ?: return null
     val refinedFile = ExpectedFileProof.admit(refinedTarget, preimage, postimage).valueOrNull() ?: return null
-    if (refinedFile != expectedFile) return null
-    val writes = DeclaredWriteSet.admit(declaredWriteSet.paths).valueOrNull() ?: return null
-    if (writes != declaredWriteSet) return null
+    return refinedFile.takeIf { it == expectedFile }
+}
+
+private fun PlanRecord.revalidatedWrites(): DeclaredWriteSet? =
+    DeclaredWriteSet.admit(declaredWriteSet.paths).valueOrNull()?.takeIf { it == declaredWriteSet }
+
+private fun PlanRecord.revalidatedDelta(): ExpectedAddDeclarationDelta? {
     val delta =
         ExpectedAddDeclarationDelta.admit(
                 packageName = expectedSemanticDelta.packageName,
@@ -159,12 +202,12 @@ private fun PlanRecord.revalidatedOrNull(): PlannedAddDeclaration? {
                 declarationKind = expectedSemanticDelta.declarationKind,
             )
             .valueOrNull() ?: return null
-    if (delta != expectedSemanticDelta) return null
-    val admittedGeneration = generation.admit().valueOrNull() ?: return null
-    if (verification.requiredGeneration.admit().valueOrNull() != admittedGeneration) return null
-    if (compilerContext.generation.admit().valueOrNull() != admittedGeneration) return null
-    val expectedVerification = AddDeclarationVerificationContract.forGeneration(admittedGeneration)
-    if (expectedVerification.fields() != verification) return null
+    return delta.takeIf { it == expectedSemanticDelta }
+}
+
+private fun PlanRecord.revalidatedContext(
+    admittedGeneration: EvidenceGeneration
+): ExpectedAddDeclarationCompilerContext? {
     val contextFiles =
         compilerContext.contextFiles.map { file ->
             AddDeclarationCompilerContextFile.admit(file.path, file.sha256.value).valueOrNull() ?: return null
@@ -187,24 +230,7 @@ private fun PlanRecord.revalidatedOrNull(): PlannedAddDeclaration? {
                 outboundReferenceCount = outboundCount,
             )
             .valueOrNull() ?: return null
-    if (expectedCompilerContext.fields() != compilerContext) return null
-    val detachedCompilerEvidence =
-        DetachedCompilerEvidence.admit(compilerEvidence.canonicalJson).valueOrNull() ?: return null
-    if (detachedCompilerEvidence != compilerEvidence) return null
-    val evidence =
-        AddDeclarationPlanningEvidence.admit(
-                intent = refinedIntent,
-                generation = admittedGeneration,
-                target = refinedTarget,
-                expectedFile = refinedFile,
-                declaredWriteSet = writes,
-                expectedSemanticDelta = delta,
-                verification = expectedVerification,
-                compilerContext = expectedCompilerContext,
-                compilerEvidence = detachedCompilerEvidence,
-            )
-            .valueOrNull() ?: return null
-    return PlannedAddDeclaration.issue(evidence)
+    return expectedCompilerContext.takeIf { it.fields() == compilerContext }
 }
 
 private fun <T, F> Refinement<T, F>.valueOrNull(): T? =

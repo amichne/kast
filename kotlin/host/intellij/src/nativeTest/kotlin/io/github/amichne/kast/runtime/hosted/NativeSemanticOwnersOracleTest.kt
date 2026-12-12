@@ -64,7 +64,8 @@ class NativeSemanticOwnersOracleTest : TestCase() {
         assertFalse(case.accepts(expected.copy(executionOwner = case.supplierDeclaration)))
     }
 
-    fun testRejectsAnotherWorkspaceGeneration() = assertFalse(case.accepts(expected.copy(generation = positiveTestGeneration(2))))
+    fun testRejectsAnotherWorkspaceGeneration() =
+        assertFalse(case.accepts(expected.copy(generation = positiveTestGeneration(2))))
 
     fun testRejectsAnUnrelatedSupplier() {
         assertNamedSupplierMutations()

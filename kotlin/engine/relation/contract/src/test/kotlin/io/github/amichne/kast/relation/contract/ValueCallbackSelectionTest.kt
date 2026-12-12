@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -14,7 +15,10 @@ class ValueCallbackSelectionTest {
         val sources = selected.sources
         assertNotEquals(owners[0].identity, owners[1].identity)
         assertNotEquals(sources[0].identity, sources[1].identity)
-        assertNotEquals(buildString { valueState(sources[0]) }, buildString { valueState(sources[1]) })
+        assertNotEquals(
+            CanonicalMaterial.build { valueState(sources[0]) },
+            CanonicalMaterial.build { valueState(sources[1]) },
+        )
         val sharing = ValueFlowProofSharing()
         for (owner in owners) assertSame(owner, sharing.executionOwner(owner))
         for (index in calls.indices) {

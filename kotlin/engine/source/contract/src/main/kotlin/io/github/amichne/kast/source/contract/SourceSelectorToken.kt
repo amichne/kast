@@ -1,3 +1,5 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.source.contract
 
 import io.github.amichne.kast.kernel.Refinement
@@ -37,17 +39,21 @@ object SourceSelectorTokenCodec {
         }
         val snapshot = selector.snapshot
         val extended = snapshot.context is SourceReadContext.Live || snapshot.readScope is SourceReadScope.Constrained
-        val fields = buildList {
-            add(
-                when (val context = snapshot.context) {
-                    is SourceReadContext.Published -> context.sourceState.value
-                    is SourceReadContext.Live -> context.lease.reference.contentView.name
-                }
+        val state =
+            when (val context = snapshot.context) {
+                is SourceReadContext.Published -> context.sourceState.value
+                is SourceReadContext.Live -> context.lease.reference.contentView.name
+            }
+        val header =
+            SourceSelectorSnapshotFields(
+                state,
+                snapshot.file.path.value,
+                snapshot.textIdentity.value,
+                snapshot.length.value.toString(),
+                if (extended) SourceSelectorScopeField.Encoded(encodeReadScope(snapshot.readScope))
+                else SourceSelectorScopeField.Absent,
             )
-            add(snapshot.file.path.value)
-            add(snapshot.textIdentity.value)
-            add(snapshot.length.value.toString())
-            if (extended) add(encodeReadScope(snapshot.readScope))
+        val fields = buildList {
             add(hierarchy.size.toString())
             hierarchy.forEach { current ->
                 when (current) {
@@ -92,7 +98,7 @@ object SourceSelectorTokenCodec {
         return SourceSelectorToken.frame(
             snapshot.lease.workspaceRoot.readRoot,
             snapshot.lease.identity.revisionKey,
-            snapshot.readScope is SourceReadScope.Constrained,
+            header,
             fields,
         )
     }
@@ -138,31 +144,18 @@ object SourceSelectorTokenCodec {
                 is Refinement.Rejected -> return opened
             }
         val fields = frame.fields
-        val extended = frame.format != SourceSelectorFormat.PUBLISHED
-        val sourceStateText = fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-        val fileText = fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-        val textIdentityText = fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-        val lengthText = fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
         val readScope =
-            if (extended) {
-                decodeReadScope(
-                    frame.root,
-                    fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD),
-                    scopes,
-                ) ?: return Refinement.Rejected(SourceSelectorTokenFailure.SNAPSHOT_REJECTED)
-            } else SourceReadScope.ExactFile
+            when (val scope = frame.snapshot.scope) {
+                SourceSelectorScopeField.Absent -> SourceReadScope.ExactFile
+                is SourceSelectorScopeField.Encoded ->
+                    decodeReadScope(frame.root, scope.document, scopes)
+                        ?: return Refinement.Rejected(SourceSelectorTokenFailure.SNAPSHOT_REJECTED)
+            }
         val depthText = fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
 
         val snapshot =
-            admitSnapshot(
-                frame,
-                sourceStateText,
-                fileText,
-                textIdentityText,
-                lengthText,
-                live,
-                readScope,
-            ) ?: return Refinement.Rejected(SourceSelectorTokenFailure.SNAPSHOT_REJECTED)
+            admitSnapshot(frame, live, readScope)
+                ?: return Refinement.Rejected(SourceSelectorTokenFailure.SNAPSHOT_REJECTED)
         val depth =
             depthText.toCanonicalIntOrNull() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
         if (depth < 1) {
@@ -172,103 +165,77 @@ object SourceSelectorTokenCodec {
             return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_TOO_DEEP)
         }
 
-        var current: SourceSelector? = null
-        repeat(depth) { index ->
-            val variant = fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-            val kind = fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-            val start =
-                fields.read()?.toCanonicalIntOrNull()
-                    ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-            val end =
-                fields.read()?.toCanonicalIntOrNull()
-                    ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-            val nameState = fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-            val nameValue = fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-            val fingerprintText =
-                fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-            val range =
-                admitRange(snapshot, start, end)
-                    ?: return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-            val fingerprint =
-                when (val parsed = SourceSelectorFingerprint.parse(fingerprintText)) {
-                    is Refinement.Refined -> parsed.value
-                    is Refinement.Rejected -> return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                }
-            current =
-                when (variant) {
-                    "root" -> {
-                        if (index != 0 || current != null || nameState != "unavailable" || nameValue.isNotEmpty()) {
-                            return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        }
-                        val regionKind =
-                            enumValueOrNull<SourceRegionKind>(kind)
-                                ?: return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        when (val restored = SourceSelector.restoreRoot(range, regionKind, fingerprint)) {
-                            is Refinement.Refined -> restored.value
-                            is Refinement.Rejected ->
-                                return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        }
-                    }
-                    "nested" -> {
-                        val parent = current ?: return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        if (nameState != "unavailable" || nameValue.isNotEmpty()) {
-                            return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        }
-                        val regionKind =
-                            enumValueOrNull<SourceRegionKind>(kind)
-                                ?: return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        when (
-                            val restored =
-                                SourceSelector.restoreNested(
-                                    parent,
-                                    range,
-                                    regionKind,
-                                    fingerprint,
-                                )
-                        ) {
-                            is Refinement.Refined -> restored.value
-                            is Refinement.Rejected ->
-                                return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        }
-                    }
-                    "entity" -> {
-                        val parent = current ?: return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        val entityKind =
-                            enumValueOrNull<SourceEntityKind>(kind)
-                                ?: return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        val name =
-                            admitName(nameState, nameValue)
-                                ?: return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        val nonEmpty =
-                            when (val admitted = NonEmptySourceRange.create(range)) {
-                                is Refinement.Refined -> admitted.value
-                                is Refinement.Rejected ->
-                                    return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                            }
-                        when (
-                            val restored =
-                                SourceSelector.restoreEntity(
-                                    parent,
-                                    nonEmpty,
-                                    entityKind,
-                                    name,
-                                    fingerprint,
-                                )
-                        ) {
-                            is Refinement.Refined -> restored.value
-                            is Refinement.Rejected ->
-                                return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                        }
-                    }
-                    else -> return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
-                }
-        }
-        if (!fields.exhausted) {
-            return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
-        }
-        return Refinement.Refined(current ?: return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED))
+        return fields.restoreHierarchy(snapshot, depth)
     }
 }
+
+private fun SourceSelectorFieldReader.restoreHierarchy(
+    snapshot: SourceSnapshot,
+    depth: Int,
+): Refinement<SourceSelector, SourceSelectorTokenFailure> {
+    var current: SourceSelector? = null
+    repeat(depth) {
+        val node = readNode() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
+        current =
+            node.restore(snapshot, current) ?: return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED)
+    }
+    if (!exhausted) return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
+    return Refinement.Refined(current ?: return Refinement.Rejected(SourceSelectorTokenFailure.SELECTOR_REJECTED))
+}
+
+private class SelectorNode(
+    val variant: String,
+    val kind: String,
+    val start: Int,
+    val end: Int,
+    val nameState: String,
+    val nameValue: String,
+    val fingerprintText: String,
+) {
+    fun restore(snapshot: SourceSnapshot, parent: SourceSelector?): SourceSelector? {
+        val range = admitRange(snapshot, start, end) ?: return null
+        val fingerprint = SourceSelectorFingerprint.parse(fingerprintText).admittedOrNull() ?: return null
+        if (variant == "entity") return restoreEntity(parent ?: return null, range, fingerprint)
+        if (nameState != "unavailable" || nameValue.isNotEmpty()) return null
+        val regionKind = enumValueOrNull<SourceRegionKind>(kind) ?: return null
+        return when {
+            variant == "root" && parent == null ->
+                SourceSelector.restoreRoot(range, regionKind, fingerprint).admittedOrNull()
+            variant == "nested" && parent != null ->
+                SourceSelector.restoreNested(parent, range, regionKind, fingerprint).admittedOrNull()
+            else -> null
+        }
+    }
+
+    private fun restoreEntity(
+        parent: SourceSelector,
+        range: SourceRange,
+        fingerprint: SourceSelectorFingerprint,
+    ): SourceSelector? {
+        val entityKind = enumValueOrNull<SourceEntityKind>(kind) ?: return null
+        val name = admitName(nameState, nameValue) ?: return null
+        val nonEmpty = NonEmptySourceRange.create(range).admittedOrNull() ?: return null
+        return SourceSelector.restoreEntity(parent, nonEmpty, entityKind, name, fingerprint).admittedOrNull()
+    }
+}
+
+private fun SourceSelectorFieldReader.readNode(): SelectorNode? {
+    return SelectorNode(
+        variant = read() ?: return null,
+        kind = read() ?: return null,
+        start = read()?.toCanonicalIntOrNull() ?: return null,
+        end = read()?.toCanonicalIntOrNull() ?: return null,
+        nameState = read() ?: return null,
+        nameValue = read() ?: return null,
+        fingerprintText = read() ?: return null,
+    )
+}
+
+private fun <T> Refinement<T, *>.admittedOrNull(): T? =
+    when (this) {
+        is Refinement.Refined -> value
+        is Refinement.Rejected -> null
+    }
 
 private fun SourceSelector.hierarchy(): List<SourceSelector> {
     val reversed = ArrayList<SourceSelector>()
@@ -288,10 +255,6 @@ private fun SourceSelector.hierarchy(): List<SourceSelector> {
 
 private fun admitSnapshot(
     frame: SourceSelectorFrame,
-    rawSourceState: String,
-    rawFile: String,
-    rawTextIdentity: String,
-    rawLength: String,
     live: LiveSourceRestoration,
     readScope: SourceReadScope,
 ): SourceSnapshot? {
@@ -316,18 +279,18 @@ private fun admitSnapshot(
             if (
                 admitted.workspaceRoot != root ||
                     !frame.matchesLive(admitted.identity.revisionKey) ||
-                    admitted.reference.contentView.name != rawSourceState
+                    admitted.reference.contentView.name != frame.snapshot.state
             )
                 return null
             SourceReadContext.Live(admitted)
         } else {
             val generation =
-                when (val parsed = frame.admitPublished()) {
+                when (val parsed = frame.admitPublished(root.readRoot)) {
                     is Refinement.Refined -> parsed.value
                     is Refinement.Rejected -> return null
                 }
             val sourceState =
-                when (val parsed = WorkspaceStateIdentity.parse(rawSourceState)) {
+                when (val parsed = WorkspaceStateIdentity.parse(frame.snapshot.state)) {
                     is Refinement.Refined -> parsed.value
                     is Refinement.Rejected -> return null
                 }
@@ -335,7 +298,7 @@ private fun admitSnapshot(
         }
     val filePath =
         try {
-            Path.of(rawFile)
+            Path.of(frame.snapshot.file)
         } catch (_: InvalidPathException) {
             return null
         }
@@ -345,12 +308,12 @@ private fun admitSnapshot(
             is Refinement.Rejected -> return null
         }
     val textIdentity =
-        when (val parsed = SourceTextIdentity.parse(rawTextIdentity)) {
+        when (val parsed = SourceTextIdentity.parse(frame.snapshot.textIdentity)) {
             is Refinement.Refined -> parsed.value
             is Refinement.Rejected -> return null
         }
     val length =
-        when (val parsed = rawLength.toCanonicalIntOrNull()?.let(Utf16CodeUnitCount::parse)) {
+        when (val parsed = frame.snapshot.length.toCanonicalIntOrNull()?.let(Utf16CodeUnitCount::parse)) {
             is Refinement.Refined -> parsed.value
             else -> return null
         }
@@ -397,8 +360,10 @@ private fun SourceSelectorFieldReader.read(): String? =
         is Refinement.Rejected -> null
     }
 
-private fun String.toCanonicalIntOrNull(): Int? =
-    if (isEmpty() || (length > 1 && first() == '0') || any { !it.isDigit() }) null else toIntOrNull()
+private fun String.toCanonicalIntOrNull(): Int? {
+    if (length > 1 && first() == '0') return null
+    return if (any { it !in '0'..'9' }) null else toIntOrNull()
+}
 
 private inline fun <reified Value : Enum<Value>> enumValueOrNull(raw: String): Value? =
     enumValues<Value>().singleOrNull { it.name == raw }

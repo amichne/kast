@@ -1,6 +1,7 @@
 package io.github.amichne.kast.protocol.wire
 
-import io.github.amichne.kast.evidence.read.GenerationField
+import io.github.amichne.kast.evidence.read.CompleteFields
+import io.github.amichne.kast.evidence.read.QualifiedFields
 import io.github.amichne.kast.kernel.OperationId
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -140,20 +141,11 @@ internal sealed interface WireBodyDocument {
 
     @Serializable(with = CompleteWireSerializer::class)
     @SerialName("complete")
-    data class Complete(
-        val generation: GenerationField? = null,
-        val result: JsonElement,
-        val live: LiveEvidenceDocument? = null,
-    ) : WireBodyDocument
+    data class Complete(val fields: CompleteFields<JsonElement, LiveEvidenceDocument>) : WireBodyDocument
 
     @Serializable(with = QualifiedWireSerializer::class)
     @SerialName("qualified")
-    data class Qualified(
-        val generation: GenerationField? = null,
-        val result: JsonElement,
-        val qualification: JsonElement,
-        val live: LiveEvidenceDocument? = null,
-    ) : WireBodyDocument
+    data class Qualified(val fields: QualifiedFields<JsonElement, JsonElement, LiveEvidenceDocument>) : WireBodyDocument
 
     @Serializable
     @SerialName("rejected")

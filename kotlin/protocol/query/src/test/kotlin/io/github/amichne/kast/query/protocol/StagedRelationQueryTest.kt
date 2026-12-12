@@ -166,8 +166,7 @@ internal class StagedRelationQueryTest : AutomaticSymbolQueryCase() {
                             RelationBatch.create(
                                     child,
                                     listOf(fact),
-                                    RelationByteCount.parse(fact.canonicalProjection().utf8Size())
-                                        .refined(),
+                                    RelationByteCount.parse(fact.canonicalProjection().utf8Size()).refined(),
                                     RelationWorkCount.parse(1).refined(),
                                     RelationResultCount.parse(1).refined(),
                                 )

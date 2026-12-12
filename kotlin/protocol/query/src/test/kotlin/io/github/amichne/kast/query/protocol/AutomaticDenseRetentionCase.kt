@@ -140,9 +140,7 @@ internal open class AutomaticDenseRetentionCase : AutomaticSymbolQueryCase() {
                     RelationByteCount.parse(
                             references.sumOf {
                                 it.canonicalProjection().utf8Size() +
-                                    it.declarationFact(request)
-                                        .refined()
-                                        .canonicalProjection().utf8Size()
+                                    it.declarationFact(request).refined().canonicalProjection().utf8Size()
                             }
                         )
                         .refined(),

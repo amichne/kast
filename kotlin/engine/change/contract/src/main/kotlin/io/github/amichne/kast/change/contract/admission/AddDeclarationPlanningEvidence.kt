@@ -1,3 +1,5 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.change.contract
 
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
@@ -193,11 +195,9 @@ internal constructor(
             val traversalProjections = traversals
             val diagnosticProjections = diagnostics
             if (
-                relationProjections.any(ChangePlanningEvidenceProjection::isBlank) ||
-                    traversalProjections.any(ChangePlanningEvidenceProjection::isBlank) ||
-                    diagnosticProjections.any(ChangePlanningEvidenceProjection::isBlank) ||
-                    relations.any { !SHA_256.matches(it.stableDigest.value) } ||
-                    !SHA_256.matches(fingerprint.value)
+                listOf(relationProjections, traversalProjections, diagnosticProjections).any { projections ->
+                    projections.any(ChangePlanningEvidenceProjection::isBlank)
+                } || relations.any { !SHA_256.matches(it.stableDigest.value) } || !SHA_256.matches(fingerprint.value)
             ) {
                 return Refinement.Rejected(DurablePlanningEvidenceFailure.MALFORMED)
             }
