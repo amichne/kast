@@ -125,6 +125,27 @@ func (c *Catalog) runtimeHome(installation string) (string, error) {
 // CONTROL_COMMAND_PROPERTY in distribution/cli.
 const commandProperty = "kast.command"
 
+// exportsSkill identifies the management target without consuming its arguments. The --output
+// directory can precede the target and can itself be named "skill".
+func (p invocation) exportsSkill() bool {
+	if p.entry != "management" || len(p.arguments) == 0 || p.arguments[0] != "install" {
+		return false
+	}
+	for i := 1; i < len(p.arguments); i++ {
+		switch arg := p.arguments[i]; {
+		case arg == "--output":
+			i++
+		case arg == "--json", strings.HasPrefix(arg, "--output="):
+			continue
+		case arg == "--":
+			return i+2 == len(p.arguments) && p.arguments[i+1] == "skill"
+		default:
+			return arg == "skill"
+		}
+	}
+	return false
+}
+
 // jvmCommand is the exact process the JVM entry runs: the runtime's java, the command the caller ran, the launcher
 // options, the installation's explicit class path, the single Control main class, and the entry with its arguments.
 func (c *Catalog) jvmCommand(installation, javaHome, executable string, parsed invocation) []string {
@@ -140,6 +161,10 @@ func (c *Catalog) jvmCommand(installation, javaHome, executable string, parsed i
 		command = append(command, "-XX:SharedArchiveFile="+archive)
 	}
 	command = append(command, parsed.jvmOptions...)
+	// Publishing a skill calls the platform's atomic no-replace rename through java.lang.foreign.
+	if parsed.exportsSkill() {
+		command = append(command, "--enable-native-access=ALL-UNNAMED")
+	}
 	command = append(command, "-cp", strings.Join(classPath, string(filepath.ListSeparator)), c.control.MainClass,
 		entrypointPrefix+parsed.entry)
 	return append(command, parsed.arguments...)
