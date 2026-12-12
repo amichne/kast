@@ -67,3 +67,14 @@ interface MutationRecoveryEvidenceStore {
      */
     fun load(binding: MutationPlanBinding): MutationRecoveryLoadResult
 }
+
+/** A store may reconstruct the record. Its digest binds the plan, exact bytes, stage and prior digest. */
+fun <Record : MutationRecoveryRecord> MutationRecoveryPersistResult<Record>.confirmedFor(
+    expected: Record
+): MutationRecoveryPersistResult<Record> =
+    when (this) {
+        is MutationRecoveryPersistResult.Durable ->
+            if (record.binding == expected.binding && record.digest == expected.digest) this
+            else MutationRecoveryPersistResult.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
+        is MutationRecoveryPersistResult.Rejected -> this
+    }

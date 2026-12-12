@@ -97,6 +97,7 @@ dependencies {
     implementation(project(":protocol:contract"))
     implementation(project(":protocol:wire"))
     implementation(project(":change:contract"))
+    implementation(project(":change:mutation"))
     implementation(project(":change:plan"))
     implementation(project(":change:apply"))
     implementation(project(":change:recovery"))

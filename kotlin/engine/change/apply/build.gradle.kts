@@ -12,6 +12,7 @@ base {
 dependencies {
     implementation(libs.serialization.json)
     implementation(project(":change:contract"))
+    implementation(project(":change:mutation"))
     implementation(project(":change:recovery"))
     implementation(project(":evidence:contract"))
     testImplementation(project(":change:plan"))

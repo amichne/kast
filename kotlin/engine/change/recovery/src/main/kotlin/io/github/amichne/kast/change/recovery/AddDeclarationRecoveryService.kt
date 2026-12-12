@@ -6,65 +6,11 @@ import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryPersistResult
-import io.github.amichne.kast.evidence.contract.MutationRecoveryPreparation
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
 import io.github.amichne.kast.evidence.contract.PlannedRecoveryWrite
 import io.github.amichne.kast.evidence.contract.RecoveryRequirement
+import io.github.amichne.kast.evidence.contract.confirmedFor
 import io.github.amichne.kast.kernel.Refinement
-
-sealed interface AddDeclarationRecoveryOperationFailure {
-    data object ContractViolation : AddDeclarationRecoveryOperationFailure
-
-    data class Evidence(val failure: MutationRecoveryEvidenceFailure) : AddDeclarationRecoveryOperationFailure
-}
-
-class PreparedAddDeclarationRecovery
-internal constructor(
-    val input: AddDeclarationRecoveryPreparation,
-    val record: MutationRecoveryRecord.PreWriteDurable,
-)
-
-class AppliedAddDeclarationRecovery
-internal constructor(
-    val prepared: PreparedAddDeclarationRecovery,
-    val record: MutationRecoveryRecord.AppliedWritesDurable,
-)
-
-sealed interface PrepareAddDeclarationRecoveryResult {
-    data class Prepared(val recovery: PreparedAddDeclarationRecovery) : PrepareAddDeclarationRecoveryResult
-
-    data class Rejected(val failure: AddDeclarationRecoveryOperationFailure) : PrepareAddDeclarationRecoveryResult
-}
-
-sealed interface RecordAppliedAddDeclarationResult {
-    data class Recorded(val recovery: AppliedAddDeclarationRecovery) : RecordAppliedAddDeclarationResult
-
-    data class Rejected(val failure: AddDeclarationRecoveryOperationFailure) : RecordAppliedAddDeclarationResult
-}
-
-enum class AddDeclarationRollbackFailure {
-    TARGET_UNAVAILABLE,
-    CONTENT_DIVERGED,
-    WRITE_REJECTED,
-}
-
-sealed interface AddDeclarationRollbackResult {
-    data object RolledBack : AddDeclarationRollbackResult
-
-    data class Rejected(val failure: AddDeclarationRollbackFailure) : AddDeclarationRollbackResult
-}
-
-/** Narrow capability that performs only rollback of an exact persisted applied write set. */
-fun interface AddDeclarationRollbackPort {
-    /**
-     * Proof transition: `AppliedWritesDurable -> AddDeclarationRollbackResult`.
-     *
-     * A rolled-back result establishes restoration of every exact persisted preimage. [AddDeclarationRollbackFailure]
-     * is the closed expected failure. Raw bytes may be extracted only inside the physical recovery adapter implementing
-     * this boundary.
-     */
-    fun rollback(record: MutationRecoveryRecord.AppliedWritesDurable): AddDeclarationRollbackResult
-}
 
 sealed interface PriorStateEvidence {
     data class ObservedPreWrite(val observation: ConfirmedRecoveryPreimage) : PriorStateEvidence
@@ -100,7 +46,7 @@ sealed interface AddDeclarationRecoveryOutcome {
 class AddDeclarationRecoveryService(
     private val evidence: MutationRecoveryEvidenceStore,
     private val preWriteObservation: RecoveryPreWriteObservationPort = RecoveryPreWriteObservationPort.Unavailable,
-) {
+) : RecoveryPreparationPort {
     /** Records an independently observed postimage after interruption, never a repeated source mutation. */
     fun recordObservedApplied(
         observation: ConfirmedRecoveryPostimage
@@ -127,84 +73,11 @@ class AddDeclarationRecoveryService(
         return evidence.recordApplied(prior, applied).confirmedFor(applied)
     }
 
-    /**
-     * Proof transition: `AddDeclarationRecoveryPreparation -> PrepareAddDeclarationRecoveryResult`.
-     *
-     * A prepared result establishes durable exact pre-write evidence before any applied write can be represented.
-     * Expected failures are closed by [AddDeclarationRecoveryOperationFailure]. Raw bytes and persistence handles
-     * remain outside this service.
-     */
-    fun prepare(input: AddDeclarationRecoveryPreparation): PrepareAddDeclarationRecoveryResult {
-        val preparation =
-            when (
-                val admitted =
-                    MutationRecoveryPreparation.admit(
-                        input.binding,
-                        listOf(PlannedRecoveryWrite(input.source, input.preimage)),
-                    )
-            ) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected ->
-                    return PrepareAddDeclarationRecoveryResult.Rejected(
-                        AddDeclarationRecoveryOperationFailure.ContractViolation
-                    )
-            }
-        val record = MutationRecoveryRecord.prepare(preparation)
-        return when (val persisted = evidence.prepare(record).confirmedFor(record)) {
-            is MutationRecoveryPersistResult.Durable ->
-                PrepareAddDeclarationRecoveryResult.Prepared(PreparedAddDeclarationRecovery(input, persisted.record))
-            is MutationRecoveryPersistResult.Rejected ->
-                PrepareAddDeclarationRecoveryResult.Rejected(
-                    AddDeclarationRecoveryOperationFailure.Evidence(persisted.failure)
-                )
-        }
-    }
+    override fun prepare(input: AddDeclarationRecoveryPreparation): PrepareAddDeclarationRecoveryResult =
+        PreparedAddDeclarationRecovery.persist(input, evidence)
 
-    /**
-     * Proof transition: `PreparedAddDeclarationRecovery -> RecordAppliedAddDeclarationResult`.
-     *
-     * A recorded result establishes the exact planned singleton write set durably chained to its pre-write record.
-     * Expected failures are closed by [AddDeclarationRecoveryOperationFailure]. This transition performs no source
-     * write and extracts no raw content.
-     */
-    fun recordApplied(prepared: PreparedAddDeclarationRecovery): RecordAppliedAddDeclarationResult {
-        val writeSet =
-            when (
-                val admitted =
-                    AppliedRecoveryWriteSet.admit(
-                        prepared.record.preparation.plannedWrites,
-                        prepared.record.preparation.plannedWrites.map(PlannedRecoveryWrite::source),
-                    )
-            ) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected ->
-                    return RecordAppliedAddDeclarationResult.Rejected(
-                        AddDeclarationRecoveryOperationFailure.ContractViolation
-                    )
-            }
-        val record =
-            when (
-                val transitioned =
-                    MutationRecoveryRecord.recordApplied(
-                        prepared.record,
-                        writeSet,
-                    )
-            ) {
-                is Refinement.Refined -> transitioned.value
-                is Refinement.Rejected ->
-                    return RecordAppliedAddDeclarationResult.Rejected(
-                        AddDeclarationRecoveryOperationFailure.ContractViolation
-                    )
-            }
-        return when (val persisted = evidence.recordApplied(prepared.record, record).confirmedFor(record)) {
-            is MutationRecoveryPersistResult.Durable ->
-                RecordAppliedAddDeclarationResult.Recorded(AppliedAddDeclarationRecovery(prepared, persisted.record))
-            is MutationRecoveryPersistResult.Rejected ->
-                RecordAppliedAddDeclarationResult.Rejected(
-                    AddDeclarationRecoveryOperationFailure.Evidence(persisted.failure)
-                )
-        }
-    }
+    fun recordApplied(prepared: PreparedAddDeclarationRecovery): RecordAppliedAddDeclarationResult =
+        AppliedAddDeclarationRecovery.persist(prepared, evidence)
 
     /**
      * Proof transition: `(MutationPlanBinding, AddDeclarationRollbackPort) -> AddDeclarationRecoveryOutcome`.
@@ -301,17 +174,6 @@ class AddDeclarationRecoveryService(
             MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH -> UndurableRecoveryRequirement.EVIDENCE_UNAVAILABLE
         }
 }
-
-/** A store may reconstruct the record. Its digest binds the plan, exact bytes, stage and prior digest. */
-private fun <Record : MutationRecoveryRecord> MutationRecoveryPersistResult<Record>.confirmedFor(
-    expected: Record
-): MutationRecoveryPersistResult<Record> =
-    when (this) {
-        is MutationRecoveryPersistResult.Durable ->
-            if (record.binding == expected.binding && record.digest == expected.digest) this
-            else MutationRecoveryPersistResult.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
-        is MutationRecoveryPersistResult.Rejected -> this
-    }
 
 /** Never observe or roll back a source selected by an unrelated record. */
 private fun MutationRecoveryLoadResult.forBinding(expected: MutationPlanBinding): MutationRecoveryLoadResult {

@@ -81,6 +81,7 @@ enum class ModuleId(val projectPath: String) {
     CHANGE_CONTRACT(":change:contract"),
     CHANGE_PLAN(":change:plan"),
     CHANGE_PROTOCOL(":change:protocol"),
+    CHANGE_MUTATION(":change:mutation"),
     CHANGE_APPLY(":change:apply"),
     CHANGE_VERIFY(":change:verify"),
     CHANGE_RECOVERY(":change:recovery"),
