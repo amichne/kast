@@ -1,6 +1,7 @@
 package io.github.amichne.kast.change.contract
 
 import io.github.amichne.kast.evidence.read.CanonicalMaterial
+import io.github.amichne.kast.evidence.read.EvidenceCodec
 import io.github.amichne.kast.evidence.read.NormalizedReadRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadRevisionKey
 import kotlinx.serialization.Serializable
@@ -11,15 +12,16 @@ import kotlinx.serialization.Serializable
 value class ChangePlanningEvidenceProjection private constructor(private val encoded: String) :
     Comparable<ChangePlanningEvidenceProjection> {
     val material: CanonicalMaterial
-        get() = CanonicalMaterial(encoded)
+        get() = CanonicalMaterial.written(encoded)
 
     fun isBlank(): Boolean = encoded.isBlank()
 
-    override fun compareTo(other: ChangePlanningEvidenceProjection): Int = encoded.compareTo(other.encoded)
+    override fun compareTo(other: ChangePlanningEvidenceProjection): Int = encoded.compareTo(other.encoded).compareTo(0)
 
     override fun toString(): String = "ChangePlanningEvidenceProjection"
 
     companion object {
+        @EvidenceCodec
         fun <Row> page(
             header: String,
             rows: Iterable<Row>,
@@ -32,6 +34,7 @@ value class ChangePlanningEvidenceProjection private constructor(private val enc
             return ChangePlanningEvidenceProjection(page.text())
         }
 
+        @EvidenceCodec
         fun diagnostics(
             root: NormalizedReadRoot,
             revision: SemanticReadRevisionKey,

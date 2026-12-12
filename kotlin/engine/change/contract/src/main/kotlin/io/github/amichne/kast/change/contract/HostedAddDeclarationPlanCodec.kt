@@ -1,3 +1,5 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.change.contract
 
 import io.github.amichne.kast.evidence.read.GenerationField
@@ -60,7 +62,7 @@ object HostedAddDeclarationPlanCodec {
         val root =
             CanonicalWorkspaceRoot.fromCanonicalPath(document.workspaceRoot.pathOrNull() ?: return rejected())
                 .valueOrNull() ?: return rejected()
-        val generation = document.generation.admit().valueOrNull() ?: return rejected()
+        val generation = document.readGeneration(root.readRoot).valueOrNull() ?: return rejected()
         val workspaceState = WorkspaceStateIdentity.parse(document.workspaceState).valueOrNull() ?: return rejected()
         val content = WorkspaceSourceContentHash.parse(document.sourceContent).valueOrNull() ?: return rejected()
         val sourceRoot =

@@ -111,8 +111,7 @@ class TraversalCallableObservationTest {
             RelationBatch.create(
                     request,
                     emptyList(),
-                    RelationByteCount.parse(observation.canonicalProjection().utf8Size())
-                        .refined(),
+                    RelationByteCount.parse(observation.canonicalProjection().utf8Size()).refined(),
                     RelationWorkCount.parse(1).refined(),
                     RelationResultCount.parse(0).refined(),
                     callableObservations = listOf(observation),

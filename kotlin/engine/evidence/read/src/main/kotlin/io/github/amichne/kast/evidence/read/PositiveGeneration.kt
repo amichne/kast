@@ -36,14 +36,15 @@ value class PositiveGeneration private constructor(private val admitted: Evidenc
         override fun serialize(encoder: Encoder, value: PositiveGeneration) =
             encoder.encodeLong(value.admitted.encoded())
 
+        // The numeric schema excludes quoted digits even in lenient payload decoders.
+        private fun JsonDecoder.positiveRevisionNumber(): Long {
+            val field = decodeJsonElement()
+            if (field !is JsonPrimitive || field.isString) throw SerializationException("Expected a number")
+            return field.longOrNull ?: throw SerializationException("Expected an in-range integer")
+        }
+
         override fun deserialize(decoder: Decoder): PositiveGeneration {
-            val raw =
-                if (decoder is JsonDecoder) {
-                    // The numeric schema excludes quoted digits even in lenient payload decoders.
-                    val field = decoder.decodeJsonElement()
-                    if (field !is JsonPrimitive || field.isString) throw SerializationException("Expected a number")
-                    field.longOrNull ?: throw SerializationException("Expected an in-range integer")
-                } else decoder.decodeLong()
+            val raw = if (decoder is JsonDecoder) decoder.positiveRevisionNumber() else decoder.decodeLong()
             val admitted = EvidenceGeneration.read(raw)
             if (admitted is Refinement.Refined) {
                 val positive = from(admitted.value)
@@ -56,7 +57,9 @@ value class PositiveGeneration private constructor(private val admitted: Evidenc
 
 @Serializable
 @SerialName("PUBLISHED")
-class PublishedFields<Root>(
+class PublishedFields<Root>
+@EvidenceCodec
+constructor(
     val root: Root,
     @Serializable(with = PositiveGeneration.Codec::class) val generation: PositiveGeneration,
 )

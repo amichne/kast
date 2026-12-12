@@ -228,8 +228,7 @@ class QueryRetainedCompositionTest {
                 )
             val prefixRequest = request(exactReferencePlan(listOf(selected)), 8L)
             val prefix = service.run(prefixRequest)
-            val foreignLease =
-                SemanticReadLease(prefixRequest.lease.workspaceRoot, readTestGeneration(8L).refined())
+            val foreignLease = SemanticReadLease(prefixRequest.lease.workspaceRoot, readTestGeneration(8L).refined())
             val rejected =
                 assertInstanceOf(
                     Refinement.Rejected::class.java,
@@ -253,8 +252,7 @@ class QueryRetainedCompositionTest {
                 )
             val prefixRequest = request(exactReferencePlan(listOf(selected, selected)), 8L, resultLimit = 1)
             val prefix = assertInstanceOf(QueryExecutionResult.Qualified::class.java, service.run(prefixRequest))
-            val foreignLease =
-                SemanticReadLease(prefixRequest.lease.workspaceRoot, readTestGeneration(8L).refined())
+            val foreignLease = SemanticReadLease(prefixRequest.lease.workspaceRoot, readTestGeneration(8L).refined())
             val foreignProgress =
                 QueryContinuationState.Resumable(
                     object : QueryCheckpoint {

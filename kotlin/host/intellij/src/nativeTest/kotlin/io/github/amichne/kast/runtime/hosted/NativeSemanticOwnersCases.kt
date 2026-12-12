@@ -1,7 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.evidence.read.fixtures.positiveTestGeneration
 import io.github.amichne.kast.evidence.read.PositiveGeneration
+import io.github.amichne.kast.evidence.read.fixtures.positiveTestGeneration
 import io.github.amichne.kast.protocol.contract.LocalDeclarationKindDocument
 import java.security.MessageDigest
 import java.util.Locale

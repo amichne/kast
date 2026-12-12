@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerType
@@ -138,8 +139,8 @@ class ValueCallbackArgumentEntryTest {
     fun `argument range contributes to source operation identity`() {
         val f = EntryFixture()
         assertNotEquals(
-            buildString { sourceOperation(f.operation) },
-            buildString { sourceOperation(f.operation.copy(argumentRange = flowRange(331, 335))) },
+            CanonicalMaterial.build { sourceOperation(f.operation) },
+            CanonicalMaterial.build { sourceOperation(f.operation.copy(argumentRange = flowRange(331, 335))) },
         )
     }
 

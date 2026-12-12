@@ -1,6 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.evidence.read.CanonicalMaterial
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 
@@ -75,7 +76,9 @@ private constructor(
                     is NamedCallbackReferenceFlow.Immutable -> flow.flow.retainedBytes
                     is NamedCallbackReferenceFlow.ReviewedSupply ->
                         4096L.addBytes(
-                            CanonicalMaterial.build { binding(CallbackBindingEvidence.DependencyContract(flow.binding)) }
+                            CanonicalMaterial.build {
+                                    binding(CallbackBindingEvidence.DependencyContract(flow.binding))
+                                }
                                 .length
                                 .toLong()
                                 .multiplyBytes(2)
@@ -231,29 +234,31 @@ internal fun NamedCallbackReference.canonicalProjection(): CanonicalMaterial = C
         is NamedCallbackReferenceFlow.ReviewedSupply ->
             binding(CallbackBindingEvidence.DependencyContract(value.binding))
         is NamedCallbackReferenceFlow.Immutable -> append(value.flow.canonicalProjection())
-        is NamedCallbackReferenceFlow.Supplied -> {
-            append("SUPPLIED").append('\u0000')
-            append(value.binding.invocation.enclosing.compilerIdentity.value).append('\u0000')
-            append(value.binding.invocation.range.toString()).append('\u0000')
-            append(value.binding.position.value.toString()).append('\u0000')
-            append(value.summary.formal.canonicalProjection()).append('\u0000')
-            value.summary.invocations.forEachIndexed { index, invocation ->
-                if (index > 0) append('\u0000')
-                append(invocation.canonicalProjection())
-            }
-            append('\u0000')
-            when (val forwarding = value.summary.forwarding) {
-                CallbackForwardingEvidence.InvocationRoutes -> append("INVOCATION_ROUTES")
-                is CallbackForwardingEvidence.ExhaustedGraph ->
-                    forwarding.graph.forwardings.forEachIndexed { index, edge ->
-                        if (index > 0) append('\u0000')
-                        append(edge.canonicalProjection())
-                    }
-            }
-        }
+        is NamedCallbackReferenceFlow.Supplied -> appendSupply(value)
         is NamedCallbackReferenceFlow.Direct ->
             append("DIRECT:${value.binding.occurrence}:${value.binding.owner.compilerIdentity.value}")
         is NamedCallbackReferenceFlow.Unavailable -> append("UNAVAILABLE:${value.causes.joinToString { it.name }}")
+    }
+}
+
+private fun CanonicalWriter.appendSupply(value: NamedCallbackReferenceFlow.Supplied) {
+    append("SUPPLIED").append('\u0000')
+    append(value.binding.invocation.enclosing.compilerIdentity.value).append('\u0000')
+    append(value.binding.invocation.range.toString()).append('\u0000')
+    append(value.binding.position.value.toString()).append('\u0000')
+    append(value.summary.formal.canonicalProjection()).append('\u0000')
+    value.summary.invocations.forEachIndexed { index, invocation ->
+        if (index > 0) append('\u0000')
+        append(invocation.canonicalProjection())
+    }
+    append('\u0000')
+    when (val forwarding = value.summary.forwarding) {
+        CallbackForwardingEvidence.InvocationRoutes -> append("INVOCATION_ROUTES")
+        is CallbackForwardingEvidence.ExhaustedGraph ->
+            forwarding.graph.forwardings.forEachIndexed { index, edge ->
+                if (index > 0) append('\u0000')
+                append(edge.canonicalProjection())
+            }
     }
 }
 

@@ -44,6 +44,13 @@ class ReadEvidenceVisibilityTest {
             "NO_ELSE_IN_WHEN" to
                 "fun partial(x: LiveReadEvidenceFailure) = when (x) { LiveReadEvidenceFailure.INVALID_ROOT -> 0 }",
             "INVISIBLE_REFERENCE" to "fun manufacture() = EvidenceGeneration(-1L)",
+            "INVISIBLE_REFERENCE" to "fun mixed(x: CompleteFields<Int, String>) = x.generation",
+            "INVISIBLE_REFERENCE" to "fun scalar(x: GenerationField) = x.admit()",
+            "OPT_IN_USAGE_ERROR" to "fun probe(k: SemanticReadRevisionKey) = CanonicalMaterial.build { append(k) }",
+            "OPT_IN_USAGE_ERROR" to "fun publish(g: PositiveGeneration) = PublishedFields(0, g)",
+            "UNRESOLVED_REFERENCE" to "fun alter(x: CompleteFields<Int, String>) = x.copy(live = null)",
+            "OPT_IN_USAGE_ERROR" to "fun issue(g: EvidenceGeneration) = GenerationField.published(g)",
+            "OPT_IN_USAGE_ERROR" to "fun consume(x: CompleteFields<Int, String>) = x.readBasis()",
             "UNRESOLVED_REFERENCE" to "fun project(g: EvidenceGeneration) = g.value",
             "UNRESOLVED_REFERENCE" to "fun parse() = EvidenceGeneration.parse(-1L)",
             "UNRESOLVED_REFERENCE" to "fun codec() = EvidenceGeneration.serializer()",
@@ -105,6 +112,7 @@ class ReadEvidenceVisibilityTest {
         package external
         import io.github.amichne.kast.workspace.contract.*
         import io.github.amichne.kast.kernel.*
+        import io.github.amichne.kast.evidence.read.*
         """
             .trimIndent()
 }

@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli.ide
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.appserver.ide.ExistingIdeClassName
 import io.github.amichne.kast.appserver.ide.ExistingIdeClient
 import io.github.amichne.kast.appserver.ide.ExistingIdeDescriptor
@@ -17,6 +16,7 @@ import io.github.amichne.kast.distribution.managed.CanonicalRootDiscoverer
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
 import java.nio.file.FileSystems

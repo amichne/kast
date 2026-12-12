@@ -1,6 +1,9 @@
 package io.github.amichne.kast.evidence.read.selector
 
+import io.github.amichne.kast.evidence.read.DecodedBasis
+import io.github.amichne.kast.evidence.read.EvidenceCodec
 import io.github.amichne.kast.evidence.read.GenerationField
+import io.github.amichne.kast.evidence.read.decodeBasis
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -19,6 +22,8 @@ sealed interface CandidateSelectorDocument {
     val root: String
     val generation: GenerationField?
     val live: LiveSelectorAuthorityDocument?
+
+    @EvidenceCodec fun readBasis(): DecodedBasis<LiveSelectorAuthorityDocument> = decodeBasis(generation, live)
 
     @Serializable
     @SerialName("declaration")
@@ -74,7 +79,9 @@ data class ExactSelectorDocument(
     val compilerSignature: String,
     val compilerIdentity: String,
     val fingerprint: String,
-) : SelectorScopeDocumentFields
+) : SelectorScopeDocumentFields {
+    @EvidenceCodec fun readBasis(): DecodedBasis<LiveSelectorAuthorityDocument> = decodeBasis(generation, live)
+}
 
 /** Detached revision facts; no decoding constructor creates live read authority. */
 @Serializable

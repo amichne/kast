@@ -1,5 +1,7 @@
 package io.github.amichne.kast.evidence.read
 
+import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.Serializable
 
 /** Detached durable fields. The change owner supplies the evidence codec and rechecks the plan identity. */
@@ -8,7 +10,7 @@ class HostedPlanFields<E>(
     val schemaVersion: Int,
     val planId: String,
     val workspaceRoot: String,
-    @Serializable(with = GenerationField.Codec::class) val generation: GenerationField,
+    @Serializable(with = GenerationField.Codec::class) private val generation: GenerationField,
     val workspaceState: String,
     val sourcePath: String,
     val sourceContent: String,
@@ -37,4 +39,13 @@ class HostedPlanFields<E>(
     val expectedKind: String,
     val relationEvidenceSemantics: String,
     val evidence: E,
-)
+) {
+    @EvidenceCodec
+    fun readGeneration(root: NormalizedReadRoot): Refinement<EvidenceGeneration, PlanGenerationFailure> {
+        if (root.spelling != workspaceRoot) return Refinement.Rejected(PlanGenerationFailure.MISMATCH)
+        return when (val parsed = generation.admit()) {
+            is Refinement.Refined -> parsed
+            is Refinement.Rejected -> Refinement.Rejected(PlanGenerationFailure.INVALID_GENERATION)
+        }
+    }
+}

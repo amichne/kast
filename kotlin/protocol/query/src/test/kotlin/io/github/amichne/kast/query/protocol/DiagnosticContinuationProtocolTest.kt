@@ -1,6 +1,5 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.diagnostic.contract.DiagnosticEnumerationStop
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanCheckpoint
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanInventory
@@ -11,6 +10,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScanResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanStop
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement

@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli.ide
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.appserver.ide.ExistingIdeDescriptor
 import io.github.amichne.kast.appserver.ide.ExistingIdeDocuments
 import io.github.amichne.kast.appserver.ide.ExistingIdeExchange
@@ -11,6 +10,7 @@ import io.github.amichne.kast.appserver.ide.HostedMutationOperation
 import io.github.amichne.kast.appserver.ide.HostedPlanIdentity
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.LiveReadContentView
@@ -225,8 +225,7 @@ class HostedHistoricalReceiptTest {
 
     @Test
     fun `unresolved recovery cannot turn foreign or published evidence into historical live proof`() {
-        for (basis in
-            listOf(live("/other", historical), EvidenceBasis.Published(readTestGeneration(1).refined()))) {
+        for (basis in listOf(live("/other", historical), EvidenceBasis.Published(readTestGeneration(1).refined()))) {
             val raw =
                 CanonicalOperationWireBindings.changeRecover
                     .encodeOutcome(

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerType
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -159,8 +160,8 @@ class ValueConditionsContractTest {
                             .flowRefined()
                 )
                 .flowRefined()
-        assertNotEquals(buildString { site(source) }, buildString { site(qualified) })
-        assertNotEquals(buildString { site(qualified) }, buildString { site(longer) })
+        assertNotEquals(CanonicalMaterial.build { site(source) }, CanonicalMaterial.build { site(qualified) })
+        assertNotEquals(CanonicalMaterial.build { site(qualified) }, CanonicalMaterial.build { site(longer) })
         assertTrue(qualified.retainedBytes > source.retainedBytes)
         assertEquals(
             2L * (1008 - condition.refinedType.value.length),
@@ -192,7 +193,7 @@ class ValueConditionsContractTest {
                 .flowRefined()
         }
         assertEquals(origins.size, arrivals.map { it.identity }.distinct().size)
-        assertEquals(origins.size, arrivals.map { buildString { site(it) } }.distinct().size)
+        assertEquals(origins.size, arrivals.map { CanonicalMaterial.build { site(it) } }.distinct().size)
     }
 
     private fun receiver(generation: Long = 1): ValueSite {

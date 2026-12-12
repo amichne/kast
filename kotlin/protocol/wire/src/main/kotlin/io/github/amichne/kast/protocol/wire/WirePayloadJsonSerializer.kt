@@ -36,20 +36,23 @@ internal object CompleteWireSerializer : KSerializer<WireBodyDocument.Complete> 
     override val descriptor = fields.descriptor
 
     override fun deserialize(decoder: Decoder): WireBodyDocument.Complete =
-        with(fields.deserialize(decoder)) { WireBodyDocument.Complete(generation, result, live) }
+        WireBodyDocument.Complete(fields.deserialize(decoder))
 
-    override fun serialize(encoder: Encoder, value: WireBodyDocument.Complete) =
-        fields.serialize(encoder, CompleteFields(value.generation, value.result, value.live))
+    override fun serialize(encoder: Encoder, value: WireBodyDocument.Complete) = fields.serialize(encoder, value.fields)
 }
 
 internal object QualifiedWireSerializer : KSerializer<WireBodyDocument.Qualified> {
     private val fields =
-        QualifiedFields.serializer(WireResultJsonSerializer, JsonElement.serializer(), LiveEvidenceDocument.serializer())
+        QualifiedFields.serializer(
+            WireResultJsonSerializer,
+            JsonElement.serializer(),
+            LiveEvidenceDocument.serializer(),
+        )
     override val descriptor = fields.descriptor
 
     override fun deserialize(decoder: Decoder): WireBodyDocument.Qualified =
-        with(fields.deserialize(decoder)) { WireBodyDocument.Qualified(generation, result, qualification, live) }
+        WireBodyDocument.Qualified(fields.deserialize(decoder))
 
     override fun serialize(encoder: Encoder, value: WireBodyDocument.Qualified) =
-        fields.serialize(encoder, QualifiedFields(value.generation, value.result, value.qualification, value.live))
+        fields.serialize(encoder, value.fields)
 }

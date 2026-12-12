@@ -1,3 +1,5 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.query.service
 
 import io.github.amichne.kast.evidence.read.CanonicalMaterial
@@ -257,28 +259,29 @@ internal fun QueryWalkObservation.projectedUtf8Size(): Long =
             },
     )
 
-private fun SymbolSelector.projectedUtf8Size(): Long = CanonicalMaterial.build {
-    append(lease.workspaceRoot.value)
-    append('\u0000')
-    append(lease.identity.revisionKey)
-    append('\u0000')
-    append(file.stableValue)
-    append('\u0000')
-    append(range.startInclusive)
-    append('\u0000')
-    append(range.endExclusive)
-    append('\u0000')
-    append(name.value)
-    append('\u0000')
-    append(kind.name)
-    append('\u0000')
-    append(signature.canonicalEncoding().value)
-    append('\u0000')
-    append(compilerIdentity.value)
-    append('\u0000')
-    append(fingerprint.value)
-}
-    .utf8Size()
+private fun SymbolSelector.projectedUtf8Size(): Long =
+    CanonicalMaterial.build {
+            append(lease.workspaceRoot.value)
+            append('\u0000')
+            append(lease.identity.revisionKey)
+            append('\u0000')
+            append(file.stableValue)
+            append('\u0000')
+            append(range.startInclusive)
+            append('\u0000')
+            append(range.endExclusive)
+            append('\u0000')
+            append(name.value)
+            append('\u0000')
+            append(kind.name)
+            append('\u0000')
+            append(signature.canonicalEncoding().value)
+            append('\u0000')
+            append(compilerIdentity.value)
+            append('\u0000')
+            append(fingerprint.value)
+        }
+        .utf8Size()
 
 internal fun String.utf8Size(): Long = toByteArray(StandardCharsets.UTF_8).size.toLong()
 

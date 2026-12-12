@@ -15,11 +15,13 @@ import kotlinx.serialization.encoding.Encoder
  */
 @JvmInline
 value class GenerationField private constructor(private val encoded: Long) {
-    fun admit(): Refinement<EvidenceGeneration, EvidenceGenerationFailure> = EvidenceGeneration.read(encoded)
+    @JvmSynthetic
+    internal fun admit(): Refinement<EvidenceGeneration, EvidenceGenerationFailure> = EvidenceGeneration.read(encoded)
 
     override fun toString(): String = "GenerationField"
 
     companion object {
+        @EvidenceCodec
         fun published(generation: EvidenceGeneration): GenerationField = GenerationField(generation.encoded())
     }
 
@@ -31,3 +33,34 @@ value class GenerationField private constructor(private val encoded: Long) {
         override fun serialize(encoder: Encoder, value: GenerationField) = encoder.encodeLong(value.encoded)
     }
 }
+
+/**
+ * Only the codecs for the containing records may cross this boundary. The compiler requires an explicit opt-in and the
+ * architecture gate checks the actual calling owners. This conveys no live read authority.
+ */
+@RequiresOptIn(message = "Only an admitted document codec may decode or issue detached evidence.")
+@Retention(AnnotationRetention.BINARY)
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.CONSTRUCTOR)
+annotation class EvidenceCodec
+
+sealed interface DecodedBasis<out L : Any> {
+    data class Published(val generation: EvidenceGeneration) : DecodedBasis<Nothing>
+
+    data class Live<L : Any>(val document: L) : DecodedBasis<L>
+
+    data class InvalidGeneration(val failure: EvidenceGenerationFailure) : DecodedBasis<Nothing>
+
+    data object ConflictingOrMissing : DecodedBasis<Nothing>
+}
+
+/** Reject contradictory fields before refining the number. Preserve the wire's failure order. */
+internal fun <L : Any> decodeBasis(generation: GenerationField?, live: L?): DecodedBasis<L> =
+    when {
+        generation != null && live == null ->
+            when (val admitted = generation.admit()) {
+                is Refinement.Refined -> DecodedBasis.Published(admitted.value)
+                is Refinement.Rejected -> DecodedBasis.InvalidGeneration(admitted.failure)
+            }
+        generation == null && live != null -> DecodedBasis.Live(live)
+        else -> DecodedBasis.ConflictingOrMissing
+    }

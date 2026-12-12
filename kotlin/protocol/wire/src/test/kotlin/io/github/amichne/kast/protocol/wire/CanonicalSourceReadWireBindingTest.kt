@@ -1,7 +1,7 @@
 package io.github.amichne.kast.protocol.wire
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.LiveReadContentView
@@ -253,7 +253,11 @@ class CanonicalSourceReadWireBindingTest {
             snapshot =
                 SourceSnapshotDocument(
                     canonicalRoot = text("/workspace"),
-                    context = SourceSnapshotContextDocument.Published(readTestGeneration(17).refinedValue(), text("source-state:v1")),
+                    context =
+                        SourceSnapshotContextDocument.Published(
+                            readTestGeneration(17).refinedValue(),
+                            text("source-state:v1"),
+                        ),
                     file = text("src/Target.kt"),
                     textIdentity = text("text-identity:v1"),
                     coordinateUnit = SourceCoordinateUnitDocument.UTF16_CODE_UNIT,

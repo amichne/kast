@@ -58,7 +58,7 @@ class RelationPagingFixture(val authority: SemanticReadAuthority, subjectName: S
                 RelationProviderLocator.Reference(
                     fact.occurrence.file,
                     fact.occurrence.range,
-                    RelationProviderItemDescriptor.parse(fact.canonicalProjection()).refined(),
+                    RelationProviderItemDescriptor.parse(fact.canonicalProjection().sha256Hex()).refined(),
                 )
             }
         )
@@ -81,8 +81,7 @@ class RelationPagingFixture(val authority: SemanticReadAuthority, subjectName: S
             RelationBatch.create(
                     request,
                     facts,
-                    RelationByteCount.parse(facts.sumOf { it.canonicalProjection().utf8Size() })
-                        .refined(),
+                    RelationByteCount.parse(facts.sumOf { it.canonicalProjection().utf8Size() }).refined(),
                     RelationWorkCount.parse(end - start).refined(),
                     RelationResultCount.parse(facts.size).refined(),
                 )

@@ -1,10 +1,12 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.evidence.read.selector.CandidateSelectorDocument
-import io.github.amichne.kast.evidence.read.selector.LiveSelectorAuthorityDocument
-import io.github.amichne.kast.evidence.read.selector.ExactSelectorDocument
-import io.github.amichne.kast.evidence.read.selector.SelectorReadScopeDocument
 import io.github.amichne.kast.evidence.read.GenerationField
+import io.github.amichne.kast.evidence.read.selector.CandidateSelectorDocument
+import io.github.amichne.kast.evidence.read.selector.ExactSelectorDocument
+import io.github.amichne.kast.evidence.read.selector.LiveSelectorAuthorityDocument
+import io.github.amichne.kast.evidence.read.selector.SelectorReadScopeDocument
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.ReferenceAuthorityMismatch
@@ -137,7 +139,8 @@ object CanonicalSelectorCodec {
                     val file = selection.candidate.location.file.selectorDocumentProjection()
                     CandidateSelectorDocument.Declaration(
                         root = selection.lease.workspaceRoot.value,
-                        generation = (selection.lease as? SemanticReadLease)?.generation?.let(GenerationField::published),
+                        generation =
+                            (selection.lease as? SemanticReadLease)?.generation?.let(GenerationField::published),
                         live = (selection.lease as? LiveSemanticReadAuthority)?.reference?.selectorDocument(),
                         sourceKinds = selection.scope.sourceKinds.name,
                         generatedSources = selection.scope.generatedSources.name,
@@ -155,7 +158,8 @@ object CanonicalSelectorCodec {
                 is CandidateSelector.Range ->
                     CandidateSelectorDocument.Range(
                         root = selector.lease.workspaceRoot.value,
-                        generation = (selector.lease as? SemanticReadLease)?.generation?.let(GenerationField::published),
+                        generation =
+                            (selector.lease as? SemanticReadLease)?.generation?.let(GenerationField::published),
                         live = (selector.lease as? LiveSemanticReadAuthority)?.reference?.selectorDocument(),
                         file = selector.file.path.value,
                         startInclusive = selector.startInclusive.value,
@@ -210,7 +214,7 @@ object CanonicalSelectorCodec {
         ) {
             return CanonicalSelectorDecoding.Rejected(CanonicalSelectorDecodingFailure.UNSUPPORTED_REFERENCE_VERSION)
         }
-        when (val identity = admitSelectorReference(document.root, document.generation, document.live, current)) {
+        when (val identity = admitSelectorReference(document.root, document.readBasis(), current)) {
             is CanonicalSelectorDecoding.Rejected -> return identity
             is CanonicalSelectorDecoding.Decoded -> return document.admitCandidateSelector(identity.value).asDecoding()
         }
@@ -295,7 +299,7 @@ object CanonicalSelectorCodec {
         ) {
             return CanonicalSelectorDecoding.Rejected(CanonicalSelectorDecodingFailure.UNSUPPORTED_REFERENCE_VERSION)
         }
-        when (val identity = admitSelectorReference(document.root, document.generation, document.live, current)) {
+        when (val identity = admitSelectorReference(document.root, document.readBasis(), current)) {
             is CanonicalSelectorDecoding.Rejected -> return identity
             is CanonicalSelectorDecoding.Decoded -> return document.admitExactSelector(identity.value).asDecoding()
         }

@@ -139,7 +139,8 @@ internal fun retainedStorageBytes(
         .saturatedAdd(priorRetainedSource)
 }
 
-internal fun CanonicalMaterial.utf8UpperBound(): Long = length.toLong().saturatedMultiply(MAX_UTF8_BYTES_PER_UTF16_CODE_UNIT)
+internal fun CanonicalMaterial.utf8UpperBound(): Long =
+    length.toLong().saturatedMultiply(MAX_UTF8_BYTES_PER_UTF16_CODE_UNIT)
 
 internal fun String.utf8UpperBound(): Long = length.toLong().saturatedMultiply(MAX_UTF8_BYTES_PER_UTF16_CODE_UNIT)
 
