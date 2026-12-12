@@ -124,7 +124,7 @@ class AddDeclarationRecoveryService(
                 is Refinement.Rejected ->
                     return MutationRecoveryPersistResult.Rejected(MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH)
             }
-        return evidence.recordApplied(prior, applied)
+        return evidence.recordApplied(prior, applied).confirmedFor(applied)
     }
 
     /**
@@ -150,7 +150,7 @@ class AddDeclarationRecoveryService(
                     )
             }
         val record = MutationRecoveryRecord.prepare(preparation)
-        return when (val persisted = evidence.prepare(record)) {
+        return when (val persisted = evidence.prepare(record).confirmedFor(record)) {
             is MutationRecoveryPersistResult.Durable ->
                 PrepareAddDeclarationRecoveryResult.Prepared(PreparedAddDeclarationRecovery(input, persisted.record))
             is MutationRecoveryPersistResult.Rejected ->
@@ -196,7 +196,7 @@ class AddDeclarationRecoveryService(
                         AddDeclarationRecoveryOperationFailure.ContractViolation
                     )
             }
-        return when (val persisted = evidence.recordApplied(prepared.record, record)) {
+        return when (val persisted = evidence.recordApplied(prepared.record, record).confirmedFor(record)) {
             is MutationRecoveryPersistResult.Durable ->
                 RecordAppliedAddDeclarationResult.Recorded(AppliedAddDeclarationRecovery(prepared, persisted.record))
             is MutationRecoveryPersistResult.Rejected ->
@@ -217,7 +217,7 @@ class AddDeclarationRecoveryService(
         binding: MutationPlanBinding,
         rollback: AddDeclarationRollbackPort,
     ): AddDeclarationRecoveryOutcome =
-        when (val loaded = evidence.load(binding)) {
+        when (val loaded = evidence.load(binding).forBinding(binding)) {
             is MutationRecoveryLoadResult.Absent ->
                 AddDeclarationRecoveryOutcome.RecoveryRequired(
                     RecoveryRequiredEvidence.Undurable(
@@ -263,7 +263,7 @@ class AddDeclarationRecoveryService(
         when (rollback.rollback(applied)) {
             AddDeclarationRollbackResult.RolledBack -> {
                 val terminal = MutationRecoveryRecord.rolledBack(applied)
-                when (val persisted = evidence.recordTerminal(applied, terminal)) {
+                when (val persisted = evidence.recordTerminal(applied, terminal).confirmedFor(terminal)) {
                     is MutationRecoveryPersistResult.Durable ->
                         AddDeclarationRecoveryOutcome.RolledBack(persisted.record)
                     is MutationRecoveryPersistResult.Rejected -> undurableTerminal(applied.binding)
@@ -275,7 +275,7 @@ class AddDeclarationRecoveryService(
                         applied,
                         RecoveryRequirement.ROLLBACK_REJECTED,
                     )
-                when (val persisted = evidence.recordTerminal(applied, terminal)) {
+                when (val persisted = evidence.recordTerminal(applied, terminal).confirmedFor(terminal)) {
                     is MutationRecoveryPersistResult.Durable ->
                         AddDeclarationRecoveryOutcome.RecoveryRequired(
                             RecoveryRequiredEvidence.Durable(persisted.record)
@@ -300,4 +300,27 @@ class AddDeclarationRecoveryService(
             MutationRecoveryEvidenceFailure.PLAN_BINDING_COLLISION,
             MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH -> UndurableRecoveryRequirement.EVIDENCE_UNAVAILABLE
         }
+}
+
+/** A store may reconstruct the record. Its digest binds the plan, exact bytes, stage and prior digest. */
+private fun <Record : MutationRecoveryRecord> MutationRecoveryPersistResult<Record>.confirmedFor(
+    expected: Record
+): MutationRecoveryPersistResult<Record> =
+    when (this) {
+        is MutationRecoveryPersistResult.Durable ->
+            if (record.binding == expected.binding && record.digest == expected.digest) this
+            else MutationRecoveryPersistResult.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
+        is MutationRecoveryPersistResult.Rejected -> this
+    }
+
+/** Never observe or roll back a source selected by an unrelated record. */
+private fun MutationRecoveryLoadResult.forBinding(expected: MutationPlanBinding): MutationRecoveryLoadResult {
+    val actual =
+        when (this) {
+            is MutationRecoveryLoadResult.Absent -> binding
+            is MutationRecoveryLoadResult.Found -> record.binding
+            is MutationRecoveryLoadResult.Rejected -> return this
+        }
+    return if (actual == expected) this
+    else MutationRecoveryLoadResult.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
 }
