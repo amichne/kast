@@ -19,6 +19,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -62,6 +63,8 @@ class RetainedSymbolGraphDeliveryTest {
                 .getValue("output")
                 .jsonObject
         assertEquals("SYMBOLS", output.getValue("type").jsonPrimitive.content)
+        assertFalse("presentation_output" in compact)
+        assertEquals(0, full.getValue("presentation_output").jsonObject.getValue("fields").jsonArray.size)
         assertEquals(
             0,
             output.getValue("fields").jsonArray.size,
@@ -101,6 +104,9 @@ class RetainedSymbolGraphDeliveryTest {
                 .getValue("fields")
                 .jsonArray
         assertEquals(listOf("SOURCE"), fields.map { it.jsonPrimitive.content })
+        assertFalse("presentation_output" in compact)
+        val verboseFields = full.getValue("presentation_output").jsonObject.getValue("fields").jsonArray
+        assertEquals(listOf("source"), verboseFields.map { it.jsonPrimitive.content })
         assertEquals(full.getValue("qualification"), compact.getValue("qualification"))
         assertEquals(full.getValue("failures"), compact.getValue("failures"))
         assertTrue(compact.getValue("items").jsonArray.all { "source" !in it.jsonObject })
