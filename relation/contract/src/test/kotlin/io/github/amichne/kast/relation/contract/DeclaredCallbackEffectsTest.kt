@@ -1,6 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -130,7 +131,7 @@ class DeclaredCallbackEffectsTest {
                             position = 1,
                             effect =
                                 DeclaredCallbackEffect.InvokedBy(
-                                    caller.evidence.compilerIdentity,
+                                    caller.evidence.signature as CanonicalCompilerSignature.Function,
                                     caller.evidence.name,
                                 ),
                         )

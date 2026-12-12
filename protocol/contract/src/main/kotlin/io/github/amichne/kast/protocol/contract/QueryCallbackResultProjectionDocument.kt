@@ -55,7 +55,7 @@ sealed interface QueryCallbackResultProjectionDocument {
                 this.relation == relation &&
                     this.domain == domain &&
                     flow.admitsBasis(basis) &&
-                    site in callbackResultSites(relation, occurrence, target, flow)
+                    site.admitsCallback(relation, occurrence, target, flow)
         }
 
     fun admitsReference(
@@ -89,45 +89,55 @@ sealed interface QueryCallbackResultProjectionDocument {
         }
 }
 
-private fun callbackResultSites(
+private fun QueryCallbackResultSiteDocument.admitsCallback(
     relation: RelationKindDocument,
     occurrence: RelationOccurrenceDocument,
     target: QueryCallbackTargetDocument,
     flow: QueryCallbackFlowDocument,
-): List<QueryCallbackResultSiteDocument> =
+): Boolean =
     when (relation) {
-        RelationKindDocument.CALLERS ->
-            listOf(QueryCallbackResultSiteDocument.Occurrence(occurrence)) +
-                when (flow) {
-                    is QueryCallbackFlowDocument.Observed ->
-                        flow.invocations.values.map(QueryCallbackResultSiteDocument::Invocation) +
-                            when (val binding = flow.binding) {
-                                is QueryCallbackBindingDocument.Direct ->
-                                    listOf(QueryCallbackResultSiteDocument.DirectInvocation(binding))
-                                is QueryCallbackBindingDocument.Bound,
-                                is QueryCallbackBindingDocument.Default,
-                                is QueryCallbackBindingDocument.DependencyContract,
-                                is QueryCallbackBindingDocument.DeclaredInvoker,
-                                is QueryCallbackBindingDocument.DeferredDependency,
-                                is QueryCallbackBindingDocument.Unavailable -> emptyList()
-                            }
-                    is QueryCallbackFlowDocument.Immutable -> resultInvocations(flow.flow)
-                    is QueryCallbackFlowDocument.Unavailable,
-                    is QueryCallbackFlowDocument.ContractRejected -> emptyList()
-                }
+        RelationKindDocument.CALLERS -> admitsCaller(occurrence, flow)
         // A compiled callee has no source site, so no result domain can admit it.
         RelationKindDocument.CALLEES ->
             when (target) {
-                is QueryCallbackTargetDocument.Source -> listOf(QueryCallbackResultSiteDocument.Target(target.callable))
-                is QueryCallbackTargetDocument.Binary -> emptyList()
+                is QueryCallbackTargetDocument.Source -> this == QueryCallbackResultSiteDocument.Target(target.callable)
+                is QueryCallbackTargetDocument.Binary -> false
             }
         RelationKindDocument.REFERENCES,
         RelationKindDocument.TYPE_USES,
         RelationKindDocument.IMPLEMENTATIONS,
         RelationKindDocument.INHERITORS,
         RelationKindDocument.OVERRIDES,
-        RelationKindDocument.SUPERS -> emptyList()
+        RelationKindDocument.SUPERS -> false
     }
+
+private fun QueryCallbackResultSiteDocument.admitsCaller(
+    lexical: RelationOccurrenceDocument,
+    flow: QueryCallbackFlowDocument,
+): Boolean {
+    val atCall = this == QueryCallbackResultSiteDocument.Occurrence(lexical)
+    return when (flow) {
+        is QueryCallbackFlowDocument.Observed ->
+            when (val binding = flow.binding) {
+                // The admitted occurrence must identify the declaration the rule names, even across source files.
+                is QueryCallbackBindingDocument.DeclaredInvoker ->
+                    this is QueryCallbackResultSiteDocument.Occurrence &&
+                        QueryCallbackCallableDocument(occurrence, binding.invoker).validCallable()
+                is QueryCallbackBindingDocument.Direct ->
+                    atCall || this == QueryCallbackResultSiteDocument.DirectInvocation(binding)
+                is QueryCallbackBindingDocument.Bound,
+                is QueryCallbackBindingDocument.Default,
+                is QueryCallbackBindingDocument.DependencyContract,
+                is QueryCallbackBindingDocument.DeferredDependency,
+                is QueryCallbackBindingDocument.Unavailable ->
+                    atCall ||
+                        this is QueryCallbackResultSiteDocument.Invocation && invocation in flow.invocations.values
+            }
+        is QueryCallbackFlowDocument.Immutable -> atCall || this in resultInvocations(flow.flow)
+        is QueryCallbackFlowDocument.Unavailable,
+        is QueryCallbackFlowDocument.ContractRejected -> atCall
+    }
+}
 
 private fun referenceResultSites(
     relation: RelationKindDocument,

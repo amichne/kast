@@ -70,6 +70,7 @@ private fun QueryCallbackEffectPackFailureDocument.recoveryAction(): ReadRecover
         is QueryCallbackEffectPackFailureDocument.PatternUnreadable -> ReadRecoveryAction.REPORT_FAILURE
         is QueryCallbackEffectPackFailureDocument.ManifestMissing,
         is QueryCallbackEffectPackFailureDocument.Oversized,
+        is QueryCallbackEffectPackFailureDocument.TooManyRules,
         is QueryCallbackEffectPackFailureDocument.Malformed,
         is QueryCallbackEffectPackFailureDocument.UnknownFormat,
         is QueryCallbackEffectPackFailureDocument.InvalidPattern,
@@ -81,6 +82,7 @@ private fun QueryCallbackEffectPackFailureDocument.recoveryAction(): ReadRecover
         is QueryCallbackEffectPackFailureDocument.UnknownPackId,
         is QueryCallbackEffectPackFailureDocument.RuleUnresolved,
         is QueryCallbackEffectPackFailureDocument.RuleAmbiguous,
+        is QueryCallbackEffectPackFailureDocument.RuleCandidateLimit,
         is QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange,
         is QueryCallbackEffectPackFailureDocument.RuleTargetDuplicate -> ReadRecoveryAction.CORRECT_REQUEST
         QueryCallbackEffectPackFailureDocument.RuleBindingUnavailable -> ReadRecoveryAction.RESTART_READ
