@@ -66,7 +66,7 @@
       }
     },
     "declaration-intent": {
-      "symbol change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/ChangeIntent.kt::ChangeIntent": {
+      "symbol kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/ChangeIntent.kt::ChangeIntent": {
         "algorithm": "sha256",
         "sha256": "5cde461b5ff7360c3bfd265308269e50fb20af1f886c7ecb3409106b49190c48"
       }
