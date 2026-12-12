@@ -222,8 +222,8 @@ class SqliteLiveChangePlanStoreTest {
         val recovery = MutationRecoveryEvidenceFixture()
         assertInstanceOf<MutationRecoveryPersistResult.Durable<*>>(legacy.journal.prepare(recovery.prepared))
         database(location) { connection ->
-            connection.createStatement().use {
-                it.execute(
+            connection.createStatement().use { statement ->
+                statement.execute(
                     """CREATE TABLE hosted_change_plan(
                         identity TEXT PRIMARY KEY, plan_id TEXT, document TEXT, document_sha256 TEXT
                     )"""

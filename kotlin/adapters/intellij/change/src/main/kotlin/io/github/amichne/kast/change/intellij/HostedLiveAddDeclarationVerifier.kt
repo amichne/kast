@@ -8,9 +8,8 @@ import io.github.amichne.kast.change.apply.SourceObservationResult
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
 import io.github.amichne.kast.change.verify.CompleteLiveAddDeclarationVerification
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticObservation
+import io.github.amichne.kast.change.verify.LiveAddDeclarationReplay
 import io.github.amichne.kast.change.verify.LiveAddDeclarationVerificationInput
-import io.github.amichne.kast.change.verify.LiveAddDeclarationVerificationPorts
-import io.github.amichne.kast.change.verify.LiveAddDeclarationVerificationReplay
 import io.github.amichne.kast.change.verify.LiveVerificationFailure
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
@@ -39,7 +38,7 @@ object HostedLiveAddDeclarationVerifier {
         context: HostedSemanticReadContext,
         plan: LiveAddDeclarationChangePlan,
         expectedPostimage: WorkspaceSourceContentHash,
-        ports: LiveAddDeclarationVerificationPorts,
+        replay: LiveAddDeclarationReplay,
     ): Refinement<CompleteLiveAddDeclarationVerification, LiveVerificationFailure> {
         when (val current = validateCurrentBasis(context, plan)) {
             is Refinement.Refined -> Unit
@@ -60,8 +59,11 @@ object HostedLiveAddDeclarationVerifier {
                     return rejected(Stage.COMPILER, LiveVerificationFailure.COMPILER_OBSERVATION_REJECTED)
             }
         signal(Stage.COMPILER, Outcome.COMPLETED)
+        if (semantic.anchor.lease !== context.authority) {
+            return rejected(Stage.REPLAY, LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE)
+        }
         val replayed =
-            when (val observed = LiveAddDeclarationVerificationReplay.observe(plan, semantic.anchor, ports)) {
+            when (val observed = replay.observe(plan, semantic.anchor)) {
                 is Refinement.Refined -> observed.value
                 is Refinement.Rejected -> return rejected(Stage.REPLAY, observed.failure)
             }

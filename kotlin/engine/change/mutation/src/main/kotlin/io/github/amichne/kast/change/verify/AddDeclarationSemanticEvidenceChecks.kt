@@ -1,9 +1,33 @@
 package io.github.amichne.kast.change.verify
 
+import io.github.amichne.kast.change.contract.AddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.matches
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSeverity
 import io.github.amichne.kast.relation.contract.RelationReadResult
+import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
+import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
+import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
+
+/** Check already admitted published observations without issuing a verification proof. */
+fun publishedAddDeclarationFailures(
+    plan: AddDeclarationChangePlan,
+    authority: SemanticReadAuthority,
+    diagnosticScopes: List<Set<CanonicalWorkspaceFilePath>>,
+    relations: List<RelationReadResult>,
+    diagnostics: List<DiagnosticCheckResult>,
+): Set<AddDeclarationProofFailure> =
+    addDeclarationSemanticEvidenceFailures(
+        ExpectedAddDeclarationSemanticEvidence(
+            prior = CompilerGroundedSymbolEvidence.fromSelector(plan.target.selector),
+            scope = plan.target.selector.scope,
+            authority = authority,
+            planned = plan.evidence,
+            diagnosticScopes = diagnosticScopes,
+        ),
+        relations,
+        diagnostics,
+    )
 
 /** Shared pure obligations for both published and original-owner live semantic verification. */
 internal fun addDeclarationSemanticEvidenceFailures(
@@ -69,7 +93,8 @@ private fun completeDiagnosticFailures(
     if (
         diagnostics.size != expected.diagnosticScopes.size ||
             diagnostics.withIndex().any { (index, result) ->
-                result.batch.scope.files.mapTo(linkedSetOf()) { it.value } != expected.diagnosticScopes[index]
+                result.batch.scope.files.mapTo(linkedSetOf()) { it.value } !=
+                    expected.diagnosticScopes[index].mapTo(linkedSetOf()) { it.value }
             }
     ) {
         failures += AddDeclarationProofFailure.DIAGNOSTIC_SCOPE_MISMATCH

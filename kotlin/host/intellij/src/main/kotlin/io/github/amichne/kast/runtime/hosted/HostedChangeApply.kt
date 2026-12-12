@@ -66,7 +66,7 @@ internal suspend fun applyHostedChange(
             ) {
                 is LiveMutationPreparation.Ready -> prepared.authority
                 LiveMutationPreparation.AlreadyAttempted,
-                LiveMutationPreparation.ClaimedWithoutRecovery ->
+                LiveMutationPreparation.AttemptInterrupted ->
                     return recoveryRequired(plan, ChangeApplyRecoveryReason.ATTEMPT_INTERRUPTED)
                 is LiveMutationPreparation.Rejected -> {
                     Logger.getInstance(HostedChangeCoordinator::class.java)

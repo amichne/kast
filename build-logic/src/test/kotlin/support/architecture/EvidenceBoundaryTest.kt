@@ -75,6 +75,33 @@ class EvidenceBoundaryTest {
     }
 
     @Test
+    fun `receipt primitives are mandatory even if the rest of the value surface is valid`() {
+        for (name in listOf("BodyExactReference", "ChangeReceiptIdentity", "HistoricalApprovalChallenge", "HistoricalRecoveryRecordDigest")) {
+            assertTrue("Missing evidence value class change/verify/$name" in missing, name)
+        }
+    }
+
+    @Test
+    fun `receipt bindings and representation operations are independently visible`(@TempDir root: Path) {
+        val names = listOf("ReceiptCodec", "ReceiptRepresentation")
+        val bytes = ClassWriter(0).apply {
+            visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "sample/Receipts", null, "java/lang/Object", null)
+            for (annotation in names) {
+                visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, annotation, "()V", null, null).apply {
+                    visitAnnotation("Lio/github/amichne/kast/change/verify/$annotation;", false).visitEnd()
+                    visitCode()
+                    visitInsn(Opcodes.RETURN)
+                    visitMaxs(0, 0)
+                    visitEnd()
+                }
+            }
+            visitEnd()
+        }.toByteArray()
+        val actual = EvidenceDeclarations.inspect(listOf(Files.write(root.resolve("Receipts.class"), bytes)))
+        assertEquals(names.map { JvmMember.of("sample/Receipts", it, "()V") }.toSet(), actual.codecs)
+    }
+
+    @Test
     fun `direct and handle access to a binary marked codec require their exact bindings`(@TempDir root: Path) {
         val codec = JvmMember.of("sample/Codec", "decode", "(J)V")
         val bytes = ClassWriter(0).apply {

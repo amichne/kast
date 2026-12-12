@@ -1,5 +1,6 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.change.verify.forPlan
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.contract.LiveChangeApplicationHistory
 import io.github.amichne.kast.change.contract.LiveChangePlan
@@ -8,6 +9,8 @@ import io.github.amichne.kast.change.protocol.protocolPreview
 import io.github.amichne.kast.change.verify.HistoricalLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.HistoricalLiveReplaceBodyReceipt
 import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
+import io.github.amichne.kast.change.verify.LiveReceiptEncoding
+import io.github.amichne.kast.change.verify.ReceiptCodec
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
@@ -31,28 +34,29 @@ internal fun observeHostedApplication(
 }
 
 /** Receipt wins over attempt state; unreadable history never authorizes another write. */
+@OptIn(ReceiptCodec::class)
 internal fun observeHostedApplication(
     plan: LiveChangePlan,
     receipt: LiveChangeReceiptLookup,
     history: () -> LiveChangeApplicationHistory,
 ): HostedApplicationHistory =
-    when (receipt) {
+    when (val match = receipt.forPlan(plan)) {
         is LiveChangeReceiptLookup.Found ->
             HostedApplicationHistory.Terminal(
                 OperationOutcome.Complete(
                     liveChangeEvidence(
                         CanonicalOperation.CHANGE_APPLY,
-                        receipt.receipt.after.reference,
-                        when (val stored = receipt.receipt) {
+                        match.receipt.after.reference,
+                        when (val stored = match.receipt) {
                             is HistoricalLiveAddDeclarationReceipt ->
                                 ChangeApplyResult.Verified(
-                                    hostedProtocolText(receipt.identity.value),
+                                    hostedProtocolText(LiveReceiptEncoding.identity(stored)),
                                     stored.plan.protocolPreview(),
                                 )
                             is HistoricalLiveReplaceBodyReceipt ->
                                 ChangeApplyResult.VerifiedBody(
-                                    hostedProtocolText(receipt.identity.value),
-                                    hostedProtocolText(stored.freshReference.value),
+                                    hostedProtocolText(LiveReceiptEncoding.identity(stored)),
+                                    hostedProtocolText(LiveReceiptEncoding.reference(stored)),
                                     stored.plan.protocolPreview(),
                                 )
                         },

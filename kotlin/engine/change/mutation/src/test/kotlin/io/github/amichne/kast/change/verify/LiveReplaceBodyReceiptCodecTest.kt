@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.verify
 
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.LiveReplaceBodyPlanCodec
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.json.jsonObject
@@ -8,7 +9,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
 
+@OptIn(ReceiptCodec::class)
 class LiveReplaceBodyReceiptCodecTest {
+    private val paths = MutationPathSyntax(java.nio.file.FileSystems.getDefault())
+
     @Test
     fun `keyless body receipt records exact local operation without nonce or invocation`() {
         val receipt = fixture(local = true)
@@ -21,9 +25,12 @@ class LiveReplaceBodyReceiptCodecTest {
         assertEquals(setOf("type", "operation", "root", "host", "planId"), execution.keys)
         assertEquals(kotlinx.serialization.json.JsonPrimitive("LOCAL_ENDPOINT_OPERATION"), execution.getValue("type"))
         assertEquals(kotlinx.serialization.json.JsonPrimitive(receipt.plan.planId.value), execution.getValue("planId"))
-        assertEquals(encoded, LiveReplaceBodyReceiptCodec.encode(LiveReplaceBodyReceiptCodec.decode(encoded).refined()))
+        assertEquals(
+            encoded,
+            LiveReplaceBodyReceiptCodec.encode(LiveReplaceBodyReceiptCodec.decode(paths, encoded).refined()),
+        )
         assertTrue(
-            LiveReplaceBodyReceiptCodec.decode(encoded.replace("LOCAL_ENDPOINT_OPERATION", "UNKNOWN"))
+            LiveReplaceBodyReceiptCodec.decode(paths, encoded.replace("LOCAL_ENDPOINT_OPERATION", "UNKNOWN"))
                 is Refinement.Rejected
         )
     }
@@ -31,7 +38,7 @@ class LiveReplaceBodyReceiptCodecTest {
     @Test
     fun `historical body receipt restores exact plan postimage scope and fresh token`() {
         val receipt = fixture()
-        val restored = LiveReplaceBodyReceiptCodec.decode(LiveReplaceBodyReceiptCodec.encode(receipt)).refined()
+        val restored = LiveReplaceBodyReceiptCodec.decode(paths, LiveReplaceBodyReceiptCodec.encode(receipt)).refined()
         assertEquals(receipt.identity, restored.identity)
         assertEquals(receipt.plan.planId, restored.plan.planId)
         assertEquals(receipt.postimage, restored.postimage)
@@ -45,12 +52,13 @@ class LiveReplaceBodyReceiptCodecTest {
         val receipt = fixture()
         val encoded = LiveReplaceBodyReceiptCodec.encode(receipt)
         assertTrue(
-            LiveReplaceBodyReceiptCodec.decode(encoded.replace(receipt.postimage.value, "0".repeat(64)))
+            LiveReplaceBodyReceiptCodec.decode(paths, encoded.replace(receipt.postimage.value, "0".repeat(64)))
                 is Refinement.Rejected
         )
         assertTrue(
             LiveReplaceBodyReceiptCodec.decode(
-                encoded.replace(receipt.plan.verificationScope.file.path.value, "/workspace/other.kt")
+                paths,
+                encoded.replace(receipt.plan.verificationScope.file.path.value, "/workspace/other.kt"),
             ) is Refinement.Rejected
         )
     }
@@ -63,12 +71,11 @@ class LiveReplaceBodyReceiptCodecTest {
         assertEquals(
             receipt.identity,
             HistoricalLiveReplaceBodyReceipt.restore(
-                    receipt.plan,
-                    freshPlan.basis.observation,
-                    receipt.postimage,
-                    receipt.freshReference,
-                    receipt.execution,
-                    receipt.recovery,
+                    plan = receipt.plan,
+                    result =
+                        HistoricalBodyResult(freshPlan.basis.observation, receipt.postimage, receipt.freshReference),
+                    execution = receipt.execution,
+                    recovery = receipt.recovery,
                 )
                 .refined()
                 .identity,
@@ -83,10 +90,10 @@ class LiveReplaceBodyReceiptCodecTest {
                 .refined()
         val approval =
             HistoricalLiveApproval.restore(
-                    "thread",
-                    "turn",
-                    "call",
-                    HistoricalApprovalChallenge.parse("a".repeat(64)).refined(),
+                    thread = "thread",
+                    turn = "turn",
+                    call = "call",
+                    challenge = HistoricalApprovalChallenge.parse("a".repeat(64)).refined(),
                 )
                 .refined()
         val recovery =
@@ -96,21 +103,25 @@ class LiveReplaceBodyReceiptCodecTest {
                 HistoricalRecoveryRecordDigest.parse("c".repeat(64)).refined(),
             )
         return HistoricalLiveReplaceBodyReceipt.restore(
-                plan,
-                plan.basis.observation,
-                plan.expectedPostimage,
-                BodyExactReference.parse("exact:v5:fixture").refined(),
-                if (local)
-                    HistoricalLiveExecution.LocalEndpointOperation.restore(
-                            plan,
-                            plan.planId,
-                            plan.basis.observation.reference.workspaceRoot,
-                            plan.basis.observation.reference.host,
-                            io.github.amichne.kast.change.apply.LiveChangeEffect.CHANGE_APPLY,
-                        )
-                        .refined()
-                else approval,
-                recovery,
+                plan = plan,
+                result =
+                    HistoricalBodyResult(
+                        plan.basis.observation,
+                        plan.expectedPostimage,
+                        BodyExactReference.decode("exact:v5:fixture").refined(),
+                    ),
+                execution =
+                    if (local)
+                        HistoricalLiveExecution.LocalEndpointOperation.restore(
+                                plan = plan,
+                                planId = plan.planId,
+                                root = plan.basis.observation.reference.workspaceRoot,
+                                host = plan.basis.observation.reference.host,
+                                operation = io.github.amichne.kast.change.apply.LiveChangeEffect.CHANGE_APPLY,
+                            )
+                            .refined()
+                    else approval,
+                recovery = recovery,
             )
             .refined()
     }

@@ -4,12 +4,18 @@ import io.github.amichne.kast.kernel.Refinement
 
 /** Bounded opaque exact reference, issued by the query codec only after live verification. */
 @JvmInline
-value class BodyExactReference private constructor(val value: String) {
-    companion object {
+value class BodyExactReference private constructor(private val encoded: String) {
+    override fun toString(): String = "BodyExactReference"
+
+    @ReceiptRepresentation @JvmSynthetic internal fun spelling(): String = encoded
+
+    internal companion object {
         private const val MIN_TOKEN_LENGTH = 10
         private const val MAX_TOKEN_LENGTH = 1_048_576
 
-        fun parse(raw: String): Refinement<BodyExactReference, LiveReceiptFailure> =
+        @ReceiptRepresentation
+        @JvmSynthetic
+        internal fun decode(raw: String): Refinement<BodyExactReference, LiveReceiptFailure> =
             if (
                 raw.length in MIN_TOKEN_LENGTH..MAX_TOKEN_LENGTH &&
                     raw.startsWith("exact:v") &&

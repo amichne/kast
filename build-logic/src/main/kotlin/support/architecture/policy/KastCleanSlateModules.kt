@@ -330,7 +330,6 @@ internal object KastCleanSlateModules {
             ModuleId.PROTOCOL_CONTRACT,
             ModuleId.CHANGE_CONTRACT,
             ModuleId.CHANGE_MUTATION,
-            ModuleId.CHANGE_VERIFY,
             ModuleId.EVIDENCE_CONTRACT,
             ModuleId.WORKSPACE_CONTRACT,
             ModuleId.WORKSPACE_INTELLIJ_READ,
@@ -346,7 +345,6 @@ internal object KastCleanSlateModules {
             ModuleId.WORKSPACE_CONTRACT,
             ModuleId.CHANGE_CONTRACT,
             ModuleId.CHANGE_MUTATION,
-            ModuleId.CHANGE_VERIFY,
             ModuleId.RELATION_CONTRACT,
             ModuleId.SYMBOL_CONTRACT,
             effects = setOf(

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.evidence.sqlite
 
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.contract.LiveChangePlanLookup
@@ -49,7 +50,7 @@ object SqliteMutationStateInspection {
                 connection.createStatement().use { it.execute("PRAGMA query_only = ON") }
                 connection.autoCommit = false
                 connection.inspectSchemaAndBounds()
-                connection.inspectRecords(workspaceDigest)
+                connection.inspectRecords(workspaceDigest, MutationPathSyntax(database.fileSystem))
                 SqliteMutationStateInspectionResult.Settled(database)
             }
         } catch (failure: InspectionRejected) {
@@ -130,7 +131,13 @@ private fun ResultSet.columns(): List<StoredColumn> {
     while (next()) {
         if (getInt("hidden") != 0 || getString("dflt_value") != null)
             reject(SqliteMutationStateInspectionFailure.SCHEMA_REJECTED)
-        columns += StoredColumn(getString("name"), getString("type"), getInt("notnull"), getInt("pk"))
+        columns +=
+            StoredColumn(
+                name = getString("name"),
+                type = getString("type"),
+                notNull = getInt("notnull"),
+                primaryKey = getInt("pk"),
+            )
     }
     return columns
 }
@@ -164,9 +171,9 @@ private fun Connection.inspectIntegrity() =
         }
     }
 
-private fun Connection.inspectRecords(workspaceDigest: String) {
+private fun Connection.inspectRecords(workspaceDigest: String, paths: MutationPathSyntax) {
     val plans = readPlans(workspaceDigest)
-    val receipts = readReceipts(workspaceDigest, plans)
+    val receipts = readReceipts(workspaceDigest, plans, paths)
     val settled = readSettledBindings(plans, receipts)
     inspectAttempts(plans, settled)
     if (receipts.keys.any { it !in settled }) reject(SqliteMutationStateInspectionFailure.UNSETTLED_MUTATION)
@@ -190,11 +197,12 @@ private fun Connection.readPlans(workspaceDigest: String): Map<String, LiveChang
 private fun Connection.readReceipts(
     workspaceDigest: String,
     plans: Map<String, LiveChangePlan>,
+    paths: MutationPathSyntax,
 ): Map<String, HistoricalLiveChangeReceipt> {
     val receipts = linkedMapOf<String, HistoricalLiveChangeReceipt>()
     for (raw in identities("live_change_receipt", "plan_identity")) {
         val receipt =
-            when (val loaded = loadLiveChangeReceipt(planIdentity(raw))) {
+            when (val loaded = loadLiveChangeReceipt(paths, planIdentity(raw))) {
                 is LiveChangeReceiptLookup.Found -> loaded.receipt
                 LiveChangeReceiptLookup.Missing,
                 is LiveChangeReceiptLookup.Rejected -> reject(SqliteMutationStateInspectionFailure.RECORD_REJECTED)
@@ -246,7 +254,7 @@ private fun inspectSettlement(record: MutationRecoveryRecord, receipts: Map<Stri
     val lookup =
         when (val receipt = receipts[record.binding.value]) {
             null -> LiveChangeReceiptLookup.Missing
-            else -> LiveChangeReceiptLookup.Found(receipt.identity, receipt)
+            else -> LiveChangeReceiptLookup.Found(receipt)
         }
     when (inspectMutationSettlement(record, lookup)) {
         MutationRecoverySettlement.Settled -> Unit

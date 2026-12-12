@@ -333,7 +333,3 @@ class VerifiedMutationService(
     private fun evidenceMismatch(): Refinement.Rejected<Set<ChangeProofFailure>> =
         Refinement.Rejected(setOf(ChangeProofProtocolFailure.EVIDENCE_INTENT_MISMATCH))
 }
-
-enum class ChangeProofProtocolFailure : ChangeProofFailure {
-    EVIDENCE_INTENT_MISMATCH
-}

@@ -70,7 +70,7 @@ class LiveReplaceBodyVerificationTest {
     private fun hash(text: String): WorkspaceSourceContentHash {
         val digest =
             MessageDigest.getInstance("SHA-256").digest(text.toByteArray(StandardCharsets.UTF_8)).joinToString("") {
-                "%02x".format(it)
+                "%02x".format(java.util.Locale.ROOT, it)
             }
         return WorkspaceSourceContentHash.parse(digest).refined()
     }

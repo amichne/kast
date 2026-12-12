@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.verify
 
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.AddDeclarationKind
 import io.github.amichne.kast.change.contract.AddDeclarationObligation
 import io.github.amichne.kast.change.contract.ChangePlanId
@@ -131,6 +132,7 @@ private fun decodeReceiptObligations(
 }
 
 internal fun decodeReceiptExecution(
+    paths: MutationPathSyntax,
     document: LocalEndpointExecutionDocument,
     plan: io.github.amichne.kast.change.contract.LiveChangePlan,
 ): Refinement<HistoricalLiveExecution.LocalEndpointOperation, LiveReceiptFailure> {
@@ -141,7 +143,7 @@ internal fun decodeReceiptExecution(
         }
     val path =
         try {
-            java.nio.file.Path.of(document.root)
+            paths.path(document.root)
         } catch (_: java.nio.file.InvalidPathException) {
             return Refinement.Rejected(LiveReceiptFailure.MALFORMED)
         }
@@ -158,19 +160,19 @@ internal fun decodeReceiptExecution(
         }
     if (host.toString() != document.host) return Refinement.Rejected(LiveReceiptFailure.MALFORMED)
     return HistoricalLiveExecution.LocalEndpointOperation.restore(
-        plan,
-        identity,
-        root,
-        io.github.amichne.kast.workspace.contract.IdeReadHostLifetime.fromBoundary(host),
-        document.operation,
+        plan = plan,
+        planId = identity,
+        root = root,
+        host = io.github.amichne.kast.workspace.contract.IdeReadHostLifetime.fromBoundary(host),
+        operation = document.operation,
     )
 }
 
 internal fun HistoricalLiveExecution.LocalEndpointOperation.document() =
     LocalEndpointExecutionDocument(
-        LocalEndpointExecutionType.LOCAL_ENDPOINT_OPERATION,
-        operation,
-        root.value,
-        host.value.toString(),
-        planId.value,
+        type = LocalEndpointExecutionType.LOCAL_ENDPOINT_OPERATION,
+        operation = operation,
+        root = root.value,
+        host = host.value.toString(),
+        planId = planId.value,
     )

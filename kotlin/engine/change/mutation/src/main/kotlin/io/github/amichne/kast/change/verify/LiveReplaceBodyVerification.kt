@@ -78,7 +78,8 @@ private constructor(
                 return Refinement.Rejected(LiveVerificationFailure.MODEL_MOVED)
             if (
                 current.reference.contentView != IdeReadContentView.SAVED_PSI_COMMITTED ||
-                    input.anchor.lease !== current
+                    input.anchor.lease !== current ||
+                    current.withCurrentOwner { Unit } is Refinement.Rejected
             )
                 return Refinement.Rejected(LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE)
             if (input.postimage.content != plan.expectedPostimage)
@@ -111,11 +112,11 @@ private constructor(
                 }
             return Refinement.Refined(
                 CompleteLiveReplaceBodyVerification(
-                    plan,
-                    resulting,
-                    input.postimage.content,
-                    anchor,
-                    complete,
+                    plan = plan,
+                    resulting = resulting,
+                    postimage = input.postimage.content,
+                    freshReference = anchor,
+                    diagnostics = complete,
                 )
             )
         }

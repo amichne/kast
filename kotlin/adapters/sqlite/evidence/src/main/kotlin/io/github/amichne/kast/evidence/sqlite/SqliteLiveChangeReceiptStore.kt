@@ -1,5 +1,6 @@
 package io.github.amichne.kast.evidence.sqlite
 
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.verify.HistoricalLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.HistoricalLiveChangeReceipt
@@ -9,8 +10,10 @@ import io.github.amichne.kast.change.verify.LiveChangeReceiptIssuance
 import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStore
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStoreFailure
+import io.github.amichne.kast.change.verify.LiveReceiptEncoding
 import io.github.amichne.kast.change.verify.LiveReceiptFailure
 import io.github.amichne.kast.change.verify.LiveReplaceBodyReceiptCodec
+import io.github.amichne.kast.change.verify.ReceiptCodec
 import io.github.amichne.kast.change.verify.VerifiedLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.VerifiedLiveReplaceBodyReceipt
 import io.github.amichne.kast.evidence.contract.MutationDatabaseLocation
@@ -50,6 +53,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
     /**
      * Adapter-local persistence of an already admitted historical projection; public issuance requires complete proof.
      */
+    @OptIn(ReceiptCodec::class)
     internal fun persistHistorical(receipt: HistoricalLiveChangeReceipt): LiveChangeReceiptIssuance {
         val planIdentity = planIdentity(receipt)
         val document =
@@ -63,6 +67,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
                 is HistoricalLiveReplaceBodyReceipt -> LiveReplaceBodyReceiptCodec.version(receipt)
             }
         val digest = digest(document)
+        val identity = LiveReceiptEncoding.identity(receipt)
         return storage({ LiveChangeReceiptIssuance.Rejected(it) }) {
             connections.use { connection ->
                 connection
@@ -73,7 +78,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
                     )
                     .use { statement ->
                         statement.setString(1, planIdentity.value)
-                        statement.setString(2, receipt.identity.value)
+                        statement.setString(2, identity)
                         statement.setInt(RECEIPT_VERSION_PARAMETER, version)
                         statement.setString(RECEIPT_DOCUMENT_PARAMETER, document)
                         statement.setString(RECEIPT_DIGEST_PARAMETER, digest)
@@ -81,7 +86,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
                     }
                 val expected =
                     LiveReceiptRow(
-                        receiptIdentity = receipt.identity.value,
+                        receiptIdentity = identity,
                         version = version.toLong(),
                         document = document,
                         digest = digest,
@@ -102,8 +107,8 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
                 is LiveReceiptRowObservation.Found -> observed.row
             }
         if (row != expected) return LiveChangeReceiptIssuance.Rejected(LiveChangeReceiptStoreFailure.IDENTITY_COLLISION)
-        return when (val loaded = decode(identity, row)) {
-            is LiveChangeReceiptLookup.Found -> LiveChangeReceiptIssuance.Issued(loaded.identity, loaded.receipt)
+        return when (val loaded = decode(connections.paths, identity, row)) {
+            is LiveChangeReceiptLookup.Found -> LiveChangeReceiptIssuance.Issued(loaded.receipt)
             LiveChangeReceiptLookup.Missing ->
                 LiveChangeReceiptIssuance.Rejected(LiveChangeReceiptStoreFailure.STORAGE_UNAVAILABLE)
             is LiveChangeReceiptLookup.Rejected -> LiveChangeReceiptIssuance.Rejected(loaded.failure)
@@ -115,7 +120,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
             connections.use { connection ->
                 when (val observed = connection.receiptRow(planIdentity)) {
                     LiveReceiptRowObservation.Missing -> LiveChangeReceiptLookup.Missing
-                    is LiveReceiptRowObservation.Found -> decode(planIdentity, observed.row)
+                    is LiveReceiptRowObservation.Found -> decode(connections.paths, planIdentity, observed.row)
                 }
             }
         }
@@ -219,7 +224,12 @@ private const val RECEIPT_VERSION_PARAMETER = 3
 private const val RECEIPT_DOCUMENT_PARAMETER = 4
 private const val RECEIPT_DIGEST_PARAMETER = 5
 
-private fun decode(planIdentity: ChangePlanIdentity, row: LiveReceiptRow): LiveChangeReceiptLookup {
+@OptIn(ReceiptCodec::class)
+private fun decode(
+    paths: MutationPathSyntax,
+    planIdentity: ChangePlanIdentity,
+    row: LiveReceiptRow,
+): LiveChangeReceiptLookup {
     if (row.version !in setOf(1L, 2L))
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.VERSION_UNSUPPORTED)
     if (digest(row.document) != row.digest)
@@ -234,8 +244,8 @@ private fun decode(planIdentity: ChangePlanIdentity, row: LiveReceiptRow): LiveC
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
     val decoded =
         when (content.kind) {
-            "LIVE_ADD_DECLARATION_RECEIPT" -> LiveAddDeclarationReceiptCodec.decode(row.document)
-            "LIVE_REPLACE_BODY_RECEIPT" -> LiveReplaceBodyReceiptCodec.decode(row.document)
+            "LIVE_ADD_DECLARATION_RECEIPT" -> LiveAddDeclarationReceiptCodec.decode(paths, row.document)
+            "LIVE_REPLACE_BODY_RECEIPT" -> LiveReplaceBodyReceiptCodec.decode(paths, row.document)
             else -> return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.VERSION_UNSUPPORTED)
         }
     val receipt: HistoricalLiveChangeReceipt =
@@ -249,14 +259,17 @@ private fun decode(planIdentity: ChangePlanIdentity, row: LiveReceiptRow): LiveC
                     }
                 )
         }
-    if (receipt.identity.value != row.receiptIdentity || planIdentity(receipt) != planIdentity) {
+    if (LiveReceiptEncoding.identity(receipt) != row.receiptIdentity || planIdentity(receipt) != planIdentity) {
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
     }
-    return LiveChangeReceiptLookup.Found(receipt.identity, receipt)
+    return LiveChangeReceiptLookup.Found(receipt)
 }
 
-internal fun Connection.loadLiveChangeReceipt(planIdentity: ChangePlanIdentity): LiveChangeReceiptLookup =
+internal fun Connection.loadLiveChangeReceipt(
+    paths: MutationPathSyntax,
+    planIdentity: ChangePlanIdentity,
+): LiveChangeReceiptLookup =
     when (val observed = receiptRow(planIdentity)) {
         LiveReceiptRowObservation.Missing -> LiveChangeReceiptLookup.Missing
-        is LiveReceiptRowObservation.Found -> decode(planIdentity, observed.row)
+        is LiveReceiptRowObservation.Found -> decode(paths, planIdentity, observed.row)
     }

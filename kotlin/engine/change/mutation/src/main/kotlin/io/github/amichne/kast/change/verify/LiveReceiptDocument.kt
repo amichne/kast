@@ -2,6 +2,7 @@ package io.github.amichne.kast.change.verify
 
 import io.github.amichne.kast.change.contract.DurableAddDeclarationPlanningEvidence
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -98,6 +99,15 @@ internal enum class LocalEndpointExecutionType {
     LOCAL_ENDPOINT_OPERATION
 }
 
-@Serializable internal data class LiveReceiptVersionDocument(val content: LiveReceiptVersion)
+@Serializable
+internal data class LiveReceiptVersionDocument(val content: LiveReceiptVersion) {
+    companion object {
+        // Only the dispatch peek permits unknown fields. The selected document codec is strict.
+        private val header = Json { ignoreUnknownKeys = true }
+
+        fun versionOf(encoded: String): Int =
+            header.decodeFromString<LiveReceiptVersionDocument>(encoded).content.version
+    }
+}
 
 @Serializable internal data class LiveReceiptVersion(val version: Int)
