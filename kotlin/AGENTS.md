@@ -28,6 +28,7 @@ The inventory rejects an exact `build` segment in a logical project ID or a proj
 | Which JVM entry handles the request? | [Control](apps/control/AGENTS.md), [coordinator](apps/coordinator/AGENTS.md) or [management](apps/management/AGENTS.md). For the public executable see [Go Control](../control-go/AGENTS.md). |
 | What does a query mean? | [Query](engine/query/AGENTS.md), then [symbol](engine/symbol/AGENTS.md), [source](engine/source/AGENTS.md), [relation](engine/relation/AGENTS.md), [traversal](engine/traversal/AGENTS.md) or [diagnostic](engine/diagnostic/AGENTS.md). |
 | Which state or operation is valid? | [Kernel](engine/kernel/AGENTS.md), [workspace](engine/workspace/AGENTS.md), [change](engine/change/AGENTS.md) and [evidence](engine/evidence/AGENTS.md). |
+| Where is a root spelling checked? | [Read evidence](engine/evidence/AGENTS.md) owns the checks. [Platform](platform/filesystem/syntax/) supplies native path syntax. |
 | Where does a request acquire a wire shape? | [Protocol](protocol/AGENTS.md), including [query](protocol/query/) and [change](protocol/change/). |
 | Where does code reach IntelliJ or SQLite? | [Adapters](adapters/AGENTS.md). Follow [Host](host/AGENTS.md) for in-IDE composition and read lifetimes. |
 | Where does installation state live? | [Distribution](distribution/AGENTS.md). Keep release assembly in [the root release tree](../distribution/release/AGENTS.md). |

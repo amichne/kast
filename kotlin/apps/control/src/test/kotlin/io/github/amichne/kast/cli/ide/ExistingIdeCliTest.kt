@@ -15,8 +15,10 @@ import io.github.amichne.kast.cli.*
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscoverer
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.*
@@ -34,7 +36,7 @@ class ExistingIdeCliTest {
     fun `query response evidence must belong to the admitted live host and root`() {
         fun live(path: String, nonce: java.util.UUID) =
             io.github.amichne.kast.kernel.EvidenceBasis.Live(
-                (io.github.amichne.kast.kernel.LiveReadEvidence.create(
+                (ReadRootSyntax(FileSystems.getDefault()).decode(
                         path,
                         nonce,
                         1,

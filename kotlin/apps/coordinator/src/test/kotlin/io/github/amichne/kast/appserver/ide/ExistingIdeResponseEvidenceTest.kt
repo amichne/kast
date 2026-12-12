@@ -1,11 +1,11 @@
 package io.github.amichne.kast.appserver.ide
 
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.LiveReadContentView
-import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
@@ -28,6 +28,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.UUID
 import kotlinx.serialization.json.Json
@@ -290,7 +291,7 @@ private class ResponseFixture {
         val basis =
             EvidenceBasis.Live(
                 refined(
-                    LiveReadEvidence.create(
+                    ReadRootSyntax(FileSystems.getDefault()).decode(
                         workspaceRoot = path,
                         host = host,
                         epoch = 7,

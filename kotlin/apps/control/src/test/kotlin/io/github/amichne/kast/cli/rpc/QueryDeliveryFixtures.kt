@@ -1,10 +1,10 @@
 package io.github.amichne.kast.cli.rpc
 
 import io.github.amichne.kast.cli.LiveReadOutputSchemaTest
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.LiveReadContentView
-import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -58,6 +58,7 @@ import io.github.amichne.kast.protocol.contract.SymbolKindDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import io.github.amichne.kast.protocol.wire.presentation.QueryPresentationHeaderDocument
+import java.nio.file.FileSystems
 import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -75,7 +76,7 @@ internal object QueryDeliveryFixtures {
         )
     private val basis =
         EvidenceBasis.Live(
-            LiveReadEvidence.create(
+            ReadRootSyntax(FileSystems.getDefault()).decode(
                     "/workspace",
                     UUID.fromString("00000000-0000-0000-0000-000000000003"),
                     7,

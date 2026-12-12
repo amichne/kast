@@ -18,7 +18,7 @@ fun <Payload> liveChangeEvidence(
         when (
             val admitted =
                 LiveReadEvidence.create(
-                    workspaceRoot = reference.workspaceRoot.value,
+                    workspaceRoot = reference.workspaceRoot.readRoot,
                     host = reference.host.value,
                     epoch = reference.epoch.value,
                     contentView = LiveReadContentView.SAVED_PSI_COMMITTED,

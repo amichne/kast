@@ -1,7 +1,6 @@
 package io.github.amichne.kast.kernel
 
-import java.nio.file.InvalidPathException
-import java.nio.file.Path
+import io.github.amichne.kast.evidence.read.NormalizedReadRoot
 import java.util.UUID
 
 enum class EvidenceGenerationFailure {
@@ -50,26 +49,17 @@ private constructor(
         const val VERSION = 1
 
         fun create(
-            workspaceRoot: String,
+            workspaceRoot: NormalizedReadRoot,
             host: UUID,
             epoch: Long,
             contentView: LiveReadContentView,
             version: Int,
-        ): Refinement<LiveReadEvidence, LiveReadEvidenceFailure> {
-            val root =
-                try {
-                    Path.of(workspaceRoot)
-                } catch (_: InvalidPathException) {
-                    return Refinement.Rejected(LiveReadEvidenceFailure.INVALID_ROOT)
-                }
-            return when {
-                !root.isAbsolute || root.normalize() != root ->
-                    Refinement.Rejected(LiveReadEvidenceFailure.INVALID_ROOT)
+        ): Refinement<LiveReadEvidence, LiveReadEvidenceFailure> =
+            when {
                 epoch <= 0 -> Refinement.Rejected(LiveReadEvidenceFailure.INVALID_EPOCH)
                 version != VERSION -> Refinement.Rejected(LiveReadEvidenceFailure.UNSUPPORTED_VERSION)
-                else -> Refinement.Refined(LiveReadEvidence(workspaceRoot, host, epoch, contentView, version))
+                else -> Refinement.Refined(LiveReadEvidence(workspaceRoot.spelling, host, epoch, contentView, version))
             }
-        }
     }
 }
 

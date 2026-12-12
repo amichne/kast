@@ -1,9 +1,11 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.protocol.contract.*
 import io.github.amichne.kast.protocol.contract.SourceQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.SourceTerminalReasonDocument
+import java.nio.file.FileSystems
 import java.util.UUID
 import kotlinx.serialization.json.*
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -135,7 +137,7 @@ class SnapshotEvidenceWireBindingTest {
 
     private fun live(root: String, host: String, epoch: Long) =
         EvidenceBasis.Live(
-            LiveReadEvidence.create(root, UUID.fromString(host), epoch, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
+            ReadRootSyntax(FileSystems.getDefault()).decode(root, UUID.fromString(host), epoch, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
                 .refined()
         )
 

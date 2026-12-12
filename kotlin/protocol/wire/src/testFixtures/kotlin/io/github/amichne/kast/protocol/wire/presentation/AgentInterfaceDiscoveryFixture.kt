@@ -1,9 +1,9 @@
 package io.github.amichne.kast.protocol.wire.presentation
 
+import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.LiveReadContentView
-import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -63,6 +63,7 @@ import io.github.amichne.kast.protocol.contract.SymbolDocument
 import io.github.amichne.kast.protocol.contract.SymbolIdDocument
 import io.github.amichne.kast.protocol.contract.SymbolKindDocument
 import io.github.amichne.kast.protocol.contract.SymbolQualifiedIdentityDocument
+import java.nio.file.FileSystems
 import java.util.UUID
 
 /** Pure synthetic evidence. These handles belong only to this fixture's retained result and live authority. */
@@ -223,7 +224,7 @@ object AgentInterfaceDiscoveryFixture {
 
     fun basis(): EvidenceBasis =
         EvidenceBasis.Live(
-            LiveReadEvidence.create("/workspace", UUID.fromString(HOST), 7, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
+            ReadRootSyntax(FileSystems.getDefault()).decode("/workspace", UUID.fromString(HOST), 7, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
                 .value()
         )
 
