@@ -8,7 +8,7 @@ The elapsed allowance is a ceiling. It does not impose a wait. More work does no
 
 The existing-IDE read path admits an immutable policy when its project service starts.
 The CLI and provider admit their policies when their processes start.
-[ReadLimits.kt](../kernel/src/main/kotlin/io/github/amichne/kast/kernel/ReadLimits.kt) owns the defaults, ranges, and relationships between limits.
+[ReadLimits.kt](../kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/ReadLimits.kt) owns the defaults, ranges, and relationships between limits.
 The installed `share/kast/configuration-schema.json` exposes the generated catalog.
 
 Client exchange time must exceed host connection time. Both provider deadlines must exceed client exchange time.
