@@ -41,6 +41,11 @@ FILE_CONSUMERS = {
     "cli/src/main/resources/query-delivery.schema.json": frozenset({":app-server"}),
     # HostedFailureEncodingFixtureTest compares IntelliJ encoder output with this CLI fixture.
     "cli/src/test/resources/hosted-read-failure-encodings.json": frozenset({":workspace:intellij-read"}),
+    # HostedEndpointEncodingFixtureTest reads the CLI's endpoint failure examples.
+    "cli/src/test/resources/hosted-endpoint-failure-encodings.json": frozenset({":runtime:hosted"}),
+    # KotlinCallOwnershipTest and the relation dependency compiler read these exact fixtures.
+    "cli/src/test/resources/stabilization/Fixture.kt": frozenset({":relation:intellij"}),
+    "runtime/hosted/src/nativeTest/resources/semantic-effects/DependencyEffects.kt": frozenset({":relation:intellij"}),
 }
 
 
