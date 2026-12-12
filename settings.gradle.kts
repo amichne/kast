@@ -2,6 +2,7 @@
 // Central comes last, behind its mirror. The portal serves its own plugin markers, and the recorded
 // checksums are those, but it redirects other artifacts to Central. So it leads only for markers.
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         gradlePluginPortal { content { includeModuleByRegex(".*", ".*\\.gradle\\.plugin") } }
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
@@ -11,6 +12,7 @@ pluginManagement {
 }
 
 plugins {
+    id("kast.project-layout")
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     id("com.gradle.develocity") version "4.6.1"
     id("com.github.burrunan.s3-build-cache") version "1.9.5"
@@ -107,8 +109,6 @@ develocity {
 }
 
 rootProject.name = "kast"
-
-includeBuild("build-logic")
 
 dependencyResolutionManagement {
 

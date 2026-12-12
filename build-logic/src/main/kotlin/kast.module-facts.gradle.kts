@@ -3,6 +3,7 @@ import org.gradle.api.tasks.SourceSetContainer
 import support.architecture.ArchitectureObservationParser
 import support.architecture.ModuleRoleConvention
 import support.architecture.gradle.CollectModuleBuildFacts
+import support.architecture.gradle.GeneratedSourceRoots
 import support.architecture.gradle.ModuleBuildFacts
 
 plugins {
@@ -11,6 +12,7 @@ plugins {
 
 val modulePath = path
 val repositoryDirectory = isolated.rootProject.projectDirectory.asFile.toPath()
+val generatedSources = extensions.create<GeneratedSourceRoots>("kastGeneratedSources")
 val moduleSourceSets = extensions.getByType<SourceSetContainer>()
 
 // Only a selected consumer needs the dependency inventory. Ordinary tasks do not realize it.
@@ -20,8 +22,11 @@ val collectModuleBuildFacts = tasks.register<CollectModuleBuildFacts>("collectMo
             .filter { it.path != modulePath }
             .map { "$modulePath${ArchitectureObservationParser.EDGE_SEPARATOR}${it.path}" }
     }
+    val output = layout.buildDirectory.get().asFile.toPath().normalize()
+    val generated = generatedSources.verified(output)
     facts.set(ModuleBuildFacts(
         projectPath = modulePath,
+        outputRoot = repositoryDirectory.relativize(output).joinToString("/"),
         productionDependencies = edges.filterKeys {
             !it.contains("test", ignoreCase = true) && !it.contains("fixture", ignoreCase = true)
         }.values.flatten().distinct().sorted(),
@@ -33,10 +38,10 @@ val collectModuleBuildFacts = tasks.register<CollectModuleBuildFacts>("collectMo
             .flatMap { it.output.classesDirs.files }.map {
                 "$modulePath|${repositoryDirectory.relativize(it.toPath()).joinToString("/")}"
             }.sorted(),
-        sourceRoots = moduleSourceSets.flatMap { it.allSource.srcDirs }.filter {
-            it.toPath().startsWith(repositoryDirectory) &&
-                !it.toPath().startsWith(layout.buildDirectory.get().asFile.toPath())
-        }.map { "$modulePath|${repositoryDirectory.relativize(it.toPath()).joinToString("/")}" }
+        sourceRoots = moduleSourceSets.flatMap { it.allSource.srcDirs }
+            .map { it.toPath().normalize() }
+            .filter { it !in generated }
+            .map { "$modulePath|${repositoryDirectory.relativize(it).joinToString("/")}" }
             .distinct().sorted(),
     ))
     reportFile.set(layout.buildDirectory.file("reports/module-facts/module.json"))

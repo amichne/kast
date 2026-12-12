@@ -73,3 +73,9 @@ tasks.register<GenerateKastModuleKnowledgeTask>("generateKastModuleKnowledge") {
     outputFile.set(layout.buildDirectory.file("reports/kast-architecture/kast-module-knowledge.json"))
     dependsOn(verifyKastArchitecture)
 }
+
+val repositoryPath = layout.projectDirectory.asFile.toPath()
+val rootBuildPath = layout.buildDirectory.map { repositoryPath.relativize(it.asFile.toPath()).joinToString("/") }
+tasks.withType<support.architecture.gradle.ModuleBuildFactsConsumer>().configureEach {
+    rootOutput.set(rootBuildPath)
+}

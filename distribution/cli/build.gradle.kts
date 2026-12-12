@@ -63,10 +63,13 @@ val generateVersion =
         rename { "ManagementVersion.kt" }
     }
 
+val versionSources = kastGeneratedSources.from(
+    layout.buildDirectory.dir("generated/sources/management-version/kotlin"),
+    generateVersion,
+)
+
 kotlin.sourceSets.main {
-    kotlin.srcDir(
-        files(layout.buildDirectory.dir("generated/sources/management-version/kotlin")).builtBy(generateVersion)
-    )
+    kotlin.srcDir(versionSources)
 }
 
 tasks.named("compileKotlin") { dependsOn(generateVersion) }

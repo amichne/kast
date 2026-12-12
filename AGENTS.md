@@ -24,7 +24,7 @@ x-slopsentral-claims: |
 
   claim fixture-selection "Gradle excludes the tasks listed in `config/ci/semantic-fixture-tasks.txt` unless `KAST_SEMANTIC_FIXTURES=true`."
     in AGENTS.md#testing
-    pins lines settings.gradle.kts#L41-L56
+    pins lines settings.gradle.kts#L43-L58
     requires file config/ci/semantic-fixture-tasks.txt
 ---
 
