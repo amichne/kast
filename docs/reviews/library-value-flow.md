@@ -22,7 +22,7 @@ Executed counts exclude skipped cases. Cached reports, setup failures, and zero 
 | Stage 5 generated artifacts | `a09d85a666e8478427cd4adb2c546071d2a68b12` |
 | Stage 5 first oracle corrections | `f12418692656b7ab0ec637665f006c2c89d7c5a4` |
 
-[Relation contracts](../../relation/contract/) own typed relationships, paths, callback owners, conditions, and resource accounting.
+[Relation contracts](../../kotlin/engine/relation/contract/) own typed relationships, paths, callback owners, conditions, and resource accounting.
 [Native relation adapters](../../relation/intellij/) bind those facts to exact K2 symbols and reviewed artifacts.
 [Query contracts](../../query/contract/) keep ledger obligations and detached evidence.
 [Protocol contracts](../../protocol/contract/) and [query projections](../../query/protocol/) preserve the same finite facts in public results.

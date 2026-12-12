@@ -292,8 +292,8 @@ Keep distinct: An attribution other than `lexical` needs the callback observatio
 Source evidence:
 
 - [`RelationCallerAttribution`](https://github.com/amichne/kast/blob/f5a08205891e88a9d0a0198759744db324b6a927/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt), checked 2026-12-11.
-- `relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt`: `RelationCallerAttribution`.
-- `relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackCallerRow.kt`: `callerRow`.
+- `kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt`: `RelationCallerAttribution`.
+- `kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackCallerRow.kt`: `callerRow`.
 
 ### semantic completion
 

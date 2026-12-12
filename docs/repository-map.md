@@ -1,6 +1,6 @@
 # Find your way around Kast
 
-If a query misses a caller, start with [one relationship](../relation/AGENTS.md#entry-points).
+If a query misses a caller, start with [one relationship](../kotlin/engine/relation/AGENTS.md#entry-points).
 If the caller appears in the result but disappears from a page, start with [query presentation](../query/AGENTS.md#key-files).
 This map helps you choose which part of Kast to investigate and where to test a change.
 
@@ -40,7 +40,7 @@ Follow a request from the command you ran to the evidence behind the answer.
 | Task | Guides to follow |
 | --- | --- |
 | Locate a declaration and read its text | [Symbol discovery](../kotlin/engine/symbol/AGENTS.md#key-files) and [source coordinates](../kotlin/engine/source/AGENTS.md#key-files) |
-| Trace callers through several functions | [One relationship](../relation/AGENTS.md#key-files), then [traversal](../kotlin/engine/traversal/AGENTS.md#key-files) |
+| Trace callers through several functions | [One relationship](../kotlin/engine/relation/AGENTS.md#key-files), then [traversal](../kotlin/engine/traversal/AGENTS.md#key-files) |
 | Explain a compiler finding | [Diagnostics](../diagnostic/AGENTS.md#key-files) and [workspace checks](../kotlin/engine/workspace/AGENTS.md#entry-points) |
 | Investigate a partial edit | [Change planning and application](../change/AGENTS.md#key-files) and [durable evidence](../evidence/AGENTS.md#key-files) |
 
@@ -79,7 +79,7 @@ For code that depends on compiler behavior, check [which tests are enabled](../A
 ## Navigation Hints
 
 **A caller is missing.** Pick one expected caller and its callee. First check the pair in
-[RelationServiceTest](../relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt).
+[RelationServiceTest](../kotlin/engine/relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt).
 If that edge exists, examine the expansion limits in the [traversal tests](../kotlin/engine/traversal/AGENTS.md#entry-points).
 If the traversal found it, compare the original result with the [retained page](../query/AGENTS.md#key-files).
 
