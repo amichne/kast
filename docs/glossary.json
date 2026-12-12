@@ -193,7 +193,7 @@
       ],
       "localSources": [
         {
-          "path": "symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt",
+          "path": "kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt",
           "locator": "CompilerSymbolKind"
         }
       ],
@@ -325,7 +325,7 @@
       ],
       "localSources": [
         {
-          "path": "symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt",
+          "path": "kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt",
           "locator": "SymbolSelector"
         }
       ],
@@ -350,7 +350,7 @@
       ],
       "localSources": [
         {
-          "path": "symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt",
+          "path": "kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt",
           "locator": "SymbolSelector"
         }
       ],

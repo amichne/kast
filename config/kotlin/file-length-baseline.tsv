@@ -24,6 +24,7 @@ cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjecti
 cli/src/main/kotlin/io/github/amichne/kast/cli/command/model/CliCommandGraph.kt	488
 distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/KastConfigurationCatalogue.kt	691
 distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/KastConfigurationResolution.kt	524
+kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt	442
 kotlin/engine/traversal/service/src/main/kotlin/io/github/amichne/kast/traversal/service/TraversalService.kt	412
 protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt	509
 protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalReadOperationModels.kt	738
@@ -41,7 +42,6 @@ relation/intellij/src/test/kotlin/io/github/amichne/kast/relation/intellij/Relat
 source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelectorToken.kt	693
 source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceReadPort.kt	867
 source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/LiveIntellijSourceRead.kt	1389
-symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt	442
 symbol/intellij/src/main/kotlin/io/github/amichne/kast/symbol/intellij/discovery/IntellijNativeDiscoveryQuery.kt	655
 symbol/intellij/src/test/kotlin/io/github/amichne/kast/symbol/intellij/IntellijNativeDiscoveryTest.kt	1038
 workspace/intellij-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/ExistingProjectAdmission.kt	530
