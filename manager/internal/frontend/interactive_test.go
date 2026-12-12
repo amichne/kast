@@ -175,6 +175,8 @@ func TestAnInstallWithABuildSelectorActivatesHereAndOtherModesOnlyDownload(t *te
 	}{
 		{[]string{"install", "--channel", "preview"}, true}, {[]string{"install", "--version=1.2.3"}, true},
 		{[]string{"install", "--json"}, true}, {[]string{"install", "--commit", "abc", "--dry-run"}, false},
+		{[]string{"install", "--json", "--local-artifact", "skill"}, true},
+		{[]string{"install", "--channel", "skill", "--json", "--dry-run"}, false},
 		{[]string{"install", "--download-only"}, false},
 	} {
 		f := installed(t)
@@ -298,6 +300,12 @@ func TestSkillExportDeclaresNativeAccess(t *testing.T) {
 		"inline output":         {[]string{"install", "--output=elsewhere", "skill"}, false},
 		"output named skill":    {[]string{"install", "--output", "skill", "skill"}, false},
 		"end of options":        {[]string{"install", "--", "skill"}, false},
+		"root separator":        {[]string{"--", "install", "skill"}, false},
+		"root and options":      {[]string{"--", "install", "skill", "--output", "dir", "--json"}, false},
+		"JSON before target":    {[]string{"install", "--json", "skill"}, false},
+		"JSON after target":     {[]string{"install", "--output", "dir", "skill", "--json"}, false},
+		"inline and JSON":       {[]string{"install", "--json", "--output=dir", "skill"}, false},
+		"JSON and separator":    {[]string{"install", "--json", "--output", "dir", "--", "skill"}, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := installed(t)
@@ -336,6 +344,9 @@ func TestOtherJvmCommandsKeepTheirNativeAccessPolicy(t *testing.T) {
 		{"status", "--json"}, {"install", "--help"}, {"workspace", "skill"},
 		{"install", "--output", "skill"}, {"install", "other", "--output", "skill"},
 		{"install", "--", "other"}, {"install", "--output=skill"}, {"install"},
+		{"--", "install", "--output", "skill"}, {"install", "skill", "--help"},
+		{"install", "skill", "other"}, {"install", "skill", "--output"},
+		{"install", "skill", "--dry-run"}, {"install", "skill", "--", "other"},
 		{"--internal-entrypoint=mcp", "install", "skill"},
 	} {
 		f := installed(t)

@@ -56,7 +56,7 @@ type Process struct {
 func Run(process Process) int {
 	environment := environmentMap(process.Environment)
 	// A reset and an installation precede every read of the installation, so damage or absence there cannot block them.
-	if parsed := parseInvocation(process.Arguments); parsed.entry == "management" && len(parsed.arguments) > 0 {
+	if parsed := parseInvocation(process.Arguments); parsed.entry == "management" && len(parsed.arguments) > 0 && !parsed.exportsSkill() {
 		switch {
 		case parsed.arguments[0] == "reset":
 			return runReset(process, "reset", environment["HOME"], parsed.arguments[1:], process.Reset)
