@@ -1,8 +1,8 @@
 package io.github.amichne.kast.appserver
 
-import io.github.amichne.kast.appserver.runtime.UnixSocketOwnershipLeaseAcquisition
 import io.github.amichne.kast.appserver.runtime.UnixSocketPathOwnership
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.filesystem.UnixSocketOwnershipLeaseAcquisition
 import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress
 import java.nio.channels.ServerSocketChannel

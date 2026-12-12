@@ -26,6 +26,20 @@ internal object KastCleanSlateModules {
             ModuleId.PLATFORM_FILESYSTEM,
             effects = setOf(ForbiddenEffect.PROCESS_CONTROL),
         ),
+        target(
+            ModuleId.PLATFORM_SOCKETS,
+            ModuleRole.SOCKET_ADAPTER,
+            ModuleId.KERNEL,
+            scopedEffects = mapOf(
+                ForbiddenEffect.FILESYSTEM_WRITE to setOf(
+                    JvmClassName("io/github/amichne/kast/platform/sockets/OwnedUnixSocket"),
+                    JvmClassName("io/github/amichne/kast/platform/sockets/UnixSocketProbe"),
+                ),
+                ForbiddenEffect.PROCESS_CONTROL to setOf(
+                    JvmClassName("io/github/amichne/kast/platform/sockets/ProcessUnixSocketOwnership"),
+                ),
+            ),
+        ),
         target(ModuleId.PLATFORM_ROOT_SYNTAX, ModuleRole.CONTRACT, ModuleId.EVIDENCE_READ),
         target(
             ModuleId.CHANGE_PROTOCOL,
@@ -339,6 +353,8 @@ internal object KastCleanSlateModules {
         target(
             ModuleId.APP_SERVER,
             ModuleRole.APP_SERVER,
+            ModuleId.PLATFORM_FILESYSTEM,
+            ModuleId.PLATFORM_SOCKETS,
             ModuleId.PLATFORM_PROCESS,
             ModuleId.HEADLESS_LAUNCH,
             ModuleId.PLATFORM_ROOT_SYNTAX,
@@ -368,10 +384,6 @@ internal object KastCleanSlateModules {
                     JvmClassName("io/github/amichne/kast/appserver/OwnedBrokerServiceReadiness"),
                     JvmClassName(
                         "io/github/amichne/kast/appserver/protocol/codex/TemporaryTreeEntryDeletion",
-                    ),
-                    JvmClassName("io/github/amichne/kast/appserver/runtime/OwnedUnixSocket"),
-                    JvmClassName(
-                        "io/github/amichne/kast/appserver/runtime/UnixSocketPathOwnership",
                     ),
             ),
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to InstallationParentDerivationOwners.appServer,

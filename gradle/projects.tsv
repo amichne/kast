@@ -19,6 +19,7 @@ boundary	:platform:root-syntax	kotlin/platform/filesystem/syntax	root-syntax	CON
 member	:platform:filesystem	kotlin/platform/filesystem/io	distribution	FILESYSTEM_WRITE_ADAPTER
 member	:headless:launch	kotlin/adapters/headless/launch	distribution	HEADLESS_LAUNCH
 member	:platform:process	kotlin/platform/process	distribution	PROCESS_ADAPTER
+member	:platform:sockets	kotlin/platform/sockets	coordinator	SOCKET_ADAPTER
 boundary	:distribution:contract	kotlin/distribution/contract	distribution	CONTRACT
 boundary	:distribution:cli	kotlin/apps/management	management	CLI
 member	:distribution:managed	kotlin/distribution/managed	distribution	FILESYSTEM_WRITE_ADAPTER
