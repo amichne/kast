@@ -72,23 +72,28 @@ internal sealed interface KotlinMemberCallSearch {
             observation: IntellijReadObservation,
             process: (PsiReference) -> Boolean,
         ): Boolean {
+            var grant = CallbackWorkAdmission.READY
             val query =
                 KotlinNameSearch(
                     name = name,
                     scope = sources.nativeScope,
                     restrict = { it.intersectWith(PsiSearchHelper.getInstance(subject.project).getUseScope(subject)) },
-                    eligible = ::eligible,
+                    eligible = { eligible(it) && canContribute(it) },
+                    reserve = {
+                        if (grant == CallbackWorkAdmission.READY) grant = collector.admitCallbackWork()
+                        grant == CallbackWorkAdmission.READY
+                    },
                 )
-            return observation.forEachKotlinName(subject.project, query, admission) { site ->
-                if (!canContribute(site)) return@forEachKotlinName true
-                when (collector.admitCallbackWork()) {
-                    CallbackWorkAdmission.TIME_LIMIT_REACHED ->
-                        collector.blockPartition(RelationLimitation.TIME_LIMIT_REACHED)
-                    CallbackWorkAdmission.WORK_LIMIT_REACHED ->
-                        collector.blockPartition(RelationLimitation.WORK_LIMIT_REACHED)
-                    CallbackWorkAdmission.READY ->
-                        !site.hasUnresolvedReceiver(observation) || process(site.mainReference)
+            val exhausted =
+                observation.forEachKotlinName(subject.project, query, admission) { site ->
+                    !site.hasUnresolvedReceiver(observation) || process(site.mainReference)
                 }
+            return when (grant) {
+                CallbackWorkAdmission.TIME_LIMIT_REACHED ->
+                    collector.blockPartition(RelationLimitation.TIME_LIMIT_REACHED)
+                CallbackWorkAdmission.WORK_LIMIT_REACHED ->
+                    collector.blockPartition(RelationLimitation.WORK_LIMIT_REACHED)
+                CallbackWorkAdmission.READY -> exhausted
             }
         }
 

@@ -17,7 +17,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.search
-import java.util.concurrent.ConcurrentLinkedQueue
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -81,6 +80,7 @@ internal class KotlinNameSearch(
     val scope: GlobalSearchScope,
     val restrict: (GlobalSearchScope) -> SearchScope = { it },
     val eligible: (KtNameReferenceExpression) -> Boolean = { true },
+    val reserve: () -> Boolean = { true },
 )
 
 /**
@@ -99,8 +99,9 @@ internal fun IntellijReadObservation.forEachKotlinName(
         val kotlin =
             admission.wrap(GlobalSearchScope.getScopeRestrictedByFileTypes(query.scope, KotlinFileType.INSTANCE))
         val word = query.name.asString()
-        // The helper can search several files at once, so the callback only collects; [process] runs serially after.
-        val sites = ConcurrentLinkedQueue<KtNameReferenceExpression>()
+        // The helper can visit several files at once. Reserve and append together, before sorting or any K2
+        // analysis. Hold no lock while inspecting PSI or checking scope.
+        val sites = mutableListOf<KtNameReferenceExpression>()
         val exhausted =
             search(IntellijReadSearch.REFERENCES) { search ->
                 ProgressManager.checkCanceled()
@@ -110,7 +111,12 @@ internal fun IntellijReadObservation.forEachKotlinName(
                         { element, _ ->
                             if (element is KtNameReferenceExpression && element.getReferencedName() == word) {
                                 search.callbackEntered()
-                                if (element.canUsePropertySyntax() && query.eligible(element)) sites += element
+                                if (element.canUsePropertySyntax() && query.eligible(element)) {
+                                    synchronized(sites) {
+                                        if (!query.reserve()) return@processElementsWithWord false
+                                        sites += element
+                                    }
+                                }
                             }
                             true
                         },

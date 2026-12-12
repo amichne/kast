@@ -5,6 +5,8 @@ import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.roots.OrderRootType
 import com.intellij.testFramework.IndexingTestUtil
+import io.github.amichne.kast.kernel.ResourceBudget
+import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationLimitation
@@ -84,6 +86,25 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
         val callers = selected.qualified(RelationMeaning.Callers, registration.lastIndexOf("isAlive"))
         assertTrue(callers.facts.isEmpty())
         assertTrue(callers.callbackObservations.isEmpty())
+    }
+
+    fun testUnrelatedSelectorsCannotOverflowTheSearchGrantAndClaimAbsence() {
+        val source =
+            "package demo\nclass Other { fun isAlive() = true }\n" +
+                "fun read(server: Server) = server.isAlive()\n" +
+                "fun unrelated(other: Other) { other.isAlive(); other.isAlive(); other.isAlive() }\n"
+        val fixture = fixture(source)
+        val full = fixture.request.budget
+        val resources = full.resources as ResourceBudget.Bounded
+        val small = full.copy(resources = resources.copy(workUnitLimit = WorkUnitLimit.parse(1).nativeRefined()))
+        for (meaning in MEANINGS) {
+            val result = runBlocking { fixture.read(meaning, budget = small) }
+            assertTrue("Expected incomplete $meaning, got $result", result is RelationCompilation.Qualified)
+            val limits = (result as RelationCompilation.Qualified).coverage.limitations
+            assertTrue("Expected the work limit, got $limits", RelationLimitation.WORK_LIMIT_REACHED in limits)
+        }
+        assertEquals("read", fixture.complete(RelationMeaning.Callers).facts.single().source.name.value)
+        assertEquals(1, fixture.complete(RelationMeaning.References).referenceOccurrences.size)
     }
 
     fun testAnUnrelatedReceiverWrongArityAndPlainTextAreNotCandidates() {
