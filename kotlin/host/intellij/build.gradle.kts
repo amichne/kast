@@ -366,27 +366,30 @@ tasks.named("check") { dependsOn(dependencyFixtureTest, nativeFixtureShardTasks)
 
 tasks.named("scopedCheck") { dependsOn(dependencyFixtureTest, nativeFixtureShardTasks) }
 
-val semanticFilters = listOf(
-    "*NativeScopedCacheManagerTraceTest",
-    "*NativeDeclaredEffectTraceTest",
-    "*NativeDeclaredEffectRejectionTest",
-    "*DeclaredEffectTraceOracleTest",
-    "*NativeSemanticOwnersTraceTest",
-    "*NativeSemanticOwnersOracleTest",
-    "*NativeCrossModuleCallbackTest",
-    "*NativeCrossModuleCallbackRejectionTest",
-    "*NativeCrossModuleCallbackProjectionTest",
-    "*NativeTraceEffectGapTest",
-    "*NativeCompilerCoverageQueryTest",
-    "*NativeContainerMapQueryTest",
-    "*NativeStringContentQueryTest",
-    "*NativePrimitiveValueQueryTest",
-    "*NativeCompilerCoverageControlsTest",
-    "*NativeJavaStaticFlowQueryTest",
-    "*NativeJavaOriginFlowQueryTest",
-    "*NativeJavaLocationQueryTest",
-)
+val semanticFilters =
+    listOf(
+        "*NativeScopedCacheManagerTraceTest",
+        "*NativeDeclaredEffectTraceTest",
+        "*NativeDeclaredEffectRejectionTest",
+        "*DeclaredEffectTraceOracleTest",
+        "*NativeSemanticOwnersTraceTest",
+        "*NativeSemanticOwnersOracleTest",
+        "*NativeCrossModuleCallbackTest",
+        "*NativeCrossModuleCallbackRejectionTest",
+        "*NativeCrossModuleCallbackProjectionTest",
+        "*NativeTraceEffectGapTest",
+        "*NativeCompilerCoverageQueryTest",
+        "*NativeContainerMapQueryTest",
+        "*NativeStringContentQueryTest",
+        "*NativePrimitiveValueQueryTest",
+        "*NativeCompilerCoverageControlsTest",
+        "*NativeJavaStaticFlowQueryTest",
+        "*NativeJavaOriginFlowQueryTest",
+        "*NativeJavaLocationQueryTest",
+    )
+
 registerHostedNativeFixtures("semanticCoverageFixtureTest", semanticFilters)
+
 checkSemanticDeclarations(nativeTest.output.classesDirs, semanticFilters)
 
 configurations.consumable("hostedPluginElements") {
