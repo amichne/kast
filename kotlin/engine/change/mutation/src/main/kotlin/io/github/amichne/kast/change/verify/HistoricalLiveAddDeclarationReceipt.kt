@@ -35,7 +35,7 @@ private constructor(
     override val plan: LiveAddDeclarationChangePlan,
     private val result: HistoricalLiveSemanticResult,
     val execution: HistoricalLiveExecution,
-    val recovery: HistoricalLiveRecovery,
+    override val recovery: HistoricalLiveRecovery,
 ) : HistoricalLiveChangeReceipt {
     val before: LiveChangeBasis
         get() = plan.basis.observation
