@@ -247,7 +247,7 @@ func settleHosts(process Process, environment map[string]string) error {
 	command := catalog.jvmCommand(installation, javaHome, process.Executable,
 		invocation{entry: "management", arguments: []string{"stop", "--all", "--json"}})
 	var out strings.Builder
-	status, err := process.Capture(context.Background(), command, process.Environment, strings.NewReader(""), &out,
+	status, err := process.Capture(context.Background(), command, process.jvmEnvironment(command), strings.NewReader(""), &out,
 		io.Discard)
 	if err != nil {
 		return &reset.Refused{Reason: err.Error()}
@@ -407,8 +407,7 @@ func captured(ctx context.Context, catalog *Catalog, installation string, parsed
 	return status
 }
 
-// execute replaces this process with the JVM entry. The process identity, stdio and environment pass through, so
-// installation lifecycle owners observe the JVM exactly as they would a directly launched entry.
+// execute replaces this process with the JVM entry so lifecycle owners observe the same PID and streams.
 func execute(catalog *Catalog, installation string, parsed invocation, process Process) int {
 	javaHome, err := catalog.runtimeHome(installation)
 	if err != nil {
@@ -416,7 +415,7 @@ func execute(catalog *Catalog, installation string, parsed invocation, process P
 		return catalog.status("BOOTSTRAP")
 	}
 	command := catalog.jvmCommand(installation, javaHome, process.Executable, parsed)
-	err = process.Exec(command[0], command, process.Environment)
+	err = process.Exec(command[0], command, process.jvmEnvironment(command))
 	diagnose(process.Stderr, "the Kast runtime could not start: "+err.Error())
 	return catalog.status("BOOTSTRAP")
 }
