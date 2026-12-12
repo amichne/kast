@@ -43,6 +43,10 @@ private constructor(
         connections.use { connection ->
             connection.autoCommit = false
             try {
+                if (connection.hasWithheld(record.binding)) {
+                    connection.rollback()
+                    return@use rejected(MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH)
+                }
                 val inserted = connection.insertPreparation(record)
                 if (!inserted) {
                     connection.rollback()
@@ -68,6 +72,10 @@ private constructor(
         connections.use { connection ->
             connection.autoCommit = false
             try {
+                if (connection.hasWithheld(prior.binding)) {
+                    connection.rollback()
+                    return@use rejected(MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH)
+                }
                 when (val current = connection.loadMutationRecovery(prior.binding)) {
                     is MutationRecoveryLoadResult.Found ->
                         when (current.record.digest) {
