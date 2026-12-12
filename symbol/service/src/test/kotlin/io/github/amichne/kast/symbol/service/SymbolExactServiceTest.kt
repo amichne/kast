@@ -24,6 +24,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
@@ -82,8 +83,9 @@ class SymbolExactServiceTest {
     fun `resolve admits only the current published selection`() {
         val workspace = published(7L)
         val request = SymbolResolutionRequest(selection(workspace.readLease))
-        val compiler =
-            RecordingExactCompiler(resolveResult = SymbolResolutionCompilation.Resolved(selector(request.selection)))
+        val description =
+            SymbolDescription.from(selector(request.selection), SymbolDiscoverySourceOffset.parse(11).refined())
+        val compiler = RecordingExactCompiler(resolveResult = SymbolResolutionCompilation.Resolved(description))
         val service =
             SymbolExactService(
                 WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
@@ -92,7 +94,10 @@ class SymbolExactServiceTest {
 
         val result = runSuspend { service.resolve(request) }
 
-        assertInstanceOf(SymbolResolutionResult.Resolved::class.java, result)
+        assertEquals(
+            description,
+            assertInstanceOf(SymbolResolutionResult.Resolved::class.java, result).symbol.description,
+        )
         assertEquals(listOf(request), compiler.resolutions)
     }
 

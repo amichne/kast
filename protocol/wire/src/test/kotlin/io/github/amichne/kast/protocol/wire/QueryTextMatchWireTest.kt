@@ -68,6 +68,24 @@ class QueryTextMatchWireTest {
     }
 
     @Test
+    fun `a name offset must belong to the declaration and an absent offset stays absent`() {
+        val location = QueryExactLocationDocument(text("/workspace/A.kt"), range(10, 40))
+        val item = symbol(null).copy(location = location)
+        val wire = item.toWire() as QueryResultItemWireDocument.ExactSymbol
+        val encoded = json.encodeToJsonElement(QueryResultItemWireDocument.serializer(), wire).jsonObject
+        assertTrue("nameOffset" !in encoded.getValue("location").jsonObject)
+        val named = location.copy(nameOffset = (ProtocolOffset.parse(22) as Refinement.Refined).value)
+        val projected = item.copy(location = named).toWire()
+        assertEquals(item.copy(location = named), (projected.toContract() as WireDocumentConversion.Converted).value)
+        for (offset in listOf(9, 40)) {
+            val invalid =
+                requireNotNull(wire.location)
+                    .copy(nameOffset = (ProtocolOffset.parse(offset) as Refinement.Refined).value)
+            assertTrue(wire.copy(location = invalid).toContract() is WireDocumentConversion.Rejected)
+        }
+    }
+
+    @Test
     fun `lexical evidence must belong to the projected exact declaration location`() {
         val evidence = match()
         val item =

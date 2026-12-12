@@ -23,10 +23,11 @@ ROWS=1000
 # find's refusal for too many declarations lists this many candidates; its total counts them all.
 CANDIDATES_SHOWN=20
 
-# Kast applies --jq to a rejected answer too, and keeps its exit status. The recipe reads a rejection as its document
-# without the preview rows and the question: its cause, explanation, proofDependency, nextQuery, seedQuery and
-# next_action stay, so a caller can act on the cause without another call.
-REJECTED='{type, document: (.document | del(.rejection.detail.evidence.preview, .rejection.detail.evidence.question))}'
+# Keep a rejection and its recovery, including the completion basis of a retained question. A preview is not proof.
+REJECTED='{type, document: (.document | del(.rejection.detail.evidence.preview)
+  | if (.rejection.detail.evidence.question | type) == "object" and .rejection.detail.evidence.question.completion
+    then .rejection.detail.evidence.question |= {completion}
+    else del(.rejection.detail.evidence.question) end)}'
 
 # Every Kast call. A --jq program is guarded so that a rejected answer prints as $REJECTED, never as a projection
 # that would read it as rows.
@@ -120,7 +121,7 @@ VERDICT="{type, status: .document.status, exhaustive: .document.coverage.exhaust
   failures: .document.original_evidence_summary.failure_count,
   omissions: .document.original_evidence_summary.omission_count,
   total: (.document.row_window.total // (.document.items | length)),
-  excluded_callback_calls: ($EXCLUDED), evidence_complete: ($EVIDENCE)}"
+  excluded_callback_calls: ($EXCLUDED), completion: .document.question.completion, evidence_complete: ($EVIDENCE)}"
 # The declaration that owns a reference occurrence. A local owner, such as a val in a function body, has no
 # qualified name: it is named beside the nearest qualified declaration that contains it.
 LOCAL_OWNER='(if .local.compilerEvidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
@@ -130,11 +131,19 @@ LOCAL_OWNER='(if .local.compilerEvidence.signature.type == "ANONYMOUS_OBJECT" th
 OWNER="(.occurrence.ownership | if .type == \"declaration-owned\" then .declaration.qualifiedIdentity
   elif .type == \"local-declaration-owned\" then .enclosing.qualifiedIdentity + \" (\" + $LOCAL_OWNER + \")\"
   else null end)"
-SYMBOL="if .type == \"exact-symbol\" then {name, signature, ref, file: .location.file}
+# Keep each proof on its own oriented edge. The two exact refs identify the declarations without repeating
+# their full compiler signatures for every occurrence of a call.
+EDGE='{meaning, source: .source.selector, target: .target.selector, occurrence, provenance, coverage, attribution}'
+# A chain retains prior edges on the final symbol. Keep short endpoint names for the text rendering of those paths.
+ENDPOINT_NAMES='{source_name: (.source.qualifiedIdentity // .source.name), target_name: (.target.qualifiedIdentity // .target.name)}'
+SYMBOL="if .type == \"exact-symbol\" then {name, signature, ref, file: .location.file,
+    connections: [(.connections | length) as \$count | .connections[]? | $EDGE
+      + (if \$count > 1 and .meaning == \"callers\" and (.source.qualifiedIdentity // .source.name)
+          then $ENDPOINT_NAMES else {} end)]}
   elif .occurrence then {target: .occurrence.target.qualifiedIdentity, file: .occurrence.occurrence.file,
     context: .occurrence.context, owner: $OWNER}
     + (.occurrence.ownership | if .type == \"unavailable\" then {owner_unavailable: .cause} else {} end)
-  elif .relation.occurrence then {file: .relation.occurrence.file, caller: .ref}
+  elif .relation.occurrence then {file: .relation.occurrence.file, caller: .ref, relation: (.relation | $EDGE)}
   else . end"
 OCCURRENCE='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
   + (.occurrence.occurrence.candidateSelector // .relation.occurrence.candidateSelector) + "|"
@@ -143,8 +152,24 @@ OCCURRENCE='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
 
 meta_of() { printf '%s' "$1" | sed -n 's/^\["\([^"]*\)",.*$/\1/p'; }
 
-# The 1-based line of the UTF-16 offset $2 in file $1. In an all-ASCII prefix each byte is one UTF-16 unit, so
-# counting its newlines is exact. Any other prefix, a short file or a missing offset asks Kast to map the selector $3.
+# The completion basis can contain nested packs and rules. Split at the last field of the projection above,
+# not at a brace in the basis. A quoted string cannot contain the unescaped field name.
+verdict_of() {
+    printf '%s' "$1" | sed -n -e 's/^{"verdict"://' -e 's/^\({.*,"evidence_complete":[a-z]*}\),.*$/\1/p'
+}
+
+# First page of a query: metadata, verdict, then either an array of items or a string of joined site rows.
+first_page() {
+    meta=$(meta_of "$1")
+    [ -n "$meta" ] || refuse PAGE_UNREADABLE
+    rest=$(printf '%s' "$1" | sed 's/^\["[^"]*",//')
+    verdict=$(verdict_of "$rest")
+    [ -n "$verdict" ] || refuse PAGE_UNREADABLE
+    payload=${rest#"$verdict",}
+}
+
+# The 1-based line of the UTF-16 offset $2 in file $1. Count bytes only for ASCII without carriage returns:
+# Kast normalizes CRLF to LF. Any other prefix, a short file or a missing offset asks Kast to map the selector $3.
 site_line() {
     case "$2" in
         ''|*[!0-9]*) ;;
@@ -152,7 +177,7 @@ site_line() {
             size=0
             if [ -f "$1" ]; then size=$(wc -c < "$1"); fi
             if [ "$((size))" -ge "$2" ] &&
-                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\177' | wc -c)" -eq 0 ]; then
+                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\014\016-\177' | wc -c)" -eq 0 ]; then
                 newlines=$(head -c "$2" "$1" | tr -cd '\n' | wc -c)
                 printf '%s' "$((newlines + 1))"
                 return 0
@@ -171,7 +196,7 @@ end_line() {
             size=0
             if [ -f "$1" ]; then size=$(wc -c < "$1"); fi
             if [ "$((size))" -ge "$2" ] &&
-                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\177' | wc -c)" -eq 0 ]; then
+                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\014\016-\177' | wc -c)" -eq 0 ]; then
                 newlines=$(head -c "$(($2 - 1))" "$1" | tr -cd '\n' | wc -c)
                 printf '%s' "$((newlines + 1))"
                 return 0
@@ -207,6 +232,9 @@ locate_rows() {
             if (path in lines) return
             position = 0; n = 0
             while ((getline text < path) > 0) {
+                # The normalized document omits a leading UTF-8 BOM and counts a CRLF as one newline.
+                if (n == 0) sub(/^\357\273\277/, "", text)
+                sub(/\r$/, "", text)
                 n++; offset[path, n] = position; line_text[path, n] = text
                 plain = text; continuation = gsub(/[\200-\277]/, "", plain)
                 plain = text; supplementary = gsub(/[\360-\367]/, "", plain)
@@ -239,19 +267,46 @@ json_text() {
         sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g"
 }
 
+# A qualified document can signal a semantic limit, incomplete delivery or an expired time grant.
+qualified_exit() {
+    case "$1" in 10|11|124) return 0 ;; *) return 1 ;; esac
+}
+
+# $1 result, $2 row cursor, $3 evidence cursor (empty for rows), then the admitted output and any --fields.
+# QUALIFIED_PAGES=accept admits projected rows and evidence from a qualified answer.
+# Only a caller that reports the qualification itself may set it.
+read_page() {
+    _rp_ref=$1 _rp_row=$2 _rp_evidence=$3
+    shift 3
+    # The result read flags support only these two presentations.
+    case "$1" in
+        symbols|occurrences) set -- --output "$@" ;;
+        *) refuse PAGE_OUTPUT_UNSUPPORTED ;;
+    esac
+    if [ -n "$_rp_evidence" ]; then set -- --evidence-cursor "$_rp_evidence" "$@"; fi
+    status=0
+    page=$(kast_json result read --ref "$_rp_ref" --cursor "$_rp_row" "$@") || status=$?
+    [ "$status" -ne 0 ] || return 0
+    case "${QUALIFIED_PAGES:-}:$page" in
+        'accept:["'*) qualified_exit "$status" && return 0 ;;
+    esac
+    pass_through "$page" "$status"
+}
+
 # A first page presents only the evidence that fits beside its rows, so its evidence_window can say MORE. Read a
 # retained result's evidence from position 0, after its last row, and settle evidence_complete on all of it. Evidence
-# stays incomplete when a page defers an entry. $1 verdict, $2 result, $3 kind.
+# stays incomplete when a page defers an entry. $1 verdict, $2 result, then the same output as the rows.
 settled_verdict() {
-    verdict=$1 ref=$2 kind=$3
+    verdict=$1 ref=$2
+    shift 2
     case "$verdict" in *'"evidence_complete":false}') ;; *) printf '%s' "$verdict"; return 0 ;; esac
     if [ "$ref" = "none" ]; then printf '%s' "$verdict"; return 0; fi
     rows=$(printf '%s' "$verdict" | sed -n 's/^.*"total":\([0-9][0-9]*\),.*$/\1/p')
     [ -n "$rows" ] || refuse PAGE_UNREADABLE
     position=0 complete=false
     while :; do
-        page=$(kast_json result read --ref "$ref" --cursor "$rows" --evidence-cursor "$position" --output "$kind" \
-            --max-returned-bytes "$BUDGET" --jq "$EVIDENCE_PAGE") || pass_through "$page" $?
+        read_page "$ref" "$rows" "$position" "$@" \
+            --max-returned-bytes "$BUDGET" --jq "$EVIDENCE_PAGE"
         meta=$(meta_of "$page")
         [ -n "$meta" ] || refuse PAGE_UNREADABLE
         window=${meta%% *} counts=${meta#* }
@@ -266,22 +321,13 @@ settled_verdict() {
     printf '%s' "$verdict" | sed "s/\"evidence_complete\":false}\$/\"evidence_complete\":$complete}/"
 }
 
-# Items of every page after the first, with the same requested fields as the initial query.
-# QUALIFIED_PAGES=accept admits the proven rows of a qualified page, which Kast projects and exits 10 for.
-# Only a caller that reports the qualification itself may set it.
+# Items of every page after the first, with the same presentation as the first page.
 remaining_items() {
-    ref=$1 cursor=$2 kind=$3 joined=""
-    if [ -n "$4" ]; then set -- --fields "$4"; else set --; fi
+    ref=$1 cursor=$2 joined=""
+    shift 2
     while [ "$cursor" != "null" ]; do
-        status=0
-        page=$(kast_json result read --ref "$ref" --cursor "$cursor" --output "$kind" "$@" \
-            --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, [.document.items[]? | $SYMBOL]]") || status=$?
-        if [ "$status" -ne 0 ]; then
-            case "$status:${QUALIFIED_PAGES:-}:$page" in
-                '10:accept:["'*) ;;
-                *) pass_through "$page" "$status" ;;
-            esac
-        fi
+        read_page "$ref" "$cursor" "" "$@" \
+            --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, [.document.items[]? | $SYMBOL]]"
         meta=$(meta_of "$page")
         [ -n "$meta" ] || refuse PAGE_UNREADABLE
         cursor=${meta%% *}
@@ -293,45 +339,71 @@ remaining_items() {
 
 cmd_verdict() {
     [ "$#" -gt 0 ] || usage
-    kind=symbols previous="" fields="" rows="--max-results $ROWS"
+    kind=symbols previous="" rows="--max-results $ROWS" query_status=0
+    unset fields
     for argument in "$@"; do
         case "$argument" in
             --jq|--jq=*|--retain) refuse FLAG_OWNED_BY_RECIPE ;;
             --fields=*) fields=${argument#--fields=} ;;
+            --output=*) kind=${argument#--output=} ;;
             --max-results|--max-results=*) rows="" ;;
         esac
         if [ "$previous" = "--output" ]; then kind=$argument; fi
         if [ "$previous" = "--fields" ]; then fields=$argument; fi
         previous=$argument
     done
-    projection="[$META, $VERDICT, [.document.items[]? | $SYMBOL]]"
-    if [ "$1" = "--request" ]; then
-        # A request document owns its retention, budget and output; Kast admits no other flag beside it.
-        [ "$#" -eq 2 ] || refuse REQUEST_TAKES_ONE_FILE
-        kind=$(sed -n 's/.*"output":{"type":"\([A-Z_]*\)".*/\1/p' "$2" 2>/dev/null | tr 'A-Z_' 'a-z-')
-        first=$(kast_json query --request "$2" --jq "$projection") || pass_through "$first" $?
-    else
-        # shellcheck disable=SC2086 # $rows is empty or one flag and its number.
-        first=$(kast_json query "$@" --retain --max-returned-bytes "$BUDGET" $rows --jq "$projection") ||
-            pass_through "$first" $?
+    page_meta=$META
+    case "$#:$1" in
+        2:--request|1:--request=*)
+            # A retained read can select a different presentation without changing the original question.
+            # FINAL can describe a suffix, even an empty one. A verdict covers every row and its evidence.
+            page_meta="if ((.document.row_window.start // 0) == 0 and (.document.evidence_window.start // 0) == 0)
+              then $META + \" \" + ((.document.presentation_output // .document.question.output)
+                | .type + \" \" + ((.fields // []) | join(\",\")))
+              else \"suffix\" end"
+            ;;
+        *:--request|*:--request=*) refuse REQUEST_TAKES_ONE_FILE ;;
+        *)
+            # shellcheck disable=SC2086 # $rows is empty or one flag and its number.
+            set -- "$@" --retain --max-returned-bytes "$BUDGET" $rows
+            ;;
+    esac
+    first=$(kast_json query "$@" --jq "[$page_meta, $VERDICT, [.document.items[]? | $SYMBOL]]") || query_status=$?
+    # A qualified answer is projected too. Keep its verdict and exit status through row and evidence reads.
+    if [ "$query_status" -ne 0 ]; then
+        qualified_exit "$query_status" || pass_through "$first" "$query_status"
+        case "$first" in
+            '["'*'",{"type":"qualified","status":"qualified",'*) QUALIFIED_PAGES=accept ;;
+            *) pass_through "$first" "$query_status" ;;
+        esac
     fi
-    [ -n "$kind" ] || kind=symbols
-    # A request document names its fields in its own JSON; a caller that reads more pages supplies them here.
-    [ -n "$fields" ] || fields=${VERDICT_FIELDS:-}
-    meta=$(meta_of "$first")
-    [ -n "$meta" ] || refuse PAGE_UNREADABLE
-    rest=$(printf '%s' "$first" | sed 's/^\["[^"]*",//')
-    verdict=$(printf '%s' "$rest" | sed 's/^\({[^{}]*}\),.*$/\1/')
-    items=$(printf '%s' "$rest" | sed -e 's/^{[^{}]*},\[//' -e 's/\]\]$//')
+    first_page "$first"
+    [ "$meta" != suffix ] || refuse VERDICT_REQUIRES_START
+    items=$(printf '%s' "$payload" | sed -e 's/^\[//' -e 's/\]\]$//')
     cursor=${meta%% *} ref=${meta#* }
+    case "$ref" in
+        *' '*)
+            output=${ref#* } ref=${ref%% *} kind=${output%% *}
+            if [ "$kind" = symbols ]; then fields=${output#* }; fi
+            ;;
+    esac
+    # An explicit empty fields list requests identity and kind only. Omitting --fields selects the defaults.
+    set -- "$kind"
+    if [ "${fields+set}" ]; then set -- "$@" --fields "$fields"; fi
     if [ "$cursor" != "null" ]; then
         [ "$ref" != "none" ] || refuse PAGES_NOT_RETAINED
-        more=$(remaining_items "$ref" "$cursor" "$kind" "$fields") || pass_through "$more" $?
+        more=$(remaining_items "$ref" "$cursor" "$@") || pass_through "$more" $?
         if [ -n "$more" ]; then items=${items:+$items,}$more; fi
     fi
-    verdict=$(settled_verdict "$verdict" "$ref" "$kind") || pass_through "$verdict" $?
+    verdict=$(settled_verdict "$verdict" "$ref" "$@") || pass_through "$verdict" $?
+    # The last evidence page settles only the evidence window. A deferred row on any page still lacks its proof.
+    case "$items" in
+        *'"type":"DEFERRED_DETAIL"'*)
+            verdict=$(printf '%s' "$verdict" | sed 's/"evidence_complete":true}$/"evidence_complete":false}/') ;;
+    esac
     if [ "$ref" = "none" ]; then handle=null; else handle="\"$ref\""; fi
     printf '{"verdict":%s,"result":%s,"items":[%s]}\n' "$verdict" "$handle" "$items"
+    return "$query_status"
 }
 
 # Kast found no source declaration of the name in the file, but the compiler generates one for a class there.
@@ -474,11 +546,8 @@ cmd_call_sites() {
     first=$(kast_json query --ref "$ref" --relation references --output occurrences "$@" --retain \
         --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, $VERDICT, ([.document.items[]? | $OCCURRENCE] | join(\";\"))]") ||
         pass_through "$first" $?
-    meta=$(meta_of "$first")
-    [ -n "$meta" ] || refuse PAGE_UNREADABLE
-    rest=$(printf '%s' "$first" | sed 's/^\["[^"]*",//')
-    verdict=$(printf '%s' "$rest" | sed 's/^\({[^{}]*}\),.*$/\1/')
-    rows=$(printf '%s' "$rest" | sed -e 's/^{[^{}]*},"//' -e 's/"\]$//')
+    first_page "$first"
+    rows=$(printf '%s' "$payload" | sed -e 's/^"//' -e 's/"\]$//')
     cursor=${meta%% *} retained=${meta#* }
     if [ "$cursor" != "null" ]; then
         [ "$retained" != "none" ] || refuse PAGES_NOT_RETAINED
@@ -717,8 +786,7 @@ is_complete() {
     return 1
 }
 
-# The verdict object and the ';'-joined string items of a recipe document {"verdict":..,"result":..,"items":[..]}.
-verdict_of() { printf '%s' "$1" | sed 's/^{"verdict":\({[^{}]*}\),.*$/\1/'; }
+# The ';'-joined string items of a recipe document {"verdict":..,"result":..,"items":[..]}.
 items_of() {
     printf '%s' "$1" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//' -e 's/^"//' -e 's/"$//' -e 's/","/;/g'
 }
@@ -917,7 +985,7 @@ cmd_dispatch_sites() {
     trap 'rm -f "$request"' EXIT
     printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["%s"]},"steps":[{"type":"WALK","relation":"OVERRIDES"%s},{"type":"DISTINCT_SYMBOLS"}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","SIGNATURE","LOCATION"]}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
         "$subject" "$(expansion_scope "$impl_in" "$impl_sets" "$impl_policy" "$impl_generated" "$impl_package")" "$BUDGET" > "$request"
-    overrides=$(VERDICT_FIELDS=name,signature,location SYMBOL=$row cmd_verdict --request "$request") ||
+    overrides=$(SYMBOL=$row cmd_verdict --request "$request") ||
         pass_through "$overrides" $?
     excluded=""
     rows=$(items_of "$overrides")
@@ -955,11 +1023,8 @@ cmd_dispatch_sites() {
         "$refs" "$(expansion_scope "$site_in" "$site_sets" "$site_policy" "$site_generated" "$site_package")" "$BUDGET" > "$request"
     first=$(kast_json query --request "$request" --jq "[$META, $VERDICT, ([.document.items[]? | $site] | join(\";\"))]") ||
         pass_through "$first" $?
-    meta=$(meta_of "$first")
-    [ -n "$meta" ] || refuse PAGE_UNREADABLE
-    rest=$(printf '%s' "$first" | sed 's/^\["[^"]*",//')
-    verdict=$(printf '%s' "$rest" | sed 's/^\({[^{}]*}\),.*$/\1/')
-    rows=$(printf '%s' "$rest" | sed -e 's/^{[^{}]*},"//' -e 's/"\]$//')
+    first_page "$first"
+    rows=$(printf '%s' "$payload" | sed -e 's/^"//' -e 's/"\]$//')
     cursor=${meta%% *} retained=${meta#* }
     if [ "$cursor" != "null" ]; then
         [ "$retained" != "none" ] || refuse PAGES_NOT_RETAINED
@@ -1016,14 +1081,44 @@ text_search() {
     # A background subshell owns these names, so find's own variables stay untouched.
     searched=$1 below=$2 output=$3
     if command -v rg > /dev/null 2>&1; then
-        set -- rg --no-config --no-heading --color never -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$searched"
+        set -- rg --no-config --no-heading --color never -H -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$searched"
     else
-        set -- grep -rnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$searched"
+        set -- grep -rHnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$searched"
     fi
     # Always name a path: without one, rg searches stdin whenever stdin is not a terminal.
     status=0
     "$@" "$below" > "$output" 2> /dev/null < /dev/null || status=$?
     printf '%s' "$status" > "$output.status"
+}
+
+# A Java constructor declares the class name at a separate token. The exact-name index selects the class only.
+# Ask for constructors in this file and keep only those whose compiler signature names the selected class.
+constructor_names() {
+    projection='(.location.file + "|" + (.signature.qualifiedIdentity // "") + "||"
+        + ((.location.nameOffset // "") | tostring))'
+    status=0
+    listing=$(SYMBOL=$projection cmd_verdict --all --in "$1" --kind constructor --fields signature,location) || status=$?
+    if [ "$status" -ne 0 ]; then
+        case "$listing" in
+            '{"verdict":{"type":"qualified",'*) qualified_exit "$status" && refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
+        esac
+        pass_through "$listing" "$status"
+    fi
+    is_complete "$(verdict_of "$listing")" || refuse CONSTRUCTOR_SELECTION_INCOMPLETE
+    items_of "$listing" | tr ';' '\n' | awk -F '|' -v file="$1" -v owner="$2" -v start="$3" -v end="$4" '
+        $1 == file && $2 == owner ".<init>" && $4 ~ /^[0-9]+$/ && start <= $4 && $4 < end { print }'
+}
+
+# Only a recognized query rejection can turn a failed inventory into an incomplete answer.
+constructor_rejection() {
+    case "$2:$1" in
+        '10:{"type":"rejected_document","document":{'*'"status":"rejected"'*)
+            cause=$(listing_rejection "$1")
+            case "$cause" in
+                execution-rejected/?*|source-rejected/?*) printf '%s' "$cause"; return 0 ;;
+            esac ;;
+    esac
+    rejection_reason "$1"
 }
 
 # Compiler answer first, text second. Kast selects every declaration named NAME and lists each one's resolved uses.
@@ -1082,8 +1177,9 @@ find_one() {
     done
     site_format=grouped
 
-    row='(.ref + "|" + .signature.qualifiedIdentity + "|" + .location.file + "|"
-      + ((.location.range.startInclusive // "") | tostring) + "|" + ((.location.range.endExclusive // "") | tostring))'
+    row='(.ref + "|" + (.signature.qualifiedIdentity // "") + "|" + .location.file + "|"
+      + ((.location.range.startInclusive // "") | tostring) + "|" + ((.location.range.endExclusive // "") | tostring) + "|"
+      + ((.location.nameOffset // "") | tostring) + "|" + .kind)'
     # A rejected or incomplete declaration search names its reason and still lists the text matches, never complete.
     rejected="" rows=""
     locals_flag=""
@@ -1102,6 +1198,7 @@ find_one() {
     done
     keys=$work/keys
     : > "$keys"
+    : > "$work/names"
     declarations="" complete=true
     if [ -n "$rejected" ]; then complete=false; fi
     # A refusal for too many declarations shows the first CANDIDATES_SHOWN, grouped by file, and counts them all.
@@ -1112,7 +1209,9 @@ find_one() {
         ref=${entry%%|*} tail=${entry#*|}
         qualified=${tail%%|*} tail=${tail#*|}
         file=${tail%%|*} tail=${tail#*|}
-        case "$tail" in *'|'*) start=${tail%%|*} end=${tail#*|} ;; *) start=$tail end="" ;; esac
+        start=${tail%%|*} tail=${tail#*|}
+        end=${tail%%|*} tail=${tail#*|}
+        name_offset=${tail%%|*} declaration_kind=${tail#*|}
         case "$ref" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
         case "$qualified$file" in *'\'*|*'"'*|'') refuse NAME_NOT_REPRESENTABLE ;; esac
         if [ "$count" -gt "$max" ] && [ "$shown" -ge "$limit" ]; then continue; fi
@@ -1122,8 +1221,19 @@ find_one() {
             add_entry "$file" "$line: ${qualified:-local}" false
             continue
         fi
-        # Kast reports a declaration's range, not its name's position, so a declaration accounts for its first line.
-        printf '%s:%s:*\n' "$file" "$line" >> "$keys"
+        # A declaration accounts for its identifier only. Missing identifiers never stand for a whole line.
+        if [ -n "$name_offset" ]; then printf '%s|||%s\n' "$file" "$name_offset" >> "$work/names"; fi
+        case "$declaration_kind:$file" in
+            classlike:*.java)
+                if constructors=$(constructor_names "$file" "$qualified" "$start" "$end"); then
+                    if [ -n "$constructors" ]; then printf '%s\n' "$constructors" >> "$work/names"; fi
+                else
+                    status=$?
+                    rejected=$(constructor_rejection "$constructors" "$status") || pass_through "$constructors" "$status"
+                    complete=false
+                fi
+                ;;
+        esac
         # The span lets a reader open only the declaration's lines. A row without an end keeps its first line.
         span=$line
         if [ -n "$end" ]; then
@@ -1162,6 +1272,8 @@ find_one() {
         exit 64
     fi
 
+    # Resolve absolute UTF-16 offsets to the same line and column keys used by reference occurrences.
+    locate_rows < "$work/names" | awk -F '|' '$5 != "" && $6 != "" { print $1 ":" $5 ":" $6 }' >> "$keys"
     wait "$searching" || true
     status=$(cat "$work/hits.status" 2> /dev/null) || refuse TEXT_SEARCH_FAILED
     case "$status" in 0|1) ;; *) refuse TEXT_SEARCH_FAILED ;; esac
@@ -1193,6 +1305,7 @@ find_one() {
             split($0, part, ":")
             place = part[1] ":" part[2]
             text = substr($0, length(part[1]) + length(part[2]) + 3)
+            if (part[2] == 1) sub(/^\357\273\277/, "", text)
             if ((place ":*") in seen || accounted(place, text)) next
             sub(/^[[:space:]]+/, "", text)
             print json_text(part[1]) "\t" part[2] "\t" json_text(text)
@@ -1446,7 +1559,7 @@ map_declarations() {
 # names neither.
 listing_rejection() {
     rejection=$(printf '%s' "$1" | head -n 1 |
-        sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)","reason":"\([a-z-]*\)".*$/\1\/\2/p')
+        sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)",\("kind":"constructor",\)\{0,1\}"reason":"\([a-z-]*\)".*$/\1\/\3/p')
     [ -n "$rejection" ] ||
         rejection=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)".*$/\1/p')
     printf '%s' "${rejection:-unreported}"
@@ -1475,7 +1588,7 @@ affected_file_declarations() {
             sed -n 's/^.*"evidence":{"type":"RETAINED","result":"\(result:v1:[0-9a-f-]*\)".*$/\1/p')
         proved=""
         if [ -n "$retained" ]; then
-            proved=$(SYMBOL=$row_symbol QUALIFIED_PAGES=accept remaining_items "$retained" 0 symbols name,location) ||
+            proved=$(SYMBOL=$row_symbol QUALIFIED_PAGES=accept remaining_items "$retained" 0 symbols --fields name,location) ||
                 proved=""
         fi
         if [ -z "$proved" ]; then
@@ -1812,10 +1925,66 @@ function refused(root,    line, candidates, i, c) {
     if (present(root, "recovery")) print str(root, "recovery")
 }
 
+function completion_basis(basis,    packs, i, pack, rules, j, applied) {
+    if (!present(basis, "model")) return
+    print "Model: " str(basis, "model")
+    packs = get(basis, "packs")
+    for (i = 1; i <= C[packs]; i++) {
+        pack = E[packs, i]
+        rules = get(pack, "rules")
+        applied = ""
+        for (j = 1; j <= C[rules]; j++) applied = applied (j > 1 ? ", " : "") str(E[rules, j], "id")
+        print "Selected pack " str(pack, "id") " v" str(pack, "version") " (SHA-256 " str(pack, "sha256") ")" \
+            (applied == "" ? ", no rules applied." : ", applied " applied ".")
+    }
+}
+
+function caller_edge(edge, endpoints,    a, kind, proof, rule, why, site) {
+    if (str(edge, "meaning") != "callers") return
+    a = get(edge, "attribution")
+    kind = str(a, "kind")
+    proof = get(a, "proof")
+    if (kind == "callback-invoker") rule = get(a, "rule")
+    else if (kind == "callback-in-place" && str(proof, "kind") == "pack-rule") rule = get(proof, "rule")
+    if (rule) why = "workspace rule " str(rule, "pack") " / " str(rule, "rule")
+    else if (kind == "lexical" || kind == "callback-deferred") why = "compiler evidence"
+    else if (kind == "callback-in-place") why = str(proof, "kind")
+    site = get(edge, "occurrence")
+    print "  " endpoints kind (why == "" ? "" : " (" why ")") " at " str(site, "file") \
+        ", UTF-16 offset " str(get(site, "range"), "startInclusive")
+}
+
+# When a row covers more than one caller pair, identify each pair. Use exact refs for overloaded or unnamed endpoints.
+function caller_connections(edges,    i, edge, pair, previous, show, side, key, name, ref, refs, source, target) {
+    if (C[edges] > 1) for (i = 1; i <= C[edges]; i++) {
+        edge = E[edges, i]
+        if (str(edge, "meaning") != "callers") continue
+        pair = str(edge, "source") SUBSEP str(edge, "target")
+        if (previous != "" && pair != previous) show = 1
+        previous = pair
+        for (side = 0; side < 2; side++) {
+            key = side ? "target" : "source"
+            name = str(edge, key "_name"); ref = str(edge, key)
+            if (!(name in refs)) refs[name] = ref
+            else if (refs[name] != ref) refs[name] = ""
+        }
+    }
+    for (i = 1; i <= C[edges]; i++) {
+        edge = E[edges, i]
+        if (show) {
+            source = str(edge, "source_name"); target = str(edge, "target_name")
+            if (!source || !refs[source]) source = str(edge, "source")
+            if (!target || !refs[target]) target = str(edge, "target")
+        }
+        caller_edge(edge, show ? source " -> " target "  " : "")
+    }
+}
+
 function verdict_document(root,    v, items, i, item) {
     v = get(root, "verdict")
     items = get(root, "items")
     print "Verdict: " verdict_words(v) ", " plural(present(v, "total") ? str(v, "total") : C[items], "row", "rows") "."
+    completion_basis(get(v, "completion"))
     if (present(root, "result")) print "Result: " str(root, "result")
     for (i = 1; i <= C[items]; i++) {
         item = E[items, i]
@@ -1828,9 +1997,11 @@ function verdict_document(root,    v, items, i, item) {
         else if (get(item, "target") && present(item, "owner_unavailable"))
             print "- " str(item, "file") ": " str(item, "context") " use of " str(item, "target") \
                 " in an owner Kast could not prove (" str(item, "owner_unavailable") ")"
-        else if (get(item, "caller") && get(item, "file") && C[item] == 2)
+        else if (get(item, "caller") && get(item, "file") && (C[item] == 2 || get(item, "relation")))
             print "- " str(item, "file") ": from " str(item, "caller")
         else print "- " flat(item)
+        caller_connections(get(item, "connections"))
+        if (get(item, "relation")) caller_edge(get(item, "relation"))
     }
 }
 

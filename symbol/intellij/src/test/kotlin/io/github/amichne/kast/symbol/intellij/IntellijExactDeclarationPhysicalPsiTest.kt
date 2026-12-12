@@ -109,6 +109,11 @@ class IntellijExactDeclarationPhysicalPsiTest {
         assertEquals(case.prefix.length, found.evidence.range.startInclusive)
         assertEquals(case.prefix.length + case.declaration.length, found.evidence.range.endExclusive)
         val declaration = assertInstanceOf(PsiNameIdentifierOwner::class.java, found.declaration)
+        assertEquals(
+            case.prefix.length + case.identifier,
+            declaration.sourceNameOffset(found.evidence.range)?.value,
+            case.path,
+        )
         val fromIdentifier =
             assertInstanceOf(
                 IntellijLiveExactDeclarationLookupResult.Found::class.java,
@@ -144,6 +149,12 @@ class IntellijExactDeclarationPhysicalPsiTest {
     private fun kotlinDeclarationCases(): List<Case> =
         listOf(
             Case(
+                "documented",
+                "documented/Functions.kt",
+                "/** documented */\n@Suppress(\"documented\")\nfun `documented`() = \"documented\"",
+                identifier = "/** documented */\n@Suppress(\"documented\")\nfun `".length,
+            ),
+            Case(
                 "authenticate",
                 "authenticate/Functions.kt",
                 "@Deprecated(\"fixture\")\nprivate fun authenticate() = 1",
@@ -170,6 +181,14 @@ class IntellijExactDeclarationPhysicalPsiTest {
 
     private fun javaDeclarationCases(): List<Case> =
         listOf(
+            Case(
+                "Service",
+                "Service/Service.java",
+                "/** Service */\n@Deprecated\npublic Service() {}",
+                prefix = "class Service {\n    ",
+                suffix = "\n}",
+                identifier = "/** Service */\n@Deprecated\npublic ".length,
+            ),
             Case("Service", "Service/Service.java", "class Service {}"),
             Case(
                 "service",
@@ -194,6 +213,7 @@ class IntellijExactDeclarationPhysicalPsiTest {
         val prefix: String = "",
         val suffix: String = "",
         val collision: Boolean = true,
+        val identifier: Int = declaration.indexOf(name),
     )
 
     @OptIn(
