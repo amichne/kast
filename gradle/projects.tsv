@@ -5,7 +5,7 @@ parent	:distribution	distribution	-	-
 parent	:evidence	evidence	-	-
 parent	:protocol	protocol	-	-
 parent	:query	query	-	-
-parent	:relation	relation	-	-
+parent	:relation	kotlin/engine/relation	-	-
 parent	:runtime	runtime	-	-
 parent	:source	kotlin/engine/source	-	-
 parent	:symbol	kotlin/engine/symbol	-	-
@@ -27,8 +27,8 @@ member	:symbol:intellij	symbol/intellij	symbol	INTELLIJ_READ_ADAPTER
 boundary	:source:contract	kotlin/engine/source/contract	source	CONTRACT
 member	:source:service	kotlin/engine/source/service	source	SERVICE
 member	:source:intellij	source/intellij	source	INTELLIJ_READ_ADAPTER
-boundary	:relation:contract	relation/contract	relation	CONTRACT
-member	:relation:service	relation/service	relation	SERVICE
+boundary	:relation:contract	kotlin/engine/relation/contract	relation	CONTRACT
+member	:relation:service	kotlin/engine/relation/service	relation	SERVICE
 member	:relation:intellij	relation/intellij	relation	INTELLIJ_READ_ADAPTER
 boundary	:traversal:contract	kotlin/engine/traversal/contract	traversal	CONTRACT
 member	:traversal:service	kotlin/engine/traversal/service	traversal	SERVICE

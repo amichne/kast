@@ -77,9 +77,9 @@ It does not establish recurrence in that checkout, an installed Host result, run
 
 ## Sources
 
-- [Domain proof and catalogue](../../relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackDeferredDependency.kt)
+- [Domain proof and catalogue](../../kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackDeferredDependency.kt)
 - [Binary effect reader](../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackDependencyContract.kt)
 - [Class-content reader](../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijKotlinLazyBinaryEvidence.kt)
-- [Graph admission](../../relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteStaticCallbackGraph.kt)
+- [Graph admission](../../kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteStaticCallbackGraph.kt)
 - [Native caller fixture](../../runtime/hosted/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeScopedCacheManagerTraceTest.kt)
 - [Kotlin lazy source](https://github.com/JetBrains/kotlin/blob/v2.3.20/libraries/stdlib/jvm/src/kotlin/util/LazyJVM.kt)
