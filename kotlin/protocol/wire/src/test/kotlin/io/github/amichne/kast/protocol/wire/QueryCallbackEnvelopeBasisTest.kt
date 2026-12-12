@@ -289,7 +289,8 @@ class QueryCallbackEnvelopeBasisTest {
         val host = "00000000-0000-0000-0000-000000000001"
         val live =
             EvidenceBasis.Live(
-                ReadRootSyntax(FileSystems.getDefault()).decode(
+                ReadRootSyntax(FileSystems.getDefault())
+                    .decode(
                         "/workspace",
                         UUID.fromString(host),
                         1,

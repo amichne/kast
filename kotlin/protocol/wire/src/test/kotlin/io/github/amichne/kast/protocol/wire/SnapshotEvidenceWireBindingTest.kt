@@ -137,7 +137,8 @@ class SnapshotEvidenceWireBindingTest {
 
     private fun live(root: String, host: String, epoch: Long) =
         EvidenceBasis.Live(
-            ReadRootSyntax(FileSystems.getDefault()).decode(root, UUID.fromString(host), epoch, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
+            ReadRootSyntax(FileSystems.getDefault())
+                .decode(root, UUID.fromString(host), epoch, LiveReadContentView.SAVED_PSI_COMMITTED, 1)
                 .refined()
         )
 

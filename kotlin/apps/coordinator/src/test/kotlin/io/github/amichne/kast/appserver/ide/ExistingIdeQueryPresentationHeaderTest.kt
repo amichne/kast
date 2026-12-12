@@ -178,7 +178,8 @@ class ExistingIdeQueryPresentationHeaderTest {
         fun header(detail: QueryEntryDetailDocument? = null): QueryPresentationHeaderDocument {
             val basis =
                 EvidenceBasis.Live(
-                    ReadRootSyntax(FileSystems.getDefault()).decode(
+                    ReadRootSyntax(FileSystems.getDefault())
+                        .decode(
                             root.path.toString(),
                             descriptor.host,
                             7,
