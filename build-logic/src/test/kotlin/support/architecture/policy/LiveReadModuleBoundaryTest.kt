@@ -70,7 +70,7 @@ class LiveReadModuleBoundaryTest {
             ModuleId.QUERY_PROTOCOL, ModuleId.QUERY_SERVICE,
             ModuleId.SYMBOL_INTELLIJ, ModuleId.SOURCE_INTELLIJ, ModuleId.RELATION_INTELLIJ,
             ModuleId.DIAGNOSTIC_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ,
-            ModuleId.CHANGE_INTELLIJ, ModuleId.CHANGE_PLAN, ModuleId.CHANGE_APPLY,
+            ModuleId.CHANGE_INTELLIJ, ModuleId.CHANGE_PLAN, ModuleId.CHANGE_MUTATION, ModuleId.CHANGE_APPLY,
             ModuleId.CHANGE_VERIFY, ModuleId.CHANGE_RECOVERY, ModuleId.EVIDENCE_SQLITE,
         ).all(closure::contains))
         assertEquals(emptySet<ModuleId>(), closure.intersect(setOf(
@@ -92,7 +92,7 @@ class LiveReadModuleBoundaryTest {
             ModuleId.WORKSPACE_INTELLIJ_READ).forEach(::visit)
         assertEquals(emptySet<ModuleId>(), closure.intersect(setOf(
             ModuleId.RUNTIME_HOSTED, ModuleId.RUNTIME_COMPOSITION, ModuleId.INDEXER,
-            ModuleId.CHANGE_INTELLIJ, ModuleId.CHANGE_PLAN, ModuleId.CHANGE_APPLY,
+            ModuleId.CHANGE_INTELLIJ, ModuleId.CHANGE_PLAN, ModuleId.CHANGE_MUTATION, ModuleId.CHANGE_APPLY,
             ModuleId.CHANGE_VERIFY, ModuleId.CHANGE_RECOVERY, ModuleId.EVIDENCE_SQLITE,
             ModuleId.WORKSPACE_INTELLIJ, ModuleId.WORKSPACE_SERVICE,
         )))

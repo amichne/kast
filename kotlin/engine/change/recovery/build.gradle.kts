@@ -10,6 +10,8 @@ base {
 }
 
 dependencies {
+    testImplementation(testFixtures(project(":change:mutation")))
     implementation(project(":change:contract"))
+    implementation(project(":change:mutation"))
     implementation(project(":evidence:contract"))
 }

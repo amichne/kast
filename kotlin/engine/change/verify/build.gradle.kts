@@ -12,7 +12,8 @@ base {
 dependencies {
     implementation(project(":change:apply"))
     implementation(project(":change:contract"))
-    implementation(project(":change:recovery"))
+    implementation(project(":change:mutation"))
+    testImplementation(project(":change:recovery"))
     implementation(project(":evidence:contract"))
     implementation(project(":diagnostic:contract"))
     implementation(project(":relation:contract"))
