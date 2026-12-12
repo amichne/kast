@@ -22,7 +22,7 @@ LAUNCH = (
     "LaunchPlatformLine.kt"
 )
 RECORDED = (
-    "distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/"
+    "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/"
     "RecordedPlatformLine.kt"
 )
 

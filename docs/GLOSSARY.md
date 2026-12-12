@@ -19,7 +19,7 @@ Keep distinct: Dependency sharing does not share live IDE index storage or conve
 Source evidence:
 
 - [`Revision 9, Phase 1 implementation decisions: dependency sharing`](https://ampcode.com/artifacts/design-opt-in-index-seeding-with-a-shared-gradle-home-c64caf61-e5ae-40e0-922f-4b4092cc4c49), checked 2026-11-14.
-- `distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/WorkspaceDependencySharing.kt`: `WorkspaceDependencySharing`.
+- `kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/WorkspaceDependencySharing.kt`: `WorkspaceDependencySharing`.
 - `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt`: `ContainerStore`.
 
 ### index seeding
@@ -47,7 +47,7 @@ Keep distinct: Idle shutdown ends a Host lifetime, not a client session, trust g
 Source evidence:
 
 - [`HostIdleShutdown`](https://github.com/amichne/kast/blob/ba7bddc2eb89752d04e532e9aea8eef36ec9b515/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt), checked 2026-11-14.
-- `distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt`: `HostIdleShutdown`.
+- `kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt`: `HostIdleShutdown`.
 - `runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostIdleShutdownMonitor.kt`: `HostIdleShutdownMonitor`.
 
 ### Host exit record
@@ -60,7 +60,7 @@ Keep distinct: The record does not prove completed process exit or flushed index
 Source evidence:
 
 - [`HostExitRecord`](https://github.com/amichne/kast/blob/ba7bddc2eb89752d04e532e9aea8eef36ec9b515/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecord.kt), checked 2026-11-14.
-- `distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecord.kt`: `HostExitRecord`.
+- `kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecord.kt`: `HostExitRecord`.
 - `runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostExitRecords.kt`: `HostExitRecords`.
 
 ### workspace container
