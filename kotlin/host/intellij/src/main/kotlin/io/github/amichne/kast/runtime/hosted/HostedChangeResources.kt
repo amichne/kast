@@ -1,6 +1,6 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.change.contract.LiveChangeApplicationStore
+import io.github.amichne.kast.change.apply.LiveMutationAttemptStore
 import io.github.amichne.kast.change.contract.LiveChangePlanStore
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStore
 import io.github.amichne.kast.evidence.contract.HostedWorkspaceStateLocation
@@ -15,7 +15,7 @@ import java.nio.file.Path
 internal data class HostedChangeResources(
     val location: HostedWorkspaceStateLocation,
     val plans: LiveChangePlanStore,
-    val attempts: LiveChangeApplicationStore,
+    val attempts: LiveMutationAttemptStore,
     val journal: MutationRecoveryEvidenceStore,
     val inspection: MutationRecoveryInspection,
     val receipts: LiveChangeReceiptStore,
