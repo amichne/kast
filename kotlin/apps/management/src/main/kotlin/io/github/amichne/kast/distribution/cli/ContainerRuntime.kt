@@ -33,14 +33,15 @@ internal enum class ContainerPlatform(val publicName: String, val host: String) 
         ): Refinement<ContainerPlatform, ContainerFailure> =
             when (val target = RuntimeTarget.select(system, arch)) {
                 is Refinement.Rejected -> Refinement.Rejected(ContainerFailure.UNSUPPORTED_PLATFORM)
-                is Refinement.Refined -> Refinement.Refined(
-                    when (target.value) {
-                        RuntimeTarget.MACOS_ARM64 -> MACOS_ARM64
-                        RuntimeTarget.MACOS_X64 -> MACOS_X64
-                        RuntimeTarget.LINUX_ARM64 -> LINUX_ARM64
-                        RuntimeTarget.LINUX_X64 -> LINUX_X64
-                    }
-                )
+                is Refinement.Refined ->
+                    Refinement.Refined(
+                        when (target.value) {
+                            RuntimeTarget.MACOS_ARM64 -> MACOS_ARM64
+                            RuntimeTarget.MACOS_X64 -> MACOS_X64
+                            RuntimeTarget.LINUX_ARM64 -> LINUX_ARM64
+                            RuntimeTarget.LINUX_X64 -> LINUX_X64
+                        }
+                    )
             }
     }
 }

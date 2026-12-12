@@ -97,12 +97,17 @@ internal fun admitLifecycleHost(
 internal fun launchManagedHeadless(
     deployment: SelectedLifecycleDeployment.Headless,
     platform: IdeLaunchPlatform,
-): Refinement<IdeLaunchLifetime, IdeLifecycleFailure> =
-    when (
+): Refinement<IdeLaunchLifetime, IdeLifecycleFailure> {
+    val path =
+        when (val selected = platform.executablePath()) {
+            is Refinement.Rejected -> return selected
+            is Refinement.Refined -> selected.value
+        }
+    return when (
         val specification =
             ManagedHeadlessLaunch.prepare(
                 deployment.installation,
-                platform.executablePath(),
+                path,
                 deployment.idleShutdown,
                 deployment.maxHeap,
                 deployment.gradleEnvironment,
@@ -118,15 +123,12 @@ internal fun launchManagedHeadless(
                 }
             )
         is Refinement.Refined ->
-            try {
-                when (val started = platform.startManaged(specification.value)) {
-                    is Refinement.Rejected -> started
-                    is Refinement.Refined -> Refinement.Refined(IdeLaunchLifetime.Application(started.value))
-                }
-            } catch (_: java.io.IOException) {
-                Refinement.Rejected(IdeLifecycleFailure.LAUNCH_FAILED)
+            when (val started = platform.startManaged(specification.value)) {
+                is Refinement.Rejected -> started
+                is Refinement.Refined -> Refinement.Refined(IdeLaunchLifetime.Application(started.value))
             }
     }
+}
 
 internal fun admitWorkspaceLifecycleHost(
     home: Path,

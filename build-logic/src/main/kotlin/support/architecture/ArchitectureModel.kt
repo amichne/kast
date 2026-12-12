@@ -47,6 +47,7 @@ enum class ModuleId(val projectPath: String) {
     EVIDENCE_READ(":evidence:read"),
     PLATFORM_FILESYSTEM(":platform:filesystem"),
     HEADLESS_LAUNCH(":headless:launch"),
+    PLATFORM_PROCESS(":platform:process"),
     PLATFORM_ROOT_SYNTAX(":platform:root-syntax"),
     DISTRIBUTION_CONTRACT(":distribution:contract"),
     DISTRIBUTION_CLI(":distribution:cli"),

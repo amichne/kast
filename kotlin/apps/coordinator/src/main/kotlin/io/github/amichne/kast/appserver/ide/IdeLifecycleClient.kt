@@ -3,6 +3,7 @@ package io.github.amichne.kast.appserver.ide
 import io.github.amichne.kast.distribution.contract.HostedEndpointPaths
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.process.HostChild
 import io.github.amichne.kast.protocol.contract.ApprovedProjectCloseInvocation
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
 import io.github.amichne.kast.protocol.contract.IdeLifecycleExchangeCause
@@ -346,5 +347,5 @@ internal class LifecycleSocketExchange(
 }
 
 internal sealed interface IdeLaunchLifetime {
-    data class Application(val process: Process) : IdeLaunchLifetime
+    data class Application(val process: HostChild) : IdeLaunchLifetime
 }

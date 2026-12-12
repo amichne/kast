@@ -6,6 +6,7 @@ import io.github.amichne.kast.distribution.contract.HostExitRecord
 import io.github.amichne.kast.distribution.contract.HostedEndpointPaths
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessLaunch
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.process.HostChild
 import io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
@@ -249,7 +250,8 @@ class HostIncarnationObservationTest {
                 object : IdeLaunchPlatform {
                     override fun startManaged(
                         specification: ManagedHeadlessLaunch
-                    ): Refinement<Process, IdeLifecycleFailure> = Refinement.Refined(start(specification))
+                    ): Refinement<HostChild, IdeLifecycleFailure> =
+                        Refinement.Refined(TestHostChild(start(specification)))
                 },
                 deployment.deployment,
                 children,
@@ -363,4 +365,14 @@ class HostIncarnationObservationTest {
         fun rejected(failure: HostIncarnationFailure): Refinement<ObservedHost, HostIncarnationFailure> =
             Refinement.Rejected(failure)
     }
+}
+
+internal class TestHostChild(private val child: Process) : HostChild {
+    override val isAlive: Boolean
+        get() = child.isAlive
+
+    override fun matches(pid: Long, startedAtMillis: Long) =
+        child.pid() == pid && child.toHandle().info().startInstant().orElse(null)?.toEpochMilli() == startedAtMillis
+
+    override fun exitStatus(): java.util.concurrent.CompletionStage<Int> = child.onExit().thenApply { it.exitValue() }
 }
