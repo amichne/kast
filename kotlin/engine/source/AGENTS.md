@@ -11,10 +11,10 @@ code_sources:
   - path: kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceReadCursor.kt
   - path: kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelector.kt
   - path: kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/Utf16Coordinate.kt
-  - path: source/intellij/build.gradle.kts
-  - path: source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceEntityPageCollector.kt
-  - path: source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceReadPort.kt
-  - path: source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceTraversal.kt
+  - path: kotlin/adapters/intellij/source/build.gradle.kts
+  - path: kotlin/adapters/intellij/source/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceEntityPageCollector.kt
+  - path: kotlin/adapters/intellij/source/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceReadPort.kt
+  - path: kotlin/adapters/intellij/source/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceTraversal.kt
   - path: kotlin/engine/source/service/build.gradle.kts
   - path: kotlin/engine/source/service/src/main/kotlin/io/github/amichne/kast/source/service/SourceReadService.kt
 x-slopsentral-claims: |
@@ -41,15 +41,15 @@ Defines exact source anchors, UTF-16 coordinates, snapshots, and bounded source 
 - [SourceReadCursor.kt](contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceReadCursor.kt) - request-bound structural progress.
 - [Utf16Coordinate.kt](contract/src/main/kotlin/io/github/amichne/kast/source/contract/Utf16Coordinate.kt) - source coordinate invariants.
 - [SourceReadService.kt](service/src/main/kotlin/io/github/amichne/kast/source/service/SourceReadService.kt) - source admission and final content revalidation.
-- [IntellijSourceReadPort.kt](../../../source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceReadPort.kt) - the native source read adapter.
-- [IntellijSourceEntityPageCollector.kt](../../../source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceEntityPageCollector.kt) - kind admission before projection and page capacity.
-- [IntellijSourceTraversal.kt](../../../source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceTraversal.kt) - structural continuation without prefix replay.
+- [IntellijSourceReadPort.kt](../../adapters/intellij/source/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceReadPort.kt) - the native source read adapter.
+- [IntellijSourceEntityPageCollector.kt](../../adapters/intellij/source/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceEntityPageCollector.kt) - kind admission before projection and page capacity.
+- [IntellijSourceTraversal.kt](../../adapters/intellij/source/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceTraversal.kt) - structural continuation without prefix replay.
 
 ## Subdirectories
 
 - [contract/](contract/) - anchors, selectors, ranges, snapshots, ports, and outcomes.
 - [service/](service/) - source admission and orchestration.
-- [intellij/](../../../source/intellij/) - PSI reads, entity collection, and local declaration addresses.
+- [intellij/](../../adapters/intellij/source/) - PSI reads, entity collection, and local declaration addresses.
 
 ## Entry Points
 

@@ -48,10 +48,8 @@ DIRECTORIES: Mapping[str, Toolchain] = {
     "bin": Toolchain.SUPPORT,
     "build-logic": Toolchain.GRADLE,
     "buildSrc": Toolchain.GRADLE,
-    "change": Toolchain.GRADLE,
     "cli": Toolchain.GRADLE,
     "config": Toolchain.SUPPORT,
-    "diagnostic": Toolchain.GRADLE,
     "distribution": Toolchain.GRADLE,
     "docs": Toolchain.SUPPORT,
     "evidence": Toolchain.GRADLE,
@@ -61,11 +59,7 @@ DIRECTORIES: Mapping[str, Toolchain] = {
     "kotlin": Toolchain.GRADLE,
     "manager": Toolchain.GO,
     "packaging": Toolchain.PYTHON,
-    "relation": Toolchain.GRADLE,
     "runtime": Toolchain.GRADLE,
-    "source": Toolchain.GRADLE,
-    "symbol": Toolchain.GRADLE,
-    "workspace": Toolchain.GRADLE,
 }
 
 

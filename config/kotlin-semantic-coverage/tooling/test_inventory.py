@@ -684,8 +684,8 @@ def test_unchanged_carriers_report_no_change(tmp_path: Path) -> None:
 def two_reviewed_carriers(repository: Path) -> tuple[Path, str, str]:
     import hashlib  # noqa: PLC0415 -- independent expected hashes for declared carriers
 
-    first = repository / "relation/intellij/First.kt"
-    second = repository / "relation/intellij/Second.kt"
+    first = repository / "kotlin/adapters/intellij/relation/First.kt"
+    second = repository / "kotlin/adapters/intellij/relation/Second.kt"
     first.parent.mkdir(parents=True)
     _ = first.write_text("val first = 1\n")
     _ = second.write_text("val second = 2\n")
@@ -694,8 +694,8 @@ def two_reviewed_carriers(repository: Path) -> tuple[Path, str, str]:
     manifest = repository / "reviewed-carriers.tsv"
     _ = manifest.write_text(
         "artifact\tsha256\n"
-        f"relation/intellij/Second.kt\t{second_digest}\n"
-        f"relation/intellij/First.kt\t{first_digest}\n"
+        f"kotlin/adapters/intellij/relation/Second.kt\t{second_digest}\n"
+        f"kotlin/adapters/intellij/relation/First.kt\t{first_digest}\n"
     )
     return manifest, first_digest, second_digest
 
@@ -704,39 +704,45 @@ def test_recording_a_reviewed_carrier_rewrites_only_its_digest_in_place(tmp_path
     import hashlib  # noqa: PLC0415 -- independent expected hash for the reviewed change
 
     manifest, first_digest, second_digest = two_reviewed_carriers(tmp_path)
-    _ = (tmp_path / "relation/intellij/First.kt").write_text("val first = 10\n")
-    _ = (tmp_path / "relation/intellij/Second.kt").write_text("val second = 20\n")
+    _ = (tmp_path / "kotlin/adapters/intellij/relation/First.kt").write_text("val first = 10\n")
+    _ = (tmp_path / "kotlin/adapters/intellij/relation/Second.kt").write_text("val second = 20\n")
     changed = hashlib.sha256(b"val first = 10\n").hexdigest()
-    report = subject.record_carrier_review(tmp_path, manifest, ("relation/intellij/First.kt",))
+    report = subject.record_carrier_review(
+        tmp_path, manifest, ("kotlin/adapters/intellij/relation/First.kt",)
+    )
     assert report.status == "PASS"
     assert report.recorded == (
         subject.CarrierChange(
-            artifact="relation/intellij/First.kt",
+            artifact="kotlin/adapters/intellij/relation/First.kt",
             reviewed_sha256=first_digest,
             current_sha256=changed,
         ),
     )
     assert manifest.read_text() == (
         "artifact\tsha256\n"
-        f"relation/intellij/Second.kt\t{second_digest}\n"
-        f"relation/intellij/First.kt\t{changed}\n"
+        f"kotlin/adapters/intellij/relation/Second.kt\t{second_digest}\n"
+        f"kotlin/adapters/intellij/relation/First.kt\t{changed}\n"
     )
 
 
 def test_recording_rejects_unknown_and_missing_carriers_without_writing(tmp_path: Path) -> None:
     manifest, _, _ = two_reviewed_carriers(tmp_path)
-    _ = (tmp_path / "relation/intellij/First.kt").write_text("val first = 10\n")
-    (tmp_path / "relation/intellij/Second.kt").unlink()
+    _ = (tmp_path / "kotlin/adapters/intellij/relation/First.kt").write_text("val first = 10\n")
+    (tmp_path / "kotlin/adapters/intellij/relation/Second.kt").unlink()
     before = manifest.read_text()
     report = subject.record_carrier_review(
         tmp_path,
         manifest,
-        ("relation/intellij/First.kt", "relation/intellij/Second.kt", "relation/intellij/New.kt"),
+        (
+            "kotlin/adapters/intellij/relation/First.kt",
+            "kotlin/adapters/intellij/relation/Second.kt",
+            "kotlin/adapters/intellij/relation/New.kt",
+        ),
     )
     assert report.status == "FAIL"
     assert [(item.code, item.detail) for item in report.issues] == [
-        (subject.Code.CARRIER_UNKNOWN, "relation/intellij/New.kt"),
-        (subject.Code.CARRIER_MISSING, "relation/intellij/Second.kt"),
+        (subject.Code.CARRIER_UNKNOWN, "kotlin/adapters/intellij/relation/New.kt"),
+        (subject.Code.CARRIER_MISSING, "kotlin/adapters/intellij/relation/Second.kt"),
     ]
     assert report.recorded == ()
     assert manifest.read_text() == before

@@ -19,7 +19,7 @@ Use an already extracted, exactly pinned distribution read-only:
 ```
 
 This project admits the supplied home with its own `admitNativeFixtureIdea` task,
-as described in the [relation fixture guide](../../relation/intellij/NATIVE_FIXTURES.md).
+as described in the [relation fixture guide](../../kotlin/adapters/intellij/relation/NATIVE_FIXTURES.md).
 A missing directory, missing `product-info.json` or different build fails before
 compilation. The failure names the property and the remedy.
 

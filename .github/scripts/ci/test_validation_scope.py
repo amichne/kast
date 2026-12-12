@@ -255,7 +255,7 @@ class ValidationScopeTest(unittest.TestCase):
         for path in (
             "kotlin/engine/query/contract/src/main/kotlin/Query.kt",
             "kotlin/protocol/query/src/test/kotlin/QueryTest.kt",
-            "relation/intellij/src/main/kotlin/Adapter.kt",
+            "kotlin/adapters/intellij/relation/src/main/kotlin/Adapter.kt",
             "runtime/hosted/src/main/kotlin/Hosted.kt",
             "kotlin/engine/source/service/src/main/kotlin/SourceService.kt",
         ):
@@ -396,7 +396,7 @@ class ExactDiffTest(unittest.TestCase):
         for path in (verification_plan.GRAPH, verification_plan.MANIFEST):
             self.write(path, (repository / path).read_text())
         fixture = "kotlin/engine/workspace/contract/src/testFixtures/kotlin/WorkspaceFixture.kt"
-        adapter = "relation/intellij/src/nativeTest/kotlin/ReceiverTest.kt"
+        adapter = "kotlin/adapters/intellij/relation/src/nativeTest/kotlin/ReceiverTest.kt"
         self.write(fixture, "class WorkspaceFixture\n")
         self.write(adapter, "class ReceiverTest\n")
         base = self.commit("collected roots")
