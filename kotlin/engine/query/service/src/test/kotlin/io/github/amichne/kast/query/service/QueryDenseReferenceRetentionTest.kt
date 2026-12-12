@@ -120,6 +120,7 @@ class QueryDenseReferenceRetentionTest {
             RelationOperations(::read),
             unexpectedQueryTraversal(),
             queryTestTraversalCeiling(),
+            clock = QueryNanoClock { 0L },
         )
 
     @Test

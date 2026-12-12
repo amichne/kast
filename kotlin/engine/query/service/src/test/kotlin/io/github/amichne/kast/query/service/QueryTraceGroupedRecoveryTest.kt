@@ -117,6 +117,7 @@ class QueryTraceGroupedRecoveryTest {
             relations,
             unexpectedQueryTraversal(),
             queryTestTraversalCeiling(),
+            clock = QueryNanoClock { 0L },
         )
     }
 }

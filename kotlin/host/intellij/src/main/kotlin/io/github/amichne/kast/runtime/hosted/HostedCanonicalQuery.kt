@@ -20,6 +20,7 @@ import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
 import io.github.amichne.kast.query.protocol.SourceProtocolBudget
 import io.github.amichne.kast.query.protocol.peerRejection
 import io.github.amichne.kast.query.protocol.selectPeerSites
+import io.github.amichne.kast.query.service.QueryNanoClock
 import io.github.amichne.kast.query.service.QueryService
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationBudget
@@ -235,6 +236,7 @@ private fun hostedCanonicalQueryProtocol(
             relations = services.relations,
             traversal = hostedTraversalOperations(services.relations, context.observation),
             traversalCeiling = services.budgets.hostedTraversalBudget,
+            clock = QueryNanoClock(System::nanoTime),
             valueFlow = services.valueFlow,
             presentation = presentation,
             checkpointObservation = hostedQueryCheckpointStorageObservation(context.observation),
