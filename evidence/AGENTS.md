@@ -25,7 +25,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Change durable state here and mutation decisions in [change](../change/AGENTS.md). Exercise recovery after reopening the store.
+Change durable state here and mutation decisions in [change](../kotlin/engine/change/AGENTS.md). Exercise recovery after reopening the store.
 
 `MutationRecoveryStage` distinguishes durable pre-write evidence, durable applied writes, rollback and required recovery.
 

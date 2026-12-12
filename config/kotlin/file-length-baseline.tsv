@@ -19,11 +19,11 @@ app-server/src/test/kotlin/io/github/amichne/kast/appserver/PersistentBrokerServ
 app-server/src/test/kotlin/io/github/amichne/kast/appserver/protocol/codex/CodexProtocolAdapterTest.kt	1779
 app-server/src/test/kotlin/io/github/amichne/kast/appserver/provider/KastProviderTest.kt	931
 app-server/src/test/kotlin/io/github/amichne/kast/appserver/runtime/BrokerSessionHubTest.kt	782
-change/apply/src/main/kotlin/io/github/amichne/kast/change/apply/MutationAdmission.kt	511
 cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt	2009
 cli/src/main/kotlin/io/github/amichne/kast/cli/command/model/CliCommandGraph.kt	488
 distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/KastConfigurationCatalogue.kt	691
 distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/KastConfigurationResolution.kt	524
+kotlin/engine/change/apply/src/main/kotlin/io/github/amichne/kast/change/apply/MutationAdmission.kt	511
 kotlin/engine/query/service/src/test/kotlin/io/github/amichne/kast/query/service/QueryServiceTest.kt	706
 kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt	580
 kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelectorToken.kt	693
