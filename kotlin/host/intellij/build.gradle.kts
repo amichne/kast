@@ -103,6 +103,7 @@ dependencies {
     implementation(project(":change:protocol"))
     implementation(project(":change:intellij"))
     implementation(project(":evidence:contract"))
+    implementation(project(":evidence:read"))
     implementation(project(":evidence:sqlite"))
     implementation(project(":query:contract"))
     implementation(project(":query:protocol"))

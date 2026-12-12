@@ -343,6 +343,56 @@
             ]
         },
         {
+            "owner": ":evidence:read",
+            "affected": [
+                ":app-server",
+                ":change:apply",
+                ":change:contract",
+                ":change:intellij",
+                ":change:plan",
+                ":change:protocol",
+                ":change:recovery",
+                ":change:verify",
+                ":cli",
+                ":diagnostic:contract",
+                ":diagnostic:intellij",
+                ":diagnostic:service",
+                ":distribution:cli",
+                ":evidence:contract",
+                ":evidence:read",
+                ":evidence:sqlite",
+                ":platform:root-syntax",
+                ":protocol:contract",
+                ":protocol:registry",
+                ":protocol:wire",
+                ":query:contract",
+                ":query:protocol",
+                ":query:service",
+                ":relation:contract",
+                ":relation:intellij",
+                ":relation:service",
+                ":runtime:hosted",
+                ":source:contract",
+                ":source:intellij",
+                ":source:service",
+                ":symbol:contract",
+                ":symbol:intellij",
+                ":symbol:service",
+                ":traversal:contract",
+                ":traversal:service",
+                ":workspace:contract",
+                ":workspace:intellij-read"
+            ],
+            "sourceRoots": [
+                "kotlin/engine/evidence/read/src/main/java",
+                "kotlin/engine/evidence/read/src/main/kotlin",
+                "kotlin/engine/evidence/read/src/main/resources",
+                "kotlin/engine/evidence/read/src/test/java",
+                "kotlin/engine/evidence/read/src/test/kotlin",
+                "kotlin/engine/evidence/read/src/test/resources"
+            ]
+        },
+        {
             "owner": ":evidence:sqlite",
             "affected": [
                 ":cli",
@@ -382,8 +432,10 @@
                 ":distribution:managed",
                 ":distribution:output",
                 ":evidence:contract",
+                ":evidence:read",
                 ":evidence:sqlite",
                 ":kernel",
+                ":platform:root-syntax",
                 ":protocol:contract",
                 ":protocol:registry",
                 ":protocol:wire",
@@ -412,6 +464,25 @@
                 "kotlin/engine/kernel/src/test/java",
                 "kotlin/engine/kernel/src/test/kotlin",
                 "kotlin/engine/kernel/src/test/resources"
+            ]
+        },
+        {
+            "owner": ":platform:root-syntax",
+            "affected": [
+                ":app-server",
+                ":cli",
+                ":platform:root-syntax",
+                ":protocol:wire",
+                ":query:protocol",
+                ":runtime:hosted"
+            ],
+            "sourceRoots": [
+                "kotlin/platform/filesystem/syntax/src/main/java",
+                "kotlin/platform/filesystem/syntax/src/main/kotlin",
+                "kotlin/platform/filesystem/syntax/src/main/resources",
+                "kotlin/platform/filesystem/syntax/src/test/java",
+                "kotlin/platform/filesystem/syntax/src/test/kotlin",
+                "kotlin/platform/filesystem/syntax/src/test/resources"
             ]
         },
         {
