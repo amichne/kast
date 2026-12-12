@@ -67,15 +67,9 @@ internal object HostedLiveAddDeclarationVerifier {
                 is Refinement.Refined -> observed.value
                 is Refinement.Rejected -> return rejected(Stage.REPLAY, observed.failure)
             }
-        when (
-            val observed =
-                observePostimage(project = project, context = context, plan = plan, expected = source.content)
-        ) {
+        when (val checked = validateAfterReplay(project = project, context = context, plan = plan, source = source)) {
             is Refinement.Refined -> Unit
-            is Refinement.Rejected -> return rejected(Stage.SOURCE, observed.failure)
-        }
-        if (context.validation.validate(context.authority) != SemanticReadValidation.CURRENT) {
-            return rejected(Stage.CURRENT_STATE, LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE)
+            is Refinement.Rejected -> return checked
         }
         val proof =
             CompleteLiveAddDeclarationVerification.admit(
@@ -91,6 +85,25 @@ internal object HostedLiveAddDeclarationVerifier {
                     ),
             )
         return observedProof(proof)
+    }
+
+    private suspend fun validateAfterReplay(
+        project: Project,
+        context: HostedSemanticReadContext,
+        plan: LiveAddDeclarationChangePlan,
+        source: ObservedMutationSource,
+    ): Refinement<Unit, LiveVerificationFailure> {
+        when (
+            val observed =
+                observePostimage(project = project, context = context, plan = plan, expected = source.content)
+        ) {
+            is Refinement.Refined -> Unit
+            is Refinement.Rejected -> return rejected(Stage.SOURCE, observed.failure)
+        }
+        if (context.validation.validate(context.authority) != SemanticReadValidation.CURRENT) {
+            return rejected(Stage.CURRENT_STATE, LiveVerificationFailure.CURRENT_STATE_UNAVAILABLE)
+        }
+        return Refinement.Refined(Unit)
     }
 
     private fun observedProof(
