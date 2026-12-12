@@ -102,11 +102,11 @@
       }
     },
     "discovery-kinds": {
-      "symbol symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt::SymbolDiscoveryKind": {
+      "symbol kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt::SymbolDiscoveryKind": {
         "algorithm": "sha256",
         "sha256": "81eaec612705494eef236288c7570d428bbb534b387282d8c97dff4fcde86dc0"
       },
-      "symbol symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt::SymbolNameDiscoveryKind": {
+      "symbol kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/discovery/SymbolDiscoveryRequest.kt::SymbolNameDiscoveryKind": {
         "algorithm": "sha256",
         "sha256": "0ecade638c423b83e85d2ab58b40828aa72f829682ad717eb5b4075dcc7ada8c"
       }
@@ -471,15 +471,15 @@
         "passage": "c1d4c787c44aeca9c47382d6b274b6a2a335b7c0340ba546b5fd08e666a3ce89",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
+      "kotlin/engine/symbol/AGENTS.md#entry-points": {
+        "passage": "15d9df2b2bf4da969bf782c4de734641a5f43c214b9c4b21247b3993b2f960ee",
+        "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
+      },
       "relation/AGENTS.md#entry-points": {
         "passage": "910da3ebca2c674c3097235d3f7a344989f4da4ea124be58e657f55368a82795",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
       "runtime/AGENTS.md#entry-points": {
-        "passage": "910da3ebca2c674c3097235d3f7a344989f4da4ea124be58e657f55368a82795",
-        "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
-      },
-      "symbol/AGENTS.md#entry-points": {
         "passage": "910da3ebca2c674c3097235d3f7a344989f4da4ea124be58e657f55368a82795",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       }

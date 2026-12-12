@@ -86,7 +86,7 @@ Keep distinct: A reference points to a declaration. It is not another declaratio
 Source evidence:
 
 - [`CompilerSymbolKind`](https://github.com/amichne/kast/blob/52b5599de559d9b82f990bbd16b882762dbdf402/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt), checked 2026-10-15.
-- `symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `CompilerSymbolKind`.
+- `kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `CompilerSymbolKind`.
 
 ### diagnostic
 
@@ -146,7 +146,7 @@ Keep distinct: A retained result reference identifies a stored result rather tha
 Source evidence:
 
 - [`SymbolSelector`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt), checked 2026-10-13.
-- `symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `SymbolSelector`.
+- `kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `SymbolSelector`.
 
 ### canonical identity
 
@@ -158,7 +158,7 @@ Keep distinct: Two functions with the same display name can have different owner
 Source evidence:
 
 - [`SymbolSelector`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt), checked 2026-10-13.
-- `symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `SymbolSelector`.
+- `kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `SymbolSelector`.
 
 ### semantic basis
 
