@@ -9,7 +9,6 @@ import io.github.amichne.kast.appserver.ide.ObservedHost
 import io.github.amichne.kast.appserver.ide.WorkspaceLifecycleClient
 import io.github.amichne.kast.appserver.query.PublicToolCanonical
 import io.github.amichne.kast.appserver.runtime.WorkspaceDemand
-import io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause
 import io.github.amichne.kast.appserver.runtime.WorkspaceDemandFailure
 import io.github.amichne.kast.appserver.runtime.WorkspaceDemandResult
 import io.github.amichne.kast.appserver.runtime.WorkspacePreparationOutcome
@@ -139,7 +138,7 @@ internal constructor(
                 Refinement.Rejected(
                     DaemonOperationFailure.Workspace(
                         entry.id.value.toString(),
-                        WorkspaceDemandCause.Lifecycle(outcome.reason),
+                        outcome.demandCause(),
                     )
                 )
         }

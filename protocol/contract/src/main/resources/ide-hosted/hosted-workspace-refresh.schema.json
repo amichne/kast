@@ -173,8 +173,30 @@
                 "ADMISSION_REJECTED",
                 "MODEL_RELOAD_REQUIRED", "NEWER_CHANGE"
               ]
+            },
+            "gradleJvm": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "reason": {
+                  "enum": [
+                    "DECLARED_HOME_INVALID",
+                    "DECLARED_JAVA_UNSUPPORTED",
+                    "NO_COMPATIBLE_LOCAL_JDK",
+                    "AMBIGUOUS_SDK_REGISTRATION",
+                    "SDK_NAME_CONFLICT",
+                    "HOME_NOT_INSPECTED"
+                  ]
+                },
+                "source": {
+                  "enum": ["GRADLE_PROPERTY", "LOCAL_PROPERTY", "DISCOVERY"]
+                }
+              },
+              "required": ["reason", "source"]
             }
           },
+          "if": { "required": ["gradleJvm"] },
+          "then": { "properties": { "reason": { "const": "GRADLE_JVM_UNAVAILABLE" } } },
           "required": [
             "type",
             "reason"

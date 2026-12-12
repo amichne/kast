@@ -7,6 +7,7 @@ import io.github.amichne.kast.appserver.McpWorkspaceOperationClient
 import io.github.amichne.kast.appserver.PreparedMcpWorkspace
 import io.github.amichne.kast.appserver.WorkspaceOperationAdmission
 import io.github.amichne.kast.appserver.mcpWorkspaceOperationClient
+import io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.CliFailureCause
@@ -21,6 +22,9 @@ import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.ElapsedTimeAllowance
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.GradleJvmRejection
+import io.github.amichne.kast.protocol.contract.GradleJvmRejectionReason
+import io.github.amichne.kast.protocol.contract.GradleJvmSource
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
@@ -142,9 +146,37 @@ private fun containerRecovery(reason: ContainerFailure): String? =
 internal fun managedPreparationRejected(failure: DaemonOperationFailure): CliExit.BoundaryRejected =
     CliExit.BoundaryRejected(
         CliBoundaryExitStatus.RUNTIME,
-        managedPreparationRejection.create(ManagedPreparationRejection(failure)),
+        managedPreparationRejection.create(ManagedPreparationRejection(failure, failure.gradleJvmRecovery())),
         CliFailureCause.Runtime(DaemonOperationClientRejection.Server(failure)),
     )
+
+private fun DaemonOperationFailure.gradleJvmRecovery(): String? {
+    val lifecycle = (this as? DaemonOperationFailure.Workspace)?.cause as? WorkspaceDemandCause.Lifecycle
+    return lifecycle?.gradleJvm?.recovery()
+}
+
+private fun GradleJvmRejection.recovery(): String {
+    val setting =
+        when (source) {
+            GradleJvmSource.LOCAL_PROPERTY -> "java.home in .gradle/config.properties"
+            GradleJvmSource.GRADLE_PROPERTY,
+            GradleJvmSource.DISCOVERY -> "org.gradle.java.home in gradle.properties"
+        }
+    return when (reason) {
+        GradleJvmRejectionReason.DECLARED_HOME_INVALID ->
+            "Set $setting to a full JDK directory containing bin/java and bin/javac."
+        GradleJvmRejectionReason.DECLARED_JAVA_UNSUPPORTED ->
+            "Set $setting to a JDK version supported by this project's Gradle wrapper."
+        GradleJvmRejectionReason.NO_COMPATIBLE_LOCAL_JDK ->
+            "No compatible local JDK was found. Install a JDK supported by the Gradle wrapper or set $setting."
+        GradleJvmRejectionReason.AMBIGUOUS_SDK_REGISTRATION ->
+            "Multiple SDKs name the same JDK. Set $setting to select a compatible JDK explicitly."
+        GradleJvmRejectionReason.SDK_NAME_CONFLICT ->
+            "An SDK name is already in use. Set $setting to select a compatible JDK explicitly."
+        GradleJvmRejectionReason.HOME_NOT_INSPECTED ->
+            "Kast could not inspect the JDK. Check that $setting identifies a readable JDK directory."
+    }
+}
 
 @Serializable
 private data class ManagedWorkspaceRejection(
@@ -158,6 +190,7 @@ private data class ManagedWorkspaceRejection(
 @Serializable
 private data class ManagedPreparationRejection(
     val failure: DaemonOperationFailure,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val recovery: String? = null,
     @Required val status: String = "rejected",
     @Required val boundary: String = "managed_preparation",
 )

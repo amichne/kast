@@ -7,6 +7,11 @@ import com.intellij.openapi.projectRoots.JavaSdk
 import com.intellij.openapi.projectRoots.JdkFinder
 import com.intellij.openapi.projectRoots.ProjectJdkTable
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.GradleJvmRejection
+import io.github.amichne.kast.protocol.contract.GradleJvmRejectionReason
+import io.github.amichne.kast.protocol.contract.GradleJvmSource
+import io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure as PublicFailure
+import io.github.amichne.kast.protocol.contract.WorkspaceRefreshResult
 import java.nio.file.Path
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -67,25 +72,36 @@ internal fun privateGradleJvmBinding(
     }
 
 internal fun rejectPrivateGradleJvmSettings(
-    failure: PrivateGradleJvmFailure
-): Refinement.Rejected<io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure> {
+    failure: PrivateGradleJvmFailure,
+    declaration: PrivateGradleJvmDeclaration,
+): Refinement.Rejected<WorkspaceRefreshResult.Rejected> {
     recordPrivateGradleJvm(PrivateGradleJvmObservation.Rejected(failure))
-    return Refinement.Rejected(failure.publicFailure())
+    return Refinement.Rejected(failure.publicFailure(declaration))
 }
 
-/** Keeps the user's corrective action distinct on the wire; the finer reason stays in the bounded Host log. */
-internal fun PrivateGradleJvmFailure.publicFailure(): io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure =
-    when (this) {
-        PrivateGradleJvmFailure.GRADLE_DISTRIBUTION_UNAVAILABLE ->
-            io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure.GRADLE_DISTRIBUTION_UNAVAILABLE
-        PrivateGradleJvmFailure.DECLARED_HOME_INVALID,
-        PrivateGradleJvmFailure.DECLARED_JAVA_UNSUPPORTED,
-        PrivateGradleJvmFailure.NO_COMPATIBLE_LOCAL_JDK,
-        PrivateGradleJvmFailure.AMBIGUOUS_SDK_REGISTRATION,
-        PrivateGradleJvmFailure.SDK_NAME_CONFLICT,
-        PrivateGradleJvmFailure.HOME_NOT_INSPECTED ->
-            io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure.GRADLE_JVM_UNAVAILABLE
-    }
+/** Retain the setting that selected the home, without disclosing its value. */
+internal fun PrivateGradleJvmFailure.publicFailure(
+    declaration: PrivateGradleJvmDeclaration
+): WorkspaceRefreshResult.Rejected {
+    val reason =
+        when (this) {
+            PrivateGradleJvmFailure.GRADLE_DISTRIBUTION_UNAVAILABLE ->
+                return WorkspaceRefreshResult.Rejected(PublicFailure.GRADLE_DISTRIBUTION_UNAVAILABLE)
+            PrivateGradleJvmFailure.DECLARED_HOME_INVALID -> GradleJvmRejectionReason.DECLARED_HOME_INVALID
+            PrivateGradleJvmFailure.DECLARED_JAVA_UNSUPPORTED -> GradleJvmRejectionReason.DECLARED_JAVA_UNSUPPORTED
+            PrivateGradleJvmFailure.NO_COMPATIBLE_LOCAL_JDK -> GradleJvmRejectionReason.NO_COMPATIBLE_LOCAL_JDK
+            PrivateGradleJvmFailure.AMBIGUOUS_SDK_REGISTRATION -> GradleJvmRejectionReason.AMBIGUOUS_SDK_REGISTRATION
+            PrivateGradleJvmFailure.SDK_NAME_CONFLICT -> GradleJvmRejectionReason.SDK_NAME_CONFLICT
+            PrivateGradleJvmFailure.HOME_NOT_INSPECTED -> GradleJvmRejectionReason.HOME_NOT_INSPECTED
+        }
+    val source =
+        when (declaration) {
+            is PrivateGradleJvmDeclaration.GradleProperty -> GradleJvmSource.GRADLE_PROPERTY
+            is PrivateGradleJvmDeclaration.LocalProperty -> GradleJvmSource.LOCAL_PROPERTY
+            PrivateGradleJvmDeclaration.Unspecified -> GradleJvmSource.DISCOVERY
+        }
+    return WorkspaceRefreshResult.Rejected(PublicFailure.GRADLE_JVM_UNAVAILABLE, GradleJvmRejection(reason, source))
+}
 
 /** A native SDK reference bound to the selected home, ready for the existing import owner to persist. */
 internal class PrivateGradleJvmBinding

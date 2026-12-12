@@ -8,6 +8,7 @@ import io.github.amichne.kast.appserver.ide.HostedPresemanticRecovery
 import io.github.amichne.kast.appserver.ide.ObservedHost
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
@@ -53,7 +54,13 @@ sealed interface WorkspaceDemandCause {
     @SerialName("preparation")
     data class Preparation(val failure: WorkspacePreparationFailure) : WorkspaceDemandCause
 
-    @Serializable @SerialName("lifecycle") data class Lifecycle(val reason: IdeLifecycleFailure) : WorkspaceDemandCause
+    @Serializable
+    @SerialName("lifecycle")
+    data class Lifecycle(
+        val reason: IdeLifecycleFailure,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val gradleJvm: GradleJvmRejection? = null,
+    ) : WorkspaceDemandCause
 
     @Serializable @SerialName("host_changed") data object HostChanged : WorkspaceDemandCause
 
@@ -155,9 +162,7 @@ internal class PreparedWorkspaceDemand(
                     WorkspaceDemandFailure.Operation(entry.id, root, WorkspaceDemandCause.Preparation(outcome.failure))
                 )
             is WorkspacePreparationOutcome.Blocked ->
-                Refinement.Rejected(
-                    WorkspaceDemandFailure.Operation(entry.id, root, WorkspaceDemandCause.Lifecycle(outcome.reason))
-                )
+                Refinement.Rejected(WorkspaceDemandFailure.Operation(entry.id, root, outcome.demandCause()))
         }
     }
 
@@ -224,7 +229,7 @@ internal class PreparedWorkspaceDemand(
                 // An exited Host, such as one stopped by idle shutdown, never answers this preparation again.
                 if (observed.reason == IdeLifecycleFailure.HOST_UNAVAILABLE)
                     preparations.invalidate(entry.id, workspace)
-                Refinement.Rejected(failure(entry, WorkspaceDemandCause.Lifecycle(observed.reason)))
+                Refinement.Rejected(failure(entry, WorkspaceDemandCause.Lifecycle(observed.reason, observed.gradleJvm)))
             }
             else ->
                 Refinement.Rejected(
