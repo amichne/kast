@@ -21,7 +21,7 @@ BUDGET = "16000000"
 ROWS = "1000"
 
 FAKE = """#!{python}
-import fcntl, json, os, sys
+import fcntl, json, os, subprocess, sys
 plan_path = os.environ["FAKE_KAST_PLAN"]
 log_path = os.environ["FAKE_KAST_LOG"]
 plan = json.load(open(plan_path))
@@ -53,7 +53,12 @@ if not pending:
 if chosen is None:
     sys.stderr.write("call %d: expected prefix %r, got %r\\n" % (len(consumed), plan[pending[0]]["prefix"], argv))
     sys.exit(98)
-sys.stdout.write(plan[chosen]["stdout"])
+# A canonical answer exercises the shipped projection itself with a reference jq.
+if "answer" in plan[chosen]:
+    subprocess.run(["jq", "-c", argv[argv.index("--jq") + 1]], input=json.dumps(plan[chosen]["answer"]),
+                   text=True, check=True)
+else:
+    sys.stdout.write(plan[chosen]["stdout"])
 sys.exit(plan[chosen].get("status", 0))
 """
 
@@ -232,6 +237,162 @@ class VerdictTest(KastRecipeCase):
             evaluated = subprocess.run([jq, "-c", program], input=json.dumps(complete), capture_output=True, text=True,
                                        check=True)
             self.assertNotIn("rejection", evaluated.stdout)
+
+
+@unittest.skipUnless(shutil.which("jq"), "canonical query projection requires a reference jq")
+class CallerVerdictTest(KastRecipeCase):
+    """Run the actual projection against canonical fields, including the protocol-owned attribution fixtures."""
+
+    @staticmethod
+    def attribution(fixture: str) -> dict:
+        directory = ROOT / "protocol/wire/src/test/resources/caller-attribution"
+        return json.loads((directory / f"{fixture}.expected.json").read_text())
+
+    @staticmethod
+    def completion(*rules: dict) -> dict:
+        return {
+            "type": "COMPLETE_ONLY",
+            "model": "COMPILER_RESOLVED_DECLARED_EFFECTS_V1",
+            "packs": [{"id": "acme-steps", "version": 1, "sha256": "c" * 64, "rules": list(rules)}],
+        }
+
+    STEP = {"id": "steps.step", "declaration": "demo.Steps.step(()->kotlin/Unit)", "origin": {"type": "WORKSPACE"}}
+    FLAGS = ("--ref", "exact:v5:T", "--relation", "callers", "--packs=acme-steps")
+
+    def edge(self, proof: str, offset: int, caller: str = "run") -> dict:
+        return {
+            "meaning": "callers", "source": {"selector": f"exact:v5:{caller}"}, "target": {"selector": "exact:v5:T"},
+            "occurrence": {"file": "Steps.kt", "candidateSelector": f"candidate:v5:{offset}",
+                           "range": {"startInclusive": offset, "endExclusive": offset + 6}},
+            "provenance": "k2-authored-source", "coverage": "exact-compiler-confirmed",
+            "attribution": self.attribution(proof),
+        }
+
+    @staticmethod
+    def symbol(name: str, *edges: dict) -> dict:
+        return {"type": "exact-symbol", "name": name, "ref": f"exact:v5:{name}",
+                "location": {"file": "Steps.kt"}, "connections": list(edges)}
+
+    @staticmethod
+    def page(completion: dict, *items: dict, total: int | None = None, cursor: int | None = None) -> dict:
+        return {
+            "type": "complete",
+            "document": {
+                "status": "complete", "coverage": {"exhaustive": True},
+                "question": {"completion": completion},
+                "original_evidence_summary": {"failure_count": 0, "omission_count": 0},
+                "retention": {"reference": RESULT}, "next_cursor": cursor,
+                "row_window": {"total": len(items) if total is None else total}, "items": list(items),
+            },
+        }
+
+    def test_symbols_keep_the_completion_and_each_connection_across_pages(self) -> None:
+        basis = self.completion(self.STEP)
+        direct = self.symbol("direct", self.edge("lexical", 100, "direct"))
+        run = self.symbol("run", self.edge("callback-invoker", 30), self.edge("lexical", 90))
+        plan = [
+            {"prefix": ["query", *self.FLAGS], "answer": self.page(basis, direct, total=2, cursor=1)},
+            {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1", "--output", "symbols"],
+             "answer": self.page(basis, run, total=2)},
+        ]
+        result, _ = self.run_recipe(plan, "verdict", *self.FLAGS)
+        self.assertEqual(0, result.returncode, result.stderr)
+        answer = json.loads(result.stdout)
+        self.assertEqual(basis, answer["verdict"]["completion"])
+        self.assertEqual((2, True), (answer["verdict"]["total"], answer["verdict"]["evidence_complete"]))
+        for original, projected in zip([direct, run], answer["items"], strict=True):
+            self.assertEqual(original["name"], projected["name"])
+            self.assertEqual(
+                [{**edge, "source": edge["source"]["selector"], "target": edge["target"]["selector"]}
+                 for edge in original["connections"]],
+                projected["connections"],
+            )
+        result, _ = self.run_recipe(plan, "verdict", *self.FLAGS, text=True)
+        self.assertIn(f"Model: {basis['model']}", result.stdout)
+        self.assertIn("Selected pack acme-steps v1", result.stdout)
+        self.assertIn("applied steps.step.", result.stdout)
+        self.assertIn("- direct in Steps.kt, ref exact:v5:direct\n"
+                      "  lexical (compiler evidence) at Steps.kt, UTF-16 offset 100\n", result.stdout)
+        self.assertIn("- run in Steps.kt, ref exact:v5:run\n"
+                      "  callback-invoker (workspace rule acme-steps / steps.step) at Steps.kt, UTF-16 offset 30\n"
+                      "  lexical (compiler evidence) at Steps.kt, UTF-16 offset 90\n", result.stdout)
+
+    def test_pack_only_invoker_keeps_its_rule_without_a_direct_caller(self) -> None:
+        basis = self.completion(self.STEP)
+        run = self.symbol("run", self.edge("callback-invoker", 30))
+        plan = [{"prefix": ["query", *self.FLAGS], "answer": self.page(basis, run)}]
+        result, _ = self.run_recipe(plan, "verdict", *self.FLAGS)
+        self.assertEqual(0, result.returncode, result.stderr)
+        answer = json.loads(result.stdout)
+        self.assertEqual(basis, answer["verdict"]["completion"])
+        self.assertEqual(1, answer["verdict"]["total"])
+        self.assertEqual(self.attribution("callback-invoker"), answer["items"][0]["connections"][0]["attribution"])
+
+    def test_in_place_and_deferred_proofs_stay_with_their_occurrences(self) -> None:
+        basis = self.completion()
+        basis["packs"].append({"id": "acme-flow", "version": 2, "sha256": "d" * 64,
+                               "rules": [{"id": "flow.once", "declaration": "demo.Flow.once(()->kotlin/Unit)",
+                                          "origin": {"type": "WORKSPACE"}}]})
+        fixtures = ["callback-in-place-pack-rule", "callback-in-place-compiler-scan",
+                    "callback-in-place-binary-contract", "callback-deferred"]
+        rows = [{"type": "occurrence", "ref": "exact:v5:run", "relation": self.edge(fixture, index * 10)}
+                for index, fixture in enumerate(fixtures)]
+        plan = [{"prefix": ["query"], "answer": self.page(basis, *rows)}]
+        args = ("verdict", *self.FLAGS[:-1], "--packs", "--output", "occurrences")
+        result, _ = self.run_recipe(plan, *args)
+        self.assertEqual(0, result.returncode, result.stderr)
+        answer = json.loads(result.stdout)
+        self.assertEqual(basis, answer["verdict"]["completion"])
+        self.assertEqual([self.attribution(fixture) for fixture in fixtures],
+                         [item["relation"]["attribution"] for item in answer["items"]])
+        result, _ = self.run_recipe(plan, *args, text=True)
+        self.assertIn("callback-in-place (workspace rule acme-flow / flow.once)", result.stdout)
+        self.assertIn("callback-in-place (compiler-scan)", result.stdout)
+        self.assertIn("callback-in-place (binary-contract)", result.stdout)
+        self.assertIn("callback-deferred (compiler evidence)", result.stdout)
+
+    def test_only_an_invoker_and_deferred_evidence_are_preserved_on_a_qualified_occurrence(self) -> None:
+        basis = self.completion(self.STEP)
+        edge = self.edge("callback-invoker", 70)
+        row = {"type": "occurrence", "ref": "exact:v5:run", "relation": edge}
+        answer = self.page(basis, row)
+        answer["type"] = "qualified"
+        answer["document"].update(status="qualified", coverage={"exhaustive": False}, evidence_window={"type": "MORE"})
+        plan = [
+            {"prefix": ["query", *self.FLAGS, "--output=occurrences"], "answer": answer, "status": 10},
+            {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1", "--evidence-cursor", "0",
+                        "--output", "occurrences"],
+             "answer": {"type": "qualified", "document": {"status": "qualified", "evidence_window": {"type": "FINAL"},
+                                                          "deferred_evidence": [{"position": 0}]}}, "status": 10},
+        ]
+        args = ("verdict", *self.FLAGS, "--output=occurrences")
+        result, _ = self.run_recipe(plan, *args)
+        self.assertEqual(10, result.returncode, result.stderr)
+        projected = json.loads(result.stdout)
+        verdict = projected["verdict"]
+        self.assertEqual(basis, verdict["completion"])
+        self.assertEqual(("qualified", False, False), (verdict["status"], verdict["exhaustive"], verdict["evidence_complete"]))
+        self.assertEqual(edge["attribution"], projected["items"][0]["relation"]["attribution"])
+        self.assertEqual(edge["occurrence"], projected["items"][0]["relation"]["occurrence"])
+        result, _ = self.run_recipe(plan, *args, text=True)
+        self.assertEqual(10, result.returncode)
+        self.assertIn("Verdict: not complete: status qualified, not exhaustive, evidence incomplete", result.stdout)
+        self.assertIn("callback-invoker (workspace rule acme-steps / steps.step)", result.stdout)
+
+    def test_empty_applied_rules_are_distinct_from_the_static_model(self) -> None:
+        static = {"type": "COMPLETE_ONLY", "model": "COMPILER_RESOLVED_STATIC_V1"}
+        for basis, flags in [(self.completion(), self.FLAGS), (static, self.FLAGS[:-1])]:
+            with self.subTest(basis=basis):
+                plan = [{"prefix": ["query"], "answer": self.page(basis)}]
+                result, _ = self.run_recipe(plan, "verdict", *flags)
+                self.assertEqual(basis, json.loads(result.stdout)["verdict"]["completion"])
+                result, _ = self.run_recipe(plan, "verdict", *flags, text=True)
+                self.assertIn(f"Model: {basis['model']}", result.stdout)
+                if "packs" in basis:
+                    self.assertIn("Selected pack acme-steps v1", result.stdout)
+                    self.assertIn("no rules applied.", result.stdout)
+                else:
+                    self.assertNotIn("Selected pack", result.stdout)
 
 
 class CallSitesTest(KastRecipeCase):
