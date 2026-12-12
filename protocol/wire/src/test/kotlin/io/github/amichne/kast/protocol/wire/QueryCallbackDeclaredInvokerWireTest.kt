@@ -99,7 +99,8 @@ class QueryCallbackDeclaredInvokerWireTest {
             QueryCallbackWireFixture()
                 .callable("Steps.kt", 0, 30, "steps.Steps.step", listOf("kotlin.Function0<kotlin.Unit>"))
                 .callbackWire()
-        val invoker = QueryCallbackWireFixture().callable(invokerFile, 40, 60, "steps.Steps.run", emptyList()).callbackWire()
+        val invoker =
+            QueryCallbackWireFixture().callable(invokerFile, 40, 60, "steps.Steps.run", emptyList()).callbackWire()
         val rule =
             QueryCallbackEffectRuleReferenceDocument(
                 pack = refined(CallbackEffectPackIdDocument.parse("acme-steps")),

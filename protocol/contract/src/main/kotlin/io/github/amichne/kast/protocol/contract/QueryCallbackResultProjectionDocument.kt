@@ -130,7 +130,8 @@ private fun QueryCallbackResultSiteDocument.admitsCaller(
                 is QueryCallbackBindingDocument.DependencyContract,
                 is QueryCallbackBindingDocument.DeferredDependency,
                 is QueryCallbackBindingDocument.Unavailable ->
-                    atCall || this is QueryCallbackResultSiteDocument.Invocation && invocation in flow.invocations.values
+                    atCall ||
+                        this is QueryCallbackResultSiteDocument.Invocation && invocation in flow.invocations.values
             }
         is QueryCallbackFlowDocument.Immutable -> atCall || this in resultInvocations(flow.flow)
         is QueryCallbackFlowDocument.Unavailable,

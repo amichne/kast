@@ -63,7 +63,8 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
 
     fun testInvokerScopeWithoutAPackCannotDismissTheRegistration(): Unit = runBlocking {
         val fixture = scopedFixture("engine", "client")
-        val rejection = assertCallbackGraphUnproven(fixture, request(destination = directory("$SOURCE_DIRECTORY/engine")))
+        val rejection =
+            assertCallbackGraphUnproven(fixture, request(destination = directory("$SOURCE_DIRECTORY/engine")))
         val registration = checkNotNull(rejection.callbackGraphFailure).subject.occurrence.file.value
         val root = fixture.workspacePath()
         assertEquals(root.resolve("$SOURCE_DIRECTORY/client/Caller.kt"), root.resolve(registration))
@@ -87,10 +88,11 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
     }
 
     private fun scopedFixture(invoker: String, registration: String): NativeScopedTraceFixture {
-        val files = StepsCase.STORING.files.map { (name, text) ->
-            val directory = if (name == "Caller.kt") registration else invoker
-            "$directory/$name" to text
-        }
+        val files =
+            StepsCase.STORING.files.map { (name, text) ->
+                val directory = if (name == "Caller.kt") registration else invoker
+                "$directory/$name" to text
+            }
         return prepare(files, "steps-invoked-by.json")
     }
 

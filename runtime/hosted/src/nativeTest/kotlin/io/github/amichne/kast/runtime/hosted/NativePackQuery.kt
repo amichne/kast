@@ -86,6 +86,7 @@ internal object NativePackQuery {
             sourcePolicy = QueryDiscoverySourcePolicyDocument.PRODUCTION_ONLY,
             generatedSources = QueryDiscoveryInclusionPolicyDocument.EXCLUDE,
         )
+
     val budget =
         QueryBudget(
             NativeScopedTraceFixture.resources,

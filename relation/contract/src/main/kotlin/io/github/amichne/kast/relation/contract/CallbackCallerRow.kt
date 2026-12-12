@@ -74,8 +74,8 @@ fun RelationCallbackObservation.callerRow(): CallbackCallerRow {
 }
 
 /**
- * [CallbackResultSites] admits exactly one occurrence site per callback. It places the declared invoker or the
- * lexical owner in scope. Membership of a formal invocation alone cannot admit a lexical caller row.
+ * [CallbackResultSites] admits exactly one occurrence site per callback. It places the declared invoker or the lexical
+ * owner in scope. Membership of a formal invocation alone cannot admit a lexical caller row.
  */
 private fun RelationCallbackObservation.callerInDestination(): Boolean =
     when (val projection = resultProjection) {

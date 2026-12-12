@@ -20,8 +20,8 @@ object CallbackResultSites {
         }
 
     /**
-     * A declared invoker is the only destination of its edge. The registration stays on the observation as proof.
-     * Other callbacks can qualify through a formal invocation even when the lexical caller is outside the scope.
+     * A declared invoker is the only destination of its edge. The registration stays on the observation as proof. Other
+     * callbacks can qualify through a formal invocation even when the lexical caller is outside the scope.
      */
     private fun callerSites(
         lexical: CallbackResultSite.Occurrence,
