@@ -420,11 +420,11 @@ internal class VerifiedMutationFixture {
                 )
                 .refined()
         return RelationBatch.create(
-                request,
-                listOf(fact),
-                RelationByteCount.parse(fact.canonicalProjection().utf8Size()).refined(),
-                RelationWorkCount.parse(1L).refined(),
-                RelationResultCount.parse(1).refined(),
+                request = request,
+                facts = listOf(fact),
+                encodedBytes = RelationByteCount.parse(fact.canonicalProjection().utf8Size()).refined(),
+                examinedWorkUnits = RelationWorkCount.parse(1L).refined(),
+                resultCount = RelationResultCount.parse(1).refined(),
             )
             .refined()
     }
@@ -508,5 +508,5 @@ internal class VerifiedMutationFixture {
         )
 
     private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { byte -> "%02x".format(byte) }
+        java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 }

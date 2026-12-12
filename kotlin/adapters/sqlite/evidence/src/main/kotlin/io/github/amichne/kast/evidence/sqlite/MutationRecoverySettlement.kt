@@ -48,11 +48,7 @@ private fun inspectReceiptChain(
             is HistoricalLiveAddDeclarationReceipt -> receipt.recovery
             is HistoricalLiveReplaceBodyReceipt -> receipt.recovery
         }
-    return if (
-        recovery.binding.value != record.binding.value ||
-            recovery.preparedDigest.value != record.priorDigest.value ||
-            recovery.appliedDigest.value != record.digest.value
-    )
+    return if (!recovery.matches(record))
         MutationRecoverySettlement.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
     else MutationRecoverySettlement.Settled
 }

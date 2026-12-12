@@ -74,23 +74,6 @@ data class RenameSymbolVerificationEvidence(
     val observedDelta: ObservedRenameSymbolDelta,
 ) : ChangeVerificationEvidence
 
-enum class RenameSymbolProofFailure : ChangeProofFailure {
-    RESULT_SOURCE_MISMATCH,
-    RESULT_SOURCE_CONTENT_MISMATCH,
-    DIAGNOSTIC_EVIDENCE_REQUIRED,
-    DIAGNOSTIC_EVIDENCE_INCOMPLETE,
-    DIAGNOSTIC_LEASE_MISMATCH,
-    DIAGNOSTIC_SCOPE_MISMATCH,
-    COMPILER_DIAGNOSTICS_REJECTED,
-    OLD_NAME_MISMATCH,
-    NEW_NAME_MISMATCH,
-    OLD_DECLARATION_REMAINS,
-    NEW_DECLARATION_NOT_UNIQUE,
-    OLD_REFERENCE_REMAINS,
-    RENAMED_REFERENCE_COUNT_MISMATCH,
-    OBLIGATION_SET_MISMATCH,
-}
-
 /** Complete G0-to-G1 proof for one exact RenameSymbol plan. */
 class CompleteRenameSymbolVerification
 private constructor(

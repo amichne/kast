@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ImplicitDefaultLocale:VerifiedMutationFixture.kt:VerifiedMutationFixture$"%02x".format(byte)</ID>
     <ID>LargeClass:VerifiedMutationFixture.kt:VerifiedMutationFixture</ID>
     <ID>LongMethod:VerifiedMutationFixture.kt:VerifiedMutationFixture$private fun selector: SymbolSelector</ID>
     <ID>LongMethod:VerifiedMutationTest.kt:VerifiedMutationTest$@Test fun `verification records exact finite terminal stage while preserving result`</ID>

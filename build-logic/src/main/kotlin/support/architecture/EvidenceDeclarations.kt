@@ -27,6 +27,9 @@ internal data class EvidenceInspection(val codecs: Set<JvmMember>, val issues: L
 internal object EvidenceDeclarations {
     private const val representation = "Lio/github/amichne/kast/evidence/read/EvidenceRepresentation;"
     private const val marker = "Lio/github/amichne/kast/evidence/read/EvidenceCodec;"
+    private const val receipt = "Lio/github/amichne/kast/change/verify/ReceiptCodec;"
+    private const val receiptRepresentation = "Lio/github/amichne/kast/change/verify/ReceiptRepresentation;"
+    private val bindings = setOf(marker, representation, receipt, receiptRepresentation)
 
     fun inspect(files: Iterable<Path>): EvidenceInspection {
         val codecs = linkedSetOf<JvmMember>()
@@ -67,7 +70,7 @@ internal object EvidenceDeclarations {
             access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?,
         ): MethodVisitor = object : MethodVisitor(Opcodes.ASM9) {
             override fun visitAnnotation(annotation: String, visible: Boolean): AnnotationVisitor? {
-                if (annotation == marker || annotation == representation) codecs += JvmMember.of(owner, name, descriptor)
+                if (annotation in bindings) codecs += JvmMember.of(owner, name, descriptor)
                 return null
             }
         }
@@ -136,6 +139,8 @@ private object EvidenceTypes {
         "evidence/read/NormalizedReadRoot", "source/contract/SourceSelectorToken",
         "workspace/contract/IdeReadEpochRevision", "workspace/contract/IdeReadHostLifetime",
         "change/contract/ChangePlanningEvidenceProjection",
+        "change/verify/BodyExactReference", "change/verify/ChangeReceiptIdentity",
+        "change/verify/HistoricalApprovalChallenge", "change/verify/HistoricalRecoveryRecordDigest",
         "kernel/EvidenceGeneration", "workspace/contract/SemanticReadRevisionKey",
         "evidence/read/GenerationField", "evidence/read/PositiveGeneration", "evidence/read/CanonicalMaterial",
     )

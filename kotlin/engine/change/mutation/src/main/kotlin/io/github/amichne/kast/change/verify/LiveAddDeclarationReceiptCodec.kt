@@ -1,18 +1,18 @@
 package io.github.amichne.kast.change.verify
 
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
-import java.util.Locale
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 /** Versioned immutable historical receipt. Decoding cannot issue successful application or approval proof. */
+@OptIn(ReceiptCodec::class)
 object LiveAddDeclarationReceiptCodec {
     const val VERSION = 2
     private const val KIND = "LIVE_ADD_DECLARATION_RECEIPT"
@@ -28,24 +28,23 @@ object LiveAddDeclarationReceiptCodec {
             is HistoricalLiveExecution.LocalEndpointOperation -> VERSION
         }
 
+    @ReceiptCodec
     fun encode(receipt: HistoricalLiveAddDeclarationReceipt): String =
         when (val execution = receipt.execution) {
             is HistoricalLiveApproval ->
-                json.encodeToString(
-                    LiveReceiptDocument.serializer(),
-                    LiveReceiptDocument(receipt.identity.value, legacyContent(receipt, execution)),
-                )
+                json.encodeToString(LiveReceiptDocument(receipt.identity.spelling(), legacyContent(receipt, execution)))
             is HistoricalLiveExecution.LocalEndpointOperation ->
-                json.encodeToString(
-                    LiveReceiptDocumentV2.serializer(),
-                    LiveReceiptDocumentV2(receipt.identity.value, content(receipt, execution)),
-                )
+                json.encodeToString(LiveReceiptDocumentV2(receipt.identity.spelling(), content(receipt, execution)))
         }
 
-    fun decode(encoded: String): Refinement<HistoricalLiveAddDeclarationReceipt, LiveReceiptFailure> {
+    @ReceiptCodec
+    fun decode(
+        paths: MutationPathSyntax,
+        encoded: String,
+    ): Refinement<HistoricalLiveAddDeclarationReceipt, LiveReceiptFailure> {
         val version =
             try {
-                Json { ignoreUnknownKeys = true }.decodeFromString<LiveReceiptVersionDocument>(encoded).content.version
+                LiveReceiptVersionDocument.versionOf(encoded)
             } catch (_: SerializationException) {
                 return rejected(LiveReceiptFailure.MALFORMED)
             } catch (_: IllegalArgumentException) {
@@ -53,7 +52,7 @@ object LiveAddDeclarationReceiptCodec {
             }
         return when (version) {
             1 -> decodeLegacy(encoded)
-            VERSION -> decodeCurrent(encoded)
+            VERSION -> decodeCurrent(paths, encoded)
             else -> rejected(LiveReceiptFailure.VERSION_UNSUPPORTED)
         }
     }
@@ -61,7 +60,7 @@ object LiveAddDeclarationReceiptCodec {
     private fun decodeLegacy(encoded: String): Refinement<HistoricalLiveAddDeclarationReceipt, LiveReceiptFailure> {
         val document: LiveReceiptDocument =
             try {
-                json.decodeFromString<LiveReceiptDocument>(LiveReceiptDocument.serializer(), encoded)
+                json.decodeFromString<LiveReceiptDocument>(encoded)
             } catch (_: SerializationException) {
                 return rejected(LiveReceiptFailure.MALFORMED)
             } catch (_: IllegalArgumentException) {
@@ -69,7 +68,7 @@ object LiveAddDeclarationReceiptCodec {
             }
         if (document.content.version != 1 || document.content.kind != KIND)
             return rejected(LiveReceiptFailure.VERSION_UNSUPPORTED)
-        val identity = ChangeReceiptIdentity.parse(document.identity) ?: return rejected(LiveReceiptFailure.MALFORMED)
+        if (!ChangeReceiptIdentity.isWellFormed(document.identity)) return rejected(LiveReceiptFailure.MALFORMED)
         val execution =
             when (val decoded = decodeReceiptApproval(document.content.body.approval)) {
                 is Refinement.Refined -> decoded.value
@@ -80,25 +79,17 @@ object LiveAddDeclarationReceiptCodec {
                 is Refinement.Refined -> decoded.value
                 is Refinement.Rejected -> return decoded
             }
-        if (restored.identity != identity) return rejected(LiveReceiptFailure.IDENTITY_MISMATCH)
+        if (restored.identity.spelling() != document.identity) return rejected(LiveReceiptFailure.IDENTITY_MISMATCH)
         return if (encode(restored) == encoded) Refinement.Refined(restored) else rejected(LiveReceiptFailure.MALFORMED)
     }
 
     internal fun identity(receipt: HistoricalLiveAddDeclarationReceipt): ChangeReceiptIdentity {
         val canonical =
             when (val execution = receipt.execution) {
-                is HistoricalLiveApproval ->
-                    json.encodeToString(LiveReceiptContent.serializer(), legacyContent(receipt, execution))
-                is HistoricalLiveExecution.LocalEndpointOperation ->
-                    json.encodeToString(LiveReceiptContentV2.serializer(), content(receipt, execution))
+                is HistoricalLiveApproval -> json.encodeToString(legacyContent(receipt, execution))
+                is HistoricalLiveExecution.LocalEndpointOperation -> json.encodeToString(content(receipt, execution))
             }
-        val digest =
-            MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(StandardCharsets.UTF_8)).joinToString(
-                ""
-            ) { byte ->
-                "%02x".format(Locale.ROOT, byte)
-            }
-        return checkNotNull(ChangeReceiptIdentity.parse("receipt:$digest"))
+        return ChangeReceiptIdentity.fromContent(canonical)
     }
 
     private fun legacyContent(
@@ -127,13 +118,13 @@ object LiveAddDeclarationReceiptCodec {
                         thread = approval.thread,
                         turn = approval.turn,
                         call = approval.call,
-                        challenge = approval.challenge.value,
+                        challenge = approval.challenge.spelling(),
                     ),
                 recovery =
                     LiveReceiptRecovery(
                         receipt.recovery.binding.value,
-                        receipt.recovery.preparedDigest.value,
-                        receipt.recovery.appliedDigest.value,
+                        receipt.recovery.preparedDigest.spelling(),
+                        receipt.recovery.appliedDigest.spelling(),
                     ),
                 semanticObligations = receipt.semanticObligations.map { it.name },
                 liveObligations = receipt.liveObligations.map { it.name },
@@ -141,7 +132,10 @@ object LiveAddDeclarationReceiptCodec {
         )
     }
 
-    private fun decodeCurrent(encoded: String): Refinement<HistoricalLiveAddDeclarationReceipt, LiveReceiptFailure> {
+    private fun decodeCurrent(
+        paths: MutationPathSyntax,
+        encoded: String,
+    ): Refinement<HistoricalLiveAddDeclarationReceipt, LiveReceiptFailure> {
         val document =
             try {
                 json.decodeFromString<LiveReceiptDocumentV2>(encoded)
@@ -159,7 +153,7 @@ object LiveAddDeclarationReceiptCodec {
                 is Refinement.Rejected -> return rejected(LiveReceiptFailure.PLAN_MISMATCH)
             }
         val execution =
-            when (val decoded = decodeReceiptExecution(body.execution, plan)) {
+            when (val decoded = decodeReceiptExecution(paths, body.execution, plan)) {
                 is Refinement.Refined -> decoded.value
                 is Refinement.Rejected -> return decoded
             }
@@ -168,7 +162,7 @@ object LiveAddDeclarationReceiptCodec {
                 is Refinement.Refined -> decoded.value
                 is Refinement.Rejected -> return decoded
             }
-        if (restored.identity.value != document.identity) return rejected(LiveReceiptFailure.IDENTITY_MISMATCH)
+        if (restored.identity.spelling() != document.identity) return rejected(LiveReceiptFailure.IDENTITY_MISMATCH)
         return if (encode(restored) == encoded) Refinement.Refined(restored) else rejected(LiveReceiptFailure.MALFORMED)
     }
 
@@ -197,8 +191,8 @@ object LiveAddDeclarationReceiptCodec {
                 recovery =
                     LiveReceiptRecovery(
                         receipt.recovery.binding.value,
-                        receipt.recovery.preparedDigest.value,
-                        receipt.recovery.appliedDigest.value,
+                        receipt.recovery.preparedDigest.spelling(),
+                        receipt.recovery.appliedDigest.spelling(),
                     ),
                 semanticObligations = receipt.semanticObligations.map { it.name },
                 liveObligations = receipt.liveObligations.map { it.name },
