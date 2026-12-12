@@ -7,8 +7,8 @@ It replays them on the latest `origin/main` in a dedicated detached worktree und
 Uncommitted, untracked, and ignored files in your checkout therefore cannot change the result.
 `ci:scope` then selects the checks from the replayed diff, as it does for a pull request.
 The script first runs `mise run generated`, which proves in under a minute that every generated file is current and correctly attributed.
-It then runs the jobs that `Source feedback` requires: `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `composed:lint`, `ci:portable`, and `ci:source --affected`, each only when selected.
-`composed:lint` runs with every source selection. It takes seconds, and before it ran here, a lint error first failed in complete-product qualification on `main`.
+It then runs the selected `Source feedback` checks. These include `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `composed:lint`, `composed:tests`, `ci:portable` and `ci:source --affected`.
+Every source selection includes composition lint and tests. These check the assembly command, runtime archive and managed launch before the installed product jobs on `main`.
 After every selected check passes, the script pushes that exact commit to `main`.
 If `main` moved meanwhile, it replays the commits again and reruns the checks, up to three attempts.
 

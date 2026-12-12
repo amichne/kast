@@ -115,6 +115,16 @@ class ValidationScopeTest(unittest.TestCase):
                     main()
                 self.assertEqual(expected, output.read_text())
 
+    def test_source_checks_run_composition_tests_before_landing(self):
+        root = Path(__file__).resolve().parents[3]
+        workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())
+        steps = workflow["jobs"]["source-work"]["steps"]
+        commands = [step.get("run") for step in steps if "if" not in step]
+        tasks = tomllib.loads((root / "config/ci/tasks/ci.toml").read_text())
+        local = [step["task"] for step in tasks["ci:pr"]["run"]]
+        self.assertIn("mise run composed:tests", commands)
+        self.assertIn("composed:tests", local)
+
     def test_pull_requests_report_a_distinct_aggregate_check(self):
         root = Path(__file__).resolve().parents[3]
         workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())
