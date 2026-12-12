@@ -75,22 +75,30 @@ private fun IntellijReadObservation.referenceSearch(
             )
     }
 
+/** The word index receives its scope restriction before enumeration and applies only syntax checks to a hit. */
+internal class KotlinNameSearch(
+    val name: Name,
+    val scope: GlobalSearchScope,
+    val restrict: (GlobalSearchScope) -> SearchScope = { it },
+    val eligible: (KtNameReferenceExpression) -> Boolean = { true },
+)
+
 /**
- * Enumerates every Kotlin name spelled [name] in [scope]. The word index selects candidate files before any PSI is
- * read, and only a name that can denote a value reaches [process]. Native reference search filters candidates through
- * resolution, so it drops a name that the compiler cannot resolve; this enumeration keeps such a name for the caller.
+ * Enumerates the Kotlin names selected by [query]. The word index selects candidate files before any PSI is read, and
+ * only a name that can denote a value reaches [process]. Native reference search filters candidates through resolution,
+ * so it drops a name that the compiler cannot resolve; this enumeration keeps such a name for the caller.
  */
 internal fun IntellijReadObservation.forEachKotlinName(
     project: Project,
-    name: Name,
-    scope: GlobalSearchScope,
+    query: KotlinNameSearch,
     admission: NativeRelationScopeAdmission,
     process: (KtNameReferenceExpression) -> Boolean,
 ): Boolean =
     try {
         admission.check()
-        val kotlin = admission.wrap(GlobalSearchScope.getScopeRestrictedByFileTypes(scope, KotlinFileType.INSTANCE))
-        val word = name.asString()
+        val kotlin =
+            admission.wrap(GlobalSearchScope.getScopeRestrictedByFileTypes(query.scope, KotlinFileType.INSTANCE))
+        val word = query.name.asString()
         // The helper can search several files at once, so the callback only collects; [process] runs serially after.
         val sites = ConcurrentLinkedQueue<KtNameReferenceExpression>()
         val exhausted =
@@ -102,11 +110,11 @@ internal fun IntellijReadObservation.forEachKotlinName(
                         { element, _ ->
                             if (element is KtNameReferenceExpression && element.getReferencedName() == word) {
                                 search.callbackEntered()
-                                if (element.canUsePropertySyntax()) sites += element
+                                if (element.canUsePropertySyntax() && query.eligible(element)) sites += element
                             }
                             true
                         },
-                        kotlin,
+                        query.restrict(kotlin),
                         word,
                         UsageSearchContext.IN_CODE,
                         true,
@@ -117,6 +125,7 @@ internal fun IntellijReadObservation.forEachKotlinName(
                 ->
                 call(IntellijReadCall.REFERENCE_CALLBACK) {
                     ProgressManager.checkCanceled()
+                    admission.check()
                     process(site)
                 }
             }

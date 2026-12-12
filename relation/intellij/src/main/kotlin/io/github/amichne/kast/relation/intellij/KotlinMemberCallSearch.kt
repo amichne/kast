@@ -1,0 +1,136 @@
+@file:OptIn(org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class)
+
+package io.github.amichne.kast.relation.intellij
+
+import com.intellij.psi.PsiReference
+import com.intellij.psi.search.PsiSearchHelper
+import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
+import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.types.KaErrorType
+import org.jetbrains.kotlin.idea.references.mainReference
+import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtClassBody
+import org.jetbrains.kotlin.psi.KtExpression
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtParenthesizedExpression
+import org.jetbrains.kotlin.psi.KtQualifiedExpression
+
+/**
+ * ReferencesSearch can drop an unresolved call before the relation provider sees it. Check only indexed Kotlin
+ * selectors in the direct destination and the declaration's use scope. A failed receiver proof adds a candidate for
+ * ordinary confirmation, never an occurrence or a caller.
+ */
+internal sealed interface KotlinMemberCallSearch {
+    fun observe(reference: PsiReference)
+
+    fun forEachUnresolved(
+        admission: NativeRelationScopeAdmission,
+        collector: IntellijRelationCollector,
+        observation: IntellijReadObservation,
+        process: (PsiReference) -> Boolean,
+    ): Boolean
+
+    data object None : KotlinMemberCallSearch {
+        override fun observe(reference: PsiReference) = Unit
+
+        override fun forEachUnresolved(
+            admission: NativeRelationScopeAdmission,
+            collector: IntellijRelationCollector,
+            observation: IntellijReadObservation,
+            process: (PsiReference) -> Boolean,
+        ) = true
+    }
+
+    private class Member(
+        private val subject: KtNamedFunction,
+        private val name: Name,
+        private val destination: CompiledRelationScope,
+    ) : KotlinMemberCallSearch {
+        private val known = hashSetOf<KtNameReferenceExpression>()
+        private val parameters = subject.valueParameters
+
+        // Overrides can inherit default arguments without writing them on the overriding declaration.
+        private val minimum =
+            if (subject.hasModifier(KtTokens.OVERRIDE_KEYWORD)) 0
+            else parameters.count { !it.isVarArg && !it.hasDefaultValue() }
+        private val hasVararg = parameters.any { it.isVarArg }
+
+        override fun observe(reference: PsiReference) {
+            (reference.element as? KtNameReferenceExpression)?.let(known::add)
+        }
+
+        override fun forEachUnresolved(
+            admission: NativeRelationScopeAdmission,
+            collector: IntellijRelationCollector,
+            observation: IntellijReadObservation,
+            process: (PsiReference) -> Boolean,
+        ): Boolean {
+            val query =
+                KotlinNameSearch(
+                    name = name,
+                    scope = destination.nativeScope,
+                    restrict = { it.intersectWith(PsiSearchHelper.getInstance(subject.project).getUseScope(subject)) },
+                    eligible = ::eligible,
+                )
+            return observation.forEachKotlinName(subject.project, query, admission) { site ->
+                val constraint = destination.constraints.packageName
+                val member = constraint.admitPackage { site.relationPackageEvidence() }
+                if (member == IntellijRelationPackageAdmission.OUTSIDE_SCOPE) return@forEachKotlinName true
+                when (collector.admitCallbackWork()) {
+                    CallbackWorkAdmission.TIME_LIMIT_REACHED ->
+                        collector.blockPartition(RelationLimitation.TIME_LIMIT_REACHED)
+                    CallbackWorkAdmission.WORK_LIMIT_REACHED ->
+                        collector.blockPartition(RelationLimitation.WORK_LIMIT_REACHED)
+                    CallbackWorkAdmission.READY ->
+                        !site.hasUnresolvedReceiver(observation) || process(site.mainReference)
+                }
+            }
+        }
+
+        private fun eligible(site: KtNameReferenceExpression): Boolean {
+            if (site in known) return false
+            val call = site.parent as? KtCallExpression ?: return false
+            if (call.calleeExpression !== site || (call.parent as? KtQualifiedExpression)?.selectorExpression !== call)
+                return false
+            val count = call.valueArguments.size
+            return count >= minimum && (hasVararg || count <= parameters.size)
+        }
+    }
+
+    companion object {
+        fun select(plan: IntellijRelationPlan.References, destination: CompiledRelationScope): KotlinMemberCallSearch {
+            if (destination.request.meaning == RelationMeaning.TypeUses) return None
+            val subject = plan.subject as? KtNamedFunction ?: return None
+            if (subject.parent !is KtClassBody || subject.receiverTypeReference != null) return None
+            val name = subject.nameAsName ?: return None
+            return Member(subject, name, destination)
+        }
+    }
+}
+
+private fun KtNameReferenceExpression.hasUnresolvedReceiver(observation: IntellijReadObservation): Boolean =
+    observation.observedAnalyze(this) {
+        val receiver = (parent.parent as KtQualifiedExpression).receiverExpression
+        mainReference.resolveToSymbols().isEmpty() && receiverChainHasError(receiver)
+    }
+
+/**
+ * An erroneous receiver can make K2 recover an intermediate call with an unrelated return type. In
+ * `box.get().isAlive()`, for example, a missing type for `box` can leave `get()` with a non-error type. Only follow
+ * receivers, never arguments or other expressions in the file.
+ */
+private fun KaSession.receiverChainHasError(receiver: KtExpression): Boolean =
+    generateSequence(receiver) { current ->
+            when (current) {
+                is KtQualifiedExpression -> current.receiverExpression
+                is KtParenthesizedExpression -> current.expression
+                else -> null
+            }
+        }
+        .any { it.expressionType is KaErrorType }
