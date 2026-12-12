@@ -33,7 +33,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Keep one-hop semantics here. Route multi-hop expansion and continuation decisions to [traversal](../traversal/AGENTS.md).
+Keep one-hop semantics here. Route multi-hop expansion and continuation decisions to [traversal](../kotlin/engine/traversal/AGENTS.md).
 
 `RelationMeaning` represents callers and callees as separate alternatives.
 

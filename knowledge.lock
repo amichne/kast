@@ -80,7 +80,7 @@
     "directory-policy": {
       "symbol .github/scripts/ci/directory_toolchains.py::DIRECTORIES": {
         "algorithm": "sha256",
-        "sha256": "71e7caca1e827a58352b371a37ca5b939b85905034b137d5636b6f49f4d8d352"
+        "sha256": "0bf15a02a7764802baf4859faaa7bd73712c441c7d2daf4c719a8f9086fd038e"
       },
       "symbol .github/scripts/ci/directory_toolchains.py::admitted": {
         "algorithm": "sha256",
@@ -423,7 +423,7 @@
       }
     },
     "traversal-bytes": {
-      "symbol traversal/contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalPlan.kt::TraversalByteLimit": {
+      "symbol kotlin/engine/traversal/contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalPlan.kt::TraversalByteLimit": {
         "algorithm": "sha256",
         "sha256": "9d9402e09cafe130e391bcb28c488bed2806658242e5c00679cae40e7ab72708"
       }
