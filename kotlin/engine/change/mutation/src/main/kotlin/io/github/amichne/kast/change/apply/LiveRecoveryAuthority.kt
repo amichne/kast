@@ -78,15 +78,8 @@ private constructor(
             plan: LiveChangePlan,
             record: MutationRecoveryRecord,
         ): Refinement<ObservedMutationSource, LiveRecoveryAdmissionFailure> {
-            val write =
-                record.preparation.plannedWrites.singleOrNull()
-                    ?: return rejected(LiveRecoveryAdmissionFailure.RECORD_MISMATCH)
-            if (
-                record.binding.value != plan.planId.value ||
-                    write.source.value != plan.target.file.path.value ||
-                    write.preimage.digest.value != plan.content.value
-            )
-                return rejected(LiveRecoveryAdmissionFailure.RECORD_MISMATCH)
+            if (!record.matchesLivePlan(plan)) return rejected(LiveRecoveryAdmissionFailure.RECORD_MISMATCH)
+            val write = record.preparation.plannedWrites.single()
             val preimage =
                 when (
                     val captured =
@@ -104,4 +97,12 @@ private constructor(
 
         private fun rejected(failure: LiveRecoveryAdmissionFailure) = Refinement.Rejected(failure)
     }
+}
+
+/** Live plans apply to one target and its byte-exact source image, including when inspected offline. */
+fun MutationRecoveryRecord.matchesLivePlan(plan: LiveChangePlan): Boolean {
+    val write = preparation.plannedWrites.singleOrNull() ?: return false
+    return binding.value == plan.planId.value &&
+        write.source.value == plan.target.file.path.value &&
+        write.preimage.digest.value == plan.content.value
 }

@@ -21,7 +21,7 @@ private constructor(
     val postimage: WorkspaceSourceContentHash,
     val freshReference: BodyExactReference,
     val execution: HistoricalLiveExecution,
-    val recovery: HistoricalLiveRecovery,
+    override val recovery: HistoricalLiveRecovery,
 ) : HistoricalLiveChangeReceipt {
     override val identity: ChangeReceiptIdentity
         get() = LiveReplaceBodyReceiptCodec.identity(this)

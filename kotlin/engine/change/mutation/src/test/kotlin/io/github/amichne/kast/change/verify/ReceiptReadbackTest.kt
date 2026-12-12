@@ -44,11 +44,13 @@ class ReceiptReadbackTest {
         val expected = historicalReceiptFixture()
         val missing = LiveChangeReceiptLookup.Missing
         assertSame(missing, missing.forPlan(expected.plan))
+        assertSame(LiveChangeReplay.Missing, missing.replay(expected.plan) { error("Missing receipt") })
         for (failure in LiveChangeReceiptStoreFailure.entries) {
             val refused = LiveChangeReceiptIssuance.Rejected(failure)
             val unreadable = LiveChangeReceiptLookup.Rejected(failure)
             assertSame(refused, refused.confirm(expected.identity))
             assertSame(unreadable, unreadable.forPlan(expected.plan))
+            assertSame(LiveChangeReplay.Unconfirmed, unreadable.replay(expected.plan) { error("Not a receipt") })
         }
     }
 }

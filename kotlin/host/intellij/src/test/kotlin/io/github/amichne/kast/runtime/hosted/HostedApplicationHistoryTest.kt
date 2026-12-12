@@ -1,5 +1,8 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.change.verify.LiveChangeReplay
+import io.github.amichne.kast.change.verify.replay
+import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.change.contract.LiveChangeApplicationHistory
 import io.github.amichne.kast.change.contract.LiveChangePlanStoreFailure
 import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
@@ -17,7 +20,7 @@ class HostedApplicationHistoryTest {
     @Test
     fun `a newly durable attempt replaces earlier unattempted admission with recovery state`() {
         var persisted: LiveChangeApplicationHistory = LiveChangeApplicationHistory.NeverAttempted
-        fun observe() = observeHostedApplication(plan, LiveChangeReceiptLookup.Missing) { persisted }
+        fun observe() = observeHostedApplication(plan, LiveChangeReplay.Missing) { persisted }
         assertEquals(HostedApplicationHistory.Unattempted, observe())
         persisted = LiveChangeApplicationHistory.Attempted
         assertInterrupted(observe())
@@ -28,7 +31,8 @@ class HostedApplicationHistoryTest {
         val state =
             observeHostedApplication(
                 plan,
-                LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD),
+                LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
+                    .replay(plan) { error("An unreadable receipt cannot identify a journal") },
             ) {
                 error("Unreadable receipt cannot be weakened to an absent attempt")
             }
@@ -38,10 +42,17 @@ class HostedApplicationHistoryTest {
     @Test
     fun `unreadable application history preserves recovery required`() {
         val state =
-            observeHostedApplication(plan, LiveChangeReceiptLookup.Missing) {
+            observeHostedApplication(plan, LiveChangeReplay.Missing) {
                 LiveChangeApplicationHistory.Rejected(LiveChangePlanStoreFailure.STORAGE_UNAVAILABLE)
             }
         assertInterrupted(state)
+    }
+
+    @Test
+    fun `a confirmed rollback is terminal without a second write or another recovery request`() {
+        val state = observeHostedApplication(plan, LiveChangeReplay.RolledBack) { error("Already applied") }
+        val terminal = assertInstanceOf<HostedApplicationHistory.Terminal>(state)
+        assertEquals(OperationOutcome.Rejected(ChangeApplyRejection.ROLLED_BACK), terminal.outcome)
     }
 
     private fun assertInterrupted(state: HostedApplicationHistory) {
