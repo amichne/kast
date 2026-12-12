@@ -110,4 +110,4 @@ tasks.test {
     useJUnitPlatform()
 }
 
-tasks.check { dependsOn(jsonContractsTestTask, ":idea-libraries:check") }
+tasks.check { dependsOn(jsonContractsTestTask, ":idea-libraries:check", ":project-layout:check") }
