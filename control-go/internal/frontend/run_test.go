@@ -348,6 +348,69 @@ func TestASocketInADirectoryOpenToOthersIsNeverDialed(t *testing.T) {
 	}
 }
 
+func TestTerminalReplyDuringInputDoesNotWaitForEOF(t *testing.T) {
+	expired := map[string]any{"type": "rejected", "failure": "INPUT_EXPIRED"}
+	for _, test := range []struct {
+		name      string
+		response  any
+		prefix    string
+		closePeer bool
+		status    int
+		detail    string
+	}{
+		{"expired", expired, "", false, 2, "INPUT_EXPIRED"},
+		{"expired after partial input", expired, "{}", false, 2, "INPUT_EXPIRED"},
+		{"expired and closed", expired, "", true, 2, "INPUT_EXPIRED"},
+		{"lost peer", nil, "", true, 4, "outcome is unknown"},
+		{"second request", map[string]any{"type": "input_required", "maximumBytes": 2}, "", false, 4, "outcome is unknown"},
+		{"premature completion", completed(0, "unearned"), "", false, 4, "outcome is unknown"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			f := newFixture(t)
+			touchFrontend(t, f)
+			blocked := blockedReader{reading: make(chan struct{}), released: make(chan struct{})}
+			defer close(blocked.released)
+			stdin := io.MultiReader(strings.NewReader(test.prefix), blocked)
+			closed := make(chan error, 1)
+			f.serve(t, func(ctx context.Context, conn *websocket.Conn, _ invocationRequest) {
+				send(t, ctx, conn, map[string]any{"type": "input_required", "maximumBytes": 5})
+				select {
+				case <-blocked.reading:
+				case <-ctx.Done():
+					return
+				}
+				if test.response != nil {
+					send(t, ctx, conn, test.response)
+				}
+				if !test.closePeer {
+					_, _, err := conn.Read(ctx)
+					closed <- err
+				}
+			})
+			var stdout, stderr bytes.Buffer
+			status := statusWithin(t, 5*time.Second, func() int {
+				return f.runProcess(stdin, &stdout, &stderr, nil, nil, "query", "--request", "-")
+			})
+			if status != test.status || stdout.Len() != 0 || !strings.Contains(stderr.String(), test.detail) {
+				t.Fatalf("unexpected result %d, stdout %q, stderr %q", status, stdout.String(), stderr.String())
+			}
+			if f.connections.Load() != 1 || len(f.executed) != 0 {
+				t.Fatalf("retried invocation: connections=%d executed=%v", f.connections.Load(), f.executed)
+			}
+			if !test.closePeer {
+				select {
+				case err := <-closed:
+					if err == nil {
+						t.Fatal("frontend sent input after a terminal reply")
+					}
+				case <-time.After(5 * time.Second):
+					t.Fatal("frontend kept the refused invocation open")
+				}
+			}
+		})
+	}
+}
+
 func TestASignalEndsTheInvocationWhileStdinIsBlocked(t *testing.T) {
 	f := newFixture(t)
 	touchFrontend(t, f)
