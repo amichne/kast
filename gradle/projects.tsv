@@ -8,7 +8,7 @@ parent	:query	query	-	-
 parent	:relation	relation	-	-
 parent	:runtime	runtime	-	-
 parent	:source	source	-	-
-parent	:symbol	symbol	-	-
+parent	:symbol	kotlin/engine/symbol	-	-
 parent	:traversal	kotlin/engine/traversal	-	-
 parent	:workspace	kotlin/engine/workspace	-	-
 boundary	:kernel	kotlin/engine/kernel	kernel	KERNEL
@@ -21,8 +21,8 @@ member	:protocol:registry	protocol/registry	protocol	CONTRACT
 member	:protocol:wire	protocol/wire	protocol	CONTRACT
 boundary	:workspace:contract	kotlin/engine/workspace/contract	workspace	CONTRACT
 member	:workspace:intellij-read	workspace/intellij-read	workspace	IDE_READ_ONLY
-boundary	:symbol:contract	symbol/contract	symbol	CONTRACT
-member	:symbol:service	symbol/service	symbol	SERVICE
+boundary	:symbol:contract	kotlin/engine/symbol/contract	symbol	CONTRACT
+member	:symbol:service	kotlin/engine/symbol/service	symbol	SERVICE
 member	:symbol:intellij	symbol/intellij	symbol	INTELLIJ_READ_ADAPTER
 boundary	:source:contract	source/contract	source	CONTRACT
 member	:source:service	source/service	source	SERVICE
