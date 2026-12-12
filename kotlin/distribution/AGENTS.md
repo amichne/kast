@@ -9,26 +9,26 @@ source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: distribution/cli/build.gradle.kts
   - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
-  - path: distribution/contract/build.gradle.kts
-  - path: distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt
-  - path: distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/KastConfigurationCatalogue.kt
-  - path: distribution/managed/build.gradle.kts
-  - path: distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedHeadlessInstallation.kt
-  - path: distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedHeadlessLaunch.kt
-  - path: distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedInstallationOwnedTree.kt
+  - path: kotlin/distribution/contract/build.gradle.kts
+  - path: kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt
+  - path: kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/KastConfigurationCatalogue.kt
+  - path: kotlin/distribution/managed/build.gradle.kts
+  - path: kotlin/distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedHeadlessInstallation.kt
+  - path: kotlin/distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedHeadlessLaunch.kt
+  - path: kotlin/distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedInstallationOwnedTree.kt
   - path: distribution/release/component_release.py
   - path: distribution/release/plugin-release.gradle.kts
 x-slopsentral-claims: |
   claim schema-defaults "`ConfigurationSchemaDocument` defaults to operation `config-schema`, status `complete` and an empty list of operational limits."
-    in distribution/AGENTS.md#scope
-    pins symbol distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt::ConfigurationSchemaDocument
+    in kotlin/distribution/AGENTS.md#scope
+    pins symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt::ConfigurationSchemaDocument
 ---
 
 # distribution
 
 ## Scope
 
-Trace configuration through `contract` before changing installation effects. For component identity see [release admission](release/AGENTS.md).
+Trace configuration through `contract` before changing installation effects. For component identity see [release admission](../../distribution/release/AGENTS.md).
 
 `ConfigurationSchemaDocument` defaults to operation `config-schema`, status `complete` and an empty list of operational limits.
 
@@ -40,18 +40,18 @@ Defines installation contracts, the management command graph, managed filesystem
 
 - [ConfigurationSchemaDocument.kt](contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt) - typed installed configuration.
 - [ManagedInstallationOwnedTree.kt](managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedInstallationOwnedTree.kt) - the admitted installation tree.
-- Follow [Control dispatch](../manager/internal/frontend/AGENTS.md) before changing JVM command handling.
-- [KastManagementMain.kt](cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt) - the management process entry.
-- [`plugin-release.gradle.kts`](release/plugin-release.gradle.kts) - Control and Host release tasks.
-- [component_release.py](release/component_release.py) - component asset records and checksum admission.
+- Follow [Control dispatch](../../manager/internal/frontend/AGENTS.md) before changing JVM command handling.
+- [KastManagementMain.kt](../../distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt) - the management process entry.
+- [`plugin-release.gradle.kts`](../../distribution/release/plugin-release.gradle.kts) - Control and Host release tasks.
+- [component_release.py](../../distribution/release/component_release.py) - component asset records and checksum admission.
 
 ## Subdirectories
 
 - [contract/](contract/) - configuration, bootstrap, transport, and runtime identities.
-- [cli/](cli/AGENTS.md) - the public command and authored lifecycle rules.
+- [cli/](../../distribution/cli/AGENTS.md) - the public command and authored lifecycle rules.
 - [output/](output/AGENTS.md) - JSON projection and exact value preservation.
 - [managed/](managed/) - installation trees, recovery receipts, IDE discovery, and endpoint effects.
-- [release/](release/) - release records, product gates, SBOM files, and archive assembly.
+- [release/](../../distribution/release/) - release records, product gates, SBOM files, and archive assembly.
 
 ## Entry Points
 
@@ -67,4 +67,4 @@ Defines installation contracts, the management command graph, managed filesystem
 - `ManagedHeadlessLaunch` owns process arguments and environment. Installation admission grants no project trust or workspace readiness.
 - For archive or installer failures, continue into the packaging guide.
 - Component versions are independent. Hosted compatibility uses exact contract identities and platform admission.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+- Read the [root guide](../../AGENTS.md) for engineering rules.

@@ -11,7 +11,7 @@
 /install.sh linguist-generated generator=installer
 
 # platform-lines
-/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/RecordedPlatformLine.kt linguist-generated generator=platform-lines
+/kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/RecordedPlatformLine.kt linguist-generated generator=platform-lines
 /kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/LaunchPlatformLine.kt linguist-generated generator=platform-lines
 
 # query-projections

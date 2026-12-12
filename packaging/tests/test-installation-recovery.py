@@ -230,7 +230,7 @@ class VersionedPayloadRecoveryTest(unittest.TestCase):
                 self.assertEqual('', evidence.getvalue())
 
 
-RECEIPTS = Path(__file__).parents[2] / 'distribution/contract/src/test/resources/replacement-receipt'
+RECEIPTS = Path(__file__).parents[2] / 'kotlin/distribution/contract/src/test/resources/replacement-receipt'
 
 
 class ProductReplacementReceiptShapeTest(unittest.TestCase):

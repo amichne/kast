@@ -5583,7 +5583,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/WireRuntimeQualification.kt",
+        "path": "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/WireRuntimeQualification.kt",
         "scope": "type:WireRuntimeQualification/fun:document(19:WireRuntimeIdentity,6:String)",
         "kind": "JSON_BUILDER",
         "sha256": "008cd6a8a6a07f1010ebe1d0750dd730efa28ab72746484007a29b315106e869"
@@ -5593,7 +5593,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecordTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecordTest.kt",
         "scope": "type:HostExitRecordTest/fun:the record encodes every field, including its schema version, under default-omitting serialization()",
         "kind": "JSON_LITERAL",
         "sha256": "5f392dabaee61c0a039a1b5579dc32128816115ab24db25cc8f7646d596bb32a"
@@ -5603,7 +5603,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostSettingsConflictTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostSettingsConflictTest.kt",
         "scope": "type:HostSettingsConflictTest/fun:the conflict encodes the workspace and both sides of each public setting()",
         "kind": "JSON_LITERAL",
         "sha256": "dcc52341abe43e0447a1a1d4a9a2ae75df61bbee24ecdcbd74a06d2fed8d27a4"
@@ -5613,7 +5613,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostSettingsConflictTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostSettingsConflictTest.kt",
         "scope": "type:HostSettingsConflictTest/fun:a conflict without public values still encodes an empty list()",
         "kind": "JSON_LITERAL",
         "sha256": "a01e6f4173b952cf1bc8980fcf3592628f18f18e009c4e08520a954b81ba4831"
@@ -5623,7 +5623,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecordTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecordTest.kt",
         "scope": "type:HostExitRecordTest/fun:an unknown reason is rejected()/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "4141d966ac383580d072fff6b5feb40cff516ffc2e0a88a97435106a6e688b0c"
@@ -5633,7 +5633,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecordTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecordTest.kt",
         "scope": "type:HostExitRecordTest/fun:a record without a schema version is rejected()/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "96fd3ddef539dcc30b37288e4b6e179bc4e63452f464e25a49e78c33e79ad1ad"
@@ -5643,7 +5643,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
         "scope": "type:SemanticRuntimeBootstrapTest/fun:every phase is retained and unknown phases cannot be admitted()",
         "kind": "JSON_LITERAL",
         "sha256": "406e89ac4ff230da46f5300e6dae7aca38e12334129bd713dde2dd2f7c83b5b9"
@@ -5653,7 +5653,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
         "scope": "type:SemanticRuntimeBootstrapTest/fun:future schema with a future body is unsupported before body decoding()",
         "kind": "JSON_LITERAL",
         "sha256": "2cf99e66ed8e118c74bc0728eb69d2ad1986674d823559f27cfaad77dd445fd7"
@@ -5663,7 +5663,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
         "scope": "type:SemanticRuntimeBootstrapTest/fun:legacy bootstrap document cannot prove phase and is rejected as unsupported()",
         "kind": "JSON_LITERAL",
         "sha256": "f984cb188b264558421b0705c7919b33bd920761a4e804c7b43c1e7c4df9de5d"
@@ -5673,7 +5673,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
         "scope": "type:SemanticRuntimeBootstrapTest/fun:missing phase in schema two is incomplete evidence()",
         "kind": "JSON_LITERAL",
         "sha256": "52f1a79693f565c90d35dccd8f2da7acec453639ee85ac97ae9b58c16bd925a2"
@@ -5683,7 +5683,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
         "scope": "type:SemanticRuntimeBootstrapTest/fun:starting document exposes runtime discovery phase()",
         "kind": "JSON_LITERAL",
         "sha256": "4cd6b0cdbb019c164f605619e4488fe12ee7c591fdd99c6c3e4a2852f75c5a62"
@@ -5693,7 +5693,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
         "scope": "type:SemanticRuntimeBootstrapTest/fun:structured input causes round trip and malformed evidence fails closed()",
         "kind": "JSON_LITERAL",
         "sha256": "edbc76448a68fe9cb3cdae880e5b14f58d9373dba9b9376d030ed728b57e195a"
@@ -5703,7 +5703,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
         "scope": "type:SemanticRuntimeBootstrapTest/fun:unknown state fails closed()",
         "kind": "JSON_LITERAL",
         "sha256": "3920e77022629c1ded8c0063e776b08cc0dc40ed7cec964b9223025d3157725f"
@@ -5713,7 +5713,7 @@
     },
     {
       "fingerprint": {
-        "path": "distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
+        "path": "kotlin/distribution/contract/src/test/kotlin/io/github/amichne/kast/distribution/contract/bootstrap/SemanticRuntimeBootstrapTest.kt",
         "scope": "type:SemanticRuntimeBootstrapTest/fun:wire decoding cannot manufacture an invalid attempt identity()",
         "kind": "JSON_LITERAL",
         "sha256": "15d8719a340a4709980929158c090a4175d472b1fcddeae035811118909c38b1"

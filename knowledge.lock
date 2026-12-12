@@ -304,7 +304,7 @@
       }
     },
     "projection-loss": {
-      "symbol distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/JsonProjectionDocument.kt::JsonProjectionDocument": {
+      "symbol kotlin/distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/JsonProjectionDocument.kt::JsonProjectionDocument": {
         "algorithm": "sha256",
         "sha256": "723ebeb894b7459a3c981d91b25f2c715706d11873b2af78ec46badf52d00509"
       }
@@ -328,7 +328,7 @@
       }
     },
     "schema-defaults": {
-      "symbol distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt::ConfigurationSchemaDocument": {
+      "symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt::ConfigurationSchemaDocument": {
         "algorithm": "sha256",
         "sha256": "388fe6c03d3cc35380c10c25f97db124bfbdbc826f7aca5f1fb5071b29555228"
       }
