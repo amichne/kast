@@ -578,7 +578,7 @@ val documentationToolingTest = tasks.register<SealedVerificationTask>("documenta
     // The markdown dependencies are a sealed input; the Python task fills uv's cache for the sealed project environment.
     dependsOn(verifyDocumentationMarkdown, documentationPythonDependencies)
     sealedInputs.include("docs/internal/**", "docs/glossary.json", "docs/GLOSSARY.md", ".agents/repository-surfaces.json",
-        "bin/kast-repo", "README.md", "AGENTS.md")
+        "bin/kast-repo", "README.md", "AGENTS.md", "docs/repository-map.md", "gradle/projects.tsv")
     // Repository navigation admits only paths that Git does not ignore.
     sealedInputs.include("**/.gitignore")
     sealedInputs.exclude("**/.git/**", "**/build/**", "**/.gradle/**", "**/.kotlin/**", "**/out/**", "**/.idea/**")

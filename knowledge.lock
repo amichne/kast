@@ -196,6 +196,34 @@
         "sha256": "bb3521c36fccd5d7887feef65c2303de9a3fb264133b5ad1df7bdbcb0bea6f5f"
       }
     },
+    "ide-roles": {
+      "lines kotlin/adapters/intellij/change/build.gradle.kts#L6-L6": {
+        "algorithm": "repo-lines-v1",
+        "start": 6,
+        "end": 6,
+        "contentHash": "7e20d71901c82b3665016acb4cfbd14bb4c99c93d649a047d85c9ecc94c1551c",
+        "selectedLineCount": 1,
+        "firstSelectedLineHash": "7e20d71901c82b3665016acb4cfbd14bb4c99c93d649a047d85c9ecc94c1551c",
+        "lastSelectedLineHash": "7e20d71901c82b3665016acb4cfbd14bb4c99c93d649a047d85c9ecc94c1551c",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "49a794b0cf008f7d910dd8da0e7d3dd1f65e12eac1edca0536cc20c2392a7a30",
+        "followingContextLineCount": 3,
+        "followingContextHash": "e6a16a94f0171b39e2d4c509abb8c376667ba9adf52db1979841083ecaf2a64b"
+      },
+      "lines kotlin/adapters/intellij/workspace-read/build.gradle.kts#L11-L11": {
+        "algorithm": "repo-lines-v1",
+        "start": 11,
+        "end": 11,
+        "contentHash": "e742c73310d1c2f609162429a560c7e5d597427ebde114c09b94a607aa85a1b6",
+        "selectedLineCount": 1,
+        "firstSelectedLineHash": "e742c73310d1c2f609162429a560c7e5d597427ebde114c09b94a607aa85a1b6",
+        "lastSelectedLineHash": "e742c73310d1c2f609162429a560c7e5d597427ebde114c09b94a607aa85a1b6",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "0d7c40827e2231ae2cfec68998941f6b12996f92ab5d103a50957165c4267f44",
+        "followingContextLineCount": 3,
+        "followingContextHash": "374e4ebf47270ce3c7bf74a5e50c87188ec2c5968009b181db59148c08f38137"
+      }
+    },
     "install-routing": {
       "lines control-go/internal/frontend/run.go#L187-L190": {
         "algorithm": "repo-lines-v1",
@@ -325,6 +353,21 @@
       "symbol distribution/release/component_release.py::admit": {
         "algorithm": "sha256",
         "sha256": "f5edd5c73bc7c84f3e437c857330508011782c5a1bf58cc94264905d2e3e2055"
+      }
+    },
+    "reserved-project-segment": {
+      "lines build-logic/project-layout/src/main/kotlin/support/architecture/layout/ProjectInventory.kt#L70-L73": {
+        "algorithm": "repo-lines-v1",
+        "start": 70,
+        "end": 73,
+        "contentHash": "e4eb130d7c25dff6e8be370a99b66f72f950e34204b4ec0ff0e1c9c1bdd31570",
+        "selectedLineCount": 4,
+        "firstSelectedLineHash": "df17f349378d063335a68593351a35b6eb47095179fc3a8bf3b5543cd324e165",
+        "lastSelectedLineHash": "e6b04491469722e8363a94e4044538e013a2a217e36b1e568ba60acb7b4c8f2e",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "c34619b4577b68a0e9610be98fe125bf2f8856a707691c96e37f486fb72a720c",
+        "followingContextLineCount": 2,
+        "followingContextHash": "3794d02a8121944d176d265e9bb9cc59f6ab890bcadf8aefdebdbbb4f2ea8444"
       }
     },
     "schema-defaults": {
@@ -471,6 +514,10 @@
         "passage": "c1d4c787c44aeca9c47382d6b274b6a2a335b7c0340ba546b5fd08e666a3ce89",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
+      "kotlin/adapters/AGENTS.md#scope": {
+        "passage": "9d55f9891350c58d4e4e404cdc7a4f9d4eb9e6497cab8a5bfa4d9132aec98c4c",
+        "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
+      },
       "kotlin/engine/relation/AGENTS.md#entry-points": {
         "passage": "15d9df2b2bf4da969bf782c4de734641a5f43c214b9c4b21247b3993b2f960ee",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
@@ -496,7 +543,7 @@
     },
     "module-scope": {
       "AGENTS.md#scope": {
-        "passage": "e3179b0fc5096264d325f6f51e6e3005f82070f2af11ce1c9afc77031a74e6e3",
+        "passage": "1ed21b578de93b43a78b22ae2c37c95f377710c9603064010a5e89544c710536",
         "statement": "e7cb67656f0c072eaa5f47c6369e07df87f87051fe9c6c8482243f07818d677b"
       }
     },

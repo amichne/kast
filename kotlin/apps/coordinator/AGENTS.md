@@ -1,11 +1,11 @@
 ---
 type: Module Guide
-title: "Kast app-server"
+title: "JVM coordinator"
 description: "Owns the shared coordinator, workspace preparation, host adapters, Codex transport, and public tool admission."
 resource: "repo://app-server"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/apps/coordinator/README.md
   - path: kotlin/apps/coordinator/build.gradle.kts
@@ -32,7 +32,7 @@ x-slopsentral-claims: |
     pins symbol kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt::CodexIntegrationRun
 ---
 
-# app-server
+# JVM coordinator
 
 ## Scope
 

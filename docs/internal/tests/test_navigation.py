@@ -263,6 +263,19 @@ def test_list_prefix_limits_and_read_rejections(repository: Path) -> None:
         assert result.reason is expected
 
 
+@pytest.mark.parametrize("name", ["docs/repository-map.md", "gradle/projects.tsv"])
+def test_default_discovery_reads_the_project_routes_without_exposing_their_trees(name: str) -> None:
+    root = Path(__file__).resolve().parents[3]
+    result = nav.navigate(root, ["read", name])
+    assert isinstance(result, nav.Document)
+    assert result.scope is nav.Scope.PUBLIC
+    assert result.content == (root / name).read_text(encoding="utf-8")
+    for private in ("docs/internal/navigation.py", "gradle/verification-metadata.xml"):
+        denied = nav.navigate(root, ["read", private])
+        assert isinstance(denied, nav.Rejected)
+        assert denied.reason is nav.Failure.ACCESS_DENIED
+
+
 def test_launcher_from_other_directory_is_read_only(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[3]
     command = root / "bin/kast-repo"

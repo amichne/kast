@@ -4,8 +4,8 @@ title: "Kast CLI output"
 description: "Admits a jq projection as one strict JSON value and proves a re-encoding kept its exact values."
 resource: "repo://distribution/output"
 tags: [kast, cli, serialization]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/CliOutputFailure.kt
   - path: kotlin/distribution/output/build.gradle.kts
