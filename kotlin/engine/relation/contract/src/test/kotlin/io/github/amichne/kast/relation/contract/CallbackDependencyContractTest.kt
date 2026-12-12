@@ -34,7 +34,10 @@ class CallbackDependencyContractTest {
         assertSame(contract, (flow.binding as CallbackBindingEvidence.DependencyContract).binding)
         assertTrue(flow.invocations.isEmpty())
         assertTrue(flow.obligations.isEmpty())
-        val expected = flow.canonicalProjection().verifyFixture(CallbackDependencyContractTest::class.java, "dependency-${kind.name}")
+        val expected =
+            flow
+                .canonicalProjection()
+                .verifyFixture(CallbackDependencyContractTest::class.java, "dependency-${kind.name}")
         assertTrue(expected.contains("DEPENDENCY_CONTRACT"))
         val authority = contract.authority as CallbackDependencyContractAuthority.Binary
         assertTrue(expected.contains(authority.classDigest.value))

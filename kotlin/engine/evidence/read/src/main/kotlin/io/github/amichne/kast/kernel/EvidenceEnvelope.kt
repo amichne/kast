@@ -21,8 +21,7 @@ value class EvidenceGeneration private constructor(private val number: Long) : C
 
     override fun toString(): String = "EvidenceGeneration"
 
-    @JvmSynthetic
-    internal fun encoded(): Long = number
+    @JvmSynthetic internal fun encoded(): Long = number
 }
 
 /** Detached evidence of the content view used by a live IDE read. */

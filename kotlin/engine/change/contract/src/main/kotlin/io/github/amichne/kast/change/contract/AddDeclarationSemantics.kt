@@ -82,8 +82,7 @@ enum class AddDeclarationObligation : ChangeVerificationObligation {
 @JvmInline
 value class AddDeclarationGeneration private constructor(internal val evidence: EvidenceGeneration) {
     companion object {
-        internal fun of(generation: EvidenceGeneration): AddDeclarationGeneration =
-            AddDeclarationGeneration(generation)
+        internal fun of(generation: EvidenceGeneration): AddDeclarationGeneration = AddDeclarationGeneration(generation)
     }
 }
 

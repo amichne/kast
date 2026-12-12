@@ -6,11 +6,11 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticFact
 internal fun diagnosticProjection(result: DiagnosticCheckResult.Complete): ChangePlanningEvidenceProjection {
     val scope = result.batch.scope
     val filesAndFacts = buildString {
-    scope.files.forEach { file -> appendPlanningField(file.value) }
-    result.coverage.analyzedFiles.forEach { file -> appendPlanningField(file.value) }
-    result.batch.facts.sortedBy(::diagnosticFactProjection).forEach { fact ->
-        appendPlanningField(diagnosticFactProjection(fact))
-    }
+        scope.files.forEach { file -> appendPlanningField(file.value) }
+        result.coverage.analyzedFiles.forEach { file -> appendPlanningField(file.value) }
+        result.batch.facts.sortedBy(::diagnosticFactProjection).forEach { fact ->
+            appendPlanningField(diagnosticFactProjection(fact))
+        }
     }
     return ChangePlanningEvidenceProjection.diagnostics(
         scope.lease.workspaceRoot.readRoot,
