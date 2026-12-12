@@ -1,5 +1,6 @@
 package io.github.amichne.kast.kernel
 
+import io.github.amichne.kast.evidence.read.EvidenceRepresentation
 import io.github.amichne.kast.evidence.read.NormalizedReadRoot
 import java.util.UUID
 
@@ -11,7 +12,7 @@ enum class EvidenceGenerationFailure {
 value class EvidenceGeneration private constructor(private val number: Long) : Comparable<EvidenceGeneration> {
     companion object {
         /** Refine an untrusted field only at admission of its containing record. */
-        @JvmSynthetic
+        @EvidenceRepresentation @JvmSynthetic
         internal fun read(raw: Long): Refinement<EvidenceGeneration, EvidenceGenerationFailure> =
             if (raw >= 0) Refinement.Refined(EvidenceGeneration(raw))
             else Refinement.Rejected(EvidenceGenerationFailure.NEGATIVE)
@@ -22,7 +23,7 @@ value class EvidenceGeneration private constructor(private val number: Long) : C
     // Retained object budgets include the length of nested data-class renderings.
     override fun toString(): String = "EvidenceGeneration(value=" + "*".repeat(number.toString().length) + ")"
 
-    @JvmSynthetic internal fun encoded(): Long = number
+    @EvidenceRepresentation @JvmSynthetic internal fun encoded(): Long = number
 }
 
 /** Detached evidence of the content view used by a live IDE read. */

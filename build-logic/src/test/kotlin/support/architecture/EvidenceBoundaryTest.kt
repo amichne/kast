@@ -50,6 +50,31 @@ class EvidenceBoundaryTest {
     }
 
     @Test
+    fun `file facades and non-value consumers cannot convert a protected value to a scalar`(@TempDir root: Path) {
+        val facade = Class.forName("support.architecture.EvidenceBoundaryTestKt", false, javaClass.classLoader)
+        val issues = inspect(root, MarkerValue::class.java, MarkerMapper::class.java, facade) - missing.toSet()
+        assertEquals(
+            setOf(
+                "Scalar support/architecture/EvidenceBoundaryTestKt.asCount return kotlin/Long",
+                "Scalar support/architecture/MarkerMapper.convert return kotlin/Long",
+                "Scalar support/architecture/MarkerMapper.decode raw kotlin/Long",
+            ),
+            issues.toSet(),
+        )
+    }
+
+    @Test
+    fun `the evidence owner also needs a reviewed binding to its raw operations`() {
+        val target = JvmMember.of("sample/Value", "raw", "()J")
+        val invoked = JvmMember.of("sample/Helpers", "asCount", "()J")
+        val actual = EvidenceCodecs(setOf(target))
+        val row = EvidenceCodecs.identity(ModuleId.EVIDENCE_READ, invoked, target)
+        actual.record(ModuleId.EVIDENCE_READ, invoked, target)
+        assertTrue("Unauthorized evidence codec use $row" in actual.issues(listOf(EvidenceCodecs.header)))
+        assertEquals(emptyList<String>(), actual.issues(listOf(EvidenceCodecs.header, row)))
+    }
+
+    @Test
     fun `direct and handle access to a binary marked codec require their exact bindings`(@TempDir root: Path) {
         val codec = JvmMember.of("sample/Codec", "decode", "(J)V")
         val bytes = ClassWriter(0).apply {
@@ -137,4 +162,16 @@ class EvidenceBoundaryTest {
             fun make(input: Long) = if (input > 0) Exposed(input) else null
         }
     }
+}
+
+@JvmInline
+value class MarkerValue private constructor(private val raw: Long) {
+    internal fun encoded() = raw
+}
+
+fun MarkerValue.asCount() = encoded()
+
+class MarkerMapper {
+    fun convert(input: MarkerValue) = input.encoded()
+    fun decode(raw: Long): MarkerValue = error(raw)
 }

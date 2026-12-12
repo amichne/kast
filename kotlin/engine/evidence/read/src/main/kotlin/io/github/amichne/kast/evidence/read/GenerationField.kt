@@ -15,7 +15,7 @@ import kotlinx.serialization.encoding.Encoder
  */
 @JvmInline
 value class GenerationField private constructor(private val encoded: Long) {
-    @JvmSynthetic
+    @EvidenceRepresentation @JvmSynthetic
     internal fun admit(): Refinement<EvidenceGeneration, EvidenceGenerationFailure> = EvidenceGeneration.read(encoded)
 
     override fun toString(): String = "GenerationField"
@@ -42,6 +42,11 @@ value class GenerationField private constructor(private val encoded: Long) {
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.CONSTRUCTOR)
 annotation class EvidenceCodec
+
+/** Owner-private representation methods also have an exact set of checked callers. */
+@Retention(AnnotationRetention.BINARY)
+@Target(AnnotationTarget.FUNCTION)
+internal annotation class EvidenceRepresentation
 
 sealed interface DecodedBasis<out L : Any> {
     data class Published(val generation: EvidenceGeneration) : DecodedBasis<Nothing>

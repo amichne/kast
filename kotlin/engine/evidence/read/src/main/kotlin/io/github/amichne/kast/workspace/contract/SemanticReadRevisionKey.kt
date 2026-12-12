@@ -1,5 +1,6 @@
 package io.github.amichne.kast.workspace.contract
 
+import io.github.amichne.kast.evidence.read.EvidenceRepresentation
 import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import java.util.UUID
@@ -42,7 +43,7 @@ value class SemanticReadRevisionKey private constructor(private val encoded: Str
 
     @JvmSynthetic internal fun isLive(): Boolean = encoded.startsWith("live-ide-v")
 
-    @JvmSynthetic internal fun text(): String = encoded
+    @EvidenceRepresentation @JvmSynthetic internal fun text(): String = encoded
 
     companion object {
         fun published(generation: EvidenceGeneration) = SemanticReadRevisionKey(generation.encoded().toString())
