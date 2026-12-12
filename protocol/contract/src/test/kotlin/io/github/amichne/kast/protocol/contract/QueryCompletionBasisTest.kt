@@ -82,6 +82,7 @@ class QueryCompletionBasisTest {
                 CallbackEffectPackFailure.ManifestMissing,
                 CallbackEffectPackFailure.Unreadable(CallbackEffectDocumentSource.Manifest),
                 CallbackEffectPackFailure.Oversized(CallbackEffectDocumentSource.Pack(a)),
+                CallbackEffectPackFailure.TooManyRules(a),
                 CallbackEffectPackFailure.MalformedDocument(CallbackEffectDocumentSource.Pack(a)),
                 CallbackEffectPackFailure.UnknownFormat(CallbackEffectDocumentSource.Manifest),
                 CallbackEffectPackFailure.InvalidPattern(pattern("kast/**")),

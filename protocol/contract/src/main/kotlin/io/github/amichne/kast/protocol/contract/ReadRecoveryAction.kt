@@ -70,6 +70,7 @@ private fun QueryCallbackEffectPackFailureDocument.recoveryAction(): ReadRecover
         is QueryCallbackEffectPackFailureDocument.PatternUnreadable -> ReadRecoveryAction.REPORT_FAILURE
         is QueryCallbackEffectPackFailureDocument.ManifestMissing,
         is QueryCallbackEffectPackFailureDocument.Oversized,
+        is QueryCallbackEffectPackFailureDocument.TooManyRules,
         is QueryCallbackEffectPackFailureDocument.Malformed,
         is QueryCallbackEffectPackFailureDocument.UnknownFormat,
         is QueryCallbackEffectPackFailureDocument.InvalidPattern,

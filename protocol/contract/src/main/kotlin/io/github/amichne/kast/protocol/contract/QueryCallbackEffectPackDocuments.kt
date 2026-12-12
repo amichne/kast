@@ -3,6 +3,8 @@
 package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
@@ -133,6 +135,35 @@ sealed interface QueryCallbackEffectPackFailureDocument {
     data class Oversized(val path: ProtocolText) : QueryCallbackEffectPackFailureDocument
 
     @Serializable
+    @SerialName("TOO_MANY_RULES")
+    data class TooManyRules(
+        val path: ProtocolText,
+        @Required @EncodeDefault val collection: RuleCollection = RuleCollection.CALLBACKS,
+        @Required
+        @EncodeDefault
+        @ProtocolIntegerConstraint(
+            minimum = MAX_CALLBACK_EFFECT_RULES.toLong(),
+            maximum = MAX_CALLBACK_EFFECT_RULES.toLong(),
+        )
+        val maximum: Int = MAX_CALLBACK_EFFECT_RULES,
+        @Required @EncodeDefault val hint: Hint = Hint.SPLIT_RULES,
+    ) : QueryCallbackEffectPackFailureDocument {
+        init {
+            require(maximum == MAX_CALLBACK_EFFECT_RULES)
+        }
+
+        @Serializable
+        enum class RuleCollection {
+            @SerialName("callbacks") CALLBACKS
+        }
+
+        @Serializable
+        enum class Hint {
+            @SerialName("Split the rules across pack files with distinct pack IDs.") SPLIT_RULES
+        }
+    }
+
+    @Serializable
     @SerialName("MALFORMED")
     data class Malformed(val path: ProtocolText) : QueryCallbackEffectPackFailureDocument
 
@@ -213,6 +244,7 @@ sealed interface QueryCallbackEffectPackFailureDocument {
                 CallbackEffectPackFailure.ManifestMissing -> ManifestMissing(text(CALLBACK_EFFECT_MANIFEST_FILE))
                 is CallbackEffectPackFailure.Unreadable -> Unreadable(failure.source.file())
                 is CallbackEffectPackFailure.Oversized -> Oversized(failure.source.file())
+                is CallbackEffectPackFailure.TooManyRules -> TooManyRules(text(failure.path.value))
                 is CallbackEffectPackFailure.MalformedDocument -> Malformed(failure.source.file())
                 is CallbackEffectPackFailure.UnknownFormat -> UnknownFormat(failure.source.file())
                 is CallbackEffectPackFailure.InvalidPattern -> InvalidPattern(failure.pattern)

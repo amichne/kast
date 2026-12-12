@@ -25,8 +25,10 @@ import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.ToolOutputDetail
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalPacksCheckCliDocuments
+import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import java.util.UUID
 import kotlinx.serialization.json.Json
@@ -58,6 +60,28 @@ class PacksCheckReplySchemaTest {
             ToolOutputDetail.entries) {
             val document = outcome.document(detail)
             assertTrue(McpStructuredResults.validatesOperation(CanonicalOperation.PACKS_CHECK, document), "$document")
+        }
+    }
+
+    @Test
+    fun `the installed check and query schemas both admit the rule limit diagnostic`() {
+        val path = text("kast/packs/steps.json")
+        val failure = QueryCallbackEffectPackFailureDocument.TooManyRules(path)
+        val result = PacksCheckResult.of(listOf(PacksCheckPackDocument.Rejected(path, failure)))
+        val check =
+            CanonicalPacksCheckCliDocuments.project(
+                OperationOutcome.Qualified(
+                    EvidenceEnvelope(CanonicalOperation.PACKS_CHECK.id, live, result),
+                    PacksCheckQualification.PACKS_REJECTED,
+                )
+            )
+        val query =
+            CanonicalQueryCliDocuments.project(
+                OperationOutcome.Rejected(QueryRunRejection.CallbackEffectPackRejected(failure))
+            )
+        for (detail in ToolOutputDetail.entries) {
+            assertTrue(McpStructuredResults.validatesOperation(CanonicalOperation.PACKS_CHECK, check.document(detail)))
+            assertTrue(McpStructuredResults.validatesOperation(CanonicalOperation.QUERY_RUN, query.document(detail)))
         }
     }
 
