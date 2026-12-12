@@ -25,7 +25,8 @@ CANDIDATES_SHOWN=20
 
 # Keep a rejection and its recovery, including the completion basis of a retained question. A preview is not proof.
 REJECTED='{type, document: (.document | del(.rejection.detail.evidence.preview)
-  | if .rejection.detail.evidence.question.completion then .rejection.detail.evidence.question |= {completion}
+  | if (.rejection.detail.evidence.question | type) == "object" and .rejection.detail.evidence.question.completion
+    then .rejection.detail.evidence.question |= {completion}
     else del(.rejection.detail.evidence.question) end)}'
 
 # Every Kast call. A --jq program is guarded so that a rejected answer prints as $REJECTED, never as a projection

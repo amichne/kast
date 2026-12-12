@@ -7,6 +7,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonUnquotedLiteral
 import kotlinx.serialization.json.encodeToJsonElement
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -153,8 +154,7 @@ class PublicJqLibraryTest {
         val rejected = Regex("""(?m)^REJECTED='([^']*)'$""").find(recipe)?.groupValues?.get(1)
         checkNotNull(rejected) { "the recipe defines no REJECTED projection" }
         val guard = "if .document.status == \"rejected\" then $rejected else (.document.items | length) end"
-        val evidence = GuardEvidence(listOf("row"), "question", GuardNextQuery("result:v1:x"))
-        val answer =
+        fun answer(evidence: GuardEvidence) =
             GuardReply(
                 "rejected_document",
                 GuardDocument(
@@ -165,21 +165,22 @@ class PublicJqLibraryTest {
                     ),
                 ),
             )
-        val expected =
-            answer.copy(
-                document =
-                    answer.document.copy(
-                        rejection =
-                            answer.document.rejection?.copy(
-                                detail =
-                                    GuardDetail(
-                                        "CALLBACK_GRAPH_UNPROVEN",
-                                        evidence.copy(preview = null, question = null),
-                                    )
-                            )
-                    )
-            )
-        assertEquals(guardJson.encodeToJsonElement(expected), parsed(evaluate(guard, guardJson.encodeToString(answer))))
+
+        fun assertQuestion(question: JsonElement, retained: JsonElement? = null) {
+            val recovery = GuardNextQuery("result:v1:x")
+            val input = answer(GuardEvidence(listOf("row"), question, recovery))
+            val expected = answer(GuardEvidence(null, retained, recovery))
+            val projected = evaluate(guard, guardJson.encodeToString(input))
+            assertEquals(guardJson.encodeToJsonElement(expected), parsed(projected))
+        }
+
+        assertQuestion(guardJson.encodeToJsonElement("question"))
+        assertQuestion(guardJson.encodeToJsonElement(GuardQuestion(output = "SYMBOLS")))
+        val completion = GuardCompletion("COMPLETE_ONLY", "COMPILER_RESOLVED_STATIC_V1")
+        assertQuestion(
+            guardJson.encodeToJsonElement(GuardQuestion(completion, "SYMBOLS")),
+            guardJson.encodeToJsonElement(GuardQuestion(completion)),
+        )
         // A rejection without retained evidence, such as workspace-not-ready, passes whole.
         val bare = GuardReply("rejected_document", GuardDocument("rejected", GuardRejection("workspace-not-ready")))
         assertEquals(guardJson.encodeToJsonElement(bare), parsed(evaluate(guard, guardJson.encodeToString(bare))))
@@ -217,7 +218,11 @@ private data class GuardDocument(
 @Serializable private data class GuardDetail(val cause: String, val evidence: GuardEvidence)
 
 @Serializable
-private data class GuardEvidence(val preview: List<String>?, val question: String?, val nextQuery: GuardNextQuery)
+private data class GuardEvidence(val preview: List<String>?, val question: JsonElement?, val nextQuery: GuardNextQuery)
+
+@Serializable private data class GuardQuestion(val completion: GuardCompletion? = null, val output: String? = null)
+
+@Serializable private data class GuardCompletion(val type: String, val model: String)
 
 @Serializable private data class GuardNextQuery(val result: String)
 
