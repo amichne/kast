@@ -48,6 +48,7 @@ enum class ModuleId(val projectPath: String) {
     PLATFORM_FILESYSTEM(":platform:filesystem"),
     HEADLESS_LAUNCH(":headless:launch"),
     PLATFORM_PROCESS(":platform:process"),
+    PLATFORM_SOCKETS(":platform:sockets"),
     PLATFORM_ROOT_SYNTAX(":platform:root-syntax"),
     DISTRIBUTION_CONTRACT(":distribution:contract"),
     DISTRIBUTION_CLI(":distribution:cli"),

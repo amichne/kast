@@ -464,6 +464,7 @@
                 ":platform:filesystem",
                 ":platform:process",
                 ":platform:root-syntax",
+                ":platform:sockets",
                 ":protocol:contract",
                 ":protocol:registry",
                 ":protocol:wire",
@@ -545,6 +546,22 @@
                 "kotlin/platform/filesystem/syntax/src/test/java",
                 "kotlin/platform/filesystem/syntax/src/test/kotlin",
                 "kotlin/platform/filesystem/syntax/src/test/resources"
+            ]
+        },
+        {
+            "owner": ":platform:sockets",
+            "affected": [
+                ":app-server",
+                ":cli",
+                ":platform:sockets"
+            ],
+            "sourceRoots": [
+                "kotlin/platform/sockets/src/main/java",
+                "kotlin/platform/sockets/src/main/kotlin",
+                "kotlin/platform/sockets/src/main/resources",
+                "kotlin/platform/sockets/src/test/java",
+                "kotlin/platform/sockets/src/test/kotlin",
+                "kotlin/platform/sockets/src/test/resources"
             ]
         },
         {

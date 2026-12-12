@@ -30,6 +30,8 @@ dependencies {
     implementation(project(":distribution:contract"))
     implementation(project(":distribution:managed"))
     implementation(project(":platform:process"))
+    implementation(project(":platform:sockets"))
+    implementation(project(":platform:filesystem"))
     implementation(project(":protocol:contract"))
     implementation(project(":protocol:registry"))
     implementation(project(":protocol:wire"))
