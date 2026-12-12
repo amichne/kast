@@ -2,6 +2,8 @@ package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdsDocument
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
@@ -33,6 +35,12 @@ import io.github.amichne.kast.query.protocol.QueryInvocationPolicy
 internal object NativePackQuery {
     fun resourceBytes(name: String): ByteArray =
         checkNotNull(javaClass.classLoader.getResourceAsStream("callback-effect-packs/$name")).use { it.readBytes() }
+
+    fun named(id: String) =
+        QueryCallbackEffectPacksDocument.Named(
+            CallbackEffectPackIdsDocument.parse(listOf(CallbackEffectPackIdDocument.parse(id).traceRefined()))
+                .traceRefined()
+        )
 
     /** The default output shows each caller with its relation facts; occurrences also carry IMPACT seeds. */
     val symbols: QueryOutputDocument =

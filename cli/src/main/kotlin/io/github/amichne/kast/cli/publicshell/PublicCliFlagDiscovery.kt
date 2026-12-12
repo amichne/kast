@@ -24,7 +24,14 @@ internal fun flagDescriptor(
             PublicCliFlag.SECTION -> listOf("input", "output", "examples")
             else -> enumSpellings(schema)
         }
-    return PublicCliFlagDescriptor(flag.spelling, flag.takesValue, flag.repeated, schema, values)
+    return PublicCliFlagDescriptor(
+        flag.spelling,
+        flag.takesValue,
+        flag.repeated,
+        schema,
+        values,
+        optionalInlineValue = flag.inlineValue,
+    )
 }
 
 private class QueryFlagSchemas(private val input: JsonObject, private val catalog: PublicToolCatalog) {
@@ -55,7 +62,8 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.FIELDS -> property("SymbolsOutput", "Symbols", "fields")
             PublicCliFlag.RELATION -> property("ExpandRelation", "Relation", "relation")
             PublicCliFlag.RETAIN -> property("RunAction", "Run", "retention")
-            PublicCliFlag.PACKS -> definitions["CallbackEffectPacks"] as? JsonObject
+            PublicCliFlag.PACKS ->
+                definitions["CallbackEffectPacks"] as? JsonObject ?: property("RunAction", "Run", "packs")
             PublicCliFlag.MAX_RESULTS -> property("ExecutionBudget", "ExecutionBudget", "maxResults")
             PublicCliFlag.MAX_BYTES -> property("ExecutionBudget", "ExecutionBudget", "maxReturnedBytes")
             PublicCliFlag.MAX_ELAPSED -> property("ExecutionBudget", "ExecutionBudget", "maxElapsedMs")

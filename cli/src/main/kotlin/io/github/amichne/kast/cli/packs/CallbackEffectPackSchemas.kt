@@ -8,6 +8,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 
 /**
  * Publishes the JSON Schemas of the callback effect pack and its manifest, generated from the same serializers that
@@ -23,16 +25,18 @@ object CallbackEffectPackSchemas {
         ),
     }
 
+    private fun document(published: Published) =
+        PublishedSchemaDocument(
+            dialect = DIALECT,
+            id = "$PUBLISHED_BASE/${published.file}",
+            title = published.title,
+            allOf = listOf(generatedRequestSchema(published.serializer)),
+        )
+
+    internal fun schema(published: Published): JsonObject = json.encodeToJsonElement(document(published)).jsonObject
+
     fun render(published: Published): String =
-        json.encodeToString(
-            PublishedSchemaDocument.serializer(),
-            PublishedSchemaDocument(
-                dialect = DIALECT,
-                id = "$PUBLISHED_BASE/${published.file}",
-                title = published.title,
-                allOf = listOf(generatedRequestSchema(published.serializer)),
-            ),
-        ) + "\n"
+        json.encodeToString(PublishedSchemaDocument.serializer(), document(published)) + "\n"
 
     @JvmStatic
     fun main(arguments: Array<String>) {

@@ -47,7 +47,7 @@ A Kast caller is a declaration that runs the call. Each caller row has an `attri
 | `"callback-invoker"` | The member that a pack rule names as the code that later runs the stored lambda. | `rule` names the pack rule. |
 | `"callback-deferred"` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |
 
-When Kast cannot prove when a lambda runs, the lambda is stored: for example, a lambda passed to a `fun interface` constructor, a class constructor, or a non-inline parameter.
+A non-inline parameter can run a lambda before returning or store it for later. Check how the callee uses the parameter.
 For `fun build() = Gateway { target() }`, IntelliJ reports `build` as a caller of `target`. Kast does not.
 Kast records the call in `relation_observations[].callback_observations`, and `excluded_callback_calls` counts it.
 Its `named_policy` has type `EXCLUDED` and reason `NON_INLINE_ARGUMENT`.
@@ -64,17 +64,99 @@ It finds every source use of the same symbols, with the declaration that contain
 It keeps the same `expansionScope`.
 It is a separate question. It does not name who runs a stored lambda.
 
+To recover proven callers, use `nextQuery` from the same evidence. Expect a qualified answer with exit 10.
+If you saved the full rejection as `answer.json`, extract each issued request unchanged. With external `jq`, use
+`jq -e '.document.rejection.detail.evidence.nextQuery' answer.json > callers.json` and then
+`kast query --request callers.json --json`. For source uses, extract `seedQuery` instead.
+
 With a `SOURCE_DOMAIN`, `.document.rejection.detail.proofDependency` names the stored lambda as a proof dependency.
 It is not a destination, and it can lie outside the scope.
 A declaration inside the scope can invoke that lambda, so the lambda decides which callers the scope has.
 
-If the workspace has a `kast-packs.json`, its callback effect packs can declare who runs a stored lambda.
-Run `kast packs check` first: it lists each pack and what a `--packs` query does with each rule, without running a query.
-A `BOUND` rule closes the answer; a `COMPILER_PROVEN`, `CONTRADICTED`, or `UNPROVEN` rule does not.
-A bound `INVOKED_BY` rule gives a `callback-invoker` row. A bound `IN_PLACE` rule gives a `callback-in-place` row with proof `pack-rule`.
-Then repeat the query with `--packs`, or `--packs=ID` for one pack. A rule is the workspace's claim, not compiler proof.
-An answer that used one reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and names each applied rule; say so when you report it.
-Do not write a pack yourself unless the user asks.
+### Callback effect packs
+
+For `steps.step { target() }`, ask who calls **`target`**. Asking who calls `step` finds the registration site.
+Use `kast find target --fields ref` and select the exact declaration. Keep the requested scope on both queries.
+Start without packs. If you only need source uses, follow the `seedQuery` recovery above.
+
+```sh
+kast query --ref "$ref" --relation callers --json
+kast packs check --json
+kast query --ref "$ref" --relation callers --packs=acme-steps --json
+```
+
+Review the workspace's claims against source before opting in. Replace `acme-steps` with the reviewed ID.
+Use `--packs=ID,ID` for several packs, with no spaces. Bare `--packs` selects all packs for that query.
+A file with an unknown identity can block even a named selection.
+
+The check reads **all** packs. Inspect `.document.packs[].rules[].binding` and file failures. Exit `0`
+means all rules are `BOUND`. Exit `10` can mean a missing manifest, a rejected file or any of these other outcomes.
+
+- `BOUND` means the rule can supply missing evidence. A member that only clears a queue can still bind.
+- `COMPILER_PROVEN` means the compiler already answers the caller question. Verify invocation counts separately.
+- `CONTRADICTED`, `UNPROVEN` and `REJECTED` mean the claim conflicts with evidence, cannot close the gap
+  or failed to bind. Read the reason and leave the unresolved part open.
+
+Use the full query for attribution and callback observations.
+Read `.document.question.completion.model` and `.document.question.completion.packs[].rules[]`.
+Under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`, cite the pack and applied rule. An empty rule list means
+no rule from that pack was applied. For each `.document.items[].connections[].attribution`, distinguish
+`lexical` from `callback-invoker` and check the proof of `callback-in-place`. A `pack-rule` is a workspace claim.
+Use `--fields name,signature,location` to tell overloaded callers apart.
+
+The callback observation can still show `named_policy.type` as `EXCLUDED` and `navigation.type` as
+`UNPROVEN` after a rule supplies a caller. Look for `DECLARED_INVOKER` or `DECLARED_DEPENDENCY_CONTRACT`
+in `flow.binding.type`. Confirm the verdict, applied rule and connection together. A qualified answer
+with no callers can also show `result_projection.type` as `ADMITTED`.
+
+If the registration and invoker are in different directories, check which one is inside the
+requested scope. A workspace-wide comparison can help you investigate a scoped negative.
+Keep the original scope in your answer.
+
+#### Define a rule when asked
+
+Only edit packs when the user asks. Read both workspace file schemas offline with
+`kast describe packs.check --section examples --json`. The check command itself takes no request document.
+Trace the parameter through storage and every invocation first.
+Follow local aliases in source, including implicit calls such as `val saved = block; saved()`.
+If two members can run it, leave the invoker unresolved. A pack declares behavior and runs no code.
+
+Suppose `demo.Steps.step(block: () -> Unit)` stores `block` and only `Steps.run()` invokes it.
+Create `kast-packs.json` at the workspace root or add the path to its existing `packs` list.
+Preserve other entries and check whether a glob already covers the file.
+
+```json
+{ "format": 1, "packs": ["kast/packs/steps.json"] }
+```
+
+In `kast/packs/steps.json` use a unique pack ID and a stable rule ID.
+
+```json
+{
+  "format": 1,
+  "pack": { "id": "acme-steps", "version": 1 },
+  "callbacks": [{
+    "id": "steps.step",
+    "callable": { "owner": "demo.Steps", "name": "step", "parameters": ["kotlin.Function0"] },
+    "parameter": 0,
+    "effect": { "type": "INVOKED_BY", "member": { "name": "run", "parameters": [] } }
+  }]
+}
+```
+
+Use the declaring class, object or top-level package as `owner`. List all value parameter classifiers in order.
+For `step(label: String, block: () -> Unit)`, use `["kotlin.String", "kotlin.Function0"]` and zero-based
+`parameter` 1. The invoker must share the owner. Check overloads explicitly, including extension receivers.
+
+Count the callback's inputs separately from its position in the parameter list. For ordinary function types,
+`(Item) -> Unit` and `Item.() -> Unit` both use `kotlin.Function1`. Destructuring one item still counts as
+one input. A callback taking two arguments uses `kotlin.Function2`.
+
+For a callback that runs before return and never escapes, an effect can be
+`{"type":"IN_PLACE","invocation":"EXACTLY_ONCE"}`. Choose `EXACTLY_ONCE`, `AT_MOST_ONCE`, `AT_LEAST_ONCE`
+or `UNKNOWN` according to the invocation count. `UNKNOWN` still claims in-place execution.
+Run the check and the named query again. For the example, look for `run` with `callback-invoker` and
+`acme-steps` rule `steps.step`. Preserve any rejection or incomplete result.
 
 ## Compose retained results
 
@@ -93,7 +175,9 @@ Inner joins and binding rows still need a request document.
 
 `--relation-in DIR`, `--relation-source-set NAME`, `--relation-production-only`, and `--relation-exclude-generated` lower to one `SOURCE_DOMAIN` expansion scope.
 That scope applies to every `EXPAND_RELATION` stage and to a `TRACE` terminal. It restricts destinations before native enumeration.
-Omit the source-set flags to include all imported source sets in scope. Without the two policy flags, the scope includes test and generated sources.
+Omit the source-set flags to include all imported source sets in scope. A `SOURCE_DOMAIN` includes test and generated
+sources unless the policy flags exclude them. The default workspace caller query excludes generated sources.
+Read `relation_observations[].effective_domain` for the scope Kast used.
 These flags reject when the query has no relation stage and no trace.
 
 ## Request documents
@@ -161,6 +245,10 @@ The CLI and MCP share the managed workspace Host and semantic contracts.
 The server lists `query_symbols`, `check_diagnostics`, `add_declaration`, `replace_body`, and `health_check`.
 Read each tool's input schema from `tools/list` before the first call.
 Select an exact declaration with `query_symbols` before a relationship query or a source change.
+Check callback packs with the CLI. Neither MCP catalog lists a pack check tool.
+To select a reviewed pack with `query_symbols`, add `"packs":{"type":"NAMED","ids":["acme-steps"]}` to
+`arguments.request`. Read `structuredContent.question.completion` and
+`structuredContent.items[].connections[].attribution`.
 Source changes need the user's request and an issued exact target.
 Do not infer live readiness from registration or schema admission.
 
@@ -168,5 +256,5 @@ Do not infer live readiness from registration or schema admission.
 
 A core update interrupts owned work and invalidates Host-issued references after a Host transition.
 Kast writes no agent configuration and does not refresh exported skills.
-After an update, the user re-exports the skill and starts a fresh agent session.
+After an update, refresh the agent plugin or re-export the standalone skill, then start a fresh agent session.
 A standalone skill export keeps its bytes until explicit removal or another output directory.

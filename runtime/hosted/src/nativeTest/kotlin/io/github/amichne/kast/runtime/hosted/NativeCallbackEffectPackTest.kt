@@ -3,8 +3,6 @@ package io.github.amichne.kast.runtime.hosted
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdsDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
@@ -19,6 +17,7 @@ import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
+import io.github.amichne.kast.runtime.hosted.NativePackQuery.named
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.resourceBytes
@@ -174,12 +173,6 @@ internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTes
     }
 
     private fun prepare(case: PackCase, pack: String): NativeScopedTraceFixture = prepare(case.files, pack)
-
-    private fun named(id: String) =
-        QueryCallbackEffectPacksDocument.Named(
-            CallbackEffectPackIdsDocument.parse(listOf(CallbackEffectPackIdDocument.parse(id).traceRefined()))
-                .traceRefined()
-        )
 }
 
 private const val TARGETS =

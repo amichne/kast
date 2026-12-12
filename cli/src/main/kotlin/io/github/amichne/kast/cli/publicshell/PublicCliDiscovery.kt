@@ -4,6 +4,7 @@ import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.appserver.query.PublicToolExample
 import io.github.amichne.kast.cli.generatedRequestSchema
 import io.github.amichne.kast.cli.mcp.McpStructuredResults
+import io.github.amichne.kast.cli.packs.CallbackEffectPackSchemas
 import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
 import io.github.amichne.kast.cli.queryPlanOutputSchema
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
@@ -267,8 +268,17 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
                     .examples
                     .values
                     .toList()
-            PublicCliCommandId.DESCRIBE,
-            PublicCliCommandId.PACKS_CHECK -> return emptyList()
+            PublicCliCommandId.DESCRIBE -> return emptyList()
+            PublicCliCommandId.PACKS_CHECK ->
+                // This command has no request body. Its inputs are workspace files.
+                return CallbackEffectPackSchemas.Published.entries.map { file ->
+                    val role =
+                        when (file) {
+                            CallbackEffectPackSchemas.Published.MANIFEST -> "kast-packs.json at the workspace root"
+                            CallbackEffectPackSchemas.Published.PACK -> "each callback pack listed by kast-packs.json"
+                        }
+                    PublicToolExample("Workspace file schema for $role", CallbackEffectPackSchemas.schema(file))
+                }
         }
     return PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS, catalog).examples.values.filter { example ->
         action == null ||
@@ -360,7 +370,7 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
         PublicCliCommandId.PACKS_CHECK ->
             "List each callback effect pack the workspace manifest declares, with each rule's binding on the " +
                 "current read. Runs no query and applies no rule; a pack or rule that a --packs run would reject " +
-                "qualifies the answer."
+                "qualifies the answer. The examples section contains the two workspace file schemas."
         PublicCliCommandId.DESCRIBE ->
             "Read the installed command purposes, schemas and examples offline. No workspace preparation " +
                 "or semantic execution. Choose the operation from its purpose before inspecting its syntax."

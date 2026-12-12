@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Kotlin and Java callers, implementations, absence proofs, and edit impact from the compiler in a Gradle workspace. A symbol lookup needs only `kast find NAME` in place of grep or rg, without reading this skill; read it for those relations or after a rejected call.
+description: Find Kotlin and Java callers, implementations, absence proofs, and edit impact in a Gradle workspace. Check or author callback effect packs. For symbol lookup alone, use `kast find NAME` without reading this skill. Read it for relations or after a rejected call.
 ---
 
 # Kast
@@ -12,8 +12,10 @@ Add `--fields lines` for the use lines as `line: text`. Test files stay counts u
 Each list shows 10 files and says how many it leaves out; the totals count every entry.
 [Find options](recipes.md#find-options) cover `--max-sites`, the other fields, and scope flags.
 
-A complete answer means "exactly these, in this scope". An empty complete answer proves absence.
-An incomplete answer means "at least these".
+A complete answer covers the requested relation and scope in the imported model.
+If source suggests a missing use, check diagnostics for unresolved dependencies before claiming absence.
+An incomplete answer means "at least these". Check `complete` even when `kast find NAME --json` exits 0.
+Inspect text-only matches in source before attributing a use.
 
 For callers, implementations, or the files that an edit affects, get a ref with `kast find NAME --fields ref`.
 Every `kast find` and `kast recipe` answer is text; add `--json` when a script reads it.
@@ -25,6 +27,9 @@ kast recipe verdict --ref "$ref" --relation implementations
 kast recipe verdict --ref "$ref" --terminal trace
 kast diagnostic check --path src/main/kotlin --max-diagnostics 50
 ```
+
+For `CALLBACK_GRAPH_UNPROVEN` or a request to define callback rules, read [callback effect packs](public-cli.md#callback-effect-packs).
+Use `kast query` to inspect the applied rules and the evidence behind each caller.
 
 To review a change, run `kast recipe affected --base REVISION`. It lists the uses that the diff does not edit, for
 each declaration that the diff changes. Check every listed use against the diff, and report each use that the diff
