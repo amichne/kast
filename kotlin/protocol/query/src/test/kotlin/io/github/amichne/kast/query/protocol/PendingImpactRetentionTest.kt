@@ -57,8 +57,7 @@ class PendingImpactRetentionTest {
         val f = PendingImpactRetentionFixture()
         val foreign =
             object : QueryCheckpoint by f.checkpoint {
-                override val lease =
-                    SemanticReadLease(f.symbols.authority.workspaceRoot, readTestGeneration(8).value())
+                override val lease = SemanticReadLease(f.symbols.authority.workspaceRoot, readTestGeneration(8).value())
             }
         val outcome = project(f, f.pending(continuation = QueryContinuationState.Resumable(foreign)))
         assertEquals(

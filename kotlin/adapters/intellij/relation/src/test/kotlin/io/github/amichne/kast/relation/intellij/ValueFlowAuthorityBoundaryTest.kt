@@ -1,7 +1,7 @@
 package io.github.amichne.kast.relation.intellij
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.project.Project
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationMeaning

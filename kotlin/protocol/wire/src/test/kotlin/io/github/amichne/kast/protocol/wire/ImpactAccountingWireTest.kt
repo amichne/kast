@@ -1,8 +1,11 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.CompleteFields
+import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
-import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
@@ -176,7 +179,9 @@ class ImpactAccountingWireTest {
             WireEnvelopeDocument(
                 CanonicalOperationWireBindings.queryRun.schema.value,
                 CanonicalOperation.QUERY_RUN.id.value,
-                WireBodyDocument.Complete(GenerationField.published(readTestGeneration(7).value()), payload),
+                WireBodyDocument.Complete(
+                    CompleteFields(GenerationField.published(readTestGeneration(7).value()), payload)
+                ),
             )
         assertEquals(
             WireDecoding.Rejected(failure),

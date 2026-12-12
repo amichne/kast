@@ -59,9 +59,7 @@ class QueryNamedCallbackReferenceWireTest {
         val foreign =
             io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument.Published(
                 fixture.text("/workspace"),
-                (readTestPositiveGeneration(2L)
-                        as Refinement.Refined)
-                    .value,
+                (readTestPositiveGeneration(2L) as Refinement.Refined).value,
             )
         assertEquals(WireDocumentConversion.Rejected, unproven.copy(basis = foreign).toContract())
     }

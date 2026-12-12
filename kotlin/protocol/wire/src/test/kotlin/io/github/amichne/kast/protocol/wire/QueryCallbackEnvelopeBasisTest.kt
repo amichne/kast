@@ -1,8 +1,10 @@
 package io.github.amichne.kast.protocol.wire
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
-import io.github.amichne.kast.evidence.read.fixtures.positiveTestGeneration
+import io.github.amichne.kast.evidence.read.GenerationField
+import io.github.amichne.kast.evidence.read.QualifiedFields
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
+import io.github.amichne.kast.evidence.read.fixtures.positiveTestGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.LiveReadContentView
@@ -47,6 +49,7 @@ import io.github.amichne.kast.protocol.contract.TraversalProgressDocument
 import io.github.amichne.kast.protocol.contract.TraversalStrategyDocument
 import java.nio.file.FileSystems
 import java.util.UUID
+import kotlinx.serialization.json.JsonElement
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DynamicTest
@@ -93,7 +96,7 @@ class QueryCallbackEnvelopeBasisTest {
         val document = wireJson.decodeFromString(WireEnvelopeDocument.serializer(), encoded.document)
         val body = document.body as WireBodyDocument.Qualified
         val nested = CanonicalQuerySerializers.result.encode(result, WireValueRole.RESULT) as WireValueEncoding.Encoded
-        val substituted = document.copy(body = body.copy(result = nested.value))
+        val substituted = document.copy(body = body.replaceResult(basis, nested.value))
         val raw = wireJson.encodeToString(WireEnvelopeDocument.serializer(), substituted)
         assertAll(
             { assertEquals(WireDecoding.Rejected(invalid), binding.decodeOutcome(raw)) },
@@ -110,13 +113,28 @@ class QueryCallbackEnvelopeBasisTest {
             CanonicalQuerySerializers.result.encode(foreign, WireValueRole.RESULT) as WireValueEncoding.Encoded
         val document = wireJson.decodeFromString(WireEnvelopeDocument.serializer(), encoded.document)
         val body = document.body as WireBodyDocument.Qualified
-        val substituted = document.copy(body = body.copy(result = foreignJson.value))
+        val substituted = document.copy(body = body.replaceResult(case.envelope, foreignJson.value))
         val raw = wireJson.encodeToString(WireEnvelopeDocument.serializer(), substituted)
         assertAll(
             { assertEquals(WireDecoding.Rejected(invalid), binding.decodeOutcome(raw)) },
             { assertEquals(WireEncoding.Rejected(invalid), binding.encodeOutcome(outcome(case.envelope, foreign))) },
         )
     }
+
+    @OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+    private fun WireBodyDocument.Qualified.replaceResult(basis: EvidenceBasis, result: JsonElement) =
+        WireBodyDocument.Qualified(
+            when (basis) {
+                is EvidenceBasis.Published ->
+                    QualifiedFields(GenerationField.published(basis.generation), result, fields.qualification)
+                is EvidenceBasis.Live ->
+                    QualifiedFields(
+                        result = result,
+                        qualification = fields.qualification,
+                        live = basis.evidence.document(),
+                    )
+            }
+        )
 
     private fun outcome(basis: EvidenceBasis, payload: QueryRunResult) =
         OperationOutcome.Qualified(

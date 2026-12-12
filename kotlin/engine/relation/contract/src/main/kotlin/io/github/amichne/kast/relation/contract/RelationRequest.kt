@@ -1,3 +1,5 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.evidence.read.CanonicalMaterial

@@ -1,7 +1,7 @@
 package io.github.amichne.kast.workspace.intellij.read.hosted
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.diagnostic.Logger
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement

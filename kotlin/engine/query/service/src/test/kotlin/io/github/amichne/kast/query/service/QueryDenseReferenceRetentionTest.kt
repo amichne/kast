@@ -252,9 +252,7 @@ class QueryDenseReferenceRetentionTest {
                     RelationByteCount.parse(
                             references.sumOf {
                                 it.canonicalProjection().utf8Size() +
-                                    it.declarationFact(read)
-                                        .value()
-                                        .canonicalProjection().utf8Size()
+                                    it.declarationFact(read).value().canonicalProjection().utf8Size()
                             }
                         )
                         .value(),

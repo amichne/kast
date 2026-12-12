@@ -1,7 +1,7 @@
 package io.github.amichne.kast.protocol.wire
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.protocol.contract.*
 import io.github.amichne.kast.protocol.contract.SourceQualifiedProgressDocument

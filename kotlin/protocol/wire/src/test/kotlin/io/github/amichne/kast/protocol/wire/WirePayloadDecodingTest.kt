@@ -1,5 +1,7 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.CompleteFields
+import io.github.amichne.kast.evidence.read.QualifiedFields
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -13,8 +15,9 @@ class WirePayloadDecodingTest {
         val cases =
             listOf(
                 WireBodyDocument.Request(marker) to WireValueRole.REQUEST,
-                WireBodyDocument.Complete(result = marker) to WireValueRole.RESULT,
-                WireBodyDocument.Qualified(result = marker, qualification = JsonNull) to WireValueRole.RESULT,
+                WireBodyDocument.Complete(CompleteFields(result = marker)) to WireValueRole.RESULT,
+                WireBodyDocument.Qualified(QualifiedFields(result = marker, qualification = JsonNull)) to
+                    WireValueRole.RESULT,
                 WireBodyDocument.Rejected(marker) to WireValueRole.REJECTION,
             )
         for ((body, role) in cases) {

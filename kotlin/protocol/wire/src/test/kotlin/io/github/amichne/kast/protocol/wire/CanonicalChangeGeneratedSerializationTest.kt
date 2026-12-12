@@ -213,7 +213,7 @@ class CanonicalChangeGeneratedSerializationTest {
                     .encodedDocument()
             val decoded = binding.decodeOutcome(document) as WireDecoding.Decoded
             assertEquals(result, (decoded.value as OperationOutcome.Qualified).evidence.payload)
-            val payload = document.qualifiedBody().result.jsonObject
+            val payload = document.qualifiedBody().fields.result.jsonObject
             assertEquals("plan:1", payload.getValue("planIdentity").jsonPrimitive.content)
             assertTrue("receiptIdentity" !in payload)
             val counterfeit =
@@ -254,6 +254,7 @@ class CanonicalChangeGeneratedSerializationTest {
             )
             .encodedDocument()
             .completeBody()
+            .fields
             .result
 
     private fun <
@@ -277,6 +278,7 @@ class CanonicalChangeGeneratedSerializationTest {
             )
             .encodedDocument()
             .qualifiedBody()
+            .fields
             .qualification
 
     private fun <

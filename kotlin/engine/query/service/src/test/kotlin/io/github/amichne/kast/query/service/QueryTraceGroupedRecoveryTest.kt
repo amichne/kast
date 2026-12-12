@@ -94,10 +94,7 @@ class QueryTraceGroupedRecoveryTest {
                 RelationBatch.create(
                         read,
                         facts,
-                        RelationByteCount.parse(
-                                facts.sumOf { it.canonicalProjection().utf8Size() }
-                            )
-                            .refined(),
+                        RelationByteCount.parse(facts.sumOf { it.canonicalProjection().utf8Size() }).refined(),
                         RelationWorkCount.parse(facts.size.toLong()).refined(),
                         RelationResultCount.parse(facts.size).refined(),
                     )

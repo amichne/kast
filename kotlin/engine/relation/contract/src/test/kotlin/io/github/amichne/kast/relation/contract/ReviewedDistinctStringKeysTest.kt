@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerType
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -195,7 +196,10 @@ class ReviewedDistinctStringKeysTest {
         val changedTransfer =
             ReviewedValueTransfer.associatedReturn(source, f.positions.callback, changed).flowRefined()
         assertNotEquals(transfer.target.identity, changedTransfer.target.identity)
-        assertNotEquals(buildString { valueState(transfer.target) }, buildString { valueState(changedTransfer.target) })
+        assertNotEquals(
+            CanonicalMaterial.build { valueState(transfer.target) },
+            CanonicalMaterial.build { valueState(changedTransfer.target) },
+        )
     }
 
     @Test

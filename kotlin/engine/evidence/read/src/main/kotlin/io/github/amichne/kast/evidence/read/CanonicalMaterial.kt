@@ -4,12 +4,14 @@ import io.github.amichne.kast.workspace.contract.SemanticReadRevisionKey
 import java.security.MessageDigest
 import java.util.HexFormat
 
+private const val JSON_UNICODE_ESCAPE_BYTES = 6L
+
 /**
  * A revision can contribute to a preimage, ordering or byte charge without becoming a scalar API. Keep the original
  * field lengths and encoding, including when one proof is nested inside another.
  */
 @JvmInline
-value class CanonicalMaterial internal constructor(private val content: String) : Comparable<CanonicalMaterial> {
+value class CanonicalMaterial private constructor(private val content: String) : Comparable<CanonicalMaterial> {
     val length: Int
         get() = content.length
 
@@ -20,7 +22,7 @@ value class CanonicalMaterial internal constructor(private val content: String) 
         when {
             character == '"' || character == '\\' -> 2L
             character in ' '..'~' -> 1L
-            else -> 6L
+            else -> JSON_UNICODE_ESCAPE_BYTES
         }
     }
 
@@ -28,13 +30,15 @@ value class CanonicalMaterial internal constructor(private val content: String) 
 
     fun sha256Hex(): String = HexFormat.of().formatHex(sha256())
 
-    override fun compareTo(other: CanonicalMaterial): Int = content.compareTo(other.content)
+    override fun compareTo(other: CanonicalMaterial): Int = content.compareTo(other.content).compareTo(0)
 
     override fun toString(): String = "CanonicalMaterial"
 
     @JvmSynthetic internal fun text(): String = content
 
     companion object {
+        @JvmSynthetic internal fun written(content: String): CanonicalMaterial = CanonicalMaterial(content)
+
         fun build(write: CanonicalWriter.() -> Unit): CanonicalMaterial = CanonicalWriter().apply(write).finish()
     }
 }
@@ -51,7 +55,7 @@ class CanonicalWriter internal constructor() {
 
     fun append(value: Long): CanonicalWriter = apply { content.append(value) }
 
-    fun append(value: SemanticReadRevisionKey): CanonicalWriter = append(value.text())
+    @EvidenceCodec fun append(value: SemanticReadRevisionKey): CanonicalWriter = append(value.text())
 
     fun append(value: CanonicalMaterial): CanonicalWriter = append(value.text())
 
@@ -59,7 +63,7 @@ class CanonicalWriter internal constructor() {
         append(value.toByteArray(Charsets.UTF_8).size).append(':').append(value)
     }
 
-    fun utf8Field(value: SemanticReadRevisionKey) = utf8Field(value.text())
+    @EvidenceCodec fun utf8Field(value: SemanticReadRevisionKey) = utf8Field(value.text())
 
     fun utf8Field(value: CanonicalMaterial) = utf8Field(value.text())
 
@@ -67,9 +71,9 @@ class CanonicalWriter internal constructor() {
         append(value.length).append(':').append(value)
     }
 
-    fun utf16Field(value: SemanticReadRevisionKey) = utf16Field(value.text())
+    @EvidenceCodec fun utf16Field(value: SemanticReadRevisionKey) = utf16Field(value.text())
 
     fun utf16Field(value: CanonicalMaterial) = utf16Field(value.text())
 
-    @JvmSynthetic internal fun finish(): CanonicalMaterial = CanonicalMaterial(content.toString())
+    @JvmSynthetic internal fun finish(): CanonicalMaterial = CanonicalMaterial.written(content.toString())
 }

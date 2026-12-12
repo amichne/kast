@@ -101,8 +101,7 @@ internal class BinaryCallerCallbackProjectionTest {
             RelationBatch.create(
                     request,
                     emptyList(),
-                    RelationByteCount.parse(callback.canonicalProjection().utf8Size())
-                        .fixture(),
+                    RelationByteCount.parse(callback.canonicalProjection().utf8Size()).fixture(),
                     RelationWorkCount.parse(1).fixture(),
                     RelationResultCount.parse(0).fixture(),
                     callbackObservations = listOf(callback),

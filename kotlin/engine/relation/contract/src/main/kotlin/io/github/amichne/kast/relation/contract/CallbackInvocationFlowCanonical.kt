@@ -172,6 +172,7 @@ internal fun CanonicalWriter.field(value: String) = utf8Field(value)
 
 internal fun CanonicalWriter.field(value: CanonicalMaterial) = utf8Field(value)
 
+@OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
 internal fun CanonicalWriter.field(value: SemanticReadRevisionKey) = utf8Field(value)
 
 internal fun ImmutableCallbackValue.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {

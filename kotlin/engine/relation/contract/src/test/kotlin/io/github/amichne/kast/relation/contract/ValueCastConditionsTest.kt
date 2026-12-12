@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerType
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
@@ -224,7 +225,7 @@ class ValueCastConditionsTest {
         val original = cast(source, originalType = "kotlin.List<kotlin.Any>")
         val states = listOf(unsafe, safe, longer, original).map { result(source, it) }
         assertEquals(4, states.map { it.identity }.distinct().size)
-        assertEquals(4, states.map { buildString { site(it) } }.distinct().size)
+        assertEquals(4, states.map { CanonicalMaterial.build { site(it) } }.distinct().size)
         assertEquals(
             2L * (longer.targetType.value.length - unsafe.targetType.value.length),
             states[2].retainedBytes - states[0].retainedBytes,

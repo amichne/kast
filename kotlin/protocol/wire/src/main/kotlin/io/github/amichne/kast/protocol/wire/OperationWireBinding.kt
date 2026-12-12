@@ -1,8 +1,13 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.CompleteFields
+import io.github.amichne.kast.evidence.read.DecodedBasis
+import io.github.amichne.kast.evidence.read.GenerationField
+import io.github.amichne.kast.evidence.read.QualifiedFields
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.kernel.LiveReadContentView
 import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
@@ -163,9 +168,14 @@ internal constructor(
             is WireValueEncoding.Encoded ->
                 encodeEnvelope(
                     when (val basis = evidence.basis) {
-                        is EvidenceBasis.Published -> WireBodyDocument.Complete(GenerationField.published(basis.generation), result.value)
+                        is EvidenceBasis.Published ->
+                            WireBodyDocument.Complete(
+                                CompleteFields(GenerationField.published(basis.generation), result.value)
+                            )
                         is EvidenceBasis.Live ->
-                            WireBodyDocument.Complete(result = result.value, live = basis.evidence.document())
+                            WireBodyDocument.Complete(
+                                CompleteFields(result = result.value, live = basis.evidence.document())
+                            )
                     }
                 )
             is WireValueEncoding.Rejected -> WireEncoding.Rejected(result.failure)
@@ -199,12 +209,16 @@ internal constructor(
                 encodeEnvelope(
                     when (val basis = evidence.basis) {
                         is EvidenceBasis.Published ->
-                            WireBodyDocument.Qualified(GenerationField.published(basis.generation), result, encoded.value)
+                            WireBodyDocument.Qualified(
+                                QualifiedFields(GenerationField.published(basis.generation), result, encoded.value)
+                            )
                         is EvidenceBasis.Live ->
                             WireBodyDocument.Qualified(
-                                result = result,
-                                qualification = encoded.value,
-                                live = basis.evidence.document(),
+                                QualifiedFields(
+                                    result = result,
+                                    qualification = encoded.value,
+                                    live = basis.evidence.document(),
+                                )
                             )
                     }
                 )
@@ -222,7 +236,7 @@ internal constructor(
     private fun decodeComplete(
         body: WireBodyDocument.Complete
     ): WireDecoding<OperationOutcome<Result, Qualification, Rejection>> =
-        when (val evidence = decodeEvidence(body.generation, body.live, body.result)) {
+        when (val evidence = decodeEvidence(body.fields.readBasis(), body.fields.result)) {
             is WireDecoding.Decoded ->
                 when (val admission = serializers.validateComplete(evidence.value.payload)) {
                     is Refinement.Refined -> WireDecoding.Decoded(OperationOutcome.Complete(evidence.value))
@@ -235,14 +249,14 @@ internal constructor(
         body: WireBodyDocument.Qualified
     ): WireDecoding<OperationOutcome<Result, Qualification, Rejection>> {
         val evidence =
-            when (val decoded = decodeEvidence(body.generation, body.live, body.result)) {
+            when (val decoded = decodeEvidence(body.fields.readBasis(), body.fields.result)) {
                 is WireDecoding.Decoded -> decoded.value
                 is WireDecoding.Rejected -> return decoded
             }
         return when (
             val qualification =
                 serializers.qualification.decode(
-                    body.qualification,
+                    body.fields.qualification,
                     WireValueRole.QUALIFICATION,
                 )
         ) {
@@ -271,31 +285,27 @@ internal constructor(
         }
 
     /**
-     * Proof transition: `Long + JsonElement -> WireDecoding<EvidenceEnvelope<Result>>`.
+     * Proof transition: `DecodedBasis + JsonElement -> WireDecoding<EvidenceEnvelope<Result>>`.
      *
      * Establishes a non-negative evidence generation, this binding's canonical operation, and a
      * generated-serializer-decoded result. [WireFailure] is the closed expected failure. Raw wire values do not escape
      * this boundary.
      */
     private fun decodeEvidence(
-        rawGeneration: GenerationField?,
-        rawLive: LiveEvidenceDocument?,
+        decoded: DecodedBasis<LiveEvidenceDocument>,
         rawResult: JsonElement,
     ): WireDecoding<EvidenceEnvelope<Result>> {
         val basis =
-            when {
-                rawGeneration != null && rawLive == null ->
-                    when (val refined = rawGeneration.admit()) {
-                        is Refinement.Refined -> EvidenceBasis.Published(refined.value)
-                        is Refinement.Rejected ->
-                            return WireDecoding.Rejected(WireFailure.InvalidEvidenceGeneration(refined.failure))
-                    }
-                rawGeneration == null && rawLive != null ->
-                    when (val admitted = rawLive.admit()) {
+            when (decoded) {
+                is DecodedBasis.Published -> EvidenceBasis.Published(decoded.generation)
+                is DecodedBasis.InvalidGeneration ->
+                    return WireDecoding.Rejected(WireFailure.InvalidEvidenceGeneration(decoded.failure))
+                is DecodedBasis.Live ->
+                    when (val admitted = decoded.document.admit()) {
                         is Refinement.Refined -> EvidenceBasis.Live(admitted.value)
                         is Refinement.Rejected -> return WireDecoding.Rejected(WireFailure.MalformedEnvelope)
                     }
-                else -> return WireDecoding.Rejected(WireFailure.MalformedEnvelope)
+                DecodedBasis.ConflictingOrMissing -> return WireDecoding.Rejected(WireFailure.MalformedEnvelope)
             }
         return when (val result = serializers.result.decode(rawResult, WireValueRole.RESULT)) {
             is WireDecoding.Decoded ->

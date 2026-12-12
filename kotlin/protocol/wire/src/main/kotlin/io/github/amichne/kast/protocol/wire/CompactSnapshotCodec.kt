@@ -33,7 +33,14 @@ internal object CompactSnapshotCodec : KSerializer<CompactSourceSnapshotDocument
     override fun deserialize(decoder: Decoder): CompactSourceSnapshotDocument =
         with(fields.deserialize(decoder)) {
             CompactSourceSnapshotDocument(
-                canonicalRoot, generation, sourceState, file, textIdentity, coordinateUnit, length, live,
+                canonicalRoot,
+                generation,
+                sourceState,
+                file,
+                textIdentity,
+                coordinateUnit,
+                length,
+                live,
             )
         }
 
@@ -41,7 +48,16 @@ internal object CompactSnapshotCodec : KSerializer<CompactSourceSnapshotDocument
         with(value) {
             fields.serialize(
                 encoder,
-                SnapshotFields(canonicalRoot, generation, sourceState, file, textIdentity, coordinateUnit, length, live),
+                SnapshotFields(
+                    canonicalRoot,
+                    generation,
+                    sourceState,
+                    file,
+                    textIdentity,
+                    coordinateUnit,
+                    length,
+                    live,
+                ),
             )
         }
 }

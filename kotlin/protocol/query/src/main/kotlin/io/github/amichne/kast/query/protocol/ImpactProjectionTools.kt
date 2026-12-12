@@ -2,11 +2,11 @@ package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.evidence.read.PositiveGeneration
 import io.github.amichne.kast.kernel.EvidenceGeneration
-import io.github.amichne.kast.protocol.contract.ImpactModelPrimitiveFailure
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactModelIdentifierDocument
+import io.github.amichne.kast.protocol.contract.ImpactModelPrimitiveFailure
 import io.github.amichne.kast.protocol.contract.ImpactModelVersionDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText

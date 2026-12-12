@@ -131,6 +131,35 @@ class SourceSelectorTokenContractTest {
     }
 
     @Test
+    fun `published generation digits must use the canonical ASCII spelling`() {
+        val original = SourceSelectorTokenCodec.encode(entitySelector())
+        val changed =
+            rewritePayload(original.value) { payload ->
+                check("2:42" in payload)
+                payload.replaceFirst("2:42", "2:٤٢")
+            }
+        assertEquals(
+            SourceSelectorTokenFailure.SNAPSHOT_REJECTED,
+            SourceSelectorTokenCodec.decode(SourceSelectorToken.parse(changed).refined()).rejected(),
+        )
+    }
+
+    @Test
+    fun `a digest does not make a truncated published header a selector`() {
+        val original = SourceSelectorTokenCodec.encode(entitySelector())
+        val truncated =
+            rewritePayload(original.value) { payload ->
+                val generation = "2:42"
+                check(generation in payload)
+                payload.substringBefore(generation) + generation
+            }
+        assertEquals(
+            SourceSelectorTokenFailure.MALFORMED_PAYLOAD,
+            SourceSelectorTokenCodec.decode(SourceSelectorToken.parse(truncated).refined()).rejected(),
+        )
+    }
+
+    @Test
     fun `source reference preserves named source sets and directory scope`() {
         val previous = snapshot("fun subject() = dependency()\n")
         val scope =

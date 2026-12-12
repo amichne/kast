@@ -2,12 +2,12 @@
 
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.evidence.read.PositiveGeneration
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiNamedElement
+import io.github.amichne.kast.evidence.read.PositiveGeneration
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument

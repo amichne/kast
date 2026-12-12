@@ -110,8 +110,7 @@ internal class IntellijDeclarationDiscoveryState(
             DISCOVERY_BINDING_BYTES +
                 request.scope.scope.detachedIdentityBytes() +
                 TEXT_UNIT_BYTES *
-                    (request.scope.lease.workspaceRoot.value.length +
-                        request.scope.lease.identity.revisionKey.length) +
+                    (request.scope.lease.workspaceRoot.value.length + request.scope.lease.identity.revisionKey.length) +
                 request.constraints.fingerprintFields().sumOf { FIELD_BINDING_BYTES + TEXT_UNIT_BYTES * it.length }
         val activeBytes =
             when (val input = active) {
