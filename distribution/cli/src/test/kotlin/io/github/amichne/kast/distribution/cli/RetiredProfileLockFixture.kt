@@ -39,7 +39,7 @@ internal abstract class RetiredProfileLockFixture {
             (store.create(
                     ContainerCommand.Create("workspace", null, null, false),
                     Files.createDirectory(temporary.resolve("workspace")),
-                    containerRuntimeFixture(store, launcher = Files.readAllBytes(Path.of("/bin/cat"))),
+                    containerRuntimeFixture(store, launcher = fixtureLauncher()),
                 ) as Refinement.Refined)
                 .value
         Files.writeString(host.workspace.resolve("settings.gradle.kts"), "")
@@ -111,11 +111,18 @@ internal abstract class RetiredProfileLockFixture {
     protected fun restoreRetiredMarker(): RetiredHostIdentity =
         cleanStop().also { Files.writeString(lock, it.pid.toString()) }
 
-    /** The fixture launcher reads until EOF. Real process admission precedes its controlled exit. */
+    /** Ubuntu's multicall cat rejects the launcher name "idea". The shell accepts an explicit program. */
+    protected fun fixtureLauncher(): ByteArray = Files.readAllBytes(Path.of("/bin/sh"))
+
+    /** The fixture launcher signals readiness and waits for EOF before its controlled exit. */
     protected fun cleanStop(): RetiredHostIdentity {
         val launch = SelectedIdeInstallation.resolve(host.runtime.home) as SelectedIdeLaunch.Resolved
-        val child = ProcessBuilder(launch.executable).start()
+        val child =
+            ProcessBuilder(launch.executable, "-c", "printf R; read -r line || exit 0")
+                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .start()
         try {
+            assertEquals('R'.code, child.inputStream.read())
             val owner = RetiredHostIdentity(child.pid(), UUID.randomUUID().toString())
             restore(owner)
             val descriptor = lifecycle.resolve("endpoint.json")

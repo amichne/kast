@@ -42,7 +42,7 @@ internal class RetiredProfileReclamationTest : RetiredProfileLockFixture() {
         get() = host.gradleHome.resolve("unrelated-cache")
 
     private fun replace(payload: String): AdmittedContainer {
-        val runtime = containerRuntimeFixture(store, payload, launcher = Files.readAllBytes(Path.of("/bin/cat")))
+        val runtime = containerRuntimeFixture(store, payload, launcher = fixtureLauncher())
         val current = (store.rebuildRetiredGeneration(host, runtime) as Refinement.Refined).value
         assertNotEquals(host.profile, current.profile)
         assertEquals(Refinement.Refined(Unit), resumeContainerState(current))
