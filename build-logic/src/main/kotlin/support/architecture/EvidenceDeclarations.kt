@@ -41,7 +41,9 @@ internal object EvidenceDeclarations {
                 val visitor = EvidenceClass(reader.className, codecs)
                 reader.accept(visitor, ClassReader.SKIP_CODE or ClassReader.SKIP_FRAMES or ClassReader.SKIP_DEBUG)
                 val type = visitor.declaration() ?: continue
-                val name = (type as? KmClass)?.name ?: reader.className
+                // Each expansion of an inline local class can carry the same Kotlin name.
+                // Its binary owner identifies the actual class. Named declarations keep their Kotlin identity.
+                val name = if (type is KmClass && type.visibility != Visibility.LOCAL) type.name else reader.className
                 require(declarations.put(name, type) == null) { "Duplicate evidence class" }
             } catch (_: IOException) {
                 issues += "Unreadable evidence class $file"
@@ -183,7 +185,9 @@ private object EvidenceTypes {
     )
 
     fun issues(declarations: Map<String, KmDeclarationContainer>): List<String> = buildList {
-        val classes = declarations.values.filterIsInstance<KmClass>().associateBy { it.name }
+        val classes = buildMap {
+            for ((name, type) in declarations) if (type is KmClass) put(name, type)
+        }
         val values = classes.filterValues { it.isValue }
         val companions = values.values.mapNotNull { type -> type.companionObject?.let { "${type.name}.$it" } }.toSet()
         for (name in fundamentals) {
