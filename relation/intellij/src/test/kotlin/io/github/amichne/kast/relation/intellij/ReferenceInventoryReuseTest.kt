@@ -38,6 +38,21 @@ class ReferenceInventoryReuseTest {
         )
 
     @Test
+    fun `type use scans cannot satisfy a member reference search or borrow its extra candidates`() {
+        val reuse = IntellijReferenceInventoryReuse.Recent(ReadLimits.Default)
+        val types =
+            RelationRequest.start(original.subject, RelationMeaning.TypeUses, original.budget, original.boundary)
+        for ((saved, other) in listOf(types to original, original to types)) {
+            assertEquals(ReferenceInventoryRetention.RETAINED, reuse.remember(saved, state))
+            assertEquals(ReferenceInventoryLookup.Miss, reuse.find(other, IntellijRelationCollector(other, { 0L })))
+            assertInstanceOf(
+                ReferenceInventoryLookup.Found::class.java,
+                reuse.find(saved, IntellijRelationCollector(saved, { 0L })),
+            )
+        }
+    }
+
+    @Test
     fun `callback evidence cannot enter REFERENCES or another evidence universe`() {
         val reuse = IntellijReferenceInventoryReuse.Recent(ReadLimits.Default)
         val callers =
