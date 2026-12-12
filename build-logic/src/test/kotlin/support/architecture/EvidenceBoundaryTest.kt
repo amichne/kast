@@ -22,6 +22,28 @@ class EvidenceBoundaryTest {
     }
 
     @Test
+    fun `independent inline expansions have separate JVM owners but the same local Kotlin name`(@TempDir root: Path) {
+        val first = listOf("a").groupingBy { it.length }.javaClass
+        val second = listOf("b").groupingBy { it.length }.javaClass
+        assertTrue(first != second)
+        assertEquals(
+            first.getAnnotation(Metadata::class.java).data2.first(),
+            second.getAnnotation(Metadata::class.java).data2.first(),
+        )
+        assertEquals(missing, inspect(root, first, second))
+    }
+
+    @Test
+    fun `the same JVM class twice is still invalid input`(@TempDir root: Path) {
+        val resource = "/${MarkerValue::class.java.name.replace('.', '/')}.class"
+        val bytes = requireNotNull(javaClass.getResourceAsStream(resource)).use { it.readBytes() }
+        val first = Files.write(root.resolve("a.class"), bytes)
+        val second = Files.write(root.resolve("b.class"), bytes)
+        val issues = EvidenceDeclarations.inspect(listOf(first, second)).issues
+        assertTrue("Invalid evidence metadata in $second" in issues)
+    }
+
+    @Test
     fun `inferred and nested types including companion factories are inspected`(@TempDir root: Path) {
         val issues = inspect(root, Exposed::class.java, Exposed.Companion::class.java) - missing.toSet()
         val owner = "support/architecture/EvidenceBoundaryTest.Exposed"
