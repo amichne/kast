@@ -41,9 +41,6 @@ private constructor(
     val config: Path
         get() = plugins.parent
 
-    val options: Path
-        get() = state.resolve("host.vmoptions")
-
     companion object {
         fun resolve(
             launch: SelectedIdeLaunch.Resolved,
@@ -195,7 +192,6 @@ private fun ManagedHeadlessGradleHome.dependencyCache(home: Path): ManagedDepend
     if (!sharedDependencies) return ManagedDependencyCache.Absent
     val cache = home.resolve(ManagedHeadlessGradleHome.READ_ONLY_DIRECTORY)
     val modules = cache.resolve("modules-2")
-    return if (Files.isDirectory(modules) && modules.toRealPath() == modules)
-        ManagedDependencyCache.Shared(cache)
+    return if (Files.isDirectory(modules) && modules.toRealPath() == modules) ManagedDependencyCache.Shared(cache)
     else ManagedDependencyCache.Absent
 }

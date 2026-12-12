@@ -4,6 +4,19 @@ internal object KastCleanSlateModules {
     val all: List<ModulePolicy> = listOf(
         target(ModuleId.KERNEL, ModuleRole.KERNEL),
         target(ModuleId.EVIDENCE_READ, ModuleRole.CONTRACT, ModuleId.KERNEL),
+        target(
+            ModuleId.PLATFORM_FILESYSTEM,
+            ModuleRole.FILESYSTEM_WRITE_ADAPTER,
+            ModuleId.DISTRIBUTION_CONTRACT,
+            effects = setOf(ForbiddenEffect.FILESYSTEM_WRITE),
+        ),
+        target(
+            ModuleId.HEADLESS_LAUNCH,
+            ModuleRole.HEADLESS_LAUNCH,
+            ModuleId.DISTRIBUTION_CONTRACT,
+            ModuleId.DISTRIBUTION_MANAGED,
+            ModuleId.PLATFORM_FILESYSTEM,
+        ),
         target(ModuleId.PLATFORM_ROOT_SYNTAX, ModuleRole.CONTRACT, ModuleId.EVIDENCE_READ),
         target(
             ModuleId.CHANGE_PROTOCOL,
@@ -317,6 +330,7 @@ internal object KastCleanSlateModules {
         target(
             ModuleId.APP_SERVER,
             ModuleRole.APP_SERVER,
+            ModuleId.HEADLESS_LAUNCH,
             ModuleId.PLATFORM_ROOT_SYNTAX,
             ModuleId.KERNEL,
             ModuleId.WORKSPACE_CONTRACT,
