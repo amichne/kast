@@ -44,6 +44,10 @@ code_sources:
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/QuerySessionRejectionDetail.kt
   - path: cli/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativeJqCompositionTest.kt
   - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
+x-slopsentral-claims: |
+  claim shell-exits "`PublicShellExit` assigns status 10 to semantic failure, 11 to delivery failure and 124 to elapsed time."
+    in cli/AGENTS.md#scope
+    pins symbol cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit
 ---
 
 # CLI
@@ -106,7 +110,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 ## Navigation Hints
 
 - Trace product installation and upgrade through [Go dispatch](../manager/internal/frontend/AGENTS.md) and `manager/internal/install`.
-- For skill export, use [the install routing rule](../manager/internal/frontend/AGENTS.claims#install-routing) and the [JVM parser](../distribution/cli/AGENTS.md).
+- For skill export, use [the install routing rule](../manager/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) and the [JVM parser](../distribution/cli/AGENTS.md).
 - The outgoing Control retires through `--internal-install managed-retire`.
 
 - `ManagedHeadlessShutdown` inspects, settles, and stops the managed headless Host through `ManagedHostBridge`, then awaits the same process's exit.

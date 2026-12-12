@@ -1,3 +1,0 @@
-claim epoch-replacement "For the same owner, `HostedEpochStore` reuses the current value for identical authority and retires it with `BASIS_MOVED` when the authority changes."
-  in runtime/AGENTS.md#scope
-  pins symbol runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEpochStore.kt::HostedEpochStore

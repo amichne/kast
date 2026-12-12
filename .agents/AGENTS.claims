@@ -1,4 +1,0 @@
-claim local-plugin "The local marketplace resolves the `kast` plugin from `./agent-tools`."
-  in .agents/AGENTS.md#scope
-  pins key .agents/plugins/marketplace.json#/plugins/0/source
-  pins key .agents/plugins/marketplace.json#/plugins/0/name

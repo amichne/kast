@@ -17,6 +17,10 @@ code_sources:
   - path: diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanService.kt
   - path: diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticService.kt
   - path: diagnostic/service/src/test/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanServiceTest.kt
+x-slopsentral-claims: |
+  claim diagnostic-scope "`DiagnosticBatch.create` rejects a fact unless its scope is the same instance as the requested scope."
+    in diagnostic/AGENTS.md#scope
+    pins symbol diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticOutcome.kt::DiagnosticBatch
 ---
 
 # diagnostic

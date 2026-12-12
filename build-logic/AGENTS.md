@@ -23,6 +23,16 @@ code_sources:
   - path: build-logic/src/main/kotlin/support/tasks/verification/VerifyDistributionTasks.kt
   - path: build-logic/src/test/kotlin/SealedVerificationTaskTest.kt
   - path: build-logic/src/test/kotlin/VerificationReportTaskTest.kt
+x-slopsentral-claims: |
+  claim tracked-guides "`generateKastModuleKnowledge` takes its guide inventory from Git’s index, selecting files named `AGENTS.md`."
+    in build-logic/AGENTS.md#scope
+    pins lines build-logic/src/main/kotlin/kast.architecture.gradle.kts#L53-L60
+    pins lines build-logic/src/main/kotlin/kast.architecture.gradle.kts#L62-L71
+
+  claim module-scope "The projection orders governing guides from the root to the module directory and lists guides strictly below the module separately."
+    in build-logic/AGENTS.md#scope
+    pins lines build-logic/src/main/kotlin/support/architecture/knowledge/ModuleKnowledgeProjection.kt#L132-L148
+    pins lines build-logic/src/main/kotlin/support/architecture/knowledge/ModuleKnowledgeProjection.kt#L265-L272
 ---
 
 # build-logic

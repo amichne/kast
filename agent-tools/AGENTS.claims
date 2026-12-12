@@ -1,3 +1,0 @@
-claim pi-extension "The Pi manifest loads `./pi/session-start.ts` and discovers skills under `./skills`."
-  in agent-tools/AGENTS.md#scope
-  pins key agent-tools/package.json#/pi

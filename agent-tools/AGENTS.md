@@ -20,6 +20,10 @@ code_sources:
   - path: agent-tools/skills/kast/recipes.md
   - path: build-logic/src/main/kotlin/support/tasks/control/GenerateAgentToolsTask.kt
   - path: packaging/internal/query/generate-public-query.py
+x-slopsentral-claims: |
+  claim pi-extension "The Pi manifest loads `./pi/session-start.ts` and discovers skills under `./skills`."
+    in agent-tools/AGENTS.md#scope
+    pins key agent-tools/package.json#/pi
 ---
 
 # Agent integration

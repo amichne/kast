@@ -1,5 +1,0 @@
-claim generated-inventory "The inventory reader queries Git for the generated marker and generator owner of tracked files."
-  in config/AGENTS.md#scope
-  pins symbol .github/scripts/ci/generated.py::read_inventory
-  pins symbol .github/scripts/ci/generated.py::MARK
-  pins symbol .github/scripts/ci/generated.py::OWNER

@@ -17,6 +17,10 @@ code_sources:
   - path: traversal/service/src/main/kotlin/io/github/amichne/kast/traversal/service/TraversalService.kt
   - path: traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/ExhaustiveTraversalTest.kt
   - path: traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/TraversalExpansionDomainTest.kt
+x-slopsentral-claims: |
+  claim traversal-bytes "`TraversalByteLimit.parse` rejects zero and negative values with `NOT_POSITIVE`."
+    in traversal/AGENTS.md#scope
+    pins symbol traversal/contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalPlan.kt::TraversalByteLimit
 ---
 
 # traversal

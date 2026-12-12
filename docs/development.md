@@ -5,6 +5,7 @@ For a first query in your Kotlin project, use [Find a declaration and its uses](
 
 Choose the route that matches your change:
 
+- To find the code behind a behavior, follow the [repository map](repository-map.md).
 - For code, start with [one behavior](#test-one-behavior-at-a-time), then use [the scoped edit loop](#use-the-scoped-edit-loop).
 - For prose, use [the documentation policy](internal/documentation-structure.md) and its separate prose and terminology procedures.
 - For a local product, read [build and installation](#build-and-install-the-checkout) before changes to your existing installation.

@@ -28,6 +28,10 @@ code_sources:
   - path: query/service/src/main/kotlin/io/github/amichne/kast/query/service/QueryService.kt
   - path: query/service/src/main/kotlin/io/github/amichne/kast/query/service/QueryTraceTasks.kt
   - path: query/service/src/test/kotlin/io/github/amichne/kast/query/service/QueryJoinCompositionTest.kt
+x-slopsentral-claims: |
+  claim symbol-field-order "`QuerySymbolFields.from` sorts the selected fields by enum ordinal."
+    in query/AGENTS.md#scope
+    pins symbol query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt::QuerySymbolFields
 ---
 
 # query
