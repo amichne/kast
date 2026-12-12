@@ -1,5 +1,7 @@
 package io.github.amichne.kast.change.contract
 
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 
 enum class LiveReplaceBodyCompilationFailure {
@@ -18,4 +20,12 @@ sealed interface LiveReplaceBodyCompilation {
         LiveReplaceBodyCompilation
 
     data class Rejected(val failure: LiveReplaceBodyCompilationFailure) : LiveReplaceBodyCompilation
+}
+
+/** A compiler bound to a single live read. Resolve authority and target before reporting invalid input. */
+fun interface LiveReplaceBodyCompiler {
+    suspend fun compile(
+        selector: SymbolSelector,
+        input: Refinement<ReplaceBodySourceText, ReplaceBodySourceFailure>,
+    ): LiveReplaceBodyCompilation
 }

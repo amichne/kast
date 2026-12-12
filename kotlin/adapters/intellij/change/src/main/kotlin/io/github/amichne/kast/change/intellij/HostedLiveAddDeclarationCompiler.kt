@@ -9,6 +9,7 @@ import io.github.amichne.kast.change.apply.ObservedMutationSource
 import io.github.amichne.kast.change.apply.SourceObservationResult
 import io.github.amichne.kast.change.apply.SourceWriteAccess
 import io.github.amichne.kast.change.contract.AddDeclarationSourceText
+import io.github.amichne.kast.change.contract.AddDeclarationSourceTextFailure
 import io.github.amichne.kast.change.contract.InstalledAddDeclarationIntentCompilation
 import io.github.amichne.kast.change.contract.InstalledAddDeclarationIntentFailure
 import io.github.amichne.kast.change.contract.LiveAddDeclarationCompilation
@@ -20,12 +21,12 @@ import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 
 /** Reuses the admitted declaration compiler and physical observation in the original project. */
-object HostedLiveAddDeclarationCompiler {
+internal object HostedLiveAddDeclarationCompiler {
     suspend fun compile(
         project: Project,
         context: HostedSemanticReadContext,
         selector: SymbolSelector,
-        rawDeclaration: String,
+        input: Refinement<AddDeclarationSourceText, AddDeclarationSourceTextFailure>,
     ): LiveAddDeclarationCompilation {
         if (
             selector.lease !== context.authority ||
@@ -40,7 +41,7 @@ object HostedLiveAddDeclarationCompiler {
                     return rejected(LiveAddDeclarationCompilationFailure.TARGET_UNAVAILABLE)
             }
         val declaration =
-            when (val result = AddDeclarationSourceText.parse(rawDeclaration)) {
+            when (val result = input) {
                 is Refinement.Refined -> result.value
                 is Refinement.Rejected -> return rejected(LiveAddDeclarationCompilationFailure.DECLARATION_REJECTED)
             }
