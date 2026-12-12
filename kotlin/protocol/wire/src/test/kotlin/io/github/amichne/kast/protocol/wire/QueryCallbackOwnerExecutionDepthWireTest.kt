@@ -1,7 +1,10 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.protocol.wire
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.evidence.read.CompleteFields
 import io.github.amichne.kast.evidence.read.GenerationField
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -68,8 +71,10 @@ class QueryCallbackOwnerExecutionDepthWireTest {
                 CanonicalOperationWireBindings.queryRun.schema.value,
                 CanonicalOperation.QUERY_RUN.id.value,
                 WireBodyDocument.Complete(
-                    generation = GenerationField.published((readTestGeneration(1) as Refinement.Refined).value),
-                    result = wireJson.encodeToJsonElement(QueryRunResultWireDocument.serializer(), result(leaf)),
+                    CompleteFields(
+                        generation = GenerationField.published((readTestGeneration(1) as Refinement.Refined).value),
+                        result = wireJson.encodeToJsonElement(QueryRunResultWireDocument.serializer(), result(leaf)),
+                    )
                 ),
             )
         val leafEncoded = wireJson.encodeToString(QueryCallbackObservationWireDocument.serializer(), leaf)

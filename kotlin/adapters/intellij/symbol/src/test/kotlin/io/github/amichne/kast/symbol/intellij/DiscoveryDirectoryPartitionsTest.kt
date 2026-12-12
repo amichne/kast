@@ -1,7 +1,7 @@
 package io.github.amichne.kast.symbol.intellij
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.vfs.VirtualFile
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SemanticFilePartition

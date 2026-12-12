@@ -1,7 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.evidence.read.PositiveGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryContractDocument

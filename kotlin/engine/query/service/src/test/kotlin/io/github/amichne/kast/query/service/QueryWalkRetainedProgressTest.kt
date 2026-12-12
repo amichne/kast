@@ -299,10 +299,7 @@ private class RetainedWalkFixture(
         RelationBatch.create(
                 read,
                 emitted.sorted(),
-                RelationByteCount.parse(
-                        emitted.sumOf { it.canonicalProjection().utf8Size() }
-                    )
-                    .refinedWalkProgress(),
+                RelationByteCount.parse(emitted.sumOf { it.canonicalProjection().utf8Size() }).refinedWalkProgress(),
                 RelationWorkCount.parse(emitted.size.toLong()).refinedWalkProgress(),
                 RelationResultCount.parse(emitted.size).refinedWalkProgress(),
             )

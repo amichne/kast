@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationCompilation
@@ -79,7 +80,7 @@ class ReferenceInventoryWorkTest {
     }
 
     private data class WorkOutput(
-        val facts: List<String>,
+        val facts: List<CanonicalMaterial>,
         val preparations: Int,
         val confirmations: Int,
         val examined: Long,
@@ -91,7 +92,7 @@ class ReferenceInventoryWorkTest {
     private data class PageProof(
         val knownMinimum: Int,
         val limitations: Set<RelationLimitation>,
-        val providerState: String,
+        val providerState: CanonicalMaterial,
     )
 
     private class Counts {

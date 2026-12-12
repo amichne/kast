@@ -305,11 +305,12 @@ private fun measuredRemainder(read: RelationRequest, consumed: RelationFact): Re
     val pending = relationFact(read, 102)
     val inventory =
         RelationProviderState.callees(
-            listOf(consumed, pending).map {
+            listOf(consumed, pending).mapIndexed { ordinal, fact ->
                 RelationProviderLocator.Callee.Reference(
-                    it.occurrence.file,
-                    it.occurrence.range,
-                    RelationProviderItemDescriptor.parse(it.canonicalProjection()).refined(),
+                    fact.occurrence.file,
+                    fact.occurrence.range,
+                    RelationProviderItemDescriptor.parse("$ordinal:${fact.canonicalProjection().sha256Hex()}")
+                        .refined(),
                 )
             }
         )
@@ -357,8 +358,7 @@ private fun relationBatch(read: RelationRequest, facts: List<RelationFact>): Rel
     RelationBatch.create(
             read,
             facts,
-            RelationByteCount.parse(facts.sumOf { it.canonicalProjection().utf8Size() })
-                .refined(),
+            RelationByteCount.parse(facts.sumOf { it.canonicalProjection().utf8Size() }).refined(),
             RelationWorkCount.parse(facts.size.toLong()).refined(),
             RelationResultCount.parse(facts.size).refined(),
         )

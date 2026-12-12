@@ -12,10 +12,12 @@ import kotlinx.serialization.Serializable
 class CompleteFields<R, L : Any>(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = GenerationField.Codec::class)
-    val generation: GenerationField? = null,
+    private val generation: GenerationField? = null,
     val result: R,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val live: L? = null,
-)
+    @EncodeDefault(EncodeDefault.Mode.NEVER) private val live: L? = null,
+) {
+    @EvidenceCodec fun readBasis(): DecodedBasis<L> = decodeBasis(generation, live)
+}
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -23,8 +25,10 @@ class CompleteFields<R, L : Any>(
 class QualifiedFields<R, Q, L : Any>(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = GenerationField.Codec::class)
-    val generation: GenerationField? = null,
+    private val generation: GenerationField? = null,
     val result: R,
     val qualification: Q,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val live: L? = null,
-)
+    @EncodeDefault(EncodeDefault.Mode.NEVER) private val live: L? = null,
+) {
+    @EvidenceCodec fun readBasis(): DecodedBasis<L> = decodeBasis(generation, live)
+}

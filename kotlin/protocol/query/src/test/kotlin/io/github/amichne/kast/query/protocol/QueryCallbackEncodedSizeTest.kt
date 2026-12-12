@@ -99,8 +99,7 @@ internal class QueryCallbackEncodedSizeTest : CompleteOnlyCallbackQueryCase() {
             RelationBatch.create(
                     request,
                     emptyList(),
-                    RelationByteCount.parse(callback.canonicalProjection().utf8Size())
-                        .refined(),
+                    RelationByteCount.parse(callback.canonicalProjection().utf8Size()).refined(),
                     RelationWorkCount.parse(1).refined(),
                     RelationResultCount.parse(0).refined(),
                     callbackObservations = listOf(callback),

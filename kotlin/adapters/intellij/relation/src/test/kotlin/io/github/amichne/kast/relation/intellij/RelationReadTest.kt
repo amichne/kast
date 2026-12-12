@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.Refinement
@@ -235,7 +236,7 @@ class RelationReadTest {
         RelationMeaning.all.forEach { meaning ->
             val start = request(meaning, resultLimit = 1)
             val selector = (start.subject as RelationEndpoint.Subject).selector
-            val paged = mutableListOf<String>()
+            val paged = mutableListOf<CanonicalMaterial>()
             var current = start
             var terminal = false
             var pageCount = 0

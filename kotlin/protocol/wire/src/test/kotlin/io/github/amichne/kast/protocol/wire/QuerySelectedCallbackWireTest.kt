@@ -158,8 +158,7 @@ class QuerySelectedCallbackWireTest {
     private fun foreignBasis() =
         io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument.Published(
             QueryCallbackWireFixture().text("/workspace"),
-            (readTestPositiveGeneration(2L) as Refinement.Refined)
-                .value,
+            (readTestPositiveGeneration(2L) as Refinement.Refined).value,
         )
 
     private fun range(start: Int, end: Int) =

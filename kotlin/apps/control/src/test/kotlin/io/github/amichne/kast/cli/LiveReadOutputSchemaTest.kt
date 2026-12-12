@@ -1,11 +1,11 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.networknt.schema.InputFormat
 import com.networknt.schema.Schema
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.protocol.contract.*
 import io.github.amichne.kast.protocol.contract.SourceQualifiedProgressDocument

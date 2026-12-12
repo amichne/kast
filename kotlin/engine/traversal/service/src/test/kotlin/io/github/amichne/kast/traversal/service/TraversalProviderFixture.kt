@@ -23,7 +23,7 @@ internal fun RelationFact.traversalCalleeLocator(): RelationProviderLocator.Call
     RelationProviderLocator.Callee.Reference(
         occurrence.file,
         occurrence.range,
-        RelationProviderItemDescriptor.parse(canonicalProjection()).refined(),
+        RelationProviderItemDescriptor.parse(canonicalProjection().sha256Hex()).refined(),
     )
 
 internal fun traversalFilteredLocator(

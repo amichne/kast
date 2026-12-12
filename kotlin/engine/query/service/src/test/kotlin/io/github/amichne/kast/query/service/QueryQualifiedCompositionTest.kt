@@ -177,10 +177,7 @@ class QueryQualifiedCompositionTest {
             RelationBatch.create(
                     read,
                     page,
-                    RelationByteCount.parse(
-                            page.sumOf { it.canonicalProjection().utf8Size() }
-                        )
-                        .refined(),
+                    RelationByteCount.parse(page.sumOf { it.canonicalProjection().utf8Size() }).refined(),
                     RelationWorkCount.parse(page.size.toLong()).refined(),
                     RelationResultCount.parse(page.size).refined(),
                 )
@@ -208,11 +205,13 @@ class QueryQualifiedCompositionTest {
 
     private fun inventory(facts: List<RelationFact>): RelationProviderState =
         RelationProviderState.callees(
-            facts.map { fact ->
+            // The scripted provider emits sorted facts in ordinal order. Hashes identify items but do not order them.
+            facts.mapIndexed { ordinal, fact ->
                 RelationProviderLocator.Callee.Reference(
                     fact.occurrence.file,
                     fact.occurrence.range,
-                    RelationProviderItemDescriptor.parse(fact.canonicalProjection()).refined(),
+                    RelationProviderItemDescriptor.parse("$ordinal:${fact.canonicalProjection().sha256Hex()}")
+                        .refined(),
                 )
             }
         )

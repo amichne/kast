@@ -19,7 +19,8 @@ value class EvidenceGeneration private constructor(private val number: Long) : C
 
     override fun compareTo(other: EvidenceGeneration): Int = number.compareTo(other.number)
 
-    override fun toString(): String = "EvidenceGeneration"
+    // Retained object budgets include the length of nested data-class renderings.
+    override fun toString(): String = "EvidenceGeneration(value=" + "*".repeat(number.toString().length) + ")"
 
     @JvmSynthetic internal fun encoded(): Long = number
 }

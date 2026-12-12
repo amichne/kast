@@ -1,3 +1,5 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.change.contract
 
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult

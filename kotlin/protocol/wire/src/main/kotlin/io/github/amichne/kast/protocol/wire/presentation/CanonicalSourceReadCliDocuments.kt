@@ -1,11 +1,12 @@
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@file:OptIn(
+    kotlinx.serialization.ExperimentalSerializationApi::class,
+    io.github.amichne.kast.evidence.read.EvidenceCodec::class,
+)
 
 package io.github.amichne.kast.protocol.wire.presentation
 
 import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.evidence.read.SnapshotOutputFields
-import kotlinx.serialization.KSerializer
-import io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.SourceDeclarationSemanticIdentityDocument
@@ -20,6 +21,8 @@ import io.github.amichne.kast.protocol.contract.SourceRegionDocument
 import io.github.amichne.kast.protocol.contract.SourceSelectionDocument
 import io.github.amichne.kast.protocol.contract.SourceSnapshotDocument
 import io.github.amichne.kast.protocol.contract.SourceTextProjectionDocument
+import io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -112,8 +115,10 @@ private data class SourceReadQualifiedCliDocument(
 private typealias SourceSnapshotCliDocument = SnapshotOutputFields<String, LiveReadCliEvidence>
 
 private object SnapshotOutputCodec :
-    KSerializer<SourceSnapshotCliDocument> by
-        SnapshotOutputFields.serializer(WorkspaceFileSerializer, LiveReadCliEvidence.serializer())
+    KSerializer<SourceSnapshotCliDocument> by SnapshotOutputFields.serializer(
+        WorkspaceFileSerializer,
+        LiveReadCliEvidence.serializer(),
+    )
 
 @Serializable
 private data class SourceRegionCliDocument(

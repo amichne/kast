@@ -1,6 +1,8 @@
 package io.github.amichne.kast.evidence.read.fixtures
 
 import io.github.amichne.kast.evidence.read.CompleteFields
+import io.github.amichne.kast.evidence.read.DecodedBasis
+import io.github.amichne.kast.evidence.read.EvidenceCodec
 import io.github.amichne.kast.evidence.read.PositiveGeneration
 import io.github.amichne.kast.evidence.read.PositiveGenerationFailure
 import io.github.amichne.kast.kernel.EvidenceGeneration
@@ -15,9 +17,15 @@ import kotlinx.serialization.json.Json
 private val response = CompleteFields.serializer(Int.serializer(), String.serializer())
 
 /** Exercise the actual document decoder from outside the evidence compilation, including negative inputs. */
+@OptIn(EvidenceCodec::class)
 fun readTestGeneration(number: Long): Refinement<EvidenceGeneration, EvidenceGenerationFailure> {
     val document = Json.encodeToString(Publication.serializer(), Publication(number, 0))
-    return checkNotNull(Json.decodeFromString(response, document).generation).admit()
+    return when (val basis = Json.decodeFromString(response, document).readBasis()) {
+        is DecodedBasis.Published -> Refinement.Refined(basis.generation)
+        is DecodedBasis.InvalidGeneration -> Refinement.Rejected(basis.failure)
+        is DecodedBasis.Live,
+        DecodedBasis.ConflictingOrMissing -> error("Invalid published fixture")
+    }
 }
 
 fun readTestPositiveGeneration(number: Long): Refinement<PositiveGeneration, PositiveGenerationFailure> =

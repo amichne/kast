@@ -178,7 +178,8 @@ class CallableObservationTest {
         val body =
             RelationCallableBody.Anonymous.fromCompiler(request.subject.file, range, anonymousSignature).refined()
         val value = parameterObservation(request, identity, body)
-        val expectedProjection = value.canonicalProjection().verifyFixture(CallableObservationTest::class.java, "anonymous")
+        val expectedProjection =
+            value.canonicalProjection().verifyFixture(CallableObservationTest::class.java, "anonymous")
         assertTrue(expectedProjection.contains(owner.signature.canonicalEncoding().value))
         assertTrue(expectedProjection.contains(formal.signature.canonicalEncoding().value))
         assertTrue(expectedProjection.contains(anonymousSignature.canonicalEncoding().value))
@@ -218,7 +219,8 @@ class CallableObservationTest {
             )
         assertEquals(listOf(value), complete.batch.callableObservations)
         assertEquals(0, complete.batch.resultCount.value)
-        val expectedProjection = value.canonicalProjection().verifyFixture(CallableObservationTest::class.java, "parameter")
+        val expectedProjection =
+            value.canonicalProjection().verifyFixture(CallableObservationTest::class.java, "parameter")
         assertTrue(expectedProjection.contains(owner.signature.canonicalEncoding().value))
         assertTrue(expectedProjection.contains(target.signature.canonicalEncoding().value))
         assertEquals(

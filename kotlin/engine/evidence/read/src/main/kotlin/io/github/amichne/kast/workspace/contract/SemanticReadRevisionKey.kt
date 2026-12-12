@@ -36,9 +36,9 @@ value class SemanticReadRevisionKey private constructor(private val encoded: Str
     val length: Int
         get() = encoded.length
 
-    override fun compareTo(other: SemanticReadRevisionKey): Int = encoded.compareTo(other.encoded)
+    override fun compareTo(other: SemanticReadRevisionKey): Int = encoded.compareTo(other.encoded).compareTo(0)
 
-    override fun toString(): String = "SemanticReadRevisionKey"
+    override fun toString(): String = "SemanticReadRevisionKey(value=" + "*".repeat(encoded.length) + ")"
 
     @JvmSynthetic internal fun isLive(): Boolean = encoded.startsWith("live-ide-v")
 

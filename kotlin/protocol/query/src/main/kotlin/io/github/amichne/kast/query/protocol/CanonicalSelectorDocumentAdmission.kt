@@ -1,13 +1,15 @@
+@file:OptIn(io.github.amichne.kast.evidence.read.EvidenceCodec::class)
+
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.DecodedBasis
 import io.github.amichne.kast.evidence.read.selector.CandidateSelectorDocument
-import io.github.amichne.kast.evidence.read.selector.SelectorScopeDocumentFields
+import io.github.amichne.kast.evidence.read.selector.ExactSelectorDocument
 import io.github.amichne.kast.evidence.read.selector.LiveSelectorAuthorityDocument
 import io.github.amichne.kast.evidence.read.selector.SelectorConstraintPathDocument
 import io.github.amichne.kast.evidence.read.selector.SelectorConstraintsDocument
-import io.github.amichne.kast.evidence.read.selector.ExactSelectorDocument
 import io.github.amichne.kast.evidence.read.selector.SelectorReadScopeDocument
-import io.github.amichne.kast.evidence.read.GenerationField
+import io.github.amichne.kast.evidence.read.selector.SelectorScopeDocumentFields
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ReferenceAuthorityEpoch
 import io.github.amichne.kast.protocol.contract.ReferenceAuthorityMismatch
@@ -109,7 +111,7 @@ internal fun CandidateSelectorDocument.admitCandidateSelector(
             }
         is CandidateSelectorDocument.Range -> {
             val lease =
-                when (val admitted = admitAuthority(root, generation, live, current)) {
+                when (val admitted = admitAuthority(root, readBasis(), current)) {
                     is SelectorDocumentAdmission.Admitted -> admitted.value
                     SelectorDocumentAdmission.Rejected -> return SelectorDocumentAdmission.Rejected
                 }
@@ -148,7 +150,7 @@ private fun CandidateSelectorDocument.Declaration.admitSelection(
     current: SemanticReadAuthority?
 ): SelectorDocumentAdmission<SymbolDiscoverySelection> {
     val lease =
-        when (val admission = admitAuthority(root, generation, live, current)) {
+        when (val admission = admitAuthority(root, readBasis(), current)) {
             is SelectorDocumentAdmission.Admitted -> admission.value
             SelectorDocumentAdmission.Rejected -> return SelectorDocumentAdmission.Rejected
         }
@@ -224,7 +226,7 @@ internal fun ExactSelectorDocument.admitExactSelector(
     current: SemanticReadAuthority? = null
 ): SelectorDocumentAdmission<SymbolSelector> {
     val lease =
-        when (val admission = admitAuthority(root, generation, live, current)) {
+        when (val admission = admitAuthority(root, readBasis(), current)) {
             is SelectorDocumentAdmission.Admitted -> admission.value
             SelectorDocumentAdmission.Rejected -> return SelectorDocumentAdmission.Rejected
         }
@@ -297,17 +299,17 @@ internal fun ExactSelectorDocument.admitExactSelector(
 /**
  * Proof transition: `root and revision fields -> SelectorDocumentAdmission<SemanticReadAuthority>`.
  *
- * Admission establishes a canonical workspace root and non-negative evidence generation. Rejection closes malformed paths
- * and failed contract refinement. Raw values leave only at those contract boundaries.
+ * Admission establishes a canonical workspace root and non-negative evidence generation. Rejection closes malformed
+ * paths and failed contract refinement. Raw values leave only at those contract boundaries.
  */
 private fun admitAuthority(
     root: String,
-    generation: GenerationField?,
-    live: LiveSelectorAuthorityDocument?,
+    basis: DecodedBasis<LiveSelectorAuthorityDocument>,
     current: SemanticReadAuthority?,
 ): SelectorDocumentAdmission<SemanticReadAuthority> {
-    if (live != null) {
-        if (generation != null || current !is LiveSemanticReadAuthority) return SelectorDocumentAdmission.Rejected
+    if (basis is DecodedBasis.Live) {
+        val live = basis.document
+        if (current !is LiveSemanticReadAuthority) return SelectorDocumentAdmission.Rejected
         val reference = current.reference
         return if (
             root == reference.workspaceRoot.value &&
@@ -320,7 +322,7 @@ private fun admitAuthority(
             SelectorDocumentAdmission.Admitted(current)
         else SelectorDocumentAdmission.Rejected
     }
-    if (generation == null) return SelectorDocumentAdmission.Rejected
+    if (basis !is DecodedBasis.Published) return SelectorDocumentAdmission.Rejected
     val path =
         try {
             Path.of(root)
@@ -332,12 +334,7 @@ private fun admitAuthority(
             is Refinement.Refined -> refined.value
             is Refinement.Rejected -> return SelectorDocumentAdmission.Rejected
         }
-    val admittedGeneration =
-        when (val refined = generation.admit()) {
-            is Refinement.Refined -> refined.value
-            is Refinement.Rejected -> return SelectorDocumentAdmission.Rejected
-        }
-    val lease = SemanticReadLease(workspace, admittedGeneration)
+    val lease = SemanticReadLease(workspace, basis.generation)
     return if (current == null || current == lease) SelectorDocumentAdmission.Admitted(lease)
     else SelectorDocumentAdmission.Rejected
 }
@@ -495,13 +492,11 @@ internal fun LiveSelectorAuthorityDocument.admitReference(
 
 internal fun admitSelectorReference(
     root: String,
-    generation: GenerationField?,
-    live: LiveSelectorAuthorityDocument?,
+    basis: DecodedBasis<LiveSelectorAuthorityDocument>,
     current: SemanticReadAuthority?,
 ): CanonicalSelectorDecoding<SemanticReadAuthority> {
-    if (live != null) {
-        if (generation != null)
-            return CanonicalSelectorDecoding.Rejected(CanonicalSelectorDecodingFailure.INVALID_DOCUMENT)
+    if (basis is DecodedBasis.Live) {
+        val live = basis.document
         if (current !is LiveSemanticReadAuthority)
             return CanonicalSelectorDecoding.Rejected(CanonicalSelectorDecodingFailure.LIVE_AUTHORITY_REQUIRED)
         return when (val admitted = live.admitReference(root, current.reference)) {
@@ -509,7 +504,7 @@ internal fun admitSelectorReference(
             is CanonicalSelectorDecoding.Rejected -> admitted
         }
     }
-    return when (val published = admitAuthority(root, generation, null, null)) {
+    return when (val published = admitAuthority(root, basis, null)) {
         is SelectorDocumentAdmission.Admitted ->
             when {
                 current != null && published.value.workspaceRoot != current.workspaceRoot ->

@@ -1,5 +1,7 @@
 package io.github.amichne.kast.evidence.read
 
+import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -37,3 +39,33 @@ data class CompilerContextFields<Model, Classpath, ContextFile, Count>(
     val contextFiles: List<ContextFile>,
     val outboundReferenceCount: Count,
 )
+
+enum class PlanGenerationFailure {
+    MISSING_IDENTITY,
+    MISMATCH,
+    INVALID_GENERATION,
+}
+
+/** The stored plan and both of its nested proofs must name the same publication. */
+@EvidenceCodec
+fun DetachedPlanFields<
+    *,
+    *,
+    *,
+    *,
+    *,
+    *,
+    out VerificationFields<*>,
+    out CompilerContextFields<*, *, *, *>,
+    *,
+>
+    .readGeneration(): Refinement<EvidenceGeneration, PlanGenerationFailure> {
+    if (planId == null) return Refinement.Rejected(PlanGenerationFailure.MISSING_IDENTITY)
+    if (generation != verification.requiredGeneration || generation != compilerContext.generation) {
+        return Refinement.Rejected(PlanGenerationFailure.MISMATCH)
+    }
+    return when (val parsed = generation.admit()) {
+        is Refinement.Refined -> parsed
+        is Refinement.Rejected -> Refinement.Rejected(PlanGenerationFailure.INVALID_GENERATION)
+    }
+}
