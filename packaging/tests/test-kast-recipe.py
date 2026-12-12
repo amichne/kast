@@ -317,6 +317,78 @@ class CallerVerdictTest(KastRecipeCase):
                       "  callback-invoker (workspace rule acme-steps / steps.step) at Steps.kt, UTF-16 offset 30\n"
                       "  lexical (compiler evidence) at Steps.kt, UTF-16 offset 90\n", result.stdout)
 
+    def test_chained_callers_name_the_endpoints_of_each_proof(self) -> None:
+        first = self.edge("callback-invoker", 30)
+        first["source"]["qualifiedIdentity"] = "demo.Steps.run"
+        first["target"]["qualifiedIdentity"] = "demo.target"
+        second = self.edge("lexical", 90, "outer")
+        second["source"]["name"] = "outer"
+        second["target"] = first["source"]
+        row = self.symbol("outer", first, second)
+        args = ("verdict", *self.FLAGS, "--relation", "callers")
+        plan = [{"prefix": ["query"], "answer": self.page(self.completion(self.STEP), row)}]
+        result, _ = self.run_recipe(plan, *args, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("demo.Steps.run -> demo.target  callback-invoker (workspace rule acme-steps / steps.step)", result.stdout)
+        self.assertIn("outer -> demo.Steps.run  lexical (compiler evidence)", result.stdout)
+        # Different overloads of the same callable require exact refs.
+        second["source"]["qualifiedIdentity"] = "demo.Steps.run"
+        result, _ = self.run_recipe(plan, *args, text=True)
+        self.assertIn("exact:v5:run -> demo.target  callback-invoker", result.stdout)
+        self.assertIn("exact:v5:outer -> exact:v5:run  lexical", result.stdout)
+
+    def test_pretty_requests_page_the_admitted_occurrences_and_preserve_qualified_exits(self) -> None:
+        request = self.directory / "read.json"
+        request.write_text(json.dumps({"request": {"type": "READ_RESULT", "result": RESULT,
+                                                   "output": {"type": "OCCURRENCES"}}}, indent=2))
+        basis = self.completion(self.STEP)
+        rows = [{"type": "occurrence", "ref": "exact:v5:run", "relation": self.edge(proof, offset)}
+                for proof, offset in (("lexical", 20), ("callback-invoker", 70))]
+        for status in (0, 11, 124):
+            with self.subTest(status=status):
+                first = self.page(basis, rows[0], cursor=1, total=2)
+                first["document"]["question"]["output"] = {"type": "occurrences"}
+                second = self.page(basis, rows[1], total=2)
+                if status:
+                    for page in (first, second):
+                        page["type"] = "qualified"
+                        page["document"].update(status="qualified", coverage={"exhaustive": False})
+                plan = [
+                    {"prefix": ["query", "--request", str(request)], "answer": first, "status": status},
+                    {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1", "--output", "occurrences"],
+                     "answer": second, "status": status},
+                ]
+                result, _ = self.run_recipe(plan, "verdict", "--request", str(request))
+                self.assertEqual(status, result.returncode, result.stderr)
+                answer = json.loads(result.stdout)
+                self.assertEqual(first["type"], answer["verdict"]["type"])
+                self.assertEqual(basis, answer["verdict"]["completion"])
+                self.assertEqual([row["relation"]["attribution"] for row in rows],
+                                 [item["relation"]["attribution"] for item in answer["items"]])
+
+    def test_unrecognized_delivery_and_timeout_failures_pass_through(self) -> None:
+        failure = '{"type":"failure","cause":"unavailable"}'
+        for status in (11, 124):
+            with self.subTest(status=status):
+                plan = [{"prefix": ["query"], "stdout": failure, "status": status}]
+                result, _ = self.run_recipe(plan, "verdict", *self.FLAGS)
+                self.assertEqual((status, failure), (result.returncode, result.stdout.strip()))
+
+    def test_a_symbol_request_pages_the_admitted_fields(self) -> None:
+        request = self.directory / "read.json"
+        request.write_text(json.dumps({"request": {"type": "READ_RESULT", "result": RESULT,
+                                                   "output": {"type": "SYMBOLS", "fields": ["NAME", "LOCATION"]}}}))
+        first = self.page(self.completion(), self.symbol("first"), cursor=1, total=2)
+        first["document"]["question"]["output"] = {"type": "symbols", "fields": ["name", "location"]}
+        plan = [
+            {"prefix": ["query", "--request", str(request)], "answer": first},
+            {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1", "--output", "symbols",
+                        "--fields", "name,location"], "answer": self.page(self.completion(), self.symbol("second"))},
+        ]
+        result, _ = self.run_recipe(plan, "verdict", "--request", str(request))
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["first", "second"], [item["name"] for item in json.loads(result.stdout)["items"]])
+
     def test_pack_only_invoker_keeps_its_rule_without_a_direct_caller(self) -> None:
         basis = self.completion(self.STEP)
         run = self.symbol("run", self.edge("callback-invoker", 30))
@@ -378,6 +450,57 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertEqual(10, result.returncode)
         self.assertIn("Verdict: not complete: status qualified, not exhaustive, evidence incomplete", result.stdout)
         self.assertIn("callback-invoker (workspace rule acme-steps / steps.step)", result.stdout)
+
+    def test_deferred_rows_keep_their_detail_selector_and_leave_evidence_incomplete(self) -> None:
+        basis = self.completion(self.STEP)
+        edge = self.edge("callback-invoker", 42)
+        caller = self.symbol("run", edge)
+        for ordinal in (0, 1):
+            with self.subTest(ordinal=ordinal):
+                selector = {"result": RESULT, "section": "CANONICAL_ENTRY_JSON", "target": "ROW",
+                            "ordinal": ordinal, "kind": "EXACT_SYMBOL", "sha256": "a" * 64, "offset": 0}
+                deferred = {"type": "DEFERRED_DETAIL", "detail": {"selector": selector, "meaning": "FUNCTION direct"}}
+                rows = [caller]
+                rows.insert(ordinal, deferred)
+                first = self.page(basis, rows[0], cursor=1, total=2)
+                plan = [
+                    {"prefix": ["query", *self.FLAGS], "answer": first},
+                    {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1", "--output", "symbols"],
+                     "answer": self.page(basis, rows[1], total=2)},
+                ]
+                if ordinal == 1:
+                    first["document"]["evidence_window"] = {"type": "MORE"}
+                    plan.append({"prefix": ["result", "read", "--ref", RESULT, "--cursor", "2", "--evidence-cursor", "0"],
+                                 "answer": {"type": "complete", "document": {"evidence_window": {"type": "FINAL"}}}})
+                result, _ = self.run_recipe(plan, "verdict", *self.FLAGS)
+                self.assertEqual(0, result.returncode, result.stderr)
+                answer = json.loads(result.stdout)
+                self.assertEqual(RESULT, answer["result"])
+                self.assertEqual(deferred, answer["items"][ordinal])
+                self.assertEqual(edge["attribution"], answer["items"][1 - ordinal]["connections"][0]["attribution"])
+                self.assertEqual("complete", answer["verdict"]["status"])
+                self.assertFalse(answer["verdict"]["evidence_complete"])
+                result, _ = self.run_recipe(plan, "verdict", *self.FLAGS, text=True)
+                self.assertIn("Verdict: not complete: status complete, evidence incomplete", result.stdout)
+                self.assertIn("DEFERRED_DETAIL", result.stdout)
+
+    def test_a_retained_rejection_keeps_only_the_completion_from_the_question(self) -> None:
+        basis = self.completion()
+        evidence = {"type": "RETAINED", "result": RESULT, "preview": [self.symbol("direct")],
+                    "question": {"completion": basis, "output": {"type": "SYMBOLS"}}}
+        detail = {"cause": {"type": "CALLBACK_GRAPH_UNPROVEN"}, "evidence": evidence}
+        answer = {"type": "rejected_document", "document": {"status": "rejected",
+                  "rejection": {"type": "COMPLETION_UNPROVEN", "detail": detail}}}
+        plan = [{"prefix": ["query", *self.FLAGS], "answer": answer, "status": 10}]
+        result, _ = self.run_recipe(plan, "verdict", *self.FLAGS)
+        self.assertEqual(10, result.returncode, result.stderr)
+        projected = json.loads(result.stdout)
+        self.assertNotIn("verdict", projected)
+        self.assertNotIn("items", projected)
+        rejection = projected["document"]["rejection"]["detail"]
+        self.assertEqual(detail["cause"], rejection["cause"])
+        self.assertEqual({"type": "RETAINED", "result": RESULT, "question": {"completion": basis}},
+                         rejection["evidence"])
 
     def test_empty_applied_rules_are_distinct_from_the_static_model(self) -> None:
         static = {"type": "COMPLETE_ONLY", "model": "COMPILER_RESOLVED_STATIC_V1"}

@@ -23,10 +23,10 @@ ROWS=1000
 # find's refusal for too many declarations lists this many candidates; its total counts them all.
 CANDIDATES_SHOWN=20
 
-# Kast applies --jq to a rejected answer too, and keeps its exit status. The recipe reads a rejection as its document
-# without the preview rows and the question: its cause, explanation, proofDependency, nextQuery, seedQuery and
-# next_action stay, so a caller can act on the cause without another call.
-REJECTED='{type, document: (.document | del(.rejection.detail.evidence.preview, .rejection.detail.evidence.question))}'
+# Keep a rejection and its recovery, including the completion basis of a retained question. A preview is not proof.
+REJECTED='{type, document: (.document | del(.rejection.detail.evidence.preview)
+  | if .rejection.detail.evidence.question.completion then .rejection.detail.evidence.question |= {completion}
+    else del(.rejection.detail.evidence.question) end)}'
 
 # Every Kast call. A --jq program is guarded so that a rejected answer prints as $REJECTED, never as a projection
 # that would read it as rows.
@@ -133,8 +133,12 @@ OWNER="(.occurrence.ownership | if .type == \"declaration-owned\" then .declarat
 # Keep each proof on its own oriented edge. The two exact refs identify the declarations without repeating
 # their full compiler signatures for every occurrence of a call.
 EDGE='{meaning, source: .source.selector, target: .target.selector, occurrence, provenance, coverage, attribution}'
+# A chain retains prior edges on the final symbol. Keep short endpoint names for the text rendering of those paths.
+ENDPOINT_NAMES='{source_name: (.source.qualifiedIdentity // .source.name), target_name: (.target.qualifiedIdentity // .target.name)}'
 SYMBOL="if .type == \"exact-symbol\" then {name, signature, ref, file: .location.file,
-    connections: [.connections[]? | $EDGE]}
+    connections: [(.connections | length) as \$count | .connections[]? | $EDGE
+      + (if \$count > 1 and .meaning == \"callers\" and (.source.qualifiedIdentity // .source.name)
+          then $ENDPOINT_NAMES else {} end)]}
   elif .occurrence then {target: .occurrence.target.qualifiedIdentity, file: .occurrence.occurrence.file,
     context: .occurrence.context, owner: $OWNER}
     + (.occurrence.ownership | if .type == \"unavailable\" then {owner_unavailable: .cause} else {} end)
@@ -261,15 +265,21 @@ json_text() {
         sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g"
 }
 
-# QUALIFIED_PAGES=accept admits the projected rows and evidence of a qualified page, which Kast exits 10 for.
+# A qualified document can signal a semantic limit, incomplete delivery or an expired time grant.
+qualified_exit() {
+    case "$1" in 10|11|124) return 0 ;; *) return 1 ;; esac
+}
+
+# QUALIFIED_PAGES=accept admits projected rows and evidence from a qualified answer.
 # Only a caller that reports the qualification itself may set it.
 read_page() {
     status=0
     page=$(kast_json result read "$@") || status=$?
-    case "$status:${QUALIFIED_PAGES:-}:$page" in
-        0:*|'10:accept:["'*) ;;
-        *) pass_through "$page" "$status" ;;
+    [ "$status" -ne 0 ] || return 0
+    case "${QUALIFIED_PAGES:-}:$page" in
+        'accept:["'*) qualified_exit "$status" && return 0 ;;
     esac
+    pass_through "$page" "$status"
 }
 
 # A first page presents only the evidence that fits beside its rows, so its evidence_window can say MORE. Read a
@@ -329,34 +339,43 @@ cmd_verdict() {
         if [ "$previous" = "--fields" ]; then fields=$argument; fi
         previous=$argument
     done
-    projection="[$META, $VERDICT, [.document.items[]? | $SYMBOL]]"
+    page_meta=$META
     if [ "$1" = "--request" ]; then
-        # A request document owns its retention, budget and output; Kast admits no other flag beside it.
+        # Let Kast parse the request. Its admitted output and fields apply to every retained page.
         [ "$#" -eq 2 ] || refuse REQUEST_TAKES_ONE_FILE
-        kind=$(sed -n 's/.*"output":{"type":"\([A-Z_]*\)".*/\1/p' "$2" 2>/dev/null | tr 'A-Z_' 'a-z-')
-        first=$(kast_json query --request "$2" --jq "$projection") || query_status=$?
+        page_meta="$META + \" \" + (.document.question.output.type // \"symbols\")
+          + \" \" + ((.document.question.output.fields // []) | join(\",\"))"
     else
         # shellcheck disable=SC2086 # $rows is empty or one flag and its number.
-        first=$(kast_json query "$@" --retain --max-returned-bytes "$BUDGET" $rows --jq "$projection") || query_status=$?
+        set -- "$@" --retain --max-returned-bytes "$BUDGET" $rows
     fi
+    first=$(kast_json query "$@" --jq "[$page_meta, $VERDICT, [.document.items[]? | $SYMBOL]]") || query_status=$?
     # A qualified answer is projected too. Keep its verdict and exit status through row and evidence reads.
-    case "$query_status:$first" in
-        0:*) ;;
-        '10:["'*'",{"type":"qualified",'*) QUALIFIED_PAGES=accept ;;
-        *) pass_through "$first" "$query_status" ;;
-    esac
-    [ -n "$kind" ] || kind=symbols
-    # A request document names its fields in its own JSON; a caller that reads more pages supplies them here.
-    [ -n "$fields" ] || fields=${VERDICT_FIELDS:-}
+    if [ "$query_status" -ne 0 ]; then
+        qualified_exit "$query_status" || pass_through "$first" "$query_status"
+        case "$first" in
+            '["'*'",{"type":"qualified","status":"qualified",'*) QUALIFIED_PAGES=accept ;;
+            *) pass_through "$first" "$query_status" ;;
+        esac
+    fi
     first_page "$first"
     items=$(printf '%s' "$payload" | sed -e 's/^\[//' -e 's/\]\]$//')
     cursor=${meta%% *} ref=${meta#* }
+    case "$ref" in
+        *' '*) output=${ref#* } ref=${ref%% *} kind=${output%% *} fields=${output#* } ;;
+    esac
+    [ -n "$fields" ] || fields=${VERDICT_FIELDS:-}
     if [ "$cursor" != "null" ]; then
         [ "$ref" != "none" ] || refuse PAGES_NOT_RETAINED
         more=$(remaining_items "$ref" "$cursor" "$kind" "$fields") || pass_through "$more" $?
         if [ -n "$more" ]; then items=${items:+$items,}$more; fi
     fi
     verdict=$(settled_verdict "$verdict" "$ref" "$kind") || pass_through "$verdict" $?
+    # The last evidence page settles only the evidence window. A deferred row on any page still lacks its proof.
+    case "$items" in
+        *'"type":"DEFERRED_DETAIL"'*)
+            verdict=$(printf '%s' "$verdict" | sed 's/"evidence_complete":true}$/"evidence_complete":false}/') ;;
+    esac
     if [ "$ref" = "none" ]; then handle=null; else handle="\"$ref\""; fi
     printf '{"verdict":%s,"result":%s,"items":[%s]}\n' "$verdict" "$handle" "$items"
     return "$query_status"
@@ -1881,7 +1900,7 @@ function completion_basis(basis,    packs, i, pack, rules, j, applied) {
     }
 }
 
-function caller_edge(edge,    a, kind, proof, rule, why, site) {
+function caller_edge(edge, endpoints,    a, kind, proof, rule, why, site) {
     if (str(edge, "meaning") != "callers") return
     a = get(edge, "attribution")
     kind = str(a, "kind")
@@ -1892,11 +1911,37 @@ function caller_edge(edge,    a, kind, proof, rule, why, site) {
     else if (kind == "lexical" || kind == "callback-deferred") why = "compiler evidence"
     else if (kind == "callback-in-place") why = str(proof, "kind")
     site = get(edge, "occurrence")
-    print "  " kind (why == "" ? "" : " (" why ")") " at " str(site, "file") \
+    print "  " endpoints kind (why == "" ? "" : " (" why ")") " at " str(site, "file") \
         ", UTF-16 offset " str(get(site, "range"), "startInclusive")
 }
 
-function verdict_document(root,    v, items, i, item, connections, j) {
+# When a row covers more than one caller pair, identify each pair. Use exact refs for overloaded or unnamed endpoints.
+function caller_connections(edges,    i, edge, pair, previous, show, side, key, name, ref, refs, source, target) {
+    if (C[edges] > 1) for (i = 1; i <= C[edges]; i++) {
+        edge = E[edges, i]
+        if (str(edge, "meaning") != "callers") continue
+        pair = str(edge, "source") SUBSEP str(edge, "target")
+        if (previous != "" && pair != previous) show = 1
+        previous = pair
+        for (side = 0; side < 2; side++) {
+            key = side ? "target" : "source"
+            name = str(edge, key "_name"); ref = str(edge, key)
+            if (!(name in refs)) refs[name] = ref
+            else if (refs[name] != ref) refs[name] = ""
+        }
+    }
+    for (i = 1; i <= C[edges]; i++) {
+        edge = E[edges, i]
+        if (show) {
+            source = str(edge, "source_name"); target = str(edge, "target_name")
+            if (!source || !refs[source]) source = str(edge, "source")
+            if (!target || !refs[target]) target = str(edge, "target")
+        }
+        caller_edge(edge, show ? source " -> " target "  " : "")
+    }
+}
+
+function verdict_document(root,    v, items, i, item) {
     v = get(root, "verdict")
     items = get(root, "items")
     print "Verdict: " verdict_words(v) ", " plural(present(v, "total") ? str(v, "total") : C[items], "row", "rows") "."
@@ -1916,8 +1961,7 @@ function verdict_document(root,    v, items, i, item, connections, j) {
         else if (get(item, "caller") && get(item, "file") && (C[item] == 2 || get(item, "relation")))
             print "- " str(item, "file") ": from " str(item, "caller")
         else print "- " flat(item)
-        connections = get(item, "connections")
-        for (j = 1; j <= C[connections]; j++) caller_edge(E[connections, j])
+        caller_connections(get(item, "connections"))
         if (get(item, "relation")) caller_edge(get(item, "relation"))
     }
 }
