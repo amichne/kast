@@ -69,23 +69,27 @@ internal fun CallbackEffectRuleCheckRead.ruleVerdict(
                     is Refinement.Rejected -> return unproven(read.failure)
                 }
         }
-    val effect = bound.declared.effect
-    if (effect is DeclaredCallbackEffect.InvokedBy) {
-        val invoker =
-            when (val grounded = groundedInvoker(function, effect, target)) {
-                is Refinement.Refined -> grounded.value
-                is Refinement.Rejected ->
-                    return unproven(
-                        if (grounded.failure == CallbackInvocationFlowCause.WORK_LIMIT_REACHED)
-                            PacksCheckRuleUnprovenDocument.LIMIT_REACHED
-                        else PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED
-                    )
-            }
-        // A query keeps the compiler's cause for a library invoker, as it names no workspace caller.
-        if (!invoker.inWorkspace()) return unproven(PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED)
+    return when (val effect = bound.declared.effect) {
+        is DeclaredCallbackEffect.InPlace -> evidence.ruleVerdict(effect)
+        is DeclaredCallbackEffect.InvokedBy -> evidence.invokerVerdict(function, effect, target)
     }
-    return evidence.ruleVerdict(effect)
 }
+
+/** A library invoker names no workspace caller, so a query keeps the compiler's cause. */
+private fun DeclaredCallbackEffectEvidence.invokerVerdict(
+    function: KtNamedFunction,
+    effect: DeclaredCallbackEffect.InvokedBy,
+    target: CallbackTargetRead,
+): CallbackEffectRuleVerdict =
+    when (val grounded = groundedInvoker(function, effect, target)) {
+        is Refinement.Refined ->
+            if (grounded.value.inWorkspace()) ruleVerdict(effect)
+            else unproven(PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED)
+        is Refinement.Rejected ->
+            if (grounded.failure == CallbackInvocationFlowCause.WORK_LIMIT_REACHED)
+                unproven(PacksCheckRuleUnprovenDocument.LIMIT_REACHED)
+            else unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    }
 
 private sealed interface RuleFormal {
     data class Decided(val verdict: CallbackEffectRuleVerdict) : RuleFormal
