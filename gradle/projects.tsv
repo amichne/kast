@@ -49,10 +49,11 @@ member	:diagnostic:intellij	kotlin/adapters/intellij/diagnostic	diagnostic	INTEL
 boundary	:change:contract	kotlin/engine/change/contract	change	CONTRACT
 member	:change:plan	kotlin/engine/change/plan	change	SERVICE
 member	:change:protocol	kotlin/protocol/change	change	SERVICE
-member	:change:apply	kotlin/engine/change/apply	change	SERVICE
-member	:change:verify	kotlin/engine/change/verify	change	SERVICE
-member	:change:recovery	kotlin/engine/change/recovery	change	SERVICE
-member	:change:intellij	kotlin/adapters/intellij/change	change	INTELLIJ_WRITE_ADAPTER
+boundary	:change:mutation	kotlin/engine/change/mutation	mutation	CONTRACT
+member	:change:apply	kotlin/engine/change/apply	mutation	SERVICE
+member	:change:verify	kotlin/engine/change/verify	mutation	SERVICE
+member	:change:recovery	kotlin/engine/change/recovery	mutation	SERVICE
+member	:change:intellij	kotlin/adapters/intellij/change	mutation	INTELLIJ_WRITE_ADAPTER
 boundary	:evidence:contract	kotlin/engine/evidence/contract	evidence	CONTRACT
 member	:evidence:sqlite	kotlin/adapters/sqlite/evidence	evidence	SQLITE_ADAPTER
 boundary	:runtime:hosted	kotlin/host/intellij	host	IDE_HOST
