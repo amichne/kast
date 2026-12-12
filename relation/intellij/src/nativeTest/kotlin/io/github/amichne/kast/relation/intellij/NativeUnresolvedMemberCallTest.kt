@@ -193,12 +193,11 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
         observation: IntellijReadObservation = IntellijReadObservation.None,
     ): RelationCompilation = runBlocking {
         val owner = this@NativeUnresolvedMemberCallTest.project
-        val subject =
-            readAction {
-                val projection = IntellijK2RelationProjection(owner, request.subject.lease.workspaceRoot)
-                val evidence = (projection.project(target) as IntellijRelationDeclarationProjection.Projected).evidence
-                reissuedNativeRelationRequest(request, evidence, meaning).subject
-            }
+        val subject = readAction {
+            val projection = IntellijK2RelationProjection(owner, request.subject.lease.workspaceRoot)
+            val evidence = (projection.project(target) as IntellijRelationDeclarationProjection.Projected).evidence
+            reissuedNativeRelationRequest(request, evidence, meaning).subject
+        }
         val demo =
             SymbolDiscoveryPackageConstraint(
                 SymbolDiscoveryPackage.parse("demo").nativeRefined(),

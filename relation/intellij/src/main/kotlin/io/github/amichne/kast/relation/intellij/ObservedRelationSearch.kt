@@ -130,9 +130,13 @@ private class KotlinNameIndex(
         return when (scope) {
             is GlobalSearchScope -> indexedFiles(scope, packages)
             is LocalSearchScope ->
-                scope.scope.map { it.containingFile }.distinct().sortedBy { it.virtualFile?.path }.all { file ->
-                    readFile(file, scope.intersectWith(LocalSearchScope(file)), packages)
-                }
+                scope.scope
+                    .map { it.containingFile }
+                    .distinct()
+                    .sortedBy { it.virtualFile?.path }
+                    .all { file ->
+                        readFile(file, scope.intersectWith(LocalSearchScope(file)), packages)
+                    }
             else -> false
         }
     }
