@@ -1,6 +1,7 @@
 package io.github.amichne.kast.change.verify
 
 import io.github.amichne.kast.change.apply.LiveAppliedSourceWrite
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.LiveChangeBasis
 import io.github.amichne.kast.change.contract.LiveReplaceBodyChangePlan
 import io.github.amichne.kast.change.contract.LiveReplaceBodyPlanCodec
@@ -11,58 +12,11 @@ import io.github.amichne.kast.workspace.contract.IdeReadEpochRevision
 import io.github.amichne.kast.workspace.contract.IdeReadHostLifetime
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadReference
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-
-/** Historical body replacement proof; it does not restore a live selector or permission to write. */
-class HistoricalLiveReplaceBodyReceipt
-private constructor(
-    override val plan: LiveReplaceBodyChangePlan,
-    override val after: LiveChangeBasis,
-    val postimage: WorkspaceSourceContentHash,
-    val freshReference: BodyExactReference,
-    val execution: HistoricalLiveExecution,
-    val recovery: HistoricalLiveRecovery,
-) : HistoricalLiveChangeReceipt {
-    override val identity: ChangeReceiptIdentity
-        get() = LiveReplaceBodyReceiptCodec.identity(this)
-
-    internal companion object {
-        @Suppress("ComplexCondition") // The resulting read must retain owner, model, epoch, and committed content.
-        fun restore(
-            plan: LiveReplaceBodyChangePlan,
-            after: LiveChangeBasis,
-            postimage: WorkspaceSourceContentHash,
-            freshReference: BodyExactReference,
-            execution: HistoricalLiveExecution,
-            recovery: HistoricalLiveRecovery,
-        ): Refinement<HistoricalLiveReplaceBodyReceipt, LiveReceiptFailure> {
-            if (!execution.matches(plan)) return Refinement.Rejected(LiveReceiptFailure.APPROVAL_MISMATCH)
-            val before = plan.basis.observation
-            if (
-                after.reference.workspaceRoot != before.reference.workspaceRoot ||
-                    after.reference.host != before.reference.host ||
-                    after.reference.epoch.value < before.reference.epoch.value ||
-                    after.reference.contentView != IdeReadContentView.SAVED_PSI_COMMITTED ||
-                    after.reference.version != LiveSemanticReadReference.VERSION ||
-                    after.model.workspaceRoot != before.model.workspaceRoot ||
-                    after.model.sourceRoots != before.model.sourceRoots
-            )
-                return Refinement.Rejected(LiveReceiptFailure.RESULTING_BASIS_MISMATCH)
-            if (postimage != plan.expectedPostimage)
-                return Refinement.Rejected(LiveReceiptFailure.SOURCE_POSTIMAGE_MISMATCH)
-            if (recovery.binding != plan.planId || recovery.preparedDigest == recovery.appliedDigest)
-                return Refinement.Rejected(LiveReceiptFailure.RECOVERY_MISMATCH)
-            return Refinement.Refined(
-                HistoricalLiveReplaceBodyReceipt(plan, after, postimage, freshReference, execution, recovery)
-            )
-        }
-    }
-}
 
 /** Only a durable write and complete post-write verification can issue this receipt. */
 class VerifiedLiveReplaceBodyReceipt private constructor(val historical: HistoricalLiveReplaceBodyReceipt) {
@@ -75,9 +29,9 @@ class VerifiedLiveReplaceBodyReceipt private constructor(val historical: Histori
         fun admit(
             write: LiveAppliedSourceWrite,
             recovery: AppliedAddDeclarationRecovery,
-            verification: CompleteLiveReplaceBodyVerification,
-            encodedFreshReference: String,
+            projection: ProjectedBodyVerification,
         ): Refinement<VerifiedLiveReplaceBodyReceipt, LiveReceiptFailure> {
+            val verification = projection.verification
             val authority = write.authority
             val plan =
                 authority.plan as? LiveReplaceBodyChangePlan
@@ -95,11 +49,6 @@ class VerifiedLiveReplaceBodyReceipt private constructor(val historical: Histori
                     verification.freshReference.lease.workspaceRoot != plan.basis.observation.reference.workspaceRoot
             )
                 return Refinement.Rejected(LiveReceiptFailure.COMPILER_EVIDENCE_MISMATCH)
-            val freshReference =
-                when (val parsed = BodyExactReference.parse(encodedFreshReference)) {
-                    is Refinement.Refined -> parsed.value
-                    is Refinement.Rejected -> return parsed
-                }
             val execution = HistoricalLiveExecution.LocalEndpointOperation.fromAuthority(authority)
             val history =
                 when (val result = historicalRecovery(recovery)) {
@@ -109,12 +58,11 @@ class VerifiedLiveReplaceBodyReceipt private constructor(val historical: Histori
             return when (
                 val restored =
                     HistoricalLiveReplaceBodyReceipt.restore(
-                        plan,
-                        verification.resulting,
-                        verification.postimage,
-                        freshReference,
-                        execution,
-                        history,
+                        plan = plan,
+                        result =
+                            HistoricalBodyResult(verification.resulting, verification.postimage, projection.reference),
+                        execution = execution,
+                        recovery = history,
                     )
             ) {
                 is Refinement.Refined -> Refinement.Refined(VerifiedLiveReplaceBodyReceipt(restored.value))
@@ -125,6 +73,7 @@ class VerifiedLiveReplaceBodyReceipt private constructor(val historical: Histori
 }
 
 /** The encoded identity covers the exact plan, resulting read, fresh token, and durable recovery chain. */
+@OptIn(ReceiptCodec::class)
 object LiveReplaceBodyReceiptCodec {
     const val VERSION = 2
     private const val KIND = "LIVE_REPLACE_BODY_RECEIPT"
@@ -140,28 +89,27 @@ object LiveReplaceBodyReceiptCodec {
             is HistoricalLiveExecution.LocalEndpointOperation -> VERSION
         }
 
+    @ReceiptCodec
     fun encode(receipt: HistoricalLiveReplaceBodyReceipt): String =
         when (val execution = receipt.execution) {
             is HistoricalLiveApproval ->
-                json.encodeToString(
-                    BodyReceiptDocument.serializer(),
-                    BodyReceiptDocument(receipt.identity.value, legacyContent(receipt, execution)),
-                )
+                json.encodeToString(BodyReceiptDocument(receipt.identity.spelling(), legacyContent(receipt, execution)))
             is HistoricalLiveExecution.LocalEndpointOperation ->
-                json.encodeToString(
-                    BodyReceiptDocumentV2.serializer(),
-                    BodyReceiptDocumentV2(receipt.identity.value, content(receipt, execution)),
-                )
+                json.encodeToString(BodyReceiptDocumentV2(receipt.identity.spelling(), content(receipt, execution)))
         }
 
     @Suppress(
         "CyclomaticComplexMethod",
         "LongMethod",
     ) // Restore every persisted proof before checking canonical identity.
-    fun decode(encoded: String): Refinement<HistoricalLiveReplaceBodyReceipt, LiveReceiptFailure> {
+    @ReceiptCodec
+    fun decode(
+        paths: MutationPathSyntax,
+        encoded: String,
+    ): Refinement<HistoricalLiveReplaceBodyReceipt, LiveReceiptFailure> {
         val version =
             try {
-                Json { ignoreUnknownKeys = true }.decodeFromString<LiveReceiptVersionDocument>(encoded).content.version
+                LiveReceiptVersionDocument.versionOf(encoded)
             } catch (_: SerializationException) {
                 return Refinement.Rejected(LiveReceiptFailure.MALFORMED)
             } catch (_: IllegalArgumentException) {
@@ -178,7 +126,7 @@ object LiveReplaceBodyReceiptCodec {
                 VERSION -> {
                     val document = json.decodeFromString<BodyReceiptDocumentV2>(encoded)
                     decodeContent(encoded, document.identity, document.content) { plan ->
-                        decodeReceiptExecution(document.content.execution, plan)
+                        decodeReceiptExecution(paths, document.content.execution, plan)
                     }
                 }
                 else -> Refinement.Rejected(LiveReceiptFailure.VERSION_UNSUPPORTED)
@@ -210,7 +158,7 @@ object LiveReplaceBodyReceiptCodec {
             (WorkspaceSourceContentHash.parse(content.postimage) as? Refinement.Refined)?.value
                 ?: return Refinement.Rejected(LiveReceiptFailure.MALFORMED)
         val reference =
-            (BodyExactReference.parse(content.freshReference) as? Refinement.Refined)?.value
+            (BodyExactReference.decode(content.freshReference) as? Refinement.Refined)?.value
                 ?: return Refinement.Rejected(LiveReceiptFailure.MALFORMED)
         val execution =
             when (val result = decodeExecution(plan)) {
@@ -226,33 +174,26 @@ object LiveReplaceBodyReceiptCodec {
             when (
                 val result =
                     HistoricalLiveReplaceBodyReceipt.restore(
-                        plan,
-                        after,
-                        postimage,
-                        reference,
-                        execution,
-                        recovery,
+                        plan = plan,
+                        result = HistoricalBodyResult(after, postimage, reference),
+                        execution = execution,
+                        recovery = recovery,
                     )
             ) {
                 is Refinement.Refined -> result.value
                 is Refinement.Rejected -> return result
             }
-        return if (receipt.identity.value == identity && encode(receipt) == encoded) Refinement.Refined(receipt)
+        return if (receipt.identity.spelling() == identity && encode(receipt) == encoded) Refinement.Refined(receipt)
         else Refinement.Rejected(LiveReceiptFailure.IDENTITY_MISMATCH)
     }
 
     internal fun identity(receipt: HistoricalLiveReplaceBodyReceipt): ChangeReceiptIdentity {
         val canonical =
             when (val execution = receipt.execution) {
-                is HistoricalLiveApproval ->
-                    json.encodeToString(BodyReceiptContent.serializer(), legacyContent(receipt, execution))
-                is HistoricalLiveExecution.LocalEndpointOperation ->
-                    json.encodeToString(BodyReceiptContentV2.serializer(), content(receipt, execution))
+                is HistoricalLiveApproval -> json.encodeToString(legacyContent(receipt, execution))
+                is HistoricalLiveExecution.LocalEndpointOperation -> json.encodeToString(content(receipt, execution))
             }
-        val digest =
-            java.util.HexFormat.of()
-                .formatHex(MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(StandardCharsets.UTF_8)))
-        return checkNotNull(ChangeReceiptIdentity.parse("receipt:$digest"))
+        return ChangeReceiptIdentity.fromContent(canonical)
     }
 
     private fun legacyContent(
@@ -271,20 +212,20 @@ object LiveReplaceBodyReceiptCodec {
                     version = receipt.after.reference.version,
                 ),
             postimage = receipt.postimage.value,
-            freshReference = receipt.freshReference.value,
+            freshReference = receipt.freshReference.spelling(),
             diagnosticScope = receipt.plan.verificationScope.file.path.value,
             approval =
                 LiveReceiptApproval(
-                    approval.thread,
-                    approval.turn,
-                    approval.call,
-                    approval.challenge.value,
+                    thread = approval.thread,
+                    turn = approval.turn,
+                    call = approval.call,
+                    challenge = approval.challenge.spelling(),
                 ),
             recovery =
                 LiveReceiptRecovery(
                     receipt.recovery.binding.value,
-                    receipt.recovery.preparedDigest.value,
-                    receipt.recovery.appliedDigest.value,
+                    receipt.recovery.preparedDigest.spelling(),
+                    receipt.recovery.appliedDigest.spelling(),
                 ),
         )
 
@@ -304,14 +245,14 @@ object LiveReplaceBodyReceiptCodec {
                     version = receipt.after.reference.version,
                 ),
             postimage = receipt.postimage.value,
-            freshReference = receipt.freshReference.value,
+            freshReference = receipt.freshReference.spelling(),
             diagnosticScope = receipt.plan.verificationScope.file.path.value,
             execution = execution.document(),
             recovery =
                 LiveReceiptRecovery(
                     receipt.recovery.binding.value,
-                    receipt.recovery.preparedDigest.value,
-                    receipt.recovery.appliedDigest.value,
+                    receipt.recovery.preparedDigest.spelling(),
+                    receipt.recovery.appliedDigest.spelling(),
                 ),
         )
 
@@ -328,11 +269,11 @@ object LiveReplaceBodyReceiptCodec {
         val original = plan.basis.observation
         val reference =
             LiveSemanticReadReference(
-                original.reference.workspaceRoot,
-                IdeReadHostLifetime.fromBoundary(owner),
-                epoch,
-                view,
-                encoded.version,
+                workspaceRoot = original.reference.workspaceRoot,
+                host = IdeReadHostLifetime.fromBoundary(owner),
+                epoch = epoch,
+                contentView = view,
+                version = encoded.version,
             )
         return (LiveChangeBasis.observe(reference, original.model) as? Refinement.Refined)?.value
     }

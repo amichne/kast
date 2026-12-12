@@ -15,14 +15,6 @@ value class ChangeApplicationIdentity private constructor(val value: String) {
     }
 }
 
-@JvmInline
-value class ChangeReceiptIdentity private constructor(val value: String) {
-    companion object {
-        fun parse(value: String): ChangeReceiptIdentity? =
-            value.takeIf { RECEIPT_IDENTITY.matches(it) }?.let(::ChangeReceiptIdentity)
-    }
-}
-
 sealed interface ChangePlanLookup {
     data class Found(val plan: ChangePlan) : ChangePlanLookup
 
@@ -72,4 +64,3 @@ interface DurableChangeAuthority : ChangePlanIssuanceOperations {
 }
 
 private val APPLICATION_IDENTITY = Regex("application:[0-9a-f]{64}")
-private val RECEIPT_IDENTITY = Regex("receipt:[0-9a-f]{64}")

@@ -1,10 +1,12 @@
 package io.github.amichne.kast.evidence.sqlite
 
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.contract.LiveChangePlanIssuance
 import io.github.amichne.kast.change.verify.LiveAddDeclarationReceiptCodec
 import io.github.amichne.kast.change.verify.LiveChangeReceiptIssuance
+import io.github.amichne.kast.change.verify.ReceiptCodec
 import io.github.amichne.kast.evidence.contract.AppliedRecoveryWriteSet
 import io.github.amichne.kast.evidence.contract.HostedWorkspaceStateLocation
 import io.github.amichne.kast.evidence.contract.KastUserStateRoot
@@ -27,6 +29,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
+@OptIn(ReceiptCodec::class)
 class SqliteMutationStateInspectionTest {
     @TempDir lateinit var temporary: Path
 
@@ -116,16 +119,24 @@ class SqliteMutationStateInspectionTest {
         }
     }
 
+    private fun receiptFixture(database: Path, matching: Boolean) =
+        LiveAddDeclarationReceiptCodec.decode(
+                MutationPathSyntax(database.fileSystem),
+                checkNotNull(
+                        javaClass.getResource(
+                            if (matching) "/live-add-declaration-receipt-settled-journal.json"
+                            else "/live-add-declaration-receipt-v1-plan-v2.json"
+                        )
+                    )
+                    .readText(),
+            )
+            .refined()
+
     @Test
     fun `applied journal requires a decoded receipt with its exact recovery chain`() {
         for (matching in listOf(true, false)) {
             val (database, stores) = fixture(Files.createDirectory(temporary.resolve(matching.toString())))
-            val resource =
-                if (matching) "/live-add-declaration-receipt-settled-journal.json"
-                else "/live-add-declaration-receipt-v1-plan-v2.json"
-            val receipt =
-                LiveAddDeclarationReceiptCodec.decode(checkNotNull(javaClass.getResource(resource)).readText())
-                    .refined()
+            val receipt = receiptFixture(database, matching)
             val plan = receipt.plan
             val identity = (stores.plans.issuePlan(plan) as LiveChangePlanIssuance.Issued).identity
             stores.plans.claimApplication(identity)
@@ -192,9 +203,9 @@ class SqliteMutationStateInspectionTest {
     fun `same columns without owning constraints are rejected and retained`() {
         val (database, _) = fixture()
         DriverManager.getConnection("jdbc:sqlite:$database").use { connection ->
-            connection.createStatement().use {
-                it.execute("DROP TABLE live_change_plan")
-                it.execute(
+            connection.createStatement().use { statement ->
+                statement.execute("DROP TABLE live_change_plan")
+                statement.execute(
                     """CREATE TABLE live_change_plan (
                     identity TEXT PRIMARY KEY NOT NULL,
                     plan_id TEXT NOT NULL,

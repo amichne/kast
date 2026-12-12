@@ -27,6 +27,10 @@ class MutationAuthorityVisibilityTest {
             import io.github.amichne.kast.change.contract.ChangePlan
             import io.github.amichne.kast.change.recovery.*
             import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
+            import io.github.amichne.kast.change.verify.*
+            fun read(proof: HistoricalLiveChangeReceipt) = LiveChangeReceiptLookup.Found(proof).identity
+            fun issue(db: LiveChangeReceiptStore, proof: VerifiedLiveAddDeclarationReceipt) = db.issueReceipt(proof)
+            fun body(db: LiveChangeReceiptStore, proof: VerifiedLiveReplaceBodyReceipt) = db.issueReceipt(proof)
             fun current(authority: MutationAuthority) = authority.planId
             fun prepared(permission: PreparedMutation) = permission.recovery.record
             """
@@ -65,6 +69,55 @@ class MutationAuthorityVisibilityTest {
                 Diagnostic(13, "INVISIBLE_REFERENCE", "AppliedAddDeclarationRecovery"),
                 Diagnostic(14, "INVISIBLE_REFERENCE", "PreparedMutation"),
                 Diagnostic(16, "INVISIBLE_REFERENCE", "issue"),
+            ),
+        )
+    }
+
+    @Test
+    fun `only matching historical data can identify a receipt and it cannot issue a write`(@TempDir directory: Path) {
+        compile(
+            directory,
+            """
+            package consumer
+            import io.github.amichne.kast.change.verify.*
+
+            fun issue(wrong: ChangeReceiptIdentity, proof: HistoricalLiveChangeReceipt) =
+                LiveChangeReceiptIssuance.Issued(wrong, proof)
+            fun read(wrong: ChangeReceiptIdentity, proof: HistoricalLiveChangeReceipt) =
+                LiveChangeReceiptLookup.Found(wrong, proof)
+            fun fabricate(input: String) = ChangeReceiptIdentity.parse(input)
+            fun leak(identity: ChangeReceiptIdentity) = identity.value
+            fun token(input: String) = BodyExactReference.parse(input)
+            fun expose(reference: BodyExactReference) = reference.value
+            fun replay(store: LiveChangeReceiptStore, proof: HistoricalLiveAddDeclarationReceipt) = store.issueReceipt(proof)
+            fun fabricateProof(proof: HistoricalLiveAddDeclarationReceipt) = VerifiedLiveAddDeclarationReceipt(proof)
+            fun fabricateBody(proof: HistoricalLiveReplaceBodyReceipt) = VerifiedLiveReplaceBodyReceipt(proof)
+            fun view(proof: HistoricalLiveChangeReceipt) = LiveReceiptEncoding.identity(proof)
+            fun leakAdd(proof: HistoricalLiveAddDeclarationReceipt) = LiveAddDeclarationReceiptCodec.encode(proof)
+            fun leakBody(proof: HistoricalLiveReplaceBodyReceipt) = LiveReplaceBodyReceiptCodec.encode(proof)
+            fun substitute(write: io.github.amichne.kast.change.apply.LiveAppliedSourceWrite,
+                recovery: io.github.amichne.kast.change.recovery.AppliedAddDeclarationRecovery,
+                proof: CompleteLiveReplaceBodyVerification) =
+                VerifiedLiveReplaceBodyReceipt.admit(write, recovery, proof, "exact:v2:unrelated")
+            """
+                .trimIndent(),
+            listOf(
+                Diagnostic(5, "ARGUMENT_TYPE_MISMATCH", "HistoricalLiveChangeReceipt"),
+                Diagnostic(5, "TOO_MANY_ARGUMENTS", "Issued"),
+                Diagnostic(7, "ARGUMENT_TYPE_MISMATCH", "HistoricalLiveChangeReceipt"),
+                Diagnostic(7, "TOO_MANY_ARGUMENTS", "Found"),
+                Diagnostic(8, "UNRESOLVED_REFERENCE", "parse"),
+                Diagnostic(9, "UNRESOLVED_REFERENCE", "value"),
+                Diagnostic(10, "UNRESOLVED_REFERENCE", "parse"),
+                Diagnostic(11, "UNRESOLVED_REFERENCE", "value"),
+                Diagnostic(12, "NONE_APPLICABLE", "candidates"),
+                Diagnostic(13, "INVISIBLE_REFERENCE", "VerifiedLiveAddDeclarationReceipt"),
+                Diagnostic(14, "INVISIBLE_REFERENCE", "VerifiedLiveReplaceBodyReceipt"),
+                Diagnostic(15, "OPT_IN_USAGE_ERROR", "receipt document"),
+                Diagnostic(16, "OPT_IN_USAGE_ERROR", "receipt document"),
+                Diagnostic(17, "OPT_IN_USAGE_ERROR", "receipt document"),
+                Diagnostic(21, "ARGUMENT_TYPE_MISMATCH", "ProjectedBodyVerification"),
+                Diagnostic(21, "TOO_MANY_ARGUMENTS", "admit"),
             ),
         )
     }
