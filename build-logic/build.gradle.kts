@@ -85,6 +85,7 @@ dependencies {
     add(jsonContracts.implementationConfigurationName, catalog.findLibrary("serialization-json").get())
     add(jsonContractsTest.implementationConfigurationName, catalog.findLibrary("junit-jupiter").get())
     add(jsonContractsTest.runtimeOnlyConfigurationName, catalog.findLibrary("junit-platform-launcher").get())
+    implementation(project(":project-layout"))
     implementation(catalog.findLibrary("kotlin-gradle-plugin").get())
     implementation("org.jetbrains.kotlin:kotlin-metadata-jvm:" + catalog.findVersion("kotlin").get().requiredVersion)
     implementation(catalog.findLibrary("kotlin-serialization-plugin").get())

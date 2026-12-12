@@ -23,8 +23,6 @@ import workflow_contract
 import verification_plan
 from validation_scope import (
     ALL_CHECKS,
-    DOCUMENTATION_PATHS,
-    PRODUCT_MODULES,
     Check,
     NativeCompilation,
     Reason,
@@ -1092,20 +1090,6 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertEqual(ALL_CHECKS, classify_diff(raw))
         for unexpected in (SOURCE, "install.sh", "settings.gradle.kts", ".github/workflows/ci.yml"):
             self.assertEqual(ALL_CHECKS, classify_paths(paths + (unexpected,)))
-
-    def test_product_source_roots_are_bound_to_the_explicit_gradle_module_inventory(self):
-        settings = (Path(__file__).resolve().parents[3] / "settings.gradle.kts").read_text()
-        # Bind this repository's explicit literal declaration, not arbitrary Gradle syntax.
-        declaration = re.search(
-            r'val cleanSlateProjects = listOf\(\s*((?:"(?::[a-z0-9-]+)+"\s*,\s*)+)\)\s*'
-            r"include\(\*cleanSlateProjects\.toTypedArray\(\)\)",
-            settings,
-        )
-        self.assertIsNotNone(declaration, "unsupported module inventory declaration; review the scope boundary")
-        declared = frozenset(
-            path[1:].replace(":", "/") for path in re.findall(r'"(:[a-z0-9:-]+)"', declaration.group(1))
-        )
-        self.assertLessEqual(PRODUCT_MODULES, declared)
 
 
 if __name__ == "__main__":

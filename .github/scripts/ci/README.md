@@ -118,11 +118,11 @@ Symlinks, executable modes, type changes and malformed observations select full 
 Missing history, invalid revisions and unknown events also keep every check.
 The source plan accepts main/test Kotlin sources outside the native executable and installation owners.
 The product plan covers those release-sensitive owners.
-`NATIVE_INPUT_MODULES` lists the native executable owners by hand; no CI step compares it with the native compilation graph.
+`NATIVE_INPUT_MODULES` lists logical IDs for the native executable owners. CI checks membership in the project inventory. It does not derive native dependencies from the compilation graph.
 Every pull request reports `Pull request checks` and omits the product gate, so `PRODUCT` becomes `SOURCE` and `FULL` becomes `SOURCE_FULL`.
 Pushes to `main`, GitHub `merge_group` events and manual CI runs report `CI required checks` for their selected scope.
 Product sealing rejects manual runs outside `main`.
-A source-inventory test checks that each listed root remains included in `settings.gradle.kts`.
+Settings and the CI selector read [the same project inventory](../../../gradle/projects.tsv). The selector classifies physical source roots and requests Gradle tasks by logical ID. An inventory edit selects full checks. Tests compare the inventory with tracked production build scripts and the collected roots in the [verification graph](../../../config/ci/verification-graph.json).
 New modules, fixtures and unknown roots keep full validation until their scope is reviewed.
 
 ## Validation records and publication

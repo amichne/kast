@@ -25,6 +25,8 @@ import support.architecture.BytecodeScanFailure
 import support.architecture.BytecodeScanOutcome
 import support.architecture.JvmEffectScanner
 import support.architecture.KastArchitecturePolicy
+import support.architecture.ModuleLifecycle
+import support.architecture.layout.ProjectInventory
 import support.architecture.ObservedArchitecture
 import support.architecture.ObservedProjectGraph
 import support.architecture.ValidatedArchitecturePolicy
@@ -42,6 +44,10 @@ import java.nio.file.StandardCopyOption
 
 @CacheableTask
 abstract class VerifyKastArchitectureTask : ModuleBuildFactsConsumer() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val inventoryFile: RegularFileProperty
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val compiledClassDirectories: ConfigurableFileCollection
@@ -60,6 +66,15 @@ abstract class VerifyKastArchitectureTask : ModuleBuildFactsConsumer() {
             is ArchitecturePolicyValidation.Invalid -> throw GradleException(
                 "Canonical Kast repository architecture policy is invalid: ${policy.failures}",
             )
+        }
+        val inventory = ProjectInventory.parse(inventoryFile.get().asFile.readText())
+        val active = canonical.modules.values.filter { it.lifecycle == ModuleLifecycle.ACTIVE }
+        val roles = active.associate { it.id.projectPath to it.role }
+        val directories = facts.associate { it.projectPath to it.moduleDirectory }
+        if (inventory.modules.associate { it.id to it.role } != roles ||
+            inventory.modules.associate { it.id to it.directory } != directories
+        ) {
+            throw GradleException("Project inventory must match all active policy IDs, roles and observed directories")
         }
         val policy = canonical
         val graph = when (
@@ -250,6 +265,7 @@ abstract class GenerateKastModuleKnowledgeTask : ModuleBuildFactsConsumer() {
                 sourceRevision = sourceRevision.get(),
                 architectureVerification = verification,
                 agentGuides = guides,
+                moduleDirectories = facts.associate { it.projectPath to it.moduleDirectory },
             ),
         )
         val encoded = when (result) {

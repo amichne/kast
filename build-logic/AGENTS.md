@@ -26,13 +26,13 @@ code_sources:
 x-slopsentral-claims: |
   claim tracked-guides "`generateKastModuleKnowledge` takes its guide inventory from Git’s index, selecting files named `AGENTS.md`."
     in build-logic/AGENTS.md#scope
-    pins lines build-logic/src/main/kotlin/kast.architecture.gradle.kts#L53-L60
-    pins lines build-logic/src/main/kotlin/kast.architecture.gradle.kts#L62-L71
+    pins lines build-logic/src/main/kotlin/kast.architecture.gradle.kts#L54-L61
+    pins lines build-logic/src/main/kotlin/kast.architecture.gradle.kts#L63-L72
 
   claim module-scope "The projection orders governing guides from the root to the module directory and lists guides strictly below the module separately."
     in build-logic/AGENTS.md#scope
-    pins lines build-logic/src/main/kotlin/support/architecture/knowledge/ModuleKnowledgeProjection.kt#L132-L148
-    pins lines build-logic/src/main/kotlin/support/architecture/knowledge/ModuleKnowledgeProjection.kt#L265-L272
+    pins lines build-logic/src/main/kotlin/support/architecture/knowledge/ModuleKnowledgeProjection.kt#L136-L159
+    pins lines build-logic/src/main/kotlin/support/architecture/knowledge/ModuleKnowledgeProjection.kt#L275-L282
 ---
 
 # build-logic
@@ -77,7 +77,7 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 
 - Root `settings.gradle.kts` includes this separate Gradle build.
 - Keep each project's mutable Gradle model inside its own convention. Share outputs through consumable configurations.
-- Resolve module inventories separately because distinct project paths can share Maven coordinates.
+- Read logical paths, project directories, capabilities and roles from [the project inventory](../gradle/projects.tsv). Resolve project outputs separately because distinct Gradle paths can share Maven coordinates.
 - Run `mise run gradle -p build-logic :test --tests '*VerificationGraphTaskTest'` for the isolated graph tests. Run `mise run gradle -p build-logic :project-layout:test` for the settings tests.
 - The build-logic `check` task includes the separate JSON parser suite. A focused `test` invocation excludes that suite.
 - Run `mise run json` from the repository root for the JSON syntax gate.
