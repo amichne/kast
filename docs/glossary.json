@@ -300,7 +300,7 @@
       ],
       "localSources": [
         {
-          "path": "workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt",
+          "path": "kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt",
           "locator": "SemanticReadAuthority"
         }
       ],
@@ -400,7 +400,7 @@
       ],
       "localSources": [
         {
-          "path": "workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/ProjectReadEpoch.kt",
+          "path": "kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/ProjectReadEpoch.kt",
           "locator": "ProjectReadEpoch"
         }
       ],

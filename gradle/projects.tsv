@@ -10,7 +10,7 @@ parent	:runtime	runtime	-	-
 parent	:source	source	-	-
 parent	:symbol	symbol	-	-
 parent	:traversal	kotlin/engine/traversal	-	-
-parent	:workspace	workspace	-	-
+parent	:workspace	kotlin/engine/workspace	-	-
 boundary	:kernel	kotlin/engine/kernel	kernel	KERNEL
 boundary	:distribution:contract	distribution/contract	distribution	CONTRACT
 boundary	:distribution:cli	distribution/cli	management	CLI
@@ -19,7 +19,7 @@ member	:distribution:output	distribution/output	distribution	TRANSPORT
 boundary	:protocol:contract	protocol/contract	protocol	CONTRACT
 member	:protocol:registry	protocol/registry	protocol	CONTRACT
 member	:protocol:wire	protocol/wire	protocol	CONTRACT
-boundary	:workspace:contract	workspace/contract	workspace	CONTRACT
+boundary	:workspace:contract	kotlin/engine/workspace/contract	workspace	CONTRACT
 member	:workspace:intellij-read	workspace/intellij-read	workspace	IDE_READ_ONLY
 boundary	:symbol:contract	symbol/contract	symbol	CONTRACT
 member	:symbol:service	symbol/service	symbol	SERVICE
