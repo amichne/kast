@@ -64,6 +64,19 @@ class PublicCliDiscoveryTest {
     }
 
     @Test
+    fun `query and pack descriptors advertise projection of unsuccessful semantic answers`() {
+        for (catalog in PublicToolCatalog.entries) {
+            for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.PACKS_CHECK)) {
+                val summary = document(command, PublicCliDescribeSection.SUMMARY, catalog).getValue("content").jsonObject
+                val scope = summary.getValue("projection").jsonObject.getValue("scope").jsonPrimitive.content
+                assertTrue(scope.contains("Complete, qualified and rejected semantic answers keep their exit status"))
+                assertTrue(scope.contains("Command, runtime, I/O and protocol failures pass through unchanged"))
+                assertTrue(scope.contains("Unfiltered output_schema"))
+            }
+        }
+    }
+
+    @Test
     fun `inventory has fixed contract fields and the supported commands`() {
         val result = document(null, PublicCliDescribeSection.INVENTORY)
         assertEquals(setOf("schema", "catalog", "public_contract_version", "section", "content"), result.keys)
