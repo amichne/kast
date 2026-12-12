@@ -118,7 +118,7 @@ internal fun ImpactSemanticBasisDocument.matchesBasis(current: SemanticReadIdent
         is ImpactSemanticBasisDocument.Published ->
             current is SemanticReadIdentity.Published &&
                 root.value == current.workspaceRoot.value &&
-                generation.value == current.lease.generation.value
+                generation.matches(current.lease.generation)
         is ImpactSemanticBasisDocument.Live ->
             current is SemanticReadIdentity.Live &&
                 root.value == current.workspaceRoot.value &&

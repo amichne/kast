@@ -12,4 +12,5 @@ base {
 dependencies {
     implementation(project(":source:contract"))
     implementation(project(":workspace:contract"))
+    testImplementation(testFixtures(project(":evidence:read")))
 }

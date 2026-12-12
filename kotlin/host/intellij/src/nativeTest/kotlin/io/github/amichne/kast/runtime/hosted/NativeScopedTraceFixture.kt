@@ -1,10 +1,10 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
@@ -71,7 +71,7 @@ internal class NativeScopedTraceFixture(
     private val model: WorkspaceSearchScopeModel,
     private val files: List<VirtualFile>,
 ) {
-    val lease = SemanticReadLease(root, EvidenceGeneration.parse(1L).traceRefined())
+    val lease = SemanticReadLease(root, readTestGeneration(1L).traceRefined())
     private val stamps = files.map { it.modificationStamp }
     private val sourceState =
         WorkspaceStateIdentity.parse(

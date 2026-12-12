@@ -1,6 +1,7 @@
 package io.github.amichne.kast.change.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.GenerationField
+import io.github.amichne.kast.evidence.read.HostedPlanFields
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -23,52 +24,16 @@ import io.github.amichne.kast.workspace.contract.SourceRootProvenance
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
 import java.nio.file.Path
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 enum class HostedAddDeclarationPlanDecodeFailure {
     MALFORMED_OR_TAMPERED
 }
 
-@Serializable
-private data class HostedAddDeclarationPlanDocument(
-    val schemaVersion: Int,
-    val planId: String,
-    val workspaceRoot: String,
-    val generation: Long,
-    val workspaceState: String,
-    val sourcePath: String,
-    val sourceContent: String,
-    val sourceRootModule: String,
-    val sourceRootBuildRoot: String,
-    val sourceRootProjectPath: String,
-    val sourceRootSourceSet: String,
-    val sourceRootLocation: String,
-    val scopeKind: String,
-    val scopePrimary: String?,
-    val scopeSecondary: String?,
-    val scopeSourceKinds: String,
-    val scopeGeneratedSources: String,
-    val scopeLibraries: String?,
-    val selectorStart: Int,
-    val selectorEnd: Int,
-    val selectorName: String,
-    val selectorQualifiedIdentity: String?,
-    val selectorKind: String,
-    val selectorCompilerSignature: String,
-    val selectorCompilerIdentity: String,
-    val selectorFingerprint: String,
-    val declaration: String,
-    val expectedPackage: String,
-    val expectedName: String,
-    val expectedKind: String,
-    val relationEvidenceSemantics: String,
-    val evidence: DurableAddDeclarationPlanningEvidence,
-)
-
 /** Canonical durable codec for the sole hosted change.plan variant. */
 object HostedAddDeclarationPlanCodec {
     private const val SCHEMA_VERSION = 3
+    private val fields = HostedPlanFields.serializer(DurableAddDeclarationPlanningEvidence.serializer())
 
     private val json = Json {
         encodeDefaults = true
@@ -79,26 +44,26 @@ object HostedAddDeclarationPlanCodec {
 
     fun encode(plan: AddDeclarationChangePlan): String =
         json.encodeToString(
-            HostedAddDeclarationPlanDocument.serializer(),
+            fields,
             plan.document(),
         )
 
     fun decode(encoded: String): Refinement<AddDeclarationChangePlan, HostedAddDeclarationPlanDecodeFailure> {
         val document =
             runCatching {
-                json.decodeFromString(HostedAddDeclarationPlanDocument.serializer(), encoded)
+                json.decodeFromString(fields, encoded)
             }
                 .getOrNull() ?: return rejected()
         if (
             document.schemaVersion != SCHEMA_VERSION ||
-                json.encodeToString(HostedAddDeclarationPlanDocument.serializer(), document) != encoded
+                json.encodeToString(fields, document) != encoded
         ) {
             return rejected()
         }
         val root =
             CanonicalWorkspaceRoot.fromCanonicalPath(document.workspaceRoot.pathOrNull() ?: return rejected())
                 .valueOrNull() ?: return rejected()
-        val generation = EvidenceGeneration.parse(document.generation).valueOrNull() ?: return rejected()
+        val generation = document.generation.admit().valueOrNull() ?: return rejected()
         val workspaceState = WorkspaceStateIdentity.parse(document.workspaceState).valueOrNull() ?: return rejected()
         val content = WorkspaceSourceContentHash.parse(document.sourceContent).valueOrNull() ?: return rejected()
         val sourceRoot =
@@ -197,7 +162,7 @@ object HostedAddDeclarationPlanCodec {
         )
     }
 
-    private fun AddDeclarationChangePlan.document(): HostedAddDeclarationPlanDocument {
+    private fun AddDeclarationChangePlan.document(): HostedPlanFields<DurableAddDeclarationPlanningEvidence> {
         val scope = SymbolSearchScope.snapshot(target.selector.scope)
         val declaration =
             when (val edit = plannedEdits.single()) {
@@ -209,11 +174,11 @@ object HostedAddDeclarationPlanCodec {
                 is io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity.Available -> identity.value
                 io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity.Unavailable -> null
             }
-        return HostedAddDeclarationPlanDocument(
+        return HostedPlanFields(
             SCHEMA_VERSION,
             planId.value,
             priorLease.workspaceRoot.value,
-            priorLease.generation.value,
+            GenerationField.published(priorLease.generation),
             workspaceState.value,
             target.file.path.value,
             target.content.value,

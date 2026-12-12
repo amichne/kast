@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
@@ -10,7 +11,6 @@ import io.github.amichne.kast.protocol.contract.ImpactAccountingStatusDocument
 import io.github.amichne.kast.protocol.contract.ImpactAccountingViewDocument
 import io.github.amichne.kast.protocol.contract.ImpactClosureDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowSemanticsDocument
 import io.github.amichne.kast.protocol.contract.ImpactRequestedBoundaryDocument
 import io.github.amichne.kast.protocol.contract.ImpactRequiredObligationDocument
@@ -97,7 +97,7 @@ class ImpactAccountingSchemaTest {
                 ImpactDeclarationReferenceDocument(
                     ImpactSemanticBasisDocument.Published(
                         text("/workspace"),
-                        ImpactEvidenceRevisionDocument.parse(7).value(),
+                        readTestPositiveGeneration(7).value(),
                     ),
                     text("/workspace/File.kt"),
                     ImpactSourceRangeDocument(offset(0), offset(100)),

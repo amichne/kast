@@ -1,12 +1,12 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
 import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -222,7 +222,7 @@ class IntellijTextDeclarationDiscoveryTest {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(root).refined(),
-                EvidenceGeneration.parse(1).refined(),
+                readTestGeneration(1).refined(),
             )
         val scope =
             SymbolSearchScope.Workspace(

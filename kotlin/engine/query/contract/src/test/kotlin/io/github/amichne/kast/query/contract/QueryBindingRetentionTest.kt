@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -125,7 +125,7 @@ class QueryBindingRetentionTest {
         val foreign =
             SemanticReadLease(
                 original.workspaceRoot,
-                EvidenceGeneration.parse(8L).refined(),
+                readTestGeneration(8L).refined(),
             )
         val selector = selector(original)
         val symbol = QuerySymbol(SymbolDescription.from(selector), emptyList())
@@ -195,7 +195,7 @@ class QueryBindingRetentionTest {
     private fun lease(): SemanticReadLease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-            EvidenceGeneration.parse(7L).refined(),
+            readTestGeneration(7L).refined(),
         )
 
     private fun <Value, Failure> Refinement<Value, Failure>.refined(): Value =

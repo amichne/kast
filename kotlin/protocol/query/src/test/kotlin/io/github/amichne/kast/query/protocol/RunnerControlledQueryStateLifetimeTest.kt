@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.QueryCheckpointDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
@@ -93,7 +93,7 @@ class RunnerControlledQueryStateLifetimeTest : QueryStateLifetimeCase() {
         RejectedResultRead.entries.map { case ->
             val authority =
                 if (case == RejectedResultRead.STALE_BASIS)
-                    SemanticReadLease(lease.workspaceRoot, EvidenceGeneration.parse(8).refined())
+                    SemanticReadLease(lease.workspaceRoot, readTestGeneration(8).refined())
                 else lease
             dynamicTest(case.name) {
                 runTest {

@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
@@ -178,7 +178,7 @@ class RetainedGraphDeliveryTest {
         val fixture = RetainedGraphDeliveryFixture()
         val issued = fixture.issue()
         val staleAuthority =
-            SemanticReadLease(fixture.source.authority.workspaceRoot, EvidenceGeneration.parse(8).graphFixtureValue())
+            SemanticReadLease(fixture.source.authority.workspaceRoot, readTestGeneration(8).graphFixtureValue())
         val stale =
             fixture.protocol.executePage(
                 QueryRunRequest.ReadResult.occurrences(issued.reference),

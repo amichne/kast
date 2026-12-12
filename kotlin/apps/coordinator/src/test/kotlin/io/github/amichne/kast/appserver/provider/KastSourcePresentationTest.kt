@@ -1,7 +1,7 @@
 package io.github.amichne.kast.appserver.provider
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -160,7 +160,7 @@ class KastSourcePresentationTest {
     private fun diagnosticEvidence(progress: DiagnosticProgressDocument?) =
         EvidenceEnvelope(
             CanonicalOperation.DIAGNOSTIC_CHECK.id,
-            refined(EvidenceGeneration.parse(1)),
+            refined(readTestGeneration(1)),
             DiagnosticCheckResult(refined(BoundedProtocolList.create(emptyList())), progress),
         )
 

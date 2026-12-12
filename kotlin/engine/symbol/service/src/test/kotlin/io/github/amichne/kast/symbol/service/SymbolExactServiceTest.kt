@@ -1,7 +1,7 @@
 package io.github.amichne.kast.symbol.service
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -262,11 +262,11 @@ class SymbolExactServiceTest {
                     WorkspaceEvidenceKind.entries.toSet(),
                 )
                 .refined(),
-            EvidenceGeneration.parse(generation).refined(),
+            readTestGeneration(generation).refined(),
         )
 
     private fun lease(generation: Long): SemanticReadLease =
-        SemanticReadLease(root(), EvidenceGeneration.parse(generation).refined())
+        SemanticReadLease(root(), readTestGeneration(generation).refined())
 
     private fun root(): CanonicalWorkspaceRoot =
         CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()

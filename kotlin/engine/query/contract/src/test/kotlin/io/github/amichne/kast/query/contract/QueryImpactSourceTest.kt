@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationMeaning
@@ -117,7 +117,7 @@ class QueryImpactSourceTest {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/fixture")).value(),
-                EvidenceGeneration.parse(generation).value(),
+                readTestGeneration(generation).value(),
             )
         private val scope =
             SymbolSearchScope.Workspace(

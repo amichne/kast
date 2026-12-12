@@ -24,6 +24,8 @@ dependencies {
     api(project(":protocol:contract"))
     api(project(":protocol:registry"))
     api(libs.serialization.json)
+    testImplementation(testFixtures(project(":evidence:read")))
+    testFixturesImplementation(testFixtures(project(":evidence:read")))
 }
 
 tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateHostedContract") {

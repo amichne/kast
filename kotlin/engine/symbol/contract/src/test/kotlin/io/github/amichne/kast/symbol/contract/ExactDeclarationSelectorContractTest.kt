@@ -1,7 +1,7 @@
 package io.github.amichne.kast.symbol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -299,7 +299,7 @@ class ExactDeclarationSelectorContractTest {
     private fun root(): CanonicalWorkspaceRoot =
         CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
 
-    private fun lease(): SemanticReadLease = SemanticReadLease(root(), EvidenceGeneration.parse(19L).refined())
+    private fun lease(): SemanticReadLease = SemanticReadLease(root(), readTestGeneration(19L).refined())
 
     private fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =
         when (this) {

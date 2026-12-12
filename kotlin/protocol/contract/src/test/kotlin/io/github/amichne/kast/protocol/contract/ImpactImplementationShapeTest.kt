@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkUnitLimit
 import kotlinx.serialization.SerializationException
@@ -84,7 +85,7 @@ class ImpactImplementationShapeTest {
         val foreign =
             ImpactSemanticBasisDocument.Published(
                 f.values.text("/workspace"),
-                ImpactEvidenceRevisionDocument.parse(8).value(),
+                readTestPositiveGeneration(8).value(),
             )
         val foreignFact = f.relation.copy(authority = foreign)
         val dispatch = f.dispatch.copy(facts = f.values.bounded(listOf(foreignFact, f.dispatch.facts.values[1])))
@@ -174,7 +175,7 @@ class ImpactImplementationShapeTest {
                 basis =
                     ImpactSemanticBasisDocument.Published(
                         f.values.text("/workspace"),
-                        ImpactEvidenceRevisionDocument.parse(8).value(),
+                        readTestPositiveGeneration(8).value(),
                     )
             )
         val wrongBasis = evidence.copy(dispatch = empty.copy(question = empty.question.copy(subject = foreign)))

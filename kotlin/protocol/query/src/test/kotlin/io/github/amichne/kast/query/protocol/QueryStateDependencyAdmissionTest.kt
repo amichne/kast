@@ -1,7 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -52,7 +52,7 @@ class QueryStateDependencyAdmissionTest {
     private val lease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-            EvidenceGeneration.parse(7).refined(),
+            readTestGeneration(7).refined(),
         )
     private val budget =
         QueryBudget(

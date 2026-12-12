@@ -1,7 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -539,7 +539,7 @@ private fun referenceDiscoveryRequest(lease: SemanticReadLease, exactFile: Boole
 private fun referenceReadLease(): SemanticReadLease =
     SemanticReadLease(
         CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-        EvidenceGeneration.parse(19L).refined(),
+        readTestGeneration(19L).refined(),
     )
 
 private fun selector(exactFile: Boolean = false): SymbolSelector {

@@ -1,6 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.evidence.read.PositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedImpactModelSyntax
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -11,7 +12,6 @@ import io.github.amichne.kast.protocol.contract.ImpactBoundaryPositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryRuleDocument
 import io.github.amichne.kast.protocol.contract.ImpactCallablePositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactModelDocument
 import io.github.amichne.kast.protocol.contract.ImpactModelFormatDocument
 import io.github.amichne.kast.protocol.contract.ImpactModelIdentifierDocument
@@ -206,7 +206,7 @@ class ImpactModelAdmissionTest {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(Path.of(root)).refined(),
-                EvidenceGeneration.parse(generation).refined(),
+                readTestGeneration(generation).refined(),
             )
         val candidate =
             SymbolDiscoveryCandidate.fromBoundary(
@@ -275,7 +275,7 @@ class ImpactModelAdmissionTest {
         return ImpactDeclarationReferenceDocument(
             ImpactSemanticBasisDocument.Published(
                 text(basis.workspaceRoot.value),
-                ImpactEvidenceRevisionDocument.parse(basis.lease.generation.value).refined(),
+                PositiveGeneration.from(basis.lease.generation).refined(),
             ),
             text(current.file.stableValue),
             ImpactSourceRangeDocument(offset(current.range.startInclusive), offset(current.range.endExclusive)),

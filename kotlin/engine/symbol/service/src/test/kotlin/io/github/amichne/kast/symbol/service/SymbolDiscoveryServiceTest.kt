@@ -1,5 +1,6 @@
 package io.github.amichne.kast.symbol.service
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.KastObservability
@@ -244,7 +245,7 @@ class SymbolDiscoveryServiceTest {
     private fun root(): CanonicalWorkspaceRoot =
         CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
 
-    private fun evidenceGeneration(value: Long): EvidenceGeneration = EvidenceGeneration.parse(value).refined()
+    private fun evidenceGeneration(value: Long): EvidenceGeneration = readTestGeneration(value).refined()
 
     private fun rejectedObservation(failure: KastSpanFailure): KastSpanObservation =
         KastSpanObservation(KastSpanCompletion.Rejected(failure))

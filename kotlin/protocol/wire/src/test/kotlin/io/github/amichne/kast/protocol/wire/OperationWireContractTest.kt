@@ -1,10 +1,10 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.CapabilityId
 import io.github.amichne.kast.kernel.CapabilityMarker
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -62,7 +62,7 @@ class OperationWireContractTest {
             val evidence =
                 EvidenceEnvelope(
                     operation = binding.operation.id,
-                    generation = EvidenceGeneration.parse(17).refinedValue(),
+                    generation = readTestGeneration(17).refinedValue(),
                     payload = TestResult("result:${binding.operation.id.value}"),
                 )
             val outcomes =
@@ -108,7 +108,7 @@ class OperationWireContractTest {
         val evidence =
             EvidenceEnvelope(
                 operation = binding.operation.id,
-                generation = EvidenceGeneration.parse(17).refinedValue(),
+                generation = readTestGeneration(17).refinedValue(),
                 payload = TestResult("result"),
             )
         val outcome = binding.encodeOutcome(OperationOutcome.Complete(evidence)).encodedDocument()

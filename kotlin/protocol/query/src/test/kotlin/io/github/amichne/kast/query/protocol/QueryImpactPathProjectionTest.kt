@@ -1,5 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.positiveTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -130,8 +131,8 @@ class QueryImpactPathProjectionTest {
             (connection.rule.target.site.enclosing.basis as ImpactSemanticBasisDocument.Published).root.value,
         )
         assertEquals(
-            9,
-            (connection.rule.target.site.enclosing.basis as ImpactSemanticBasisDocument.Published).generation.value,
+            positiveTestGeneration(9),
+            (connection.rule.target.site.enclosing.basis as ImpactSemanticBasisDocument.Published).generation,
         )
         assertEquals(
             setOf(

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
@@ -24,7 +25,7 @@ class ImpactReviewedMappedNegativeTest {
         val f = ImpactReviewedMappedFixture()
         val foreign =
             (f.binding.basis as ImpactSemanticBasisDocument.Published).copy(
-                generation = (ImpactEvidenceRevisionDocument.parse(8) as Refinement.Refined).value
+                generation = (readTestPositiveGeneration(8) as Refinement.Refined).value
             )
         val sources =
             listOf(

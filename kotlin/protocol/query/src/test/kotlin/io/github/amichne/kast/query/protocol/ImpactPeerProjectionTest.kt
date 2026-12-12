@@ -1,6 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.evidence.read.fixtures.positiveTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryRuleDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingTerminalDocument
@@ -58,8 +59,8 @@ class ImpactPeerProjectionTest {
         assertEquals("/peer", path.admission.acquisition.completedBasis.root.value)
         assertEquals("/workspace", rule.source.site.enclosing.basis.root.value)
         assertEquals(
-            9,
-            (path.admission.acquisition.completedBasis as ImpactSemanticBasisDocument.Published).generation.value,
+            positiveTestGeneration(9),
+            (path.admission.acquisition.completedBasis as ImpactSemanticBasisDocument.Published).generation,
         )
         assertEquals(3, path.admission.acquisition.examinedWorkUnits.value)
         assertEquals(11, path.admission.acquisition.elapsedNanos.value)
@@ -74,7 +75,7 @@ class ImpactPeerProjectionTest {
             RelationPagingFixture(
                 SemanticReadLease(
                     CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/peer")).value(),
-                    EvidenceGeneration.parse(9).value(),
+                    readTestGeneration(9).value(),
                 )
             )
         val source = site(server)

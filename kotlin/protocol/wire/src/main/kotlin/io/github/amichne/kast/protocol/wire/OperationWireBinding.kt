@@ -2,7 +2,7 @@ package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.kernel.LiveReadContentView
 import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
@@ -163,7 +163,7 @@ internal constructor(
             is WireValueEncoding.Encoded ->
                 encodeEnvelope(
                     when (val basis = evidence.basis) {
-                        is EvidenceBasis.Published -> WireBodyDocument.Complete(basis.generation.value, result.value)
+                        is EvidenceBasis.Published -> WireBodyDocument.Complete(GenerationField.published(basis.generation), result.value)
                         is EvidenceBasis.Live ->
                             WireBodyDocument.Complete(result = result.value, live = basis.evidence.document())
                     }
@@ -199,7 +199,7 @@ internal constructor(
                 encodeEnvelope(
                     when (val basis = evidence.basis) {
                         is EvidenceBasis.Published ->
-                            WireBodyDocument.Qualified(basis.generation.value, result, encoded.value)
+                            WireBodyDocument.Qualified(GenerationField.published(basis.generation), result, encoded.value)
                         is EvidenceBasis.Live ->
                             WireBodyDocument.Qualified(
                                 result = result,
@@ -278,14 +278,14 @@ internal constructor(
      * this boundary.
      */
     private fun decodeEvidence(
-        rawGeneration: Long?,
+        rawGeneration: GenerationField?,
         rawLive: LiveEvidenceDocument?,
         rawResult: JsonElement,
     ): WireDecoding<EvidenceEnvelope<Result>> {
         val basis =
             when {
                 rawGeneration != null && rawLive == null ->
-                    when (val refined = EvidenceGeneration.parse(rawGeneration)) {
+                    when (val refined = rawGeneration.admit()) {
                         is Refinement.Refined -> EvidenceBasis.Published(refined.value)
                         is Refinement.Rejected ->
                             return WireDecoding.Rejected(WireFailure.InvalidEvidenceGeneration(refined.failure))

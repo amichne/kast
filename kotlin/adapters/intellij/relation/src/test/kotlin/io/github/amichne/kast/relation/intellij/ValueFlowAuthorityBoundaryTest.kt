@@ -1,7 +1,7 @@
 package io.github.amichne.kast.relation.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.project.Project
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationMeaning
@@ -40,7 +40,7 @@ class ValueFlowAuthorityBoundaryTest {
     private val selector = (request.subject as RelationEndpoint.Subject).selector
     private val anchor =
         ExactDeclarationTextRange.parse(selector.range.startInclusive + 1, selector.range.startInclusive + 2).refined()
-    private val current = SemanticReadLease(selector.lease.workspaceRoot, EvidenceGeneration.parse(99).refined())
+    private val current = SemanticReadLease(selector.lease.workspaceRoot, readTestGeneration(99).refined())
     private val rejectedModel =
         WorkspaceSearchScopeModel.compile(
             selector.lease.workspaceRoot,

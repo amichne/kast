@@ -1,5 +1,6 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
@@ -76,7 +77,7 @@ class HostedReferenceStoreTest {
             val other =
                 io.github.amichne.kast.workspace.contract.SemanticReadLease(
                     CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/other-workspace")).refined(),
-                    io.github.amichne.kast.kernel.EvidenceGeneration.parse(1).refined(),
+                    readTestGeneration(1).refined(),
                 )
             assertTrue(references.restoreExact(token, other) is CanonicalSelectorDecoding.Rejected)
         }

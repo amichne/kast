@@ -65,6 +65,7 @@ dependencies {
     testImplementation(javaPluginLibs)
     testImplementation(kotlinPluginLibs)
     testRuntimeOnly(catalog.findLibrary("idea-kotlin-compiler-fe10").get()) { isTransitive = false }
+    testImplementation(testFixtures(project(":evidence:read")))
 }
 
 // Indexed Platform fixtures own a separate process and task; parser/pure tests stay fast.
@@ -99,6 +100,7 @@ val nativeIdeaLibraries =
 
 dependencies {
     add(nativeTest.implementationConfigurationName, nativeIdeaLibraries)
+    add(nativeTest.implementationConfigurationName, testFixtures(project(":evidence:read")))
     add(nativeTest.implementationConfigurationName, "com.jetbrains.intellij.platform:test-framework:$ideaPlatformBuild")
     add(
         nativeTest.implementationConfigurationName,

@@ -58,7 +58,7 @@ private constructor(
             when {
                 published.root != prior.workspaceRoot ->
                     Refinement.Rejected(DistinctResultingWorkspaceFailure.WORKSPACE_ROOT_CHANGED)
-                published.generation.value <= prior.generation.value ->
+                published.generation <= prior.generation ->
                     Refinement.Rejected(DistinctResultingWorkspaceFailure.GENERATION_NOT_NEWER)
                 else -> Refinement.Refined(DistinctResultingWorkspace(prior, published))
             }

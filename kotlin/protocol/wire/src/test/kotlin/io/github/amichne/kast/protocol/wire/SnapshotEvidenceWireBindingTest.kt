@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.protocol.contract.*
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test
 
 class SnapshotEvidenceWireBindingTest {
     private val live = live("/workspace", "00000000-0000-0000-0000-000000000001", 7)
-    private val published = EvidenceBasis.Published(EvidenceGeneration.parse(17).refined())
+    private val published = EvidenceBasis.Published(readTestGeneration(17).refined())
     private val source = CanonicalOperationWireBindings.sourceRead
     private val invalidPayload = WireFailure.InvalidPayload(WireValueRole.RESULT)
 
@@ -50,7 +51,7 @@ class SnapshotEvidenceWireBindingTest {
 
     @Test
     fun `published source decoding requires matching generations and rejects live snapshots`() {
-        val otherGeneration = EvidenceBasis.Published(EvidenceGeneration.parse(18).refined())
+        val otherGeneration = EvidenceBasis.Published(readTestGeneration(18).refined())
         for (outcome in sourceOutcomes(published, sourceResult(published))) {
             val document = source.encodeOutcome(outcome).encoded()
             assertEquals(WireDecoding.Decoded(outcome), source.decodeOutcome(document.toString()))
@@ -74,7 +75,7 @@ class SnapshotEvidenceWireBindingTest {
 
     @Test
     fun `source encoder refuses contradictory bases generations and live roots`() {
-        val otherGeneration = EvidenceBasis.Published(EvidenceGeneration.parse(18).refined())
+        val otherGeneration = EvidenceBasis.Published(readTestGeneration(18).refined())
         val moved = live("/workspace", "00000000-0000-0000-0000-000000000001", 8)
         val foreignRoot =
             sourceResult(live).let { it.copy(snapshot = it.snapshot.copy(canonicalRoot = text("/foreign"))) }

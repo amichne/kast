@@ -1,6 +1,6 @@
 package io.github.amichne.kast.workspace.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -10,7 +10,7 @@ class SemanticReadLeaseContractTest {
     @Test
     fun `lease retains canonical root and published generation`() {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace/root")).refinedValue()
-        val generation = EvidenceGeneration.parse(7).refinedValue()
+        val generation = readTestGeneration(7).refinedValue()
 
         assertEquals(
             SemanticReadLease(root, generation),

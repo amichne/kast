@@ -1,7 +1,7 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -156,7 +156,7 @@ class QueryPresentationWindowWireTest {
                 .value()
         val outcome =
             OperationOutcome.Qualified(
-                EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, EvidenceGeneration.parse(1).value(), result),
+                EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, readTestGeneration(1).value(), result),
                 qualification,
             )
         val projected = CanonicalQueryCliDocuments.project(outcome) as ProjectedOperationOutcome.Qualified
@@ -166,7 +166,7 @@ class QueryPresentationWindowWireTest {
     private fun publicDocument(result: QueryRunResult, detail: ToolOutputDetail): JsonObject {
         val outcome =
             OperationOutcome.Complete(
-                EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, EvidenceGeneration.parse(1).value(), result)
+                EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, readTestGeneration(1).value(), result)
             )
         val projected = CanonicalQueryCliDocuments.project(outcome) as ProjectedOperationOutcome.Complete
         return Json.parseToJsonElement(projected.document.present(detail).value).jsonObject

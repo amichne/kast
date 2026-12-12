@@ -1,10 +1,10 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -71,7 +71,7 @@ internal class NativePacketQueryServices(
         file: VirtualFile,
     ) : this(project = project, root = root, model = model, files = listOf(file))
 
-    val lease = SemanticReadLease(root, EvidenceGeneration.parse(1).packetQueryRefined())
+    val lease = SemanticReadLease(root, readTestGeneration(1).packetQueryRefined())
     private val stamps = files.associateWith { it.modificationStamp }
     private val sourceState =
         WorkspaceStateIdentity.parse(java.util.HexFormat.of().formatHex(sourceDigest())).packetQueryRefined()

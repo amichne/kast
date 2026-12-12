@@ -31,6 +31,7 @@ dependencies {
     implementation(project(":protocol:contract"))
     implementation(project(":protocol:registry"))
     implementation(project(":protocol:wire"))
+    testImplementation(testFixtures(project(":evidence:read")))
 }
 
 tasks.named<Test>("test") {

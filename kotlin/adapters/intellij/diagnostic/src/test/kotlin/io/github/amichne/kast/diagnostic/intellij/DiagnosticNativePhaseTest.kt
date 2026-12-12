@@ -1,5 +1,6 @@
 package io.github.amichne.kast.diagnostic.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.progress.ProcessCanceledException
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticEnumerationRequest
@@ -11,7 +12,6 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeResolutionFailure
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSeverity
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -38,7 +38,7 @@ class DiagnosticNativePhaseTest {
     private val lease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-            EvidenceGeneration.parse(19).refined(),
+            readTestGeneration(19).refined(),
         )
     private val scope = DiagnosticScope.fromCanonicalPaths(lease, listOf(Path.of("/workspace/A.kt"))).refined()
     private val file = scope.files.single()

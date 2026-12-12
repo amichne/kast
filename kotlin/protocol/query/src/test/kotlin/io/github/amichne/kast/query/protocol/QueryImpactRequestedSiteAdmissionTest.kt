@@ -1,8 +1,8 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactSourceFailureCode
 import io.github.amichne.kast.protocol.contract.QueryImpactSourceFailureDocument
@@ -116,7 +116,7 @@ class QueryImpactRequestedSiteAdmissionTest {
                         basis =
                             ImpactSemanticBasisDocument.Published(
                                 f.text("/other"),
-                                ImpactEvidenceRevisionDocument.parse(7).value(),
+                                readTestPositiveGeneration(7).value(),
                             )
                     )
             )

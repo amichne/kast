@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
@@ -18,7 +18,7 @@ import java.nio.file.Path
 
 internal class CallbackInvocationFlowFixture {
     val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/fixture")).value()
-    val lease = SemanticReadLease(root, EvidenceGeneration.parse(1).value())
+    val lease = SemanticReadLease(root, readTestGeneration(1).value())
     val file =
         SymbolDiscoveryFileIdentity.Workspace(
             CanonicalWorkspaceFilePath.fromCanonicalPath(root, Path.of("/fixture/Flow.kt")).value()

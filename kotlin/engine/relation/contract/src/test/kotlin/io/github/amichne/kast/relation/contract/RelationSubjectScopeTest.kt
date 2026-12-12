@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
@@ -22,7 +22,7 @@ class RelationSubjectScopeTest {
     private val lease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-            EvidenceGeneration.parse(19L).refined(),
+            readTestGeneration(19L).refined(),
         )
     private val file =
         CanonicalWorkspaceFilePath.fromCanonicalPath(lease.workspaceRoot, Path.of("/workspace/impl/Impl.kt")).refined()

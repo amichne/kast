@@ -54,4 +54,5 @@ dependencies {
     testImplementation(javaPluginLibs)
     testImplementation(kotlinPluginLibs)
     testRuntimeOnly(catalog.findLibrary("idea-kotlin-compiler-fe10").get()) { isTransitive = false }
+    testImplementation(testFixtures(project(":evidence:read")))
 }

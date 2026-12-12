@@ -1,5 +1,6 @@
 plugins {
-    id("kast.kotlin-library")
+    `java-test-fixtures`
+    id("kast.kotlin-serialization")
     id("kast.role.contract")
 }
 
@@ -11,4 +12,5 @@ base {
 
 dependencies {
     api(project(":kernel"))
+    testFixturesImplementation(libs.serialization.json)
 }

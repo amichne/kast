@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -92,7 +93,7 @@ class CallbackFactoryBodyCallsTest {
             val otherLease =
                 io.github.amichne.kast.workspace.contract.SemanticReadLease(
                     root,
-                    io.github.amichne.kast.kernel.EvidenceGeneration.parse(2).value(),
+                    readTestGeneration(2).value(),
                 )
             val foreign = RelationEndpoint.resolve(otherLease, beta.scope, beta.evidence, beta.constraints).value()
             assertEquals(

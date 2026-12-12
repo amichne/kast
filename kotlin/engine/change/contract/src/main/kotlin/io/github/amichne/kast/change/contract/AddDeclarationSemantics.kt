@@ -79,16 +79,14 @@ enum class AddDeclarationObligation : ChangeVerificationObligation {
     RESULT_GENERATION_PUBLISHED,
 }
 
-@Serializable
 @JvmInline
-value class AddDeclarationGeneration private constructor(val value: Long) {
+value class AddDeclarationGeneration private constructor(internal val evidence: EvidenceGeneration) {
     companion object {
         internal fun of(generation: EvidenceGeneration): AddDeclarationGeneration =
-            AddDeclarationGeneration(generation.value)
+            AddDeclarationGeneration(generation)
     }
 }
 
-@Serializable
 @ConsistentCopyVisibility
 data class AddDeclarationVerificationContract
 private constructor(

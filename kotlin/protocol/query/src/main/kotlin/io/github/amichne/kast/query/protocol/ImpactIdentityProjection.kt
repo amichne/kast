@@ -38,7 +38,7 @@ import io.github.amichne.kast.workspace.contract.SemanticReadIdentity
 internal fun SemanticReadIdentity.impactDocument(): ImpactProjected<ImpactSemanticBasisDocument> =
     when (this) {
         is SemanticReadIdentity.Published ->
-            workspaceRoot.value.impactText().impactZip(lease.generation.value.impactRevision()).impactMap {
+            workspaceRoot.value.impactText().impactZip(lease.generation.impactGeneration()).impactMap {
                 (root, generation) ->
                 ImpactSemanticBasisDocument.Published(root, generation)
             }

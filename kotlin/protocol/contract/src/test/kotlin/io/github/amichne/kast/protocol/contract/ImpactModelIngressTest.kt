@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -137,7 +138,7 @@ class ImpactModelIngressTest {
         ImpactDeclarationReferenceDocument(
             ImpactSemanticBasisDocument.Published(
                 text(root),
-                ImpactEvidenceRevisionDocument.parse(generation).refined(),
+                readTestPositiveGeneration(generation).refined(),
             ),
             text("$root/File.kt"),
             ImpactSourceRangeDocument(offset(0), offset(100)),

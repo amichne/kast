@@ -1,5 +1,6 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.evidence.read.fixtures.positiveTestGeneration
 import junit.framework.TestCase
 
 /** Each control changes one authored semantic fact before the public result exists. */
@@ -63,7 +64,7 @@ class NativeSemanticOwnersOracleTest : TestCase() {
         assertFalse(case.accepts(expected.copy(executionOwner = case.supplierDeclaration)))
     }
 
-    fun testRejectsAnotherWorkspaceGeneration() = assertFalse(case.accepts(expected.copy(generation = 2L)))
+    fun testRejectsAnotherWorkspaceGeneration() = assertFalse(case.accepts(expected.copy(generation = positiveTestGeneration(2))))
 
     fun testRejectsAnUnrelatedSupplier() {
         assertNamedSupplierMutations()

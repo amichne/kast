@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
@@ -15,7 +16,6 @@ import io.github.amichne.kast.protocol.contract.ImpactBoundaryObligationDocument
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryPositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryRuleDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactExecutionAccountingCause
 import io.github.amichne.kast.protocol.contract.ImpactExecutionBoundaryCause
 import io.github.amichne.kast.protocol.contract.ImpactExecutionFailureDocument
@@ -289,7 +289,7 @@ private fun witnessExamples(): List<ImpactWitnessDocument> {
         ImpactDeclarationReferenceDocument(
             ImpactSemanticBasisDocument.Published(
                 text("/workspace"),
-                ImpactEvidenceRevisionDocument.parse(7).value(),
+                readTestPositiveGeneration(7).value(),
             ),
             text("/workspace/File.kt"),
             ImpactSourceRangeDocument(offset(0), offset(100)),
@@ -331,7 +331,7 @@ private fun witnessExamples(): List<ImpactWitnessDocument> {
 
 private fun peerModelExample(site: ImpactValueSiteReferenceDocument): ImpactWitnessDocument.PeerBoundaryModel {
     val version = ImpactModelVersionDocument.parse(1).value()
-    val basis = ImpactSemanticBasisDocument.Published(text("/peer"), ImpactEvidenceRevisionDocument.parse(9).value())
+    val basis = ImpactSemanticBasisDocument.Published(text("/peer"), readTestPositiveGeneration(9).value())
     val target = site.copy(enclosing = site.enclosing.copy(basis = basis, file = text("/peer/File.kt")))
     val contract = ImpactBoundaryContractDocument(id("wire"), version)
     val sourcePosition =

@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -97,7 +97,7 @@ class QueryWalkCliProjectionTest {
             OperationOutcome.Qualified(
                 EvidenceEnvelope(
                     CanonicalOperation.QUERY_RUN.id,
-                    EvidenceBasis.Published(EvidenceGeneration.parse(1).value()),
+                    EvidenceBasis.Published(readTestGeneration(1).value()),
                     result,
                 ),
                 walkQualification(),

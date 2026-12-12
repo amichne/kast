@@ -1,8 +1,8 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactInvocationReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactNativeReadRejectionDocument
@@ -97,7 +97,7 @@ class ImpactWitnessWireTest {
             ImpactDeclarationReferenceDocument(
                 ImpactSemanticBasisDocument.Published(
                     text("/workspace"),
-                    ImpactEvidenceRevisionDocument.parse(7).value(),
+                    readTestPositiveGeneration(7).value(),
                 ),
                 text("/workspace/File.kt"),
                 ImpactSourceRangeDocument(offset(0), offset(100)),

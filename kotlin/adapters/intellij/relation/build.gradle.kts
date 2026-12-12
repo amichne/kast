@@ -68,6 +68,7 @@ dependencies {
     testImplementation("com.jetbrains.intellij.platform:lang-impl:$ideaPlatformBuild")
     testImplementation("com.jetbrains.intellij.platform:util:$ideaPlatformBuild")
     testImplementation("com.jetbrains.intellij.platform:project-model:$ideaPlatformBuild")
+    testImplementation(testFixtures(project(":evidence:read")))
 }
 
 // The native call oracle must compile with the repository's compiler before IDE acceptance.
@@ -205,6 +206,7 @@ val nativeIdeaLibraries =
 
 dependencies {
     add(nativeTest.implementationConfigurationName, nativeIdeaLibraries)
+    add(nativeTest.implementationConfigurationName, testFixtures(project(":evidence:read")))
     add(nativeTest.implementationConfigurationName, "com.jetbrains.intellij.platform:test-framework:$ideaPlatformBuild")
     add(
         nativeTest.implementationConfigurationName,

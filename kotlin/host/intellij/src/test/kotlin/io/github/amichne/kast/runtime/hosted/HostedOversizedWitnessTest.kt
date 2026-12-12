@@ -1,5 +1,6 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReadLimits
@@ -13,7 +14,6 @@ import io.github.amichne.kast.protocol.contract.ImpactAccountingStatusDocument
 import io.github.amichne.kast.protocol.contract.ImpactAccountingViewDocument
 import io.github.amichne.kast.protocol.contract.ImpactClosureDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowBudgetDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowDomainDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowReadPositionDocument
@@ -139,7 +139,7 @@ class HostedOversizedWitnessTest {
 
     private fun declaration() =
         ImpactDeclarationReferenceDocument(
-            ImpactSemanticBasisDocument.Published(text("/workspace"), ImpactEvidenceRevisionDocument.parse(7).value()),
+            ImpactSemanticBasisDocument.Published(text("/workspace"), readTestPositiveGeneration(7).value()),
             text("/workspace/Fixture.kt"),
             range(0, 100),
             text("canonical-signature-sha256-v1|" + "a".repeat(64)),

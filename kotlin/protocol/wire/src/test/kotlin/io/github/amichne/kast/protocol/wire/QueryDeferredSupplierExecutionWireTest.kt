@@ -2,12 +2,12 @@
 
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CompilerReceiverDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.CompilerSymbolEvidenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackAccessorKindDocument
@@ -94,7 +94,7 @@ class QueryDeferredSupplierExecutionWireTest {
         val second = proof.steps.last()
         val wrongBasis =
             (first.basis as ImpactSemanticBasisDocument.Published).copy(
-                generation = ImpactEvidenceRevisionDocument.parse(2L).wireFixtureRefined()
+                generation = readTestPositiveGeneration(2L).wireFixtureRefined()
             )
         val controls =
             listOf(

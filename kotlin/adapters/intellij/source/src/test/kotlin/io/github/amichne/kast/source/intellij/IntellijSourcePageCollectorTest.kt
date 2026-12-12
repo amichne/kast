@@ -1,7 +1,7 @@
 package io.github.amichne.kast.source.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -203,7 +203,7 @@ class IntellijSourcePageCollectorTest {
     private fun snapshot(): SourceSnapshot {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).proven()
         return SourceSnapshot.create(
-            SemanticReadLease(root, EvidenceGeneration.parse(1).proven()),
+            SemanticReadLease(root, readTestGeneration(1).proven()),
             WorkspaceStateIdentity.parse("workspace-state-v1|source").proven(),
             SymbolDiscoveryFileIdentity.Workspace(
                 CanonicalWorkspaceFilePath.fromCanonicalPath(

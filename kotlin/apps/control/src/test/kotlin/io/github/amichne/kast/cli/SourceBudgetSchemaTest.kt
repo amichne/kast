@@ -1,9 +1,9 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResultLimit
@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test
 
 class SourceBudgetSchemaTest {
     private val fixture = LiveReadOutputSchemaTest()
-    private val basis = EvidenceBasis.Published(EvidenceGeneration.parse(1).proven())
+    private val basis = EvidenceBasis.Published(readTestGeneration(1).proven())
     private val report =
         ExecutionBudgetReport.from(
             hostedSchemaBudgetGrant(ExecutionBudgetDocument(maxResults = ResultLimit.parse(999).proven()))

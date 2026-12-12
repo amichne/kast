@@ -1,7 +1,7 @@
 package io.github.amichne.kast.query.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -41,7 +41,7 @@ internal class QueryImpactLedgerFixture(results: Int = 20, returnedBytes: Long =
     val lease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/fixture")).value(),
-            EvidenceGeneration.parse(generation).value(),
+            readTestGeneration(generation).value(),
         )
     val scope =
         SymbolSearchScope.Workspace(

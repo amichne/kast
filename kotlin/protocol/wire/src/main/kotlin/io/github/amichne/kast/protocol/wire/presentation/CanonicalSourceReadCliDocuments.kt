@@ -2,6 +2,10 @@
 
 package io.github.amichne.kast.protocol.wire.presentation
 
+import io.github.amichne.kast.evidence.read.GenerationField
+import io.github.amichne.kast.evidence.read.SnapshotOutputFields
+import kotlinx.serialization.KSerializer
+import io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.SourceDeclarationSemanticIdentityDocument
@@ -72,7 +76,7 @@ object CanonicalSourceReadCliDocuments {
 private data class SourceReadCompleteCliDocument(
     val operation: String,
     val status: String,
-    val snapshot: SourceSnapshotCliDocument,
+    @Serializable(with = SnapshotOutputCodec::class) val snapshot: SourceSnapshotCliDocument,
     val region: SourceRegionCliDocument,
     val entities: List<SourceEntityCliDocument>,
     val text: SourceTextProjectionCliDocument,
@@ -90,7 +94,7 @@ private data class SourceReadCompleteCliDocument(
 private data class SourceReadQualifiedCliDocument(
     val operation: String,
     val status: String,
-    val snapshot: SourceSnapshotCliDocument,
+    @Serializable(with = SnapshotOutputCodec::class) val snapshot: SourceSnapshotCliDocument,
     val region: SourceRegionCliDocument,
     val entities: List<SourceEntityCliDocument>,
     val text: SourceTextProjectionCliDocument,
@@ -105,46 +109,11 @@ private data class SourceReadQualifiedCliDocument(
     val live: LiveReadCliEvidence? = null,
 )
 
-@Serializable
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-private data class SourceSnapshotCliDocument
-private constructor(
-    val canonicalRoot: String,
-    @Serializable(with = io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer::class) val file: String,
-    val textIdentity: String,
-    val coordinateUnit: String,
-    val length: Int,
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val generation: Long? = null,
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val sourceState: String? = null,
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val live: LiveReadCliEvidence? = null,
-) {
-    companion object {
-        fun from(snapshot: SourceSnapshotDocument): SourceSnapshotCliDocument =
-            when (val context = snapshot.context) {
-                is io.github.amichne.kast.protocol.contract.SourceSnapshotContextDocument.Published ->
-                    SourceSnapshotCliDocument(
-                        snapshot.canonicalRoot.value,
-                        snapshot.file.value,
-                        snapshot.textIdentity.value,
-                        snapshot.coordinateUnit.cliName(),
-                        snapshot.length.value,
-                        generation = context.generation.value,
-                        sourceState = context.sourceState.value,
-                    )
-                is io.github.amichne.kast.protocol.contract.SourceSnapshotContextDocument.Live ->
-                    SourceSnapshotCliDocument(
-                        snapshot.canonicalRoot.value,
-                        snapshot.file.value,
-                        snapshot.textIdentity.value,
-                        snapshot.coordinateUnit.cliName(),
-                        snapshot.length.value,
-                        live = LiveReadCliEvidence.from(context.evidence),
-                    )
-            }
-    }
-}
+private typealias SourceSnapshotCliDocument = SnapshotOutputFields<String, LiveReadCliEvidence>
+
+private object SnapshotOutputCodec :
+    KSerializer<SourceSnapshotCliDocument> by
+        SnapshotOutputFields.serializer(WorkspaceFileSerializer, LiveReadCliEvidence.serializer())
 
 @Serializable
 private data class SourceRegionCliDocument(
@@ -256,7 +225,28 @@ sealed interface SourceReadContinuationCliDocument {
     data class Available(val continuation: String) : SourceReadContinuationCliDocument
 }
 
-private fun SourceSnapshotDocument.toCliDocument() = SourceSnapshotCliDocument.from(this)
+private fun SourceSnapshotDocument.toCliDocument(): SourceSnapshotCliDocument =
+    when (val context = context) {
+        is io.github.amichne.kast.protocol.contract.SourceSnapshotContextDocument.Published ->
+            SourceSnapshotCliDocument(
+                canonicalRoot.value,
+                file.value,
+                textIdentity.value,
+                coordinateUnit.cliName(),
+                length.value,
+                generation = GenerationField.published(context.generation),
+                sourceState = context.sourceState.value,
+            )
+        is io.github.amichne.kast.protocol.contract.SourceSnapshotContextDocument.Live ->
+            SourceSnapshotCliDocument(
+                canonicalRoot.value,
+                file.value,
+                textIdentity.value,
+                coordinateUnit.cliName(),
+                length.value,
+                live = LiveReadCliEvidence.from(context.evidence),
+            )
+    }
 
 private fun SourceRegionDocument.toCliDocument() =
     SourceRegionCliDocument(

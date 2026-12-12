@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.verify
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.change.apply.AddDeclarationApplyRequest
 import io.github.amichne.kast.change.apply.AppliedUnverified
 import io.github.amichne.kast.change.apply.ObservedMutationSource
@@ -34,7 +35,6 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitationReason
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSeverity
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
@@ -469,7 +469,7 @@ internal class VerifiedMutationFixture {
                     listOf(sourceRoot),
                 )
                 .refined(),
-            EvidenceGeneration.parse(generation).refined(),
+            readTestGeneration(generation).refined(),
         )
 
     private fun sourceRoot(): SourceRoot =

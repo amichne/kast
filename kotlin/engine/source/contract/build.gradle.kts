@@ -15,4 +15,5 @@ dependencies {
     api(project(":symbol:contract"))
 
     testImplementation(kotlin("test"))
+    testImplementation(testFixtures(project(":evidence:read")))
 }

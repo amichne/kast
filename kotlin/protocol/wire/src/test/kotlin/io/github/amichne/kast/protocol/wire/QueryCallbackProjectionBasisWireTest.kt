@@ -1,7 +1,7 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowFailureDocument
@@ -17,7 +17,7 @@ class QueryCallbackProjectionBasisWireTest {
     private val foreign =
         ImpactSemanticBasisDocument.Published(
             fixture.text("/another-workspace"),
-            (ImpactEvidenceRevisionDocument.parse(2L) as Refinement.Refined).value,
+            (readTestPositiveGeneration(2L) as Refinement.Refined).value,
         )
 
     @Test

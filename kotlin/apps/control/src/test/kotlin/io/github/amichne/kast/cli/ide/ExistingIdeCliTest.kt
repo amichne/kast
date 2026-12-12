@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.ide
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.appserver.ide.ExistingIdeClassName
 import io.github.amichne.kast.appserver.ide.ExistingIdeClient
 import io.github.amichne.kast.appserver.ide.ExistingIdeDescriptor
@@ -52,7 +53,7 @@ class ExistingIdeCliTest {
                 live("/other", host),
                 live("/workspace", java.util.UUID.fromString("00000000-0000-0000-0000-000000000002")),
                 io.github.amichne.kast.kernel.EvidenceBasis.Published(
-                    (io.github.amichne.kast.kernel.EvidenceGeneration.parse(1) as Refinement.Refined).value
+                    (readTestGeneration(1) as Refinement.Refined).value
                 ),
             )) assertEquals(
             Refinement.Rejected(ExistingIdeFailure.RESPONSE_REJECTED),

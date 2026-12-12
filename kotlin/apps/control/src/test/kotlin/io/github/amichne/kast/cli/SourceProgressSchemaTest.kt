@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -30,7 +30,7 @@ class SourceProgressSchemaTest {
     @Test
     fun `every source progress variant validates and derives cursor availability`() =
         with(LiveReadOutputSchemaTest()) {
-            val basis = EvidenceBasis.Published(EvidenceGeneration.parse(1).proven())
+            val basis = EvidenceBasis.Published(readTestGeneration(1).proven())
             val result =
                 sourceResult(basis)
                     .copy(

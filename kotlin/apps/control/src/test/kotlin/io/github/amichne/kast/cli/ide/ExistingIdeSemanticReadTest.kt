@@ -23,6 +23,7 @@ import io.github.amichne.kast.distribution.managed.CanonicalRootDiscoverer
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.*
@@ -78,7 +79,7 @@ class ExistingIdeSemanticReadTest {
             UUID.fromString("00000000-0000-0000-0000-000000000001"),
         )
     private val live = liveBasis(descriptor.host, 7)
-    private val published = EvidenceBasis.Published(EvidenceGeneration.parse(7).refined())
+    private val published = EvidenceBasis.Published(readTestGeneration(7).refined())
     private val requests =
         listOf(
             Triple(

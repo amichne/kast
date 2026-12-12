@@ -1,12 +1,80 @@
 package io.github.amichne.kast.change.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.CompilerContextFields
+import io.github.amichne.kast.evidence.read.DetachedPlanFields
+import io.github.amichne.kast.evidence.read.GenerationField
+import io.github.amichne.kast.evidence.read.VerificationFields
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.json.Json
 
 enum class AddDeclarationPlanDecodeFailure {
     MALFORMED_OR_TAMPERED
 }
+
+private typealias VerificationRecord = VerificationFields<AddDeclarationObligation>
+
+private typealias ContextRecord = CompilerContextFields<
+    AddDeclarationProjectModelFingerprint,
+    AddDeclarationClasspathFingerprint,
+    AddDeclarationCompilerContextFile,
+    AddDeclarationOutboundReferenceCount,
+>
+
+private typealias PlanRecord = DetachedPlanFields<
+    AddDeclarationPlanId,
+    AddDeclarationIntent,
+    AddDeclarationTargetCapability,
+    ExpectedFileProof,
+    DeclaredWriteSet,
+    ExpectedAddDeclarationDelta,
+    VerificationRecord,
+    ContextRecord,
+    DetachedCompilerEvidence,
+>
+
+private val planSerializer =
+    DetachedPlanFields.serializer(
+        ChangePlanId.serializer(),
+        AddDeclarationIntent.serializer(),
+        AddDeclarationTargetCapability.serializer(),
+        ExpectedFileProof.serializer(),
+        DeclaredWriteSet.serializer(),
+        ExpectedAddDeclarationDelta.serializer(),
+        VerificationFields.serializer(AddDeclarationObligation.serializer()),
+        CompilerContextFields.serializer(
+            AddDeclarationProjectModelFingerprint.serializer(),
+            AddDeclarationClasspathFingerprint.serializer(),
+            AddDeclarationCompilerContextFile.serializer(),
+            AddDeclarationOutboundReferenceCount.serializer(),
+        ),
+        DetachedCompilerEvidence.serializer(),
+    )
+
+private fun AddDeclarationVerificationContract.fields() =
+    VerificationFields(GenerationField.published(requiredGeneration.evidence), obligations)
+
+private fun ExpectedAddDeclarationCompilerContext.fields() =
+    CompilerContextFields(
+        GenerationField.published(generation.evidence),
+        projectModelFingerprint,
+        classpathFingerprint,
+        contextFiles,
+        outboundReferenceCount,
+    )
+
+private fun PlanIdentityMaterial.fields(id: AddDeclarationPlanId? = null): PlanRecord =
+    DetachedPlanFields(
+        id,
+        intent,
+        GenerationField.published(generation.evidence),
+        target,
+        expectedFile,
+        declaredWriteSet,
+        expectedSemanticDelta,
+        verification.fields(),
+        compilerContext.fields(),
+        compilerEvidence,
+    )
 
 object AddDeclarationPlanCodec {
     private val json = Json {
@@ -17,7 +85,7 @@ object AddDeclarationPlanCodec {
         classDiscriminator = "type"
     }
 
-    fun encode(plan: PlannedAddDeclaration): String = json.encodeToString(PlannedAddDeclaration.serializer(), plan)
+    fun encode(plan: PlannedAddDeclaration): String = json.encodeToString(planSerializer, plan.identityMaterial().fields(plan.planId))
 
     /**
      * Proof transition: String to Refinement of PlannedAddDeclaration or AddDeclarationPlanDecodeFailure.
@@ -29,21 +97,21 @@ object AddDeclarationPlanCodec {
     fun decode(encoded: String): Refinement<PlannedAddDeclaration, AddDeclarationPlanDecodeFailure> {
         val decoded =
             runCatching {
-                json.decodeFromString(PlannedAddDeclaration.serializer(), encoded)
+                json.decodeFromString(planSerializer, encoded)
             }
                 .getOrNull() ?: return Refinement.Rejected(AddDeclarationPlanDecodeFailure.MALFORMED_OR_TAMPERED)
         val validated = decoded.revalidatedOrNull()
-        if (validated == null || validated != decoded || encode(validated) != encoded) {
+        if (validated == null || validated.planId != decoded.planId || encode(validated) != encoded) {
             return Refinement.Rejected(AddDeclarationPlanDecodeFailure.MALFORMED_OR_TAMPERED)
         }
         return Refinement.Refined(validated)
     }
 
     internal fun encodeIdentity(material: PlanIdentityMaterial): String =
-        json.encodeToString(PlanIdentityMaterial.serializer(), material)
+        json.encodeToString(planSerializer, material.fields())
 }
 
-private fun PlannedAddDeclaration.revalidatedOrNull(): PlannedAddDeclaration? {
+private fun PlanRecord.revalidatedOrNull(): PlannedAddDeclaration? {
     val refinedIntent =
         RawAddDeclarationPlanRequest(
                 workspaceRoot = intent.workspaceRoot.value,
@@ -89,9 +157,11 @@ private fun PlannedAddDeclaration.revalidatedOrNull(): PlannedAddDeclaration? {
             )
             .valueOrNull() ?: return null
     if (delta != expectedSemanticDelta) return null
-    val rawGeneration = EvidenceGeneration.parse(generation.value).valueOrNull() ?: return null
-    val expectedVerification = AddDeclarationVerificationContract.forGeneration(rawGeneration)
-    if (expectedVerification != verification) return null
+    val admittedGeneration = generation.admit().valueOrNull() ?: return null
+    if (verification.requiredGeneration.admit().valueOrNull() != admittedGeneration) return null
+    if (compilerContext.generation.admit().valueOrNull() != admittedGeneration) return null
+    val expectedVerification = AddDeclarationVerificationContract.forGeneration(admittedGeneration)
+    if (expectedVerification.fields() != verification) return null
     val contextFiles =
         compilerContext.contextFiles.map { file ->
             AddDeclarationCompilerContextFile.admit(file.path, file.sha256.value).valueOrNull() ?: return null
@@ -107,21 +177,21 @@ private fun PlannedAddDeclaration.revalidatedOrNull(): PlannedAddDeclaration? {
             ?: return null
     val expectedCompilerContext =
         ExpectedAddDeclarationCompilerContext.admit(
-                generation = rawGeneration,
+                generation = admittedGeneration,
                 projectModelFingerprint = modelFingerprint,
                 classpathFingerprint = classpathFingerprint,
                 contextFiles = contextFiles,
                 outboundReferenceCount = outboundCount,
             )
             .valueOrNull() ?: return null
-    if (expectedCompilerContext != compilerContext) return null
+    if (expectedCompilerContext.fields() != compilerContext) return null
     val detachedCompilerEvidence =
         DetachedCompilerEvidence.admit(compilerEvidence.canonicalJson).valueOrNull() ?: return null
     if (detachedCompilerEvidence != compilerEvidence) return null
     val evidence =
         AddDeclarationPlanningEvidence.admit(
                 intent = refinedIntent,
-                generation = rawGeneration,
+                generation = admittedGeneration,
                 target = refinedTarget,
                 expectedFile = refinedFile,
                 declaredWriteSet = writes,

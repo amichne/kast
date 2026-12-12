@@ -2,6 +2,7 @@
 
 package io.github.amichne.kast.relation.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.application.ReadAction
@@ -17,7 +18,6 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
@@ -98,7 +98,7 @@ abstract class NativePacketValueFixtureTest : HeavyPlatformTestCase() {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(base.toNioPath()).nativeRefined(),
-                EvidenceGeneration.parse(1L).nativeRefined(),
+                readTestGeneration(1L).nativeRefined(),
             )
         val model = packetModel(lease = lease, base = base, source = source, testSource = testSource)
         val fixture =
