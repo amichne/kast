@@ -35,6 +35,7 @@ enum class ContainerFailure(val exit: Int = 1) : WorkspaceAdmissionFailure {
     DOWNLOAD_FAILED,
     PREPARATION_FAILED,
     SHUTDOWN_FAILED,
+    PROFILE_LOCK_UNPROVEN,
     CANCELLED_INTERRUPT(SIGINT_EXIT),
     CANCELLED_TERMINATE(SIGTERM_EXIT),
 }

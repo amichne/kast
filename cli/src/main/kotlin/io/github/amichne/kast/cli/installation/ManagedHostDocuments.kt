@@ -40,6 +40,7 @@ internal enum class ManagedHostFailure {
     INVALID_REQUEST,
     IDEA_UNAVAILABLE,
     PROCESS_IDENTITY_UNAVAILABLE,
+    PROFILE_LOCK_UNPROVEN,
     INSTANCE_AMBIGUOUS,
     HOST_IDENTITY_MISMATCH,
     CONCURRENT_CHANGE,
@@ -64,4 +65,6 @@ internal sealed interface ManagedProcessInventory {
     data class Captured(val processes: List<ManagedIdeProcess>) : ManagedProcessInventory
 
     data object Unavailable : ManagedProcessInventory
+
+    data object ProfileLockUnproven : ManagedProcessInventory
 }

@@ -421,6 +421,33 @@ func TestAFailedRetirementLeavesTheInstalledBuildInPlace(t *testing.T) {
 	}
 }
 
+func TestUnverifiedProfileLockKeepsTheFenceAndNamesTheWorkspace(t *testing.T) {
+	a := newActivation(t)
+	a.installed()
+	a.retire = func(_, _ []string) (childEnd, error) {
+		request, err := json.Marshal(shutdownRequest{InstallationRoot: a.installation, SchemaVersion: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.write(filepath.Join(a.root, fenceName), string(request), 0o600)
+		code := "PROFILE_LOCK_UNPROVEN"
+		output, err := json.Marshal(retirementDocument{
+			Type: "HOST_REJECTED", Workspace: "/work/app", Failure: code, Reported: &code,
+		})
+		return childEnd{status: 1, output: output}, err
+	}
+
+	rejection := a.requireFailure(StopRejected, a.upgrade("--repair"))
+	if !strings.Contains(rejection.Detail, "the Host of /work/app did not stop: profile lock unproven") ||
+		!strings.Contains(rejection.Next, "kast stop --workspace PATH") ||
+		!strings.Contains(rejection.Next, "kast upgrade --repair") || strings.Contains(rejection.Next, "reset") {
+		t.Fatalf("wrong profile recovery: %s %s", rejection.Detail, rejection.Next)
+	}
+	if !present(filepath.Join(a.root, fenceName)) || a.read(filepath.Join(a.installation, managementPath)) != "management first" {
+		t.Fatal("unverified ownership must retain the fence and the original build")
+	}
+}
+
 func TestARejectedRetirementNamesWhatDidNotStopAndTheCommandThatFinishesIt(t *testing.T) {
 	a := newActivation(t)
 	a.installed()

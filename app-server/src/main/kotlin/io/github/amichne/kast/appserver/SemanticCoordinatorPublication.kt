@@ -3,6 +3,7 @@ package io.github.amichne.kast.appserver
 import io.github.amichne.kast.appserver.protocol.ThreadBindingOwner
 import io.github.amichne.kast.appserver.runtime.BrokerSocketPath
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.managed.endpoint.CoordinatorSocketEvidence
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.Validation
 import java.io.IOException
@@ -17,11 +18,13 @@ import kotlinx.serialization.SerializationException
 internal enum class SemanticPublicationRejection {
     INSTALLATION_FENCED,
     OWNERSHIP_REJECTED,
+    SOCKET_UNRECORDED,
     STARTUP_REJECTED;
 
     fun workerFailure(): WorkerControlFailure =
         when (this) {
             INSTALLATION_FENCED -> WorkerControlFailure.LIFECYCLE_TRANSITION
+            SOCKET_UNRECORDED,
             OWNERSHIP_REJECTED -> WorkerControlFailure.IDENTITY_REJECTED
             STARTUP_REJECTED -> WorkerControlFailure.STARTUP_REJECTED
         }
@@ -30,12 +33,14 @@ internal enum class SemanticPublicationRejection {
         when (this) {
             INSTALLATION_FENCED -> SemanticCoordinatorStartupFailure.InstallationFenced
             OWNERSHIP_REJECTED -> SemanticCoordinatorStartupFailure.OwnershipRejected
+            SOCKET_UNRECORDED -> SemanticCoordinatorStartupFailure.SocketUnrecorded
             STARTUP_REJECTED -> SemanticCoordinatorStartupFailure.StartupRejected
         }
 
     fun serviceFailure(): PersistentBrokerServiceFailure =
         when (this) {
             INSTALLATION_FENCED -> PersistentBrokerServiceFailure.DISABLED
+            SOCKET_UNRECORDED -> PersistentBrokerServiceFailure.SOCKET_UNRECORDED
             OWNERSHIP_REJECTED,
             STARTUP_REJECTED -> PersistentBrokerServiceFailure.READINESS_REJECTED
         }
@@ -75,9 +80,7 @@ internal sealed interface SemanticPublicationState {
         fun inspectOwned(installation: Path, path: Path, executable: Path): SemanticPublicationState {
             val document =
                 when (val read = privateDocument(installation, path)) {
-                    PrivateServiceDocument.Absent ->
-                        return if (Files.notExists(semanticSocket(installation), NOFOLLOW_LINKS)) Missing
-                        else Rejected(SemanticPublicationRejection.OWNERSHIP_REJECTED)
+                    PrivateServiceDocument.Absent -> return withoutSocketRecord(installation, Missing)
                     PrivateServiceDocument.Unadmitted ->
                         return Rejected(SemanticPublicationRejection.OWNERSHIP_REJECTED)
                     is PrivateServiceDocument.Admitted -> read.document
@@ -104,6 +107,16 @@ internal sealed interface SemanticPublicationState {
             }
         }
 
+        private fun withoutSocketRecord(
+            installation: Path,
+            whenAbsent: SemanticPublicationState,
+        ): SemanticPublicationState =
+            when (CoordinatorSocketEvidence.observe(installation, null)) {
+                CoordinatorSocketEvidence.ABSENT -> whenAbsent
+                CoordinatorSocketEvidence.UNRECORDED -> Rejected(SemanticPublicationRejection.SOCKET_UNRECORDED)
+                else -> Rejected(SemanticPublicationRejection.OWNERSHIP_REJECTED)
+            }
+
         /** A legacy record without startup evidence keeps waiting; an exited startup is stale only without a socket. */
         private fun inspectStarting(
             installation: Path,
@@ -114,9 +127,7 @@ internal sealed interface SemanticPublicationState {
                 null,
                 SemanticPeerIncarnation.LIVE -> Starting(document.serviceInstanceId)
                 SemanticPeerIncarnation.EXITED ->
-                    if (Files.notExists(semanticSocket(installation), NOFOLLOW_LINKS))
-                        Stale(installation, path, document, StaleSocket.Unrecorded)
-                    else Rejected(SemanticPublicationRejection.OWNERSHIP_REJECTED)
+                    withoutSocketRecord(installation, Stale(installation, path, document, StaleSocket.Unrecorded))
                 SemanticPeerIncarnation.UNPROVEN -> Rejected(SemanticPublicationRejection.OWNERSHIP_REJECTED)
             }
     }

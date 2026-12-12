@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -190,7 +191,11 @@ class InstalledClientContextTest {
             val rejection =
                 assertInstanceOf(CliExit.BoundaryRejected::class.java, session.invoke(identity.toolName, request))
             val document = Json.parseToJsonElement(rejection.document.value).jsonObject
-            assertEquals(setOf("status", "boundary", "reason"), document.keys, expected)
+            val keys = setOf("status", "boundary", "reason")
+            if (expected == "daemon-operation-startup-ownership-rejected") {
+                assertEquals(keys + "next", document.keys)
+                assertTrue("`kast reset`" in document.getValue("next").jsonPrimitive.content)
+            } else assertEquals(keys, document.keys, expected)
             assertEquals("runtime", document.getValue("boundary").jsonPrimitive.content, expected)
             assertEquals(expected, document.getValue("reason").jsonPrimitive.content)
             assertFalse(Files.exists(installation.resolve("state/broker")), expected)

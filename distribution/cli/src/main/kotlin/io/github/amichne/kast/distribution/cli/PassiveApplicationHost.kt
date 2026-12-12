@@ -55,7 +55,7 @@ internal data class ApplicationHostedContract(
 )
 
 @Serializable
-private data class ApplicationEndpointDocument(
+internal data class ApplicationEndpointDocument(
     val type: String,
     val protocol: Int,
     val root: String,
@@ -72,6 +72,7 @@ internal enum class ApplicationHostFailure(val step: PassiveHostStep) {
     SELECTION_UNAVAILABLE(PassiveHostStep.SELECTION),
     PROFILE_UNAVAILABLE(PassiveHostStep.SELECTION),
     DESCRIPTOR_ABSENT(PassiveHostStep.DESCRIPTOR_READ),
+    PROFILE_LOCK_PRESENT(PassiveHostStep.DESCRIPTOR_READ),
     DESCRIPTOR_UNAVAILABLE(PassiveHostStep.DESCRIPTOR_READ),
     DESCRIPTOR_REJECTED(PassiveHostStep.DESCRIPTOR_ADMISSION),
     PROCESS_UNAVAILABLE(PassiveHostStep.PROCESS_LOOKUP),
@@ -201,7 +202,10 @@ private fun readApplicationAdvertisement(
     observeProcess: (Long) -> ApplicationProcessObservation,
 ): PassiveHostInspection {
     val descriptor = selection.directory.resolve("endpoint.json")
-    if (Files.notExists(descriptor, NOFOLLOW_LINKS)) return unavailable(ApplicationHostFailure.DESCRIPTOR_ABSENT)
+    if (Files.notExists(descriptor, NOFOLLOW_LINKS))
+        return if (Files.notExists(selection.profile.resolve(".lock"), NOFOLLOW_LINKS))
+            unavailable(ApplicationHostFailure.DESCRIPTOR_ABSENT)
+        else unavailable(ApplicationHostFailure.PROFILE_LOCK_PRESENT)
     if (!physicalFile(descriptor)) return unavailable(ApplicationHostFailure.DESCRIPTOR_UNAVAILABLE)
     val attributes = Files.readAttributes(descriptor, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
     val owner = Files.getOwner(home, NOFOLLOW_LINKS)

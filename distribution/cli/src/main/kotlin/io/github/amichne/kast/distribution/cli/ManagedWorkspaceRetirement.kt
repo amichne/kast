@@ -45,7 +45,7 @@ internal fun retireAdmittedProduct(
     val outcome =
         retireManagedWorkspaces(store, fence) { container ->
             val diagnostics = OwnedChildOutput.Diagnostics()
-            retireHost(container, diagnostics).also { retired ->
+            settleWorkspaceHost(container, retireHost(container, diagnostics)).also { retired ->
                 if (retired is Refinement.Rejected) {
                     val reported = admitServiceRejection(diagnostics.lastLine) as? ServiceRejection.Host
                     rejectedHost =
@@ -126,11 +126,12 @@ internal fun retireGenerations(
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): Refinement<Unit, ContainerFailure> {
     for (container in containers) {
+        val beforeShutdown = RetiringHost.inspect(container)
         when (val retired = retire(container)) {
             is Refinement.Rejected -> return retired
             is Refinement.Refined -> Unit
         }
-        when (val recorded = store.recordRetirement(container)) {
+        when (val recorded = store.recordRetirement(container, beforeShutdown)) {
             is Refinement.Rejected -> return recorded
             is Refinement.Refined -> Unit
         }

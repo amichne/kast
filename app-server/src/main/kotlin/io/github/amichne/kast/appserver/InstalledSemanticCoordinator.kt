@@ -186,6 +186,9 @@ sealed interface SemanticCoordinatorStartupFailure {
     /** The publication, socket, or recorded process does not prove this installation's ownership. */
     data object OwnershipRejected : SemanticCoordinatorStartupFailure
 
+    /** A socket exists without a publication that records its identity. */
+    data object SocketUnrecorded : SemanticCoordinatorStartupFailure
+
     /** The owned startup of the observed generation published a rejection. */
     data object StartupRejected : SemanticCoordinatorStartupFailure
 

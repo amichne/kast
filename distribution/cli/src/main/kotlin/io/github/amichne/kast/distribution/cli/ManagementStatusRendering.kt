@@ -35,7 +35,15 @@ private fun words(code: String): String = code.lowercase().replace('_', ' ')
 private fun coordinatorText(loadedVersion: Observation<String>): String =
     loadedVersion.value?.let { "running, version $it" }
         ?: when (loadedVersion.reason) {
-            RuntimeObservationFailure.COORDINATOR_NOT_RUNNING.name -> "not running; the next query starts it"
+            RuntimeObservationFailure.COORDINATOR_NOT_RUNNING.name -> "not running"
+            RuntimeObservationFailure.COORDINATOR_SOCKET_REMAINS.name ->
+                "recorded process exited. A query checks the remaining socket before startup."
+            RuntimeObservationFailure.COORDINATOR_SOCKET_MISMATCH.name ->
+                "startup blocked. The socket differs from the exited coordinator’s socket. Run `kast reset` to preview recovery."
+            RuntimeObservationFailure.COORDINATOR_SOCKET_UNRECORDED.name ->
+                "startup blocked. No coordinator record identifies the socket. Run `kast reset` to preview recovery."
+            RuntimeObservationFailure.COORDINATOR_SOCKET_UNVERIFIED.name ->
+                "startup blocked. Socket ownership could not be verified. Run `kast reset` to preview recovery."
             RuntimeObservationFailure.COORDINATOR_STARTING.name -> "starting"
             RuntimeObservationFailure.COORDINATOR_STARTUP_REJECTED.name -> "not running; its last startup failed"
             RuntimeObservationFailure.EXCHANGE_UNAVAILABLE.name -> "could not tell (no answer on its socket)"
@@ -62,12 +70,15 @@ private fun transactionText(pending: PendingInstallationRecords, policy: UpdateP
 /**
  * The command that finishes an unresolved transaction. `kast upgrade` finishes a replacement journal whatever it
  * selects, and retires and switches again after a held shutdown. A pin rejects an unqualified upgrade, so a held
- * shutdown under a pin reinstalls the installed build instead.
+ * shutdown under a pin reinstalls the installed build. A local build requires the original artifact directory.
  */
 internal fun recoveryCommand(pending: PendingInstallationRecords, policy: UpdatePolicy?): String =
-    if (pending.records == listOf(PendingInstallationRecord.SHUTDOWN_FENCE) && policy is UpdatePolicy.PinnedBuild)
-        "kast upgrade --repair"
-    else "kast upgrade"
+    when {
+        pending.records != listOf(PendingInstallationRecord.SHUTDOWN_FENCE) -> "kast upgrade"
+        pending.localArtifactRequired -> "kast install --local-artifact DIR"
+        policy is UpdatePolicy.PinnedBuild -> "kast upgrade --repair"
+        else -> "kast upgrade"
+    }
 
 private fun productStatusLines(product: Observation<InstalledProductReference>): List<String> =
     product.value
@@ -104,7 +115,10 @@ private fun workspaceHostText(host: Observation<LoadedApplicationHost>): String 
     host.value?.runtimeIdentity?.let { "running, version ${it.buildIdentity.version} (PID ${it.pid})" }
         ?: when (host.reason) {
             ApplicationHostFailure.DESCRIPTOR_ABSENT.name -> "not running"
-            ApplicationHostFailure.PROCESS_UNAVAILABLE.name -> "no live process found for its endpoint"
+            ApplicationHostFailure.PROFILE_LOCK_PRESENT.name ->
+                "no endpoint advertised. A profile lock remains. Run `kast stop --workspace PATH` to verify ownership."
+            ApplicationHostFailure.PROCESS_UNAVAILABLE.name ->
+                "no live process found for its endpoint. Leave the endpoint in place. Stop also checks profile ownership."
             else -> couldNotTell(host.reason)
         }
 

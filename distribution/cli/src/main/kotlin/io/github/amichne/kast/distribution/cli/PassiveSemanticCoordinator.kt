@@ -2,6 +2,7 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.CoordinatorHostProfile
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.managed.endpoint.CoordinatorSocketEvidence
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -50,7 +51,13 @@ private sealed interface CoordinatorReadiness {
 
 @Serializable private data class RecordedProcess(val pid: Long, val startedAt: String)
 
-@Serializable private data class RecordedPeer(val pid: Long, val startedAt: String, val installationId: String)
+@Serializable
+private data class RecordedPeer(
+    val pid: Long,
+    val startedAt: String,
+    val installationId: String,
+    val socketKey: String? = null,
+)
 
 /**
  * Observes the coordinator that serves semantic requests through its own readiness record and status exchange. Null
@@ -67,7 +74,8 @@ internal fun observeSemanticCoordinator(
         }
     val state = InstallationLayout.of(installation).state
     val path = state.readiness(CoordinatorHostProfile.of(manifest.codexHome))
-    if (Files.notExists(path, NOFOLLOW_LINKS)) return unpublishedCoordinator(state)
+    if (Files.notExists(path, NOFOLLOW_LINKS))
+        return if (Files.notExists(state.epoch, NOFOLLOW_LINKS)) inactiveCoordinator(installation, null) else null
     val raw =
         readBoundedFile(path, MAXIMUM_RUNTIME_RECORD_BYTES)
             ?: return rejected(RuntimeObservationFailure.READINESS_UNAVAILABLE)
@@ -83,20 +91,23 @@ internal fun observeSemanticCoordinator(
         is CoordinatorReadiness.Rejected -> rejected(RuntimeObservationFailure.COORDINATOR_STARTUP_REJECTED)
         is CoordinatorReadiness.Starting ->
             if (record.startupProcess?.let { processExited(it.pid, it.startedAt) } == true)
-                rejected(RuntimeObservationFailure.COORDINATOR_NOT_RUNNING)
+                inactiveCoordinator(installation, null)
             else rejected(RuntimeObservationFailure.COORDINATOR_STARTING)
         is CoordinatorReadiness.Ready -> observePublishedCoordinator(installation, record, exchange)
     }
 }
 
-/** A broker epoch names an earlier broker, and a socket without its record names no owner. */
-private fun unpublishedCoordinator(state: InstallationLayout.State): PassiveRuntimeObservation? =
-    when {
-        !Files.notExists(state.epoch, NOFOLLOW_LINKS) -> null
-        Files.notExists(state.run.coordinatorSocket, NOFOLLOW_LINKS) ->
-            rejected(RuntimeObservationFailure.COORDINATOR_NOT_RUNNING)
-        else -> rejected(RuntimeObservationFailure.READINESS_UNAVAILABLE)
-    }
+/** The old peer exiting does not settle ownership of a remaining socket. Never probe or take its lease here. */
+private fun inactiveCoordinator(installation: Path, recordedKey: String?): PassiveRuntimeObservation =
+    rejected(
+        when (CoordinatorSocketEvidence.observe(installation, recordedKey)) {
+            CoordinatorSocketEvidence.ABSENT -> RuntimeObservationFailure.COORDINATOR_NOT_RUNNING
+            CoordinatorSocketEvidence.MATCH -> RuntimeObservationFailure.COORDINATOR_SOCKET_REMAINS
+            CoordinatorSocketEvidence.MISMATCH -> RuntimeObservationFailure.COORDINATOR_SOCKET_MISMATCH
+            CoordinatorSocketEvidence.UNRECORDED -> RuntimeObservationFailure.COORDINATOR_SOCKET_UNRECORDED
+            CoordinatorSocketEvidence.UNVERIFIED -> RuntimeObservationFailure.COORDINATOR_SOCKET_UNVERIFIED
+        }
+    )
 
 private fun observePublishedCoordinator(
     installation: Path,
@@ -109,7 +120,7 @@ private fun observePublishedCoordinator(
             is RuntimeGenerationAdmission.Admitted -> admission.generation
             RuntimeGenerationAdmission.Rejected -> return rejected(RuntimeObservationFailure.READINESS_REJECTED)
         }
-    if (processExited(peer.pid, peer.startedAt)) return rejected(RuntimeObservationFailure.COORDINATOR_NOT_RUNNING)
+    if (processExited(peer.pid, peer.startedAt)) return inactiveCoordinator(installation, peer.socketKey)
     val socket =
         when (val selected = privateRuntimeSocket(installation)) {
             is Refinement.Refined -> selected.value

@@ -23,6 +23,7 @@ import kotlinx.serialization.json.Json
 internal enum class ManagedHeadlessShutdownFailure {
     ADMISSION_REJECTED,
     HOST_REJECTED,
+    PROFILE_LOCK_UNPROVEN,
     HOST_NOT_SETTLED,
     HOST_DID_NOT_EXIT,
     INTERRUPTED,
@@ -125,9 +126,7 @@ private fun observeOwnedHeadlessProcess(
 ): ManagedProcessInventory {
     val inspected = client.inspectForInstallation()
     if (inspected is IdeLifecycleResult.Blocked && inspected.reason == IdeLifecycleFailure.HOST_UNAVAILABLE) {
-        return if (Files.notExists(runtime.config.resolve(".lock"), NOFOLLOW_LINKS))
-            ManagedProcessInventory.Captured(emptyList())
-        else ManagedProcessInventory.Unavailable
+        return unavailableHeadlessInventory(runtime.config)
     }
     val identity =
         (inspected as? IdeLifecycleResult.Inspected)?.runtimeIdentity ?: return ManagedProcessInventory.Unavailable
@@ -143,6 +142,11 @@ private fun observeOwnedHeadlessProcess(
     val process = ManagedIdeProcess(identity.pid, identity.processStartEpochMillis, runtime.launch.executable)
     return ManagedProcessInventory.Captured(listOf(process))
 }
+
+/** A missing endpoint cannot settle a profile whose IDE lock remains. Only the workspace owner has retirement proof. */
+internal fun unavailableHeadlessInventory(profile: Path): ManagedProcessInventory =
+    if (Files.notExists(profile.resolve(".lock"), NOFOLLOW_LINKS)) ManagedProcessInventory.Captured(emptyList())
+    else ManagedProcessInventory.ProfileLockUnproven
 
 /**
  * The adapter proves profile/process identity on every exchange; no signal targets an unadmitted process.
@@ -162,6 +166,8 @@ internal fun stopManagedHeadlessHost(
 ): ManagedHeadlessShutdownOutcome {
     try {
         val inspected = execute(ManagedHostRequest.Inspect(idea, profile))
+        if (inspected is ManagedHostResponse.Rejected && inspected.reason == ManagedHostFailure.PROFILE_LOCK_UNPROVEN)
+            return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.PROFILE_LOCK_UNPROVEN)
         if (inspected !is ManagedHostResponse.Inspected)
             return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_REJECTED)
         if (inspected.processes.isEmpty()) return ManagedHeadlessShutdownOutcome.Completed
