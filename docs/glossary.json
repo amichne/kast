@@ -375,7 +375,7 @@
       ],
       "localSources": [
         {
-          "path": "kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt",
+          "path": "kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt",
           "locator": "EvidenceEnvelope"
         }
       ],
