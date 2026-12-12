@@ -1,7 +1,7 @@
 # Find your way around Kast
 
 If a query misses a caller, start with [one relationship](../kotlin/engine/relation/AGENTS.md#entry-points).
-If the caller appears in the result but disappears from a page, start with [query presentation](../query/AGENTS.md#key-files).
+If the caller appears in the result but disappears from a page, start with [query presentation](../kotlin/engine/query/AGENTS.md#key-files).
 This map helps you choose which part of Kast to investigate and where to test a change.
 
 ## Scope
@@ -20,7 +20,7 @@ Follow a request from the command you ran to the evidence behind the answer.
 1. **Choose a command.** [Control](../manager/AGENTS.md#purpose) receives the arguments. Check [dispatch](../manager/internal/frontend/AGENTS.md#scope) to see which process handles them.
 2. **Interpret the request.** The [CLI](../cli/AGENTS.md#purpose) and [App Server](../app-server/AGENTS.md#purpose) expose operations defined in the [protocol](../protocol/AGENTS.md#purpose).
 3. **Read the project.** Check [workspace](../kotlin/engine/workspace/AGENTS.md#purpose) for which project state Kast can read and [runtime](../runtime/AGENTS.md#purpose) for how it connects to IntelliJ.
-4. **Explain the answer.** Follow the [query plan](../query/AGENTS.md#purpose) and check the [shared outcome types](../kotlin/engine/kernel/AGENTS.md#purpose) to understand what the result establishes.
+4. **Explain the answer.** Follow the [query plan](../kotlin/engine/query/AGENTS.md#purpose) and check the [shared outcome types](../kotlin/engine/kernel/AGENTS.md#purpose) to understand what the result establishes.
 
 ## Key Files
 
@@ -29,8 +29,8 @@ Follow a request from the command you ran to the evidence behind the answer.
 | Which projects does Gradle build? | [settings.gradle.kts](../settings.gradle.kts) | Included builds and project names |
 | Which checks run together? | [build.gradle.kts](../build.gradle.kts) | Task definitions and dependencies |
 | Where does a local command come from? | [mise.toml](../mise.toml) | Tool versions and task files |
-| Which query stages can run? | [QueryPlan.kt](../query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt) | Sources, selected fields and stage order |
-| Where does the query run? | [QueryService.kt](../query/service/src/main/kotlin/io/github/amichne/kast/query/service/QueryService.kt) | How the interpreter executes each stage |
+| Which query stages can run? | [QueryPlan.kt](../kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt) | Sources, selected fields and stage order |
+| Where does the query run? | [QueryService.kt](../kotlin/engine/query/service/src/main/kotlin/io/github/amichne/kast/query/service/QueryService.kt) | How the interpreter executes each stage |
 | What does a term mean? | [Glossary](GLOSSARY.md) | Definitions and distinctions used throughout the guides |
 
 ## Subdirectories
@@ -81,7 +81,7 @@ For code that depends on compiler behavior, check [which tests are enabled](../A
 **A caller is missing.** Pick one expected caller and its callee. First check the pair in
 [RelationServiceTest](../kotlin/engine/relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt).
 If that edge exists, examine the expansion limits in the [traversal tests](../kotlin/engine/traversal/AGENTS.md#entry-points).
-If the traversal found it, compare the original result with the [retained page](../query/AGENTS.md#key-files).
+If the traversal found it, compare the original result with the [retained page](../kotlin/engine/query/AGENTS.md#key-files).
 
 **A guide looks out of date.** Open the guide at the linked heading. The sentence is in the body.
 The `x-slopsentral-claims` block above it gives the claim ID, section and evidence to inspect.

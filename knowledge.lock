@@ -383,7 +383,7 @@
       }
     },
     "symbol-field-order": {
-      "symbol query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt::QuerySymbolFields": {
+      "symbol kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt::QuerySymbolFields": {
         "algorithm": "sha256",
         "sha256": "ab2762703edc60a0a85f88de02ff984588bb78c76c954a714afd3ec6e952faeb"
       }

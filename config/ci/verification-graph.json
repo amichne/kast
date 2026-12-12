@@ -493,12 +493,12 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "query/contract/src/main/java",
-                "query/contract/src/main/kotlin",
-                "query/contract/src/main/resources",
-                "query/contract/src/test/java",
-                "query/contract/src/test/kotlin",
-                "query/contract/src/test/resources"
+                "kotlin/engine/query/contract/src/main/java",
+                "kotlin/engine/query/contract/src/main/kotlin",
+                "kotlin/engine/query/contract/src/main/resources",
+                "kotlin/engine/query/contract/src/test/java",
+                "kotlin/engine/query/contract/src/test/kotlin",
+                "kotlin/engine/query/contract/src/test/resources"
             ]
         },
         {
@@ -529,12 +529,12 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "query/service/src/main/java",
-                "query/service/src/main/kotlin",
-                "query/service/src/main/resources",
-                "query/service/src/test/java",
-                "query/service/src/test/kotlin",
-                "query/service/src/test/resources"
+                "kotlin/engine/query/service/src/main/java",
+                "kotlin/engine/query/service/src/main/kotlin",
+                "kotlin/engine/query/service/src/main/resources",
+                "kotlin/engine/query/service/src/test/java",
+                "kotlin/engine/query/service/src/test/kotlin",
+                "kotlin/engine/query/service/src/test/resources"
             ]
         },
         {
