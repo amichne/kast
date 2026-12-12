@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.GradleSourceSetOwner
@@ -166,17 +167,17 @@ private constructor(
                         listOf(SourceTextMutation.CreateFile(request.content)),
                     )
                 )
-            val canonical = buildString {
-                appendPlanningField("ADD_FILE")
-                appendPlanningField(request.target.lease.workspaceRoot.value)
-                appendPlanningField(request.target.lease.generation.value.toString())
-                appendPlanningField(request.target.workspaceState.value)
-                appendPlanningField(request.target.file.path.value)
-                appendPlanningField(request.target.sourceRoot.owner.module.value)
-                appendPlanningField(request.target.sourceRoot.owner.project.projectPath.value)
-                appendPlanningField(request.target.sourceRoot.owner.sourceSet.value)
-                appendPlanningField(request.content.value)
-                AddFileObligation.entries.forEach { appendPlanningField(it.name) }
+            val canonical = CanonicalMaterial.build {
+                utf16Field("ADD_FILE")
+                utf16Field(request.target.lease.workspaceRoot.value)
+                utf16Field(request.target.lease.identity.revisionKey)
+                utf16Field(request.target.workspaceState.value)
+                utf16Field(request.target.file.path.value)
+                utf16Field(request.target.sourceRoot.owner.module.value)
+                utf16Field(request.target.sourceRoot.owner.project.projectPath.value)
+                utf16Field(request.target.sourceRoot.owner.sourceSet.value)
+                utf16Field(request.content.value)
+                AddFileObligation.entries.forEach { utf16Field(it.name) }
             }
             return AddFileChangePlan(
                 ChangePlanId.fromCanonicalIdentity(canonical),

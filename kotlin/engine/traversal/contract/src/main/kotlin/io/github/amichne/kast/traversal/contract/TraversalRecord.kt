@@ -1,5 +1,6 @@
 package io.github.amichne.kast.traversal.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationEndpointFingerprint
@@ -27,10 +28,10 @@ private constructor(
     override fun compareTo(other: TraversalRecord): Int =
         compareValuesBy(this, other, TraversalRecord::depth, { it.origin.value }, { it.fact })
 
-    fun canonicalProjection(): String = buildString {
-        appendTraversalField(depth.value.toString())
-        appendTraversalField(origin.value)
-        appendTraversalField(fact.canonicalProjection())
+    fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+        utf8Field(depth.value.toString())
+        utf8Field(origin.value)
+        utf8Field(fact.canonicalProjection())
     }
 
     companion object {

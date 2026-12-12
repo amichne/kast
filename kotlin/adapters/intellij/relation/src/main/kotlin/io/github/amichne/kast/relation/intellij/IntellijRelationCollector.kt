@@ -25,7 +25,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadGauge
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadGaugeValue
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
-import java.nio.charset.StandardCharsets
 
 /** Request-local bounded collector for already K2-confirmed detached relation facts. */
 internal class IntellijRelationCollector(
@@ -187,8 +186,8 @@ internal class IntellijRelationCollector(
         if (callback != null && (!callback.belongsTo(request) || !callback.supportsNamedFact(fact)))
             return contractHalt()
         val factBytes =
-            fact.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong() +
-                (callback?.canonicalProjection()?.toByteArray(StandardCharsets.UTF_8)?.size?.toLong() ?: 0L)
+            fact.canonicalProjection().utf8Size() +
+                (callback?.canonicalProjection()?.utf8Size() ?: 0L)
         if (!request.budget.permitsReturnedBytes(retainedBytes + factBytes)) {
             return halt(RelationLimitation.BYTE_LIMIT_REACHED)
         }
@@ -329,8 +328,8 @@ internal class IntellijRelationCollector(
                 is Refinement.Rejected -> null
             }
         val bytes =
-            value.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong() +
-                (fact?.canonicalProjection()?.toByteArray(StandardCharsets.UTF_8)?.size?.toLong() ?: 0L)
+            value.canonicalProjection().utf8Size() +
+                (fact?.canonicalProjection()?.utf8Size() ?: 0L)
         if (!request.budget.permitsReturnedBytes(retainedBytes + bytes))
             return halt(RelationLimitation.BYTE_LIMIT_REACHED)
         nextProviderCursor = nextProviderCursor.advance(pending)

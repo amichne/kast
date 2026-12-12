@@ -1,8 +1,8 @@
 package io.github.amichne.kast.source.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.kernel.Refinement
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
 
 private const val SOURCE_SELECTOR_FINGERPRINT_HEX_LENGTH = 64
 private const val SOURCE_SELECTOR_HEX_RADIX = 16
@@ -313,9 +313,10 @@ private fun sourceSelectorFingerprint(
     name: SourceEntityName,
 ): SourceSelectorFingerprint {
     val snapshot = range.snapshot
-    val canonical = buildString {
+    val canonical = CanonicalMaterial.build {
         appendSelectorField(snapshot.lease.workspaceRoot.value)
-        appendSelectorField(snapshot.lease.identity.revisionKey.value)
+        utf16Field(snapshot.lease.identity.revisionKey)
+        append(';')
         appendSelectorField(
             when (val context = snapshot.context) {
                 is SourceReadContext.Published -> context.sourceState.value
@@ -339,7 +340,7 @@ private fun sourceSelectorFingerprint(
         )
     }
     val raw =
-        MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(StandardCharsets.UTF_8)).joinToString(
+        canonical.sha256().joinToString(
             separator = ""
         ) { byte ->
             (byte.toInt() and 0xff).toString(SOURCE_SELECTOR_HEX_RADIX).padStart(2, '0')
@@ -350,9 +351,7 @@ private fun sourceSelectorFingerprint(
     }
 }
 
-private fun StringBuilder.appendSelectorField(value: String) {
-    append(value.length)
-    append(':')
-    append(value)
+private fun CanonicalWriter.appendSelectorField(value: String) {
+    utf16Field(value)
     append(';')
 }

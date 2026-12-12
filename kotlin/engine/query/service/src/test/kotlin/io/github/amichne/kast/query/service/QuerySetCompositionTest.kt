@@ -396,7 +396,7 @@ private fun repeatedRelationOperations(selected: SymbolSelector): RelationOperat
                 facts,
                 RelationByteCount.parse(
                         facts.sumOf { fact ->
-                            fact.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong()
+                            fact.canonicalProjection().utf8Size()
                         }
                     )
                     .refined(),

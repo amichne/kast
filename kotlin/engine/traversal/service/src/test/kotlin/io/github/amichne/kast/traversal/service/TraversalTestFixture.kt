@@ -56,7 +56,6 @@ import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
-import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 
 internal class TraversalTestFixture {
@@ -345,7 +344,7 @@ internal class TraversalTestFixture {
         facts: List<RelationFact>,
     ): RelationBatch {
         val bytes = facts.sumOf { fact ->
-            fact.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+            fact.canonicalProjection().utf8Size()
         }
         return RelationBatch.create(
                 request,

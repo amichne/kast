@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.verifyFixture
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
@@ -108,7 +109,7 @@ class DeclaredCallbackEffectsTest {
             assertEquals(CallbackDependencyInvocationKind.EXACTLY_ONCE, contract.invocationKind)
             val flow = flow(contract, CallbackInvocationScan.EXHAUSTIVE, emptySet()).value()
             assertTrue(flow.obligations.isEmpty())
-            val projection = flow.canonicalProjection()
+            val projection = flow.canonicalProjection().verifyFixture(DeclaredCallbackEffectsTest::class.java, "pack")
             assertTrue(projection.contains("DECLARED_BY_PACK"))
             assertTrue(projection.contains("acme-steps"))
             assertTrue(projection.contains("steps.run"))

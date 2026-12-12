@@ -164,7 +164,7 @@ class TraversalQualifiedCompositionTest {
                     request,
                     page,
                     io.github.amichne.kast.relation.contract.RelationByteCount.parse(
-                            page.sumOf { it.canonicalProjection().toByteArray().size.toLong() }
+                            page.sumOf { it.canonicalProjection().utf8Size() }
                         )
                         .refined(),
                     io.github.amichne.kast.relation.contract.RelationWorkCount.parse(page.size.toLong()).refined(),

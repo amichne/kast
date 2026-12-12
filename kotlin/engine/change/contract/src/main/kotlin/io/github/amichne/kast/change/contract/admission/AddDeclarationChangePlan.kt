@@ -1,5 +1,7 @@
 package io.github.amichne.kast.change.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
@@ -179,19 +181,19 @@ private constructor(
                     kind = target.selector.kind,
                     declaration = declaration,
                 )
-            val canonical = buildString {
+            val canonical = CanonicalMaterial.build {
                 appendTarget(target)
-                appendPlanningField(declaration.value)
-                appendPlanningField(expectedSemanticDelta.packageName)
-                appendPlanningField(expectedSemanticDelta.declarationName)
-                appendPlanningField(expectedSemanticDelta.declarationKind.name)
-                appendPlanningField(evidence.fingerprint.value)
+                utf16Field(declaration.value)
+                utf16Field(expectedSemanticDelta.packageName)
+                utf16Field(expectedSemanticDelta.declarationName)
+                utf16Field(expectedSemanticDelta.declarationKind.name)
+                utf16Field(evidence.fingerprint.value)
                 evidence.relations.forEach { relation ->
-                    appendPlanningField(relation.meaning.name)
-                    appendPlanningField(relation.stableDigest.value)
+                    utf16Field(relation.meaning.name)
+                    utf16Field(relation.stableDigest.value)
                 }
                 verification.obligations.forEach { obligation ->
-                    appendPlanningField(obligation.name)
+                    utf16Field(obligation.name)
                 }
             }
             return AddDeclarationChangePlan(
@@ -205,20 +207,20 @@ private constructor(
             )
         }
 
-        private fun StringBuilder.appendTarget(target: EditableMutationTarget) {
-            appendPlanningField(target.lease.workspaceRoot.value)
-            appendPlanningField(target.lease.generation.value.toString())
-            appendPlanningField(target.workspaceState.value)
-            appendPlanningField(target.file.path.value)
-            appendPlanningField(target.content.value)
-            appendPlanningField(target.sourceRoot.location.value)
-            appendPlanningField(target.owner.module.value)
-            appendPlanningField(target.owner.project.buildRoot.value)
-            appendPlanningField(target.owner.project.projectPath.value)
-            appendPlanningField(target.owner.sourceSet.value)
-            appendPlanningField(target.selector.fingerprint.value)
-            appendPlanningField(target.range.startInclusive.toString())
-            appendPlanningField(target.range.endExclusive.toString())
+        private fun CanonicalWriter.appendTarget(target: EditableMutationTarget) {
+            utf16Field(target.lease.workspaceRoot.value)
+            utf16Field(target.lease.identity.revisionKey)
+            utf16Field(target.workspaceState.value)
+            utf16Field(target.file.path.value)
+            utf16Field(target.content.value)
+            utf16Field(target.sourceRoot.location.value)
+            utf16Field(target.owner.module.value)
+            utf16Field(target.owner.project.buildRoot.value)
+            utf16Field(target.owner.project.projectPath.value)
+            utf16Field(target.owner.sourceSet.value)
+            utf16Field(target.selector.fingerprint.value)
+            utf16Field(target.range.startInclusive.toString())
+            utf16Field(target.range.endExclusive.toString())
         }
     }
 }

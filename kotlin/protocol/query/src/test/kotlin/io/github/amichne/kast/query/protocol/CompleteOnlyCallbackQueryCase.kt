@@ -69,7 +69,7 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
             io.github.amichne.kast.traversal.contract.TraversalPage.fromBoundary(
                     plan,
                     emptyList(),
-                    relation.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong(),
+                    relation.canonicalProjection().utf8Size(),
                     1L,
                     0L,
                     1,
@@ -116,7 +116,7 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
             RelationBatch.create(
                     relation,
                     emptyList(),
-                    RelationByteCount.parse(callback.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong())
+                    RelationByteCount.parse(callback.canonicalProjection().utf8Size())
                         .refined(),
                     RelationWorkCount.parse(1).refined(),
                     RelationResultCount.parse(0).refined(),

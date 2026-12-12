@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
@@ -100,17 +101,17 @@ private constructor(
             val normalizedRelations = relations.sortedBy(::relationProjection)
             val normalizedTraversals = traversals.sortedBy(::traversalProjection)
             val normalizedDiagnostics = diagnostics.sortedBy(::diagnosticProjection)
-            val canonical = buildString {
-                normalizedRelations.forEach { appendPlanningField(relationProjection(it)) }
-                normalizedTraversals.forEach { appendPlanningField(traversalProjection(it)) }
-                normalizedDiagnostics.forEach { appendPlanningField(diagnosticProjection(it)) }
+            val canonical = CanonicalMaterial.build {
+                normalizedRelations.forEach { utf16Field(relationProjection(it).material) }
+                normalizedTraversals.forEach { utf16Field(traversalProjection(it).material) }
+                normalizedDiagnostics.forEach { utf16Field(diagnosticProjection(it).material) }
             }
             return Refinement.Refined(
                 CompleteChangePlanningEvidence(
                     normalizedRelations,
                     normalizedTraversals,
                     normalizedDiagnostics,
-                    ChangePlanningEvidenceFingerprint(sha256Hex(canonical.toByteArray(StandardCharsets.UTF_8))),
+                    ChangePlanningEvidenceFingerprint(canonical.sha256Hex()),
                 )
             )
         }
@@ -152,17 +153,17 @@ internal constructor(
                     evidence.relations.map { result ->
                         DurableAddDeclarationRelationEvidence(
                             result.batch.request.meaning.durable(),
-                            ChangePlanningEvidenceProjection.fromProven(relationProjection(result)),
+                            relationProjection(result),
                             result.stableDigest(),
                         )
                     },
                 traversals =
                     evidence.traversals.map { result ->
-                        ChangePlanningEvidenceProjection.fromProven(traversalProjection(result))
+                        traversalProjection(result)
                     },
                 diagnostics =
                     evidence.diagnostics.map { result ->
-                        ChangePlanningEvidenceProjection.fromProven(diagnosticProjection(result))
+                        diagnosticProjection(result)
                     },
                 fingerprint = ChangePlanningEvidenceFingerprintDocument(evidence.fingerprint.value),
             )
@@ -188,13 +189,13 @@ internal constructor(
             if (relations.isEmpty() || traversals.isEmpty() || diagnostics.isEmpty()) {
                 return Refinement.Rejected(DurablePlanningEvidenceFailure.INCOMPLETE)
             }
-            val relationProjections = relations.map { it.projection.value }
-            val traversalProjections = traversals.map { it.value }
-            val diagnosticProjections = diagnostics.map { it.value }
+            val relationProjections = relations.map { it.projection }
+            val traversalProjections = traversals
+            val diagnosticProjections = diagnostics
             if (
-                relationProjections.any(String::isBlank) ||
-                    traversalProjections.any(String::isBlank) ||
-                    diagnosticProjections.any(String::isBlank) ||
+                relationProjections.any(ChangePlanningEvidenceProjection::isBlank) ||
+                    traversalProjections.any(ChangePlanningEvidenceProjection::isBlank) ||
+                    diagnosticProjections.any(ChangePlanningEvidenceProjection::isBlank) ||
                     relations.any { !SHA_256.matches(it.stableDigest.value) } ||
                     !SHA_256.matches(fingerprint.value)
             ) {
@@ -207,12 +208,12 @@ internal constructor(
             ) {
                 return Refinement.Rejected(DurablePlanningEvidenceFailure.NOT_CANONICAL)
             }
-            val canonical = buildString {
-                relationProjections.forEach { appendPlanningField(it) }
-                traversalProjections.forEach { appendPlanningField(it) }
-                diagnosticProjections.forEach { appendPlanningField(it) }
+            val canonical = CanonicalMaterial.build {
+                relationProjections.forEach { utf16Field(it.material) }
+                traversalProjections.forEach { utf16Field(it.material) }
+                diagnosticProjections.forEach { utf16Field(it.material) }
             }
-            if (sha256Hex(canonical.toByteArray(StandardCharsets.UTF_8)) != fingerprint.value) {
+            if (canonical.sha256Hex() != fingerprint.value) {
                 return Refinement.Rejected(DurablePlanningEvidenceFailure.FINGERPRINT_MISMATCH)
             }
             return Refinement.Refined(
@@ -254,11 +255,11 @@ fun DurableAddDeclarationPlanningEvidence.matches(
             }
 
 private fun RelationReadResult.Complete.generationBoundDigest(): StableRelationEvidenceDigest {
-    val canonical = buildString {
-        appendPlanningField(batch.request.meaning.canonicalKey())
-        batch.facts.map(RelationFact::canonicalProjection).sorted().forEach(::appendPlanningField)
+    val canonical = CanonicalMaterial.build {
+        utf16Field(batch.request.meaning.canonicalKey())
+        batch.facts.map(RelationFact::canonicalProjection).sorted().forEach(::utf16Field)
     }
-    return StableRelationEvidenceDigest.fromProven(sha256Hex(canonical.toByteArray(StandardCharsets.UTF_8)))
+    return StableRelationEvidenceDigest.fromProven(canonical.sha256Hex())
 }
 
 private fun RelationReadResult.Complete.stableDigest(): StableRelationEvidenceDigest {
@@ -307,7 +308,8 @@ private fun RelationMeaning.durable(): AddDeclarationRelationMeaning =
 
 private val SHA_256 = Regex("[0-9a-f]{64}")
 
-private fun relationProjection(result: RelationReadResult.Complete): String = buildString {
+private fun relationProjection(result: RelationReadResult.Complete): ChangePlanningEvidenceProjection {
+    val header = buildString {
     val request = result.batch.request
     appendPlanningField(request.subject.fingerprint.value)
     appendPlanningField(request.meaning.canonicalKey())
@@ -329,10 +331,12 @@ private fun relationProjection(result: RelationReadResult.Complete): String = bu
     appendPlanningField(result.batch.encodedBytes.value.toString())
     appendPlanningField(result.batch.examinedWorkUnits.value.toString())
     appendPlanningField(result.coverage.exactCount.value.toString())
-    result.batch.facts.forEach { fact -> appendPlanningField(fact.canonicalProjection()) }
+    }
+    return ChangePlanningEvidenceProjection.page(header, result.batch.facts, RelationFact::canonicalProjection)
 }
 
-private fun traversalProjection(result: TraversalResult.Complete): String = buildString {
+private fun traversalProjection(result: TraversalResult.Complete): ChangePlanningEvidenceProjection {
+    val header = buildString {
     val plan = result.page.plan
     appendPlanningField(plan.identity.value)
     appendPlanningField(
@@ -368,9 +372,8 @@ private fun traversalProjection(result: TraversalResult.Complete): String = buil
     appendPlanningField(result.page.elapsedMillis.value.toString())
     appendPlanningField(result.page.expandedFrontier.value.toString())
     appendPlanningField(result.coverage.exactRecordCount.value.toString())
-    result.page.records.forEach { record ->
-        appendPlanningField(record.canonicalProjection())
     }
+    return ChangePlanningEvidenceProjection.page(header, result.page.records) { it.canonicalProjection() }
 }
 
 private fun RelationMeaning.canonicalKey(): String =

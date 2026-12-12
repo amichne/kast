@@ -1,5 +1,6 @@
 package io.github.amichne.kast.query.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 
@@ -137,6 +138,8 @@ internal fun retainedStorageBytes(
         .saturatedAdd(checkpointBytes)
         .saturatedAdd(priorRetainedSource)
 }
+
+internal fun CanonicalMaterial.utf8UpperBound(): Long = length.toLong().saturatedMultiply(MAX_UTF8_BYTES_PER_UTF16_CODE_UNIT)
 
 internal fun String.utf8UpperBound(): Long = length.toLong().saturatedMultiply(MAX_UTF8_BYTES_PER_UTF16_CODE_UNIT)
 

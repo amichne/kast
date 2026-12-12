@@ -8,21 +8,21 @@ enum class EvidenceGenerationFailure {
 }
 
 @JvmInline
-value class EvidenceGeneration private constructor(val value: Long) : Comparable<EvidenceGeneration> {
+value class EvidenceGeneration private constructor(private val number: Long) : Comparable<EvidenceGeneration> {
     companion object {
-        /**
-         * Proof transition: `Long -> Refinement<EvidenceGeneration, EvidenceGenerationFailure>`.
-         *
-         * Establishes a non-negative monotonically comparable evidence generation. [EvidenceGenerationFailure] is the
-         * closed expected failure. Raw generation numbers may be extracted only at the workspace-publication or
-         * external protocol boundary.
-         */
-        fun parse(raw: Long): Refinement<EvidenceGeneration, EvidenceGenerationFailure> =
+        /** Refine an untrusted field only at admission of its containing record. */
+        @JvmSynthetic
+        internal fun read(raw: Long): Refinement<EvidenceGeneration, EvidenceGenerationFailure> =
             if (raw >= 0) Refinement.Refined(EvidenceGeneration(raw))
             else Refinement.Rejected(EvidenceGenerationFailure.NEGATIVE)
     }
 
-    override fun compareTo(other: EvidenceGeneration): Int = value.compareTo(other.value)
+    override fun compareTo(other: EvidenceGeneration): Int = number.compareTo(other.number)
+
+    override fun toString(): String = "EvidenceGeneration"
+
+    @JvmSynthetic
+    internal fun encoded(): Long = number
 }
 
 /** Detached evidence of the content view used by a live IDE read. */

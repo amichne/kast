@@ -160,7 +160,7 @@ class CompleteNamedRelationPartitionTest {
                         .value()
                 }
         val bytes =
-            RelationByteCount.parse(facts.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() })
+            RelationByteCount.parse(facts.sumOf { it.canonicalProjection().utf8Size() })
                 .value()
         return RelationCompilation.complete(
             RelationBatch.create(

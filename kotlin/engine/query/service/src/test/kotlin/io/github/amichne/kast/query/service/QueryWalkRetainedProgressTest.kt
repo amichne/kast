@@ -300,7 +300,7 @@ private class RetainedWalkFixture(
                 read,
                 emitted.sorted(),
                 RelationByteCount.parse(
-                        emitted.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+                        emitted.sumOf { it.canonicalProjection().utf8Size() }
                     )
                     .refinedWalkProgress(),
                 RelationWorkCount.parse(emitted.size.toLong()).refinedWalkProgress(),
