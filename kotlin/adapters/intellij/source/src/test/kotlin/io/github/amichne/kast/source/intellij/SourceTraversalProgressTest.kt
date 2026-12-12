@@ -2,11 +2,11 @@
 
 package io.github.amichne.kast.source.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.psi.PsiManager
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -297,7 +297,7 @@ class SourceTraversalProgressTest {
             val root = CanonicalWorkspaceRoot.fromCanonicalPath(home.toRealPath()).value()
             val snapshot =
                 SourceSnapshot.create(
-                    SemanticReadLease(root, EvidenceGeneration.parse(42).value()),
+                    SemanticReadLease(root, readTestGeneration(42).value()),
                     WorkspaceStateIdentity.parse("workspace-state-v1|physical").value(),
                     SymbolDiscoveryFileIdentity.Workspace(
                         CanonicalWorkspaceFilePath.fromCanonicalPath(root, path.toRealPath()).value()

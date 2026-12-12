@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
@@ -7,7 +8,6 @@ import io.github.amichne.kast.appserver.query.PublicToolCanonical
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -241,7 +241,7 @@ class QueryReferenceSurfaceTest {
                 OperationOutcome.Complete(
                     EvidenceEnvelope(
                         CanonicalOperation.QUERY_RUN.id,
-                        EvidenceBasis.Published(EvidenceGeneration.parse(7).refined()),
+                        EvidenceBasis.Published(readTestGeneration(7).refined()),
                         QueryRunResult(fixtureQueryQuestion(), bounded(items), bounded(failures)),
                     )
                 )

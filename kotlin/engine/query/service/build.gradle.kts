@@ -17,4 +17,5 @@ dependencies {
     implementation(project(":symbol:contract"))
     implementation(project(":traversal:contract"))
     testImplementation(project(":traversal:service"))
+    testImplementation(testFixtures(project(":evidence:read")))
 }

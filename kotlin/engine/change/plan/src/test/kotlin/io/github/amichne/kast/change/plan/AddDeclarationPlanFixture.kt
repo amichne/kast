@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.plan
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.change.contract.AddDeclarationKind
 import io.github.amichne.kast.change.contract.AddDeclarationPlanRequest
 import io.github.amichne.kast.change.contract.AddDeclarationPlanningEvidenceInput
@@ -15,7 +16,6 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitationReason
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -83,7 +83,7 @@ internal class AddDeclarationPlanFixture(
 ) {
     val sourcePreimage: ByteArray = "fun service(): Int = 0".toByteArray()
     private val workspaceRoot = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
-    private val lease = SemanticReadLease(workspaceRoot, EvidenceGeneration.parse(11L).refined())
+    private val lease = SemanticReadLease(workspaceRoot, readTestGeneration(11L).refined())
     private val targetPath = Path.of("/workspace/app/src/main/kotlin/sample/Service.kt")
     private val selector = selector()
     private val target = editableTarget()

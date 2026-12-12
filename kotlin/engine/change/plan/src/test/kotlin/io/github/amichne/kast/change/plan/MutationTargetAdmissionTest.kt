@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.plan
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.change.contract.EditableMutationTarget
 import io.github.amichne.kast.change.contract.MutationTargetAdmissionFailure
 import io.github.amichne.kast.change.contract.MutationTargetObservation
@@ -252,7 +253,7 @@ class MutationTargetAdmissionTest {
     private fun workspaceRoot(): CanonicalWorkspaceRoot =
         CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
 
-    private fun generation(value: Long): EvidenceGeneration = EvidenceGeneration.parse(value).refined()
+    private fun generation(value: Long): EvidenceGeneration = readTestGeneration(value).refined()
 
     private fun contentHash(): WorkspaceSourceContentHash = WorkspaceSourceContentHash.parse("a".repeat(64)).refined()
 

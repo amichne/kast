@@ -1,7 +1,7 @@
 package io.github.amichne.kast.appserver.provider
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -286,7 +286,7 @@ internal object KastObserverFixtures {
                 walkObservations = bounded(walkObservations),
             )
         val envelope =
-            EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, EvidenceGeneration.parse(17).required(), result)
+            EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, readTestGeneration(17).required(), result)
         val outcome: OperationOutcome<QueryRunResult, QueryRunQualification, QueryRunRejection> =
             if (qualified) {
                 OperationOutcome.Qualified(

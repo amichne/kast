@@ -2,6 +2,7 @@
 
 package io.github.amichne.kast.protocol.contract
 
+import io.github.amichne.kast.evidence.read.PositiveGeneration
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
@@ -18,9 +19,9 @@ data class ImpactModelIdentityDocument(
 sealed interface ImpactSemanticBasisDocument {
     val root: ProtocolText
 
-    @Serializable
+    @Serializable(with = ImpactPublicationSerializer::class)
     @SerialName("PUBLISHED")
-    data class Published(override val root: ProtocolText, val generation: ImpactEvidenceRevisionDocument) :
+    data class Published(override val root: ProtocolText, val generation: PositiveGeneration) :
         ImpactSemanticBasisDocument
 
     @Serializable

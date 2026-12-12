@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
@@ -32,7 +32,7 @@ internal class AutomaticSymbolQueryRejectionTest : AutomaticSymbolQueryCase() {
                 },
                 fixture.references,
             )
-        val lease = SemanticReadLease(fixture.authority.workspaceRoot, EvidenceGeneration.parse(8).refined())
+        val lease = SemanticReadLease(fixture.authority.workspaceRoot, readTestGeneration(8).refined())
         val expected =
             OperationOutcome.Rejected(
                 QueryRunRejection.ReferenceRejected(

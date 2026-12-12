@@ -1,6 +1,6 @@
 package io.github.amichne.kast.symbol.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
@@ -13,7 +13,7 @@ class CandidateSelectorContractTest {
     @Test
     fun `range candidates retain zero width compiler insertion points`() {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
-        val lease = SemanticReadLease(root, EvidenceGeneration.parse(3).refined())
+        val lease = SemanticReadLease(root, readTestGeneration(3).refined())
         val file =
             SymbolDiscoveryFileIdentity.Workspace(
                 CanonicalWorkspaceFilePath.fromCanonicalPath(

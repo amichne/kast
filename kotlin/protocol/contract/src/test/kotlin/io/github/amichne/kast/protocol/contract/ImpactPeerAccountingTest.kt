@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -124,7 +125,7 @@ class ImpactPeerAccountingTest {
         val binding = ImpactReviewedValueFixture().transfer.binding
         val staleBasis =
             (binding.basis as ImpactSemanticBasisDocument.Published).copy(
-                generation = (ImpactEvidenceRevisionDocument.parse(8) as Refinement.Refined).value
+                generation = (readTestPositiveGeneration(8) as Refinement.Refined).value
             )
         val authority = binding.authority as ImpactReviewedValueBindingDocument
         val stale =

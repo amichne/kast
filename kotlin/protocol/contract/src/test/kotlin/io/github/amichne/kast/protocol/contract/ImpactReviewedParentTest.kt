@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -24,7 +25,7 @@ class ImpactReviewedParentTest {
                         parent.contract.copy(
                             basis =
                                 (parent.contract.basis as ImpactSemanticBasisDocument.Published).copy(
-                                    generation = (ImpactEvidenceRevisionDocument.parse(8) as Refinement.Refined).value
+                                    generation = (readTestPositiveGeneration(8) as Refinement.Refined).value
                                 )
                         )
                 ),

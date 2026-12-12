@@ -133,6 +133,7 @@ dependencies {
     testImplementation(platform)
     testImplementation(libs.json.schema.validator)
     testImplementation(libs.asm)
+    testImplementation(testFixtures(project(":evidence:read")))
 }
 
 val hostedPlugin =
@@ -276,6 +277,7 @@ val nativeIdeaLibraries =
 
 dependencies {
     add(nativeTest.implementationConfigurationName, nativeIdeaLibraries)
+    add(nativeTest.implementationConfigurationName, testFixtures(project(":evidence:read")))
     add(nativeTest.implementationConfigurationName, testFixtures(project(":workspace:contract")))
     add(
         nativeTest.implementationConfigurationName,

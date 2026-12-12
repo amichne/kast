@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResultLimit
@@ -15,7 +16,7 @@ internal class ImpactFindingFixture {
             basis =
                 ImpactSemanticBasisDocument.Published(
                     text("/workspace"),
-                    ImpactEvidenceRevisionDocument.parse(7).refined(),
+                    readTestPositiveGeneration(7).refined(),
                 ),
             file = text("/workspace/File.kt"),
             range = ImpactSourceRangeDocument(offset(0), offset(100)),

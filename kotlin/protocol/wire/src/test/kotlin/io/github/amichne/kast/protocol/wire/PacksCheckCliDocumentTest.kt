@@ -1,8 +1,8 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -167,7 +167,7 @@ class PacksCheckCliDocumentTest {
     private fun envelope(result: PacksCheckResult) =
         EvidenceEnvelope(
             CanonicalOperation.PACKS_CHECK.id,
-            EvidenceBasis.Published(EvidenceGeneration.parse(1).refined()),
+            EvidenceBasis.Published(readTestGeneration(1).refined()),
             result,
         )
 

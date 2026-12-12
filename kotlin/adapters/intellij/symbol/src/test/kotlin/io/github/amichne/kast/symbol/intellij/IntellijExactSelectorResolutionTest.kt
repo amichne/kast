@@ -1,11 +1,11 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.GlobalSearchScope
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -200,7 +200,7 @@ class IntellijExactSelectorResolutionTest {
         val moved =
             SemanticReadLease(
                 current.workspaceRoot,
-                EvidenceGeneration.parse(current.generation.value + 1).refined(),
+                readTestGeneration(20L).refined(),
             )
         assertEquals(
             IntellijExactSelectorRejection.GENERATION_MOVED,
@@ -351,7 +351,7 @@ class IntellijExactSelectorResolutionTest {
     private fun root(): CanonicalWorkspaceRoot =
         CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
 
-    private fun lease(): SemanticReadLease = SemanticReadLease(root(), EvidenceGeneration.parse(19L).refined())
+    private fun lease(): SemanticReadLease = SemanticReadLease(root(), readTestGeneration(19L).refined())
 
     private fun IntellijExactSelectorResolution.selector(): ExactDeclarationSelector =
         (this as IntellijExactSelectorResolution.Resolved).selector

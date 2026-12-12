@@ -1,7 +1,7 @@
 package io.github.amichne.kast.query.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -99,7 +99,7 @@ class QueryValuePathRetentionTest {
     fun `foreign value path basis rejects capture and exact payload growth consumes retention bytes`() {
         val fixture = Fixture()
         val path = fixture.path()
-        val foreign = SemanticReadLease(fixture.lease.workspaceRoot, EvidenceGeneration.parse(2).refined())
+        val foreign = SemanticReadLease(fixture.lease.workspaceRoot, readTestGeneration(2).refined())
         assertEquals(
             Refinement.Rejected(QueryRetainedResultFailure.BASIS_MISMATCH),
             QueryRetainedResult.capture(foreign, qualified(QueryRows.ValuePaths.of(listOf(path)))),
@@ -185,7 +185,7 @@ class QueryValuePathRetentionTest {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-                EvidenceGeneration.parse(generation).refined(),
+                readTestGeneration(generation).refined(),
             )
         val scope =
             SymbolSearchScope.Workspace(

@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
@@ -146,7 +146,7 @@ class CallbackOwnerBindingContractTest {
     @Test
     fun `owner mapping from another basis cannot refine current invocation evidence`(): Unit =
         with(case) {
-            val moved = SemanticReadLease(root, EvidenceGeneration.parse(2).value())
+            val moved = SemanticReadLease(root, readTestGeneration(2).value())
             val owner = RelationEndpoint.resolve(moved, target.scope, target.evidence).value()
             val otherReceiver = RelationEndpoint.resolve(moved, receiver.scope, receiver.evidence).value()
             val mapped =

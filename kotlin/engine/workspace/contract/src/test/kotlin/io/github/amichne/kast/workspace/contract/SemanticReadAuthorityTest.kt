@@ -1,6 +1,6 @@
 package io.github.amichne.kast.workspace.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 import java.util.UUID
@@ -17,10 +17,10 @@ class SemanticReadAuthorityTest {
 
     @Test
     fun `published authority retains its generation without a live proof`() {
-        val published = SemanticReadLease(root, EvidenceGeneration.parse(7).value())
+        val published = SemanticReadLease(root, readTestGeneration(7).value())
         val authority: SemanticReadAuthority = published
         assertSame(published, assertInstanceOf(SemanticReadLease::class.java, authority))
-        assertEquals(7L, published.generation.value)
+        assertEquals((readTestGeneration(7) as Refinement.Refined).value, published.generation)
         assertSame(authority.identity, authority.identity)
         assertEquals(SemanticReadIdentity.Published(published), authority.identity)
     }
@@ -143,7 +143,7 @@ class SemanticReadAuthorityTest {
 
     @Test
     fun `authority identity distinguishes live epochs and requires published refinement`() {
-        val published = SemanticReadLease(root, EvidenceGeneration.parse(7).value())
+        val published = SemanticReadLease(root, readTestGeneration(7).value())
         assertEquals("7", published.identity.revisionKey.value)
         assertSame(published, published.requirePublished().value())
         val live = admit()

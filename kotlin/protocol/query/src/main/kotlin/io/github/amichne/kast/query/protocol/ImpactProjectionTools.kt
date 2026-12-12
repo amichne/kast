@@ -1,5 +1,8 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.PositiveGeneration
+import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.protocol.contract.ImpactModelPrimitiveFailure
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
@@ -61,3 +64,8 @@ internal fun Int.impactVersion() =
 
 internal fun Long.impactRevision() =
     ImpactEvidenceRevisionDocument.parse(this).impactFailure(ImpactPathProjectionFailure::Model)
+
+internal fun EvidenceGeneration.impactGeneration() =
+    PositiveGeneration.from(this).impactFailure {
+        ImpactPathProjectionFailure.Model(ImpactModelPrimitiveFailure.NOT_POSITIVE)
+    }

@@ -1,9 +1,9 @@
 package io.github.amichne.kast.cli.mcp
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -255,7 +255,7 @@ class McpSingleChangeToolTest {
         val evidence =
             EvidenceEnvelope(
                 CanonicalOperation.CHANGE_RECOVER.id,
-                (EvidenceGeneration.parse(1) as Refinement.Refined).value,
+                (readTestGeneration(1) as Refinement.Refined).value,
                 ChangeRecoverResult(state),
             )
         val outcome =

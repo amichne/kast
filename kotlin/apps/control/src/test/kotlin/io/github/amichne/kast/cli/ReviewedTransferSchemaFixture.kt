@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CompilerReceiverDocument
@@ -10,7 +11,6 @@ import io.github.amichne.kast.protocol.contract.ImpactActualExecutionDocument
 import io.github.amichne.kast.protocol.contract.ImpactCapturedBodyDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclaredCallbackReceiverDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactExecutionOwnerDocument
 import io.github.amichne.kast.protocol.contract.ImpactInvocationCountKnowledgeDocument
 import io.github.amichne.kast.protocol.contract.ImpactReviewedCollectionArtifactsDocument
@@ -34,7 +34,7 @@ import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
 internal fun reviewedTransferSchemaFixture(): ImpactReviewedValueTransferDocument {
     val enclosing =
         ImpactDeclarationReferenceDocument(
-            ImpactSemanticBasisDocument.Published(text("/workspace"), ImpactEvidenceRevisionDocument.parse(7).value()),
+            ImpactSemanticBasisDocument.Published(text("/workspace"), readTestPositiveGeneration(7).value()),
             text("/workspace/File.kt"),
             range(0, 100),
             text("canonical-signature-sha256-v1|" + "a".repeat(64)),

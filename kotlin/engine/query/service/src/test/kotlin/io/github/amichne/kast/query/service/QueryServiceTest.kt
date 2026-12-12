@@ -1,7 +1,7 @@
 package io.github.amichne.kast.query.service
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -682,7 +682,7 @@ class QueryServiceTest {
     private fun lease(): SemanticReadLease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-            EvidenceGeneration.parse(7L).refined(),
+            readTestGeneration(7L).refined(),
         )
 
     private class StepClock(private val step: Long) : QueryNanoClock {

@@ -7,6 +7,7 @@ dependencies {
     api(project(":kernel"))
     api(project(":evidence:read"))
     implementation(project(":symbol:contract"))
+    testImplementation(testFixtures(project(":evidence:read")))
 }
 
 tasks.processResources {

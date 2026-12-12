@@ -1,5 +1,6 @@
 package io.github.amichne.kast.appserver.provider
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.appserver.core.BrokerInvocationContext
 import io.github.amichne.kast.appserver.ide.ExistingIdeClient
 import io.github.amichne.kast.appserver.ide.ExistingIdeExchange
@@ -16,7 +17,6 @@ import io.github.amichne.kast.distribution.managed.CanonicalRootDiscoverer
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -390,7 +390,7 @@ class KastSingleChangeInvocationTest {
         val evidence =
             EvidenceEnvelope(
                 CanonicalOperation.CHANGE_RECOVER.id,
-                (EvidenceGeneration.parse(1) as Refinement.Refined).value,
+                (readTestGeneration(1) as Refinement.Refined).value,
                 ChangeRecoverResult(state),
             )
         val outcome =

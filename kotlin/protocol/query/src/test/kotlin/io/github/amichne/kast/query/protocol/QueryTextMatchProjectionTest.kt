@@ -1,7 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -129,7 +129,7 @@ class QueryTextMatchProjectionTest {
     @Test
     fun `lexical match projects beside a reusable exact ref and never becomes occurrence evidence`() {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
-        val lease = SemanticReadLease(root, EvidenceGeneration.parse(7).refined())
+        val lease = SemanticReadLease(root, readTestGeneration(7).refined())
         val fixture = RelationPagingFixture(lease)
         val row = matchedRow(fixture, lease)
         val output =

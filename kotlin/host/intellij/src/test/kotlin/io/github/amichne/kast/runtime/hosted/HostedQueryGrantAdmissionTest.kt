@@ -1,6 +1,6 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ProtocolText
@@ -23,7 +23,7 @@ class HostedQueryGrantAdmissionTest {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-                EvidenceGeneration.parse(1).refined(),
+                readTestGeneration(1).refined(),
             )
         val query =
             request("short")

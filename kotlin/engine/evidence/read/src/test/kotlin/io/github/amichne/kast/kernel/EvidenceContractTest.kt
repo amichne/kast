@@ -1,5 +1,6 @@
 package io.github.amichne.kast.kernel
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -8,7 +9,7 @@ class EvidenceContractTest {
     fun `typed payloads retain their operation through every outcome`() {
         val root = NamedRoot.parse("workspace.primary").refinedValue()
         val operation = OperationId.parse("query.run").refinedValue()
-        val generation = EvidenceGeneration.parse(7).refinedValue()
+        val generation = readTestGeneration(7).refinedValue()
         val evidence =
             EvidenceEnvelope(
                 operation = operation,
@@ -29,7 +30,7 @@ class EvidenceContractTest {
     fun `invalid generation returns its finite failure`() {
         assertEquals(
             EvidenceGenerationFailure.NEGATIVE,
-            EvidenceGeneration.parse(-1).rejectedFailure(),
+            readTestGeneration(-1).rejectedFailure(),
         )
     }
 

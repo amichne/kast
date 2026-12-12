@@ -1,7 +1,7 @@
 package io.github.amichne.kast.source.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -150,7 +150,7 @@ class IntellijSourceReadPortTest {
         )
 
     private fun fixture(): Fixture {
-        val lease = SemanticReadLease(root(), EvidenceGeneration.parse(42).refined())
+        val lease = SemanticReadLease(root(), readTestGeneration(42).refined())
         val candidate =
             SymbolDiscoveryCandidate.fromBoundary(
                     SymbolDiscoveryKind.SYMBOL,

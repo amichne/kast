@@ -1,9 +1,9 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.GlobalSearchScope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
@@ -279,7 +279,7 @@ class IntellijSearchScopeVacuityTest {
 
     private fun request(model: WorkspaceSearchScopeModel): SymbolSearchScopeRequest =
         SymbolSearchScopeRequest(
-            lease = SemanticReadLease(model.workspaceRoot, EvidenceGeneration.parse(7).refined()),
+            lease = SemanticReadLease(model.workspaceRoot, readTestGeneration(7).refined()),
             scope =
                 SymbolSearchScope.GradleProject(
                     project = model.sourceRoots.first().project,

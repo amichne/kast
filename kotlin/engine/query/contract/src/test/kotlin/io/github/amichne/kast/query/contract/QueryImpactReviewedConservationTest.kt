@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.DependencyArtifactDigest
 import io.github.amichne.kast.relation.contract.RelationCallableBody
@@ -228,7 +228,7 @@ class QueryImpactReviewedConservationTest {
 
 internal class ReviewedLedgerFixture(generation: Long = 1, targetName: String = "map", occurrenceStart: Int = 20) {
     private val base = QueryImpactLedgerFixture()
-    private val lease = SemanticReadLease(base.lease.workspaceRoot, EvidenceGeneration.parse(generation).value())
+    private val lease = SemanticReadLease(base.lease.workspaceRoot, readTestGeneration(generation).value())
     private val owner = RelationEndpoint.resolve(lease, base.scope, base.evidence).value()
     val domain = RelationRequest.start(owner, RelationMeaning.References, base.domain.budget, base.domain.boundary)
     private val bodyRange = range(30, 80)

@@ -1,10 +1,10 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.cli.mcp.McpStructuredResults
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.LiveReadContentView
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
@@ -54,7 +54,7 @@ class PacksCheckReplySchemaTest {
                 )
                 .refined()
         )
-    private val published = EvidenceBasis.Published(EvidenceGeneration.parse(7).refined())
+    private val published = EvidenceBasis.Published(readTestGeneration(7).refined())
 
     @Test
     fun `every projected outcome satisfies the installed schema`() {

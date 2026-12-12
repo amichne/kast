@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -357,7 +357,7 @@ internal fun flowEndpoint(
     val lease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/fixture")).flowRefined(),
-            EvidenceGeneration.parse(generation).flowRefined(),
+            readTestGeneration(generation).flowRefined(),
         )
     val displayName = name.substringAfterLast('.')
     val file =

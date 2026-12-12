@@ -1,7 +1,7 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.vfs.VirtualFile
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SemanticFilePartition
@@ -225,8 +225,8 @@ class DiscoveryDirectoryPartitionsTest {
     @Test
     fun `authority movement cannot issue a current compiler selector from an old candidate`() {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/repo")).refined()
-        val expected = SemanticReadLease(root, EvidenceGeneration.parse(1).refined())
-        val moved = SemanticReadLease(root, EvidenceGeneration.parse(2).refined())
+        val expected = SemanticReadLease(root, readTestGeneration(1).refined())
+        val moved = SemanticReadLease(root, readTestGeneration(2).refined())
         assertEquals(
             IntellijSymbolSelectorLeaseAdmission.Rejected(IntellijSymbolSelectorRejection.GENERATION_MOVED),
             admitSymbolSelectorLease(expected, moved),

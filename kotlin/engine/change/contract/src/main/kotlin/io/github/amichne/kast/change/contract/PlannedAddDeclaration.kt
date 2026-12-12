@@ -14,7 +14,6 @@ enum class AddDeclarationPlanningEvidenceFailure {
     COMPILER_CONTEXT_TARGET_HASH_MISMATCH,
 }
 
-@Serializable
 @ConsistentCopyVisibility
 data class AddDeclarationPlanningEvidence
 private constructor(
@@ -119,7 +118,6 @@ enum class ChangePlanIdFailure {
 
 typealias AddDeclarationPlanId = ChangePlanId
 
-@Serializable
 @ConsistentCopyVisibility
 data class PlannedAddDeclaration
 private constructor(
@@ -173,7 +171,6 @@ private constructor(
         )
 }
 
-@Serializable
 internal data class PlanIdentityMaterial(
     val intent: AddDeclarationIntent,
     val generation: AddDeclarationGeneration,

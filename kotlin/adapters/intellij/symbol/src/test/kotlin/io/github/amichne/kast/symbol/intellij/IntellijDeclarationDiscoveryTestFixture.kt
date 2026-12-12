@@ -2,6 +2,7 @@
 
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
@@ -11,7 +12,6 @@ import com.intellij.psi.PsiManager
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -258,7 +258,7 @@ internal object IntellijDeclarationDiscoveryTestFixture {
         val authority =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(root.toRealPath()).refined(),
-                EvidenceGeneration.parse(1).refined(),
+                readTestGeneration(1).refined(),
             )
         val policy =
             SymbolSearchScope.Workspace(

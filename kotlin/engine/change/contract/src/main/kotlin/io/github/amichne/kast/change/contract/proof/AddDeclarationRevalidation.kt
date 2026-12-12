@@ -20,7 +20,6 @@ enum class AddDeclarationRevalidationObservationFailure {
     TARGET_CONTENT_IDENTITY_MISMATCH
 }
 
-@Serializable
 @ConsistentCopyVisibility
 data class AddDeclarationRevalidationObservation
 private constructor(

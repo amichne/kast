@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 internal class ImpactPeerFixture {
     val values = ImpactFindingFixture()
     val source = values.producer
@@ -7,7 +8,7 @@ internal class ImpactPeerFixture {
         ImpactSemanticBasisDocument.Live(
             values.text("/peer"),
             values.text("00000000-0000-0000-0000-000000000009"),
-            ImpactEvidenceRevisionDocument.parse(9).refined(),
+            readTestPositiveGeneration(9).refined(),
             ImpactContentViewDocument.SAVED_PSI_COMMITTED,
             ImpactModelFormatDocument.Current,
         )

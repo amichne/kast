@@ -1,7 +1,7 @@
 package io.github.amichne.kast.relation.service
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.KastObservability
 import io.github.amichne.kast.kernel.KastSpanCompletion
 import io.github.amichne.kast.kernel.KastSpanCount
@@ -355,7 +355,7 @@ class RelationServiceTest {
                     WorkspaceEvidenceKind.entries.toSet(),
                 )
                 .refined(),
-            EvidenceGeneration.parse(generation).refined(),
+            readTestGeneration(generation).refined(),
         )
 
     private fun lease(
@@ -364,7 +364,7 @@ class RelationServiceTest {
     ): SemanticReadLease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of(root)).refined(),
-            EvidenceGeneration.parse(generation).refined(),
+            readTestGeneration(generation).refined(),
         )
 
     private fun root(): CanonicalWorkspaceRoot =

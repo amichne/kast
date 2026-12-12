@@ -23,4 +23,6 @@ dependencies {
     implementation(project(":diagnostic:contract"))
     implementation(project(":traversal:contract"))
     implementation(project(":relation:contract"))
+    testImplementation(testFixtures(project(":evidence:read")))
+    testFixturesImplementation(testFixtures(project(":evidence:read")))
 }

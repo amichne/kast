@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.evidence.read.PositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryContractDocument
@@ -51,7 +52,7 @@ internal class HostedPeerSiteFixture {
         RelationPagingFixture(
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/source")).peerValue(),
-                EvidenceGeneration.parse(1).peerValue(),
+                readTestGeneration(1).peerValue(),
             )
         )
     val peer = RelationPagingFixture.live()
@@ -139,7 +140,7 @@ internal class HostedPeerSiteFixture {
                 is SemanticReadIdentity.Published ->
                     ImpactSemanticBasisDocument.Published(
                         text(identity.workspaceRoot.value),
-                        ImpactEvidenceRevisionDocument.parse(identity.lease.generation.value).peerValue(),
+                        PositiveGeneration.from(identity.lease.generation).peerValue(),
                     )
                 is SemanticReadIdentity.Live ->
                     ImpactSemanticBasisDocument.Live(

@@ -14,4 +14,5 @@ dependencies {
     implementation(project(":traversal:contract"))
     testImplementation(project(":evidence:sqlite"))
     testImplementation(project(":relation:service"))
+    testImplementation(testFixtures(project(":evidence:read")))
 }

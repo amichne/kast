@@ -1,10 +1,10 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -109,7 +109,7 @@ class HostedChangeProjectionTest {
         val envelope =
             EvidenceEnvelope(
                 CanonicalOperation.CHANGE_APPLY.id,
-                (EvidenceGeneration.parse(1) as Refinement.Refined).value,
+                (readTestGeneration(1) as Refinement.Refined).value,
                 result,
             )
         val projected =

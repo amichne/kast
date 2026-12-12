@@ -362,30 +362,7 @@ data class SourceSnapshotDocument(
     val textIdentity: ProtocolText,
     val coordinateUnit: SourceCoordinateUnitDocument,
     val length: SourceLengthDocument,
-) {
-    constructor(
-        canonicalRoot: ProtocolText,
-        generation: Long,
-        sourceState: ProtocolText,
-        file: ProtocolText,
-        textIdentity: ProtocolText,
-        coordinateUnit: SourceCoordinateUnitDocument,
-        length: SourceLengthDocument,
-    ) : this(
-        canonicalRoot,
-        SourceSnapshotContextDocument.Published(
-            when (val admitted = EvidenceGeneration.parse(generation)) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected -> error("A source snapshot requires an admitted generation")
-            },
-            sourceState,
-        ),
-        file,
-        textIdentity,
-        coordinateUnit,
-        length,
-    )
-}
+)
 
 enum class SourceSelectionRangeDocumentFailure {
     REVERSED

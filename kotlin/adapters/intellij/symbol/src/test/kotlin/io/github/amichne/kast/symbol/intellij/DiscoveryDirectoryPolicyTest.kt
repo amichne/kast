@@ -1,10 +1,10 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.LightVirtualFile
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
@@ -120,7 +120,7 @@ class DiscoveryDirectoryPolicyTest {
             )
         private val request =
             SymbolSearchScopeRequest(
-                SemanticReadLease(root, EvidenceGeneration.parse(1).refined()),
+                SemanticReadLease(root, readTestGeneration(1).refined()),
                 SymbolSearchScope.Workspace(
                     SymbolSourceKindPolicy.PRODUCTION_ONLY,
                     SymbolGeneratedSourcePolicy.EXCLUDE,
