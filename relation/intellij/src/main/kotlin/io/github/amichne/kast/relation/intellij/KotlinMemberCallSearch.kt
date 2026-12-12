@@ -2,6 +2,7 @@
 
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.search.PsiSearchHelper
 import io.github.amichne.kast.relation.contract.RelationLimitation
@@ -10,6 +11,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.types.KaErrorType
+import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.name.Name
@@ -150,11 +152,30 @@ private class SelectorWork(private val collector: IntellijRelationCollector) {
         }
 }
 
-private fun KtNameReferenceExpression.hasUnresolvedReceiver(observation: IntellijReadObservation): Boolean =
-    observation.observedAnalyze(this) {
-        val receiver = (parent.parent as KtQualifiedExpression).receiverExpression
-        mainReference.resolveToSymbols().isEmpty() && receiverChainHasError(receiver)
-    }
+/**
+ * K2 can select an extension on a recovered intermediate type. That different symbol cannot exclude the selected member
+ * until its receiver resolves. Recheck the chain at confirmation, including on retained pages, without admitting the
+ * site as a fact.
+ */
+internal fun IntellijReferenceTargetResult.checkMemberReceiver(
+    reference: KtReference,
+    subject: PsiNamedElement,
+    observation: IntellijReadObservation,
+): IntellijReferenceTargetResult {
+    if (this != IntellijReferenceTargetResult.Different) return this
+    if (subject !is KtNamedFunction || subject.parent !is KtClassBody || subject.receiverTypeReference != null)
+        return this
+    val site = reference.element as? KtNameReferenceExpression ?: return this
+    if (site.getReferencedNameAsName() != subject.nameAsName) return this
+    return if (site.hasUnresolvedReceiver(observation)) IntellijReferenceTargetResult.Unresolved else this
+}
+
+private fun KtNameReferenceExpression.hasUnresolvedReceiver(observation: IntellijReadObservation): Boolean {
+    val call = parent as? KtCallExpression ?: return false
+    val access = call.parent as? KtQualifiedExpression ?: return false
+    if (call.calleeExpression !== this || access.selectorExpression !== call) return false
+    return observation.observedAnalyze(this) { receiverChainHasError(access.receiverExpression) }
+}
 
 /**
  * An erroneous receiver can make K2 recover an intermediate call with an unrelated return type. In

@@ -176,7 +176,7 @@ internal class IntellijK2RelationProjection(
     fun confirmTarget(admitted: IntellijRelationReferenceAdmission.Admitted): IntellijK2TargetConfirmation =
         when (admitted) {
             is IntellijRelationReferenceAdmission.Admitted.ExactSymbol ->
-                confirmExactTarget(admitted.reference, admitted.endpoint)
+                confirmExactTarget(admitted.reference, admitted.plan)
             is IntellijRelationReferenceAdmission.Admitted.ClassConstruction ->
                 confirmClassConstruction(admitted, workspaceRoot, observation, workAllowance)
         }
@@ -194,10 +194,13 @@ internal class IntellijK2RelationProjection(
                 LocalBindingReferenceConfirmation.UNRESOLVED -> IntellijReferenceTargetResult.Unresolved
             }
         }
-        return confirmKotlinTarget(reference, plan.endpoint)
+        return confirmKotlinTarget(reference, plan)
     }
 
-    private fun confirmKotlinTarget(reference: KtReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
+    private fun confirmKotlinTarget(reference: KtReference, plan: IntellijRelationPlan.References) =
+        resolveKotlinTarget(reference, plan.endpoint).checkMemberReceiver(reference, plan.subject, observation)
+
+    private fun resolveKotlinTarget(reference: KtReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
         if (reference.namesDeclarationSet()) return confirmDeclarationSetTarget(reference, subject)
         val site = reference.element
         if (site is KtNameReferenceExpression && site.canUsePropertySyntax()) {
@@ -254,8 +257,11 @@ internal class IntellijK2RelationProjection(
         }
     }
 
-    private fun confirmExactTarget(reference: KtReference, subject: RelationEndpoint): IntellijK2TargetConfirmation =
-        when (confirmKotlinTarget(reference, subject)) {
+    private fun confirmExactTarget(
+        reference: KtReference,
+        plan: IntellijRelationPlan.References,
+    ): IntellijK2TargetConfirmation =
+        when (confirmKotlinTarget(reference, plan)) {
             is IntellijReferenceTargetResult.Confirmed -> IntellijK2TargetConfirmation.EXACT_SUBJECT
             IntellijReferenceTargetResult.Different -> IntellijK2TargetConfirmation.DIFFERENT_SYMBOL
             IntellijReferenceTargetResult.Unresolved -> IntellijK2TargetConfirmation.UNRESOLVED
