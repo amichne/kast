@@ -34,6 +34,7 @@ val verifyKastArchitecture = tasks.register<VerifyKastArchitectureTask>("verifyK
     description = "Verifies module dependencies, exports, roles, and permitted effect owners."
     compiledClassDirectories.from(productionClasses)
     rootDirectory.set(layout.projectDirectory)
+    inventoryFile.set(layout.projectDirectory.file("gradle/projects.tsv"))
     reportFile.set(layout.buildDirectory.file("reports/kast-architecture/verifyKastArchitecture.json"))
     moduleReports.from(moduleFacts)
 }

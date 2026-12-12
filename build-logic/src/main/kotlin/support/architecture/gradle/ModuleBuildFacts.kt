@@ -19,6 +19,7 @@ import org.gradle.api.tasks.TaskAction
 @Serializable
 data class ModuleBuildFacts(
     val projectPath: String,
+    val moduleDirectory: String,
     val outputRoot: String,
     val productionDependencies: List<String>,
     val verificationDependencies: List<String>,

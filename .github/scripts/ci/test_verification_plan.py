@@ -9,10 +9,9 @@ from dataclasses import asdict
 from pathlib import Path
 
 import verification_plan as selection
-from validation_scope import PRODUCT_MODULES
+from validation_scope import PRODUCT_MODULES as MODULES
 
 ROOT = Path(__file__).resolve().parents[3]
-MODULES = frozenset(":" + path.replace("/", ":") for path in PRODUCT_MODULES)
 
 
 class VerificationPlanTest(unittest.TestCase):
@@ -201,6 +200,7 @@ class VerificationPlanTest(unittest.TestCase):
             "gradle.properties",
             "mise.toml",
             "gradle/libs.versions.toml",
+            "gradle/projects.tsv",
             "cli/build.gradle.kts",
             "build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
             "build-logic/settings.gradle.kts",
@@ -215,7 +215,7 @@ class VerificationPlanTest(unittest.TestCase):
         authored = [
             *ROOT.glob("*/**/build.gradle.kts"),
             *(ROOT / name for name in ("build.gradle.kts", "settings.gradle.kts", "gradle.properties",
-                                       "mise.toml", "gradle/libs.versions.toml")),
+                                       "mise.toml", "gradle/libs.versions.toml", "gradle/projects.tsv")),
             *(path for directory in ("build-logic", "buildSrc") for path in (ROOT / directory).rglob("*")),
         ]
         paths = sorted(

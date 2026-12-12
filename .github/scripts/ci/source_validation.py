@@ -13,6 +13,7 @@ import time
 from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
+from typing import TypedDict
 
 import gradle_graph
 import verification_plan
@@ -79,7 +80,7 @@ SOURCE_REQUIRED = frozenset(
         ":installerEntrypointTest",
     }
 ) | frozenset(
-    f":{module.replace('/', ':')}:{task}"
+    f"{module}:{task}"
     for module in PRODUCT_MODULES
     for task in ("scopedCheck", "check", "test")
 )
@@ -332,6 +333,11 @@ def _record(destination: Path, evidence: Evidence) -> Evidence:
     return evidence
 
 
+class NativeSelection(TypedDict, total=False):
+    deferred: tuple[str, ...]
+    target: str
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report-directory", type=Path, default=ROOT / "build/reports/ci/source")
@@ -372,7 +378,7 @@ def main() -> None:
                     verification_plan.admit(document, plan), verification_plan.Failure
                 ):
                     raise ValueError(verification_plan.Failure.IDENTITY_MISMATCH.value)
-        selection_arguments: dict[str, object] = {}
+        selection_arguments: NativeSelection = {}
         if args.defer_native_fixtures:
             selection_arguments["deferred"] = NATIVE_FIXTURE_TASKS
         if args.native_fixture:

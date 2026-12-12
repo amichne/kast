@@ -26,6 +26,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
+from project_inventory import parse_projects
+
 ROOT = Path(__file__).resolve().parents[3]
 # ship.py matches this word in a failed step's output to name the fix.
 REJECTED = "GENERATED_REJECTED"
@@ -77,9 +79,9 @@ def generator(artifact: Artifact) -> Generator:
                  "--render", "docs/GLOSSARY.md"),
             ))
         case Artifact.VERIFICATION_GRAPH:
-            # The Gradle task reads every module build file; the graph records each with its digest.
-            return Generator(("settings.gradle.kts", "build.gradle.kts", "*/*/build.gradle.kts", "gradle/libs.versions.toml",
-                              "build-logic/"), (), (
+            projects = parse_projects((ROOT / "gradle/projects.tsv").read_text())
+            return Generator(("settings.gradle.kts", "build.gradle.kts", "gradle/projects.tsv", "gradle/libs.versions.toml",
+                              "build-logic/", *(f"{project.directory}/build.gradle.kts" for project in projects)), (), (
                                  ("./gradlew", "--console=plain", "generateVerificationGraph"),
                                  ("python3", ".github/scripts/ci/verification_plan.py",
                                   "--write-generated", "build/reports/ci/verification-graph.json"),

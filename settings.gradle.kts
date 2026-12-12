@@ -12,7 +12,7 @@ pluginManagement {
 }
 
 plugins {
-    id("kast.project-layout")
+    id("kast.project-layout") // gradle/projects.tsv maps logical paths to directories.
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     id("com.gradle.develocity") version "4.6.1"
     id("com.github.burrunan.s3-build-cache") version "1.9.5"
@@ -122,50 +122,6 @@ dependencyResolutionManagement {
 
     }
 }
-
-val cleanSlateProjects = listOf(
-    ":kernel",
-    ":distribution:contract",
-    ":distribution:cli",
-    ":distribution:managed",
-    ":distribution:output",
-    ":protocol:contract",
-    ":protocol:registry",
-    ":protocol:wire",
-    ":workspace:contract",
-    ":workspace:intellij-read",
-    ":symbol:contract",
-    ":symbol:service",
-    ":symbol:intellij",
-    ":source:contract",
-    ":source:service",
-    ":source:intellij",
-    ":relation:contract",
-    ":relation:service",
-    ":relation:intellij",
-    ":traversal:contract",
-    ":traversal:service",
-    ":query:contract",
-    ":query:service",
-    ":query:protocol",
-    ":diagnostic:contract",
-    ":diagnostic:service",
-    ":diagnostic:intellij",
-    ":change:contract",
-    ":change:plan",
-    ":change:protocol",
-    ":change:apply",
-    ":change:verify",
-    ":change:recovery",
-    ":change:intellij",
-    ":evidence:contract",
-    ":evidence:sqlite",
-    ":runtime:hosted",
-    ":app-server",
-    ":cli",
-)
-
-include(*cleanSlateProjects.toTypedArray())
 
 run {
     val sourceGroup = providers.gradleProperty("GROUP").get()
