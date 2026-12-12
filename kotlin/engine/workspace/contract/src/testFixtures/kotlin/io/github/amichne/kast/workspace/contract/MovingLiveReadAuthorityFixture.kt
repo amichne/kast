@@ -4,7 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import java.util.UUID
 
 /** Test-only monotonic observations through the actual original-owner admission transition. */
-class MovingLiveReadAuthorityFixture(private val root: CanonicalWorkspaceRoot) {
+class MovingLiveReadAuthorityFixture(private val root: CanonicalWorkspaceRoot, host: UUID = UUID.randomUUID()) {
     private data class Signal(val revision: Long, val environment: Long = 1)
 
     private var signal = Signal(1)
@@ -14,7 +14,7 @@ class MovingLiveReadAuthorityFixture(private val root: CanonicalWorkspaceRoot) {
             beforeWriteObserver = { Refinement.Refined(signal) },
             environment = Signal::environment,
         )
-    private val owner = LiveSemanticReadOwner(root, IdeReadHostLifetime.fromBoundary(UUID.randomUUID()))
+    private val owner = LiveSemanticReadOwner(root, IdeReadHostLifetime.fromBoundary(host))
 
     fun admit(): LiveSemanticReadAuthority {
         val epoch = (source.observe() as ProjectReadEpochObservation.Observed).epoch
