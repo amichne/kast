@@ -8,7 +8,7 @@ import io.github.amichne.kast.relation.contract.RelationResumeFailure
 import io.github.amichne.kast.traversal.contract.TraversalOperations
 
 /**
- * Proof transition: `RelationOperations -> TraversalOperations`.
+ * Proof transition: `(RelationOperations, TraversalNanoClock) -> TraversalOperations`.
  *
  * Establishes a host-neutral traversal capability whose every hop delegates to the sole public bounded relation
  * authority. Exact endpoint, meaning, scope, budget, and continuation authority are retained. Each read is charged its
@@ -16,7 +16,7 @@ import io.github.amichne.kast.traversal.contract.TraversalOperations
  */
 fun traversalOperations(
     relations: RelationOperations,
-    clock: TraversalNanoClock = TraversalNanoClock(System::nanoTime),
+    clock: TraversalNanoClock,
 ): TraversalOperations = TraversalService(RelationOperationsOneHopReader(relations, clock))
 
 /** Explicit time capability; the traversal state machine remains deterministic. */

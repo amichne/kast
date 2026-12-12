@@ -36,7 +36,7 @@ class DiagnosticScanService(
     private val authorities: SemanticReadValidationPort,
     private val enumeration: DiagnosticScopeEnumerator,
     private val diagnostics: DiagnosticOperations,
-    private val clock: () -> Long = System::nanoTime,
+    private val clock: () -> Long,
 ) : DiagnosticScanOperations {
     override suspend fun scan(request: DiagnosticScanRequest, budget: ResourceBudget.Bounded): DiagnosticScanResult {
         val start = clock()
