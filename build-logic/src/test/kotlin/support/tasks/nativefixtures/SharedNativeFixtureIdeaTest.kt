@@ -36,7 +36,7 @@ class SharedNativeFixtureIdeaTest {
         assertEquals(1, seed.tasks.count { it.path.endsWith(":extractNativeTestIdea") })
         assertHomes(original)
 
-        root.resolve("kotlin/adapters/intellij/symbol/src/main/kotlin/Unrelated.kt").apply {
+        root.resolve("$SYMBOL/src/main/kotlin/Unrelated.kt").apply {
             parent.createDirectories()
             writeText("class Unrelated")
         }
@@ -49,7 +49,7 @@ class SharedNativeFixtureIdeaTest {
         assertProvisioned(run(), "same-path SDK archive replacement")
         assertHomes(changed)
 
-        root.resolve("kotlin/adapters/intellij/relation/build/native-test/idea/lib/platform.jar").writeText("corrupted output")
+        root.resolve("$RELATION/build/native-test/idea/lib/platform.jar").writeText("corrupted output")
         assertProvisioned(run(), "SDK output corruption")
         assertHomes(changed)
 
@@ -165,7 +165,7 @@ class SharedNativeFixtureIdeaTest {
                 "-Dorg.gradle.jvmargs=-Xmx512m",
             ).build()
         assertTrue(result.task(PRODUCER) != null) { result.output.takeLast(4_096) }
-        return root.resolve("kotlin/adapters/intellij/symbol/build/jars.txt").readText().lines().filter { it.isNotEmpty() }
+        return root.resolve("$SYMBOL/build/jars.txt").readText().lines().filter { it.isNotEmpty() }
     }
 
     private fun assertRejected(supplied: Path, problem: String) {
@@ -181,7 +181,7 @@ class SharedNativeFixtureIdeaTest {
         }
         assertNull(rejected.task(PRODUCER))
         assertTrue(rejected.tasks.none { it.path.endsWith(":observe") }) { rejected.output.takeLast(8_192) }
-        listOf("symbol/intellij", "runtime/hosted").forEach {
+        listOf(SYMBOL, HOST).forEach {
             assertTrue(!Files.exists(root.resolve("$it/build/observed")), "$it consumer ran")
         }
     }
@@ -189,10 +189,22 @@ class SharedNativeFixtureIdeaTest {
     private fun productInfo(build: String): String = Json.encodeToString(NativeFixtureProductInfo(build, emptyList()))
 
     private fun fixture() {
-        listOf("relation/intellij", "symbol/intellij", "runtime/hosted").forEach { root.resolve(it).createDirectories() }
-        root.resolve("settings.gradle").writeText(
-            "rootProject.name = 'shared-native-sdk'\ninclude ':relation:intellij', ':symbol:intellij', ':runtime:hosted'\n",
+        val directories = mapOf(
+            ":relation" to "kotlin/engine/relation",
+            ":symbol" to "kotlin/engine/symbol",
+            ":runtime" to "kotlin/host",
+            ":relation:intellij" to RELATION,
+            ":symbol:intellij" to SYMBOL,
+            ":runtime:hosted" to HOST,
         )
+        root.resolve("settings.gradle").writeText(buildString {
+            appendLine("rootProject.name = 'shared-native-sdk'")
+            appendLine("include ':relation:intellij', ':symbol:intellij', ':runtime:hosted'")
+            directories.forEach { (id, directory) ->
+                root.resolve(directory).createDirectories()
+                appendLine("project('$id').projectDir = file('$directory')")
+            }
+        })
         // Admission decodes product metadata, so the plugin classpath carries its serialization runtime.
         val classpath = listOf(SharedNativeFixtureIdea::class.java, Json::class.java, SerializationException::class.java)
             .map { Path.of(it.protectionDomain.codeSource.location.toURI()).toString() }
@@ -263,7 +275,7 @@ class SharedNativeFixtureIdeaTest {
     }
 
     private fun assertHomes(expected: Map<String, String>) {
-        listOf("symbol/intellij", "runtime/hosted").forEach { consumer ->
+        listOf(SYMBOL, HOST).forEach { consumer ->
             val home = root.resolve("$consumer/build/observed")
             val observed = Files.walk(home).use { paths ->
                 paths.filter(Files::isRegularFile).toList().associate { path ->
@@ -275,6 +287,9 @@ class SharedNativeFixtureIdeaTest {
     }
 
     private companion object {
+        const val RELATION = "kotlin/adapters/intellij/relation"
+        const val SYMBOL = "kotlin/adapters/intellij/symbol"
+        const val HOST = "kotlin/host/intellij"
         const val PRODUCER = ":relation:intellij:extractNativeTestIdea"
         const val ADMISSION = "admitNativeFixtureIdea"
         const val PINNED = "263.8311.190"
