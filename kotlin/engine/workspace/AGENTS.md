@@ -30,7 +30,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Use this tree to decide which read authority a caller holds. Check lifetime and publication before handing results to [runtime](../../../runtime/AGENTS.md).
+Use this tree to decide which read authority a caller holds. Check lifetime and publication before handing results to [runtime](../../host/AGENTS.md).
 
 `SemanticReadAuthority.requirePublished` accepts a published lease and rejects live authority with `LIVE_AUTHORITY`.
 
@@ -65,5 +65,5 @@ Defines workspace identity and read authority, then admits bounded semantic read
 
 - For stale reads, start with `HostedReadTransaction` and the reported execution stage.
 - For cancellation or output capacity, start with `HostedQueryExecutor` and the publication owners.
-- IDEA owns project import, indexing, and project lifetime. Explicit refresh orchestration lives in `runtime/hosted`.
+- IDEA owns project import, indexing, and project lifetime. Explicit refresh orchestration lives in `kotlin/host/intellij`.
 - Read the [root guide](../../../AGENTS.md) for engineering rules.

@@ -96,7 +96,7 @@ class VerificationPlanTest(unittest.TestCase):
         fixtures = {
             "cli/src/test/resources/hosted-endpoint-failure-encodings.json": ":runtime:hosted",
             "cli/src/test/resources/stabilization/Fixture.kt": ":relation:intellij",
-            "runtime/hosted/src/nativeTest/resources/semantic-effects/DependencyEffects.kt": ":relation:intellij",
+            "kotlin/host/intellij/src/nativeTest/resources/semantic-effects/DependencyEffects.kt": ":relation:intellij",
         }
         for path, reader in fixtures.items():
             with self.subTest(path=path):

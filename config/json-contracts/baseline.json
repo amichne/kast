@@ -5983,7 +5983,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:direct supertype accepts a qualified identity and rejects mixed selectors()",
         "kind": "JSON_LITERAL",
         "sha256": "21aaad24ba81930546ad4c3875d6d8c14a9421815b402addb854a4c3606ecb26"
@@ -5993,7 +5993,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:direct supertype accepts a qualified identity and rejects mixed selectors()",
         "kind": "JSON_LITERAL",
         "sha256": "2bc0191efceeeac92285c6c4409145a8ab0852fc1bcd0549ed8088a76f4f9111"
@@ -6003,7 +6003,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:direct supertype accepts a qualified identity and rejects mixed selectors()",
         "kind": "JSON_LITERAL",
         "sha256": "6b5acde013a464c0f0e154858991294aa589e26780ab6494575f4db649b0f3be"
@@ -6013,7 +6013,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:direct supertype accepts a qualified identity and rejects mixed selectors()",
         "kind": "JSON_LITERAL",
         "sha256": "708fc503a659e9c69e127afc8a0d25bdff0262e5a013e7767eebfc4dd70de443"
@@ -6023,7 +6023,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:request evidence distinguishes completed transport from rejected frames without semantic dispatch()/declaration:<anonymous>/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -6033,7 +6033,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:request evidence distinguishes completed transport from rejected frames without semantic dispatch()/declaration:<anonymous>/val:admitted/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "151fa7e196b2acfc31ff24c8033fc9a47c6f195c4fcf823aa75f4f0522d5516a"
@@ -6043,7 +6043,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:wire parser closes operation and field shapes before semantic admission()",
         "kind": "JSON_LITERAL",
         "sha256": "fc2bfb23182598ac51118b55cd6dd693af9ff525dc066ea014fc53372aab1a98"
@@ -6053,7 +6053,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:wire parser closes operation and field shapes before semantic admission()",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -6063,7 +6063,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:wire parser closes operation and field shapes before semantic admission()",
         "kind": "JSON_LITERAL",
         "sha256": "3b4f8fb79e5b6dced947d3afd321eb5dbf8cfab0f1f0ce236d087b0fdd1bf61a"
@@ -6073,7 +6073,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:wire parser closes operation and field shapes before semantic admission()",
         "kind": "JSON_LITERAL",
         "sha256": "f8d56a6620d5f7c528e3a0b8ecba14c08d2a97121ed727db644dd45d913ba193"
@@ -6083,7 +6083,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:wire parser closes operation and field shapes before semantic admission()",
         "kind": "JSON_LITERAL",
         "sha256": "3c4ef7fdfc763a61c68c33c0fb658bdd1d4b8cc966ab9b0c8f117005411ffdcb"
@@ -6093,7 +6093,7 @@
     },
     {
       "fingerprint": {
-        "path": "runtime/hosted/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
+        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:wire parser closes operation and field shapes before semantic admission()",
         "kind": "JSON_LITERAL",
         "sha256": "8feb8c6e19fb52875b9c68dda9eb930c59edf15aa162cd3eccf773e5ada91736"

@@ -371,7 +371,7 @@ def build_product(arguments: argparse.Namespace) -> BuiltProduct:
             "--bootstrap",
             str(
                 checkout
-                / "runtime/hosted/build/distributions"
+                / "kotlin/host/intellij/build/distributions"
                 / f"kast-managed-headless-v{version}-idea-{LAUNCH_PLATFORM_LINE.value}.zip"
             ),
             "--assets",

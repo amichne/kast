@@ -48,7 +48,7 @@ Its source had two overloads, a nested namesake, three distinct references, and 
 Both strategies used source set `main`, directory `src`, production sources, and excluded generated sources.
 The grants were 100 results, 100,000 work units, 15,000 milliseconds, and 524,288 returned bytes.
 The source cap was 65,536 bytes.
-The [fixture and independent assertions](../../runtime/hosted/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeSourceContextTest.kt) own the exact input and expected bodies.
+The [fixture and independent assertions](../../kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeSourceContextTest.kt) own the exact input and expected bodies.
 
 The declaration task used discovery, `CALLEES`, and symbol output in one `RUN`.
 The occurrence task used discovery, `CALLEES`, `DISTINCT`, `REFERENCES`, and occurrence output in one `RUN`.

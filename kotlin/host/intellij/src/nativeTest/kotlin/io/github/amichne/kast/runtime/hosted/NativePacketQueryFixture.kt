@@ -155,7 +155,7 @@ internal class NativePacketQueryFixture(
         )
 
     private fun frozenSource(path: String): ByteArray {
-        val packet = Path.of("../../kotlin/adapters/intellij/relation/testData/request-response").toAbsolutePath().normalize()
+        val packet = Path.of("../../adapters/intellij/relation/testData/request-response").toAbsolutePath().normalize()
         val receipt = Files.readAllLines(packet.resolve("frozen-sources.sha256")).single { it.endsWith("  $path") }
         val expected = receipt.substringBefore("  ")
         val bytes = Files.readAllBytes(packet.resolve(path))
