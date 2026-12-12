@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.managed
 
+import io.github.amichne.kast.platform.filesystem.HostLaunchFiles
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -15,7 +16,7 @@ internal sealed interface ManagedLinuxSupport {
      */
     class Bundled(support: Path, state: Path) : ManagedLinuxSupport {
         val libraries: Path = support.resolve("lib")
-        val fontConfiguration: Path = state.resolve("fonts.conf")
+        val fontConfiguration: Path = HostLaunchFiles(state).fontConfiguration
         val fontConfigurationContent: String =
             "<fontconfig><dir>${xmlText(support.resolve("fonts").toString())}</dir>" +
                 "<cachedir prefix=\"xdg\">fontconfig</cachedir></fontconfig>\n"

@@ -1,36 +1,33 @@
 package io.github.amichne.kast.appserver.ide
 
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessLaunch
-import io.github.amichne.kast.distribution.managed.ManagedHeadlessLaunchFiles
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.process.HostChild
+import io.github.amichne.kast.platform.process.HostProcessPlatform
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
-import java.io.File
 
 internal interface IdeLaunchPlatform {
-    fun executablePath(): String? = null
+    fun executablePath(): Refinement<String, IdeLifecycleFailure> = Refinement.Refined("/usr/bin:/bin")
 
-    fun startManaged(specification: ManagedHeadlessLaunch): Refinement<Process, IdeLifecycleFailure>
+    fun startManaged(specification: ManagedHeadlessLaunch): Refinement<HostChild, IdeLifecycleFailure>
 
     data object Native : IdeLaunchPlatform {
-        override fun executablePath(): String? = System.getenv("PATH")
+        private val platform = HostProcessPlatform.current()
 
-        override fun startManaged(specification: ManagedHeadlessLaunch): Refinement<Process, IdeLifecycleFailure> {
-            when (val written = ManagedHeadlessLaunchFiles.write(specification)) {
-                is Refinement.Rejected -> return Refinement.Rejected(IdeLifecycleFailure.LAUNCH_FAILED)
-                is Refinement.Refined -> Unit
+        override fun executablePath(): Refinement<String, IdeLifecycleFailure> =
+            when (val selected = platform) {
+                is Refinement.Rejected -> Refinement.Rejected(IdeLifecycleFailure.LAUNCH_FAILED)
+                is Refinement.Refined -> Refinement.Refined(selected.value.executablePath)
             }
-            return Refinement.Refined(
-                ProcessBuilder(specification.arguments)
-                    .directory(specification.installation.state.toFile())
-                    .redirectInput(ProcessBuilder.Redirect.from(File("/dev/null")))
-                    .apply {
-                        environment().clear()
-                        environment().putAll(specification.environment)
-                        redirectOutput(ProcessBuilder.Redirect.appendTo(specification.launcherLog.toFile()))
-                        redirectErrorStream(true)
+
+        override fun startManaged(specification: ManagedHeadlessLaunch): Refinement<HostChild, IdeLifecycleFailure> =
+            when (val selected = platform) {
+                is Refinement.Rejected -> Refinement.Rejected(IdeLifecycleFailure.LAUNCH_FAILED)
+                is Refinement.Refined ->
+                    when (val started = selected.value.start(specification)) {
+                        is Refinement.Rejected -> Refinement.Rejected(IdeLifecycleFailure.LAUNCH_FAILED)
+                        is Refinement.Refined -> started
                     }
-                    .start()
-            )
-        }
+            }
     }
 }

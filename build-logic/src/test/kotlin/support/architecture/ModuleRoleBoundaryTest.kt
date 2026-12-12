@@ -38,6 +38,7 @@ class ModuleRoleBoundaryTest {
             ModuleRole.INTELLIJ_READ_ADAPTER to "kast.role.intellij-read",
             ModuleRole.INTELLIJ_WRITE_ADAPTER to "kast.role.intellij-write",
             ModuleRole.HEADLESS_LAUNCH to "kast.role.headless-launch",
+            ModuleRole.PROCESS_ADAPTER to "kast.role.process",
             ModuleRole.FILESYSTEM_WRITE_ADAPTER to "kast.role.filesystem-write",
             ModuleRole.SQLITE_ADAPTER to "kast.role.sqlite",
             ModuleRole.WORKSPACE_ADAPTER to "kast.role.workspace",

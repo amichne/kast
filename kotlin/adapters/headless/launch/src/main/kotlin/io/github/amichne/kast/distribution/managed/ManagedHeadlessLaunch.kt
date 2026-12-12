@@ -24,7 +24,6 @@ private constructor(
     private val gradleEnvironment: GradleImportEnvironment,
 ) {
     internal val files = HostLaunchFiles(installation.state)
-    internal val linuxSupport: ManagedLinuxSupport = ManagedLinuxSupport.select(installation)
 
     val arguments: List<String>
         get() = listOf(installation.launch.executable, "kast-headless")
@@ -53,16 +52,7 @@ private constructor(
                     "GRADLE_USER_HOME" to runtime.gradleHome.toString(),
                     "XDG_RUNTIME_DIR" to state.resolve("tmp").toString(),
                     "TMPDIR" to state.resolve("tmp").toString(),
-                ) +
-                when (val support = linuxSupport) {
-                    ManagedLinuxSupport.Absent -> emptyMap()
-                    is ManagedLinuxSupport.Bundled ->
-                        mapOf(
-                            "LD_LIBRARY_PATH" to support.libraries.toString(),
-                            "FONTCONFIG_FILE" to support.fontConfiguration.toString(),
-                            "XDG_CACHE_HOME" to runtime.userHome.resolve(".cache").toString(),
-                        )
-                }
+                )
         }
 
     companion object {
@@ -247,12 +237,10 @@ enum class ManagedHeadlessLaunchFailure {
  * so a record that survives belongs to the launch it follows; a record that cannot be deleted blocks the launch.
  */
 object ManagedHeadlessLaunchFiles {
-    fun write(specification: ManagedHeadlessLaunch): Refinement<Unit, ManagedHeadlessLaunchFailure> {
-        val fonts =
-            when (val support = specification.linuxSupport) {
-                ManagedLinuxSupport.Absent -> FontConfiguration.Absent
-                is ManagedLinuxSupport.Bundled -> FontConfiguration.Bundled(support.fontConfigurationContent)
-            }
+    fun write(
+        specification: ManagedHeadlessLaunch,
+        fonts: FontConfiguration = FontConfiguration.Absent,
+    ): Refinement<Unit, ManagedHeadlessLaunchFailure> {
         val heap = specification.heap
         val line = "heap_source=${heap.source.name} heap_mib=${heap.value.mebibytes}\n"
         return when (specification.files.write(specification.options, fonts, line)) {

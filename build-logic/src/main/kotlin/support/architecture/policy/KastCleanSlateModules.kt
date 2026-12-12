@@ -17,6 +17,15 @@ internal object KastCleanSlateModules {
             ModuleId.DISTRIBUTION_MANAGED,
             ModuleId.PLATFORM_FILESYSTEM,
         ),
+        target(
+            ModuleId.PLATFORM_PROCESS,
+            ModuleRole.PROCESS_ADAPTER,
+            ModuleId.DISTRIBUTION_CONTRACT,
+            ModuleId.DISTRIBUTION_MANAGED,
+            ModuleId.HEADLESS_LAUNCH,
+            ModuleId.PLATFORM_FILESYSTEM,
+            effects = setOf(ForbiddenEffect.PROCESS_CONTROL),
+        ),
         target(ModuleId.PLATFORM_ROOT_SYNTAX, ModuleRole.CONTRACT, ModuleId.EVIDENCE_READ),
         target(
             ModuleId.CHANGE_PROTOCOL,
@@ -330,6 +339,7 @@ internal object KastCleanSlateModules {
         target(
             ModuleId.APP_SERVER,
             ModuleRole.APP_SERVER,
+            ModuleId.PLATFORM_PROCESS,
             ModuleId.HEADLESS_LAUNCH,
             ModuleId.PLATFORM_ROOT_SYNTAX,
             ModuleId.KERNEL,
@@ -370,6 +380,7 @@ internal object KastCleanSlateModules {
         target(
             ModuleId.CLI,
             ModuleRole.CLI,
+            ModuleId.PLATFORM_PROCESS,
             ModuleId.DISTRIBUTION_CLI,
             ModuleId.DISTRIBUTION_OUTPUT,
             ModuleId.APP_SERVER,
