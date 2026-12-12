@@ -259,7 +259,7 @@ private constructor(
             if (plan.priorLease.workspaceRoot != request.workspace.root) {
                 return Refinement.Rejected(MutationAdmissionFailure.WRONG_ROOT)
             }
-            if (request.workspace.generation.value < plan.priorLease.generation.value) {
+            if (request.workspace.generation < plan.priorLease.generation) {
                 return Refinement.Rejected(MutationAdmissionFailure.STALE_GENERATION)
             }
             if (
@@ -308,7 +308,7 @@ private constructor(
             if (applicationLease.workspaceRoot != plan.priorLease.workspaceRoot) {
                 return Refinement.Rejected(MutationPlanPublicationRestorationFailure.APPLICATION_ROOT_MISMATCH)
             }
-            if (applicationLease.generation.value < plan.priorLease.generation.value) {
+            if (applicationLease.generation < plan.priorLease.generation) {
                 return Refinement.Rejected(MutationPlanPublicationRestorationFailure.APPLICATION_GENERATION_STALE)
             }
             if (applicationLease.generation == plan.priorLease.generation && applicationState != plan.workspaceState) {

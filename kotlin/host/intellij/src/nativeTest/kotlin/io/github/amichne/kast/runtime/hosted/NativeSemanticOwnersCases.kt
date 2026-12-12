@@ -1,5 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.evidence.read.fixtures.positiveTestGeneration
+import io.github.amichne.kast.evidence.read.PositiveGeneration
 import io.github.amichne.kast.protocol.contract.LocalDeclarationKindDocument
 import java.security.MessageDigest
 import java.util.Locale
@@ -84,7 +86,7 @@ internal data class NativeSemanticOwnersCase(
             obligations = emptySet(),
             failures = emptySet(),
             omissions = emptySet(),
-            generation = 1L,
+            generation = positiveTestGeneration(1),
             sourceFile = "src/backend-service-clients/Owners.kt",
             sourceSets = setOf("main"),
             directory = "src/backend-service-clients",
@@ -247,7 +249,7 @@ internal data class NativeSemanticOwnersSemanticResult(
     val obligations: Set<String>,
     val failures: Set<String>,
     val omissions: Set<String>,
-    val generation: Long,
+    val generation: PositiveGeneration,
     val sourceFile: String,
     val sourceSets: Set<String>,
     val directory: String,

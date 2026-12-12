@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.kernel.OperationId
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -137,21 +138,21 @@ internal sealed interface WireBodyDocument {
     @SerialName("request")
     data class Request(@Serializable(with = WireRequestJsonSerializer::class) val value: JsonElement) : WireBodyDocument
 
-    @Serializable
+    @Serializable(with = CompleteWireSerializer::class)
     @SerialName("complete")
     data class Complete(
-        @EncodeDefault(EncodeDefault.Mode.NEVER) val generation: Long? = null,
-        @Serializable(with = WireResultJsonSerializer::class) val result: JsonElement,
-        @EncodeDefault(EncodeDefault.Mode.NEVER) val live: LiveEvidenceDocument? = null,
+        val generation: GenerationField? = null,
+        val result: JsonElement,
+        val live: LiveEvidenceDocument? = null,
     ) : WireBodyDocument
 
-    @Serializable
+    @Serializable(with = QualifiedWireSerializer::class)
     @SerialName("qualified")
     data class Qualified(
-        @EncodeDefault(EncodeDefault.Mode.NEVER) val generation: Long? = null,
-        @Serializable(with = WireResultJsonSerializer::class) val result: JsonElement,
+        val generation: GenerationField? = null,
+        val result: JsonElement,
         val qualification: JsonElement,
-        @EncodeDefault(EncodeDefault.Mode.NEVER) val live: LiveEvidenceDocument? = null,
+        val live: LiveEvidenceDocument? = null,
     ) : WireBodyDocument
 
     @Serializable

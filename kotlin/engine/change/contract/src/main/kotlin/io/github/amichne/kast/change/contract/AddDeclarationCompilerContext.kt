@@ -137,7 +137,6 @@ sealed interface AddDeclarationCompilerContextAdmissionFailure {
         AddDeclarationCompilerContextAdmissionFailure
 }
 
-@Serializable
 @ConsistentCopyVisibility
 data class ExpectedAddDeclarationCompilerContext
 private constructor(

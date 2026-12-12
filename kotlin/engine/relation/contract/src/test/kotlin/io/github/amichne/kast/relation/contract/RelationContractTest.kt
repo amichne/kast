@@ -1,7 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -507,7 +507,7 @@ class RelationContractTest {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-                EvidenceGeneration.parse(19L).refined(),
+                readTestGeneration(19L).refined(),
             )
         val request =
             SymbolDiscoveryRequest(

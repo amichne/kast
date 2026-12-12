@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -11,7 +11,7 @@ class CallbackInvocationFlowAdmissionTest {
     @Test
     fun `binding rejects wrong basis body parameter and formal position`(): Unit =
         with(case) {
-            val moved = SemanticReadLease(root, EvidenceGeneration.parse(2).value())
+            val moved = SemanticReadLease(root, readTestGeneration(2).value())
             assertEquals(
                 CallbackInvocationFlowFailure.BASIS_MISMATCH,
                 CallbackInvocationFlow.fromCompiler(

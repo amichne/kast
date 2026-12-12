@@ -12,4 +12,5 @@ base {
 dependencies {
     api(project(":kernel"))
     api(project(":workspace:contract"))
+    testImplementation(testFixtures(project(":evidence:read")))
 }

@@ -1,11 +1,11 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.LightVirtualFile
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -219,7 +219,7 @@ class EnumEntryNameDiscoveryTest {
                     SymbolSearchScopeRequest(
                         SemanticReadLease(
                             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-                            EvidenceGeneration.parse(1L).refined(),
+                            readTestGeneration(1L).refined(),
                         ),
                         SymbolSearchScope.Workspace(
                             SymbolSourceKindPolicy.PRODUCTION_ONLY,

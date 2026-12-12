@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationCompilerRejection
 import io.github.amichne.kast.relation.contract.RelationEndpoint
@@ -51,7 +51,7 @@ class IntellijRelationScopeReuseTest {
                 SymbolSelector.issue(
                     SemanticReadLease(
                         subject.lease.workspaceRoot,
-                        (EvidenceGeneration.parse(20L) as Refinement.Refined).value,
+                        (readTestGeneration(20L) as Refinement.Refined).value,
                     ),
                     subject.scope,
                     CompilerGroundedSymbolEvidence.fromSelector(subject),

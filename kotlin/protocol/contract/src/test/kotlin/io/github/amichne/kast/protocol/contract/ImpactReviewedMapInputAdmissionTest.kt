@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
@@ -27,7 +28,7 @@ class ImpactReviewedMapInputAdmissionTest {
         val sourceRole = f.transfer.source.role as ImpactValueRoleDocument.Receiver
         val foreignBasis =
             (f.binding.basis as ImpactSemanticBasisDocument.Published).copy(
-                generation = (ImpactEvidenceRevisionDocument.parse(8) as Refinement.Refined).value
+                generation = (readTestPositiveGeneration(8) as Refinement.Refined).value
             )
         val cases =
             listOf(

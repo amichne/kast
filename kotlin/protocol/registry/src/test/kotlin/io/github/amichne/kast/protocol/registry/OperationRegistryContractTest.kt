@@ -1,10 +1,10 @@
 package io.github.amichne.kast.protocol.registry
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.CapabilityId
 import io.github.amichne.kast.kernel.CapabilityMarker
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationId
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -135,7 +135,7 @@ class OperationRegistryContractTest {
         val evidence =
             EvidenceEnvelope(
                 operation = definition.id,
-                generation = EvidenceGeneration.parse(9).refinedValue(),
+                generation = readTestGeneration(9).refinedValue(),
                 payload = TestResult("found"),
             )
         assertEquals(

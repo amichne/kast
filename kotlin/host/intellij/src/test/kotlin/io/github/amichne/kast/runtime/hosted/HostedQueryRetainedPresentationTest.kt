@@ -1,8 +1,8 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -356,7 +356,7 @@ class HostedQueryRetainedPresentationTest {
         return OperationOutcome.Complete(
             EvidenceEnvelope(
                 CanonicalOperationWireBindings.queryRun.operation.id,
-                EvidenceGeneration.parse(1).refined(),
+                readTestGeneration(1).refined(),
                 QueryRunResult(
                     fixtureQueryQuestion(),
                     bounded((start until end).map { item(it, longTokens) }),

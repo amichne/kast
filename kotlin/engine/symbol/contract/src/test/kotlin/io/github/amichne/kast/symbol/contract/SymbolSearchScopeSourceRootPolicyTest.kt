@@ -1,5 +1,6 @@
 package io.github.amichne.kast.symbol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -100,7 +101,7 @@ class SymbolSearchScopeSourceRootPolicyTest {
     private fun workspaceRoot(): CanonicalWorkspaceRoot =
         CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
 
-    private fun generation(value: Long): EvidenceGeneration = EvidenceGeneration.parse(value).refined()
+    private fun generation(value: Long): EvidenceGeneration = readTestGeneration(value).refined()
 
     private fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =
         when (this) {

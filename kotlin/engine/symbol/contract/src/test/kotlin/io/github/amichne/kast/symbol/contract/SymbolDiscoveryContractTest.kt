@@ -1,7 +1,7 @@
 package io.github.amichne.kast.symbol.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -162,7 +162,7 @@ class SymbolDiscoveryContractTest {
                 candidateLease =
                     SemanticReadLease(
                         workspaceRoot(),
-                        EvidenceGeneration.parse(4L).refined(),
+                        readTestGeneration(4L).refined(),
                     ),
             )
 
@@ -243,7 +243,7 @@ class SymbolDiscoveryContractTest {
                     lease =
                         SemanticReadLease(
                             workspaceRoot = workspaceRoot(),
-                            generation = EvidenceGeneration.parse(3L).refined(),
+                            generation = readTestGeneration(3L).refined(),
                         ),
                     scope =
                         SymbolSearchScope.Workspace(
@@ -274,7 +274,7 @@ class SymbolDiscoveryContractTest {
     private fun workspaceRoot(): CanonicalWorkspaceRoot =
         CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
 
-    private fun lease(): SemanticReadLease = SemanticReadLease(workspaceRoot(), EvidenceGeneration.parse(3L).refined())
+    private fun lease(): SemanticReadLease = SemanticReadLease(workspaceRoot(), readTestGeneration(3L).refined())
 
     private fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =
         when (this) {

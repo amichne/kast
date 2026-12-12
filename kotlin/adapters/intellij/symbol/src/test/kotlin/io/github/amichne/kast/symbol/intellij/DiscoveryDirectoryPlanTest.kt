@@ -1,7 +1,7 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.psi.search.GlobalSearchScope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBlockCause
@@ -155,7 +155,7 @@ class DiscoveryDirectoryPlanTest {
         libraries: SymbolLibraryPolicy = SymbolLibraryPolicy.EXCLUDE,
     ): SymbolDiscoveryRequest {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/repo")).refined()
-        val lease = SemanticReadLease(root, EvidenceGeneration.parse(1).refined())
+        val lease = SemanticReadLease(root, readTestGeneration(1).refined())
         return SymbolDiscoveryRequest(
             SymbolSearchScopeRequest(
                 lease,

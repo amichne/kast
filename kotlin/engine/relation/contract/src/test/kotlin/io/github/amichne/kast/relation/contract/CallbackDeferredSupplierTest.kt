@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
@@ -104,7 +104,7 @@ class CallbackDeferredSupplierTest {
                 CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION,
                 CallbackDirectExecutionRoute.start(first, outer).value().append(first, inner).failure(),
             )
-            val later = SemanticReadLease(root, EvidenceGeneration.parse(2).value()).identity
+            val later = SemanticReadLease(root, readTestGeneration(2).value()).identity
             val moved = CallbackDirectInvocationBinding.fromCompiler(later, occurrence(30, 110), outer).value()
             assertEquals(
                 CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION,

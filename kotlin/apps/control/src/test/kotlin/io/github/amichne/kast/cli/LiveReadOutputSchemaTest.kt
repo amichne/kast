@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.networknt.schema.InputFormat
 import com.networknt.schema.Schema
 import com.networknt.schema.SchemaRegistry
@@ -117,7 +118,7 @@ class LiveReadOutputSchemaTest {
                 )
                 .refined()
         )
-    private val published = EvidenceBasis.Published(EvidenceGeneration.parse(7).refined())
+    private val published = EvidenceBasis.Published(readTestGeneration(7).refined())
 
     private companion object {
         val schemas = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)

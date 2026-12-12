@@ -1,5 +1,6 @@
 package io.github.amichne.kast.diagnostic.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilerRejection
 import io.github.amichne.kast.diagnostic.contract.DiagnosticFact
@@ -7,7 +8,6 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitationReason
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSeverity
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
@@ -140,7 +140,7 @@ class DiagnosticReadTest {
     private fun lease(generation: Long): SemanticReadLease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-            EvidenceGeneration.parse(generation).refined(),
+            readTestGeneration(generation).refined(),
         )
 
     private fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =

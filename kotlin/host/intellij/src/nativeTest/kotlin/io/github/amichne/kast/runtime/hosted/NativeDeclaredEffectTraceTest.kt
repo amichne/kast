@@ -194,7 +194,7 @@ class NativeDeclaredEffectTraceTest : NativeSmartModeFixtureTest() {
         val flow = callback.flow as QueryCallbackFlowDocument.Observed
         val basis = flow.basis as ImpactSemanticBasisDocument.Published
         assertEquals(fixture.lease.workspaceRoot.value, basis.root.value)
-        assertEquals(fixture.lease.generation.value, basis.generation.value)
+        assertTrue(basis.generation.matches(fixture.lease.generation))
         val root = Path.of(fixture.lease.workspaceRoot.value)
         val caller = root.resolve(NativeScopedTraceFixture.SOURCE_DIRECTORY).resolve("Caller.kt")
         val targets = root.resolve(NativeScopedTraceFixture.SOURCE_DIRECTORY).resolve("Targets.kt")

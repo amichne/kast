@@ -1,7 +1,8 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -14,7 +15,6 @@ import io.github.amichne.kast.protocol.contract.ImpactBoundaryPositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryRuleDocument
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactModelDocument
 import io.github.amichne.kast.protocol.contract.ImpactModelFormatDocument
 import io.github.amichne.kast.protocol.contract.ImpactModelIdentifierDocument
@@ -112,7 +112,7 @@ class QueryImpactBoundarySourceAdmissionTest {
                                 basis =
                                     ImpactSemanticBasisDocument.Published(
                                         f.text("/client"),
-                                        ImpactEvidenceRevisionDocument.parse(7).refined(),
+                                        readTestPositiveGeneration(7).refined(),
                                     ),
                                 file = f.text("/client/File.kt"),
                             )
@@ -259,7 +259,7 @@ class QueryImpactBoundarySourceAdmissionTest {
             ImpactDeclarationReferenceDocument(
                 ImpactSemanticBasisDocument.Published(
                     text("/workspace"),
-                    ImpactEvidenceRevisionDocument.parse(7).refined(),
+                    readTestPositiveGeneration(7).refined(),
                 ),
                 text(endpoint.file.stableValue),
                 anchor(endpoint.range.startInclusive, endpoint.range.endExclusive),
@@ -270,7 +270,7 @@ class QueryImpactBoundarySourceAdmissionTest {
             val lease =
                 SemanticReadLease(
                     CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-                    EvidenceGeneration.parse(7).refined(),
+                    readTestGeneration(7).refined(),
                 )
             val file =
                 (SymbolDiscoveryCandidate.fromBoundary(

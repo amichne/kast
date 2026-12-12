@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli.projection
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.*
@@ -186,7 +186,7 @@ class GeneratedCliProjectionTest {
     ): EvidenceEnvelope<Value> =
         EvidenceEnvelope(
             operation.id,
-            EvidenceGeneration.parse(1).refined(),
+            readTestGeneration(1).refined(),
             value,
         )
 

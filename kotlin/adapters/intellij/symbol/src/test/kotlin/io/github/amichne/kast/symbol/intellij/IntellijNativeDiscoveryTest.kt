@@ -1,5 +1,6 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.navigation.ChooseByNameContributor
 import com.intellij.navigation.ChooseByNameContributorEx
 import com.intellij.navigation.ItemPresentation
@@ -14,7 +15,6 @@ import com.intellij.util.Processor
 import com.intellij.util.indexing.FindSymbolParameters
 import com.intellij.util.indexing.IdFilter
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -852,7 +852,7 @@ class SymbolDiscoveryTest {
         val lease =
             SemanticReadLease(
                 workspaceRoot = workspaceRoot,
-                generation = EvidenceGeneration.parse(19L).refined(),
+                generation = readTestGeneration(19L).refined(),
             )
         return SymbolDiscoveryRequest(
             scope =

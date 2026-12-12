@@ -1,7 +1,8 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -9,7 +10,6 @@ import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
@@ -248,7 +248,7 @@ class QueryImpactSourceRetentionTest {
         ImpactDeclarationReferenceDocument(
             ImpactSemanticBasisDocument.Published(
                 text("/workspace"),
-                ImpactEvidenceRevisionDocument.parse(7).refined(),
+                readTestPositiveGeneration(7).refined(),
             ),
             text(endpoint.file.stableValue),
             anchor(endpoint.range.startInclusive, endpoint.range.endExclusive),
@@ -259,7 +259,7 @@ class QueryImpactSourceRetentionTest {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-                EvidenceGeneration.parse(7).refined(),
+                readTestGeneration(7).refined(),
             )
         val file =
             (SymbolDiscoveryCandidate.fromBoundary(

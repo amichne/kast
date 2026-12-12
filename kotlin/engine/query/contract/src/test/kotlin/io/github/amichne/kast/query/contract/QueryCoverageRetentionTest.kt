@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
@@ -49,7 +49,7 @@ class QueryCoverageRetentionTest {
 
     private fun snapshot(coverage: QueryCoverage.Qualified): QueryRetainedResult {
         val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
-        val lease = SemanticReadLease(root, EvidenceGeneration.parse(7).refined())
+        val lease = SemanticReadLease(root, readTestGeneration(7).refined())
         val execution =
             QueryExecutionResult.Qualified(
                 QueryResult(QueryRows.Symbols.of(emptyList()), emptyList()),

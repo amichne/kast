@@ -1,6 +1,6 @@
 package io.github.amichne.kast.protocol.wire
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.GenerationField
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
@@ -143,7 +143,7 @@ private fun SourceSnapshotDocument.toWireDocument(): SourceSnapshotWireDocument 
         is SourceSnapshotContextDocument.Published ->
             SourceSnapshotWireDocument(
                 canonicalRoot.value,
-                value.generation.value,
+                GenerationField.published(value.generation),
                 value.sourceState.value,
                 file.value,
                 textIdentity.value,
@@ -162,11 +162,14 @@ private fun SourceSnapshotDocument.toWireDocument(): SourceSnapshotWireDocument 
     }
 
 private fun SourceSnapshotWireDocument.toContract(): WireDocumentConversion<SourceSnapshotDocument> {
+    val generation = generation
+    val sourceState = sourceState
+    val live = live
     val context =
         when {
             generation != null && sourceState != null && live == null -> {
                 val admittedGeneration =
-                    when (val parsed = EvidenceGeneration.parse(generation)) {
+                    when (val parsed = generation.admit()) {
                         is Refinement.Refined -> parsed.value
                         is Refinement.Rejected -> return WireDocumentConversion.Rejected
                     }

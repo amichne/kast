@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
@@ -22,7 +23,6 @@ import io.github.amichne.kast.protocol.contract.ImpactCallablePositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactCompilerTransferDocument
 import io.github.amichne.kast.protocol.contract.ImpactConsumerOutcomeDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
-import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactExecutionStopDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowBudgetDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowDomainDocument
@@ -314,7 +314,7 @@ class ImpactPathSchemaTest {
             ImpactDeclarationReferenceDocument(
                 ImpactSemanticBasisDocument.Published(
                     text("/workspace"),
-                    ImpactEvidenceRevisionDocument.parse(7).refined(),
+                    readTestPositiveGeneration(7).refined(),
                 ),
                 text("/workspace/File.kt"),
                 ImpactSourceRangeDocument(offset(0), offset(100)),
@@ -397,7 +397,7 @@ class ImpactPathSchemaTest {
                             basis =
                                 ImpactSemanticBasisDocument.Published(
                                     text("/peer"),
-                                    ImpactEvidenceRevisionDocument.parse(9).refined(),
+                                    readTestPositiveGeneration(9).refined(),
                                 ),
                             file = text("/peer/File.kt"),
                         )
@@ -406,7 +406,7 @@ class ImpactPathSchemaTest {
                     ImpactPeerAcquisitionReceiptDocument(
                         ImpactSemanticBasisDocument.Published(
                             text("/peer"),
-                            ImpactEvidenceRevisionDocument.parse(9).refined(),
+                            readTestPositiveGeneration(9).refined(),
                         ),
                         end.domain.budget,
                         QueryDiscoveryCountDocument.parse(3).refined(),

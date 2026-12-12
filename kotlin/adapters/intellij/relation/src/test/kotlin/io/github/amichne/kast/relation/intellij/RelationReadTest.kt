@@ -1,7 +1,7 @@
 package io.github.amichne.kast.relation.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -652,7 +652,7 @@ class RelationReadTest {
     private fun lease(): SemanticReadLease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-            EvidenceGeneration.parse(19L).refined(),
+            readTestGeneration(19L).refined(),
         )
 
     private fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =

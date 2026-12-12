@@ -1,7 +1,7 @@
 package io.github.amichne.kast.source.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -144,7 +144,7 @@ class IntellijSourceExcerptReadTest {
             )
         val snapshot =
             SourceSnapshot.create(
-                SemanticReadLease(root, EvidenceGeneration.parse(7).refined()),
+                SemanticReadLease(root, readTestGeneration(7).refined()),
                 WorkspaceStateIdentity.parse("state").refined(),
                 file,
                 SourceTextIdentity.fromNormalizedCommittedText(text),

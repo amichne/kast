@@ -1,5 +1,6 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import com.intellij.navigation.ChooseByNameContributorEx
 import com.intellij.navigation.ItemPresentation
 import com.intellij.navigation.NavigationItem
@@ -11,7 +12,6 @@ import com.intellij.util.Processor
 import com.intellij.util.indexing.FindSymbolParameters
 import com.intellij.util.indexing.IdFilter
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -265,7 +265,7 @@ class NativeSymbolDedupReviewRegressionTest {
     private fun lease() =
         SemanticReadLease(
             workspaceRoot = workspaceRoot(),
-            generation = EvidenceGeneration.parse(31L).refined(),
+            generation = readTestGeneration(31L).refined(),
         )
 
     private fun workspaceRoot() = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()

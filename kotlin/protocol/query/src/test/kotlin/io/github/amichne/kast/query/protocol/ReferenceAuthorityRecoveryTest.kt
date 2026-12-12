@@ -1,5 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.selector.CandidateSelectorDocument
+import io.github.amichne.kast.evidence.read.selector.LiveSelectorAuthorityDocument
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement

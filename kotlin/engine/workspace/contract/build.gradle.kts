@@ -19,4 +19,5 @@ dependencies {
     api(project(":kernel"))
     api(project(":evidence:read"))
     testImplementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kotlinVersion")
+    testImplementation(testFixtures(project(":evidence:read")))
 }

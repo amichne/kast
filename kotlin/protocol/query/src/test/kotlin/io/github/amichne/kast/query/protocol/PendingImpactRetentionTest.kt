@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResultLimit
@@ -58,7 +58,7 @@ class PendingImpactRetentionTest {
         val foreign =
             object : QueryCheckpoint by f.checkpoint {
                 override val lease =
-                    SemanticReadLease(f.symbols.authority.workspaceRoot, EvidenceGeneration.parse(8).value())
+                    SemanticReadLease(f.symbols.authority.workspaceRoot, readTestGeneration(8).value())
             }
         val outcome = project(f, f.pending(continuation = QueryContinuationState.Resumable(foreign)))
         assertEquals(

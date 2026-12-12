@@ -1,6 +1,6 @@
 package io.github.amichne.kast.source.service
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.source.contract.EntitySelection
 import io.github.amichne.kast.source.contract.RegionSelection
@@ -264,7 +264,7 @@ class SourceReadServiceTest {
                     WorkspaceEvidenceKind.entries.toSet(),
                 )
                 .refined(),
-            EvidenceGeneration.parse(generation).refined(),
+            readTestGeneration(generation).refined(),
         )
 
     private fun root(): CanonicalWorkspaceRoot =

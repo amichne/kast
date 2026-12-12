@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CompilerReceiverDocument
@@ -58,7 +59,7 @@ class QueryNamedCallbackReferenceWireTest {
         val foreign =
             io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument.Published(
                 fixture.text("/workspace"),
-                (io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument.parse(2L)
+                (readTestPositiveGeneration(2L)
                         as Refinement.Refined)
                     .value,
             )

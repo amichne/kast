@@ -1,5 +1,8 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.evidence.read.selector.CandidateSelectorDocument
+import io.github.amichne.kast.evidence.read.selector.LiveSelectorAuthorityDocument
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.protocol.contract.*
 import io.github.amichne.kast.query.contract.*
@@ -16,7 +19,7 @@ import org.junit.jupiter.api.Test
 
 class CanonicalQueryProtocolTest {
     private val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
-    private val lease = SemanticReadLease(root, EvidenceGeneration.parse(7).refined())
+    private val lease = SemanticReadLease(root, readTestGeneration(7).refined())
     private val budget =
         QueryBudget(
             ResourceBudget(
@@ -129,7 +132,7 @@ class CanonicalQueryProtocolTest {
         val restored = (references.restoreCandidate(issued, lease) as CanonicalSelectorDecoding.Decoded).value
         assertEquals(lease, restored.lease)
         assertEquals(file, (restored as CandidateSelector.Range).file)
-        val stale = SemanticReadLease(root, EvidenceGeneration.parse(8).refined())
+        val stale = SemanticReadLease(root, readTestGeneration(8).refined())
         assertEquals(
             CanonicalSelectorDecodingFailure.STALE_AUTHORITY,
             (references.restoreCandidate(issued, stale) as CanonicalSelectorDecoding.Rejected).failure,
@@ -266,7 +269,7 @@ class CanonicalQueryProtocolTest {
             (references.restoreCandidate(token, lease) as CanonicalSelectorDecoding.Decoded).value
                 as CandidateSelector.Declaration
         assertEquals(constraints, restored.selection.constraints)
-        val stale = SemanticReadLease(root, EvidenceGeneration.parse(8).refined())
+        val stale = SemanticReadLease(root, readTestGeneration(8).refined())
         assertTrue(references.restoreCandidate(token, stale) is CanonicalSelectorDecoding.Rejected)
     }
 

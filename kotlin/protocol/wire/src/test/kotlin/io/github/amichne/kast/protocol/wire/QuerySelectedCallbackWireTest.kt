@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactValueRoleDocument
@@ -157,7 +158,7 @@ class QuerySelectedCallbackWireTest {
     private fun foreignBasis() =
         io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument.Published(
             QueryCallbackWireFixture().text("/workspace"),
-            (io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument.parse(2L) as Refinement.Refined)
+            (readTestPositiveGeneration(2L) as Refinement.Refined)
                 .value,
         )
 

@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
@@ -188,7 +188,7 @@ class ReferenceInventoryReuseTest {
         val reuse = IntellijReferenceInventoryReuse.Recent(ReadLimits.Default)
         reuse.remember(original, state)
         val published = original.subject.lease as SemanticReadLease
-        val current = published.copy(generation = EvidenceGeneration.parse(20L).refined())
+        val current = published.copy(generation = readTestGeneration(20L).refined())
         val previous = (original.subject as io.github.amichne.kast.relation.contract.RelationEndpoint.Subject).selector
         val selector =
             SymbolSelector.issue(

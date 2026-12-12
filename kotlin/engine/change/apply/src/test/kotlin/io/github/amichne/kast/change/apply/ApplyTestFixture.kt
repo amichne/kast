@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.apply
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.change.contract.AddDeclarationKind
 import io.github.amichne.kast.change.contract.AddDeclarationPlanRequest
 import io.github.amichne.kast.change.contract.AddDeclarationPlanResult
@@ -38,7 +39,6 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -108,7 +108,7 @@ internal class ApplyTestFixture(private val classLike: Boolean = false) {
             "package sample\n\nfun service(): Int = 0\n"
         }
     private val root = canonicalRoot("/workspace")
-    private val generation = EvidenceGeneration.parse(11L).refined()
+    private val generation = readTestGeneration(11L).refined()
     private val targetPath = Path.of("/workspace/app/src/main/kotlin/sample/Service.kt")
     private val anchorStart = sourceText.indexOf(if (classLike) "class service" else "fun service")
     private val anchorEnd = if (classLike) sourceText.indexOf('}') + 1 else sourceText.lastIndexOf('\n')
@@ -232,7 +232,7 @@ internal class ApplyTestFixture(private val classLike: Boolean = false) {
         projectPath: String = ":app",
     ): PublishedWorkspace {
         val admittedRoot = canonicalRoot(rawRoot)
-        val admittedGeneration = EvidenceGeneration.parse(generationValue).refined()
+        val admittedGeneration = readTestGeneration(generationValue).refined()
         return PublishedWorkspace.publish(
             ReconciledWorkspace.admit(
                     WorkspaceCandidate(admittedRoot, WorkspaceStateIdentity(sourceState)),

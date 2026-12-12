@@ -57,7 +57,7 @@ internal class NativeSemanticOwnersPublicOracle(private val root: Path) {
                     .toSet(),
             failures = result.failures.values.map { it.toString() }.toSet(),
             omissions = result.omissions.values.map { it.toString() }.toSet(),
-            generation = basis.generation.value,
+            generation = basis.generation,
             sourceFile = normalizeSourceFile(callback.occurrence.file.value),
             sourceSets =
                 ((callback.effectiveDomain.sourceSets as QueryDiscoverySourceSetsDocument.Exact).names.values)

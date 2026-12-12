@@ -1,6 +1,6 @@
 package io.github.amichne.kast.query.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.BoundaryContractIdentity
 import io.github.amichne.kast.relation.contract.BoundaryKind
@@ -38,7 +38,7 @@ internal class QueryImpactPeerTestFixture(
     val peerLease =
         SemanticReadLease(
             CanonicalWorkspaceRoot.fromCanonicalPath(Path.of(root)).peerValue(),
-            EvidenceGeneration.parse(generation).peerValue(),
+            readTestGeneration(generation).peerValue(),
         )
     private val location =
         SymbolDiscoveryCandidate.fromBoundary(

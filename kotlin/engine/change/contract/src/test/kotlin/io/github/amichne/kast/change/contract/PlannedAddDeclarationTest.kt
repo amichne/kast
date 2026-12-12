@@ -1,6 +1,6 @@
 package io.github.amichne.kast.change.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import java.util.Base64
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,6 +26,30 @@ class PlannedAddDeclarationTest {
         assertEquals(evidence.target.owner, decoded.target.owner)
         assertEquals(evidence.generation, decoded.generation)
         assertEquals(evidence.compilerContext, decoded.compilerContext)
+    }
+
+    @Test
+    fun `canonical bytes and plan identity agree with the previously published format`() {
+        val plan = PlannedAddDeclaration.issue(evidence())
+        val encoded = AddDeclarationPlanCodec.encode(plan)
+        assertEquals("a5db084c855fe26b262437ce2a4ab95ea6ec26e376f510a5153d7f86ae8172dc", plan.planId.value)
+        assertEquals("0ec1d85168fd8ba0ecdf005eb7e36bc62855c655bc5fc0235d04ca58b8dd7b76", hash(encoded.toByteArray()))
+    }
+
+    @Test
+    fun `the three generation fields must all be admitted and agree`() {
+        val encoded = AddDeclarationPlanCodec.encode(PlannedAddDeclaration.issue(evidence()))
+        val fields = Regex(""""(?:generation|requiredGeneration)":7""").findAll(encoded).toList()
+        assertEquals(3, fields.size)
+        for (field in fields) {
+            for (other in listOf("-1", "0", "8")) {
+                val changed = encoded.replaceRange(field.range.last..field.range.last, other)
+                assertEquals(
+                    Refinement.Rejected(AddDeclarationPlanDecodeFailure.MALFORMED_OR_TAMPERED),
+                    AddDeclarationPlanCodec.decode(changed),
+                )
+            }
+        }
     }
 
     @Test
@@ -110,7 +134,7 @@ class PlannedAddDeclarationTest {
                     declarationKind = AddDeclarationKind.FUNCTION,
                 )
                 .refined()
-        val generation = EvidenceGeneration.parse(7).refined()
+        val generation = readTestGeneration(7).refined()
         val compilerContext =
             ExpectedAddDeclarationCompilerContext.admit(
                     generation = generation,

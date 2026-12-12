@@ -15,4 +15,5 @@ dependencies {
     testImplementation(project(":change:recovery"))
     testImplementation(project(":change:verify"))
     testImplementation(project(":evidence:contract"))
+    testImplementation(testFixtures(project(":evidence:read")))
 }

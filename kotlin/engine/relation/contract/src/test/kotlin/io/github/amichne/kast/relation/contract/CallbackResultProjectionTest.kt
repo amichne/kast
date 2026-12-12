@@ -1,7 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -56,7 +56,7 @@ class CallbackResultProjectionTest {
                     )
                 ),
             )
-        val moved = fixture.lease.copy(generation = EvidenceGeneration.parse(2).refined())
+        val moved = fixture.lease.copy(generation = readTestGeneration(2).refined())
         val current = RelationEndpoint.resolve(moved, fixture.caller.scope, fixture.caller.evidence).refined()
         val otherAuthority = RelationRequest.start(current, RelationMeaning.Callees, budget)
         val otherSubject =

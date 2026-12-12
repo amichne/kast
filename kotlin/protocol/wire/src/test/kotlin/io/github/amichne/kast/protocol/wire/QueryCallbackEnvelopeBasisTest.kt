@@ -1,9 +1,10 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.evidence.read.fixtures.positiveTestGeneration
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.LiveReadContentView
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
@@ -82,8 +83,8 @@ class QueryCallbackEnvelopeBasisTest {
         }
 
     private fun assertUnanchoredPublished(placement: Placement, content: Content, root: String) {
-        val basis = EvidenceBasis.Published(EvidenceGeneration.parse(1).refined())
-        val observed = ImpactSemanticBasisDocument.Published(fixture.text(root), revision(1))
+        val basis = EvidenceBasis.Published(readTestGeneration(1).refined())
+        val observed = ImpactSemanticBasisDocument.Published(fixture.text(root), positiveTestGeneration(1))
         val result = payload(placement, frame(content, observed))
         val empty = result.copy(relationObservations = bounded(emptyList()), walkObservations = bounded(emptyList()))
         val control = outcome(basis, empty)
@@ -299,7 +300,7 @@ class QueryCallbackEnvelopeBasisTest {
                     )
                     .refined()
             )
-        val p = ImpactSemanticBasisDocument.Published(fixture.text("/workspace"), revision(1))
+        val p = ImpactSemanticBasisDocument.Published(fixture.text("/workspace"), positiveTestGeneration(1))
         val l =
             ImpactSemanticBasisDocument.Live(
                 fixture.text("/workspace"),

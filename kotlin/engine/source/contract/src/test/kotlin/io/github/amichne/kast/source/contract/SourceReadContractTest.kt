@@ -1,6 +1,6 @@
 package io.github.amichne.kast.source.contract
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
@@ -210,7 +210,7 @@ class SourceReadContractTest {
                 )
                 .refined()
         return SourceSnapshot.create(
-            lease = SemanticReadLease(root, EvidenceGeneration.parse(7).refined()),
+            lease = SemanticReadLease(root, readTestGeneration(7).refined()),
             sourceState = WorkspaceStateIdentity.parse("workspace-state-v1|source").refined(),
             file = SymbolDiscoveryFileIdentity.Workspace(path),
             textIdentity = SourceTextIdentity.fromNormalizedCommittedText(text),

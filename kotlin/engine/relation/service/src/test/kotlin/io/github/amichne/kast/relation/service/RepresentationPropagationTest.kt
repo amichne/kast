@@ -1,6 +1,6 @@
 package io.github.amichne.kast.relation.service
 
-import io.github.amichne.kast.kernel.EvidenceGeneration
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.BoundaryArrival
 import io.github.amichne.kast.relation.contract.BoundaryCompatibilityAssumption
@@ -351,7 +351,7 @@ class RepresentationPropagationTest {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
-                EvidenceGeneration.parse(1).refined(),
+                readTestGeneration(1).refined(),
             )
         val owner = endpoint("owner", 0, 200)
         val model = ContractModelIdentity(id("encryption"), ModelVersion.parse(1).refined(), id("review:913"))

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.diagnostic.contract.DiagnosticEnumerationStop
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanCheckpoint
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanInventory
@@ -11,7 +12,6 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScanStop
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceGeneration
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.RequestedExecutionBudget
@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test
 
 class DiagnosticContinuationProtocolTest {
     private val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
-    private val lease = SemanticReadLease(root, EvidenceGeneration.parse(7).refined())
+    private val lease = SemanticReadLease(root, readTestGeneration(7).refined())
     private val query = DiagnosticScopeQuery.parse(lease, "src").refined()
     private val budget =
         ResourceBudget(
@@ -234,7 +234,7 @@ class DiagnosticContinuationProtocolTest {
             OperationOutcome.Rejected(DiagnosticCheckRejection.CONTINUATION_REQUEST_MISMATCH),
             protocol.execute(resumed.copy(limit = ProtocolCount.parse(2).refined()), lease, budget),
         )
-        val moved = SemanticReadLease(root, EvidenceGeneration.parse(8).refined())
+        val moved = SemanticReadLease(root, readTestGeneration(8).refined())
         assertEquals(
             OperationOutcome.Rejected(DiagnosticCheckRejection.STALE_CONTINUATION),
             protocol.execute(resumed, moved, budget),
