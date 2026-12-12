@@ -5,7 +5,6 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPack
@@ -24,7 +23,6 @@ import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateName
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.kotlin.analysis.api.KaSession
@@ -189,8 +187,8 @@ object IntellijCallbackEffectRuleBinder {
         return InspectedRule(
             CallbackEffectRuleBinding.Bound(
                 reference,
-                DeclaredCallbackEffectRule(reference.admittedRuleIdentity(), match.identity, position, effect),
-                match.origin,
+                DeclaredCallbackEffectRule(reference.admittedRuleIdentity(), match.key.compiler, position, effect),
+                match.key.origin,
             ),
             match.declaration,
         )
@@ -227,7 +225,7 @@ object IntellijCallbackEffectRuleBinder {
                 }
         }
 
-    /** A second compiler identity proves ambiguity even if a candidate limit prevents exhausting the search. */
+    /** A second declaration proves ambiguity even if a candidate limit prevents exhausting the search. */
     private fun uniqueCallable(
         read: RuleBindingRead,
         reference: QueryCallbackEffectRuleReferenceDocument,
@@ -285,10 +283,13 @@ object IntellijCallbackEffectRuleBinder {
      * a decompiled declaration, and a library declaration read from attached sources, as source. Java and synthesized
      * origins cannot carry a rule.
      */
-    private fun KaNamedFunctionSymbol.ruleOrigin(workspaceRoot: CanonicalWorkspaceRoot): CallbackEffectRuleOrigin? =
+    private fun KaNamedFunctionSymbol.ruleKey(
+        compiler: CompilerSymbolIdentity,
+        workspaceRoot: CanonicalWorkspaceRoot,
+    ): RuleDeclarationKey? =
         when (origin) {
             KaSymbolOrigin.SOURCE,
-            KaSymbolOrigin.LIBRARY -> psi?.containingFile?.virtualFile?.let { ruleOrigin(it, workspaceRoot) }
+            KaSymbolOrigin.LIBRARY -> psi?.let { ruleDeclarationKey(compiler, it, workspaceRoot) }
             KaSymbolOrigin.SOURCE_MEMBER_GENERATED,
             KaSymbolOrigin.JAVA_SOURCE,
             KaSymbolOrigin.JAVA_LIBRARY,
@@ -302,16 +303,6 @@ object IntellijCallbackEffectRuleBinder {
             KaSymbolOrigin.PLUGIN,
             KaSymbolOrigin.JS_DYNAMIC,
             KaSymbolOrigin.NATIVE_FORWARD_DECLARATION -> null
-        }
-
-    private fun ruleOrigin(file: VirtualFile, workspaceRoot: CanonicalWorkspaceRoot): CallbackEffectRuleOrigin? =
-        when (val detached = detachRelationFile(file, workspaceRoot)) {
-            is IntellijDetachedRelationFile.Found ->
-                when (detached.identity) {
-                    is SymbolDiscoveryFileIdentity.Workspace -> CallbackEffectRuleOrigin.WORKSPACE
-                    is SymbolDiscoveryFileIdentity.External -> CallbackEffectRuleOrigin.LIBRARY
-                }
-            IntellijDetachedRelationFile.Unsupported -> null
         }
 
     /** A function matches when its erased value-parameter types equal the rule's, in order. */
@@ -328,11 +319,10 @@ object IntellijCallbackEffectRuleBinder {
                 is IntellijCompilerProjectionResult.LocalRejected,
                 IntellijCompilerProjectionResult.Unsupported -> return null
             }
-        val origin = function.ruleOrigin(read.workspaceRoot) ?: return null
+        val key = function.ruleKey(projection.identity, read.workspaceRoot) ?: return null
         return BoundCallable(
-            projection.identity,
+            key,
             projection.signature as? CanonicalCompilerSignature.Function ?: return null,
-            origin,
             function.psi as? KtNamedFunction,
         )
     }
@@ -350,7 +340,7 @@ object IntellijCallbackEffectRuleBinder {
 
 /** Member and top-level declarations share one bounded search. Only K2 can establish a match. */
 private class RuleCandidateSearch(val parameters: List<String>) {
-    private val matches = mutableMapOf<CompilerSymbolIdentity, BoundCallable>()
+    private val matches = mutableMapOf<RuleDeclarationKey, BoundCallable>()
     var remaining = RuleFunctionCandidates.LIMIT
         private set
 
@@ -358,7 +348,7 @@ private class RuleCandidateSearch(val parameters: List<String>) {
         ProgressManager.checkCanceled()
         if (arity != parameters.size) return true
         // Overflow can refute a singleton. It can never prove uniqueness or absence.
-        if (remaining > 0 || matches.size == 1) candidate()?.let { matches.putIfAbsent(it.identity, it) }
+        if (remaining > 0 || matches.size == 1) candidate()?.let { matches.putIfAbsent(it.key, it) }
         if (remaining == 0) return false
         remaining--
         return matches.size < 2
@@ -378,9 +368,8 @@ private class RuleCandidateSearch(val parameters: List<String>) {
 
 /** [declaration] is live PSI and stays inside the binder's read action. */
 private data class BoundCallable(
-    val identity: CompilerSymbolIdentity,
+    val key: RuleDeclarationKey,
     val signature: CanonicalCompilerSignature.Function,
-    val origin: CallbackEffectRuleOrigin,
     val declaration: KtNamedFunction?,
 )
 

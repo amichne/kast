@@ -75,16 +75,19 @@ internal fun groundedInvoker(
         }
     if (candidates.termination == ProviderTermination.HALTED)
         return Refinement.Rejected(CallbackInvocationFlowCause.WORK_LIMIT_REACHED)
-    for (candidate in candidates.declarations) {
-        val evidence =
-            read.observation.observedAnalyze(candidate) {
-                val symbol = candidate.symbol as? KaNamedFunctionSymbol ?: return@observedAnalyze null
-                supplyTarget(read, symbol, candidate)
+    val invoker =
+        candidates.declarations
+            .asSequence()
+            .mapNotNull { candidate ->
+                read.observation.observedAnalyze(candidate) {
+                    val symbol = candidate.symbol as? KaNamedFunctionSymbol ?: return@observedAnalyze null
+                    supplyTarget(read, symbol, candidate)
+                }
             }
-        // A compiled class and its attached source can both declare the same compiler identity.
-        if (evidence != null && evidence.compilerIdentity == effect.member) return Refinement.Refined(evidence)
-    }
-    return Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_TARGET_UNAVAILABLE)
+            .filter { it.compilerIdentity == effect.member }
+            .distinctBy { it.ruleDeclarationKey() }
+            .singleOrNull() ?: return Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_TARGET_UNAVAILABLE)
+    return Refinement.Refined(invoker)
 }
 
 /** Only a workspace member can be the CALLERS row an `INVOKED_BY` rule names. */
