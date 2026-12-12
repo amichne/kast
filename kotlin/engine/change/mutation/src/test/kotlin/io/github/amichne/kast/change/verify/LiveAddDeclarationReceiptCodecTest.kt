@@ -1,6 +1,11 @@
 package io.github.amichne.kast.change.verify
 
 import io.github.amichne.kast.change.apply.LiveChangeEffect
+import io.github.amichne.kast.change.apply.MutationPathSyntax
+import io.github.amichne.kast.change.contract.ChangePlanningEvidenceFingerprintDocument
+import io.github.amichne.kast.change.contract.ChangePlanningEvidenceProjection
+import io.github.amichne.kast.change.contract.DurableAddDeclarationPlanningEvidence
+import io.github.amichne.kast.change.contract.DurableAddDeclarationRelationEvidence
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.change.contract.LiveChangeBasis
 import io.github.amichne.kast.kernel.Refinement
@@ -9,19 +14,26 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
 
+@OptIn(ReceiptCodec::class)
 class LiveAddDeclarationReceiptCodecTest {
+    private val fixtureJson = Json {
+        encodeDefaults = true
+        explicitNulls = true
+    }
+    private val paths = MutationPathSyntax(java.nio.file.FileSystems.getDefault())
+
     @Test
     fun `keyless receipt names existing local operation and rejects another host or plan`() {
         val receipt = historicalReceiptFixture(local = true)
@@ -39,7 +51,9 @@ class LiveAddDeclarationReceiptCodecTest {
         assertEquals(JsonPrimitive(receipt.plan.planId.value), execution.getValue("planId"))
         assertEquals(
             encoded,
-            LiveAddDeclarationReceiptCodec.encode(LiveAddDeclarationReceiptCodec.decode(encoded).receiptRefined()),
+            LiveAddDeclarationReceiptCodec.encode(
+                LiveAddDeclarationReceiptCodec.decode(paths, encoded).receiptRefined()
+            ),
         )
         for ((field, value) in
             listOf(
@@ -48,10 +62,6 @@ class LiveAddDeclarationReceiptCodecTest {
                 "root" to "/other",
                 "operation" to "CHANGE_RECOVER",
             )) {
-            val fixtureJson = Json {
-                encodeDefaults = true
-                explicitNulls = true
-            }
             val document = fixtureJson.decodeFromString<LiveReceiptDocumentV2>(encoded)
             val original = document.content.body.execution
             val changed =
@@ -76,10 +86,10 @@ class LiveAddDeclarationReceiptCodecTest {
     fun `legacy receipt retains its independently stored identity and exact bytes`() {
         val encoded =
             checkNotNull(javaClass.getResource("/live-add-declaration-receipt-v1-plan-v2.json")).readText().trim()
-        val restored = LiveAddDeclarationReceiptCodec.decode(encoded).receiptRefined()
+        val restored = LiveAddDeclarationReceiptCodec.decode(paths, encoded).receiptRefined()
         assertEquals(
             "receipt:4af87ed7915b41b064bc84b92a7047bb26f467da6e8a8173029e2f7f8c12b15c",
-            restored.identity.value,
+            restored.identity.spelling(),
         )
         assertEquals(encoded, LiveAddDeclarationReceiptCodec.encode(restored))
     }
@@ -88,7 +98,7 @@ class LiveAddDeclarationReceiptCodecTest {
     fun `historical receipt round trip retains exact plan scope approval recovery and observed evidence`() {
         val receipt = historicalReceiptFixture()
         val encoded = LiveAddDeclarationReceiptCodec.encode(receipt)
-        val restored = LiveAddDeclarationReceiptCodec.decode(encoded).receiptRefined()
+        val restored = LiveAddDeclarationReceiptCodec.decode(paths, encoded).receiptRefined()
         assertEquals(encoded, LiveAddDeclarationReceiptCodec.encode(restored))
         assertEquals(receipt.identity, restored.identity)
         assertEquals(receipt.before.reference, restored.before.reference)
@@ -109,82 +119,101 @@ class LiveAddDeclarationReceiptCodecTest {
 
     @Test
     fun `receipt identity binds postimage approval and observed recovery chain`() {
-        val encoded = LiveAddDeclarationReceiptCodec.encode(historicalReceiptFixture())
+        val document = original()
+        val body = document.content.body
         assertEquals(
             LiveReceiptFailure.IDENTITY_MISMATCH,
-            rejected(rewriteBody(encoded) { it["postimage"] = JsonPrimitive("4".repeat(64)) }),
+            rejected(document.withBody(body.copy(postimage = "4".repeat(64)))),
         )
-        assertEquals(LiveReceiptFailure.IDENTITY_MISMATCH, rejected(encoded.replace("fixture-call", "different-call")))
+        assertEquals(
+            LiveReceiptFailure.IDENTITY_MISMATCH,
+            rejected(document.withBody(body.copy(approval = body.approval.copy(call = "different-call")))),
+        )
         assertEquals(
             LiveReceiptFailure.RECOVERY_MISMATCH,
-            rejected(encoded.replace("\"applied\":\"${"b".repeat(64)}\"", "\"applied\":\"${"a".repeat(64)}\"")),
+            rejected(document.withBody(body.copy(recovery = body.recovery.copy(applied = body.recovery.prepared)))),
         )
     }
 
     @Test
     fun `missing obligations or incomplete semantic evidence cannot be restored`() {
-        val encoded = LiveAddDeclarationReceiptCodec.encode(historicalReceiptFixture())
+        val document = original()
+        val body = document.content.body
         assertEquals(
             LiveReceiptFailure.OBLIGATIONS_INCOMPLETE,
-            rejected(rewriteBody(encoded) { it["semanticObligations"] = JsonArray(emptyList()) }),
+            rejected(document.withBody(body.copy(semanticObligations = emptyList()))),
         )
         assertEquals(
             LiveReceiptFailure.OBLIGATIONS_INCOMPLETE,
-            rejected(rewriteBody(encoded) { it["liveObligations"] = JsonArray(emptyList()) }),
+            rejected(document.withBody(body.copy(liveObligations = emptyList()))),
         )
+        val proof = body.evidence
+        val incomplete =
+            ReceiptEvidenceFixture(
+                relations = proof.relations,
+                traversals = emptyList(),
+                diagnostics = proof.diagnostics,
+                fingerprint = proof.fingerprint,
+            )
+        val changed =
+            fixtureJson.decodeFromString<DurableAddDeclarationPlanningEvidence>(fixtureJson.encodeToString(incomplete))
         assertEquals(
             LiveReceiptFailure.VERIFICATION_EVIDENCE_INCOMPLETE,
-            rejected(
-                rewriteBody(encoded) { body ->
-                    body["evidence"] =
-                        JsonObject(
-                            body.getValue("evidence").jsonObject.toMutableMap().apply {
-                                put("traversals", JsonArray(emptyList()))
-                            }
-                        )
-                }
-            ),
+            rejected(document.withBody(body.copy(evidence = changed))),
         )
     }
 
     @Test
     fun `stale owner epoch and changed after model are rejected`() {
-        val encoded = LiveAddDeclarationReceiptCodec.encode(historicalReceiptFixture())
+        val document = original()
+        val body = document.content.body
         listOf(
-                rewriteAfter(encoded, "owner", JsonPrimitive(UUID(0, 99).toString())),
-                rewriteAfter(encoded, "epoch", JsonPrimitive(6)),
-                rewriteAfter(encoded, "model", JsonArray(emptyList())),
+                body.after.copy(owner = UUID(0, 99).toString()),
+                body.after.copy(epoch = 6),
+                body.after.copy(model = fixtureJson.encodeToJsonElement(emptyList<JsonElement>())),
             )
-            .forEach { assertEquals(LiveReceiptFailure.RESULTING_BASIS_MISMATCH, rejected(it)) }
+            .forEach { after ->
+                assertEquals(
+                    LiveReceiptFailure.RESULTING_BASIS_MISMATCH,
+                    rejected(document.withBody(body.copy(after = after))),
+                )
+            }
     }
 
     @Test
     fun `unknown version and malformed shape fail closed`() {
+        val document = original()
+        val unsupported = document.copy(content = document.content.copy(version = 99))
+        val unknown = UnrecognizedDocument(document.identity, document.content, true)
+        assertEquals(LiveReceiptFailure.VERSION_UNSUPPORTED, rejected(fixtureJson.encodeToString(unsupported)))
+        assertEquals(LiveReceiptFailure.MALFORMED, rejected(fixtureJson.encodeToString(document).dropLast(1)))
+        assertEquals(LiveReceiptFailure.MALFORMED, rejected(fixtureJson.encodeToString(unknown)))
+    }
+
+    /** The contract protects the constructor of its evidence. Change only the stored traversal list. */
+    @Serializable
+    private data class ReceiptEvidenceFixture(
+        val relations: List<DurableAddDeclarationRelationEvidence>,
+        val traversals: List<ChangePlanningEvidenceProjection>,
+        val diagnostics: List<ChangePlanningEvidenceProjection>,
+        val fingerprint: ChangePlanningEvidenceFingerprintDocument,
+    )
+
+    @Serializable
+    private data class UnrecognizedDocument(val identity: String, val content: LiveReceiptContent, val unknown: Boolean)
+
+    private fun original(): LiveReceiptDocument {
         val encoded = LiveAddDeclarationReceiptCodec.encode(historicalReceiptFixture())
-        assertEquals(
-            LiveReceiptFailure.VERSION_UNSUPPORTED,
-            rejected(encoded.replaceFirst("\"version\":1", "\"version\":99")),
-        )
-        assertEquals(LiveReceiptFailure.MALFORMED, rejected(encoded.dropLast(1)))
-        assertEquals(LiveReceiptFailure.MALFORMED, rejected(encoded.dropLast(1) + ",\"unknown\":true}"))
+        val original = fixtureJson.decodeFromString<LiveReceiptDocument>(encoded)
+        assertEquals(encoded, fixtureJson.encodeToString(original))
+        return original
     }
 
-    private fun rewriteAfter(encoded: String, key: String, value: JsonElement) =
-        rewriteBody(encoded) { body ->
-            body["after"] = JsonObject(body.getValue("after").jsonObject.toMutableMap().apply { put(key, value) })
-        }
-
-    private fun rewriteBody(encoded: String, change: (MutableMap<String, JsonElement>) -> Unit): String {
-        val root = Json.parseToJsonElement(encoded).jsonObject.toMutableMap()
-        val content = root.getValue("content").jsonObject.toMutableMap()
-        val body = content.getValue("body").jsonObject.toMutableMap().apply(change)
-        content["body"] = JsonObject(body)
-        root["content"] = JsonObject(content)
-        return JsonObject(root).toString()
-    }
+    private fun LiveReceiptDocument.withBody(body: LiveReceiptBody) =
+        fixtureJson.encodeToString(copy(content = content.copy(body = body)))
 
     private fun rejected(encoded: String) =
-        assertInstanceOf<Refinement.Rejected<LiveReceiptFailure>>(LiveAddDeclarationReceiptCodec.decode(encoded))
+        assertInstanceOf<Refinement.Rejected<LiveReceiptFailure>>(LiveAddDeclarationReceiptCodec.decode(paths, encoded))
             .failure
 }
 
@@ -241,11 +270,11 @@ private fun receiptExecutionFixture(
     if (local) {
         val before = plan.basis.observation.reference
         HistoricalLiveExecution.LocalEndpointOperation.restore(
-                plan,
-                plan.planId,
-                before.workspaceRoot,
-                before.host,
-                io.github.amichne.kast.change.apply.LiveChangeEffect.CHANGE_APPLY,
+                plan = plan,
+                planId = plan.planId,
+                root = before.workspaceRoot,
+                host = before.host,
+                operation = io.github.amichne.kast.change.apply.LiveChangeEffect.CHANGE_APPLY,
             )
             .receiptRefined()
     } else receiptApprovalFixture()

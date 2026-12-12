@@ -23,10 +23,10 @@ sealed interface HistoricalLiveExecution {
                 val plan = authority.plan
                 val before = plan.basis.observation.reference
                 return LocalEndpointOperation(
-                    plan.planId,
-                    before.workspaceRoot,
-                    before.host,
-                    LiveChangeEffect.CHANGE_APPLY,
+                    planId = plan.planId,
+                    root = before.workspaceRoot,
+                    host = before.host,
+                    operation = LiveChangeEffect.CHANGE_APPLY,
                 )
             }
 
@@ -37,7 +37,7 @@ sealed interface HistoricalLiveExecution {
                 host: IdeReadHostLifetime,
                 operation: LiveChangeEffect,
             ): Refinement<LocalEndpointOperation, LiveReceiptFailure> {
-                val execution = LocalEndpointOperation(planId, root, host, operation)
+                val execution = LocalEndpointOperation(planId = planId, root = root, host = host, operation = operation)
                 return if (execution.matches(plan)) Refinement.Refined(execution)
                 else Refinement.Rejected(LiveReceiptFailure.APPROVAL_MISMATCH)
             }
@@ -57,9 +57,15 @@ internal fun HistoricalLiveExecution.matches(plan: LiveChangePlan): Boolean =
 
 /** The old receipt's bounded nonce remains historical data, never a current challenge or credential. */
 @JvmInline
-value class HistoricalApprovalChallenge private constructor(val value: String) {
+value class HistoricalApprovalChallenge private constructor(private val encoded: String) {
+    override fun toString(): String = "HistoricalApprovalChallenge"
+
+    @ReceiptRepresentation @JvmSynthetic internal fun spelling(): String = encoded
+
     internal companion object {
-        fun parse(value: String): Refinement<HistoricalApprovalChallenge, LiveReceiptFailure> =
+        @ReceiptRepresentation
+        @JvmSynthetic
+        internal fun parse(value: String): Refinement<HistoricalApprovalChallenge, LiveReceiptFailure> =
             if (value.matches(Regex("[0-9a-f]{64}"))) Refinement.Refined(HistoricalApprovalChallenge(value))
             else Refinement.Rejected(LiveReceiptFailure.APPROVAL_MISMATCH)
     }

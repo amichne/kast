@@ -175,10 +175,8 @@ internal object KastCleanSlateCrossRoleDependencies {
         ProjectDependencyObservation(ModuleId.RUNTIME_HOSTED, ModuleId.EVIDENCE_SQLITE),
         // Uninstall delegates settled-state inspection to the durable mutation owner.
         ProjectDependencyObservation(ModuleId.DISTRIBUTION_CLI, ModuleId.EVIDENCE_SQLITE),
-        ProjectDependencyObservation(ModuleId.CHANGE_INTELLIJ, ModuleId.CHANGE_VERIFY),
         ProjectDependencyObservation(ModuleId.CHANGE_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
         ProjectDependencyObservation(ModuleId.WORKSPACE_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
-        ProjectDependencyObservation(ModuleId.EVIDENCE_SQLITE, ModuleId.CHANGE_VERIFY),
         ProjectDependencyObservation(ModuleId.SYMBOL_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
         ProjectDependencyObservation(ModuleId.SOURCE_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
         ProjectDependencyObservation(ModuleId.RELATION_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),

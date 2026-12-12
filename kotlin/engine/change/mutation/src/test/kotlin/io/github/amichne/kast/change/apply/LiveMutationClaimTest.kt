@@ -5,9 +5,13 @@ import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.change.contract.LiveChangeApplicationClaim
 import io.github.amichne.kast.change.contract.LiveChangeApplicationStore
-import io.github.amichne.kast.change.recovery.AddDeclarationRecoveryService
+import io.github.amichne.kast.change.recovery.AppliedAddDeclarationRecovery
 import io.github.amichne.kast.change.recovery.PrepareAddDeclarationRecoveryResult
+import io.github.amichne.kast.change.recovery.PreparedAddDeclarationRecovery
+import io.github.amichne.kast.change.recovery.RecordAppliedAddDeclarationResult
 import io.github.amichne.kast.change.recovery.RecoveryPreparationPort
+import io.github.amichne.kast.change.verify.LiveReceiptFailure
+import io.github.amichne.kast.change.verify.validateRecoveryBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
 import io.github.amichne.kast.evidence.contract.MutationRecoveryPersistResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
@@ -33,7 +37,7 @@ class LiveMutationClaimTest {
     fun `a different permanent claim leaves the attempt interrupted before recovery`() {
         val foreign = checkNotNull(ChangePlanIdentity.parse("plan:${"b".repeat(64)}"))
         val result = prepare(current(), LiveChangeApplicationClaim.Claimed(foreign))
-        assertEquals(LiveMutationPreparation.ClaimedWithoutRecovery, result)
+        assertEquals(LiveMutationPreparation.AttemptInterrupted, result)
         assertEquals(listOf("claim"), events)
     }
 
@@ -49,7 +53,7 @@ class LiveMutationClaimTest {
     @Test
     fun `a separate preparation for identical bytes cannot be replayed into this claim`() {
         val claim = LiveChangeApplicationClaim.Claimed(requested)
-        val previous = assertInstanceOf<LiveMutationPreparation.Ready>(prepare(current(), claim))
+        val previous = assertInstanceOf<LiveMutationPreparation.Ready>(prepare(current(owner = owner()), claim))
         events.clear()
 
         val replay =
@@ -57,7 +61,7 @@ class LiveMutationClaimTest {
                 RecoveryPreparationPort { PrepareAddDeclarationRecoveryResult.Prepared(previous.authority.recovery) }
             }
 
-        assertEquals(LiveMutationPreparation.ClaimedWithoutRecovery, replay)
+        assertEquals(LiveMutationPreparation.AttemptInterrupted, replay)
         assertEquals(listOf("claim"), events)
     }
 
@@ -77,23 +81,80 @@ class LiveMutationClaimTest {
         assertEquals(emptyList<String>(), events)
     }
 
+    @Test
+    fun `a candidate retained after its observation moves cannot claim`() {
+        val candidate = current()
+        source.advance()
+        assertMoved(candidate)
+    }
+
+    @Test
+    fun `a candidate retained after its owner retires cannot claim`() {
+        val candidate = current()
+        source.retire()
+        assertMoved(candidate)
+    }
+
+    private fun assertMoved(candidate: LiveMutationCandidate) {
+        val result = prepare(candidate, LiveChangeApplicationClaim.Claimed(requested))
+        assertEquals(LiveMutationPreparation.Rejected(LiveMutationAdmissionFailure.BASIS_MOVED), result)
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
+    fun `a claim racing retirement stays interrupted before recovery`() {
+        val result = prepare(current(), LiveChangeApplicationClaim.Claimed(requested), onClaim = { source.retire() })
+        assertEquals(LiveMutationPreparation.AttemptInterrupted, result)
+        assertEquals(listOf("claim"), events)
+    }
+
+    @Test
+    fun `retirement while persisting the preparation never delivers a live authority`() {
+        val result =
+            prepare(current(), LiveChangeApplicationClaim.Claimed(requested)) { delegate ->
+                RecoveryPreparationPort { input -> delegate.prepare(input).also { source.retire() } }
+            }
+        assertEquals(LiveMutationPreparation.AttemptInterrupted, result)
+        assertEquals(listOf("claim", "prepare"), events)
+    }
+
+    @Test
+    fun `a different preparation with the identical record digest cannot discharge a live receipt`() {
+        val claim = LiveChangeApplicationClaim.Claimed(requested)
+        val candidate = current()
+        val one = assertInstanceOf<LiveMutationPreparation.Ready>(prepare(candidate, claim)).authority
+        val secondStore = InMemoryApplyRecoveryStore()
+        val other =
+            assertInstanceOf<LiveMutationPreparation.Ready>(prepare(candidate, claim, delegate = secondStore)).authority
+        assertEquals(one.recovery.record.digest, other.recovery.record.digest)
+        val stored =
+            assertInstanceOf<RecordAppliedAddDeclarationResult.Recorded>(
+                    AppliedAddDeclarationRecovery.persist(other.recovery, secondStore)
+                )
+                .recovery
+        assertEquals(Refinement.Refined(Unit), validateRecoveryBinding(other, stored))
+        assertEquals(Refinement.Rejected(LiveReceiptFailure.RECOVERY_MISMATCH), validateRecoveryBinding(one, stored))
+    }
+
     private fun prepare(
         candidate: LiveMutationCandidate,
         response: LiveChangeApplicationClaim,
-        preparation: (AddDeclarationRecoveryService) -> RecoveryPreparationPort = { it },
+        delegate: InMemoryApplyRecoveryStore = InMemoryApplyRecoveryStore(),
+        onClaim: () -> Unit = {},
+        preparation: (RecoveryPreparationPort) -> RecoveryPreparationPort = { it },
     ): LiveMutationPreparation {
         val attempts =
             object : LiveChangeApplicationStore {
                 override fun claimApplication(identity: ChangePlanIdentity): LiveChangeApplicationClaim {
                     assertEquals(requested, identity)
                     events.add("claim")
+                    onClaim()
                     return response
                 }
 
                 override fun applicationHistory(identity: ChangePlanIdentity): Nothing =
                     error("Use the permanent claim")
             }
-        val delegate = InMemoryApplyRecoveryStore()
         val store =
             object : MutationRecoveryEvidenceStore by delegate {
                 override fun prepare(
@@ -103,15 +164,25 @@ class LiveMutationClaimTest {
                     return delegate.prepare(record)
                 }
             }
-        return LiveMutationAuthority.prepare(candidate, attempts, preparation(AddDeclarationRecoveryService(store)))
+        return LiveMutationAuthority.prepare(
+            candidate,
+            attempts,
+            preparation(RecoveryPreparationPort { input -> PreparedAddDeclarationRecovery.persist(input, store) }),
+        )
     }
 
-    private fun current(advanceAfterPlan: Boolean = false): LiveMutationCandidate {
+    private fun owner() = MovingLiveReadAuthorityFixture(plan.basis.observation.reference.workspaceRoot, UUID(0L, 1L))
+
+    private val source = owner()
+
+    private fun current(
+        advanceAfterPlan: Boolean = false,
+        owner: MovingLiveReadAuthorityFixture = source,
+    ): LiveMutationCandidate {
         val basis = plan.basis.observation
-        val source = MovingLiveReadAuthorityFixture(basis.reference.workspaceRoot, UUID(0L, 1L))
-        var current = source.admit()
+        var current = owner.admit()
         // The checked-in v2 plan was made at epoch 7. Obtain it through the original owner.
-        repeat(6) { current = source.advance() }
+        repeat(6) { current = owner.advance() }
         assertEquals(basis.reference, current.reference)
         val observed =
             ObservedMutationSource.capture(
@@ -121,7 +192,7 @@ class LiveMutationClaimTest {
             )
         return LiveMutationCandidate(
             plan = plan,
-            current = if (advanceAfterPlan) source.advance() else current,
+            current = if (advanceAfterPlan) owner.advance() else current,
             model = basis.model,
             observed = assertInstanceOf<Refinement.Refined<ObservedMutationSource>>(observed).value,
         )

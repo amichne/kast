@@ -12,11 +12,13 @@ import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.relation.contract.RelationWorkCount
+import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalPage
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
@@ -100,9 +102,9 @@ class LiveVerificationReplayTest {
         val expanded =
             traversal(
                 TraversalPlan.start(
-                        anchor,
-                        original.meaning,
-                        original.budget,
+                        selector = anchor,
+                        meaning = original.meaning,
+                        budget = original.budget,
                         expansion = RelationSearchBoundary.WORKSPACE_EXPANSION,
                     )
                     .refined()
@@ -149,20 +151,19 @@ class LiveVerificationReplayTest {
     fun `bounded diagnostic subset cannot discharge a wider original diagnostic scope`() {
         val fixture = VerifiedMutationFixture()
         val observed = fixture.completeEvidence()
+        val other =
+            CanonicalWorkspaceFilePath.fromCanonicalPath(
+                    fixture.resultingWorkspace.readLease.workspaceRoot,
+                    Path.of("/workspace/Other.kt"),
+                )
+                .refined()
         val failures =
-            addDeclarationSemanticEvidenceFailures(
-                ExpectedAddDeclarationSemanticEvidence(
-                    prior =
-                        io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence.fromSelector(
-                            fixture.plan.target.selector
-                        ),
-                    scope = fixture.plan.target.selector.scope,
-                    authority = fixture.resultingWorkspace.readLease,
-                    planned = fixture.plan.evidence,
-                    diagnosticScopes = listOf(setOf(fixture.applied.source.path.value, "/workspace/Other.kt")),
-                ),
-                observed.relations,
-                observed.diagnostics,
+            publishedAddDeclarationFailures(
+                plan = fixture.plan,
+                authority = fixture.resultingWorkspace.readLease,
+                diagnosticScopes = listOf(setOf(fixture.applied.source.path, other)),
+                relations = observed.relations,
+                diagnostics = observed.diagnostics,
             )
         org.junit.jupiter.api.Assertions.assertTrue(AddDeclarationProofFailure.DIAGNOSTIC_SCOPE_MISMATCH in failures)
     }

@@ -70,19 +70,6 @@ data class ReplaceDeclarationVerificationEvidence(
     val observedDelta: ObservedReplaceDeclarationDelta,
 ) : ChangeVerificationEvidence
 
-enum class ReplaceDeclarationProofFailure : ChangeProofFailure {
-    RESULT_SOURCE_MISMATCH,
-    RESULT_SOURCE_CONTENT_MISMATCH,
-    DIAGNOSTIC_EVIDENCE_REQUIRED,
-    DIAGNOSTIC_EVIDENCE_INCOMPLETE,
-    DIAGNOSTIC_LEASE_MISMATCH,
-    DIAGNOSTIC_SCOPE_MISMATCH,
-    COMPILER_DIAGNOSTICS_REJECTED,
-    REPLACEMENT_DECLARATION_MISMATCH,
-    REPLACEMENT_RANGE_MISMATCH,
-    OBLIGATION_SET_MISMATCH,
-}
-
 /** Complete G0-to-G1 proof for one exact ReplaceDeclaration plan. */
 class CompleteReplaceDeclarationVerification
 private constructor(

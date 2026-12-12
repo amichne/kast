@@ -1,5 +1,5 @@
 plugins {
-    id("kast.kotlin-serialization")
+    id("kast.kotlin-library")
     id("kast.role.service")
 }
 
@@ -21,4 +21,5 @@ dependencies {
 
     testImplementation(project(":change:plan"))
     testImplementation(testFixtures(project(":evidence:read")))
+    testImplementation(testFixtures(project(":workspace:contract")))
 }

@@ -2,6 +2,7 @@ package io.github.amichne.kast.change.verify
 
 import io.github.amichne.kast.change.contract.DurableAddDeclarationPlanningEvidence
 import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
@@ -12,7 +13,7 @@ internal data class ExpectedAddDeclarationSemanticEvidence(
     val scope: SymbolSearchScope,
     val authority: SemanticReadAuthority,
     val planned: DurableAddDeclarationPlanningEvidence,
-    val diagnosticScopes: List<Set<String>>,
+    val diagnosticScopes: List<Set<CanonicalWorkspaceFilePath>>,
 ) {
     fun matchesTarget(subject: RelationEndpoint): Boolean {
         if (

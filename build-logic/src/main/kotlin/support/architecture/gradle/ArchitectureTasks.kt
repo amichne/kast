@@ -336,7 +336,10 @@ private fun scanArchitectureEffects(
         grouped.getOrPut(parts[0]) { mutableListOf() }
             .add(rootDirectory.resolve(parts[1]))
     }
-    val evidenceFiles = grouped[support.architecture.ModuleId.EVIDENCE_READ.projectPath].orEmpty().flatMap(::classFiles)
+    val evidenceFiles = listOf(
+        support.architecture.ModuleId.EVIDENCE_READ,
+        support.architecture.ModuleId.CHANGE_MUTATION,
+    ).flatMap { owner -> grouped[owner.projectPath].orEmpty().flatMap(::classFiles) }
     val evidence = EvidenceDeclarations.inspect(evidenceFiles)
     if (evidence.issues.isNotEmpty()) {
         return ArchitectureEffectScan.Rejected(evidence.issues.map { finding("INVALID_READ_EVIDENCE_API", it) })

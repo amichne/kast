@@ -1,5 +1,6 @@
 package io.github.amichne.kast.evidence.sqlite
 
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -62,16 +63,22 @@ internal fun interface MutationRecoveryFaultInjector {
 
 /** Package proof that recovery PRAGMAs and schema exist for one connection source. */
 internal sealed interface InitializedSqliteMutationRecoveryConnections {
+    val paths: MutationPathSyntax
+
     fun <T> use(block: (Connection) -> T): T
 }
 
 private class RetainedInitializedSqliteMutationRecoveryConnections(
     private val connections: SqliteMutationRecoveryConnections
 ) : InitializedSqliteMutationRecoveryConnections {
+    override val paths = connections.paths
+
     override fun <T> use(block: (Connection) -> T): T = connections.use(block)
 }
 
 internal class SqliteMutationRecoveryConnections(private val database: SqliteMutationRecoveryDatabase) {
+    val paths = MutationPathSyntax(database.path.fileSystem)
+
     fun <T> use(block: (Connection) -> T): T {
         ensureSqliteDriver()
         return DriverManager.getConnection("jdbc:sqlite:${database.path}").use { connection ->

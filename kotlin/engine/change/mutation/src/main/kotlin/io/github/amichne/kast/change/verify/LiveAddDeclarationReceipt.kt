@@ -7,6 +7,7 @@ import io.github.amichne.kast.change.contract.ExpectedAddDeclarationDelta
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.change.recovery.AppliedAddDeclarationRecovery
+import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
 import io.github.amichne.kast.kernel.Refinement
 
 /** Finite failures at verified receipt construction and historical restoration. */
@@ -54,9 +55,15 @@ private constructor(
 
 /** Canonical bounded content evidence identifier; contains neither source bytes nor an executable capability. */
 @JvmInline
-value class HistoricalRecoveryRecordDigest private constructor(val value: String) {
+value class HistoricalRecoveryRecordDigest private constructor(private val encoded: String) {
+    override fun toString(): String = "HistoricalRecoveryRecordDigest"
+
+    @ReceiptRepresentation @JvmSynthetic internal fun spelling(): String = encoded
+
     internal companion object {
-        fun parse(value: String): Refinement<HistoricalRecoveryRecordDigest, LiveReceiptFailure> =
+        @ReceiptRepresentation
+        @JvmSynthetic
+        internal fun parse(value: String): Refinement<HistoricalRecoveryRecordDigest, LiveReceiptFailure> =
             if (value.matches(Regex("[0-9a-f]{64}"))) Refinement.Refined(HistoricalRecoveryRecordDigest(value))
             else Refinement.Rejected(LiveReceiptFailure.MALFORMED)
     }
@@ -68,7 +75,12 @@ internal constructor(
     val binding: ChangePlanId,
     val preparedDigest: HistoricalRecoveryRecordDigest,
     val appliedDigest: HistoricalRecoveryRecordDigest,
-)
+) {
+    fun matches(record: MutationRecoveryRecord.AppliedWritesDurable): Boolean =
+        binding.value == record.binding.value &&
+            preparedDigest.spelling() == record.priorDigest.value &&
+            appliedDigest.spelling() == record.digest.value
+}
 
 /** Only exact source application, durable applied recovery, and complete verification can issue success. */
 class VerifiedLiveAddDeclarationReceipt private constructor(val historical: HistoricalLiveAddDeclarationReceipt) {
@@ -184,8 +196,7 @@ internal fun validateRecoveryBinding(
     val prepared = authority.recovery
     val record = recovery.record
     val rejected = Refinement.Rejected(LiveReceiptFailure.RECOVERY_MISMATCH)
-    if (prepared.record.digest != recovery.prepared.record.digest || record.priorDigest != prepared.record.digest)
-        return rejected
+    if (prepared !== recovery.prepared || record.priorDigest != prepared.record.digest) return rejected
     if (
         record.binding.value != plan.planId.value ||
             recovery.prepared.input.planId != plan.planId ||

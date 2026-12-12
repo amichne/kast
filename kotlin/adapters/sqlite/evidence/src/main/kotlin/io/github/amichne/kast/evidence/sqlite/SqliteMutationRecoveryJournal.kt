@@ -1,5 +1,6 @@
 package io.github.amichne.kast.evidence.sqlite
 
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStoreFailure
@@ -33,7 +34,7 @@ private constructor(
         try {
             connections.use { connection ->
                 connection.autoCommit = false
-                connection.mutationSettlement()
+                connection.mutationSettlement(connections.paths)
             }
         } catch (_: SQLException) {
             MutationRecoverySettlement.Rejected(MutationRecoveryEvidenceFailure.STORAGE_UNAVAILABLE)
@@ -282,14 +283,18 @@ private constructor(
     }
 }
 
-private fun Connection.mutationSettlement(): MutationRecoverySettlement =
+private fun Connection.mutationSettlement(paths: MutationPathSyntax): MutationRecoverySettlement =
     createStatement().use { statement ->
         statement.executeQuery("SELECT plan_binding FROM mutation_recovery").use { rows ->
-            readMutationSettlement(this, rows)
+            readMutationSettlement(this, rows, paths)
         }
     }
 
-private fun readMutationSettlement(connection: Connection, rows: java.sql.ResultSet): MutationRecoverySettlement {
+private fun readMutationSettlement(
+    connection: Connection,
+    rows: java.sql.ResultSet,
+    paths: MutationPathSyntax,
+): MutationRecoverySettlement {
     while (rows.next()) {
         val binding =
             when (val parsed = MutationPlanBinding.parse(rows.getString(1))) {
@@ -297,7 +302,7 @@ private fun readMutationSettlement(connection: Connection, rows: java.sql.Result
                 is Refinement.Rejected ->
                     return MutationRecoverySettlement.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
             }
-        when (val result = connection.mutationRecordSettlement(binding)) {
+        when (val result = connection.mutationRecordSettlement(binding, paths)) {
             MutationRecoverySettlement.Settled -> Unit
             MutationRecoverySettlement.Unresolved,
             is MutationRecoverySettlement.Rejected -> return result
@@ -306,7 +311,10 @@ private fun readMutationSettlement(connection: Connection, rows: java.sql.Result
     return MutationRecoverySettlement.Settled
 }
 
-private fun Connection.mutationRecordSettlement(binding: MutationPlanBinding): MutationRecoverySettlement =
+private fun Connection.mutationRecordSettlement(
+    binding: MutationPlanBinding,
+    paths: MutationPathSyntax,
+): MutationRecoverySettlement =
     when (val loaded = loadMutationRecovery(binding)) {
         is MutationRecoveryLoadResult.Found ->
             when (val record = loaded.record) {
@@ -314,25 +322,31 @@ private fun Connection.mutationRecordSettlement(binding: MutationPlanBinding): M
                 is MutationRecoveryRecord.RecoveryRequired -> MutationRecoverySettlement.Unresolved
                 is MutationRecoveryRecord.RolledBack,
                 is MutationRecoveryRecord.AppliedWritesDurable ->
-                    inspectMutationSettlement(record, settlementReceipt(binding))
+                    inspectMutationSettlement(record, settlementReceipt(binding, paths))
             }
         is MutationRecoveryLoadResult.Rejected -> MutationRecoverySettlement.Rejected(loaded.failure)
         is MutationRecoveryLoadResult.Absent ->
             MutationRecoverySettlement.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
     }
 
-private fun Connection.settlementReceipt(binding: MutationPlanBinding): LiveChangeReceiptLookup =
+private fun Connection.settlementReceipt(
+    binding: MutationPlanBinding,
+    paths: MutationPathSyntax,
+): LiveChangeReceiptLookup =
     when (val identity = ChangePlanIdentity.parse("plan:${binding.value}")) {
         null -> LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
-        else -> readSettlementReceipt(identity)
+        else -> readSettlementReceipt(identity, paths)
     }
 
-private fun Connection.readSettlementReceipt(identity: ChangePlanIdentity): LiveChangeReceiptLookup =
+private fun Connection.readSettlementReceipt(
+    identity: ChangePlanIdentity,
+    paths: MutationPathSyntax,
+): LiveChangeReceiptLookup =
     createStatement().use { statement ->
         statement
             .executeQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'live_change_receipt'")
             .use { tables ->
-                if (tables.next()) loadLiveChangeReceipt(identity) else LiveChangeReceiptLookup.Missing
+                if (tables.next()) loadLiveChangeReceipt(paths, identity) else LiveChangeReceiptLookup.Missing
             }
     }
 
