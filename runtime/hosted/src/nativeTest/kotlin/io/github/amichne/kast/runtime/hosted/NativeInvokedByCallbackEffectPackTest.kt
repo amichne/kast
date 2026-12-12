@@ -35,6 +35,8 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
     fun testAStoringDslRejectsWithoutPacksAndNamesItsInvokerWithThem(): Unit = runBlocking {
         val fixture = prepare(StepsCase.STORING.files, "steps-invoked-by.json")
         assertCallbackGraphUnproven(fixture, request())
+        // The installed guide selects just acme-steps for callers of target inside step { target() }.
+        assertInvokerCloses(complete(fixture, packs = NativePackQuery.named("acme-steps")), StepsNames.MEMBER)
         assertInvokerCloses(complete(fixture), StepsNames.MEMBER)
         assertInvokerSeedsTheLexicalOwner(complete(fixture, output = QueryOutputDocument.Occurrences))
         // `kast packs check` reports the rule the query applied.
