@@ -8,53 +8,53 @@ timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
   - path: build.gradle.kts
-  - path: cli/build.gradle.kts
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/KastDaemonMain.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/KastServiceMain.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KastCliMain.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedHeadlessShutdown.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedHostBridge.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessCapture.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessObservation.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessState.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/mcp/KastMcpMain.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/mcp/McpRunnerInvocationOwner.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/mcp/McpStructuredResults.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliArguments.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiagnostics.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiscovery.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliHelp.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliInvocation.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliSchemaPage.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicHook.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicInvocationOwner.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqEngine.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqNumberFactory.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqProgram.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqRecovery.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqUnicode.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqWorker.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqWorkers.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/QueryCostPlan.kt
-  - path: cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/QuerySessionRejectionDetail.kt
-  - path: cli/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativeJqCompositionTest.kt
+  - path: kotlin/apps/control/build.gradle.kts
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/KastDaemonMain.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/KastServiceMain.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KastCliMain.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedHeadlessShutdown.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedHostBridge.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessCapture.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessObservation.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessState.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/mcp/KastMcpMain.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/mcp/McpRunnerInvocationOwner.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/mcp/McpStructuredResults.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliArguments.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiagnostics.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiscovery.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliHelp.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliInvocation.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliSchemaPage.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicHook.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicInvocationOwner.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqEngine.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqNumberFactory.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqProgram.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqRecovery.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqUnicode.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqWorker.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicJqWorkers.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/rpc/QueryCostPlan.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/rpc/QuerySessionRejectionDetail.kt
+  - path: kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativeJqCompositionTest.kt
   - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
 x-slopsentral-claims: |
   claim shell-exits "`PublicShellExit` assigns status 10 to semantic failure, 11 to delivery failure and 124 to elapsed time."
-    in cli/AGENTS.md#scope
-    pins symbol cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit
+    in kotlin/apps/control/AGENTS.md#scope
+    pins symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit
 ---
 
 # CLI
 
 ## Scope
 
-Use this tree for JVM invocation and output. Check [Go dispatch](../manager/internal/frontend/AGENTS.md) when an installed command behaves differently.
+Use this tree for JVM invocation and output. Check [Go dispatch](../../../manager/internal/frontend/AGENTS.md) when an installed command behaves differently.
 
 `PublicShellExit` assigns status 10 to semantic failure, 11 to delivery failure and 124 to elapsed time.
 
@@ -109,8 +109,8 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 
 ## Navigation Hints
 
-- Trace product installation and upgrade through [Go dispatch](../manager/internal/frontend/AGENTS.md) and `manager/internal/install`.
-- For skill export, use [the install routing rule](../manager/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) and the [JVM parser](../kotlin/apps/management/AGENTS.md).
+- Trace product installation and upgrade through [Go dispatch](../../../manager/internal/frontend/AGENTS.md) and `manager/internal/install`.
+- For skill export, use [the install routing rule](../../../manager/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) and the [JVM parser](../management/AGENTS.md).
 - The outgoing Control retires through `--internal-install managed-retire`.
 
 - `ManagedHeadlessShutdown` inspects, settles, and stops the managed headless Host through `ManagedHostBridge`, then awaits the same process's exit.
@@ -121,7 +121,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - Enumeration diagnostics record finite outcomes and bounded counts on stderr. They contain no process payloads.
 - Normal stop acknowledgment does not prove process exit. Shutdown separately awaits the exit of the admitted process.
 - These JVM adapters do not change the native public-query path.
-- Read the [candidate evidence guide](../docs/reviews/managed-installation-cli.md) before release qualification.
+- Read the [candidate evidence guide](../../../docs/reviews/managed-installation-cli.md) before release qualification.
 
 - Public shell commands default to `COMPLETE`. Keep explicit `COMMON` restrictions without promotion.
 - Schema discovery uses literal JSON Pointers and bounded direct-child pages. Keep full exports explicit, preserve exact scalar facts, and never imply that a page is a complete validation schema.
@@ -145,4 +145,4 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - In `RUNNER_CONTROLLED`, the caller owns semantic cancellation. The input owner accepts `notifications/cancelled` for the exact request identifier. End-of-input cancels the active query and drains its worker. A cancelled query emits no MCP response.
 - For query output, trace canonical types into `InstalledServerProjectionDocuments`.
 - For source reads and session rejection, examine `QuerySessionRejectionDetail`. Issued selectors keep their current authority.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+- Read the [root guide](../../../AGENTS.md) for engineering rules.

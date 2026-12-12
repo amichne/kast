@@ -40,7 +40,7 @@ The JVM management entry handles a leading `--internal-install` before calling `
 
 Start with [Control dispatch](../../../manager/internal/frontend/AGENTS.md) to determine whether a request reaches this module.
 For JVM calls, trace `KastControlMain` into `KastManagementMain.kt`, then follow the selected `ManagementCommand`.
-The parser forwards public query namespaces to the [semantic CLI](../../../cli/AGENTS.md). Keep the argument vector intact.
+The parser forwards public query namespaces to the [semantic CLI](../control/AGENTS.md). Keep the argument vector intact.
 Use the [Go installation rule](../../../manager/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) when tracing `install skill` or a build selector.
 Keep process exit, signal delivery and semantic settlement separate.
 

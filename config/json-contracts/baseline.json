@@ -4583,7 +4583,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:arraySchema(10:JsonObject)",
         "kind": "JSON_BUILDER",
         "sha256": "6cd564f586fe9cdcf2cca7e0d57788bf52fcebe010e97ee4faed39e90f417ce0"
@@ -4593,7 +4593,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:booleanSchema(6:String)",
         "kind": "JSON_BUILDER",
         "sha256": "6ceeaed81e76da8531a1c82f9ca4b6ee62727e4eb2c0ff917bbb4dc8956bdfeb"
@@ -4603,7 +4603,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:compilerIdentitySchema()",
         "kind": "JSON_BUILDER",
         "sha256": "09186451b3ebfdccbcba6220159e3f3370fadd28080035eb691a67b22ccbeb81"
@@ -4613,7 +4613,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:constantSchema(6:String,6:String)",
         "kind": "JSON_BUILDER",
         "sha256": "583e94a460f45bbdc2d8cddcfc596d195a4607bba7922b0194bf39a2eaf1580b"
@@ -4623,7 +4623,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:diagnosticQualificationSchema()",
         "kind": "JSON_BUILDER",
         "sha256": "0a9d60e62eff701567986a5dc0cf8e8a12325ec9ad8d5db68f1cb8dcb03172a8"
@@ -4633,7 +4633,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:enumSchema(4:List1:<6:String1:>,6:String)",
         "kind": "JSON_BUILDER",
         "sha256": "6a61430d661689a8a1e423524ec238e8fe086118a00089d3d0b6a44324dfb52a"
@@ -4643,7 +4643,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:enumSchema(4:List1:<6:String1:>,6:String)/declaration:<anonymous>",
         "kind": "JSON_BUILDER",
         "sha256": "ab69baffd819dfc0aa4f39bffb1530af056be58ad94790cc270498c3f96fe443"
@@ -4653,7 +4653,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:finiteArraySchema(10:JsonObject)",
         "kind": "JSON_BUILDER",
         "sha256": "3b24570e79994e5dd20d2a234c0a0486a06bd7b1ac9b8d3fbc0690968decac6f"
@@ -4663,7 +4663,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:integerSchema(3:Int,3:Int1:?,6:String)",
         "kind": "JSON_BUILDER",
         "sha256": "f07a48b8de00b092472719666701ee5d5018d1d3f24a6f6d5222d1d669340d08"
@@ -4673,7 +4673,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:liveReadEvidenceSchema()",
         "kind": "JSON_BUILDER",
         "sha256": "6168f03fd6cf01c091fa0ae1e50ab23e8f7db5ed6bab6d697fa6f0902f1f42cd"
@@ -4683,7 +4683,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:liveReadEvidenceSchema()",
         "kind": "JSON_BUILDER",
         "sha256": "5ab04d8279cfe967863d45624d351cf35482fd961ab4e20370632cdd3f94d642"
@@ -4693,7 +4693,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:nonEmptyArraySchema(10:JsonObject)",
         "kind": "JSON_BUILDER",
         "sha256": "f08c4820cd74596d76a42b9ab75d2e06c87ca587bd9c46c85e720765f3f89090"
@@ -4703,7 +4703,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:nullableSchema(10:JsonObject)",
         "kind": "JSON_BUILDER",
         "sha256": "dd2b1017fe98960c7f6e286f8f79f490c457d96c7849b533f6c754df218d0914"
@@ -4713,7 +4713,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:objectSchemaWithRequired(3:Set1:<6:String1:>,20:ServerSchemaProperty)",
         "kind": "JSON_BUILDER",
         "sha256": "f9507ad855753de04b31dd3df0493229ce9d3f560be8169f5f63535df955e7b2"
@@ -4723,7 +4723,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:operationOutcomeVariant(18:CanonicalOperation,6:String,4:List1:<20:ServerSchemaProperty1:>)",
         "kind": "JSON_BUILDER",
         "sha256": "65cf312dd21614f36a134ded2e5208cf59aa07529b71e2c1aeb4f30a72997415"
@@ -4733,7 +4733,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:patternTextSchema(6:String,6:String)",
         "kind": "JSON_BUILDER",
         "sha256": "b3a119659c1eb3d075a4584127ae857e4f6147eda4959e7f2ab84569371ca5bb"
@@ -4743,7 +4743,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:sha256Schema(6:String)",
         "kind": "JSON_BUILDER",
         "sha256": "a958c34692a9449047c50490af19c83aa0ffdc81052e55e2da233b5a33d4b18c"
@@ -4753,7 +4753,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:sourceTextSchema()",
         "kind": "JSON_BUILDER",
         "sha256": "395b5ac3e53fdadcc96623fc3a5a366d2c1e2a3b0ca7be61e55efcba788a8564"
@@ -4763,7 +4763,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:textSchema(6:String)",
         "kind": "JSON_BUILDER",
         "sha256": "e7a9dbb7c90b944aa743775cca00ca3d9cf3c324d66b2f88b271e27418241a7d"
@@ -4773,7 +4773,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:unionSchema(4:List1:<10:JsonObject1:>)",
         "kind": "JSON_BUILDER",
         "sha256": "c7a8141db4d63212cbb6893c495593e3ea3860231ce8ff9ee1a8979f441327dd"
@@ -4783,7 +4783,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:uniqueArraySchema(10:JsonObject)",
         "kind": "JSON_BUILDER",
         "sha256": "397d590afea8c38abb48704dce8be4bd82b590ce5da91b13ab79a604404afb8d"
@@ -4793,7 +4793,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:uniqueNonEmptyArraySchema(10:JsonObject)",
         "kind": "JSON_BUILDER",
         "sha256": "1782c679c0d5863e08574899b71d3f4c44d7391dc68d19fe3fae14528077b2bf"
@@ -4803,7 +4803,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:withLocalOutputDefinitions()10:JsonObject",
         "kind": "JSON_OBJECT",
         "sha256": "28b55a6bea8bf8d2be62da52a8482ec87b18c9756c2124a5e44cecf7c10a68ba"
@@ -4813,7 +4813,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:withLocalOutputDefinitions()10:JsonObject",
         "kind": "JSON_OBJECT",
         "sha256": "d1d5d83d8320f1ed035e23f8879264e36c7aa32c1eb1b6660cf9dab6b95dc0fc"
@@ -4823,7 +4823,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:withLocalOutputDefinitions()10:JsonObject/fun:rewrite(11:JsonElement,7:Boolean)",
         "kind": "JSON_ARRAY",
         "sha256": "e7e88037793a189eb20bbfb4cfbd036ed278c23b7eeac6b4cd039ec8d0eabf54"
@@ -4833,7 +4833,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:withLocalOutputDefinitions()10:JsonObject/fun:rewrite(11:JsonElement,7:Boolean)",
         "kind": "JSON_BUILDER",
         "sha256": "a796186af520a56a4190cd17d7b290d1bb33197bde8bbbea5f80f8f1998c7601"
@@ -4843,7 +4843,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:withLocalOutputDefinitions()10:JsonObject/fun:rewrite(11:JsonElement,7:Boolean)",
         "kind": "JSON_OBJECT",
         "sha256": "caeb9a10ed6ad055085bff4c7e3f44752a0f0606256a334aa9363b40ad6068c5"
@@ -4853,7 +4853,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt",
         "scope": "fun:workspaceFileSchema()",
         "kind": "JSON_BUILDER",
         "sha256": "17c7945cdd6edea9099f926b81560008bd4c5c47b6bb7ea85727b31397892d76"
@@ -4863,7 +4863,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
         "scope": "fun:arrayVariant(7:kotlinx1:.13:serialization1:.4:json1:.11:JsonElement,4:List1:<28:ProtocolCollectionConstraint1:>)",
         "kind": "JSON_BUILDER",
         "sha256": "0127ec657a423d102e35e331bf6ba39c97f3289919f430ad068daed531877fa6"
@@ -4873,7 +4873,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
         "scope": "fun:enumSchema(4:List1:<10:Annotation1:>)16:SerialDescriptor",
         "kind": "JSON_BUILDER",
         "sha256": "711d24592207aef6503ce00a7565265f9853c424422397173e34a39804cd2247"
@@ -4883,7 +4883,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
         "scope": "fun:generatedHostedRequestSchema(11:KSerializer1:<1:*1:>,14:HostedVariants)",
         "kind": "JSON_ARRAY",
         "sha256": "5e40e582094ede093709b0f71e32b3ef207301b342237eb917625a64374277f9"
@@ -4893,7 +4893,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
         "scope": "fun:generatedHostedRequestSchema(11:KSerializer1:<1:*1:>,14:HostedVariants)",
         "kind": "JSON_OBJECT",
         "sha256": "5319f40a92ffc6a7efcb7bc26c36671560b8dc83855e8b537a2c39c2414ec785"
@@ -4903,7 +4903,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
         "scope": "fun:generatedHostedRequestSchema(11:KSerializer1:<1:*1:>,14:HostedVariants)",
         "kind": "JSON_OBJECT",
         "sha256": "f91c4a5ef277c1ca04bc60ee3c4c4400325c8e95eec2e39dc7304713ad2f258e"
@@ -4913,7 +4913,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
         "scope": "fun:generatedHostedRequestSchema(11:KSerializer1:<1:*1:>,14:HostedVariants)",
         "kind": "JSON_OBJECT",
         "sha256": "c0c932772052111238a678dcdf8314f8d9f5d46ed16c38ed692c54676eafc9c1"
@@ -4923,7 +4923,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
         "scope": "fun:integerSchema(4:List1:<10:Annotation1:>)",
         "kind": "JSON_BUILDER",
         "sha256": "dcb6d1b955831b08a9d84b1c3803bfa0a614da2d4fa445359f803a7c45aa8922"
@@ -4933,7 +4933,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
         "scope": "fun:stringSchema(4:List1:<10:Annotation1:>)",
         "kind": "JSON_BUILDER",
         "sha256": "11dff472d207d361853218942d20b879024ebe243481d85898f50eb042ee8db1"
@@ -4943,7 +4943,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
+        "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KotlinxRequestJsonSchema.kt",
         "scope": "fun:stringSchema(4:List1:<10:Annotation1:>)/declaration:<anonymous>/declaration:<anonymous>/declaration:<anonymous>",
         "kind": "JSON_BUILDER",
         "sha256": "38851f57db209b4809827fa7b569a5371215b1caf7f4cebcd79c7c680e32b245"
@@ -4953,7 +4953,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
         "scope": "type:CliBoundaryContractTest/fun:every public command projection parses to its canonical operation()/val:commands",
         "kind": "JSON_LITERAL",
         "sha256": "93e81ef1a6ca1359a408b4a59803fc55d708ce9ee3ea334cda801e2a618f9142"
@@ -4963,7 +4963,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
         "scope": "type:CliBoundaryContractTest/fun:every public command projection parses to its canonical operation()/val:commands",
         "kind": "JSON_LITERAL",
         "sha256": "e839ef6abe7d52c1e6b6f8972976b901df5ebca20efc54d62b68f3089831ccc0"
@@ -4973,7 +4973,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
         "scope": "type:CliBoundaryContractTest/fun:every public command projection parses to its canonical operation()/val:commands",
         "kind": "JSON_LITERAL",
         "sha256": "93d4203454248163cfc26b6a23ecb59b361992d7a76aeb45289a890b3791f1a3"
@@ -4983,7 +4983,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
         "scope": "type:CliBoundaryContractTest/fun:exactSelectorToken()/val:payload",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -4993,7 +4993,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryDocumentsTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryDocumentsTest.kt",
         "scope": "type:CliBoundaryDocumentsTest/fun:generated boundary documents preserve distinct rejection schemas()",
         "kind": "JSON_LITERAL",
         "sha256": "c683d809d0e3d80076063bff6823e8611dadc547375c3c307397a5f809d5de86"
@@ -5003,7 +5003,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryDocumentsTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryDocumentsTest.kt",
         "scope": "type:CliBoundaryDocumentsTest/fun:generated boundary documents preserve distinct rejection schemas()",
         "kind": "JSON_LITERAL",
         "sha256": "f34346d1bf811454af5dd63a87ace132e671517b5ae069aed093f44ffec8fb59"
@@ -5013,7 +5013,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliCommandGraphContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliCommandGraphContractTest.kt",
         "scope": "type:CliCommandGraphContractTest/fun:extra arguments and malformed request documents become deterministic usage data()/val:duplicate",
         "kind": "JSON_LITERAL",
         "sha256": "0d6c9d3a91cfb0240a6bfab423aa71d743e20e3fd13c5c7512662fb4e566bc0c"
@@ -5023,7 +5023,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliCommandGraphContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliCommandGraphContractTest.kt",
         "scope": "type:CliCommandGraphContractTest/fun:extra arguments and malformed request documents become deterministic usage data()/val:exit",
         "kind": "JSON_LITERAL",
         "sha256": "945e39fb729af8d05c102824d13925c2513ccb3aca221b956d792468e422a039"
@@ -5033,7 +5033,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliCommandGraphContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliCommandGraphContractTest.kt",
         "scope": "type:CliCommandGraphContractTest/fun:testCli(1:(1:)2:->4:Unit)/val:admitted",
         "kind": "JSON_LITERAL",
         "sha256": "69dff89bc2ba1bc81d4baff6eb123f31ff963e476c925e50b874a04b9930e107"
@@ -5043,7 +5043,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
         "scope": "type:CliSurfaceContractTest/fun:local metadata returns before root or runtime demand()",
         "kind": "JSON_LITERAL",
         "sha256": "69dff89bc2ba1bc81d4baff6eb123f31ff963e476c925e50b874a04b9930e107"
@@ -5053,7 +5053,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
         "scope": "type:CliSurfaceContractTest/fun:local metadata returns before root or runtime demand()/val:cli/val:admitted",
         "kind": "JSON_LITERAL",
         "sha256": "69dff89bc2ba1bc81d4baff6eb123f31ff963e476c925e50b874a04b9930e107"
@@ -5063,7 +5063,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
         "scope": "type:CliSurfaceContractTest/fun:open schema admission remains object shaped and finite on malformed input()",
         "kind": "JSON_LITERAL",
         "sha256": "f4e0b6db8027f899673a2ec2338d614a1c5c5bae46ec9c4328192e79ce2f5a0c"
@@ -5073,7 +5073,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
         "scope": "type:CliSurfaceContractTest/fun:open schema admission remains object shaped and finite on malformed input()",
         "kind": "JSON_LITERAL",
         "sha256": "4b78e2ff7af1b292b29f274c38d5735d3202b641e712e8edcae06eeb6bfda5a4"
@@ -5083,7 +5083,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
         "scope": "type:CliSurfaceContractTest/fun:open schema admission remains object shaped and finite on malformed input()/val:admitted",
         "kind": "JSON_LITERAL",
         "sha256": "4b78e2ff7af1b292b29f274c38d5735d3202b641e712e8edcae06eeb6bfda5a4"
@@ -5093,7 +5093,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/CodexCommandTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CodexCommandTest.kt",
         "scope": "type:CodexCommandTest/fun:testCli(19:CodexClientLauncher,16:AppServerManager)/val:admitted",
         "kind": "JSON_LITERAL",
         "sha256": "69dff89bc2ba1bc81d4baff6eb123f31ff963e476c925e50b874a04b9930e107"
@@ -5103,7 +5103,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:every observed apply effect satisfies output schema without a counterfeit receipt()/val:counterfeit",
         "kind": "JSON_OBJECT",
         "sha256": "35242f400a2c5f2dac8ef9f190c5b11af4db2ae7c854ae4881d6b6409e786fee"
@@ -5113,7 +5113,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:every observed apply effect satisfies output schema without a counterfeit receipt()/val:counterfeit",
         "kind": "JSON_OBJECT",
         "sha256": "54c2ee4dc592bf657d5348f0bbc598aa7369b4793fed8fd367bf2876a78c35ad"
@@ -5123,7 +5123,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:every observed apply effect satisfies output schema without a counterfeit receipt()/val:output",
         "kind": "JSON_BUILDER",
         "sha256": "1c02c23f716f9a0a3a15460f9b13b75cbb5f84652f5db655f14bb951166b088d"
@@ -5133,7 +5133,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:hosted plan schema retains generated constraints and only canonical supported intent()",
         "kind": "JSON_LITERAL",
         "sha256": "8604f3839bc3637bc7196ece9f911cf89d2d0ce4fc21365058237ef69d16a5fa"
@@ -5143,7 +5143,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:hosted plan schema retains generated constraints and only canonical supported intent()",
         "kind": "JSON_LITERAL",
         "sha256": "a0b9d62bf45f9e555afe705066d3ffea82dd4add8ee910daff3335cd93e07841"
@@ -5153,7 +5153,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:hosted plan schema retains generated constraints and only canonical supported intent()",
         "kind": "JSON_LITERAL",
         "sha256": "b07f98a041db82b878b6ebd24e5c162b99964e6603c8136db5569582bb8e6d48"
@@ -5163,7 +5163,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:hosted plan schema retains generated constraints and only canonical supported intent()",
         "kind": "JSON_LITERAL",
         "sha256": "d5faf2c287b8ab272b75264709bc2edc27d4f9f7e65e3d5dd0c562d46acd1455"
@@ -5173,7 +5173,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:hosted plan schema retains generated constraints and only canonical supported intent()",
         "kind": "JSON_LITERAL",
         "sha256": "17d1e6c445ec861a72838e2db9d651d14f67a7df20618763f0aa599c4de79e2b"
@@ -5183,7 +5183,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerChangeProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerChangeProjectionTest.kt",
         "scope": "type:InstalledServerChangeProjectionTest/fun:installedProjection()/val:schema",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -5193,7 +5193,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
         "scope": "type:InstalledServerProjectionTest/fun:hosted output schema admits typed cold runtime rejection evidence()/val:runtimeRejection",
         "kind": "JSON_LITERAL",
         "sha256": "674d583c8350e7d9bb0bf90b7c03a0e5d0dffc46fe2f2db2f875d6a575e217eb"
@@ -5203,7 +5203,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
         "scope": "type:InstalledServerProjectionTest/fun:installed schema owns broker tool shapes and exact whole document cli invocations()/val:schema",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -5213,7 +5213,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
         "scope": "type:InstalledServerProjectionTest/fun:installedProjection()/val:schema",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -5223,7 +5223,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
         "scope": "type:InstalledServerProjectionTest/fun:query schema exposes intent and defaults but not evaluator states()",
         "kind": "JSON_LITERAL",
         "sha256": "58e762e3cc666563dd73c06a75f9ea20d4b5b4b8242c5418b161a815beed469d"
@@ -5233,7 +5233,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
         "scope": "type:InstalledServerProjectionTest/fun:source read projection accepts one canonical request document and proof rich outcomes()/val:complete",
         "kind": "JSON_LITERAL",
         "sha256": "76f089ecc069db28ff91aa5e9de786f68e5e51cbba2fb3976f606f93c9e6d1c8"
@@ -5243,7 +5243,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/LiveReadOutputSchemaTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/LiveReadOutputSchemaTest.kt",
         "scope": "type:LiveReadOutputSchemaTest/fun:every hosted operation admits only packaged pre-authority rejection shapes()/val:endpoint",
         "kind": "JSON_LITERAL",
         "sha256": "f3203a53adb78d32b6210ba76aed3d538bbe4d93deda394aac3a08b0d61b7679"
@@ -5253,7 +5253,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/LiveReadOutputSchemaTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/LiveReadOutputSchemaTest.kt",
         "scope": "type:LiveReadOutputSchemaTest/fun:every hosted operation admits only packaged pre-authority rejection shapes()/val:hosted",
         "kind": "JSON_LITERAL",
         "sha256": "20b91b6e5ea54e1304059dc0c43995a84e578070f6dd5b31d1e75e69ad16fa10"
@@ -5263,7 +5263,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/LiveReadOutputSchemaTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/LiveReadOutputSchemaTest.kt",
         "scope": "type:LiveReadOutputSchemaTest/fun:with(6:String,11:JsonElement)10:JsonObject",
         "kind": "JSON_OBJECT",
         "sha256": "948810b4f4285cc8fff66ff7c878a63869ef51ba16ced34eff950fa4379c443e"
@@ -5273,7 +5273,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
         "scope": "type:SourceReadCliContractTest/fun:selectorToken(6:String,6:String1:?)/val:payload",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -5283,7 +5283,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
         "scope": "type:SourceReadCliContractTest/fun:source read invalid combinations fail at usage refinement()",
         "kind": "JSON_LITERAL",
         "sha256": "655c846bc8ad3980d6201892efc2867b06f0c3bb5a1c2ea78efcca78d95257d8"
@@ -5293,7 +5293,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
         "scope": "type:SourceReadCliContractTest/fun:source read invalid combinations fail at usage refinement()/val:invalid",
         "kind": "JSON_LITERAL",
         "sha256": "0535b093b24642b1e72cab28dd529a9d43787af5e08d62f99712b0f53d55a88d"
@@ -5303,7 +5303,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
         "scope": "type:SourceReadCliContractTest/fun:source read invalid combinations fail at usage refinement()/val:invalid",
         "kind": "JSON_LITERAL",
         "sha256": "4f90882b60a835dcd230671572ff4cd52605ecd9876077668cc78c130affcb4a"
@@ -5313,7 +5313,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
         "scope": "type:SourceReadCliContractTest/fun:source read invalid combinations fail at usage refinement()/val:invalid",
         "kind": "JSON_LITERAL",
         "sha256": "1eddfbd69cc6a7949e15ce6a8401cd14b99d46e67039fd39bb659cd40b450706"
@@ -5323,7 +5323,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCliTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCliTest.kt",
         "scope": "type:ExistingIdeCliTest/fun:schema admits empty index evidence and rejects wrong names roots and duplicate fields()/val:valid",
         "kind": "JSON_LITERAL",
         "sha256": "48cf9a80f0d0d16244f6a029dbed78cc7fe150d5acabbe237cc051b661516501"
@@ -5333,7 +5333,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCliTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCliTest.kt",
         "scope": "type:ExistingIdeCliTest/fun:supertype replies correlate exact compiler identity and detached publication()/fun:declaration(6:String)",
         "kind": "JSON_LITERAL",
         "sha256": "a209398fead8baad2dbbadbb40fd0319491fb3ff47f558f8987eb92925d54b80"
@@ -5343,7 +5343,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCliTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCliTest.kt",
         "scope": "type:ExistingIdeCliTest/fun:supertype replies correlate exact compiler identity and detached publication()/val:valid",
         "kind": "JSON_LITERAL",
         "sha256": "6eef554f06ae52cf531b7347c621d543210b41005e2e5c2bc4b27b882c624799"
@@ -5353,7 +5353,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
         "scope": "type:ExistingIdeSemanticReadTest/fun:pre-authority hosted rejection preserves its reason for all read operations()/val:operation",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -5363,7 +5363,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
         "scope": "type:ExistingIdeSemanticReadTest/fun:pre-authority hosted rejection preserves its reason for all read operations()/val:rejection",
         "kind": "JSON_LITERAL",
         "sha256": "20b91b6e5ea54e1304059dc0c43995a84e578070f6dd5b31d1e75e69ad16fa10"
@@ -5373,7 +5373,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
         "scope": "type:ExistingIdeSemanticReadTest/fun:read help and invalid parsing perform no stdin root or host effects()",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -5383,7 +5383,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
         "scope": "type:ExistingIdeSemanticReadTest/fun:source host admission rejects foreign moved and published nested evidence()/val:conflicting",
         "kind": "JSON_OBJECT",
         "sha256": "fcaaedec097dbe5962dd6a5eec21a820f750896e433e2555ac4420443bdc3bf9"
@@ -5393,7 +5393,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
         "scope": "type:ExistingIdeSemanticReadTest/fun:source host admission rejects foreign moved and published nested evidence()/val:conflicting",
         "kind": "JSON_OBJECT",
         "sha256": "ae892a30152f4981b08964a1445962f30016be1ded3efe071451256bba6c33d4"
@@ -5403,7 +5403,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
         "scope": "type:ExistingIdeSemanticReadTest/fun:source host admission rejects foreign moved and published nested evidence()/val:conflicting",
         "kind": "JSON_OBJECT",
         "sha256": "2af58d366a886f6349157e811243659c1feee64b79aba36098df8f5a77064fec"
@@ -5413,7 +5413,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
         "scope": "type:ExistingIdeSemanticReadTest/val:requests",
         "kind": "JSON_LITERAL",
         "sha256": "d2e7b6b51d060a836736c2115429903dc46d65a0b89eb25906cf7a65dc276943"
@@ -5423,7 +5423,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSocketTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSocketTest.kt",
         "scope": "type:ExistingIdeSocketTest/fun:native framed client accepts the exact host and rejects oversized and invalid UTF8 responses()/declaration:<anonymous>/val:task/declaration:<anonymous>/declaration:<anonymous>/val:rejected",
         "kind": "JSON_LITERAL",
         "sha256": "875ba5fdfeda4c6acd20374e4e1029e2300797feec010dc3f16a9707bfef2c56"
@@ -5433,7 +5433,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
         "scope": "type:HostedChangeCliInputTest/fun:plan duplicate properties are rejected before canonical projection()",
         "kind": "JSON_LITERAL",
         "sha256": "bebea2135cc8b57b19ab56330a356ce968a919d95732c13268ebdaad02968e8e"
@@ -5443,7 +5443,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
         "scope": "type:HostedChangeCliInputTest/fun:private flags and malformed envelopes fail before host effects()/val:malformed",
         "kind": "JSON_LITERAL",
         "sha256": "0551343b9467185fc451e874a8f349c353020ef9f9b9c827b11d79cbc2e576a1"
@@ -5453,7 +5453,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
         "scope": "type:HostedChangeCliInputTest/fun:private flags and malformed envelopes fail before host effects()/val:malformed",
         "kind": "JSON_LITERAL",
         "sha256": "c32d99806a394c0a1282a69e9bdbbe0d9ea925154743b309dbdd712772e47b2d"
@@ -5463,7 +5463,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
         "scope": "type:HostedChangeCliInputTest/fun:private flags and malformed envelopes fail before host effects()/val:malformed",
         "kind": "JSON_LITERAL",
         "sha256": "a311c2e03108ebbf03a04f18ecf97ed9c54c8d47cc48f63cb164ad194a401d1c"
@@ -5473,7 +5473,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
         "scope": "type:HostedChangeCliInputTest/fun:private flags and malformed envelopes fail before host effects()/val:malformed",
         "kind": "JSON_LITERAL",
         "sha256": "8fd6bcfa7fb0a6b81ca1810c136f71b76d591cfc9b39fd784677654c3f86f505"
@@ -5483,7 +5483,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
         "scope": "type:HostedChangeCliInputTest/val:assertion",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -5493,7 +5493,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/projection/GeneratedCliProjectionTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/projection/GeneratedCliProjectionTest.kt",
         "scope": "type:GeneratedCliProjectionTest/fun:generated rejection serializer retains operation-specific reason()",
         "kind": "JSON_LITERAL",
         "sha256": "f44f5d3c82b29f8a6bf91de2337d387c05afce7a16b0837f0fffccc6afb004d2"
@@ -5503,7 +5503,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/projection/InstalledSchemaSerializationTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/projection/InstalledSchemaSerializationTest.kt",
         "scope": "type:InstalledSchemaSerializationTest/fun:generated installed schema embeds open resources inside a closed outer document()/val:operationRegistry",
         "kind": "JSON_LITERAL",
         "sha256": "afd7e9c42423abd92514ec4d701b80555e85df35997353e7084e73d9915e652c"
@@ -5513,7 +5513,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/projection/InstalledSchemaSerializationTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/projection/InstalledSchemaSerializationTest.kt",
         "scope": "type:InstalledSchemaSerializationTest/fun:generated installed schema embeds open resources inside a closed outer document()/val:wireSchema",
         "kind": "JSON_LITERAL",
         "sha256": "f284992ff066a483d4a28298cbedfa4bad8f6cece6f407637267f36dee7105c8"
@@ -5523,7 +5523,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/projection/InstalledSchemaSerializationTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/projection/InstalledSchemaSerializationTest.kt",
         "scope": "type:InstalledSchemaSerializationTest/fun:installed schema retains the exact rejected open resource()",
         "kind": "JSON_LITERAL",
         "sha256": "f4e0b6db8027f899673a2ec2338d614a1c5c5bae46ec9c4328192e79ce2f5a0c"
@@ -5533,7 +5533,7 @@
     },
     {
       "fingerprint": {
-        "path": "cli/src/test/kotlin/io/github/amichne/kast/cli/projection/InstalledSchemaSerializationTest.kt",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/projection/InstalledSchemaSerializationTest.kt",
         "scope": "type:InstalledSchemaSerializationTest/fun:installed schema retains the exact rejected open resource()/val:valid",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"

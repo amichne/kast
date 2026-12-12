@@ -174,9 +174,9 @@ class SourceValidationTest(unittest.TestCase):
 
     def test_direct_file_consumers_keep_full_owner_obligations_and_cases(self):
         matrix = (
-            ("cli/src/main/resources/query-delivery.schema.json",
+            ("kotlin/apps/control/src/main/resources/query-delivery.schema.json",
              {":app-server:check", ":app-server:test", ":app-server:verifyPublicQueryGeneration"}, set()),
-            ("cli/src/test/resources/hosted-read-failure-encodings.json",
+            ("kotlin/apps/control/src/test/resources/hosted-read-failure-encodings.json",
              {":workspace:intellij-read:check", ":workspace:intellij-read:test"},
              {":symbol:intellij", ":relation:intellij", ":runtime:hosted"}),
         )

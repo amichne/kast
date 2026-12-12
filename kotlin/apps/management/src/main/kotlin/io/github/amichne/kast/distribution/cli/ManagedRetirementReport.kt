@@ -22,8 +22,8 @@ internal value class ServiceFailureCode(val code: String) {
 
 /**
  * The failure document that the service executable writes as its last line before a non-zero exit:
- * `ServiceControlFailureDocument` in `cli/.../KastServiceMain.kt`. Retirement admits only the Host and coordinator
- * variants; any other line is no report.
+ * `ServiceControlFailureDocument` in `kotlin/apps/control/.../KastServiceMain.kt`. Retirement admits only the Host
+ * and coordinator variants. Any other line is no report.
  */
 @Serializable
 internal sealed interface ServiceRejection {

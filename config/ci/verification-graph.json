@@ -178,12 +178,12 @@
                 ":cli"
             ],
             "sourceRoots": [
-                "cli/src/main/java",
-                "cli/src/main/kotlin",
-                "cli/src/main/resources",
-                "cli/src/test/java",
-                "cli/src/test/kotlin",
-                "cli/src/test/resources"
+                "kotlin/apps/control/src/main/java",
+                "kotlin/apps/control/src/main/kotlin",
+                "kotlin/apps/control/src/main/resources",
+                "kotlin/apps/control/src/test/java",
+                "kotlin/apps/control/src/test/kotlin",
+                "kotlin/apps/control/src/test/resources"
             ]
         },
         {

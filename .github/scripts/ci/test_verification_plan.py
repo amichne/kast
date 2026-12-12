@@ -60,7 +60,7 @@ class VerificationPlanTest(unittest.TestCase):
                 self.assertNotIn(":stageKastControlProduct", plan.tasks)
 
     def test_public_query_guard_cli_source_keeps_app_server_generation_consumer(self):
-        plan = self.plan("cli/src/main/resources/query-delivery.schema.json")
+        plan = self.plan("kotlin/apps/control/src/main/resources/query-delivery.schema.json")
         self.assertIsInstance(plan, selection.Plan)
         self.assertEqual({":app-server", ":cli"}, set(plan.consumers))
         self.assertIn(":app-server:check", plan.tasks)
@@ -84,7 +84,7 @@ class VerificationPlanTest(unittest.TestCase):
         )
 
     def test_hosted_failure_fixture_keeps_intellij_encoder_consumer(self):
-        plan = self.plan("cli/src/test/resources/hosted-read-failure-encodings.json")
+        plan = self.plan("kotlin/apps/control/src/test/resources/hosted-read-failure-encodings.json")
         self.assertIsInstance(plan, selection.Plan)
         self.assertIn(":cli", plan.owners)
         self.assertIn(":workspace:intellij-read", plan.consumers)
@@ -94,8 +94,8 @@ class VerificationPlanTest(unittest.TestCase):
 
     def test_cross_project_fixtures_select_their_readers_and_only_the_exact_file(self):
         fixtures = {
-            "cli/src/test/resources/hosted-endpoint-failure-encodings.json": ":runtime:hosted",
-            "cli/src/test/resources/stabilization/Fixture.kt": ":relation:intellij",
+            "kotlin/apps/control/src/test/resources/hosted-endpoint-failure-encodings.json": ":runtime:hosted",
+            "kotlin/apps/control/src/test/resources/stabilization/Fixture.kt": ":relation:intellij",
             "kotlin/host/intellij/src/nativeTest/resources/semantic-effects/DependencyEffects.kt": ":relation:intellij",
         }
         for path, reader in fixtures.items():
@@ -111,10 +111,10 @@ class VerificationPlanTest(unittest.TestCase):
 
     def test_file_consumers_do_not_expand_neighboring_inputs(self):
         for path in (
-            "cli/src/main/resources/query-delivery.schema.json.backup",
-            "cli/src/main/resources/unrelated.json",
-            "cli/src/test/resources/hosted-read-failure-encodings.json.backup",
-            "cli/src/test/resources/unrelated.json",
+            "kotlin/apps/control/src/main/resources/query-delivery.schema.json.backup",
+            "kotlin/apps/control/src/main/resources/unrelated.json",
+            "kotlin/apps/control/src/test/resources/hosted-read-failure-encodings.json.backup",
+            "kotlin/apps/control/src/test/resources/unrelated.json",
         ):
             with self.subTest(path=path):
                 plan = self.plan(path)
@@ -201,7 +201,7 @@ class VerificationPlanTest(unittest.TestCase):
             "mise.toml",
             "gradle/libs.versions.toml",
             "gradle/projects.tsv",
-            "cli/build.gradle.kts",
+            "kotlin/apps/control/build.gradle.kts",
             "build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt",
             "build-logic/settings.gradle.kts",
             "buildSrc/build.gradle.kts",
