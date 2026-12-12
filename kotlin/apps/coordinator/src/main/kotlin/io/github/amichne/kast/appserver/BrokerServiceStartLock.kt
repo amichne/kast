@@ -1,13 +1,14 @@
 package io.github.amichne.kast.appserver
 
 import io.github.amichne.kast.appserver.runtime.BrokerSocketPath
-import io.github.amichne.kast.appserver.runtime.UnixSocketOwnershipLeaseAcquisition
 import io.github.amichne.kast.appserver.runtime.UnixSocketPathOwnership
-import io.github.amichne.kast.appserver.runtime.UnixSocketReachability
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.managed.endpoint.CoordinatorSocketEvidence
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.Validation
+import io.github.amichne.kast.platform.filesystem.UnixSocketOwnershipLeaseAcquisition
+import io.github.amichne.kast.platform.sockets.UnixSocketProbe
+import io.github.amichne.kast.platform.sockets.UnixSocketReachability
 import java.io.IOException
 import java.nio.channels.FileChannel
 import java.nio.channels.FileLock
@@ -138,7 +139,7 @@ internal object BrokerServiceStartLock {
         }
         val transport = BrokerSocketPath.observe(BrokerEndpointAliases.transportPath(socket))
         if (transport !is Validation.Validated || transport.value.physicalPath != socket) return unverified
-        when (UnixSocketPathOwnership.probe(transport.value.path)) {
+        when (UnixSocketProbe.probe(transport.value.path)) {
             UnixSocketReachability.REACHABLE ->
                 return Refinement.Rejected(PersistentBrokerServiceFailure.STALE_SOCKET_BUSY)
             UnixSocketReachability.REJECTED -> return unverified

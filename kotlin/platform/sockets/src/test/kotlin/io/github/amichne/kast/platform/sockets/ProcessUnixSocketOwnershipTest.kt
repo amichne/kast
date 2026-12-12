@@ -1,4 +1,4 @@
-package io.github.amichne.kast.appserver.runtime
+package io.github.amichne.kast.platform.sockets
 
 import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress

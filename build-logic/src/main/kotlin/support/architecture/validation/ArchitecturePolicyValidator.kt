@@ -60,7 +60,7 @@ object ArchitecturePolicyValidator {
                 val excluded = setOf(ModuleId.APP_SERVER, ModuleId.CLI, ModuleId.RUNTIME_HOSTED,
                     ModuleId.DISTRIBUTION_CLI, ModuleId.DISTRIBUTION_MANAGED,
                     ModuleId.DISTRIBUTION_OUTPUT, ModuleId.PROTOCOL_REGISTRY,
-                    ModuleId.PLATFORM_FILESYSTEM, ModuleId.HEADLESS_LAUNCH, ModuleId.PLATFORM_PROCESS, ModuleId.PLATFORM_ROOT_SYNTAX)
+                    ModuleId.PLATFORM_FILESYSTEM, ModuleId.HEADLESS_LAUNCH, ModuleId.PLATFORM_PROCESS, ModuleId.PLATFORM_SOCKETS, ModuleId.PLATFORM_ROOT_SYNTAX)
                 val expectedDependencies = definition.modules.filter { it.lifecycle == ModuleLifecycle.ACTIVE }
                     .mapTo(mutableSetOf(), ModulePolicy::id) - excluded
                 val missing = expectedDependencies - composition.allowedProjectDependencies

@@ -1,7 +1,9 @@
 package io.github.amichne.kast.appserver
 
 import io.github.amichne.kast.appserver.runtime.BrokerSocketPath
-import io.github.amichne.kast.appserver.runtime.OwnedUnixSocket
+import io.github.amichne.kast.appserver.runtime.UnixSocketPathOwnership
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.sockets.OwnedUnixSocket
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -23,7 +25,11 @@ internal data class SemanticCoordinatorPeer(
     fun owns(socket: BrokerSocketPath, expectedExecutable: Path): Boolean {
         if (pid <= 0 || expectedExecutable.toString() != executable) return false
         val process = ProcessHandle.of(pid).orElse(null) ?: return false
-        val observedSocket = OwnedUnixSocket.capture(socket) ?: return false
+        val observedSocket =
+            when (val captured = UnixSocketPathOwnership.capture(socket)) {
+                is Refinement.Refined -> captured.value
+                is Refinement.Rejected -> return false
+            }
         return capture(process, observedSocket, installationId) == this
     }
 
@@ -49,7 +55,11 @@ internal data class SemanticCoordinatorPeer(
                 } catch (_: IllegalArgumentException) {
                     return null
                 }
-            val key = socket.currentFileKey() ?: return null
+            val key =
+                when (val observed = socket.currentFileKey()) {
+                    is Refinement.Refined -> observed.value.encodeForPeer()
+                    is Refinement.Rejected -> return null
+                }
             val revision = CoordinatorExecutableRevision.capture(executable) ?: return null
             return SemanticCoordinatorPeer(
                 process.pid(),
