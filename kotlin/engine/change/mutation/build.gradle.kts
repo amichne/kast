@@ -14,4 +14,7 @@ dependencies {
     api(project(":change:contract"))
     api(project(":evidence:contract"))
     implementation(libs.serialization.json)
+    testFixturesImplementation(project(":change:plan"))
+    testFixturesImplementation(testFixtures(project(":evidence:read")))
+    testImplementation(testFixtures(project(":evidence:read")))
 }

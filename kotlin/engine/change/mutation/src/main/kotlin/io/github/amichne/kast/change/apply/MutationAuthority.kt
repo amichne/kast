@@ -20,14 +20,16 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
  */
 class MutationAuthority
 private constructor(
-    val planId: AddDeclarationPlanId,
+    admitted: AdmittedMutation,
     val binding: MutationPlanBinding,
-    val source: SymbolDiscoveryFileIdentity.Workspace,
-    val intent: ChangeIntent,
-    val publication: MutationPlanPublication,
-    private val precondition: ObservedMutationPrecondition,
-    private val postimage: DerivedMutationPostimage,
 ) {
+    val planId: AddDeclarationPlanId = admitted.request.plan.planId
+    val source = admitted.write.source
+    val intent: ChangeIntent = admitted.request.plan.intent
+    val publication = admitted.publication
+    private val precondition = admitted.write.preimage
+    private val postimage = admitted.write.postimage
+
     val priorLease: SemanticReadLease
         get() = publication.applicationLease
 
@@ -61,16 +63,7 @@ private constructor(
         internal fun issue(
             admitted: AdmittedMutation,
             recovery: PreparedAddDeclarationRecovery,
-        ): MutationAuthority =
-            MutationAuthority(
-                admitted.request.plan.planId,
-                recovery.record.binding,
-                admitted.write.source,
-                admitted.request.plan.intent,
-                admitted.publication,
-                admitted.write.preimage,
-                admitted.write.postimage,
-            )
+        ): MutationAuthority = MutationAuthority(admitted, recovery.record.binding)
     }
 }
 

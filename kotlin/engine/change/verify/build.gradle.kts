@@ -10,7 +10,7 @@ base {
 }
 
 dependencies {
-    implementation(project(":change:apply"))
+    testImplementation(project(":change:apply"))
     implementation(project(":change:contract"))
     implementation(project(":change:mutation"))
     testImplementation(project(":change:recovery"))
