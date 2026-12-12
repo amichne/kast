@@ -15,4 +15,6 @@ dependencies {
     implementation(project(":change:recovery"))
     implementation(project(":evidence:contract"))
     testImplementation(project(":change:plan"))
+    testImplementation(testFixtures(project(":workspace:contract")))
+    testImplementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:${libs.versions.kotlin.get()}")
 }
