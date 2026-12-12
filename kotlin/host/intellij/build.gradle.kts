@@ -4,6 +4,7 @@ import support.tasks.nativefixtures.DependencyFixtureArguments
 import support.tasks.nativefixtures.NativeFixtureJvmArguments
 import support.tasks.nativefixtures.NativeFixtureShards
 import support.tasks.nativefixtures.SharedNativeFixtureIdea
+import support.tasks.nativefixtures.checkSemanticDeclarations
 import support.tasks.nativefixtures.publishSemanticReports
 
 plugins {
@@ -365,29 +366,28 @@ tasks.named("check") { dependsOn(dependencyFixtureTest, nativeFixtureShardTasks)
 
 tasks.named("scopedCheck") { dependsOn(dependencyFixtureTest, nativeFixtureShardTasks) }
 
-registerHostedNativeFixtures(
-    "semanticCoverageFixtureTest",
-    listOf(
-        "*NativeScopedCacheManagerTraceTest",
-        "*NativeDeclaredEffectTraceTest",
-        "*NativeDeclaredEffectRejectionTest",
-        "*DeclaredEffectTraceOracleTest",
-        "*NativeSemanticOwnersTraceTest",
-        "*NativeSemanticOwnersOracleTest",
-        "*NativeCrossModuleCallbackTest",
-        "*NativeCrossModuleCallbackRejectionTest",
-        "*NativeCrossModuleCallbackProjectionTest",
-        "*NativeTraceEffectGapTest",
-        "*NativeCompilerCoverageQueryTest",
-        "*NativeContainerMapQueryTest",
-        "*NativeStringContentQueryTest",
-        "*NativePrimitiveValueQueryTest",
-        "*NativeCompilerCoverageControlsTest",
-        "*NativeJavaStaticFlowQueryTest",
-        "*NativeJavaOriginFlowQueryTest",
-        "*NativeJavaLocationQueryTest",
-    ),
+val semanticFilters = listOf(
+    "*NativeScopedCacheManagerTraceTest",
+    "*NativeDeclaredEffectTraceTest",
+    "*NativeDeclaredEffectRejectionTest",
+    "*DeclaredEffectTraceOracleTest",
+    "*NativeSemanticOwnersTraceTest",
+    "*NativeSemanticOwnersOracleTest",
+    "*NativeCrossModuleCallbackTest",
+    "*NativeCrossModuleCallbackRejectionTest",
+    "*NativeCrossModuleCallbackProjectionTest",
+    "*NativeTraceEffectGapTest",
+    "*NativeCompilerCoverageQueryTest",
+    "*NativeContainerMapQueryTest",
+    "*NativeStringContentQueryTest",
+    "*NativePrimitiveValueQueryTest",
+    "*NativeCompilerCoverageControlsTest",
+    "*NativeJavaStaticFlowQueryTest",
+    "*NativeJavaOriginFlowQueryTest",
+    "*NativeJavaLocationQueryTest",
 )
+registerHostedNativeFixtures("semanticCoverageFixtureTest", semanticFilters)
+checkSemanticDeclarations(nativeTest.output.classesDirs, semanticFilters)
 
 configurations.consumable("hostedPluginElements") {
     outgoing.artifact(hostedPlugin.flatMap { it.archiveFile })
