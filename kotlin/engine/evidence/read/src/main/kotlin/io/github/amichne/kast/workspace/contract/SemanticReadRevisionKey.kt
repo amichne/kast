@@ -31,7 +31,8 @@ enum class IdeReadContentView {
 
 /** Canonical ordering is lexical, even for published generations. The root is compared separately. */
 @JvmInline
-value class SemanticReadRevisionKey private constructor(private val encoded: String) : Comparable<SemanticReadRevisionKey> {
+value class SemanticReadRevisionKey private constructor(private val encoded: String) :
+    Comparable<SemanticReadRevisionKey> {
     val length: Int
         get() = encoded.length
 
@@ -39,11 +40,9 @@ value class SemanticReadRevisionKey private constructor(private val encoded: Str
 
     override fun toString(): String = "SemanticReadRevisionKey"
 
-    @JvmSynthetic
-    internal fun isLive(): Boolean = encoded.startsWith("live-ide-v")
+    @JvmSynthetic internal fun isLive(): Boolean = encoded.startsWith("live-ide-v")
 
-    @JvmSynthetic
-    internal fun text(): String = encoded
+    @JvmSynthetic internal fun text(): String = encoded
 
     companion object {
         fun published(generation: EvidenceGeneration) = SemanticReadRevisionKey(generation.encoded().toString())

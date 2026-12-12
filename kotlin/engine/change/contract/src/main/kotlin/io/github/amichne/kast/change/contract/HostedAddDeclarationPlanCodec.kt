@@ -54,10 +54,7 @@ object HostedAddDeclarationPlanCodec {
                 json.decodeFromString(fields, encoded)
             }
                 .getOrNull() ?: return rejected()
-        if (
-            document.schemaVersion != SCHEMA_VERSION ||
-                json.encodeToString(fields, document) != encoded
-        ) {
+        if (document.schemaVersion != SCHEMA_VERSION || json.encodeToString(fields, document) != encoded) {
             return rejected()
         }
         val root =

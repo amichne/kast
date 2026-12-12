@@ -389,7 +389,10 @@
                 "kotlin/engine/evidence/read/src/main/resources",
                 "kotlin/engine/evidence/read/src/test/java",
                 "kotlin/engine/evidence/read/src/test/kotlin",
-                "kotlin/engine/evidence/read/src/test/resources"
+                "kotlin/engine/evidence/read/src/test/resources",
+                "kotlin/engine/evidence/read/src/testFixtures/java",
+                "kotlin/engine/evidence/read/src/testFixtures/kotlin",
+                "kotlin/engine/evidence/read/src/testFixtures/resources"
             ]
         },
         {

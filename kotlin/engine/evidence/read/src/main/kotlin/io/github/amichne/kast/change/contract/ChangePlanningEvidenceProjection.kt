@@ -20,7 +20,11 @@ value class ChangePlanningEvidenceProjection private constructor(private val enc
     override fun toString(): String = "ChangePlanningEvidenceProjection"
 
     companion object {
-        fun <Row> page(header: String, rows: Iterable<Row>, project: (Row) -> CanonicalMaterial): ChangePlanningEvidenceProjection {
+        fun <Row> page(
+            header: String,
+            rows: Iterable<Row>,
+            project: (Row) -> CanonicalMaterial,
+        ): ChangePlanningEvidenceProjection {
             val page = CanonicalMaterial.build {
                 append(header)
                 for (row in rows) utf16Field(project(row))

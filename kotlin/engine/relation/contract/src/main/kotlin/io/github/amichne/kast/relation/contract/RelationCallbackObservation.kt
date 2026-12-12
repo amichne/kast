@@ -59,7 +59,8 @@ private constructor(
     val retainedBytes: Long =
         4096L
             .addBytes(
-                canonicalProjection(CanonicalMaterial.build { append(flow.localCanonicalProjection()) }).utf8Size()
+                canonicalProjection(CanonicalMaterial.build { append(flow.localCanonicalProjection()) })
+                    .utf8Size()
                     .multiplyBytes(4)
             )
             .addBytes(

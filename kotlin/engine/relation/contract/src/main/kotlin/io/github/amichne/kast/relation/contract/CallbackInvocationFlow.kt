@@ -71,10 +71,7 @@ private constructor(
     /** Conservative detached proof storage; wire presentation retains its independent encoded byte guard. */
     val retainedBytes: Long =
         4096L
-            .addBytes(
-                canonicalProjection(includeOwnerExecution = false).utf8Size()
-                    .multiplyBytes(4)
-            )
+            .addBytes(canonicalProjection(includeOwnerExecution = false).utf8Size().multiplyBytes(4))
             .let { bytes ->
                 ownerBindings.fold(bytes) { total, owner -> total.addBytes(owner.execution.retainedBytes) }
             }
