@@ -5,7 +5,13 @@ import io.github.amichne.kast.kernel.Refinement
 data class QueryExactLocationDocument(
     val file: ProtocolText,
     val range: SourceRangeDocument,
-)
+    /** UTF-16 offset of the declaration name when the source supplies an identifier. */
+    val nameOffset: ProtocolOffset? = null,
+) {
+    init {
+        require(nameOffset == null || nameOffset.value in range.startInclusive.value until range.endExclusive.value)
+    }
+}
 
 /** A bounded discovery location without an issuable candidate selector. */
 data class QueryRefinementLocationDocument(val file: ProtocolText, val offset: ProtocolOffset)

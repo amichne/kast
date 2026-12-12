@@ -50,9 +50,9 @@ class SymbolExactService(
             SymbolExactLeaseAdmission.Admitted -> Unit
             is SymbolExactLeaseAdmission.Rejected -> return SymbolResolutionResult.Rejected(admission.reason)
         }
-        val selector =
+        val description =
             when (val compilation = compiler.resolve(request)) {
-                is SymbolResolutionCompilation.Resolved -> compilation.selector
+                is SymbolResolutionCompilation.Resolved -> compilation.description
                 is SymbolResolutionCompilation.Rejected ->
                     return SymbolResolutionResult.Rejected(compilation.reason.toPublicRejection())
             }
@@ -66,8 +66,8 @@ class SymbolExactService(
             SymbolExactLeaseAdmission.Admitted -> Unit
             is SymbolExactLeaseAdmission.Rejected -> return SymbolResolutionResult.Rejected(admission.reason)
         }
-        return when (admitSelector(request.selection, selector)) {
-            SymbolSelectorAdmission.Admitted -> SymbolResolutionResult.Resolved(ResolvedSymbol(selector))
+        return when (admitSelector(request.selection, description.selector)) {
+            SymbolSelectorAdmission.Admitted -> SymbolResolutionResult.Resolved(ResolvedSymbol(description))
             SymbolSelectorAdmission.Rejected ->
                 SymbolResolutionResult.Rejected(SymbolExactRejection.COMPILER_CONTRACT_VIOLATION)
         }

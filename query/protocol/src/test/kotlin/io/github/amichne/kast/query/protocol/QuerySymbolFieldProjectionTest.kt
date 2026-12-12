@@ -25,6 +25,7 @@ import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutco
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.symbol.contract.SymbolDescription
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -36,6 +37,26 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class QuerySymbolFieldProjectionTest {
+    @Test
+    fun `a selected location carries the name offset without changing the declaration span`() {
+        val fixture = RelationPagingFixture.published()
+        val evidence =
+            projectedEvidence(
+                fixture,
+                listOf(QuerySymbolFieldDocument.LOCATION),
+                SymbolDiscoverySourceOffset.parse(4).refined(),
+            )
+        val complete =
+            CanonicalQueryCliDocuments.project(OperationOutcome.Complete(evidence))
+                as ProjectedOperationOutcome.Complete
+        for (detail in ToolOutputDetail.entries) {
+            val json = Json.parseToJsonElement(complete.document.present(detail).value).jsonObject
+            val location = json.getValue("items").jsonArray.single().jsonObject.getValue("location").jsonObject
+            assertEquals("4", location.getValue("nameOffset").jsonPrimitive.content)
+            assertEquals("0", location.getValue("range").jsonObject.getValue("startInclusive").jsonPrimitive.content)
+        }
+    }
+
     @Test
     fun `default empty and selected fields preserve encoded identity and original proof`() {
         val fixture = RelationPagingFixture.published()
@@ -82,9 +103,10 @@ class QuerySymbolFieldProjectionTest {
     private fun projectedEvidence(
         fixture: RelationPagingFixture,
         fields: List<QuerySymbolFieldDocument>,
+        nameOffset: SymbolDiscoverySourceOffset? = null,
     ): EvidenceEnvelope<QueryRunResult> {
         val output = QueryOutputDocument.Symbols(bounded(fields))
-        val symbol = QuerySymbol(SymbolDescription.from(fixture.selector), emptyList())
+        val symbol = QuerySymbol(SymbolDescription.from(fixture.selector, nameOffset), emptyList())
         val items =
             QueryItemProjector(fixture.references).projectItems(output, QueryRows.Symbols.of(listOf(symbol)))
                 as QueryProjection.Projected
