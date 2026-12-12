@@ -227,7 +227,7 @@ object IntellijCallbackEffectRuleBinder {
                 }
         }
 
-    /** Exactly one declaration must match; none is unresolved and several are ambiguous. */
+    /** A second compiler identity proves ambiguity even if a candidate limit prevents exhausting the search. */
     private fun uniqueCallable(
         read: RuleBindingRead,
         reference: QueryCallbackEffectRuleReferenceDocument,
@@ -235,52 +235,46 @@ object IntellijCallbackEffectRuleBinder {
         name: String,
         parameters: BoundedProtocolList<CallbackEffectQualifiedNameDocument>,
     ): Refinement<BoundCallable, QueryCallbackEffectPackFailureDocument> {
-        val matches = candidates(read, owner, name, parameters.values.map { it.value }).distinctBy { it.identity }
-        return when (matches.size) {
-            0 -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
-            1 -> Refinement.Refined(matches.single())
-            else -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleAmbiguous(reference))
-        }
-    }
-
-    /** Member functions of the named class or object, and top-level functions when the owner names a package. */
-    private fun candidates(
-        read: RuleBindingRead,
-        owner: String,
-        name: String,
-        parameters: List<String>,
-    ): List<BoundCallable> {
         val scope = ProjectScope.getAllScope(read.project)
+        val search = RuleCandidateSearch(parameters.values.map { it.value })
         val classes = mutableListOf<KtClassOrObject>()
-        KotlinFullClassNameIndex.processElements(owner, read.project, scope) {
-            ProgressManager.checkCanceled()
-            classes += it
-            classes.size <= MAX_CANDIDATE_DECLARATIONS
-        }
-        val functions = mutableListOf<KtNamedFunction>()
-        KotlinTopLevelFunctionFqnNameIndex.processElements("$owner.$name", read.project, scope) {
-            ProgressManager.checkCanceled()
-            functions += it
-            functions.size <= MAX_CANDIDATE_DECLARATIONS
-        }
-        // Leave the index callbacks before invoking K2.
-        val members = classes.flatMap { declaration ->
+        val ownersComplete =
+            KotlinFullClassNameIndex.processElements(owner, read.project, scope) { declaration ->
+                ProgressManager.checkCanceled()
+                classes.size < MAX_CANDIDATE_DECLARATIONS && classes.add(declaration)
+            }
+        val membersComplete = classes.all { declaration ->
             analyze(declaration) {
                 declaration.classSymbol
                     ?.declaredMemberScope
                     ?.callables(Name.identifier(name))
                     ?.filterIsInstance<KaNamedFunctionSymbol>()
-                    ?.mapNotNull { boundCallable(read, it, parameters) }
-                    ?.toList()
                     .orEmpty()
+                    .all { member ->
+                        search.inspect(member.valueParameters.size) { boundCallable(read, member, search.parameters) }
+                    }
             }
         }
-        val topLevel = functions.mapNotNull { declaration ->
-            analyze(declaration) {
-                (declaration.symbol as? KaNamedFunctionSymbol)?.let { boundCallable(read, it, parameters) }
+        if (!membersComplete) return search.finish(reference, exhausted = false)
+
+        // Arity is available from the stub. Type aliases and imports require K2, outside the index callback.
+        val functions = mutableListOf<KtNamedFunction>()
+        val functionsComplete =
+            KotlinTopLevelFunctionFqnNameIndex.processElements("$owner.$name", read.project, scope) { declaration ->
+                ProgressManager.checkCanceled()
+                if (declaration.valueParameters.size != search.parameters.size) return@processElements true
+                // Retain the declaration which stops the index only as a possible witness to ambiguity.
+                functions += declaration
+                functions.size <= search.remaining
+            }
+        val refined = functions.all { declaration ->
+            search.inspect(declaration.valueParameters.size) {
+                analyze(declaration) {
+                    (declaration.symbol as? KaNamedFunctionSymbol)?.let { boundCallable(read, it, search.parameters) }
+                }
             }
         }
-        return members + topLevel
+        return search.finish(reference, ownersComplete && functionsComplete && refined)
     }
 
     /**
@@ -348,6 +342,34 @@ object IntellijCallbackEffectRuleBinder {
             is KaClassType -> type.classId.asSingleFqName().asString()
             is KaTypeParameterType -> type.name.asString()
             else -> null
+        }
+}
+
+/** Member and top-level declarations share one bounded search. Only K2 can establish a match. */
+private class RuleCandidateSearch(val parameters: List<String>) {
+    private val matches = mutableMapOf<CompilerSymbolIdentity, BoundCallable>()
+    var remaining = MAX_CANDIDATE_DECLARATIONS
+        private set
+
+    fun inspect(arity: Int, candidate: () -> BoundCallable?): Boolean {
+        ProgressManager.checkCanceled()
+        if (arity != parameters.size) return true
+        // Overflow can refute a singleton. It can never prove uniqueness or absence.
+        if (remaining > 0 || matches.size == 1) candidate()?.let { matches.putIfAbsent(it.identity, it) }
+        if (remaining == 0) return false
+        remaining--
+        return matches.size < 2
+    }
+
+    fun finish(
+        reference: QueryCallbackEffectRuleReferenceDocument,
+        exhausted: Boolean,
+    ): Refinement<BoundCallable, QueryCallbackEffectPackFailureDocument> =
+        when {
+            matches.size > 1 -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleAmbiguous(reference))
+            !exhausted -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(reference))
+            matches.isEmpty() -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
+            else -> Refinement.Refined(matches.values.single())
         }
 }
 

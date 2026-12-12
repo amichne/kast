@@ -219,6 +219,12 @@ sealed interface QueryCallbackEffectPackFailureDocument {
     data class RuleAmbiguous(val rule: QueryCallbackEffectRuleReferenceDocument) :
         QueryCallbackEffectPackFailureDocument
 
+    /** The candidate limit prevented proving either a unique match or the absence of any match. */
+    @Serializable
+    @SerialName("RULE_CANDIDATE_LIMIT")
+    data class RuleCandidateLimit(val rule: QueryCallbackEffectRuleReferenceDocument) :
+        QueryCallbackEffectPackFailureDocument
+
     /** The rule's parameter index is not a parameter of the bound declaration. */
     @Serializable
     @SerialName("RULE_PARAMETER_OUT_OF_RANGE")

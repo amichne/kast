@@ -82,6 +82,7 @@ private fun QueryCallbackEffectPackFailureDocument.recoveryAction(): ReadRecover
         is QueryCallbackEffectPackFailureDocument.UnknownPackId,
         is QueryCallbackEffectPackFailureDocument.RuleUnresolved,
         is QueryCallbackEffectPackFailureDocument.RuleAmbiguous,
+        is QueryCallbackEffectPackFailureDocument.RuleCandidateLimit,
         is QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange,
         is QueryCallbackEffectPackFailureDocument.RuleTargetDuplicate -> ReadRecoveryAction.CORRECT_REQUEST
         QueryCallbackEffectPackFailureDocument.RuleBindingUnavailable -> ReadRecoveryAction.RESTART_READ

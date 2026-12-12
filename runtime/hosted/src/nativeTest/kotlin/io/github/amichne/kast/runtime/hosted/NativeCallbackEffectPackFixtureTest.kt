@@ -49,11 +49,11 @@ internal data class PackLibraries(val classes: List<Path> = emptyList(), val sou
 /** A one-module workspace with a pack manifest, its pack file, and the admission, binding and execution helpers. */
 @Suppress("AbstractClassCanBeConcreteClass")
 internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFixtureTest() {
-    protected suspend fun bindingFailure(fixture: NativeScopedTraceFixture): QueryCallbackEffectPackFailureDocument {
-        val selected =
-            (request(QueryCallbackEffectPacksDocument.All).admitCallbackEffectPacks(fixture.workspacePath())
-                    as Refinement.Refined)
-                .value
+    protected suspend fun bindingFailure(
+        fixture: NativeScopedTraceFixture,
+        packs: QueryCallbackEffectPacksDocument = QueryCallbackEffectPacksDocument.All,
+    ): QueryCallbackEffectPackFailureDocument {
+        val selected = (request(packs).admitCallbackEffectPacks(fixture.workspacePath()) as Refinement.Refined).value
         val rejected = selected.bind(project, fixture.lease.workspaceRoot)
         assertTrue("Expected a binding rejection, received $rejected", rejected is Refinement.Rejected)
         return ((rejected as Refinement.Rejected).failure as QueryRunRejection.CallbackEffectPackRejected).cause

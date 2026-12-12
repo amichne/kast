@@ -114,12 +114,20 @@ class QueryCompletionBasisTest {
                 listOf(
                     QueryCallbackEffectPackFailureDocument.RuleUnresolved(first),
                     QueryCallbackEffectPackFailureDocument.RuleAmbiguous(first),
+                    QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(first),
                     QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange(first),
                     QueryCallbackEffectPackFailureDocument.RuleTargetDuplicate(first, second),
                     QueryCallbackEffectPackFailureDocument.RuleBindingUnavailable,
                 ),
             ),
         )
+    }
+
+    @Test
+    fun `a bounded candidate search rejects the rule without requesting a retry of the same read`() {
+        val failure = QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(ruleReference("steps.run"))
+        val rejection = QueryRunRejection.CallbackEffectPackRejected(failure)
+        assertEquals(ReadRecoveryAction.CORRECT_REQUEST, rejection.recoveryAction())
     }
 
     @Test
