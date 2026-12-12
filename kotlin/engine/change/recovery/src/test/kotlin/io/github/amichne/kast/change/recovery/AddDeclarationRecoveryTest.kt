@@ -2,6 +2,7 @@ package io.github.amichne.kast.change.recovery
 
 import io.github.amichne.kast.change.contract.AddDeclarationPlanId
 import io.github.amichne.kast.change.contract.PlannedSourcePrecondition
+import io.github.amichne.kast.evidence.contract.MutationPlanBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
@@ -24,21 +25,7 @@ class AddDeclarationRecoveryTest {
         val store = InMemoryMutationRecoveryEvidenceStore()
         val service = AddDeclarationRecoveryService(store)
         val prior = service.prepare(request()).prepared().record
-        val source = prior.preparation.plannedWrites.single().source
-        val postimage = RecoveryPreimage.fromBoundary("after".toByteArray())
-        val proof =
-            ConfirmedRecoveryPostimage.admit(
-                    prior,
-                    listOf(ExpectedRecoveryPostimage(source, postimage)),
-                    listOf(
-                        RecoverySourceObservation(
-                            source,
-                            postimage,
-                            RecoveryDocumentObservation.SavedAndCommitted(postimage),
-                        )
-                    ),
-                )
-                .refined()
+        val proof = observedPostimage(prior)
         val persisted = service.recordObservedApplied(proof)
         val applied = assertInstanceOf(MutationRecoveryPersistResult.Durable::class.java, persisted).record
         assertEquals(
@@ -317,22 +304,179 @@ class AddDeclarationRecoveryTest {
             service.recover(record.binding) { error("wrong record must not write") },
         )
     }
+}
 
-    private fun request(): AddDeclarationRecoveryPreparation {
-        val content = "before"
-        val bytes = content.toByteArray(StandardCharsets.UTF_8)
-        return AddDeclarationRecoveryPreparation.admit(
-                planId = AddDeclarationPlanId.parse("a".repeat(64)).refined(),
-                source = RecoverySourcePath.parse("/workspace/app/src/main/kotlin/sample/Service.kt").refined(),
-                precondition =
-                    PlannedSourcePrecondition.Existing(WorkspaceSourceContentHash.parse(sha256(bytes)).refined()),
-                preimage = RecoveryPreimage.fromBoundary(bytes),
-            )
-            .refined()
+class RecoveryRecordBindingTest {
+    @Test
+    fun `a durable response for another plan never opens the pre-write barrier`() {
+        val other =
+            AddDeclarationRecoveryService(InMemoryMutationRecoveryEvidenceStore()).prepare(request("b")).prepared()
+        val store =
+            object : MutationRecoveryEvidenceStore by InMemoryMutationRecoveryEvidenceStore() {
+                override fun prepare(record: MutationRecoveryRecord.PreWriteDurable) =
+                    MutationRecoveryPersistResult.Durable(other.record)
+            }
+        assertEquals(
+            PrepareAddDeclarationRecoveryResult.Rejected(
+                AddDeclarationRecoveryOperationFailure.Evidence(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
+            ),
+            AddDeclarationRecoveryService(store).prepare(request()),
+        )
     }
 
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { byte -> "%02x".format(byte) }
+    @Test
+    fun `a borrowed applied record cannot cross the durability barrier`() {
+        val other = AddDeclarationRecoveryService(InMemoryMutationRecoveryEvidenceStore())
+        val applied = other.recordApplied(other.prepare(request("b")).prepared()).recorded()
+        val store =
+            object : MutationRecoveryEvidenceStore by InMemoryMutationRecoveryEvidenceStore() {
+                override fun recordApplied(
+                    prior: MutationRecoveryRecord.PreWriteDurable,
+                    record: MutationRecoveryRecord.AppliedWritesDurable,
+                ) = MutationRecoveryPersistResult.Durable(applied.record)
+            }
+        val service = AddDeclarationRecoveryService(store)
+        val prepared = service.prepare(request()).prepared()
+        assertEquals(
+            RecordAppliedAddDeclarationResult.Rejected(
+                AddDeclarationRecoveryOperationFailure.Evidence(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
+            ),
+            service.recordApplied(prepared),
+        )
+    }
+
+    @Test
+    fun `foreign absence retains the requested identity and reports corrupt evidence`() {
+        val store =
+            object : MutationRecoveryEvidenceStore by InMemoryMutationRecoveryEvidenceStore() {
+                override fun load(binding: MutationPlanBinding) =
+                    MutationRecoveryLoadResult.Absent(request("b").binding)
+            }
+        val identity = request().binding
+        val absent =
+            AddDeclarationRecoveryService(store).recover(identity) { error("Cannot roll back an absent record") }
+        val expected = RecoveryRequiredEvidence.Undurable(identity, UndurableRecoveryRequirement.EVIDENCE_CORRUPT)
+        assertEquals(AddDeclarationRecoveryOutcome.RecoveryRequired(expected), absent)
+    }
+
+    @Test
+    fun `the correct plan ID with the wrong preimage is still a corrupt record`() {
+        val other =
+            AddDeclarationRecoveryService(InMemoryMutationRecoveryEvidenceStore())
+                .prepare(request(content = "different"))
+                .prepared()
+        val store =
+            object : MutationRecoveryEvidenceStore by InMemoryMutationRecoveryEvidenceStore() {
+                override fun prepare(record: MutationRecoveryRecord.PreWriteDurable) =
+                    MutationRecoveryPersistResult.Durable(other.record)
+            }
+        assertEquals(
+            PrepareAddDeclarationRecoveryResult.Rejected(
+                AddDeclarationRecoveryOperationFailure.Evidence(MutationRecoveryEvidenceFailure.CORRUPT_RECORD)
+            ),
+            AddDeclarationRecoveryService(store).prepare(request()),
+        )
+    }
+
+    @Test
+    fun `loading an applied record for a different plan never invokes rollback`() {
+        val other = AddDeclarationRecoveryService(InMemoryMutationRecoveryEvidenceStore())
+        val applied = other.recordApplied(other.prepare(request("b")).prepared()).recorded()
+        val store =
+            object : MutationRecoveryEvidenceStore by InMemoryMutationRecoveryEvidenceStore() {
+                override fun load(binding: MutationPlanBinding) = MutationRecoveryLoadResult.Found(applied.record)
+            }
+        val identity = request().binding
+        val required = RecoveryRequiredEvidence.Undurable(identity, UndurableRecoveryRequirement.EVIDENCE_CORRUPT)
+        assertEquals(
+            AddDeclarationRecoveryOutcome.RecoveryRequired(required),
+            AddDeclarationRecoveryService(store).recover(identity) { error("Rollback requires a matching record") },
+        )
+    }
+
+    @Test
+    fun `a postimage observation cannot accept an unrelated applied record`() {
+        val other = AddDeclarationRecoveryService(InMemoryMutationRecoveryEvidenceStore())
+        val applied = other.recordApplied(other.prepare(request("b")).prepared()).recorded()
+        val store =
+            object : MutationRecoveryEvidenceStore by InMemoryMutationRecoveryEvidenceStore() {
+                override fun recordApplied(
+                    prior: MutationRecoveryRecord.PreWriteDurable,
+                    record: MutationRecoveryRecord.AppliedWritesDurable,
+                ) = MutationRecoveryPersistResult.Durable(applied.record)
+            }
+        val service = AddDeclarationRecoveryService(store)
+        val prior = service.prepare(request()).prepared().record
+        assertEquals(
+            MutationRecoveryPersistResult.Rejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD),
+            service.recordObservedApplied(observedPostimage(prior)),
+        )
+    }
+
+    @Test
+    fun `foreign terminal records cannot prove either rollback outcome`() {
+        val other = AddDeclarationRecoveryService(InMemoryMutationRecoveryEvidenceStore())
+        val applied = other.recordApplied(other.prepare(request("b")).prepared()).recorded()
+        val store =
+            object : MutationRecoveryEvidenceStore by InMemoryMutationRecoveryEvidenceStore() {
+                override fun <Record : MutationRecoveryRecord.Terminal> recordTerminal(
+                    prior: MutationRecoveryRecord.AppliedWritesDurable,
+                    record: Record,
+                ): MutationRecoveryPersistResult<Record> {
+                    val foreign =
+                        when (record) {
+                            is MutationRecoveryRecord.RolledBack -> MutationRecoveryRecord.rolledBack(applied.record)
+                            is MutationRecoveryRecord.RecoveryRequired ->
+                                MutationRecoveryRecord.recoveryRequired(applied.record, record.requirement)
+                        }
+                    return MutationRecoveryPersistResult.Durable(record.javaClass.cast(foreign))
+                }
+            }
+        val service = AddDeclarationRecoveryService(store)
+        val binding = service.recordApplied(service.prepare(request()).prepared()).recorded().record.binding
+        val required =
+            RecoveryRequiredEvidence.Undurable(binding, UndurableRecoveryRequirement.TERMINAL_PERSISTENCE_FAILED)
+        val expected = AddDeclarationRecoveryOutcome.RecoveryRequired(required)
+        assertEquals(expected, service.recover(binding) { AddDeclarationRollbackResult.RolledBack })
+        assertEquals(
+            expected,
+            service.recover(binding) {
+                AddDeclarationRollbackResult.Rejected(AddDeclarationRollbackFailure.CONTENT_DIVERGED)
+            },
+        )
+    }
+}
+
+private fun observedPostimage(prior: MutationRecoveryRecord.PreWriteDurable): ConfirmedRecoveryPostimage {
+    val source = prior.preparation.plannedWrites.single().source
+    val postimage = RecoveryPreimage.fromBoundary("after".toByteArray())
+    return ConfirmedRecoveryPostimage.admit(
+            prior,
+            listOf(ExpectedRecoveryPostimage(source, postimage)),
+            listOf(
+                RecoverySourceObservation(
+                    source,
+                    postimage,
+                    RecoveryDocumentObservation.SavedAndCommitted(postimage),
+                )
+            ),
+        )
+        .refined()
+}
+
+private fun request(plan: String = "a", content: String = "before"): AddDeclarationRecoveryPreparation {
+    val bytes = content.toByteArray(StandardCharsets.UTF_8)
+    return AddDeclarationRecoveryPreparation.admit(
+            planId = AddDeclarationPlanId.parse(plan.repeat(64)).refined(),
+            source = RecoverySourcePath.parse("/workspace/app/src/main/kotlin/sample/Service.kt").refined(),
+            precondition =
+                PlannedSourcePrecondition.Existing(
+                    WorkspaceSourceContentHash.parse(MessageDigest.getInstance("SHA-256").digest(bytes).toHexString())
+                        .refined()
+                ),
+            preimage = RecoveryPreimage.fromBoundary(bytes),
+        )
+        .refined()
 }
 
 private class InMemoryMutationRecoveryEvidenceStore : MutationRecoveryEvidenceStore {
