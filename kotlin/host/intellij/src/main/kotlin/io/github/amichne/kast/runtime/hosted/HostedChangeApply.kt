@@ -13,8 +13,8 @@ import io.github.amichne.kast.change.apply.ObservedMutationSource
 import io.github.amichne.kast.change.apply.SourceObservationResult
 import io.github.amichne.kast.change.contract.LiveChangeBasisComparison
 import io.github.amichne.kast.change.contract.LiveChangePlan
-import io.github.amichne.kast.change.intellij.HostedLiveSourceWriter
-import io.github.amichne.kast.change.intellij.IntellijChangeSourceAdapter
+import io.github.amichne.kast.change.intellij.bindChangeSourceObserver
+import io.github.amichne.kast.change.intellij.bindHostedMutationWriter
 import io.github.amichne.kast.change.protocol.liveChangeEvidence
 import io.github.amichne.kast.change.protocol.protocolPreview
 import io.github.amichne.kast.change.recovery.AddDeclarationRecoveryService
@@ -78,7 +78,7 @@ internal suspend fun applyHostedChange(
         return when (
             val written =
                 observeHostedChange(HostedChangeStage.APPLICATION, plan.planId) {
-                    HostedLiveSourceWriter(project).write(authority, fresh.guard, durability)
+                    bindHostedMutationWriter(project).write(authority, fresh.guard, durability)
                 }
         ) {
             is LiveSourceWriteResult.Applied ->
@@ -143,7 +143,7 @@ private fun observeHostedMutation(
         return Refinement.Rejected(ChangeApplyRejection.CONTENT_CHANGED)
     }
     val source =
-        when (val observed = IntellijChangeSourceAdapter(project).observe(plan.target.file, context.limits)) {
+        when (val observed = bindChangeSourceObserver(project, context.limits).observe(plan.target.file)) {
             is SourceObservationResult.Observed ->
                 when (val value = observed.source) {
                     is ObservedMutationSource -> value

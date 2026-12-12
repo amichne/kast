@@ -1,16 +1,13 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.change.verify.ProjectedBodyVerification
-import io.github.amichne.kast.change.verify.LiveReceiptFailure
-import io.github.amichne.kast.change.verify.confirm
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.change.apply.LiveAppliedDurabilityState
 import io.github.amichne.kast.change.apply.LiveAppliedSourceWrite
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.LiveReplaceBodyChangePlan
-import io.github.amichne.kast.change.intellij.HostedLiveAddDeclarationVerifier
-import io.github.amichne.kast.change.intellij.HostedLiveReplaceBodyVerifier
+import io.github.amichne.kast.change.intellij.bindAddDeclarationVerifier
+import io.github.amichne.kast.change.intellij.bindReplaceBodyVerifier
 import io.github.amichne.kast.change.protocol.liveChangeEvidence
 import io.github.amichne.kast.change.protocol.protocolPreview
 import io.github.amichne.kast.change.verify.LiveAddDeclarationReplay
@@ -18,9 +15,12 @@ import io.github.amichne.kast.change.verify.LiveAddDeclarationVerificationPorts
 import io.github.amichne.kast.change.verify.LiveAddDeclarationVerificationReplay
 import io.github.amichne.kast.change.verify.LiveChangeReceiptIssuance
 import io.github.amichne.kast.change.verify.LiveReceiptEncoding
+import io.github.amichne.kast.change.verify.LiveReceiptFailure
+import io.github.amichne.kast.change.verify.ProjectedBodyVerification
 import io.github.amichne.kast.change.verify.ReceiptCodec
 import io.github.amichne.kast.change.verify.VerifiedLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.VerifiedLiveReplaceBodyReceipt
+import io.github.amichne.kast.change.verify.confirm
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -89,13 +89,12 @@ private suspend fun completeHostedAddDeclarationApplication(
                     retryPresemanticIndexing(
                         read = {
                             query.read(query.endpoint, plan.basis.observation.reference.workspaceRoot) { context ->
-                                HostedLiveAddDeclarationVerifier.verify(
-                                    project,
-                                    context,
-                                    plan,
-                                    write.content,
-                                    verificationReplay(project, context),
-                                )
+                                bindAddDeclarationVerifier(project, context)
+                                    .verify(
+                                        plan,
+                                        write.content,
+                                        verificationReplay(project, context),
+                                    )
                             }
                         },
                         wait = {
@@ -159,18 +158,17 @@ private suspend fun completeHostedReplaceBodyApplication(
                     retryPresemanticIndexing(
                         read = {
                             query.read(query.endpoint, plan.basis.observation.reference.workspaceRoot) { context ->
-                                HostedLiveReplaceBodyVerifier.verify(
-                                    project,
-                                    context,
-                                    plan,
-                                    write.content,
-                                    HostedSemanticServices(
-                                            project,
-                                            context,
-                                            io.github.amichne.kast.query.protocol.QueryReferenceTransport.Inline,
-                                        )
-                                        .diagnostics,
-                                )
+                                bindReplaceBodyVerifier(project, context)
+                                    .verify(
+                                        plan,
+                                        write.content,
+                                        HostedSemanticServices(
+                                                project,
+                                                context,
+                                                io.github.amichne.kast.query.protocol.QueryReferenceTransport.Inline,
+                                            )
+                                            .diagnostics,
+                                    )
                             }
                         },
                         wait = {
@@ -199,12 +197,14 @@ private suspend fun completeHostedReplaceBodyApplication(
         }
     val projection =
         when (
-            val projected = ProjectedBodyVerification.project(verification) { selector ->
-                when (val encoded = CanonicalSelectorCodec.encodeExact(selector)) {
-                    is CanonicalSelectorEncoding.Encoded -> Refinement.Refined(encoded.token.value)
-                    is CanonicalSelectorEncoding.Rejected -> Refinement.Rejected(LiveReceiptFailure.COMPILER_EVIDENCE_MISMATCH)
+            val projected =
+                ProjectedBodyVerification.project(verification) { selector ->
+                    when (val encoded = CanonicalSelectorCodec.encodeExact(selector)) {
+                        is CanonicalSelectorEncoding.Encoded -> Refinement.Refined(encoded.token.value)
+                        is CanonicalSelectorEncoding.Rejected ->
+                            Refinement.Rejected(LiveReceiptFailure.COMPILER_EVIDENCE_MISMATCH)
+                    }
                 }
-            }
         ) {
             is Refinement.Refined -> projected.value
             is Refinement.Rejected -> {

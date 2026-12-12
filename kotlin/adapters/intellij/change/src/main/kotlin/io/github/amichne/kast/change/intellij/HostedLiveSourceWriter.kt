@@ -25,8 +25,8 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /** Live authority adapter around the shared document mutation, durability, and explicit-save protocol. */
-class HostedLiveSourceWriter(private val project: Project) {
-    fun write(
+internal class HostedLiveSourceWriter(private val project: Project) : HostedMutationWriter {
+    override fun write(
         authority: LiveMutationAuthority,
         observation: HostedPreWriteObservation,
         durability: MutationDurabilityBarrier,
