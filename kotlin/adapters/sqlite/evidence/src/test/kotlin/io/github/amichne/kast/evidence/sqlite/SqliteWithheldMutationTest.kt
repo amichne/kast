@@ -1,6 +1,7 @@
 package io.github.amichne.kast.evidence.sqlite
 
 import io.github.amichne.kast.change.apply.LiveMutationPreparation
+import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.contract.LiveChangeApplicationClaim
 import io.github.amichne.kast.change.contract.LiveChangeApplicationHistory
 import io.github.amichne.kast.change.contract.LiveChangePlanStoreFailure
@@ -105,6 +106,34 @@ class SqliteWithheldMutationTest {
                 assertEquals(1, it.executeUpdate())
             }
         }
+        assertInvalidStop(database, identity)
+    }
+
+    @Test
+    fun `a prepared stop cannot hide recorded writes`() {
+        val (database, stores) = openMutationFixture(temporary)
+        val identity = ReplaceReceiptFixture(stores).interrupt(RetirementWindow.PREPARE)
+        execute(
+            database,
+            """INSERT INTO mutation_recovery_applied_write(plan_binding, ordinal, source_path)
+               SELECT plan_binding, ordinal, source_path FROM mutation_recovery_planned_write""",
+        )
+        assertInvalidStop(database, identity)
+    }
+
+    @Test
+    fun `a claim stop cannot hide orphan writes`() {
+        val (database, stores) = openMutationFixture(temporary)
+        val identity = ReplaceReceiptFixture(stores).interrupt(RetirementWindow.CLAIM)
+        execute(
+            database,
+            """INSERT INTO mutation_recovery_applied_write(plan_binding, ordinal, source_path)
+               SELECT plan_id, 0, 'src/Main.kt' FROM live_change_plan""",
+        )
+        assertInvalidStop(database, identity)
+    }
+
+    private fun assertInvalidStop(database: Path, identity: ChangePlanIdentity) {
         val (_, reopened) = openMutationFixture(temporary)
         assertEquals(
             LiveChangeApplicationHistory.Rejected(LiveChangePlanStoreFailure.CORRUPT_RECORD),
