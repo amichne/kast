@@ -76,7 +76,8 @@ class KotlinCallerAdmissionTest {
                         callers.admit(reference, observation),
                     )
                 assertSame(reference, admitted.reference)
-                assertSame(request.subject, admitted.endpoint)
+                assertSame(callers, admitted.plan)
+                assertSame(request.subject, admitted.plan.endpoint)
             }
             assertEquals(mapOf(IntellijReadCounter.RELATION_REFERENCE_SHAPES_ADMITTED to 2), observation.counts)
             assertNamedOwner(implicitCall, namedFunction(file, "implicitInvoke"))
@@ -235,7 +236,8 @@ class KotlinCallerAdmissionTest {
                     references.admit(reference, observation),
                 )
             assertSame(reference, admitted.reference)
-            assertSame(request.subject, admitted.endpoint)
+            assertSame(references, admitted.plan)
+            assertSame(request.subject, admitted.plan.endpoint)
             assertEquals(
                 mapOf(
                     IntellijReadCounter.RELATION_REFERENCE_SHAPES_ADMITTED to 1,
@@ -263,7 +265,8 @@ class KotlinCallerAdmissionTest {
                 plan.admit(reference, observation),
             )
         assertSame(reference, admitted.reference)
-        assertSame(request.subject, admitted.endpoint)
+        assertSame(plan, admitted.plan)
+        assertSame(request.subject, admitted.plan.endpoint)
         assertEquals(mapOf(IntellijReadCounter.RELATION_REFERENCE_SHAPES_ADMITTED to 1), observation.counts)
     }
 
