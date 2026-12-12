@@ -19,7 +19,7 @@ internal class ManagedHeadlessExecutablePath private constructor(val value: Stri
             try {
                 for (directory in directories) {
                     if (directory.isEmpty() || directory.any(Char::isISOControl)) return rejected()
-                    val path = Path.of(directory)
+                    val path = javaHome.fileSystem.getPath(directory)
                     if (!path.isAbsolute || path.normalize() != path) return rejected()
                 }
             } catch (_: InvalidPathException) {

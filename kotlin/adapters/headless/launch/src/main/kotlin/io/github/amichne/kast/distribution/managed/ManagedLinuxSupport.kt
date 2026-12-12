@@ -26,7 +26,8 @@ internal sealed interface ManagedLinuxSupport {
             when (runtime.launch.layout) {
                 SelectedIdeLayout.MACOS_BUNDLE -> Absent
                 SelectedIdeLayout.LINUX_DIRECTORY -> {
-                    val support = Path.of(runtime.launch.home).resolve("lib/kast-linux-support")
+                    val support =
+                        runtime.state.fileSystem.getPath(runtime.launch.home).resolve("lib/kast-linux-support")
                     if (Files.isDirectory(support)) Bundled(support, runtime.state) else Absent
                 }
             }

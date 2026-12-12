@@ -138,7 +138,7 @@ class ManagedHeadlessLaunchTest {
         org.junit.jupiter.api.Assertions.assertFalse("DISPLAY" in specification.environment)
         org.junit.jupiter.api.Assertions.assertFalse("JAVA_TOOL_OPTIONS" in specification.environment)
         val borrowed = Files.writeString(fixture.root.resolve("borrowed"), "protected")
-        Files.createSymbolicLink(installation.options, borrowed)
+        Files.createSymbolicLink(specification.files.options, borrowed)
         assertEquals(
             Refinement.Rejected(ManagedHeadlessLaunchFailure.WRITE_FAILED),
             ManagedHeadlessLaunchFiles.write(specification),
