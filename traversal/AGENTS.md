@@ -12,11 +12,11 @@ code_sources:
   - path: traversal/contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalPartialExpansion.kt
   - path: traversal/contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalPlan.kt
   - path: traversal/contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalReferenceObservation.kt
-  - path: traversal/service/build.gradle.kts
-  - path: traversal/service/src/main/kotlin/io/github/amichne/kast/traversal/service/RelationBackedTraversal.kt
-  - path: traversal/service/src/main/kotlin/io/github/amichne/kast/traversal/service/TraversalService.kt
-  - path: traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/ExhaustiveTraversalTest.kt
-  - path: traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/TraversalExpansionDomainTest.kt
+  - path: kotlin/engine/traversal/service/build.gradle.kts
+  - path: kotlin/engine/traversal/service/src/main/kotlin/io/github/amichne/kast/traversal/service/RelationBackedTraversal.kt
+  - path: kotlin/engine/traversal/service/src/main/kotlin/io/github/amichne/kast/traversal/service/TraversalService.kt
+  - path: kotlin/engine/traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/ExhaustiveTraversalTest.kt
+  - path: kotlin/engine/traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/TraversalExpansionDomainTest.kt
 x-slopsentral-claims: |
   claim traversal-bytes "`TraversalByteLimit.parse` rejects zero and negative values with `NOT_POSITIVE`."
     in traversal/AGENTS.md#scope
@@ -41,19 +41,19 @@ Defines graph traversal and executes it through the existing relation operation.
 - [TraversalContinuation.kt](contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalContinuation.kt) - authority-bound frontier and remaining work.
 - [TraversalPartialExpansion.kt](contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalPartialExpansion.kt) - partly expanded subjects and remaining work.
 - [TraversalReferenceObservation.kt](contract/src/main/kotlin/io/github/amichne/kast/traversal/contract/TraversalReferenceObservation.kt) - file-level occurrences without invented graph endpoints.
-- [TraversalService.kt](service/src/main/kotlin/io/github/amichne/kast/traversal/service/TraversalService.kt) - traversal admission and orchestration.
-- [RelationBackedTraversal.kt](service/src/main/kotlin/io/github/amichne/kast/traversal/service/RelationBackedTraversal.kt) - one-hop reads and frontier transitions.
+- [TraversalService.kt](../kotlin/engine/traversal/service/src/main/kotlin/io/github/amichne/kast/traversal/service/TraversalService.kt) - traversal admission and orchestration.
+- [RelationBackedTraversal.kt](../kotlin/engine/traversal/service/src/main/kotlin/io/github/amichne/kast/traversal/service/RelationBackedTraversal.kt) - one-hop reads and frontier transitions.
 
 ## Subdirectories
 
 - [contract/](contract/) - plans, frontier state, progress, continuations, and outcomes.
-- [service/](service/) - relation-backed traversal and its tests.
+- [service/](../kotlin/engine/traversal/service/) - relation-backed traversal and its tests.
 
 ## Entry Points
 
 - Gradle projects: `:traversal:contract` and `:traversal:service`.
-- [ExhaustiveTraversalTest.kt](service/src/test/kotlin/io/github/amichne/kast/traversal/service/ExhaustiveTraversalTest.kt) - exhaustive traversal cases.
-- [TraversalExpansionDomainTest.kt](service/src/test/kotlin/io/github/amichne/kast/traversal/service/TraversalExpansionDomainTest.kt) - domain constraints.
+- [ExhaustiveTraversalTest.kt](../kotlin/engine/traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/ExhaustiveTraversalTest.kt) - exhaustive traversal cases.
+- [TraversalExpansionDomainTest.kt](../kotlin/engine/traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/TraversalExpansionDomainTest.kt) - domain constraints.
 
 ## Navigation Hints
 

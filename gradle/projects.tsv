@@ -31,7 +31,7 @@ boundary	:relation:contract	relation/contract	relation	CONTRACT
 member	:relation:service	relation/service	relation	SERVICE
 member	:relation:intellij	relation/intellij	relation	INTELLIJ_READ_ADAPTER
 boundary	:traversal:contract	traversal/contract	traversal	CONTRACT
-member	:traversal:service	traversal/service	traversal	SERVICE
+member	:traversal:service	kotlin/engine/traversal/service	traversal	SERVICE
 boundary	:query:contract	query/contract	query	CONTRACT
 member	:query:service	query/service	query	SERVICE
 member	:query:protocol	query/protocol	query	SERVICE
