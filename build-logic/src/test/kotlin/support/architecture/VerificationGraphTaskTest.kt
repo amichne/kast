@@ -171,6 +171,38 @@ class VerificationGraphTaskTest {
         assertTrue(result.output.contains("must contain an output of :kernel:unrelated"), result.output)
     }
 
+    @Test
+    fun `remapped roots keep fixture consumers and reproduce across checkouts`() {
+        val parent = directory
+        val reports = listOf("first", "another checkout").map { name ->
+            directory = parent.resolve(name).createDirectories()
+            fixture()
+            val settings = directory.resolve("settings.gradle")
+            settings.writeText(settings.readText() + """
+                project(':symbol').projectDir = file('engine/symbol')
+                project(':symbol:contract').projectDir = file('api/identity')
+            """.trimIndent())
+            directory.resolve("engine/symbol").createDirectories()
+            directory.resolve("api").createDirectories()
+            java.nio.file.Files.move(directory.resolve("symbol/contract"), directory.resolve("api/identity"))
+            runner().build()
+            val owner = report().getValue("consumers").jsonArray.single {
+                it.jsonObject.getValue("owner").jsonPrimitive.content == ":symbol:contract"
+            }.jsonObject
+            assertEquals(
+                listOf(":query:contract", ":source:contract", ":symbol:contract"),
+                owner.getValue("affected").jsonArray.map { it.jsonPrimitive.content },
+            )
+            val roots = owner.getValue("sourceRoots").jsonArray.map { it.jsonPrimitive.content }
+            assertTrue("api/identity/src/testFixtures/java" in roots)
+            assertTrue(roots.all { it.startsWith("api/identity/src/") })
+            val reuse = runner().build()
+            assertTrue(reuse.output.contains("Reusing configuration cache"), reuse.output)
+            directory.resolve("build/reports/ci/verification-graph.json").readText()
+        }
+        assertEquals(reports.first(), reports.last())
+    }
+
     private fun fixture() {
         directory.resolve("settings.gradle").writeText(
             "rootProject.name = 'verification-graph-fixture'\n" +

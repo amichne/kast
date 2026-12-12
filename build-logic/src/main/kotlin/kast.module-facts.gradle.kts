@@ -12,6 +12,7 @@ plugins {
 
 val modulePath = path
 val repositoryDirectory = isolated.rootProject.projectDirectory.asFile.toPath()
+val moduleDirectory = repositoryDirectory.relativize(layout.projectDirectory.asFile.toPath()).joinToString("/")
 val generatedSources = extensions.create<GeneratedSourceRoots>("kastGeneratedSources")
 val moduleSourceSets = extensions.getByType<SourceSetContainer>()
 
@@ -26,6 +27,7 @@ val collectModuleBuildFacts = tasks.register<CollectModuleBuildFacts>("collectMo
     val generated = generatedSources.verified(output)
     facts.set(ModuleBuildFacts(
         projectPath = modulePath,
+        moduleDirectory = moduleDirectory,
         outputRoot = repositoryDirectory.relativize(output).joinToString("/"),
         productionDependencies = edges.filterKeys {
             !it.contains("test", ignoreCase = true) && !it.contains("fixture", ignoreCase = true)

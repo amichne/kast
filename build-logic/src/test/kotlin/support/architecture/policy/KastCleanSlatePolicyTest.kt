@@ -7,6 +7,19 @@ import org.junit.jupiter.api.assertInstanceOf
 
 class KastCleanSlatePolicyTest {
     @Test
+    fun `production cycles are rejected even between two contracts`() {
+        val definition = KastArchitecturePolicy.definition()
+        val injected = definition.copy(modules = definition.modules.map { module ->
+            if (module.id == ModuleId.WORKSPACE_CONTRACT) module.copy(
+                allowedProjectDependencies = module.allowedProjectDependencies + ModuleId.SYMBOL_CONTRACT,
+            ) else module
+        })
+        val rejected = assertInstanceOf<ArchitecturePolicyValidation.Invalid>(ArchitecturePolicyValidator.validate(injected))
+        val cycle = rejected.failures.filterIsInstance<ArchitecturePolicyFailure.ModuleDependencyCycle>().single()
+        assertTrue(cycle.members.containsAll(setOf(ModuleId.WORKSPACE_CONTRACT, ModuleId.SYMBOL_CONTRACT)))
+    }
+
+    @Test
     fun `CLI presentation cannot become a hosted dependency`() {
         val definition = KastArchitecturePolicy.definition()
         val injected = definition.copy(modules = definition.modules.map { module ->

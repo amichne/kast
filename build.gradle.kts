@@ -363,7 +363,7 @@ val frontendTest = tasks.register<VerificationReportTask>("frontendTest") {
 tasks.named("check") { dependsOn(frontendTest) }
 
 // The release candidate modules import the CI outcome and scope modules.
-val releaseCandidateModules = listOf(".github/scripts/release/*.py", ".github/scripts/ci/*.py")
+val releaseCandidateModules = listOf(".github/scripts/release/*.py", ".github/scripts/ci/*.py", "gradle/projects.tsv")
 
 // The installer bootstrap embeds these support members, so every suite that generates it reads them.
 val installerBootstrapMembers = listOf(
