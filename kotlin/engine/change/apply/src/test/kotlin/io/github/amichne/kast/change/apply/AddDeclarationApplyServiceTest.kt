@@ -97,10 +97,11 @@ class AddDeclarationApplyServiceTest {
         adapter: FakeSourceAdapter,
     ): AddDeclarationApplyService =
         AddDeclarationApplyService(
-            AddDeclarationRecoveryService(store),
-            adapter,
-            adapter,
-            adapter,
+            recovery = AddDeclarationRecoveryService(store),
+            observer = adapter,
+            writer = adapter,
+            rollback = adapter,
+            paths = MutationPathSyntax(java.nio.file.FileSystems.getDefault()),
         )
 }
 

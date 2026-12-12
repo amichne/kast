@@ -15,7 +15,7 @@ class RenameSymbolApplyTest {
         val admitted =
             assertInstanceOf(
                     Refinement.Refined::class.java,
-                    MutationAdmissionService()
+                    MutationAdmissionService(MutationPathSyntax(java.nio.file.FileSystems.getDefault()))
                         .admit(
                             fixture.request(plan = plan),
                             fixture.observed(),
@@ -34,7 +34,7 @@ class RenameSymbolApplyTest {
     @Test
     fun `stale generation cannot acquire rename mutation authority`() {
         val result =
-            MutationAdmissionService()
+            MutationAdmissionService(MutationPathSyntax(java.nio.file.FileSystems.getDefault()))
                 .admit(
                     fixture.request(
                         plan = plan,
