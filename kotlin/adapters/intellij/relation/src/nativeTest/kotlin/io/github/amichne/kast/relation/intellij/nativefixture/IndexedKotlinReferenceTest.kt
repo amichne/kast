@@ -3,11 +3,19 @@ package io.github.amichne.kast.relation.intellij.nativefixture
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.extensions.PluginId
+import com.intellij.openapi.module.Module
+import com.intellij.openapi.projectRoots.Sdk
+import com.intellij.openapi.roots.ContentEntry
+import com.intellij.openapi.roots.LanguageLevelModuleExtension
+import com.intellij.openapi.roots.ModifiableRootModel
 import com.intellij.openapi.vfs.VirtualFileWithId
+import com.intellij.pom.java.LanguageLevel
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.testFramework.IndexingTestUtil
+import com.intellij.testFramework.LightProjectDescriptor
+import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase
 import org.jetbrains.kotlin.idea.base.plugin.KotlinPluginModeProvider
 import org.jetbrains.kotlin.idea.base.test.NewLightKotlinCodeInsightFixtureTestCase
 import org.jetbrains.kotlin.idea.stubindex.KotlinFunctionShortNameIndex
@@ -16,6 +24,17 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /** In-process Platform/index authority; no parser environment or existing IDE is involved. */
 class IndexedKotlinReferenceTest : NewLightKotlinCodeInsightFixtureTestCase() {
+    // Match JAVA_LATEST's Java level and SDK. Neither Kotlin file uses annotations, and the
+    // default Java descriptor would resolve an extra annotations library from Maven at runtime.
+    override fun getProjectDescriptor(): LightProjectDescriptor =
+        object : LightJavaCodeInsightFixtureTestCase.ProjectDescriptor(LanguageLevel.HIGHEST) {
+            override fun getSdk(): Sdk = checkNotNull(JAVA_LATEST.sdk)
+
+            override fun configureModule(module: Module, model: ModifiableRootModel, contentEntry: ContentEntry) {
+                model.getModuleExtension(LanguageLevelModuleExtension::class.java).languageLevel = LanguageLevel.HIGHEST
+            }
+        }
+
     override fun getTestDataPath(): String = "."
 
     fun testCrossFileReferenceAndCommittedEdit() {
