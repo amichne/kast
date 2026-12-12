@@ -2,10 +2,10 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.kernel.Refinement
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.util.UUID
 
 internal fun containerStore(root: Path): Refinement<ContainerStore, ContainerFailure> =
@@ -30,7 +30,6 @@ internal fun containerDisposition(container: AdmittedContainer): Refinement<Cont
 /** The caller already published the standard receipt. Missing optional evidence never promotes a later lock. */
 internal fun recordRetiredHost(container: AdmittedContainer, beforeShutdown: RetiringHost) {
     val recorded = containerFiles {
-        invalidateRetiredHost(container)
         if (beforeShutdown !is RetiringHost.Observed) return@containerFiles Refinement.Refined(Unit)
         if (beforeShutdown.container !== container || !ideStopped(container))
             return@containerFiles Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
@@ -47,22 +46,32 @@ private fun publishRetiredHost(
     container: AdmittedContainer,
     receipt: HostRetirementReceipt,
 ): Refinement<Unit, ContainerFailure> {
-    if (!Files.notExists(container.hostRetirement, NOFOLLOW_LINKS))
-        return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
     val temporary = container.directory.resolve(".retirement-host-${UUID.randomUUID()}")
-    try {
-        writeContainerRecord(temporary, receipt)
-        Files.move(temporary, container.hostRetirement, ATOMIC_MOVE)
+    writeContainerRecord(temporary, receipt)
+    val key = retirementFileKey(temporary) ?: return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
+    return try {
+        // Linking a completed private record fails if the name is occupied. Recovery requires a single link.
+        Files.createLink(container.hostRetirement(receipt.retirementFile), temporary)
+        Refinement.Refined(Unit)
+    } catch (_: FileAlreadyExistsException) {
+        Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
+    } catch (_: UnsupportedOperationException) {
+        Refinement.Rejected(ContainerFailure.FILESYSTEM_UNAVAILABLE)
     } finally {
-        Files.deleteIfExists(temporary)
+        if (retirementFileKey(temporary) == key) Files.delete(temporary)
     }
-    return Refinement.Refined(Unit)
 }
 
-/** Removing the primary receipt invalidates any orphan proof even in builds that do not know this file. */
-private fun invalidateRetiredHost(container: AdmittedContainer) {
-    val path = container.hostRetirement
-    if (privateRetirementRecord(path)) Files.delete(path)
+/** Called under the workspace lease while the original generation and its primary receipt can prove ownership. */
+internal fun invalidateRetiredHost(container: AdmittedContainer) {
+    val current = retirementIdentity(container)
+    if (current !is Refinement.Refined) return
+    val path = container.hostRetirement(current.value)
+    if (!privateRetirementRecord(path)) return
+    val key = retirementFileKey(path) ?: return
+    val proof = readRetiredHost(container)
+    if (proof !is Refinement.Refined || proof.value.retirementFile != current.value) return
+    if (privateRetirementRecord(path) && retirementFileKey(path) == key) Files.delete(path)
 }
 
 /** Explicit semantic use consumes retirement proof before a Host can start again. */
@@ -71,10 +80,12 @@ internal fun resumeContainerState(container: AdmittedContainer): Refinement<Unit
     if (!Files.notExists(retirement, NOFOLLOW_LINKS)) {
         when (val record = readContainerRetirement(retirement)) {
             is Refinement.Rejected -> return@containerFiles record
-            is Refinement.Refined -> Files.delete(retirement)
+            is Refinement.Refined -> {
+                invalidateRetiredHost(container)
+                Files.delete(retirement)
+            }
         }
     }
-    invalidateRetiredHost(container)
     when (val state = containerDisposition(container)) {
         is Refinement.Rejected -> state
         is Refinement.Refined -> {

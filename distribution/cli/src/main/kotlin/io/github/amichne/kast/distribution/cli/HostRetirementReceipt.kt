@@ -22,27 +22,49 @@ internal data class HostRetirementReceipt(
 @Serializable
 internal data class RetirementFileIdentity(val keySha256: String, val createdAt: String, val modifiedAt: String)
 
-internal val AdmittedContainer.hostRetirement: Path
-    get() = directory.resolve("generation-retirement-host.json")
+/** A legacy rewrite can strand unowned evidence. A fresh retirement never needs to overwrite it. */
+internal fun AdmittedContainer.hostRetirement(file: RetirementFileIdentity): Path {
+    val digest = sha256Text("${file.keySha256}\n${file.createdAt}\n${file.modifiedAt}")
+    return directory.resolve("generation-retirement-host-$digest.json")
+}
 
 internal fun readRetiredHost(container: AdmittedContainer): Refinement<HostRetirementReceipt, ContainerFailure> =
     containerFiles {
-        val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
-        val path = container.hostRetirement
-        if (!privateRetirementRecord(path)) return@containerFiles rejected
-        val read = readContainerRecord<HostRetirementReceipt>(path)
-        if (read !is Refinement.Refined) return@containerFiles rejected
-        val expected = hostReceipt(container, read.value.retiredHost)
-        if (expected == read) read else rejected
+        when (val current = retirementIdentity(container)) {
+            is Refinement.Rejected -> current
+            is Refinement.Refined -> readCurrentRetirement(container, current.value)
+        }
     }
 
-/** A legacy stop can replace the standard receipt with byte-identical JSON after a launch. Bind the file as well. */
+private fun readCurrentRetirement(
+    container: AdmittedContainer,
+    file: RetirementFileIdentity,
+): Refinement<HostRetirementReceipt, ContainerFailure> {
+    val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
+    val path = container.hostRetirement(file)
+    if (!privateRetirementRecord(path)) return rejected
+    val read = readContainerRecord<HostRetirementReceipt>(path)
+    if (read !is Refinement.Refined || read.value.retirementFile != file) return rejected
+    val expected = hostReceipt(container, read.value.retiredHost)
+    return if (expected == read) read else rejected
+}
+
 internal fun hostReceipt(
     container: AdmittedContainer,
     owner: RetiredHostIdentity,
 ): Refinement<HostRetirementReceipt, ContainerFailure> {
     val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
     if (owner.pid !in 1..Int.MAX_VALUE.toLong() || !hostLifetime.matches(owner.lifetime)) return rejected
+    return when (val current = retirementIdentity(container)) {
+        is Refinement.Rejected -> current
+        is Refinement.Refined ->
+            Refinement.Refined(HostRetirementReceipt(retirementBinding(container), owner, current.value))
+    }
+}
+
+/** A legacy stop can replace the standard receipt with byte-identical JSON after a launch. Bind the file as well. */
+internal fun retirementIdentity(container: AdmittedContainer): Refinement<RetirementFileIdentity, ContainerFailure> {
+    val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
     val path = container.directory.resolve("generation-retirement.json")
     if (!privateRetirementRecord(path) || admitContainerRetirement(container) !is Refinement.Refined) return rejected
     val attributes = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
@@ -53,7 +75,7 @@ internal fun hostReceipt(
             attributes.creationTime().toString(),
             attributes.lastModifiedTime().toString(),
         )
-    return Refinement.Refined(HostRetirementReceipt(retirementBinding(container), owner, identity))
+    return Refinement.Refined(identity)
 }
 
 private val hostLifetime = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")

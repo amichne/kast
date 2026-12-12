@@ -102,8 +102,8 @@ private fun retiredMarker(
     val lock = profile.resolve(".lock")
     if (!protectedProfile(container.home, profile) || !protectedRecord(lock)) return rejected
     if (!portAbsent(container.state) || !matchingProgress(container.state, retired)) return rejected
-    val identity = fileKey(lock) ?: return rejected
-    if (!namesProcess(lock, retired.pid) || fileKey(lock) != identity) return rejected
+    val identity = retirementFileKey(lock) ?: return rejected
+    if (!namesProcess(lock, retired.pid) || retirementFileKey(lock) != identity) return rejected
     // A present PID, even with a different start time, cannot prove a PID-only marker stale.
     if (ProcessHandle.of(retired.pid).isPresent) return rejected
     return Refinement.Refined(RetiredMarker(identity, retirement.value))
@@ -134,7 +134,7 @@ private fun withIdleEndpoint(
     val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
     val owner = endpoint.owner
     if (!endpoint.privateHierarchy() || !protectedRecord(owner)) return rejected
-    val identity = fileKey(owner) ?: return rejected
+    val identity = retirementFileKey(owner) ?: return rejected
     return FileChannel.open(owner, WRITE, NOFOLLOW_LINKS).use { channel ->
         val acquired = endpointLock(channel)
         if (acquired !is Refinement.Refined) return rejected
@@ -166,7 +166,7 @@ private class RecoveryEndpoint(home: Path, family: HostedEndpointPaths.Family, t
         listOf(root, namespace, directory).all { admitPrivateContainerDirectory(it) is Refinement.Refined }
 
     private fun sameOwner(identity: Any): Boolean =
-        privateHierarchy() && protectedRecord(owner) && fileKey(owner) == identity
+        privateHierarchy() && protectedRecord(owner) && retirementFileKey(owner) == identity
 
     fun idle(identity: Any): Boolean =
         sameOwner(identity) &&
@@ -210,7 +210,7 @@ private fun namesProcess(lock: Path, pid: Long): Boolean =
         it.readNBytes(MAXIMUM_PID_BYTES + 1).contentEquals(pid.toString().encodeToByteArray())
     }
 
-private fun fileKey(path: Path): Any? =
+internal fun retirementFileKey(path: Path): Any? =
     Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey()
 
 private val privateMode = PosixFilePermissions.fromString("rw-------")

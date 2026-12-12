@@ -204,6 +204,7 @@ internal class ContainerStore(
             record,
             ContainerGenerationRecord(current.runtime.key, current.runtime.archiveSha256, 2, identity),
         )
+        invalidateRetiredHost(previous)
         // Retired profiles and their unresolved change evidence are retained, never erased here.
         Files.move(
             record,
@@ -252,6 +253,7 @@ internal class ContainerStore(
         }
         val temporary = container.directory.resolve(".retirement-${java.util.UUID.randomUUID()}")
         writeContainerRecord(temporary, retirementBinding(container))
+        invalidateRetiredHost(container)
         Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         recordRetiredHost(container, beforeShutdown)
         Refinement.Refined(Unit)

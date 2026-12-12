@@ -55,6 +55,44 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
     }
 
     @Test
+    fun `retirement cannot reclaim a vanished root while a recovered marker remains`() {
+        val retired = restoreRetiredMarker()
+        Files.delete(host.workspace.resolve("settings.gradle.kts"))
+        Files.delete(host.workspace)
+        val proof = hostProofPath()
+        val result =
+            retireAdmittedProduct(store, { Refinement.Refined(Unit) }, { LifecycleEffect.Completed }) { _, _ ->
+                refused
+            }
+        assertEquals(Refinement.Refined(Unit), result)
+        assertEquals(retired.pid.toString(), Files.readString(lock))
+        assertEquals(retired, recordedHost().retiredHost)
+        assertTrue(Files.exists(proof))
+        assertTrue(Files.notExists(store.containers.resolve(".removing-${host.id.text}.json")))
+        Files.delete(lock)
+        reclaimVanishedWorkspaces(store)
+        assertTrue(Files.notExists(host.directory))
+    }
+
+    @Test
+    fun `a pending reclamation must recheck the attached profile before detaching it`() {
+        cleanStop()
+        val proof = captureWorkspaceRemovals(store) {}.single()
+        val journal = store.containers.resolve(".removing-${host.id.text}.json")
+        writeContainerRecord(journal, WorkspaceReclamation(host.workspace.toString(), proof))
+        Files.delete(host.workspace.resolve("settings.gradle.kts"))
+        Files.delete(host.workspace)
+        Files.writeString(lock, "unproven")
+        reclaimVanishedWorkspaces(store)
+        assertEquals("unproven", Files.readString(lock))
+        assertTrue(Files.exists(journal))
+        Files.delete(lock)
+        reclaimVanishedWorkspaces(store)
+        assertTrue(Files.notExists(journal))
+        assertTrue(Files.notExists(host.directory))
+    }
+
+    @Test
     fun `scoped recovery leaves a second Host untouched and cannot survive a new request`() {
         val other =
             (store.create(
@@ -74,8 +112,9 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
                 }
             )
         assertEquals(success(), scoped())
+        val proof = hostProofPath()
         assertEquals(Refinement.Refined(Unit), resumeContainerState(host))
-        assertTrue(Files.notExists(host.hostRetirement))
+        assertTrue(Files.notExists(proof))
         assertEquals(rejected(), scoped())
         assertTrue(Files.notExists(other.directory.resolve("generation-retirement.json")))
         assertEquals("other", Files.readString(retained))
@@ -135,8 +174,8 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
         val receipt = recordedHost()
         Files.delete(host.state.resolve(HostProgressRecord.FILE_NAME))
         restore(reused)
-        Files.delete(host.hostRetirement)
-        writeContainerRecord(host.hostRetirement, receipt.copy(retiredHost = reused))
+        Files.delete(hostProofPath())
+        writeContainerRecord(hostProofPath(), receipt.copy(retiredHost = reused))
         assertEquals(rejected(), stop { refused })
         assertTrue(current.isAlive)
         assertEquals(current.pid().toString(), Files.readString(lock))

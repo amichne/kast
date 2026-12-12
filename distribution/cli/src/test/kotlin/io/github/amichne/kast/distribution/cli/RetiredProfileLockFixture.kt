@@ -94,6 +94,8 @@ internal abstract class RetiredProfileLockFixture {
             1,
         )
 
+    protected fun hostProofPath(): Path = host.hostRetirement((retirementIdentity(host) as Refinement.Refined).value)
+
     protected fun recordedHost(): HostRetirementReceipt {
         assertEquals(Refinement.Refined(Unit), admitContainerRetirement(host))
         val receipt = (readRetiredHost(host) as Refinement.Refined).value
