@@ -216,6 +216,10 @@ dependencies {
 
 tasks.named<ProcessResources>(nativeTest.processResourcesTaskName) {
     from(reviewedCallbackSources) { into("reviewed-libraries") }
+    from(repositoryRoot.dir("fixtures/nested-callback-fixture")) {
+        include("*/src/main/kotlin/**/*.kt")
+        into("nested-callback-fixture")
+    }
     from(File(repositoryRoot.asFile, "kotlin/adapters/intellij/relation/testData/r1-value-flow")) {
         into("r1-value-flow")
     }
@@ -311,14 +315,6 @@ fun registerHostedNativeFixtures(
         group = "verification"
         testClassesDirs = nativeTest.output.classesDirs
         classpath = nativeTest.runtimeClasspath
-        inputs
-            .files(
-                fileTree(repositoryRoot.dir("fixtures/nested-callback-fixture")) {
-                    include("*/src/main/kotlin/**/*.kt")
-                }
-            )
-            .withPathSensitivity(PathSensitivity.RELATIVE)
-            .ignoreEmptyDirectories()
         dependsOn("detektNativeTest")
         dependsOn(nativeFixtureIdea.contents)
         if (selectedClasses.isNotEmpty()) {
