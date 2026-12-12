@@ -8,6 +8,8 @@ import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDepen
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -32,6 +34,8 @@ class ManagementStatusTextTest {
             writeProductManagement(fixture.installation, executable, reference)
             val status = readStatus(root, executable.toString())
             assertTrue(status.updatePolicy.value is UpdatePolicy.PinnedBuild)
+            val pending = checkNotNull(status.unresolvedTransaction.value)
+            assertEquals(setOf("records"), managementJson.encodeToJsonElement(pending).jsonObject.keys)
             assertEquals("held", Files.readString(layout.shutdownFence))
             return status.asText().lines().single { it.startsWith("Unresolved transaction:") }
         }

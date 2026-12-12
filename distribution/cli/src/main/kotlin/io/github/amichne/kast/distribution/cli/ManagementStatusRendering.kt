@@ -70,12 +70,15 @@ private fun transactionText(pending: PendingInstallationRecords, policy: UpdateP
 /**
  * The command that finishes an unresolved transaction. `kast upgrade` finishes a replacement journal whatever it
  * selects, and retires and switches again after a held shutdown. A pin rejects an unqualified upgrade, so a held
- * shutdown under a pin reinstalls the installed build instead.
+ * shutdown under a pin reinstalls the installed build. A local build requires the original artifact directory.
  */
 internal fun recoveryCommand(pending: PendingInstallationRecords, policy: UpdatePolicy?): String =
-    if (pending.records == listOf(PendingInstallationRecord.SHUTDOWN_FENCE) && policy is UpdatePolicy.PinnedBuild)
-        "kast upgrade --repair"
-    else "kast upgrade"
+    when {
+        pending.records != listOf(PendingInstallationRecord.SHUTDOWN_FENCE) -> "kast upgrade"
+        pending.localArtifactRequired -> "kast install --local-artifact DIR"
+        policy is UpdatePolicy.PinnedBuild -> "kast upgrade --repair"
+        else -> "kast upgrade"
+    }
 
 private fun productStatusLines(product: Observation<InstalledProductReference>): List<String> =
     product.value
