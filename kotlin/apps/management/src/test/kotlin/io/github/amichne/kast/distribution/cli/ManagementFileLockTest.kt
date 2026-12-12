@@ -25,7 +25,7 @@ class ManagementFileLockTest {
     @Test
     @Timeout(30)
     fun `python management_lock rejects the registration lock until it releases`() {
-        val installation = Path.of("../../packaging/internal/installation").toAbsolutePath().normalize()
+        val installation = Path.of("../../../packaging/internal/installation").toAbsolutePath().normalize()
         assertTrue(
             Files.isRegularFile(installation.resolve("managed_installation.py")),
             "managed_installation.py is absent under $installation",

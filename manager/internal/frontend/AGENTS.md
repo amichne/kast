@@ -22,7 +22,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Start in [Run](run.go) before changing a command in the [JVM parser](../../../distribution/cli/AGENTS.md).
+Start in [Run](run.go) before changing a command in the [JVM parser](../../../kotlin/apps/management/AGENTS.md).
 
 The Go `installs` predicate requires an option immediately after `install` and at least one argument claimed by the installer, so `install skill` falls through.
 Outside coordinator dispatch, `Run` selects a JVM child only when capture is available and the catalog selects both child execution and presentation.

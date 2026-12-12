@@ -35,7 +35,7 @@ tasks.named<Test>("test") {
     // Python writes bytecode caches beside the source while other tasks run; they are not source.
     inputs
         .files(
-            fileTree(layout.projectDirectory.dir("../../packaging/internal/installation")) {
+            fileTree(layout.projectDirectory.dir("../../../packaging/internal/installation")) {
                 exclude("**/__pycache__/**")
             }
         )
@@ -44,7 +44,7 @@ tasks.named<Test>("test") {
         .ignoreEmptyDirectories()
     // Recorded-line readers must admit the platform build of the pinned acceptance baseline.
     inputs
-        .file(layout.projectDirectory.file("../../config/ci/acceptance-baseline.json"))
+        .file(layout.projectDirectory.file("../../../config/ci/acceptance-baseline.json"))
         .withPropertyName("acceptanceBaseline")
         .withPathSensitivity(PathSensitivity.NONE)
 }

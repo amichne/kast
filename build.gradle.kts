@@ -202,12 +202,12 @@ val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
     copyControlLibraries(files(controlLibraryFiles), ControlLibraryLayout.PRODUCT)
     from(frontendCatalogFiles) { into("share/kast") }
     from(installerSupportDirectory) { into("share/kast") }
-    from("distribution/cli/lifecycle-fence-v1") { into("share/kast") }
-    from("distribution/cli/public-reset-v1") { into("share/kast") }
-    from("distribution/cli/reset-fence-v1") { into("share/kast") }
+    from("kotlin/apps/management/lifecycle-fence-v1") { into("share/kast") }
+    from("kotlin/apps/management/public-reset-v1") { into("share/kast") }
+    from("kotlin/apps/management/reset-fence-v1") { into("share/kast") }
     from("kotlin/distribution/contract/src/main/resources/management/reset-inventory-observation.schema.json") { into("share/kast/schema") }
     from("kotlin/distribution/contract/src/main/resources/management/management-lifecycle.schema.json") { into("share/kast/schema") }
-    from("distribution/cli/one-shot-observation-v1") {
+    from("kotlin/apps/management/one-shot-observation-v1") {
         into("share/kast")
     }
 }

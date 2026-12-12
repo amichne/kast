@@ -237,7 +237,7 @@
       }
     },
     "management-entry": {
-      "symbol distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt::main": {
+      "symbol kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt::main": {
         "algorithm": "sha256",
         "sha256": "1786acbcd080f2878f3fbd85a1ecfbd67efbaa18bbb6a6206bee3bd83f42a0af"
       }
@@ -486,11 +486,11 @@
     },
     "install-routing": {
       "cli/AGENTS.md#navigation-hints": {
-        "passage": "d29ae2233fff3a9bd833f7a2dd0b6ad544f2948c7e4d26b65d32dd5a42f553aa",
+        "passage": "c29c3f10067553d7f6bb8b960cb5ec03c1e296d1fa80e26bab8dcf9d58997616",
         "statement": "ef677d2799370367c1f295899a6055475add903e17811bf8d7c33136ef4ea5be"
       },
-      "distribution/cli/AGENTS.md#scope": {
-        "passage": "418df1ad891e1513443db26d3243cdcdeecf6be2baa33e85dc379008061cbb95",
+      "kotlin/apps/management/AGENTS.md#scope": {
+        "passage": "0417a405e0726e27694fc341db83feb8e74b73b5b7ab1b4ef632512240aa2a66",
         "statement": "ef677d2799370367c1f295899a6055475add903e17811bf8d7c33136ef4ea5be"
       }
     },
