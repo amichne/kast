@@ -53,7 +53,7 @@ internal fun admitServiceRejection(line: String?): ServiceRejection? = line?.let
 
 /**
  * The one document that `--internal-install managed-retire` writes on standard output when it rejects. The Go
- * activation decodes it as `retirementDocument` in `manager/internal/install/activate.go`. `reported` is the stopped
+ * activation decodes it as `retirementDocument` in `control-go/internal/install/activate.go`. `reported` is the stopped
  * process's own failure code, or null when it reported none.
  */
 @Serializable

@@ -63,8 +63,8 @@ jobs:
       - name: Set up the frontend Go toolchain
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: manager/go.mod
-          cache-dependency-path: manager/go.sum
+          go-version-file: control-go/go.mod
+          cache-dependency-path: control-go/go.sum
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
           validate-wrappers: true

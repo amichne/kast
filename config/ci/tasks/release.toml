@@ -85,11 +85,11 @@ run = "bash .github/scripts/release/publish-component.sh --component \"$RELEASE_
 ["bootstrap:gate"]
 extends = "fixed"
 description = "Verify the Go frontend and its reproducible bootstrap"
-run = "python3 manager/check gate"
+run = "python3 control-go/check gate"
 
 ["bootstrap:build"]
 description = "Build the bootstrap executables"
-run = "python3 manager/check bootstrap"
+run = "python3 control-go/check bootstrap"
 
 ["bootstrap:publish"]
 extends = "fixed"

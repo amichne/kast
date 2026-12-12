@@ -190,13 +190,29 @@ class BootstrapReleaseTest(unittest.TestCase):
         latest = ("gh api", Completed(0, TAG + "\n", ""))
         self.reject(Failure.LATEST_RELEASE_CHANGED, SOURCE, CLEAN, view(draft=False), latest)
 
+    def test_bootstrap_identity_and_cleanliness_use_the_same_go_tree(self) -> None:
+        script = Script(SOURCE, CLEAN)
+        self.assertEqual(TAG, publisher.read(self.directory, script).tag)
+        self.assertEqual(
+            [
+                ("git", "rev-parse", "HEAD", "HEAD:control-go"),
+                ("git", "status", "--porcelain", "--untracked-files=normal", "--", "control-go"),
+            ],
+            script.commands,
+        )
+
     def test_an_unclean_or_unknown_source_stops_before_github(self) -> None:
         self.reject(
             Failure.SOURCE_REJECTED,
             SOURCE,
-            ("git status", Completed(0, " M manager/go.mod\n", "")),
+            ("git status", Completed(0, " M control-go/go.mod\n", "")),
         )
-        self.reject(Failure.SOURCE_REJECTED, ("git rev-parse", Completed(0, "HEAD\n", "")), CLEAN)
+        self.reject(Failure.SOURCE_REJECTED, SOURCE, ("git status", Completed(0, "?? control-go/extra.go\n", "")))
+        self.reject(Failure.SOURCE_REJECTED, SOURCE, ("git status", Completed(1, "", "unavailable")))
+        for source in (Completed(1, "", "absent"), Completed(0, "HEAD\n", ""),
+                       Completed(0, f"{REVISION}\n{TREE}\n{TREE}\n", "")):
+            with self.subTest(source=source):
+                self.reject(Failure.SOURCE_REJECTED, ("git rev-parse", source), CLEAN)
 
     def test_only_the_exact_regular_files_are_admitted(self) -> None:
         extra = self.directory / "notes.txt"
@@ -236,7 +252,7 @@ class BootstrapReleaseTest(unittest.TestCase):
         self.assertLess(build, publish)
 
     def test_the_published_names_are_the_built_names(self) -> None:
-        source = (ROOT / "manager/check").read_text()
+        source = (ROOT / "control-go/check").read_text()
         notices, *executables = publisher.NAMES
         for name in executables:
             self.assertIn(f'"{name.removeprefix("kast-bootstrap-")}": (', source)

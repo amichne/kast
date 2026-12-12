@@ -98,7 +98,7 @@ def signature(known: KnownFailure) -> Signature:
             return Signature("packaging/internal/query/generate-public-query.py", "Stale generated public tool artifacts:",
                              "edit tools.schema.json, run `mise run generated --write query-projections`, and commit")
         case KnownFailure.GO_NOTICES_STALE:
-            return Signature("manager/check", "is not current; run manager/check notices",
+            return Signature("control-go/check", "is not current; run control-go/check notices",
                              "run `mise run frontend-notices` and commit")
         case KnownFailure.VERIFICATION_GRAPH_STALE:
             return Signature(".github/scripts/ci/verification_plan.py", "STALE_GRAPH",

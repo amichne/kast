@@ -26,7 +26,7 @@ mise run gradle :app-server:check
 mise tasks
 ```
 
-The Control executable is a Go binary. `manager/go.mod` selects its Go release, and
+The Control executable is a Go binary. `control-go/go.mod` selects its Go release, and
 `:buildControlExecutable` cross-compiles it for the `-PkastControlPlatform` target, so
 any host assembles any target's Control archive. The installed product runs its JVM
 entry on the Host's JetBrains Runtime, not on this build JDK.
@@ -833,7 +833,7 @@ gh workflow run bootstrap-release.yml --ref main
 ```
 
 The workflow runs the gate, builds the files, and creates the pre-release `bootstrap-<12 hex>`.
-The tag names the Git tree of `manager/`, so a repeated run with the same files changes nothing.
+The tag names the Git tree of `control-go/`, so a repeated run with the same files changes nothing.
 Other files, an incomplete draft, or a tag without a release stop the run.
 A bootstrap never becomes the latest release, because the stable channel reads that pointer.
 Pin the published digests in a separate pull request, after a local build produces the same digests.

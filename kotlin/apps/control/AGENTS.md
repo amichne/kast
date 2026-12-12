@@ -54,7 +54,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Use this tree for JVM invocation and output. Check [Go dispatch](../../../manager/internal/frontend/AGENTS.md) when an installed command behaves differently.
+Use this tree for JVM invocation and output. Check [Go dispatch](../../../control-go/internal/frontend/AGENTS.md) when an installed command behaves differently.
 
 `PublicShellExit` assigns status 10 to semantic failure, 11 to delivery failure and 124 to elapsed time.
 
@@ -109,8 +109,8 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 
 ## Navigation Hints
 
-- Trace product installation and upgrade through [Go dispatch](../../../manager/internal/frontend/AGENTS.md) and `manager/internal/install`.
-- For skill export, use [the install routing rule](../../../manager/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) and the [JVM parser](../management/AGENTS.md).
+- Trace product installation and upgrade through [Go dispatch](../../../control-go/internal/frontend/AGENTS.md) and `control-go/internal/install`.
+- For skill export, use [the install routing rule](../../../control-go/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) and the [JVM parser](../management/AGENTS.md).
 - The outgoing Control retires through `--internal-install managed-retire`.
 
 - `ManagedHeadlessShutdown` inspects, settles, and stops the managed headless Host through `ManagedHostBridge`, then awaits the same process's exit.
