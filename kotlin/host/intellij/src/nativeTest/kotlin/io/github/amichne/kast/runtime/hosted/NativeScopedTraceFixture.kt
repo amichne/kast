@@ -19,6 +19,7 @@ import io.github.amichne.kast.query.protocol.CanonicalSourceReadProtocol
 import io.github.amichne.kast.query.protocol.QueryReferenceAuthority
 import io.github.amichne.kast.query.protocol.ReacquiringQueryReferences
 import io.github.amichne.kast.query.protocol.decodingFailure
+import io.github.amichne.kast.query.service.QueryNanoClock
 import io.github.amichne.kast.query.service.QueryService
 import io.github.amichne.kast.relation.contract.CallbackSummaryCachePreparationPort
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
@@ -227,6 +228,7 @@ internal class NativeScopedTraceFixture(
                 relations = relations,
                 traversal = hostedTraversalOperations(relations, observation),
                 traversalCeiling = traversalBudget,
+                clock = QueryNanoClock(System::nanoTime),
                 branchObservation = branchObservation,
             ),
             references,

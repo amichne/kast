@@ -89,31 +89,15 @@ class QueryTraceMembersTest {
             assertEquals(SourceReadAnchor.Symbol(f.owner), request.anchor)
             traceMemberSourceRead(f.owner, listOf("execute"))
         }
-        val relations =
-            io.github.amichne.kast.relation.contract.RelationOperations { request ->
-                val batch =
-                    io.github.amichne.kast.relation.contract.RelationBatch.create(
-                            request,
-                            emptyList(),
-                            io.github.amichne.kast.relation.contract.RelationByteCount.parse(0).refined(),
-                            io.github.amichne.kast.relation.contract.RelationWorkCount.parse(0).refined(),
-                            io.github.amichne.kast.relation.contract.RelationResultCount.parse(0).refined(),
-                        )
-                        .refined()
-                val completed = io.github.amichne.kast.relation.contract.RelationCompilation.complete(batch)
-                io.github.amichne.kast.relation.contract.RelationReadResult.Complete(
-                    completed.batch,
-                    completed.coverage,
-                )
-            }
         val service =
             QueryService(
                 f.fixture.discoveryEmpty(false),
                 f.compiler(),
                 read,
-                relations,
+                emptyRelations(),
                 unexpectedQueryTraversal(),
                 queryTestTraversalCeiling(),
+                clock = QueryNanoClock { 0L },
             )
         val plan = f.fixture.exactReferencePlan(listOf(f.owner), listOf(QueryStepSyntax.Trace()))
         val result =
@@ -131,6 +115,24 @@ class QueryTraceMembersTest {
             "Only the class seed supplies members; method traces must not recurse through source enumeration",
         )
     }
+
+    private fun emptyRelations() =
+        io.github.amichne.kast.relation.contract.RelationOperations { request ->
+            val batch =
+                io.github.amichne.kast.relation.contract.RelationBatch.create(
+                        request,
+                        emptyList(),
+                        io.github.amichne.kast.relation.contract.RelationByteCount.parse(0).refined(),
+                        io.github.amichne.kast.relation.contract.RelationWorkCount.parse(0).refined(),
+                        io.github.amichne.kast.relation.contract.RelationResultCount.parse(0).refined(),
+                    )
+                    .refined()
+            val completed = io.github.amichne.kast.relation.contract.RelationCompilation.complete(batch)
+            io.github.amichne.kast.relation.contract.RelationReadResult.Complete(
+                completed.batch,
+                completed.coverage,
+            )
+        }
 
     @Test
     fun `direct interface member reaches method trace without root class kind filtering`() = runTest {

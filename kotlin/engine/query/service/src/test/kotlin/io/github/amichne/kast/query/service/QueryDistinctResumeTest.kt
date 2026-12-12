@@ -50,6 +50,7 @@ class QueryDistinctResumeTest {
                     relationPages(selected, positions),
                     unexpectedQueryTraversal(),
                     queryTestTraversalCeiling(),
+                    clock = QueryNanoClock { 0L },
                 )
             val first =
                 request(
