@@ -15,7 +15,7 @@ import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 
-@EnabledOnOs(OS.MAC)
+@EnabledOnOs(OS.MAC, OS.LINUX)
 class SkillExportTest {
     @TempDir lateinit var temporary: Path
 
@@ -94,6 +94,17 @@ class SkillExportTest {
         assertEquals(ProvisionFailure.SKILL_EXISTS, (result as ProvisionOutcome.Rejected).reason)
         assertEquals(emptyList<Path>(), Files.list(parent.resolve("kast")).use { it.toList() })
         assertEquals(listOf("kast"), Files.list(parent).use { it.map { file -> file.fileName.toString() }.toList() })
+    }
+
+    @Test
+    fun `an unsupported filesystem leaves no stage or destination and never retries with replacement`() {
+        val root = fixture()
+        val parent = temporary.resolve("output")
+        val outcome = exportCliSkill(root, parent) { _, _ -> DirectoryPublication.UNSUPPORTED }
+        val rejection = assertInstanceOf(ProvisionOutcome.Rejected::class.java, outcome)
+        assertEquals(ProvisionStage.PUBLICATION, rejection.stage)
+        assertEquals(ProvisionFailure.PLATFORM_UNSUPPORTED, rejection.reason)
+        assertTrue(Files.list(parent).use { it.findAny().isEmpty })
     }
 
     @Test

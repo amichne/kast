@@ -6,8 +6,6 @@ import java.io.UncheckedIOException
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
 import java.lang.foreign.Linker
-import java.lang.foreign.MemoryLayout.PathElement.groupElement
-import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout.ADDRESS
 import java.lang.foreign.ValueLayout.JAVA_INT
 import java.lang.foreign.ValueLayout.JAVA_LONG
@@ -79,9 +77,6 @@ internal enum class LinuxArchitecture(val noFollow: Int) {
     X86_64(X86_64_O_NOFOLLOW),
     AARCH64(AARCH64_O_NOFOLLOW),
 }
-
-/** The C `errno` that one native call left. */
-@JvmInline internal value class Errno(val code: Int)
 
 /** One native file clone, as the kernel answered it. */
 internal sealed interface FileCloneOutcome {
@@ -312,9 +307,6 @@ private class LinuxFicloneCall(
     }
 }
 
-private fun errno(state: MemorySegment): Errno =
-    Errno(state.get(JAVA_INT, Linker.Option.captureStateLayout().byteOffset(groupElement("errno"))))
-
 private fun permissionBit(permission: PosixFilePermission): Int =
     when (permission) {
         PosixFilePermission.OWNER_READ -> S_IRUSR
@@ -330,10 +322,7 @@ private fun permissionBit(permission: PosixFilePermission): Int =
 
 // Error numbers and open flags that Linux x86_64 and aarch64 share (asm-generic); macOS values are named as such.
 private const val EXDEV = 18
-private const val EINVAL = 22
 private const val ENOTTY = 25
-private const val DARWIN_ENOTSUP = 45
-private const val LINUX_EOPNOTSUPP = 95
 private const val CLONE_NOFOLLOW = 0x1
 private const val O_RDONLY = 0x0
 private const val O_WRONLY = 0x1
