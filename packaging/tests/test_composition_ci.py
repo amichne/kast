@@ -112,7 +112,7 @@ def test_assembly_downloads_the_donor_and_adds_linux_support_only_on_linux() -> 
         "--archive",
         "/work/kast/build/cloud-input/idea-2026.3.1.tar.gz",
         "--bootstrap",
-        "/work/kast/runtime/hosted/build/distributions/kast-managed-headless-v1.2.3-idea-263.zip",
+        "/work/kast/kotlin/host/intellij/build/distributions/kast-managed-headless-v1.2.3-idea-263.zip",
         "--assets",
         "/work/kast/build/release/v1.2.3",
         "--root",
