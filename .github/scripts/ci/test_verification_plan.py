@@ -93,6 +93,23 @@ class VerificationPlanTest(unittest.TestCase):
         self.assertIn(":workspace:intellij-read:scopedCheck", plan.tasks)
         self.assertNotIn(":app-server:check", plan.tasks)
 
+    def test_cross_project_fixtures_select_their_readers_and_only_the_exact_file(self):
+        fixtures = {
+            "cli/src/test/resources/hosted-endpoint-failure-encodings.json": ":runtime:hosted",
+            "cli/src/test/resources/stabilization/Fixture.kt": ":relation:intellij",
+            "runtime/hosted/src/nativeTest/resources/semantic-effects/DependencyEffects.kt": ":relation:intellij",
+        }
+        for path, reader in fixtures.items():
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).is_file())
+                changed = self.plan(path)
+                neighbor = self.plan(path + ".backup")
+                self.assertIsInstance(changed, selection.Plan)
+                self.assertIsInstance(neighbor, selection.Plan)
+                self.assertIn(reader, changed.owners)
+                self.assertIn(reader + ":scopedCheck", changed.tasks)
+                self.assertNotIn(reader, neighbor.consumers)
+
     def test_file_consumers_do_not_expand_neighboring_inputs(self):
         for path in (
             "cli/src/main/resources/query-delivery.schema.json.backup",
