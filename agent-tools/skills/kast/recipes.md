@@ -255,7 +255,7 @@ Without `--relation-source-set`, destinations include all imported source sets i
 ## Recipes
 #topic/query
 
-Choose a recipe by the claim you need. Check the [verdict](#details-check-completeness-before-claiming-absence) before reporting it.
+Choose a recipe by the claim you need. Check the [verdict](#details--check-completeness-before-claiming-absence) before reporting it.
 
 ## Find shared callers of A and B
 #topic/relations/callers

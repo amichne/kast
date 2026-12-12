@@ -173,7 +173,7 @@ Preserve other entries and check whether a glob already covers the file.
 
 ### Example — Declare an invoker
 
-Use this rule only if `demo.Steps.step` stores its block and only `Steps.run` invokes it. Register the file in [the manifest](#example-register-a-callback-pack).
+Use this rule only if `demo.Steps.step` stores its block and only `Steps.run` invokes it. Register the file in [the manifest](#example--register-a-callback-pack).
 
 In `kast/packs/steps.json` use a unique pack ID and a stable rule ID.
 
@@ -294,7 +294,7 @@ If the filter fails on a qualified or rejected answer, Kast prints the original 
 ## Interpret CLI exit codes
 #topic/recovery/exit-codes
 
-A projected answer retains the original exit status. For exit 4, check the [cause code](#details-recover-from-runtime-and-query-failures).
+A projected answer retains the original exit status. For exit 4, check the [cause code](#details--recover-from-runtime-and-query-failures).
 
 | Exit | Meaning | Action |
 | --- | --- | --- |

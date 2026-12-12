@@ -266,6 +266,11 @@ def validate_reads(documents: list[Document], skills: set[str]) -> list[Document
     return admitted
 
 
+def map_address(address: str) -> str:
+    # GitHub removes the em dash in "Example — Title" but keeps both spaces.
+    return re.sub(r"#(example|details)--", r"#\1-", address, count=1)
+
+
 @dataclass(frozen=True)
 class Catalog:
     guides: tuple[Document, ...]
@@ -284,6 +289,7 @@ class Catalog:
     ) -> str | Rejection:
         size = self.limits.page_size if limit is None else limit
         if address is not None:
+            address = map_address(address)
             for key, section in self.tagged_sections():
                 if key == address:
                     return tag_page([f"#{tag}" for tag in section.tags], size, offset)
@@ -330,7 +336,7 @@ class Catalog:
         )
 
     def read(self, address: str) -> str | Rejection:
-        path, _, slug = address.partition("#")
+        path, _, slug = map_address(address).partition("#")
         for doc in (*self.guides, *self.documents):
             if doc.path == path:
                 if "#" not in address:
@@ -341,7 +347,7 @@ class Catalog:
         return Rejection(Reason.UNKNOWN, address)
 
     def outline(self, address: str) -> str | Rejection:
-        path, separator, slug = address.partition("#")
+        path, separator, slug = map_address(address).partition("#")
         for doc in (*self.guides, *self.documents):
             if doc.path != path:
                 continue

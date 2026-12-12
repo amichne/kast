@@ -93,7 +93,7 @@ These are navigation views with separate budgets. Overflow rejects the view befo
 
 Use one H1 per skill file. Every section needs body text and owns at most 24 source lines, including its heading and excluding children. The response limits still apply to the combined parent and child text. A child must not rely on a sibling for an essential precondition. Link to a specific fragment when a separate task supplies additional context.
 
-Use ATX headings without skipped levels, simple top-level `key: value` front matter inside `---` delimiters and backtick or tilde fences. For a slug the generator lowercases ASCII letters, replaces runs outside `a-z0-9` with one dash and trims edge dashes. Keep slugs unique per file. Reordering siblings preserves addresses. Update links when renaming a heading.
+Use ATX headings without skipped levels, simple top-level `key: value` front matter inside `---` delimiters and backtick or tilde fences. For a slug the generator lowercases ASCII letters, replaces runs outside `a-z0-9` with one dash and trims edge dashes. GitHub Markdown links to `Example —` and `Details —` use two dashes after the label. The map accepts either form. Keep slugs unique per file. Reordering siblings preserves addresses. Update links when renaming a heading.
 
 Keep OKF metadata and `## Scope` in guides. Existing guides may have multiple H1 sections, including the root Engineering Dictum. Keep facts with their owners and follow [guide maintenance](../../AGENTS.md#guide-maintenance). Generated references retain their existing owners.
 

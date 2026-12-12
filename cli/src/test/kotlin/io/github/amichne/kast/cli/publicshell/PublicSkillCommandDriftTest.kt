@@ -39,8 +39,8 @@ class PublicSkillCommandDriftTest {
 
     @Test
     fun `the skill selects the pack and invoker its example declares`() {
-        val section =
-            guidance.getValue("public-cli.md").substringAfter("\n## Callback effect packs\n").substringBefore("\n## Compose retained results\n")
+        val guide = guidance.getValue("public-cli.md")
+        val section = guide.substringAfter("\n## Callback effect packs\n").substringBefore("\n## Compose retained results\n")
         val examples =
             Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(section).map { it.groupValues[1] }.toList()
         assertEquals(2, examples.size)

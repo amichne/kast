@@ -271,6 +271,17 @@ class CheckoutTests(unittest.TestCase):
                 address = f"{path}#{slug}"
                 self.assertIsInstance(self.catalog.read(address), str, address)
 
+    def test_github_fragments_also_resolve_as_map_addresses(self):
+        base = "agent-tools/skills/kast/public-cli.md#"
+        for operation in [self.catalog.read, self.catalog.outline, self.catalog.tags]:
+            for label in [
+                "example-register-a-callback-pack",
+                "details-recover-from-runtime-and-query-failures",
+            ]:
+                canonical = operation(base + label)
+                self.assertIsInstance(canonical, str)
+                self.assertEqual(operation(base + label.replace("-", "--", 1)), canonical)
+
     def test_dispatch_tags_and_examples(self):
         address = "agent-tools/skills/kast/recipes.md#details-distinguish-packages-from-directories"
         self.assertEqual(
