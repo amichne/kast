@@ -4,8 +4,8 @@ title: "Kotlin projects"
 description: "Find the JVM owner of a request and select its Gradle checks."
 resource: "repo://kotlin"
 tags: [kast, kotlin, navigation]
-timestamp: "2026-12-12T10:56:12Z"
-source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
+timestamp: "2026-12-12T17:41:18Z"
+source_revision: cc71160286471269817810a953186868cecc202d
 code_sources:
   - path: build-logic/project-layout/src/main/kotlin/support/architecture/layout/ProjectInventory.kt
   - path: gradle/projects.tsv
@@ -31,6 +31,8 @@ The inventory rejects an exact `build` segment in a logical project ID or a proj
 | Where is a root spelling checked? | [Read evidence](engine/evidence/AGENTS.md) owns the checks. [Platform](platform/filesystem/syntax/) supplies native path syntax. |
 | Where does a request acquire a wire shape? | [Protocol](protocol/AGENTS.md), including [query](protocol/query/) and [change](protocol/change/). |
 | Where does code reach IntelliJ or SQLite? | [Adapters](adapters/AGENTS.md). Follow [Host](host/AGENTS.md) for in-IDE composition and read lifetimes. |
+| Who starts or stops a managed Host? | [Launch preparation](adapters/headless/launch/) builds its specification. [Process operations](platform/process/) start it and observe exit. The [coordinator](apps/coordinator/AGENTS.md) and [Control](apps/control/AGENTS.md) choose when to stop. |
+| Where is socket ownership checked? | [Unix sockets](platform/sockets/) check file type and identity. Trace private lease files in [filesystem I/O](platform/filesystem/io/). |
 | Where does installation state live? | [Distribution](distribution/AGENTS.md). Keep release assembly in [the root release tree](../distribution/release/AGENTS.md). |
 
 ## Checks
