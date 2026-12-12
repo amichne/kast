@@ -21,5 +21,7 @@ private data class AcceptanceBaselinePin(
  * every reader of recorded state must admit this build. The Gradle test task declares the pin as an input.
  */
 internal fun pinnedBaselinePlatformBuild(): String =
-    Json.decodeFromString<AcceptanceBaselinePin>(Files.readString(Path.of("../../../config/ci/acceptance-baseline.json")))
+    Json.decodeFromString<AcceptanceBaselinePin>(
+            Files.readString(Path.of("../../../config/ci/acceptance-baseline.json"))
+        )
         .platformBuild

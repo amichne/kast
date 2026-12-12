@@ -53,9 +53,13 @@ val hostSourceTree =
         .map(String::trim)
 
 tasks.processResources {
-    val schema = File(repositoryRoot.asFile, "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-query.schema.json")
+    val schema =
+        File(repositoryRoot.asFile, "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-query.schema.json")
     val registry =
-        File(repositoryRoot.asFile, "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-query.operations.json")
+        File(
+            repositoryRoot.asFile,
+            "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-query.operations.json",
+        )
     fun digest(file: File) =
         "sha256:" + MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
     from(hostedContractFiles)
@@ -211,7 +215,9 @@ dependencies {
 
 tasks.named<ProcessResources>(nativeTest.processResourcesTaskName) {
     from(reviewedCallbackSources) { into("reviewed-libraries") }
-    from(File(repositoryRoot.asFile, "kotlin/adapters/intellij/relation/testData/r1-value-flow")) { into("r1-value-flow") }
+    from(File(repositoryRoot.asFile, "kotlin/adapters/intellij/relation/testData/r1-value-flow")) {
+        into("r1-value-flow")
+    }
     from(repositoryRoot.dir("kotlin/adapters/intellij/relation/src/nativeTest/resources/impact-boundary")) {
         include("JavaFlow.java", "JavaFlowCases.kt", "JavaOrigin.java")
         into("impact-boundary")
