@@ -1,12 +1,23 @@
+@file:OptIn(org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class)
+
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiReference
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
+import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import org.jetbrains.kotlin.analysis.api.resolution.KaErrorCallInfo
+import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
+import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
+import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
+import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
 import org.jetbrains.kotlin.idea.references.KtReference
+import org.jetbrains.kotlin.idea.references.mainReference
+import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
+import org.jetbrains.kotlin.psi.KtExpression
 
 /** Auxiliary references can prove callback invocation sites. They cannot emit ordinary named caller edges. */
 internal class IntellijCallbackCallerProjection(
@@ -31,18 +42,19 @@ internal class IntellijCallbackCallerProjection(
         val confirmation = projection.confirmTarget(admitted).observedBy(observation)
         when (confirmation) {
             IntellijK2TargetConfirmation.DIFFERENT_SYMBOL -> return collector.dismissProviderItem()
-            IntellijK2TargetConfirmation.UNRESOLVED,
+            IntellijK2TargetConfirmation.UNRESOLVED -> {
+                if (isNamedLibraryInlineArgument(reference, confirmation)) return excludeArgument()
+                return collector.examineIncomplete(
+                    RelationLimitation.UNRESOLVED_TARGET,
+                    projection.omissionSample(reference.element, reference.rangeInElement),
+                )
+            }
             IntellijK2TargetConfirmation.EXACT_SUBJECT -> Unit
         }
-        // A proven inline library argument outside the destination has no in-scope invoker, even if
-        // the receiver of the call inside the argument cannot be resolved.
         val policy =
             when (val owner = reference.element.nearestSupportedCallable(projection)) {
                 is SupportedContainingDeclaration.Found -> {
-                    if (isNamedLibraryInlineArgument(reference)) {
-                        observation.count(IntellijReadCounter.CALLBACK_RESULTS_EXCLUDED)
-                        return collector.dismissProviderItem()
-                    }
+                    if (isNamedLibraryInlineArgument(reference, confirmation)) return excludeArgument()
                     NativeCallbackPolicy.Inline
                 }
                 is SupportedContainingDeclaration.Excluded -> NativeCallbackPolicy.Excluded(owner.evidence)
@@ -51,26 +63,57 @@ internal class IntellijCallbackCallerProjection(
                 SupportedContainingDeclaration.Unsupported ->
                     NativeCallbackPolicy.Unavailable(CallOwnershipFailure.UnsupportedBoundary)
             }
-        if (confirmation == IntellijK2TargetConfirmation.UNRESOLVED)
-            return collector.examineIncomplete(
-                RelationLimitation.UNRESOLVED_TARGET,
-                projection.omissionSample(reference.element, reference.rangeInElement),
-            )
         return callbacks.retain(reference, plan.subject, policy)
     }
 
+    private fun excludeArgument(): Boolean {
+        observation.count(IntellijReadCounter.CALLBACK_RESULTS_EXCLUDED)
+        return collector.dismissProviderItem()
+    }
+
     /** An excluded named supplier's inline binary argument has no imported-source formal invocation site. */
-    private fun isNamedLibraryInlineArgument(reference: PsiReference): Boolean {
+    private fun isNamedLibraryInlineArgument(
+        reference: PsiReference,
+        confirmation: IntellijK2TargetConfirmation,
+    ): Boolean {
         val deferred = reference.element.nearestDeclaration() as? ContainingDeclaration.Deferred ?: return false
         val supply =
             classifyCallbackFunctionSupply(deferred.boundary) as? IntellijCallbackLambdaSupply.Argument ?: return false
         val call = supplyingCallbackCall(supply.argument) ?: return false
         if (call.nearestDeclaration() !is ContainingDeclaration.Found) return false
+        if (confirmation == IntellijK2TargetConfirmation.UNRESOLVED)
+            return call.excludesSourceInvoker(supply.expression)
         return when (val mapped = nativeArgumentBinding(call, supply.expression, observation)) {
             is Refinement.Refined -> mapped.value.origin == KaSymbolOrigin.LIBRARY
             is Refinement.Rejected -> false
         }
     }
+
+    /**
+     * A broken inner receiver can prevent inference of the result of an outer inline function. Require the
+     * independently resolved callee and the sole mapped candidate to agree on a binary inline function. This excludes a
+     * source invoker only for the outside argument. An error call never supplies a caller or an effect.
+     */
+    private fun KtCallElement.excludesSourceInvoker(argument: KtExpression): Boolean =
+        observation.observedAnalyze(this) {
+            val callee =
+                calleeExpression?.mainReference?.resolveToSymbols()?.singleOrNull() as? KaNamedFunctionSymbol
+                    ?: return@observedAnalyze false
+            if (callee.origin != KaSymbolOrigin.LIBRARY || !callee.isInline) return@observedAnalyze false
+            val call = resolveToCall() ?: return@observedAnalyze false
+            val candidate =
+                call.successfulCallOrNull<KaFunctionCall<*>>()
+                    ?: ((call as? KaErrorCallInfo)?.candidateCalls?.singleOrNull() as? KaFunctionCall<*>)
+                    ?: return@observedAnalyze false
+            if (candidate.signature.symbol != callee) return@observedAnalyze false
+            val parameter = candidate.valueArgumentMapping[argument]?.symbol ?: return@observedAnalyze false
+            classifyInlineCallback(
+                callee.isInline,
+                parameter.isNoinline,
+                parameter.isCrossinline,
+                parameter.returnType is KaFunctionType,
+            ) == InlineCallbackClassification.INLINE
+        }
 
     companion object {
         /** Only native reference shape and lexical containment run before candidate capacity. */
