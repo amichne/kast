@@ -10,11 +10,11 @@ code_sources:
   - path: kotlin/engine/evidence/contract/build.gradle.kts
   - path: kotlin/engine/evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/HostedWorkspaceStateLocation.kt
   - path: kotlin/engine/evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/MutationRecoveryRecord.kt
-  - path: evidence/sqlite/build.gradle.kts
-  - path: evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStores.kt
-  - path: evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteLiveChangePlanStore.kt
-  - path: evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteMutationRecoveryJournal.kt
-  - path: evidence/sqlite/src/test/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStoresTest.kt
+  - path: kotlin/adapters/sqlite/evidence/build.gradle.kts
+  - path: kotlin/adapters/sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStores.kt
+  - path: kotlin/adapters/sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteLiveChangePlanStore.kt
+  - path: kotlin/adapters/sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteMutationRecoveryJournal.kt
+  - path: kotlin/adapters/sqlite/evidence/src/test/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStoresTest.kt
 x-slopsentral-claims: |
   claim recovery-stages "`MutationRecoveryStage` distinguishes durable pre-write evidence, durable applied writes, rollback and required recovery."
     in kotlin/engine/evidence/AGENTS.md#scope
@@ -37,19 +37,19 @@ Stores workspace-bound mutation plans, receipts, and recovery records.
 
 - [HostedWorkspaceStateLocation.kt](contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/HostedWorkspaceStateLocation.kt) - workspace-bound storage admission.
 - [MutationRecoveryRecord.kt](contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/MutationRecoveryRecord.kt) - durable recovery evidence.
-- [SqliteHostedChangeStores.kt](../../../evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStores.kt) - one admitted database shared by mutation stores.
-- [SqliteLiveChangePlanStore.kt](../../../evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteLiveChangePlanStore.kt) - live plan storage and codec versions.
-- [SqliteMutationRecoveryJournal.kt](../../../evidence/sqlite/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteMutationRecoveryJournal.kt) - mutation recovery records.
+- [SqliteHostedChangeStores.kt](../../adapters/sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStores.kt) - one admitted database shared by mutation stores.
+- [SqliteLiveChangePlanStore.kt](../../adapters/sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteLiveChangePlanStore.kt) - live plan storage and codec versions.
+- [SqliteMutationRecoveryJournal.kt](../../adapters/sqlite/evidence/src/main/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteMutationRecoveryJournal.kt) - mutation recovery records.
 
 ## Subdirectories
 
 - [contract/](contract/) - storage-neutral recovery and workspace publication contracts.
-- [sqlite/](../../../evidence/sqlite/) - live mutation persistence and database admission.
+- [sqlite/](../../adapters/sqlite/evidence/) - live mutation persistence and database admission.
 
 ## Entry Points
 
 - Gradle projects: `:evidence:contract` and `:evidence:sqlite`.
-- [SqliteHostedChangeStoresTest.kt](../../../evidence/sqlite/src/test/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStoresTest.kt) - restart, schema, and path rejection cases.
+- [SqliteHostedChangeStoresTest.kt](../../adapters/sqlite/evidence/src/test/kotlin/io/github/amichne/kast/evidence/sqlite/SqliteHostedChangeStoresTest.kt) - restart, schema, and path rejection cases.
 
 ## Navigation Hints
 

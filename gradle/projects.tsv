@@ -46,7 +46,7 @@ member	:change:verify	kotlin/engine/change/verify	change	SERVICE
 member	:change:recovery	kotlin/engine/change/recovery	change	SERVICE
 member	:change:intellij	kotlin/adapters/intellij/change	change	INTELLIJ_WRITE_ADAPTER
 boundary	:evidence:contract	kotlin/engine/evidence/contract	evidence	CONTRACT
-member	:evidence:sqlite	evidence/sqlite	evidence	SQLITE_ADAPTER
+member	:evidence:sqlite	kotlin/adapters/sqlite/evidence	evidence	SQLITE_ADAPTER
 boundary	:runtime:hosted	runtime/hosted	host	IDE_HOST
 boundary	:app-server	app-server	coordinator	APP_SERVER
 boundary	:cli	cli	control	CLI
