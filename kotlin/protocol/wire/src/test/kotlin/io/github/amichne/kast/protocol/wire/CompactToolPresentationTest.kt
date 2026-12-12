@@ -244,7 +244,8 @@ class CompactToolPresentationTest {
 
     private fun basis(): EvidenceBasis =
         EvidenceBasis.Live(
-            ReadRootSyntax(FileSystems.getDefault()).decode(
+            ReadRootSyntax(FileSystems.getDefault())
+                .decode(
                     "/workspace",
                     UUID.fromString("b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4"),
                     7,

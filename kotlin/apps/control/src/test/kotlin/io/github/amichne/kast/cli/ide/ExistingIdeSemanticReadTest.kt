@@ -79,7 +79,8 @@ class ExistingIdeSemanticReadTest {
         )
     private val live =
         EvidenceBasis.Live(
-            ReadRootSyntax(FileSystems.getDefault()).decode(
+            ReadRootSyntax(FileSystems.getDefault())
+                .decode(
                     root.path.toString(),
                     descriptor.host,
                     7,
@@ -319,7 +320,8 @@ class ExistingIdeSemanticReadTest {
         )
         val foreign =
             EvidenceBasis.Live(
-                ReadRootSyntax(FileSystems.getDefault()).decode(
+                ReadRootSyntax(FileSystems.getDefault())
+                    .decode(
                         "/workspace",
                         UUID.fromString("00000000-0000-0000-0000-000000000002"),
                         7,
@@ -330,7 +332,8 @@ class ExistingIdeSemanticReadTest {
             )
         val moved =
             EvidenceBasis.Live(
-                ReadRootSyntax(FileSystems.getDefault()).decode(
+                ReadRootSyntax(FileSystems.getDefault())
+                    .decode(
                         "/workspace",
                         descriptor.host,
                         8,

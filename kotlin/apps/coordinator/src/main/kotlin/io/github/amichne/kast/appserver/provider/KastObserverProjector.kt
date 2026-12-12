@@ -1,6 +1,5 @@
 package io.github.amichne.kast.appserver.provider
 
-import io.github.amichne.kast.platform.filesystem.nativeReadRootSyntax
 import io.github.amichne.kast.appserver.core.ObserverFileChange
 import io.github.amichne.kast.appserver.core.ObserverFileChangeKind
 import io.github.amichne.kast.appserver.core.ObserverFileChangeSet
@@ -9,6 +8,7 @@ import io.github.amichne.kast.appserver.core.ObserverPresentation
 import io.github.amichne.kast.kernel.LiveReadContentView
 import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.filesystem.nativeReadRootSyntax
 import io.github.amichne.kast.protocol.contract.SourceLineRangeDocument
 import java.nio.file.Path
 import kotlinx.serialization.json.JsonArray

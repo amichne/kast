@@ -291,13 +291,14 @@ private class ResponseFixture {
         val basis =
             EvidenceBasis.Live(
                 refined(
-                    ReadRootSyntax(FileSystems.getDefault()).decode(
-                        workspaceRoot = path,
-                        host = host,
-                        epoch = 7,
-                        contentView = LiveReadContentView.SAVED_PSI_COMMITTED,
-                        version = 1,
-                    )
+                    ReadRootSyntax(FileSystems.getDefault())
+                        .decode(
+                            workspaceRoot = path,
+                            host = host,
+                            epoch = 7,
+                            contentView = LiveReadContentView.SAVED_PSI_COMMITTED,
+                            version = 1,
+                        )
                 )
             )
         return replyWithBasis(basis, files)

@@ -20,7 +20,10 @@ value class NormalizedReadRoot private constructor(val spelling: String) {
     companion object {
         fun fromPath(path: Path): Refinement<NormalizedReadRoot, ReadRootFailure> = check(path, path.toString())
 
-        internal fun interpret(fileSystem: FileSystem, text: String): Refinement<NormalizedReadRoot, LiveReadEvidenceFailure> {
+        internal fun interpret(
+            fileSystem: FileSystem,
+            text: String,
+        ): Refinement<NormalizedReadRoot, LiveReadEvidenceFailure> {
             val path =
                 try {
                     fileSystem.getPath(text)

@@ -197,7 +197,8 @@ class CanonicalSourceReadWireBindingTest {
     @Test
     fun `live source snapshot retains its epoch and rejects contradictory publication facts`() {
         val evidence =
-            ReadRootSyntax(FileSystems.getDefault()).decode(
+            ReadRootSyntax(FileSystems.getDefault())
+                .decode(
                     "/workspace",
                     UUID.randomUUID(),
                     4,

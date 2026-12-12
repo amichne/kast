@@ -36,13 +36,14 @@ class ExistingIdeCliTest {
     fun `query response evidence must belong to the admitted live host and root`() {
         fun live(path: String, nonce: java.util.UUID) =
             io.github.amichne.kast.kernel.EvidenceBasis.Live(
-                (ReadRootSyntax(FileSystems.getDefault()).decode(
-                        path,
-                        nonce,
-                        1,
-                        io.github.amichne.kast.kernel.LiveReadContentView.SAVED_PSI_COMMITTED,
-                        1,
-                    ) as Refinement.Refined)
+                (ReadRootSyntax(FileSystems.getDefault())
+                        .decode(
+                            path,
+                            nonce,
+                            1,
+                            io.github.amichne.kast.kernel.LiveReadContentView.SAVED_PSI_COMMITTED,
+                            1,
+                        ) as Refinement.Refined)
                     .value
             )
         assertEquals(Refinement.Refined(Unit), admitLiveEvidence(live("/workspace", host), root, descriptor))
