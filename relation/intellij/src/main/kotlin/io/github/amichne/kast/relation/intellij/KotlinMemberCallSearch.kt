@@ -22,9 +22,9 @@ import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 
 /**
- * ReferencesSearch can drop an unresolved call before the relation provider sees it. Check only indexed Kotlin
- * selectors in the direct destination and the declaration's use scope. A failed receiver proof adds a candidate for
- * ordinary confirmation, never an occurrence or a caller.
+ * ReferencesSearch can drop an unresolved call before the relation provider sees it. Check indexed Kotlin selectors in
+ * the same native universe, intersected with the declaration's use scope. Only callers can use an auxiliary callback
+ * outside the destination. A failed receiver proof adds a candidate for ordinary confirmation, never a fact.
  */
 internal sealed interface KotlinMemberCallSearch {
     fun observe(reference: PsiReference)
@@ -51,6 +51,7 @@ internal sealed interface KotlinMemberCallSearch {
         private val subject: KtNamedFunction,
         private val name: Name,
         private val destination: CompiledRelationScope,
+        private val sources: CompiledRelationScope,
     ) : KotlinMemberCallSearch {
         private val known = hashSetOf<KtNameReferenceExpression>()
         private val parameters = subject.valueParameters
@@ -74,14 +75,12 @@ internal sealed interface KotlinMemberCallSearch {
             val query =
                 KotlinNameSearch(
                     name = name,
-                    scope = destination.nativeScope,
+                    scope = sources.nativeScope,
                     restrict = { it.intersectWith(PsiSearchHelper.getInstance(subject.project).getUseScope(subject)) },
                     eligible = ::eligible,
                 )
             return observation.forEachKotlinName(subject.project, query, admission) { site ->
-                val constraint = destination.constraints.packageName
-                val member = constraint.admitPackage { site.relationPackageEvidence() }
-                if (member == IntellijRelationPackageAdmission.OUTSIDE_SCOPE) return@forEachKotlinName true
+                if (!canContribute(site)) return@forEachKotlinName true
                 when (collector.admitCallbackWork()) {
                     CallbackWorkAdmission.TIME_LIMIT_REACHED ->
                         collector.blockPartition(RelationLimitation.TIME_LIMIT_REACHED)
@@ -91,6 +90,18 @@ internal sealed interface KotlinMemberCallSearch {
                         !site.hasUnresolvedReceiver(observation) || process(site.mainReference)
                 }
             }
+        }
+
+        /** A lambda can be registered in one file and invoked by a caller in another. */
+        private fun canContribute(site: KtNameReferenceExpression): Boolean {
+            val file = site.containingFile.virtualFile
+            if (file != null && destination.nativeScope.contains(file)) {
+                val constraint = destination.constraints.packageName
+                val member = constraint.admitPackage { site.relationPackageEvidence() }
+                if (member != IntellijRelationPackageAdmission.OUTSIDE_SCOPE) return true
+            }
+            return destination.request.meaning == RelationMeaning.Callers &&
+                IntellijCallbackCallerProjection.isCandidate(site.mainReference)
         }
 
         private fun eligible(site: KtNameReferenceExpression): Boolean {
@@ -104,12 +115,16 @@ internal sealed interface KotlinMemberCallSearch {
     }
 
     companion object {
-        fun select(plan: IntellijRelationPlan.References, destination: CompiledRelationScope): KotlinMemberCallSearch {
+        fun select(
+            plan: IntellijRelationPlan.References,
+            destination: CompiledRelationScope,
+            sources: CompiledRelationScope,
+        ): KotlinMemberCallSearch {
             if (destination.request.meaning == RelationMeaning.TypeUses) return None
             val subject = plan.subject as? KtNamedFunction ?: return None
             if (subject.parent !is KtClassBody || subject.receiverTypeReference != null) return None
             val name = subject.nameAsName ?: return None
-            return Member(subject, name, destination)
+            return Member(subject, name, destination, sources)
         }
     }
 }

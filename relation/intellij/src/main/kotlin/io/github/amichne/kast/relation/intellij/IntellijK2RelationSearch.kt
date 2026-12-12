@@ -118,7 +118,7 @@ internal class IntellijK2RelationSearch(
             IntellijRetainedRelationRead(
                     project = project,
                     scope = searchedScope(),
-                    directCalls = KotlinMemberCallSearch.select(plan, scope),
+                    memberCalls = KotlinMemberCallSearch.select(plan, scope, searchedScope()),
                     projection = projection,
                     limits = limits,
                     observation = observation,

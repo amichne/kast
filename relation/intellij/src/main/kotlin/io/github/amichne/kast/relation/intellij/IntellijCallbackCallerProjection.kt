@@ -31,7 +31,10 @@ internal class IntellijCallbackCallerProjection(
         when (projection.confirmTarget(admitted).observedBy(observation)) {
             IntellijK2TargetConfirmation.DIFFERENT_SYMBOL -> return collector.dismissProviderItem()
             IntellijK2TargetConfirmation.UNRESOLVED ->
-                return collector.examineIncomplete(RelationLimitation.UNRESOLVED_TARGET)
+                return collector.examineIncomplete(
+                    RelationLimitation.UNRESOLVED_TARGET,
+                    projection.omissionSample(reference.element, reference.rangeInElement),
+                )
             IntellijK2TargetConfirmation.EXACT_SUBJECT -> Unit
         }
         val policy =

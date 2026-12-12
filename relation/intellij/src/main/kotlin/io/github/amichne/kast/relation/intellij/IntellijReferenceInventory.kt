@@ -23,7 +23,7 @@ internal class IntellijReferenceInventory(
     private val cancellationCheck: () -> Unit,
     private val limits: ReadLimits,
     private val observation: IntellijReadObservation,
-    private val directCalls: KotlinMemberCallSearch = KotlinMemberCallSearch.None,
+    private val memberCalls: KotlinMemberCallSearch = KotlinMemberCallSearch.None,
     private val admitsReference: (PsiReference) -> Boolean = { true },
 ) {
     fun prepare(subject: PsiNamedElement): RelationInventoryPreparation {
@@ -34,12 +34,12 @@ internal class IntellijReferenceInventory(
         val exhausted =
             observation.forEachReference(subject, scope.nativeScope, admission, false) { reference ->
                 aliases.observe(reference)
-                directCalls.observe(reference)
+                memberCalls.observe(reference)
                 append(reference, inventory)
             } &&
                 appendPropertyUses(subject, admission, inventory) &&
                 aliases.sites().all { append(it, inventory) } &&
-                directCalls.forEachUnresolved(admission, collector, observation) { append(it, inventory) }
+                memberCalls.forEachUnresolved(admission, collector, observation) { append(it, inventory) }
         return inventory.finish(exhausted, RelationProviderState::references)
     }
 

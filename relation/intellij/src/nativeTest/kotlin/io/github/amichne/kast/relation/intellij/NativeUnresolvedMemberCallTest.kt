@@ -51,10 +51,17 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
     }
 
     fun testTheUnresolvedCallOutsideTheDestinationDoesNotQualifyTheAnswer() {
-        val fixture = fixture(READ)
-        lateinit var selected: NativeReferenceFixture
-        ApplicationManager.getApplication().invokeAndWait { selected = fixture.targetFileOnly() }
-        selected.assertEmptyReads()
+        fixture(READ).onlyTarget().assertEmptyReads()
+    }
+
+    fun testOnlyTheDeferredCallCanReachTheSelectedInvokerAcrossFiles() {
+        val registration =
+            READ + "fun registerStored(store: Store, box: Holder<Server>) { store.put { box.get().isAlive() } }\n"
+        val selected = fixture(registration, targetSource = SERVER + STORE).onlyTarget()
+        assertTrue(selected.complete(RelationMeaning.References).referenceOccurrences.isEmpty())
+        val callers = selected.qualified(RelationMeaning.Callers, registration.lastIndexOf("isAlive"))
+        assertTrue(callers.facts.isEmpty())
+        assertTrue(callers.callbackObservations.isEmpty())
     }
 
     fun testAnUnrelatedReceiverWrongArityAndPlainTextAreNotCandidates() {
@@ -75,6 +82,12 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
         fixture.assertEmptyReads()
     }
 
+    private fun NativeReferenceFixture.onlyTarget(): NativeReferenceFixture {
+        lateinit var selected: NativeReferenceFixture
+        ApplicationManager.getApplication().invokeAndWait { selected = targetFileOnly() }
+        return selected
+    }
+
     private fun NativeReferenceFixture.assertEmptyReads() {
         for (meaning in MEANINGS) {
             val batch = complete(meaning)
@@ -91,7 +104,10 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
         return batch
     }
 
-    private fun NativeReferenceFixture.qualified(meaning: RelationMeaning): RelationBatch {
+    private fun NativeReferenceFixture.qualified(
+        meaning: RelationMeaning,
+        selectorOffset: Int = READ.indexOf("isAlive"),
+    ): RelationBatch {
         val result = runBlocking { read(meaning) }
         assertTrue("Expected a qualified $meaning read, received $result", result is RelationCompilation.Qualified)
         val qualified = result as RelationCompilation.Qualified
@@ -101,16 +117,20 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
         assertEquals(RelationRemediation.RESOLVE_SOURCE_ERRORS, omission.remediation)
         assertEquals(1L, (omission.measurement as RelationOmissionMeasurement.ObservedOnPage).items.value)
         val range = omission.samples.locations.single().range
-        assertEquals(READ.indexOf("isAlive"), range.startInclusive)
+        assertEquals(selectorOffset, range.startInclusive)
         assertEquals(range.startInclusive + "isAlive".length, range.endExclusive)
         return qualified.batch
     }
 
-    private fun fixture(caller: String, member: String = "isAlive"): NativeReferenceFixture {
+    private fun fixture(
+        caller: String,
+        member: String = "isAlive",
+        targetSource: String = SERVER,
+    ): NativeReferenceFixture {
         lateinit var fixture: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait {
             fixture =
-                prepareReferenceFixture(SERVER, caller) { file ->
+                prepareReferenceFixture(targetSource, caller) { file ->
                     file.collectDescendantsOfType<KtNamedFunction>().single { it.name == member }
                 }
         }
@@ -121,3 +141,12 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
 private val MEANINGS = listOf(RelationMeaning.References, RelationMeaning.Callers)
 private const val SERVER = "package demo\nclass Server { fun isAlive() = true; fun unused() = false }\n"
 private const val READ = "package demo\nfun read(box: Holder<Server>) = box.get().isAlive()\n"
+
+private const val STORE =
+    """
+    class Store {
+        private var pending: (() -> Unit)? = null
+        fun put(block: () -> Unit) { pending = block }
+        fun runStored() { pending?.invoke() }
+    }
+    """
