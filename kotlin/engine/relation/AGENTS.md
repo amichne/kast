@@ -4,8 +4,8 @@ title: "Kast relation"
 description: "Defines one-hop semantic relationships, callback evidence, and value-flow facts with compiler-backed IntelliJ adapters."
 resource: "repo://relation"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/engine/relation/contract/build.gradle.kts
   - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackSourceRelation.kt
@@ -60,12 +60,12 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 
 - [contract/](contract/) - relation facts, callback graphs, model evidence, and finite failures.
 - [service/](service/) - relation admission and model transformations.
-- [intellij/](../../adapters/intellij/relation/) - K2 search, callback supply, native value sites, and bounded inventories.
+- [adapters/intellij/relation/](../../adapters/intellij/relation/) - K2 search, callback supply, native value sites, and bounded inventories.
 
 ## Entry Points
 
 - Gradle projects: `:relation:contract`, `:relation:service`, and `:relation:intellij`.
-- Native fixtures live in `intellij/src/nativeTest`; their evidence differs from ordinary JVM tests.
+- Read the [native fixture rules](../../adapters/intellij/relation/NATIVE_FIXTURES.md) and report native results separately from JVM tests.
 - `:relation:intellij:compileDeclaredEffectFixture` owns the immutable dependency archive for relation and hosted fixtures. Each case copies that archive into its temporary directory.
 - `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and `nativeFixtureTest`.
 - Check [semantic coverage selection](../../../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) separately before reporting compiler evidence.

@@ -4,14 +4,15 @@ title: "Kast repository engineering guide"
 description: "Defines repository rules, source owners, development entry points, and the contract for scoped OKF guides."
 resource: "repo://kast"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: .agents/repository-surfaces.json
   - path: .github/scripts/ci/directory_toolchains.py
   - path: build.gradle.kts
   - path: config/ci/semantic-fixture-tasks.txt
   - path: docs/glossary.json
+  - path: gradle/projects.tsv
   - path: mise.toml
   - path: settings.gradle.kts
 x-slopsentral-claims: |
@@ -35,12 +36,12 @@ Kast gives coding agents compiler-grounded Kotlin queries, diagnostics and contr
 ## Scope
 
 Apply this guide everywhere. For each changed file, read the guides on its directory path from root to leaf. More specific rules apply only within their subtree.
-For example, public query admission needs both [app-server](kotlin/apps/coordinator/AGENTS.md) and its [query package](kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
+For example, public query admission needs both [the coordinator](kotlin/apps/coordinator/AGENTS.md) and its [query package](kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
 The [module projection](build-logic/AGENTS.md?x-slopsentral-claim=module-scope#scope) records governing and descendant guides separately.
 
 ## Repository discovery
 
-Start with `bin/kast-repo list` and `bin/kast-repo read <path>`. Use `--internal` for implementation diagnosis.
+Start with `bin/kast-repo list` and `bin/kast-repo read docs/repository-map.md`. Run `bin/kast-repo read gradle/projects.tsv` to map a Gradle ID to its source directory. Use `--internal` for implementation diagnosis.
 `.agents/repository-surfaces.json` governs this command. Private paths remain available to filesystem tools.
 Packaging owns delivered names independently of source paths.
 
@@ -49,6 +50,7 @@ Packaging owns delivered names independently of source paths.
 The directory policy permits Go source files only under `control-go/`.
 Declare a new top-level directory in `.github/scripts/ci/directory_toolchains.py`.
 
+- For JVM work, read the [Kotlin guide](kotlin/AGENTS.md) and follow its responsibility and domain links. For a release, start in [release assembly](distribution/release/AGENTS.md).
 - Start a semantic read in [workspace](kotlin/engine/workspace/AGENTS.md) and [kernel](kotlin/engine/kernel/AGENTS.md) for authority and evidence. Trace [query](kotlin/engine/query/AGENTS.md) into [symbol](kotlin/engine/symbol/AGENTS.md), [source](kotlin/engine/source/AGENTS.md), [relation](kotlin/engine/relation/AGENTS.md) or [traversal](kotlin/engine/traversal/AGENTS.md).
 - For diagnostics and edits see [diagnostic](kotlin/engine/diagnostic/AGENTS.md), [change](kotlin/engine/change/AGENTS.md) and durable [evidence](kotlin/engine/evidence/AGENTS.md).
 - Follow [Go Control](control-go/AGENTS.md) into the [JVM CLI](kotlin/apps/control/AGENTS.md), [coordinator](kotlin/apps/coordinator/AGENTS.md) and [hosted runtime](kotlin/host/AGENTS.md). Trace [protocol](kotlin/protocol/AGENTS.md) from contract to registry to wire.
