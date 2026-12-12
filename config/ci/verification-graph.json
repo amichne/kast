@@ -710,12 +710,12 @@
                 ":workspace:intellij-read"
             ],
             "sourceRoots": [
-                "symbol/contract/src/main/java",
-                "symbol/contract/src/main/kotlin",
-                "symbol/contract/src/main/resources",
-                "symbol/contract/src/test/java",
-                "symbol/contract/src/test/kotlin",
-                "symbol/contract/src/test/resources"
+                "kotlin/engine/symbol/contract/src/main/java",
+                "kotlin/engine/symbol/contract/src/main/kotlin",
+                "kotlin/engine/symbol/contract/src/main/resources",
+                "kotlin/engine/symbol/contract/src/test/java",
+                "kotlin/engine/symbol/contract/src/test/kotlin",
+                "kotlin/engine/symbol/contract/src/test/resources"
             ]
         },
         {
@@ -743,12 +743,12 @@
                 ":symbol:service"
             ],
             "sourceRoots": [
-                "symbol/service/src/main/java",
-                "symbol/service/src/main/kotlin",
-                "symbol/service/src/main/resources",
-                "symbol/service/src/test/java",
-                "symbol/service/src/test/kotlin",
-                "symbol/service/src/test/resources"
+                "kotlin/engine/symbol/service/src/main/java",
+                "kotlin/engine/symbol/service/src/main/kotlin",
+                "kotlin/engine/symbol/service/src/main/resources",
+                "kotlin/engine/symbol/service/src/test/java",
+                "kotlin/engine/symbol/service/src/test/kotlin",
+                "kotlin/engine/symbol/service/src/test/resources"
             ]
         },
         {

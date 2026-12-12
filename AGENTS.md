@@ -49,7 +49,7 @@ Packaging owns delivered names independently of source paths.
 The directory policy permits Go source files only under `manager/`.
 Declare a new top-level directory in `.github/scripts/ci/directory_toolchains.py`.
 
-- Start a semantic read in [workspace](kotlin/engine/workspace/AGENTS.md) and [kernel](kotlin/engine/kernel/AGENTS.md) for authority and evidence. Trace [query](query/AGENTS.md) into [symbol](symbol/AGENTS.md), [source](source/AGENTS.md), [relation](relation/AGENTS.md) or [traversal](kotlin/engine/traversal/AGENTS.md).
+- Start a semantic read in [workspace](kotlin/engine/workspace/AGENTS.md) and [kernel](kotlin/engine/kernel/AGENTS.md) for authority and evidence. Trace [query](query/AGENTS.md) into [symbol](kotlin/engine/symbol/AGENTS.md), [source](source/AGENTS.md), [relation](relation/AGENTS.md) or [traversal](kotlin/engine/traversal/AGENTS.md).
 - For diagnostics and edits see [diagnostic](diagnostic/AGENTS.md), [change](change/AGENTS.md) and durable [evidence](evidence/AGENTS.md).
 - Follow [Go Control](manager/AGENTS.md) into the [JVM CLI](cli/AGENTS.md), [coordinator](app-server/AGENTS.md) and [hosted runtime](runtime/AGENTS.md). Trace [protocol](protocol/AGENTS.md) from contract to registry to wire.
 - For installation and releases see [distribution](distribution/AGENTS.md) and [packaging](packaging/AGENTS.md). Keep `install.sh` as the public installer.

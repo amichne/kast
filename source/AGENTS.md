@@ -27,7 +27,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Handle source coordinates, snapshots and selectors here. Check declaration identity in [symbol](../symbol/AGENTS.md).
+Handle source coordinates, snapshots and selectors here. Check declaration identity in [symbol](../kotlin/engine/symbol/AGENTS.md).
 
 `SourceRegionKind` distinguishes anchors, declarations, callable bodies, class bodies, files and windows.
 
