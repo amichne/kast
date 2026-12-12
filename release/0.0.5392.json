@@ -1,0 +1,60 @@
+[
+  {
+    "version": "0.0.5392",
+    "commit": "10eef63f2a169d1b7e5f43a0bfc5337bb8051a04",
+    "tree": "72cc0ba6d0ac14a67c7b17de689bd96f952ed350",
+    "target": "linux-x86_64",
+    "control": "c872a87cf6af2ef1386e220f7cdc780a85d760f6d892d742f788773a335bcc36",
+    "runtime": "14490905e18a78654e2f86e05444bba36831924f00015c0fd33902201a59d8b5",
+    "base": "9de6470e5204496cc7df11b0cc9f2f5f8137c6b9442e76d0329964419541cb8d",
+    "setup": "49398a53116d55326ebf26c1a164862321b8dbced65bd53a6bf8687fba6f63da",
+    "cases": [
+      "FRESH_INSTALL",
+      "PASSIVE_DISCOVERY",
+      "CLI_SEMANTICS",
+      "MCP_SEMANTICS",
+      "STOP_RESTART",
+      "SAME_ROOT_PARALLEL_FIRST_QUERIES",
+      "TWO_ROOTS",
+      "EDIT_QUERY",
+      "DIFFERENT_BUILD_UPGRADE_QUERY",
+      "UNINSTALL",
+      "DELETION_SENTINELS",
+      "EXACT_CALLER_PROVENANCE",
+      "JAVA_REFERENCE_CONTEXTS_OFFSETS",
+      "UNKNOWN_RESULT_REJECTION",
+      "INSTALLED_HOST_RUNTIME_IDENTITY",
+      "STOP_ENDPOINT_SOCKET_CLEANUP",
+      "CALLER_REANALYSIS_AFTER_EDIT"
+    ]
+  },
+  {
+    "version": "0.0.5392",
+    "commit": "10eef63f2a169d1b7e5f43a0bfc5337bb8051a04",
+    "tree": "72cc0ba6d0ac14a67c7b17de689bd96f952ed350",
+    "target": "macos-aarch64",
+    "control": "4ea2d99faf26038b5a175c0d3fbdb42338ffa80505322cde14612c7abbab3de7",
+    "runtime": "d2cc0725ec3953f260f86bdef96a1115c5f277e846e7a64cedfe6fc5ea1e5f16",
+    "base": "699349e4a5228a4093ea1d82f1f8b947fe8f89b545d49b7aa28b31226eba269c",
+    "setup": "37e0775c2c3dfe923de2c686e639512e258c16954de51ef740f4ff5cb3e730a2",
+    "cases": [
+      "FRESH_INSTALL",
+      "PASSIVE_DISCOVERY",
+      "CLI_SEMANTICS",
+      "MCP_SEMANTICS",
+      "STOP_RESTART",
+      "SAME_ROOT_PARALLEL_FIRST_QUERIES",
+      "TWO_ROOTS",
+      "EDIT_QUERY",
+      "DIFFERENT_BUILD_UPGRADE_QUERY",
+      "UNINSTALL",
+      "DELETION_SENTINELS",
+      "EXACT_CALLER_PROVENANCE",
+      "JAVA_REFERENCE_CONTEXTS_OFFSETS",
+      "UNKNOWN_RESULT_REJECTION",
+      "INSTALLED_HOST_RUNTIME_IDENTITY",
+      "STOP_ENDPOINT_SOCKET_CLEANUP",
+      "CALLER_REANALYSIS_AFTER_EDIT"
+    ]
+  }
+]

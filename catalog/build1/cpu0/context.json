@@ -1,0 +1,47 @@
+{
+ "order": "forward",
+ "pilot": false,
+ "functional": false,
+ "start": 1797110436.7982454,
+ "uname": [
+  "Linux",
+  "6.18.64",
+  "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+  "x86_64"
+ ],
+ "cpu": [
+  0
+ ],
+ "binaries": {
+  "A": {
+   "kast": "e3d17638cc2920c24b871e4d996844279bec10b8fefcb8e988ff2c36fee08c15",
+   "measure": "8a8c6b56ad14102ad2681e1ca343a926a2b8b164c836aa8f2c52ebd2149d1934"
+  },
+  "B": {
+   "kast": "69065b3ccaddccbb5d1e4b012c63caafb139e599b93a966f9da8f594a9390dfa",
+   "measure": "fb15715b4b98662a153cbce0d07d3ced520fcc63c8fa36057b8bf03515a4f9f4"
+  }
+ },
+ "input": "a48a01b1508a8a848f2f9e783e36d3dac60ca7125e1145a009727a5ba46343be",
+ "script": "8cccb3a099a3370349f4db7830aa5bc357294ffda946ab1c5122e89aa0466636",
+ "commits": [
+  "a6a2ba448214b47a595528e085245a231752fdae",
+  "781af21870a08d9c866722c0c157d27a87d915f7"
+ ],
+ "websockets": "16.0",
+ "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+ "home": "/tmp/kct-mxl_3d4a/home",
+ "peer": {
+  "type": "completed",
+  "coordinator": {
+   "serviceGeneration": "local",
+   "processId": 1374286
+  },
+  "output": "{\"source\": \"scripted peer\", \"result\": \"\u03c0\\nab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9cab\u00e9c\"}",
+  "exitCode": 0,
+  "diagnostics": [
+   "scripted diagnostic"
+  ]
+ },
+ "end": 1797110455.474776
+}

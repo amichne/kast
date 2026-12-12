@@ -1,0 +1,91 @@
+{
+  "total": {
+    "tests": 47,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "files": 8,
+  "suites": [
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.HostedWorkspaceStateFilesTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.HostedWorkspaceStateFilesTest",
+      "time": "0.023",
+      "timestamp": "2026-12-12T21:42:18.445Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteHostedChangeStoresTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteHostedChangeStoresTest",
+      "time": "0.28",
+      "timestamp": "2026-12-12T21:42:18.468Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteLiveChangePlanStoreTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteLiveChangePlanStoreTest",
+      "time": "0.502",
+      "timestamp": "2026-12-12T21:42:18.749Z",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteLiveChangeReceiptStoreTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteLiveChangeReceiptStoreTest",
+      "time": "0.866",
+      "timestamp": "2026-12-12T21:42:19.252Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteMutationRecoveryJournalTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteMutationRecoveryJournalTest",
+      "time": "0.248",
+      "timestamp": "2026-12-12T21:42:20.120Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteMutationStateInspectionTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteMutationStateInspectionTest",
+      "time": "1.291",
+      "timestamp": "2026-12-12T21:42:20.370Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteReceiptSettlementTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteReceiptSettlementTest",
+      "time": "0.977",
+      "timestamp": "2026-12-12T21:42:21.665Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteWithheldMutationTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteWithheldMutationTest",
+      "time": "1.853",
+      "timestamp": "2026-12-12T21:42:16.587Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ]
+}

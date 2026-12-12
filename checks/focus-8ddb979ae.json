@@ -1,0 +1,1661 @@
+{
+  "total": {
+    "tests": 675,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "files": 165,
+  "suites": [
+    {
+      "file": "kotlin/engine/change/contract/build/test-results/test/TEST-io.github.amichne.kast.change.contract.AddDeclarationRevalidationContractTest.xml",
+      "suite": "io.github.amichne.kast.change.contract.AddDeclarationRevalidationContractTest",
+      "time": "0.388",
+      "timestamp": "2026-12-12T21:29:31.263Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/contract/build/test-results/test/TEST-io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodecTest.xml",
+      "suite": "io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodecTest",
+      "time": "0.844",
+      "timestamp": "2026-12-12T21:29:31.672Z",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/contract/build/test-results/test/TEST-io.github.amichne.kast.change.contract.LiveChangeBasisTest.xml",
+      "suite": "io.github.amichne.kast.change.contract.LiveChangeBasisTest",
+      "time": "0.015",
+      "timestamp": "2026-12-12T21:29:32.518Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/contract/build/test-results/test/TEST-io.github.amichne.kast.change.contract.LiveReplaceBodyPlanTest.xml",
+      "suite": "io.github.amichne.kast.change.contract.LiveReplaceBodyPlanTest",
+      "time": "0.095",
+      "timestamp": "2026-12-12T21:29:32.541Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/contract/build/test-results/test/TEST-io.github.amichne.kast.change.contract.PlannedAddDeclarationTest.xml",
+      "suite": "io.github.amichne.kast.change.contract.PlannedAddDeclarationTest",
+      "time": "0.098",
+      "timestamp": "2026-12-12T21:29:32.639Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/mutation/build/test-results/test/TEST-io.github.amichne.kast.change.apply.AddFileApplyTest.xml",
+      "suite": "io.github.amichne.kast.change.apply.AddFileApplyTest",
+      "time": "0.966",
+      "timestamp": "2026-12-12T21:30:01.275Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/mutation/build/test-results/test/TEST-io.github.amichne.kast.change.apply.ExistingMutationLayoutTest.xml",
+      "suite": "io.github.amichne.kast.change.apply.ExistingMutationLayoutTest",
+      "time": "0.208",
+      "timestamp": "2026-12-12T21:30:02.252Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/mutation/build/test-results/test/TEST-io.github.amichne.kast.change.apply.LiveMutationClaimTest.xml",
+      "suite": "io.github.amichne.kast.change.apply.LiveMutationClaimTest",
+      "time": "0.409",
+      "timestamp": "2026-12-12T21:30:02.462Z",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/mutation/build/test-results/test/TEST-io.github.amichne.kast.change.apply.MutationAdmissionTest.xml",
+      "suite": "io.github.amichne.kast.change.apply.MutationAdmissionTest",
+      "time": "0.041",
+      "timestamp": "2026-12-12T21:30:02.872Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/mutation/build/test-results/test/TEST-io.github.amichne.kast.change.apply.RenameSymbolApplyTest.xml",
+      "suite": "io.github.amichne.kast.change.apply.RenameSymbolApplyTest",
+      "time": "0.013",
+      "timestamp": "2026-12-12T21:30:02.914Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/mutation/build/test-results/test/TEST-io.github.amichne.kast.change.apply.ReplaceDeclarationApplyTest.xml",
+      "suite": "io.github.amichne.kast.change.apply.ReplaceDeclarationApplyTest",
+      "time": "0.023",
+      "timestamp": "2026-12-12T21:30:02.929Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/mutation/build/test-results/test/TEST-io.github.amichne.kast.change.verify.LiveAddDeclarationReceiptCodecTest.xml",
+      "suite": "io.github.amichne.kast.change.verify.LiveAddDeclarationReceiptCodecTest",
+      "time": "0.491",
+      "timestamp": "2026-12-12T21:30:02.952Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/mutation/build/test-results/test/TEST-io.github.amichne.kast.change.verify.LiveReplaceBodyReceiptCodecTest.xml",
+      "suite": "io.github.amichne.kast.change.verify.LiveReplaceBodyReceiptCodecTest",
+      "time": "0.139",
+      "timestamp": "2026-12-12T21:30:03.445Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/mutation/build/test-results/test/TEST-io.github.amichne.kast.change.verify.LiveReplaceBodyVerificationTest.xml",
+      "suite": "io.github.amichne.kast.change.verify.LiveReplaceBodyVerificationTest",
+      "time": "0.04",
+      "timestamp": "2026-12-12T21:30:03.585Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/engine/change/mutation/build/test-results/test/TEST-io.github.amichne.kast.change.verify.ReceiptReadbackTest.xml",
+      "suite": "io.github.amichne.kast.change.verify.ReceiptReadbackTest",
+      "time": "0.107",
+      "timestamp": "2026-12-12T21:30:03.626Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.HostedWorkspaceStateFilesTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.HostedWorkspaceStateFilesTest",
+      "time": "0.729",
+      "timestamp": "2026-12-12T21:37:41.715Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteHostedChangeStoresTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteHostedChangeStoresTest",
+      "time": "0.969",
+      "timestamp": "2026-12-12T21:37:42.455Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteLiveChangePlanStoreTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteLiveChangePlanStoreTest",
+      "time": "3.061",
+      "timestamp": "2026-12-12T21:37:43.427Z",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteLiveChangeReceiptStoreTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteLiveChangeReceiptStoreTest",
+      "time": "1.348",
+      "timestamp": "2026-12-12T21:37:46.503Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteMutationRecoveryJournalTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteMutationRecoveryJournalTest",
+      "time": "1.491",
+      "timestamp": "2026-12-12T21:37:47.864Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteMutationStateInspectionTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteMutationStateInspectionTest",
+      "time": "1.261",
+      "timestamp": "2026-12-12T21:37:49.372Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteReceiptSettlementTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteReceiptSettlementTest",
+      "time": "1.703",
+      "timestamp": "2026-12-12T21:37:50.635Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/sqlite/evidence/build/test-results/test/TEST-io.github.amichne.kast.evidence.sqlite.SqliteWithheldMutationTest.xml",
+      "suite": "io.github.amichne.kast.evidence.sqlite.SqliteWithheldMutationTest",
+      "time": "0.499",
+      "timestamp": "2026-12-12T21:37:52.340Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/intellij/change/build/test-results/test/TEST-io.github.amichne.kast.change.intellij.BoundedMutationSourceReadTest.xml",
+      "suite": "io.github.amichne.kast.change.intellij.BoundedMutationSourceReadTest",
+      "time": "0.129",
+      "timestamp": "2026-12-12T21:31:01.834Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/intellij/change/build/test-results/test/TEST-io.github.amichne.kast.change.intellij.IntellijAddFileWriteProtocolTest.xml",
+      "suite": "io.github.amichne.kast.change.intellij.IntellijAddFileWriteProtocolTest",
+      "time": "0.059",
+      "timestamp": "2026-12-12T21:31:01.968Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/intellij/change/build/test-results/test/TEST-io.github.amichne.kast.change.intellij.IntellijSaveOutcomeTest.xml",
+      "suite": "io.github.amichne.kast.change.intellij.IntellijSaveOutcomeTest",
+      "time": "0.003",
+      "timestamp": "2026-12-12T21:31:02.028Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/intellij/change/build/test-results/test/TEST-io.github.amichne.kast.change.intellij.IntellijSourceWriteProtocolTest.xml",
+      "suite": "io.github.amichne.kast.change.intellij.IntellijSourceWriteProtocolTest",
+      "time": "0.084",
+      "timestamp": "2026-12-12T21:31:02.031Z",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/intellij/change/build/test-results/test/TEST-io.github.amichne.kast.change.intellij.IntellijWritePhaseObservationTest.xml",
+      "suite": "io.github.amichne.kast.change.intellij.IntellijWritePhaseObservationTest",
+      "time": "0.008",
+      "timestamp": "2026-12-12T21:31:02.116Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/intellij/change/build/test-results/test/TEST-io.github.amichne.kast.change.intellij.LiveWriteObservationTest.xml",
+      "suite": "io.github.amichne.kast.change.intellij.LiveWriteObservationTest",
+      "time": "0.116",
+      "timestamp": "2026-12-12T21:31:02.125Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/adapters/intellij/change/build/test-results/test/TEST-io.github.amichne.kast.change.intellij.PhysicalWriteCompletionTest.xml",
+      "suite": "io.github.amichne.kast.change.intellij.PhysicalWriteCompletionTest",
+      "time": "0.011",
+      "timestamp": "2026-12-12T21:31:02.241Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.DeadHostedEndpointOwnerTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.DeadHostedEndpointOwnerTest",
+      "time": "1.872",
+      "timestamp": "2026-12-12T21:38:17.850Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedApplicationHistoryTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedApplicationHistoryTest",
+      "time": "1.039",
+      "timestamp": "2026-12-12T21:38:19.737Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedAutomaticPublicationSessionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedAutomaticPublicationSessionTest",
+      "time": "4.599",
+      "timestamp": "2026-12-12T21:38:20.777Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedAutomaticQueryPreviewTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedAutomaticQueryPreviewTest",
+      "time": "4.923",
+      "timestamp": "2026-12-12T21:38:25.383Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedCallbackByteAdmissionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedCallbackByteAdmissionTest",
+      "time": "0.485",
+      "timestamp": "2026-12-12T21:38:30.308Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedCallbackCaptureAllowanceTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedCallbackCaptureAllowanceTest",
+      "time": "0.025",
+      "timestamp": "2026-12-12T21:38:30.794Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedCallbackCompletenessTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedCallbackCompletenessTest",
+      "time": "0.074",
+      "timestamp": "2026-12-12T21:38:30.821Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedCallbackDependencyAttemptsTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedCallbackDependencyAttemptsTest",
+      "time": "0.157",
+      "timestamp": "2026-12-12T21:38:30.896Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedCallbackResolutionInputsTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedCallbackResolutionInputsTest",
+      "time": "0.112",
+      "timestamp": "2026-12-12T21:38:31.055Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedChangeFailureTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedChangeFailureTest",
+      "time": "0.144",
+      "timestamp": "2026-12-12T21:38:31.168Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedChangeObservationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedChangeObservationTest",
+      "time": "0.032",
+      "timestamp": "2026-12-12T21:38:31.313Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedChangeRequestBoundaryTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedChangeRequestBoundaryTest",
+      "time": "0.036",
+      "timestamp": "2026-12-12T21:38:31.346Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedCompletionRejectionPublicationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedCompletionRejectionPublicationTest",
+      "time": "0.123",
+      "timestamp": "2026-12-12T21:38:31.383Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedConnectionAdmissionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedConnectionAdmissionTest",
+      "time": "0.551",
+      "timestamp": "2026-12-12T21:38:31.506Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedConnectionOutcomeTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedConnectionOutcomeTest",
+      "time": "0.007",
+      "timestamp": "2026-12-12T21:38:32.058Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedContainmentBudgetTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedContainmentBudgetTest",
+      "time": "0.325",
+      "timestamp": "2026-12-12T21:38:32.066Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedContinuationOwnerRetentionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedContinuationOwnerRetentionTest",
+      "time": "0.09",
+      "timestamp": "2026-12-12T21:38:32.392Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedDeferredCallbackCallerPresentationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedDeferredCallbackCallerPresentationTest",
+      "time": "0.36",
+      "timestamp": "2026-12-12T21:38:32.483Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedDeferredRejectionPublicationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedDeferredRejectionPublicationTest",
+      "time": "0.199",
+      "timestamp": "2026-12-12T21:38:32.844Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedDiagnosticResponseTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedDiagnosticResponseTest",
+      "time": "0.173",
+      "timestamp": "2026-12-12T21:38:33.044Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedEndpointEncodingFixtureTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedEndpointEncodingFixtureTest",
+      "time": "0.003",
+      "timestamp": "2026-12-12T21:38:33.218Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedEndpointOwnerProcessTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedEndpointOwnerProcessTest",
+      "time": "0.003",
+      "timestamp": "2026-12-12T21:38:33.223Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedEndpointReclamationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedEndpointReclamationTest",
+      "time": "0.328",
+      "timestamp": "2026-12-12T21:38:33.227Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedEndpointTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedEndpointTest",
+      "time": "0.088",
+      "timestamp": "2026-12-12T21:38:33.556Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedFirstPageAllowanceTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedFirstPageAllowanceTest",
+      "time": "0.007",
+      "timestamp": "2026-12-12T21:38:33.645Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedGradleRevisionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedGradleRevisionTest",
+      "time": "0.013",
+      "timestamp": "2026-12-12T21:38:33.652Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedImpactByteAdmissionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedImpactByteAdmissionTest",
+      "time": "0.341",
+      "timestamp": "2026-12-12T21:38:33.666Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedIndexingRetryTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedIndexingRetryTest",
+      "time": "0.215",
+      "timestamp": "2026-12-12T21:38:34.009Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedListenerTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedListenerTest",
+      "time": "0.081",
+      "timestamp": "2026-12-12T21:38:34.224Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedManagedApplicationEncodingTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedManagedApplicationEncodingTest",
+      "time": "2.871",
+      "timestamp": "2026-12-12T21:38:34.306Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedOriginalEvidenceSummaryTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedOriginalEvidenceSummaryTest",
+      "time": "0.029",
+      "timestamp": "2026-12-12T21:38:37.184Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedOutputPublicationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedOutputPublicationTest",
+      "time": "0.294",
+      "timestamp": "2026-12-12T21:38:37.216Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedOversizedSymbolPreviewTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedOversizedSymbolPreviewTest",
+      "time": "0.192",
+      "timestamp": "2026-12-12T21:38:37.520Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedOversizedWitnessTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedOversizedWitnessTest",
+      "time": "3.411",
+      "timestamp": "2026-12-12T21:38:37.713Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedPackagingMetadataTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedPackagingMetadataTest",
+      "time": "0.114",
+      "timestamp": "2026-12-12T21:38:41.128Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedPeerCancellationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedPeerCancellationTest",
+      "time": "0.057",
+      "timestamp": "2026-12-12T21:38:41.244Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedPeerRoutingTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedPeerRoutingTest",
+      "time": "0.053",
+      "timestamp": "2026-12-12T21:38:41.303Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedPeerSiteAcquisitionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedPeerSiteAcquisitionTest",
+      "time": "0.281",
+      "timestamp": "2026-12-12T21:38:41.360Z",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedPlanningEvidenceTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedPlanningEvidenceTest",
+      "time": "1.263",
+      "timestamp": "2026-12-12T21:38:41.644Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryBranchObservationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryBranchObservationTest",
+      "time": "0.078",
+      "timestamp": "2026-12-12T21:38:42.916Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryCheckpointStorageObservationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryCheckpointStorageObservationTest",
+      "time": "0.046",
+      "timestamp": "2026-12-12T21:38:43.004Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryDiagnosticIdentityTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryDiagnosticIdentityTest",
+      "time": "0.012",
+      "timestamp": "2026-12-12T21:38:43.057Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryEntryDetailTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryEntryDetailTest",
+      "time": "0.364",
+      "timestamp": "2026-12-12T21:38:43.070Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryGrantAdmissionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryGrantAdmissionTest",
+      "time": "0.02",
+      "timestamp": "2026-12-12T21:38:43.438Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryOccurrenceResponseTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryOccurrenceResponseTest",
+      "time": "0.08",
+      "timestamp": "2026-12-12T21:38:43.459Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryPresentationHeaderTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryPresentationHeaderTest",
+      "time": "0.087",
+      "timestamp": "2026-12-12T21:38:43.546Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryPublicationProjectionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryPublicationProjectionTest",
+      "time": "0.062",
+      "timestamp": "2026-12-12T21:38:43.633Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryResponseTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryResponseTest",
+      "time": "0.136",
+      "timestamp": "2026-12-12T21:38:43.695Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryResultRetentionObservationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryResultRetentionObservationTest",
+      "time": "0.017",
+      "timestamp": "2026-12-12T21:38:43.835Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryRetainedPresentationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryRetainedPresentationTest",
+      "time": "0.271",
+      "timestamp": "2026-12-12T21:38:43.852Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryUnsupportedIdentityTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryUnsupportedIdentityTest",
+      "time": "0.051",
+      "timestamp": "2026-12-12T21:38:44.124Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueryWalkResponseTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueryWalkResponseTest",
+      "time": "0.329",
+      "timestamp": "2026-12-12T21:38:44.180Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedQueuedConnectionCancellationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedQueuedConnectionCancellationTest",
+      "time": "0.131",
+      "timestamp": "2026-12-12T21:38:44.510Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedReadAllowanceIdentityTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedReadAllowanceIdentityTest",
+      "time": "0.122",
+      "timestamp": "2026-12-12T21:38:44.642Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedReadBudgetAdmissionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedReadBudgetAdmissionTest",
+      "time": "0.405",
+      "timestamp": "2026-12-12T21:38:44.766Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedReadCallbackPartitionsTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedReadCallbackPartitionsTest",
+      "time": "0.243",
+      "timestamp": "2026-12-12T21:38:45.182Z",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedReadIdentityCodecTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedReadIdentityCodecTest",
+      "time": "0.016",
+      "timestamp": "2026-12-12T21:38:45.426Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedReadinessObservationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedReadinessObservationTest",
+      "time": "0.011",
+      "timestamp": "2026-12-12T21:38:45.443Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedRecoveryPreimageProofTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedRecoveryPreimageProofTest",
+      "time": "0.087",
+      "timestamp": "2026-12-12T21:38:45.460Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedReferenceStoreTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedReferenceStoreTest",
+      "time": "0.075",
+      "timestamp": "2026-12-12T21:38:45.547Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedRejectedBudgetTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedRejectedBudgetTest",
+      "time": "0.023",
+      "timestamp": "2026-12-12T21:38:45.623Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedRetainedEntryDetailTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedRetainedEntryDetailTest",
+      "time": "21.831",
+      "timestamp": "2026-12-12T21:38:45.647Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedRunnerControlledConnectionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedRunnerControlledConnectionTest",
+      "time": "0.019",
+      "timestamp": "2026-12-12T21:39:07.479Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSemanticCallbackFactsTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSemanticCallbackFactsTest",
+      "time": "0.018",
+      "timestamp": "2026-12-12T21:39:07.500Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSemanticFactLifetimeTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSemanticFactLifetimeTest",
+      "time": "0.011",
+      "timestamp": "2026-12-12T21:39:07.520Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSemanticNamedFactsTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSemanticNamedFactsTest",
+      "time": "0.006",
+      "timestamp": "2026-12-12T21:39:07.531Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSemanticPreparationBudgetTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSemanticPreparationBudgetTest",
+      "time": "0.005",
+      "timestamp": "2026-12-12T21:39:07.538Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSemanticSupplierFactsTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSemanticSupplierFactsTest",
+      "time": "0.01",
+      "timestamp": "2026-12-12T21:39:07.543Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSmartModeWaitCodecTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSmartModeWaitCodecTest",
+      "time": "0.006",
+      "timestamp": "2026-12-12T21:39:07.554Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSmartModeWaitTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSmartModeWaitTest",
+      "time": "0.065",
+      "timestamp": "2026-12-12T21:39:07.561Z",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSourceBudgetTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSourceBudgetTest",
+      "time": "0.003",
+      "timestamp": "2026-12-12T21:39:07.626Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSourceClaimExpiryTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSourceClaimExpiryTest",
+      "time": "0.044",
+      "timestamp": "2026-12-12T21:39:07.629Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSourceCursorPublicationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSourceCursorPublicationTest",
+      "time": "0.02",
+      "timestamp": "2026-12-12T21:39:07.674Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSourceDependencyBindingTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSourceDependencyBindingTest",
+      "time": "0.017",
+      "timestamp": "2026-12-12T21:39:07.694Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSourceDependencyExpiryTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSourceDependencyExpiryTest",
+      "time": "0.012",
+      "timestamp": "2026-12-12T21:39:07.711Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSourceOutputContinuationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSourceOutputContinuationTest",
+      "time": "0.032",
+      "timestamp": "2026-12-12T21:39:07.723Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSourceOutputOwnershipTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSourceOutputOwnershipTest",
+      "time": "0.018",
+      "timestamp": "2026-12-12T21:39:07.755Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSourcePublicationFailureTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSourcePublicationFailureTest",
+      "time": "0.022",
+      "timestamp": "2026-12-12T21:39:07.774Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSourceResponseTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSourceResponseTest",
+      "time": "0.037",
+      "timestamp": "2026-12-12T21:39:07.797Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedSymbolInvocationPolicyTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedSymbolInvocationPolicyTest",
+      "time": "0.01",
+      "timestamp": "2026-12-12T21:39:07.834Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedTraversalOperationsTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedTraversalOperationsTest",
+      "time": "0.047",
+      "timestamp": "2026-12-12T21:39:07.844Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedVfsRefreshTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedVfsRefreshTest",
+      "time": "0.038",
+      "timestamp": "2026-12-12T21:39:07.891Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.HostedWorkspaceRefreshSchemaTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.HostedWorkspaceRefreshSchemaTest",
+      "time": "0.037",
+      "timestamp": "2026-12-12T21:39:07.930Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.ReadAcquisitionAccountingTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.ReadAcquisitionAccountingTest",
+      "time": "0.004",
+      "timestamp": "2026-12-12T21:39:07.970Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.AutomaticReadinessTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.AutomaticReadinessTest",
+      "time": "0.016",
+      "timestamp": "2026-12-12T21:39:07.984Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.ExistingProjectPreparationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.ExistingProjectPreparationTest",
+      "time": "0.006",
+      "timestamp": "2026-12-12T21:39:08.001Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.HostExitRecordsTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.HostExitRecordsTest",
+      "time": "0.028",
+      "timestamp": "2026-12-12T21:39:08.007Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.HostIdleShutdownMonitorTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.HostIdleShutdownMonitorTest",
+      "time": "0.034",
+      "timestamp": "2026-12-12T21:39:08.036Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.HostProgressRecordsTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.HostProgressRecordsTest",
+      "time": "0.129",
+      "timestamp": "2026-12-12T21:39:08.071Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.HostedApplicationAdmissionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.HostedApplicationAdmissionTest",
+      "time": "0.009",
+      "timestamp": "2026-12-12T21:39:08.201Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.HostedApplicationSettlementTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.HostedApplicationSettlementTest",
+      "time": "0.006",
+      "timestamp": "2026-12-12T21:39:08.211Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleInspectionProjectionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleInspectionProjectionTest",
+      "time": "0.037",
+      "timestamp": "2026-12-12T21:39:08.218Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleOpenReplayTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleOpenReplayTest",
+      "time": "0.006",
+      "timestamp": "2026-12-12T21:39:08.255Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleReadinessTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleReadinessTest",
+      "time": "0.03",
+      "timestamp": "2026-12-12T21:39:08.262Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleStateTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleStateTest",
+      "time": "0.007",
+      "timestamp": "2026-12-12T21:39:08.293Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleWaitTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleWaitTest",
+      "time": "0.155",
+      "timestamp": "2026-12-12T21:39:08.300Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.IgnoredDependencyTreeTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.IgnoredDependencyTreeTest",
+      "time": "0.006",
+      "timestamp": "2026-12-12T21:39:08.455Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.ImportedModelRestoreTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.ImportedModelRestoreTest",
+      "time": "0.018",
+      "timestamp": "2026-12-12T21:39:08.461Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.LifecycleConnectionAttemptTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.LifecycleConnectionAttemptTest",
+      "time": "0.009",
+      "timestamp": "2026-12-12T21:39:08.479Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.LifecycleProjectReadinessObservationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.LifecycleProjectReadinessObservationTest",
+      "time": "0.009",
+      "timestamp": "2026-12-12T21:39:08.489Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.LifecycleRefreshIdentityTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.LifecycleRefreshIdentityTest",
+      "time": "0.019",
+      "timestamp": "2026-12-12T21:39:08.498Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessHostTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessHostTest",
+      "time": "0.04",
+      "timestamp": "2026-12-12T21:39:08.518Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessObservationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessObservationTest",
+      "time": "0.011",
+      "timestamp": "2026-12-12T21:39:08.559Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.ModelApplicationScanHoldTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.ModelApplicationScanHoldTest",
+      "time": "0.004",
+      "timestamp": "2026-12-12T21:39:08.571Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.NativePreparationDispatchTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.NativePreparationDispatchTest",
+      "time": "0.004",
+      "timestamp": "2026-12-12T21:39:08.576Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.OpenProjectTaskDefaultTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.OpenProjectTaskDefaultTest",
+      "time": "0.006",
+      "timestamp": "2026-12-12T21:39:08.580Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.ProjectCloseAuthorityTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.ProjectCloseAuthorityTest",
+      "time": "0.009",
+      "timestamp": "2026-12-12T21:39:08.587Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.RegisteredPeerReadTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.RegisteredPeerReadTest",
+      "time": "0.019",
+      "timestamp": "2026-12-12T21:39:08.597Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.WorkspaceReadinessInspectionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.WorkspaceReadinessInspectionTest",
+      "time": "0.03",
+      "timestamp": "2026-12-12T21:39:08.617Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.lifecycle.WorkspaceRefreshInspectionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.lifecycle.WorkspaceRefreshInspectionTest",
+      "time": "0.005",
+      "timestamp": "2026-12-12T21:39:08.648Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.packs.HostedCallbackEffectPackFilesTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.packs.HostedCallbackEffectPackFilesTest",
+      "time": "0.24",
+      "timestamp": "2026-12-12T21:39:08.653Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.ImportedModelResultTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.ImportedModelResultTest",
+      "time": "0.115",
+      "timestamp": "2026-12-12T21:39:08.897Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.KastNativeFileWatcherTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.KastNativeFileWatcherTest",
+      "time": "0.014",
+      "timestamp": "2026-12-12T21:39:09.013Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.ManagedGradleTrustStoreTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.ManagedGradleTrustStoreTest",
+      "time": "0.009",
+      "timestamp": "2026-12-12T21:39:09.028Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.NativeWatchBarrierTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.NativeWatchBarrierTest",
+      "time": "0.024",
+      "timestamp": "2026-12-12T21:39:09.038Z",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.NativeWatchFreshnessTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.NativeWatchFreshnessTest",
+      "time": "0.045",
+      "timestamp": "2026-12-12T21:39:09.063Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.PrivateGradleJvmObservationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.PrivateGradleJvmObservationTest",
+      "time": "0.009",
+      "timestamp": "2026-12-12T21:39:09.108Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.PrivateGradleJvmPublicFailureTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.PrivateGradleJvmPublicFailureTest",
+      "time": "0.018",
+      "timestamp": "2026-12-12T21:39:09.117Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.PrivateGradleJvmTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.PrivateGradleJvmTest",
+      "time": "0.015",
+      "timestamp": "2026-12-12T21:39:09.136Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.QuietWorkspaceImportTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.QuietWorkspaceImportTest",
+      "time": "0.007",
+      "timestamp": "2026-12-12T21:39:09.151Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceImportFailureTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceImportFailureTest",
+      "time": "0.03",
+      "timestamp": "2026-12-12T21:39:09.159Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceReadinessRecoverySequenceTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceReadinessRecoverySequenceTest",
+      "time": "0.015",
+      "timestamp": "2026-12-12T21:39:09.190Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshCommandAdmissionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshCommandAdmissionTest",
+      "time": "0.011",
+      "timestamp": "2026-12-12T21:39:09.205Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshDeadlineTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshDeadlineTest",
+      "time": "0.012",
+      "timestamp": "2026-12-12T21:39:09.216Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshGeneratedTransitionsTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshGeneratedTransitionsTest",
+      "time": "0.06",
+      "timestamp": "2026-12-12T21:39:09.229Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshImportCompletionTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshImportCompletionTest",
+      "time": "0.067",
+      "timestamp": "2026-12-12T21:39:09.290Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshIncrementalRejoinTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshIncrementalRejoinTest",
+      "time": "0.03",
+      "timestamp": "2026-12-12T21:39:09.358Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshModelBoundaryTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshModelBoundaryTest",
+      "time": "0.029",
+      "timestamp": "2026-12-12T21:39:09.389Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshObservationTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshObservationTest",
+      "time": "0.005",
+      "timestamp": "2026-12-12T21:39:09.418Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshPlanCacheTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshPlanCacheTest",
+      "time": "0.011",
+      "timestamp": "2026-12-12T21:39:09.424Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshScopeTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshScopeTest",
+      "time": "0.008",
+      "timestamp": "2026-12-12T21:39:09.436Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshServiceTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshServiceTest",
+      "time": "0.03",
+      "timestamp": "2026-12-12T21:39:09.445Z",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshStartBoundaryTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshStartBoundaryTest",
+      "time": "0.011",
+      "timestamp": "2026-12-12T21:39:09.476Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshTriggerPolicyTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshTriggerPolicyTest",
+      "time": "0.003",
+      "timestamp": "2026-12-12T21:39:09.487Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "kotlin/host/intellij/build/test-results/test/TEST-io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshVfsOrderTest.xml",
+      "suite": "io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshVfsOrderTest",
+      "time": "0.039",
+      "timestamp": "2026-12-12T21:39:09.490Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ]
+}
