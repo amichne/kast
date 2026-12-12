@@ -7,6 +7,7 @@ import com.intellij.openapi.projectRoots.JavaSdk
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.roots.OrderRootType
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
@@ -19,6 +20,7 @@ import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
+import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
@@ -74,8 +76,9 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
         summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
         packs: QueryCallbackEffectPacksDocument = QueryCallbackEffectPacksDocument.All,
         output: QueryOutputDocument = NativePackQuery.symbols,
+        destination: QueryDirectoryScopeDocument = NativePackQuery.directory(),
     ): QueryRunResult {
-        val (protocol, admitted) = admit(fixture, summaries, packs, output)
+        val (protocol, admitted) = admit(fixture, summaries, packs, output, destination)
         val outcome = protocol.execute(request = admitted, lease = fixture.lease, budget = budget, policy = policy)
         assertTrue("Expected a complete answer under the pack, received $outcome", outcome is OperationOutcome.Complete)
         return (outcome as OperationOutcome.Complete).evidence.payload
@@ -86,9 +89,10 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
         summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,
         packs: QueryCallbackEffectPacksDocument = QueryCallbackEffectPacksDocument.All,
         output: QueryOutputDocument = NativePackQuery.symbols,
+        destination: QueryDirectoryScopeDocument = NativePackQuery.directory(),
     ): Pair<CanonicalQueryProtocol, QueryRunRequest> {
-        val selected =
-            (request(packs, output).admitCallbackEffectPacks(fixture.workspacePath()) as Refinement.Refined).value
+        val query = request(packs, output, destination)
+        val selected = (query.admitCallbackEffectPacks(fixture.workspacePath()) as Refinement.Refined).value
         val admitted = (selected.bind(project, fixture.lease.workspaceRoot) as Refinement.Refined).value
         return fixture.protocol(effects = admitted.effects, summaries = summaries) to admitted.request
     }
@@ -139,7 +143,12 @@ internal abstract class NativeCallbackEffectPackFixtureTest : NativeSmartModeFix
             val files =
                 WriteCommandAction.writeCommandAction(project).compute<List<VirtualFile>, RuntimeException> {
                     sources.map { (name, text) ->
-                        directory.createChildData(this, name).also { it.setBinaryContent(text.toByteArray()) }
+                        val parent =
+                            if ('/' in name) VfsUtil.createDirectoryIfMissing(directory, name.substringBeforeLast('/'))
+                            else directory
+                        parent.createChildData(this, name.substringAfterLast('/')).also {
+                            it.setBinaryContent(text.toByteArray())
+                        }
                     }
                 }
             val packs = base.toNioPath().resolve("kast/packs").also(Files::createDirectories)

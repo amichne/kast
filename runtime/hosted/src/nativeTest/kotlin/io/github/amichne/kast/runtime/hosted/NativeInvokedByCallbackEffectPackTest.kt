@@ -11,6 +11,8 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDo
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackResultProjectionDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackResultSiteDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
@@ -19,8 +21,10 @@ import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
+import io.github.amichne.kast.runtime.hosted.NativePackQuery.directory
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
+import io.github.amichne.kast.runtime.hosted.NativeScopedTraceFixture.Companion.SOURCE_DIRECTORY
 import io.github.amichne.kast.workspace.contract.MovingLiveReadAuthorityFixture
 import kotlinx.coroutines.runBlocking
 
@@ -39,6 +43,55 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
         assertInvokerSeedsTheLexicalOwner(complete(fixture, output = QueryOutputDocument.Occurrences))
         // `kast packs check` reports the rule the query applied.
         assertEquals(listOf("steps.step" to applies), checkedRules(fixture))
+    }
+
+    fun testInvokerScopeKeepsAnEarlierRegistration() = assertScopedInvoker("engine", "client")
+
+    fun testInvokerScopeKeepsALaterRegistration() = assertScopedInvoker("client", "engine")
+
+    fun testInvokerAndRegistrationShareTheSelectedDirectory() = assertScopedInvoker("engine", "engine")
+
+    fun testRegistrationScopeExcludesTheInvoker(): Unit = runBlocking {
+        val fixture = scopedFixture("engine", "client")
+        val destination = directory("$SOURCE_DIRECTORY/client")
+        for (output in listOf(NativePackQuery.symbols, QueryOutputDocument.Occurrences)) {
+            val result = complete(fixture, output = output, destination = destination)
+            assertTrue(result.items.values.isEmpty())
+            assertTrue(result.question.completion.packs.values.single().rules.values.isEmpty())
+        }
+    }
+
+    fun testInvokerScopeWithoutAPackCannotDismissTheRegistration(): Unit = runBlocking {
+        val fixture = scopedFixture("engine", "client")
+        val rejection = assertCallbackGraphUnproven(fixture, request(destination = directory("$SOURCE_DIRECTORY/engine")))
+        val registration = checkNotNull(rejection.callbackGraphFailure).subject.occurrence.file.value
+        val root = fixture.workspacePath()
+        assertEquals(root.resolve("$SOURCE_DIRECTORY/client/Caller.kt"), root.resolve(registration))
+    }
+
+    private fun assertScopedInvoker(invoker: String, registration: String): Unit = runBlocking {
+        val fixture = scopedFixture(invoker, registration)
+        val destination = directory("$SOURCE_DIRECTORY/$invoker")
+        val symbols = complete(fixture, destination = destination)
+        assertInvokerCloses(symbols, StepsNames.MEMBER)
+        assertEquals(destination, symbols.relationObservations.values.single().effectiveDomain.directory)
+        val occurrences = complete(fixture, output = QueryOutputDocument.Occurrences, destination = destination)
+        assertInvokerSeedsTheLexicalOwner(occurrences)
+        val row = (occurrences.items.values.single() as QueryResultItemDocument.Occurrence).relation
+        val symbol = symbols.items.values.single() as QueryResultItemDocument.ExactSymbol
+        val root = fixture.workspacePath()
+        assertEquals(root.resolve("$SOURCE_DIRECTORY/$invoker/Steps.kt"), root.resolve(row.source.file.value))
+        assertEquals(root.resolve("$SOURCE_DIRECTORY/$registration/Caller.kt"), root.resolve(row.occurrence.file.value))
+        assertEquals(symbol.connections.values.single().attribution, row.attribution)
+        assertEquals(symbols.question.completion, occurrences.question.completion)
+    }
+
+    private fun scopedFixture(invoker: String, registration: String): NativeScopedTraceFixture {
+        val files = StepsCase.STORING.files.map { (name, text) ->
+            val directory = if (name == "Caller.kt") registration else invoker
+            "$directory/$name" to text
+        }
+        return prepare(files, "steps-invoked-by.json")
     }
 
     /** A package owner rules a top-level `step`; the read finds its top-level `run` by the rule's member name. */
@@ -176,6 +229,10 @@ internal class NativeInvokedByCallbackEffectPackTest : NativeCallbackEffectPackF
         val binding = flow.binding as QueryCallbackBindingDocument.DeclaredInvoker
         assertEquals(names.step, declaredIdentity(binding.target.compilerEvidence.signature))
         assertEquals(names.run, declaredIdentity(binding.invoker.compilerEvidence.signature))
+        val projection = callback.resultProjection as QueryCallbackResultProjectionDocument.Admitted
+        val site = (projection.site as QueryCallbackResultSiteDocument.Occurrence).occurrence
+        assertEquals(binding.invoker.file, site.file)
+        assertEquals(binding.invoker.range, site.range)
         assertEquals("consumer.build", declaredIdentity(binding.owner.compilerTarget.compilerEvidence.signature))
         assertEquals("steps.step", binding.rule.rule.value)
         val completion = complete.question.completion

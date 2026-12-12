@@ -46,7 +46,11 @@ internal object NativePackQuery {
             )
         )
 
-    fun request(packs: QueryCallbackEffectPacksDocument? = null, output: QueryOutputDocument = symbols) =
+    fun request(
+        packs: QueryCallbackEffectPacksDocument? = null,
+        output: QueryOutputDocument = symbols,
+        destination: QueryDirectoryScopeDocument = directory(),
+    ) =
         QueryRunRequest.Run(
             from =
                 QueryFromDocument.Symbols(
@@ -55,10 +59,10 @@ internal object NativePackQuery {
                         SymbolDiscoveryMatchDocument.EXACT_NAME,
                         QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
-                    QueryScopeDocument(packBounded(listOf(packText("main"))), directory, null),
+                    QueryScopeDocument(packBounded(listOf(packText("main"))), directory(), null),
                     packBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
                 ),
-            steps = packBounded(listOf(QueryStepDocument.Related(RelationKindDocument.CALLERS, domain))),
+            steps = packBounded(listOf(QueryStepDocument.Related(RelationKindDocument.CALLERS, domain(destination)))),
             output = output,
             execution =
                 QueryExecutionDocument(QueryExecutionKindDocument.EXHAUSTIVE, QueryExecutionBudgetDocument.INTERACTIVE),
@@ -72,12 +76,10 @@ internal object NativePackQuery {
             packs = packs,
         )
 
-    private val directory =
-        QueryDirectoryScopeDocument(
-            packText(NativeScopedTraceFixture.SOURCE_DIRECTORY),
-            QueryContainmentDocument.DESCENDANTS,
-        )
-    private val domain =
+    fun directory(path: String = NativeScopedTraceFixture.SOURCE_DIRECTORY) =
+        QueryDirectoryScopeDocument(packText(path), QueryContainmentDocument.DESCENDANTS)
+
+    private fun domain(directory: QueryDirectoryScopeDocument) =
         QueryExpansionScopeDocument.Sources(
             sourceSets = packBounded(listOf(packText("main"))),
             directory = directory,
