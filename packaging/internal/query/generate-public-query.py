@@ -15,8 +15,8 @@ from pathlib import Path
 from query_delivery_contract import SCHEMA as DELIVERY_SCHEMA, SEMANTIC_KOTLIN, PRESENTATION_SCHEMA, render_semantic_kotlin, render_presentation_schema
 
 ROOT = Path(__file__).resolve().parents[3]
-RESOURCES = ROOT / 'app-server/src/main/resources/io/github/amichne/kast/appserver/query'
-KOTLIN = ROOT / 'app-server/src/main/kotlin/io/github/amichne/kast/appserver/query'
+RESOURCES = ROOT / 'kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query'
+KOTLIN = ROOT / 'kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query'
 HEADER = '''// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.
 @file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 

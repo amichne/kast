@@ -7,29 +7,29 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDetailMapping.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceMapping.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolTrace.kt
-  - path: app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json
-  - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicRunnerControlledExecutionTest.kt
-  - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionPolicyTest.kt
-  - path: app-server/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTraceContractTest.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDetailMapping.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceMapping.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolTrace.kt
+  - path: kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json
+  - path: kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicRunnerControlledExecutionTest.kt
+  - path: kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionPolicyTest.kt
+  - path: kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTraceContractTest.kt
   - path: packaging/internal/query/generate-public-query.py
   - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt
 x-slopsentral-claims: |
   claim common-catalog "The generator projects `COMMON` from canonical schema paths in `catalogs.COMMON`."
-    in app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#scope
+    in kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#scope
     pins symbol packaging/internal/query/generate-public-query.py::common_query_schema
-    pins key app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json#/catalogs/COMMON
+    pins key kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json#/catalogs/COMMON
 ---
 
 # Public query interface
 
 ## Scope
 
-Edit the authored tool schema for grammar changes. Check the [generator rules](../../../../../../../../../../packaging/internal/query/AGENTS.md) before changing a projection.
+Edit the authored tool schema for grammar changes. Check the [generator rules](../../../../../../../../../../../../packaging/internal/query/AGENTS.md) before changing a projection.
 
 The generator projects `COMMON` from canonical schema paths in `catalogs.COMMON`.
 
@@ -129,7 +129,7 @@ supports a weaker generation schema. Passing a JSON Schema is not a capability.
 ## Completion and trace
 
 Public `RUN` uses `COMPLETE_ONLY`. Keep the default `COMPILER_RESOLVED_STATIC_V1` model unless the run applies a callback effect pack.
-Follow the [pack requirement](../../../../../../../../../../kotlin/protocol/AGENTS.md?x-slopsentral-claim=completion-packs#scope) and retain the rules used by each pack.
+Follow the [pack requirement](../../../../../../../../../../../protocol/AGENTS.md?x-slopsentral-claim=completion-packs#scope) and retain the rules used by each pack.
 Completion needs exhausted execution, no item failures, and no omitted evidence.
 Callback graphs and original impact investigations keep their own proof obligations.
 Unproved completion preserves typed rejection and recovery evidence.
@@ -145,5 +145,5 @@ It accepts an expansion scope, without arbitrary depth controls, and preserves g
 - [PublicToolTrace.kt](PublicToolTrace.kt)
 - [PublicToolCompletionPolicyTest.kt](../../../../../../../../test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionPolicyTest.kt)
 - [PublicToolTraceContractTest.kt](../../../../../../../../test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTraceContractTest.kt)
-- [generate-public-query.py](../../../../../../../../../../packaging/internal/query/generate-public-query.py)
-- [QueryCompletionDocument.kt](../../../../../../../../../../kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt)
+- [generate-public-query.py](../../../../../../../../../../../../packaging/internal/query/generate-public-query.py)
+- [QueryCompletionDocument.kt](../../../../../../../../../../../protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt)

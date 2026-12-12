@@ -61,7 +61,7 @@ steps. Do not erase specific failures into a generic success or retry result.
 
 ## Implementation boundaries
 
-- [Installed app-server management](../app-server/src/main/kotlin/io/github/amichne/kast/appserver/AppServerManagement.kt)
+- [Installed app-server management](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/AppServerManagement.kt)
   currently resolves configuration before destructive repair. Its repair path
   resets managed state and bootstraps the coordinator; it does not implement the
   full recovery sequence above.

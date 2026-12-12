@@ -86,7 +86,7 @@ An incomplete right operand rejects `ANTI` join.
 `READ_RESULT` presents retained binding rows with `BINDING_ROWS` output and preserves pairs and row IDs.
 Binding rows cannot serve as the right operand of a symbol join. The public grammar has no alternate join key.
 
-The [generated row compatibility table](../../agent-tools/references/query-row-compatibility.md) records the existing `QueryRowAdmission` transitions.
+The [generated row compatibility table](../../../../agent-tools/references/query-row-compatibility.md) records the existing `QueryRowAdmission` transitions.
 Terminal selection does not prove row compatibility. Impact witness output keeps its protocol route through value paths before presentation.
 
 ### Traversal and completeness
@@ -117,7 +117,7 @@ Query binding rows carry two named cells and preserve each matching pair. Query 
 
 Runtime restoration owns authenticity, workspace, lifetime, epoch and scope. Input schema acceptance proves syntax only. Complete/qualified/rejected outcomes, item failures, signatures, occurrence facts, and traversal evidence remain intact; a qualified empty result is not proof of absence.
 
-Executable checks are `PublicToolContractTest`, `PublicToolSchemaTest`, `KastPublicQueryProviderTest`, `PublicToolCommandTest`, `InstalledServerProjectionTest`, `CanonicalAgentToolDefinitionsTest`, and `GeneratedCliProjectionTest`. Run `:app-server:verifyPublicQueryGeneration`, the relevant module checks, `verifyKastArchitecture`, and the existing native replay for native semantic evidence. The [usage page](../../docs/public/use.mdx) contains current examples.
+Executable checks are `PublicToolContractTest`, `PublicToolSchemaTest`, `KastPublicQueryProviderTest`, `PublicToolCommandTest`, `InstalledServerProjectionTest`, `CanonicalAgentToolDefinitionsTest`, and `GeneratedCliProjectionTest`. Run `:app-server:verifyPublicQueryGeneration`, the relevant module checks, `verifyKastArchitecture`, and the existing native replay for native semantic evidence. The [usage page](../../../../docs/public/use.mdx) contains current examples.
 
 ## Discovery measurements in agent output
 

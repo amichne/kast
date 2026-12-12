@@ -38,7 +38,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Change query planning and execution here. For input syntax see [public admission](../../../app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
+Change query planning and execution here. For input syntax see [public admission](../../apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
 
 `QuerySymbolFields.from` sorts the selected fields by enum ordinal.
 

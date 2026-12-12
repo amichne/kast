@@ -7,15 +7,15 @@
                 ":cli"
             ],
             "sourceRoots": [
-                "app-server/src/main/java",
-                "app-server/src/main/kotlin",
-                "app-server/src/main/resources",
-                "app-server/src/test/java",
-                "app-server/src/test/kotlin",
-                "app-server/src/test/resources",
-                "app-server/src/testFixtures/java",
-                "app-server/src/testFixtures/kotlin",
-                "app-server/src/testFixtures/resources"
+                "kotlin/apps/coordinator/src/main/java",
+                "kotlin/apps/coordinator/src/main/kotlin",
+                "kotlin/apps/coordinator/src/main/resources",
+                "kotlin/apps/coordinator/src/test/java",
+                "kotlin/apps/coordinator/src/test/kotlin",
+                "kotlin/apps/coordinator/src/test/resources",
+                "kotlin/apps/coordinator/src/testFixtures/java",
+                "kotlin/apps/coordinator/src/testFixtures/kotlin",
+                "kotlin/apps/coordinator/src/testFixtures/resources"
             ]
         },
         {
