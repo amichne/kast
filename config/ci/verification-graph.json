@@ -406,12 +406,12 @@
                 ":workspace:intellij-read"
             ],
             "sourceRoots": [
-                "kernel/src/main/java",
-                "kernel/src/main/kotlin",
-                "kernel/src/main/resources",
-                "kernel/src/test/java",
-                "kernel/src/test/kotlin",
-                "kernel/src/test/resources"
+                "kotlin/engine/kernel/src/main/java",
+                "kotlin/engine/kernel/src/main/kotlin",
+                "kotlin/engine/kernel/src/main/resources",
+                "kotlin/engine/kernel/src/test/java",
+                "kotlin/engine/kernel/src/test/kotlin",
+                "kotlin/engine/kernel/src/test/resources"
             ]
         },
         {

@@ -192,7 +192,7 @@ class VerificationPlanTest(unittest.TestCase):
         )
 
     def test_changed_graph_input_cannot_authorize_omissions(self):
-        source = "kernel/src/main/kotlin/io/github/amichne/kast/kernel/Example.kt"
+        source = "kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/Example.kt"
         self.assertIsInstance(self.plan(source), selection.Plan)
         for path in (
             "build.gradle.kts",

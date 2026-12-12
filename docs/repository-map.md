@@ -20,7 +20,7 @@ Follow a request from the command you ran to the evidence behind the answer.
 1. **Choose a command.** [Control](../manager/AGENTS.md#purpose) receives the arguments. Check [dispatch](../manager/internal/frontend/AGENTS.md#scope) to see which process handles them.
 2. **Interpret the request.** The [CLI](../cli/AGENTS.md#purpose) and [App Server](../app-server/AGENTS.md#purpose) expose operations defined in the [protocol](../protocol/AGENTS.md#purpose).
 3. **Read the project.** Check [workspace](../workspace/AGENTS.md#purpose) for which project state Kast can read and [runtime](../runtime/AGENTS.md#purpose) for how it connects to IntelliJ.
-4. **Explain the answer.** Follow the [query plan](../query/AGENTS.md#purpose) and check the [shared outcome types](../kernel/AGENTS.md#purpose) to understand what the result establishes.
+4. **Explain the answer.** Follow the [query plan](../query/AGENTS.md#purpose) and check the [shared outcome types](../kotlin/engine/kernel/AGENTS.md#purpose) to understand what the result establishes.
 
 ## Key Files
 

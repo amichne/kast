@@ -7,22 +7,22 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: kernel/build.gradle.kts
-  - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt
-  - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/ExecutionBudget.kt
-  - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/KastObservability.kt
-  - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/OperationOutcome.kt
-  - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/ReadLimits.kt
-  - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/Refinement.kt
-  - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/ResourceBudget.kt
-  - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/ResultAllowance.kt
-  - path: kernel/src/main/kotlin/io/github/amichne/kast/kernel/WorkAllowance.kt
-  - path: kernel/src/test/kotlin/io/github/amichne/kast/kernel/ExecutionBudgetTest.kt
-  - path: kernel/src/test/kotlin/io/github/amichne/kast/kernel/ReadLimitsTest.kt
+  - path: kotlin/engine/kernel/build.gradle.kts
+  - path: kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt
+  - path: kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/ExecutionBudget.kt
+  - path: kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/KastObservability.kt
+  - path: kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/OperationOutcome.kt
+  - path: kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/ReadLimits.kt
+  - path: kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/Refinement.kt
+  - path: kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/ResourceBudget.kt
+  - path: kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/ResultAllowance.kt
+  - path: kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/WorkAllowance.kt
+  - path: kotlin/engine/kernel/src/test/kotlin/io/github/amichne/kast/kernel/ExecutionBudgetTest.kt
+  - path: kotlin/engine/kernel/src/test/kotlin/io/github/amichne/kast/kernel/ReadLimitsTest.kt
 x-slopsentral-claims: |
   claim outcome-evidence "Complete and qualified outcomes carry an `EvidenceEnvelope`, while `OperationOutcome.Rejected` carries only the rejection reason."
-    in kernel/AGENTS.md#scope
-    pins symbol kernel/src/main/kotlin/io/github/amichne/kast/kernel/OperationOutcome.kt::OperationOutcome
+    in kotlin/engine/kernel/AGENTS.md#scope
+    pins symbol kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/OperationOutcome.kt::OperationOutcome
 ---
 
 # kernel
@@ -64,4 +64,4 @@ Defines shared outcomes, evidence, refinement, identity, budgets, and observabil
 - For a shared proof or failure, start with `OperationOutcome` and `Refinement`.
 - Keep domain-specific meaning in the domain contract.
 - Carry the budget variant through consumers. Keep finite output pages separate from unlimited semantic allowances. Do not encode unlimited grants with numeric sentinels.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+- Read the [root guide](../../../AGENTS.md) for engineering rules.

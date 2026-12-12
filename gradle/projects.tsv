@@ -11,7 +11,7 @@ parent	:source	source	-	-
 parent	:symbol	symbol	-	-
 parent	:traversal	kotlin/engine/traversal	-	-
 parent	:workspace	workspace	-	-
-boundary	:kernel	kernel	kernel	KERNEL
+boundary	:kernel	kotlin/engine/kernel	kernel	KERNEL
 boundary	:distribution:contract	distribution/contract	distribution	CONTRACT
 boundary	:distribution:cli	distribution/cli	management	CLI
 member	:distribution:managed	distribution/managed	distribution	FILESYSTEM_WRITE_ADAPTER
