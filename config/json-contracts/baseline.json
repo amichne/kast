@@ -5723,7 +5723,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/HostProgressRecordTest.kt",
+        "path": "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/HostProgressRecordTest.kt",
         "scope": "type:HostProgressRecordTest/fun:a record without a schema version is rejected()/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "f0b7cd149463a93462be15273ccfc549346972793fcf11d17ada3f6ed8963ddb"
@@ -5733,7 +5733,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/HostProgressRecordTest.kt",
+        "path": "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/HostProgressRecordTest.kt",
         "scope": "type:HostProgressRecordTest/fun:the record encodes every discriminator and its schema version()",
         "kind": "JSON_LITERAL",
         "sha256": "5bac27826e7a1bed6e3eec18805063e513a57a22847e40d60a8d38a294d53e47"
@@ -5743,7 +5743,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated documents preserve exact change scalar payload shapes()",
         "kind": "JSON_LITERAL",
         "sha256": "c708e220e98676d4665d91a116c67de27e32ccbe13e518d91f76472225d3432c"
@@ -5753,7 +5753,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated documents preserve exact change scalar payload shapes()",
         "kind": "JSON_LITERAL",
         "sha256": "f9e2c568b56bc4978248285de575750aa01f5d006caaf5f72415fc5f58b2bcb9"
@@ -5763,7 +5763,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated documents preserve exact change scalar payload shapes()",
         "kind": "JSON_LITERAL",
         "sha256": "6f58a37579da3c92ae7196c13fd8d178bea77d1aeb92dc72ec807504f767d68f"
@@ -5773,7 +5773,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated documents preserve exact change scalar payload shapes()",
         "kind": "JSON_LITERAL",
         "sha256": "c20fa95067c0f6ca6085caea2b2b1deabe38188c8439bf73fa20af452fca4fc4"
@@ -5783,7 +5783,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated plan request preserves the exact four intent shapes()/val:cases",
         "kind": "JSON_LITERAL",
         "sha256": "bd2d57cde7754fd21c0a45027bcd2508f5fdfef6a18c635a950fccb94070af26"
@@ -5793,7 +5793,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated plan request preserves the exact four intent shapes()/val:cases",
         "kind": "JSON_LITERAL",
         "sha256": "dc412760fe188be219d612de2ace24c5fbb824f6422d237d4a79ea642e2262e6"
@@ -5803,7 +5803,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated plan request preserves the exact four intent shapes()/val:cases",
         "kind": "JSON_LITERAL",
         "sha256": "e5f52a3aec1bab2c17ba9139ad8f8481adb5e2e434963eb8a7fcc621bc68f72f"
@@ -5813,7 +5813,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated plan request preserves the exact four intent shapes()/val:cases",
         "kind": "JSON_LITERAL",
         "sha256": "247097a54b27e2c7138217081b764f004b933498bcfe47653831422f0ca978f5"
@@ -5823,7 +5823,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalOperationWireBindingsTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalOperationWireBindingsTest.kt",
         "scope": "type:CanonicalOperationWireBindingsTest/fun:generated registry document preserves the typed definition order()",
         "kind": "JSON_LITERAL",
         "sha256": "3af8af35ae84e45f923000cd83e6f0f86ee0a97a07d41ad4232fcfa08a490567"
@@ -5833,7 +5833,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalOperationWireBindingsTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalOperationWireBindingsTest.kt",
         "scope": "type:CanonicalOperationWireBindingsTest/fun:generated registry document preserves the typed definition order()/val:operations/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "242a67641e17d76c81045143ec6a3e2cfba73497b032cf4175fed1302eca7192"
@@ -5843,7 +5843,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:generated empty and list documents reject unknown missing and invalid content()",
         "kind": "JSON_LITERAL",
         "sha256": "95f2385e173aa8f5b4e5fbcbb8b5e0eb83789dfa0bb2cf26696ef51b4229a8f1"
@@ -5853,7 +5853,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:generated empty and list documents reject unknown missing and invalid content()",
         "kind": "JSON_LITERAL",
         "sha256": "0b8d02d8cc5d32a9fc2e0504d3b5d4ab681b1181dbe53146b7678d8372a7ebcb"
@@ -5863,7 +5863,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:generated empty and list documents reject unknown missing and invalid content()",
         "kind": "JSON_LITERAL",
         "sha256": "aeb389973eb1a54393dd7455614035dc3a29513d94acef1ed96bb5f2532ed08d"
@@ -5873,7 +5873,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:generated empty and list documents reject unknown missing and invalid content()/val:document",
         "kind": "JSON_LITERAL",
         "sha256": "753dab2683c2cf8147de753171c9ab99823fbb8ba9636b7bb78497a623bfe0b5"
@@ -5883,7 +5883,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:proof carrying qualifications round trip and malformed claims fail closed()",
         "kind": "JSON_LITERAL",
         "sha256": "aa1e03d894e81e2fc5e1e036d5048376ef473da72eab1a3ceca312e9afe12736"
@@ -5893,7 +5893,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:proof carrying qualifications round trip and malformed claims fail closed()",
         "kind": "JSON_LITERAL",
         "sha256": "bcdc96a656eb7ee40d8e66b09c04f508b0cc9ba9574a9a99c819db33cdd36a63"
@@ -5903,7 +5903,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:proof carrying qualifications round trip and malformed claims fail closed()",
         "kind": "JSON_LITERAL",
         "sha256": "700a01a7def956fd90c05a708d3ab3b487530232dbd591fa0c570c0051dc61bc"
@@ -5913,7 +5913,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
         "scope": "type:CanonicalRequestDtoSerializationTest/fun:request deserialization rejects constrained primitives at parse time()/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "ed68069e35f04697bb8fa663fcdb170cbf4628b95a7fc294a9f1b36c890f3983"
@@ -5923,7 +5923,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
         "scope": "type:CanonicalRequestDtoSerializationTest/fun:request deserialization rejects constrained primitives at parse time()/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "059aede24a826ae7536b38c3be61b60214819df88df04b7540c5127e14e79d02"
@@ -5933,7 +5933,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
         "scope": "type:CanonicalRequestDtoSerializationTest/fun:request deserialization rejects non-canonical aggregate syntax at parse time()/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "8c3fdebbc7d863da658e61edc872964a65bfe6745de64ec3e106756d9a813c12"
@@ -5943,7 +5943,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
         "scope": "type:CanonicalRequestDtoSerializationTest/fun:selector(6:String)/val:payload",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -5953,7 +5953,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalSelectableLocationWireTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalSelectableLocationWireTest.kt",
         "scope": "type:CanonicalSelectableLocationWireTest/fun:zero width diagnostic selector is required and round trips()",
         "kind": "JSON_LITERAL",
         "sha256": "e5b363515b876f4119aaca41638a154d1762c3a25aa1850b268678a6620713d6"
@@ -5963,7 +5963,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalSourceReadWireBindingTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalSourceReadWireBindingTest.kt",
         "scope": "type:CanonicalSourceReadWireBindingTest/fun:exactSelectorToken()/val:payload",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -5973,7 +5973,7 @@
     },
     {
       "fingerprint": {
-        "path": "protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/SnapshotEvidenceWireBindingTest.kt",
+        "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/SnapshotEvidenceWireBindingTest.kt",
         "scope": "type:SnapshotEvidenceWireBindingTest/fun:with(6:String,11:JsonElement)10:JsonObject",
         "kind": "JSON_OBJECT",
         "sha256": "948810b4f4285cc8fff66ff7c878a63869ef51ba16ced34eff950fa4379c443e"

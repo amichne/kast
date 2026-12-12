@@ -58,7 +58,7 @@ def admit(directory: Path, component: Component, version: str, revision: str) ->
         raise ReleaseRejected(ReleaseFailure.WRONG_IDENTITY)
     source = Path(__file__).resolve().parents[2]
     schema = json.loads(Path(__file__).with_name("component-release.schema.json").read_text())
-    hosted_schema = json.loads((source / "protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json").read_text())
+    hosted_schema = json.loads((source / "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json").read_text())
     registry = Registry().with_resource(hosted_schema["$id"], Resource.from_contents(hosted_schema))
     record_paths = [directory / f"{component.record_prefix}-v{version}.json"]
     records = []

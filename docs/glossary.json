@@ -525,7 +525,7 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryRunQualification.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryRunQualification.kt",
           "locator": "QueryKnownMinimum"
         }
       ],
@@ -550,7 +550,7 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
           "locator": "QueryCompletionDocument"
         }
       ],
@@ -575,7 +575,7 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
           "locator": "QueryStaticModelDocument"
         }
       ],
@@ -603,15 +603,15 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
           "locator": "CallbackEffectPackDocument"
         },
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt",
           "locator": "CallbackEffectPackIngress"
         },
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt",
           "locator": "PacksCheckResult"
         }
       ],
@@ -668,7 +668,7 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
           "locator": "QueryCompletionDocument"
         }
       ],
@@ -741,7 +741,7 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt",
           "locator": "QueryResultReferences"
         }
       ],
@@ -778,7 +778,7 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt",
           "locator": "QueryResultReferences"
         }
       ],
@@ -803,7 +803,7 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryExecutionContinuation.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryExecutionContinuation.kt",
           "locator": "QueryExecutionContinuation"
         }
       ],
@@ -828,7 +828,7 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt",
           "locator": "QueryResultReferences"
         }
       ],
@@ -853,7 +853,7 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt",
           "locator": "CanonicalQueryOperationModels"
         }
       ],
@@ -878,7 +878,7 @@
       ],
       "localSources": [
         {
-          "path": "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryInvocationDocument.kt",
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryInvocationDocument.kt",
           "locator": "QueryPreviewDocument"
         }
       ],

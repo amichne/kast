@@ -92,7 +92,7 @@ val hostedQueryPluginJar =
                             .digest(
                                 File(
                                         repositoryRoot.asFile,
-                                        "protocol/contract/src/main/resources/ide-hosted/hosted-query.operations.json",
+                                        "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-query.operations.json",
                                     )
                                     .readBytes()
                             )
@@ -103,7 +103,7 @@ val hostedQueryPluginJar =
                             .digest(
                                 File(
                                         repositoryRoot.asFile,
-                                        "protocol/contract/src/main/resources/ide-hosted/hosted-query.schema.json",
+                                        "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-query.schema.json",
                                     )
                                     .readBytes()
                             )

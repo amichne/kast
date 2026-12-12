@@ -115,12 +115,12 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "change/protocol/src/main/java",
-                "change/protocol/src/main/kotlin",
-                "change/protocol/src/main/resources",
-                "change/protocol/src/test/java",
-                "change/protocol/src/test/kotlin",
-                "change/protocol/src/test/resources"
+                "kotlin/protocol/change/src/main/java",
+                "kotlin/protocol/change/src/main/kotlin",
+                "kotlin/protocol/change/src/main/resources",
+                "kotlin/protocol/change/src/test/java",
+                "kotlin/protocol/change/src/test/kotlin",
+                "kotlin/protocol/change/src/test/resources"
             ]
         },
         {
@@ -434,12 +434,12 @@
                 ":workspace:intellij-read"
             ],
             "sourceRoots": [
-                "protocol/contract/src/main/java",
-                "protocol/contract/src/main/kotlin",
-                "protocol/contract/src/main/resources",
-                "protocol/contract/src/test/java",
-                "protocol/contract/src/test/kotlin",
-                "protocol/contract/src/test/resources"
+                "kotlin/protocol/contract/src/main/java",
+                "kotlin/protocol/contract/src/main/kotlin",
+                "kotlin/protocol/contract/src/main/resources",
+                "kotlin/protocol/contract/src/test/java",
+                "kotlin/protocol/contract/src/test/kotlin",
+                "kotlin/protocol/contract/src/test/resources"
             ]
         },
         {
@@ -454,12 +454,12 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "protocol/registry/src/main/java",
-                "protocol/registry/src/main/kotlin",
-                "protocol/registry/src/main/resources",
-                "protocol/registry/src/test/java",
-                "protocol/registry/src/test/kotlin",
-                "protocol/registry/src/test/resources"
+                "kotlin/protocol/registry/src/main/java",
+                "kotlin/protocol/registry/src/main/kotlin",
+                "kotlin/protocol/registry/src/main/resources",
+                "kotlin/protocol/registry/src/test/java",
+                "kotlin/protocol/registry/src/test/kotlin",
+                "kotlin/protocol/registry/src/test/resources"
             ]
         },
         {
@@ -472,15 +472,15 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "protocol/wire/src/main/java",
-                "protocol/wire/src/main/kotlin",
-                "protocol/wire/src/main/resources",
-                "protocol/wire/src/test/java",
-                "protocol/wire/src/test/kotlin",
-                "protocol/wire/src/test/resources",
-                "protocol/wire/src/testFixtures/java",
-                "protocol/wire/src/testFixtures/kotlin",
-                "protocol/wire/src/testFixtures/resources"
+                "kotlin/protocol/wire/src/main/java",
+                "kotlin/protocol/wire/src/main/kotlin",
+                "kotlin/protocol/wire/src/main/resources",
+                "kotlin/protocol/wire/src/test/java",
+                "kotlin/protocol/wire/src/test/kotlin",
+                "kotlin/protocol/wire/src/test/resources",
+                "kotlin/protocol/wire/src/testFixtures/java",
+                "kotlin/protocol/wire/src/testFixtures/kotlin",
+                "kotlin/protocol/wire/src/testFixtures/resources"
             ]
         },
         {
@@ -509,15 +509,15 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "query/protocol/src/main/java",
-                "query/protocol/src/main/kotlin",
-                "query/protocol/src/main/resources",
-                "query/protocol/src/test/java",
-                "query/protocol/src/test/kotlin",
-                "query/protocol/src/test/resources",
-                "query/protocol/src/testFixtures/java",
-                "query/protocol/src/testFixtures/kotlin",
-                "query/protocol/src/testFixtures/resources"
+                "kotlin/protocol/query/src/main/java",
+                "kotlin/protocol/query/src/main/kotlin",
+                "kotlin/protocol/query/src/main/resources",
+                "kotlin/protocol/query/src/test/java",
+                "kotlin/protocol/query/src/test/kotlin",
+                "kotlin/protocol/query/src/test/resources",
+                "kotlin/protocol/query/src/testFixtures/java",
+                "kotlin/protocol/query/src/testFixtures/kotlin",
+                "kotlin/protocol/query/src/testFixtures/resources"
             ]
         },
         {

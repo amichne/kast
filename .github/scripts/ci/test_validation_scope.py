@@ -254,7 +254,7 @@ class ValidationScopeTest(unittest.TestCase):
     def test_source_checks_keep_semantic_adapters_and_contracts_without_candidate_assembly(self):
         for path in (
             "kotlin/engine/query/contract/src/main/kotlin/Query.kt",
-            "query/protocol/src/test/kotlin/QueryTest.kt",
+            "kotlin/protocol/query/src/test/kotlin/QueryTest.kt",
             "relation/intellij/src/main/kotlin/Adapter.kt",
             "runtime/hosted/src/main/kotlin/Hosted.kt",
             "kotlin/engine/source/service/src/main/kotlin/SourceService.kt",

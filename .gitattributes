@@ -12,7 +12,7 @@
 
 # platform-lines
 /distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/RecordedPlatformLine.kt linguist-generated generator=platform-lines
-/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/LaunchPlatformLine.kt linguist-generated generator=platform-lines
+/kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/LaunchPlatformLine.kt linguist-generated generator=platform-lines
 
 # query-projections
 /agent-tools/references/query-topics/** linguist-generated generator=query-projections
@@ -46,10 +46,10 @@
 /app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.common.app-server.json linguist-generated generator=query-projections
 /app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.common.responses.json linguist-generated generator=query-projections
 /app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.responses.json linguist-generated generator=query-projections
-/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QuerySemanticHeaderDocument.kt linguist-generated generator=query-projections
-/protocol/contract/src/main/resources/ide-hosted/query-presentation-header.schema.json linguist-generated generator=query-projections
-/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt linguist-generated generator=query-projections
-/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/SupportToolIdentity.kt linguist-generated generator=query-projections
+/kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QuerySemanticHeaderDocument.kt linguist-generated generator=query-projections
+/kotlin/protocol/contract/src/main/resources/ide-hosted/query-presentation-header.schema.json linguist-generated generator=query-projections
+/kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt linguist-generated generator=query-projections
+/kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/SupportToolIdentity.kt linguist-generated generator=query-projections
 
 # verification-graph
 /config/ci/verification-graph.json linguist-generated generator=verification-graph

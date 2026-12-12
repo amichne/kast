@@ -242,7 +242,7 @@ Keep distinct: An unfiltered discovery candidate count is a different measure.
 Source evidence:
 
 - [`responses`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/docs/public/reference/responses.mdx), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryRunQualification.kt`: `QueryKnownMinimum`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryRunQualification.kt`: `QueryKnownMinimum`.
 
 ### compiler-static model
 
@@ -254,7 +254,7 @@ Keep distinct: A source relationship does not prove that a runtime path executed
 Source evidence:
 
 - [`QueryCompletionDocument`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
 
 ### declared-effects model
 
@@ -266,7 +266,7 @@ Keep distinct: The compiler-static model uses compiler evidence alone. The decla
 Source evidence:
 
 - [`QueryStaticModelDocument`](https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-12-11.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryStaticModelDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryStaticModelDocument`.
 
 ### callback effect pack
 
@@ -278,9 +278,9 @@ Keep distinct: A pack rule supplies only missing effect proof. Compiler evidence
 Source evidence:
 
 - [`CallbackEffectPackDocument`](https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt), checked 2026-12-11.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt`: `CallbackEffectPackDocument`.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt`: `CallbackEffectPackIngress`.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt`: `PacksCheckResult`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt`: `CallbackEffectPackDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt`: `CallbackEffectPackIngress`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt`: `PacksCheckResult`.
 
 ### caller attribution
 
@@ -305,7 +305,7 @@ Keep distinct: A final output page establishes presentation progress rather than
 Source evidence:
 
 - [`QueryCompletionDocument`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
 
 ### retained result
 
@@ -334,7 +334,7 @@ Keep distinct: An exact declaration reference belongs to a different token famil
 Source evidence:
 
 - [`QueryResultReferences`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
 
 Rejected forms:
 
@@ -350,7 +350,7 @@ Keep distinct: A result cursor gives a presentation position rather than row ide
 Source evidence:
 
 - [`QueryResultReferences`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
 
 ### output continuation
 
@@ -362,7 +362,7 @@ Keep distinct: A historical execution checkpoint does not authorize public seman
 Source evidence:
 
 - [`QueryExecutionContinuation`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryExecutionContinuation.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryExecutionContinuation.kt`: `QueryExecutionContinuation`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryExecutionContinuation.kt`: `QueryExecutionContinuation`.
 
 ### result cursor
 
@@ -374,7 +374,7 @@ Keep distinct: The evidence cursor selects a separate position in saved observat
 Source evidence:
 
 - [`QueryResultReferences`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
 
 ### evidence cursor
 
@@ -386,7 +386,7 @@ Keep distinct: An evidence-only page can advance without a new row.
 Source evidence:
 
 - [`CanonicalQueryOperationModels`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt`: `CanonicalQueryOperationModels`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt`: `CanonicalQueryOperationModels`.
 
 ### result preview
 
@@ -398,7 +398,7 @@ Keep distinct: Preview truncation does not change the producing query's coverage
 Source evidence:
 
 - [`responses`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/docs/public/reference/responses.mdx), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryInvocationDocument.kt`: `QueryPreviewDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryInvocationDocument.kt`: `QueryPreviewDocument`.
 
 ### query pipeline
 

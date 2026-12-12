@@ -65,7 +65,7 @@ composes the pure services and project-bound read ports under the original host'
 admitted authority. Exact source ownership, saved documents, committed PSI,
 freshness, budgets and final content/epoch validation remain admission obligations.
 Reference decoding requires that current owner; it cannot create live authority.
-The [wire binding](../../protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/OperationWireBinding.kt)
+The [wire binding](../../kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/OperationWireBinding.kt)
 also rejects contradictory envelope/source-snapshot evidence and mismatched live
 traversal roots.
 

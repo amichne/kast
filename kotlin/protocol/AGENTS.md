@@ -7,29 +7,29 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: protocol/contract/build.gradle.kts
-  - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt
-  - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt
-  - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedContract.kt
-  - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedEndpointFailure.kt
-  - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt
-  - path: protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultDocuments.kt
-  - path: protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionContractTest.kt
-  - path: protocol/registry/build.gradle.kts
-  - path: protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/CanonicalOperationDefinitions.kt
-  - path: protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt
-  - path: protocol/wire/build.gradle.kts
-  - path: protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/OperationWireTable.kt
-  - path: protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/CanonicalQueryCliDocuments.kt
-  - path: protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/ReadOutcomeClassificationFacts.kt
+  - path: kotlin/protocol/contract/build.gradle.kts
+  - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt
+  - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt
+  - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedContract.kt
+  - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedEndpointFailure.kt
+  - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt
+  - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultDocuments.kt
+  - path: kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionContractTest.kt
+  - path: kotlin/protocol/registry/build.gradle.kts
+  - path: kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/CanonicalOperationDefinitions.kt
+  - path: kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt
+  - path: kotlin/protocol/wire/build.gradle.kts
+  - path: kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/OperationWireTable.kt
+  - path: kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/CanonicalQueryCliDocuments.kt
+  - path: kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/ReadOutcomeClassificationFacts.kt
 x-slopsentral-claims: |
   claim change-operations "`CanonicalOperation` distinguishes `change.run`, `change.plan`, `change.apply` and `change.recover`."
-    in protocol/AGENTS.md#scope
-    pins symbol protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt::CanonicalOperation
+    in kotlin/protocol/AGENTS.md#scope
+    pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt::CanonicalOperation
 
   claim completion-packs "`QueryCompletionDocument` requires a nonempty pack list exactly when the model is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`."
-    in protocol/AGENTS.md#scope
-    pins symbol protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryCompletionDocument
+    in kotlin/protocol/AGENTS.md#scope
+    pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryCompletionDocument
 ---
 
 # protocol
@@ -73,10 +73,10 @@ Defines canonical operations, public tool identities, compatibility evidence, an
 
 ## Navigation Hints
 
-- Use `HostedEndpointFailure` from `protocol/contract` for hosted transport failures.
+- Use `HostedEndpointFailure` from `kotlin/protocol/contract` for hosted transport failures.
 - Wire projections preserve classification facts. The CLI owns public shell exit decisions.
 - For an operation, read its contract, registry definition, and wire mapping in that order.
 - For public query syntax, read the authored schema through the app-server query guide.
 - Keep complete coverage distinct from semantic completion and from output presentation.
 - Admit hosted compatibility through exact contract equality and platform admission. Component versions record provenance.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+- Read the [root guide](../../AGENTS.md) for engineering rules.

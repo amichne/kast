@@ -3,7 +3,7 @@ parent	:change	kotlin/engine/change	-	-
 parent	:diagnostic	kotlin/engine/diagnostic	-	-
 parent	:distribution	distribution	-	-
 parent	:evidence	kotlin/engine/evidence	-	-
-parent	:protocol	protocol	-	-
+parent	:protocol	kotlin/protocol	-	-
 parent	:query	kotlin/engine/query	-	-
 parent	:relation	kotlin/engine/relation	-	-
 parent	:runtime	runtime	-	-
@@ -16,9 +16,9 @@ boundary	:distribution:contract	distribution/contract	distribution	CONTRACT
 boundary	:distribution:cli	distribution/cli	management	CLI
 member	:distribution:managed	distribution/managed	distribution	FILESYSTEM_WRITE_ADAPTER
 member	:distribution:output	distribution/output	distribution	TRANSPORT
-boundary	:protocol:contract	protocol/contract	protocol	CONTRACT
-member	:protocol:registry	protocol/registry	protocol	CONTRACT
-member	:protocol:wire	protocol/wire	protocol	CONTRACT
+boundary	:protocol:contract	kotlin/protocol/contract	protocol	CONTRACT
+member	:protocol:registry	kotlin/protocol/registry	protocol	CONTRACT
+member	:protocol:wire	kotlin/protocol/wire	protocol	CONTRACT
 boundary	:workspace:contract	kotlin/engine/workspace/contract	workspace	CONTRACT
 member	:workspace:intellij-read	workspace/intellij-read	workspace	IDE_READ_ONLY
 boundary	:symbol:contract	kotlin/engine/symbol/contract	symbol	CONTRACT
@@ -34,13 +34,13 @@ boundary	:traversal:contract	kotlin/engine/traversal/contract	traversal	CONTRACT
 member	:traversal:service	kotlin/engine/traversal/service	traversal	SERVICE
 boundary	:query:contract	kotlin/engine/query/contract	query	CONTRACT
 member	:query:service	kotlin/engine/query/service	query	SERVICE
-member	:query:protocol	query/protocol	query	SERVICE
+member	:query:protocol	kotlin/protocol/query	query	SERVICE
 boundary	:diagnostic:contract	kotlin/engine/diagnostic/contract	diagnostic	CONTRACT
 member	:diagnostic:service	kotlin/engine/diagnostic/service	diagnostic	SERVICE
 member	:diagnostic:intellij	diagnostic/intellij	diagnostic	INTELLIJ_READ_ADAPTER
 boundary	:change:contract	kotlin/engine/change/contract	change	CONTRACT
 member	:change:plan	kotlin/engine/change/plan	change	SERVICE
-member	:change:protocol	change/protocol	change	SERVICE
+member	:change:protocol	kotlin/protocol/change	change	SERVICE
 member	:change:apply	kotlin/engine/change/apply	change	SERVICE
 member	:change:verify	kotlin/engine/change/verify	change	SERVICE
 member	:change:recovery	kotlin/engine/change/recovery	change	SERVICE
