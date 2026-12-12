@@ -110,6 +110,7 @@ Start without packs. If you only need source uses, follow the [`seedQuery` recov
 Review the workspace's claims against source before opting in. Replace `acme-steps` with the reviewed ID.
 Use `--packs=ID,ID` for several packs, with no spaces. Bare `--packs` selects all packs for that query.
 A file with an unknown identity can block even a named selection.
+If the user asks you to write a pack, [define a rule](#define-a-rule-when-asked).
 
 ### Example — Compare callers with a reviewed pack
 
@@ -157,9 +158,10 @@ Only edit packs when the user asks. Read both workspace file schemas offline wit
 `kast describe packs.check --section examples --json`. The check command itself takes no request document.
 Trace the parameter through storage and every invocation first.
 Follow local aliases in source, including implicit calls such as `val saved = block; saved()`.
-If two members can run it, leave the invoker unresolved. A pack declares behavior and runs no code.
+If two members invoke the callback directly, leave the invoker unresolved.
+An overload that only delegates to `drain()` adds no second invoker. A pack declares behavior and runs no code.
 
-After editing, repeat the pack check and the named query. Preserve any rejection or incomplete result.
+After editing, [check the pack and compare callers](#callback-effect-packs). Preserve any rejection or incomplete result.
 
 ### Example — Register a callback pack
 

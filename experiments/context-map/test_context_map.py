@@ -334,6 +334,22 @@ class CheckoutTests(unittest.TestCase):
         self.assertNotIn("SIGNATURE_UNAVAILABLE", answer)
         self.assertLess(len(answer.encode()), 700)
 
+    def test_callback_tasks_reach_the_rule_and_its_examples(self):
+        skill = "agent-tools/skills/kast/"
+        guide = "public-cli.md"
+        rules = "#define-a-rule-when-asked"
+        start = self.catalog.read(skill + "SKILL.md#check-callback-evidence")
+        packs = self.catalog.read(skill + guide + "#callback-effect-packs")
+        self.assertIn(f"]({guide}{rules})", start)
+        self.assertIn(f"]({rules})", packs)
+        topic = skill + guide + rules
+        authoring = self.catalog.read(topic)
+        self.assertIn("kast describe packs.check --section examples --json", authoring)
+        self.assertIn("](#callback-effect-packs)", authoring)
+        outline = self.catalog.outline(topic)
+        self.assertIn("#example-register-a-callback-pack", outline)
+        self.assertIn("#example-declare-an-invoker", outline)
+
     def test_specific_recipe_retains_completion_rule(self):
         result = self.catalog.read(
             "agent-tools/skills/kast/recipes.md#find-shared-callers-of-a-and-b"
