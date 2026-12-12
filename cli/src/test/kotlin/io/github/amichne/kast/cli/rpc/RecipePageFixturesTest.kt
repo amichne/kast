@@ -29,9 +29,7 @@ class RecipePageFixturesTest {
         for ((name, input) in requests) {
             val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input).fixtureValue()
             val read = (admitted.canonical as PublicToolCanonical.Query).request as QueryRunRequest.ReadResult
-            assertEquals(recipeResult, read.result)
-            assertEquals(if (name == "rowSuffix") 1 else 0, read.cursor.value)
-            assertEquals(if (name == "evidenceSuffix") 1 else null, read.evidenceCursor?.value)
+            assertReadPosition(name, read)
             for (page in pagesFor(name)) {
                 val document = replies.getValue(page).jsonObject.getValue("document").jsonObject
                 val question = document.getValue("question").jsonObject
@@ -44,6 +42,12 @@ class RecipePageFixturesTest {
                 }
             }
         }
+    }
+
+    private fun assertReadPosition(name: String, read: QueryRunRequest.ReadResult) {
+        assertEquals(recipeResult, read.result)
+        assertEquals(if (name == "rowSuffix") 1 else 0, read.cursor.value)
+        assertEquals(if (name == "evidenceSuffix") 1 else null, read.evidenceCursor?.value)
     }
 
     private fun pagesFor(name: String) =
