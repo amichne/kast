@@ -16,10 +16,10 @@ code_sources:
   - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt
   - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RepresentationModel.kt
   - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ValueFlow.kt
-  - path: relation/intellij/build.gradle.kts
-  - path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackInvocationFlow.kt
-  - path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackSummaryReadmission.kt
-  - path: relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijK2RelationSearch.kt
+  - path: kotlin/adapters/intellij/relation/build.gradle.kts
+  - path: kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackInvocationFlow.kt
+  - path: kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackSummaryReadmission.kt
+  - path: kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijK2RelationSearch.kt
   - path: kotlin/engine/relation/service/build.gradle.kts
   - path: kotlin/engine/relation/service/src/main/kotlin/io/github/amichne/kast/relation/service/RelationService.kt
   - path: kotlin/engine/relation/service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt
@@ -52,15 +52,15 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 - [ValueFlow.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ValueFlow.kt) - bounded one-hop transfers and unresolved obligations.
 - [RepresentationModel.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RepresentationModel.kt) - reviewed representation models.
 - [RelationService.kt](service/src/main/kotlin/io/github/amichne/kast/relation/service/RelationService.kt) - authority admission before and after compiler work.
-- [IntellijK2RelationSearch.kt](../../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijK2RelationSearch.kt) - native relationship search.
-- [IntellijCallbackInvocationFlow.kt](../../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackInvocationFlow.kt) - native callback invocation evidence.
-- [IntellijCallbackSummaryReadmission.kt](../../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackSummaryReadmission.kt) - fresh endpoint admission for cached summaries.
+- [IntellijK2RelationSearch.kt](../../adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijK2RelationSearch.kt) - native relationship search.
+- [IntellijCallbackInvocationFlow.kt](../../adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackInvocationFlow.kt) - native callback invocation evidence.
+- [IntellijCallbackSummaryReadmission.kt](../../adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackSummaryReadmission.kt) - fresh endpoint admission for cached summaries.
 
 ## Subdirectories
 
 - [contract/](contract/) - relation facts, callback graphs, model evidence, and finite failures.
 - [service/](service/) - relation admission and model transformations.
-- [intellij/](../../../relation/intellij/) - K2 search, callback supply, native value sites, and bounded inventories.
+- [intellij/](../../adapters/intellij/relation/) - K2 search, callback supply, native value sites, and bounded inventories.
 
 ## Entry Points
 

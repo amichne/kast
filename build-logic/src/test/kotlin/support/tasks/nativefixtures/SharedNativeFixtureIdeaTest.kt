@@ -36,7 +36,7 @@ class SharedNativeFixtureIdeaTest {
         assertEquals(1, seed.tasks.count { it.path.endsWith(":extractNativeTestIdea") })
         assertHomes(original)
 
-        root.resolve("symbol/intellij/src/main/kotlin/Unrelated.kt").apply {
+        root.resolve("kotlin/adapters/intellij/symbol/src/main/kotlin/Unrelated.kt").apply {
             parent.createDirectories()
             writeText("class Unrelated")
         }
@@ -49,7 +49,7 @@ class SharedNativeFixtureIdeaTest {
         assertProvisioned(run(), "same-path SDK archive replacement")
         assertHomes(changed)
 
-        root.resolve("relation/intellij/build/native-test/idea/lib/platform.jar").writeText("corrupted output")
+        root.resolve("kotlin/adapters/intellij/relation/build/native-test/idea/lib/platform.jar").writeText("corrupted output")
         assertProvisioned(run(), "SDK output corruption")
         assertHomes(changed)
 
@@ -165,7 +165,7 @@ class SharedNativeFixtureIdeaTest {
                 "-Dorg.gradle.jvmargs=-Xmx512m",
             ).build()
         assertTrue(result.task(PRODUCER) != null) { result.output.takeLast(4_096) }
-        return root.resolve("symbol/intellij/build/jars.txt").readText().lines().filter { it.isNotEmpty() }
+        return root.resolve("kotlin/adapters/intellij/symbol/build/jars.txt").readText().lines().filter { it.isNotEmpty() }
     }
 
     private fun assertRejected(supplied: Path, problem: String) {

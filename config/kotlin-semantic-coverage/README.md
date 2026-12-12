@@ -142,7 +142,7 @@ That table needs `artifact` and `sha256` columns. Each artifact names a file rel
 A changed carrier fails with `CARRIER_CHANGED`. The report lists its reviewed and current hashes in `changed_carriers` and names the command that records the change. Review the change first. Then record the current hash of each reviewed carrier:
 
 ```sh
-mise run semantic-carrier-review relation/intellij/src/nativeTest/kotlin/io/github/amichne/kast/relation/intellij/NativeReviewedValueFixture.kt
+mise run semantic-carrier-review kotlin/adapters/intellij/relation/src/nativeTest/kotlin/io/github/amichne/kast/relation/intellij/NativeReviewedValueFixture.kt
 ```
 
 The command rewrites only the named rows of `config/kotlin-semantic-coverage/reviewed-fixture-carriers.tsv`. It rejects a name outside the table or a missing file and then writes nothing. `mise run module` runs this gate for each module that owns a carrier.

@@ -11,8 +11,8 @@ code_sources:
   - path: kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticOutcome.kt
   - path: kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticScan.kt
   - path: kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticScopeQuery.kt
-  - path: diagnostic/intellij/build.gradle.kts
-  - path: diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilerAdapter.kt
+  - path: kotlin/adapters/intellij/diagnostic/build.gradle.kts
+  - path: kotlin/adapters/intellij/diagnostic/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilerAdapter.kt
   - path: kotlin/engine/diagnostic/service/build.gradle.kts
   - path: kotlin/engine/diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanService.kt
   - path: kotlin/engine/diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticService.kt
@@ -42,13 +42,13 @@ Defines compiler diagnostics and bounded scans, with service admission and Intel
 - [DiagnosticScan.kt](contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticScan.kt) - enumeration, analysis, and output progress.
 - [DiagnosticService.kt](service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticService.kt) - diagnostic admission and collection.
 - [DiagnosticScanService.kt](service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanService.kt) - bounded scan chunks and complete-file suffixes.
-- [IntellijDiagnosticCompilerAdapter.kt](../../../diagnostic/intellij/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilerAdapter.kt) - the native compiler adapter.
+- [IntellijDiagnosticCompilerAdapter.kt](../../adapters/intellij/diagnostic/src/main/kotlin/io/github/amichne/kast/diagnostic/intellij/IntellijDiagnosticCompilerAdapter.kt) - the native compiler adapter.
 
 ## Subdirectories
 
 - [contract/](contract/) - diagnostic facts, scopes, scan state, and outcomes.
 - [service/](service/) - collection and scan orchestration.
-- [intellij/](../../../diagnostic/intellij/) - project-bound enumeration and compiler-backed collection.
+- [intellij/](../../adapters/intellij/diagnostic/) - project-bound enumeration and compiler-backed collection.
 
 ## Entry Points
 
