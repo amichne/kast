@@ -93,7 +93,7 @@ def canonical(name: str) -> dict:
 class KastRecipeCase(unittest.TestCase):
     def setUp(self) -> None:
         self.directory = Path(tempfile.mkdtemp(prefix="kast-recipe-test-"))
-        self.addCleanup(lambda: subprocess.run(["rm", "-rf", str(self.directory)], check=False))
+        self.addCleanup(shutil.rmtree, self.directory)
         self.fake = self.directory / "kast"
         self.fake.write_text(FAKE.format(python=sys.executable))
         self.fake.chmod(0o700)
