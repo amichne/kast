@@ -349,7 +349,7 @@ Client preparation also shortened in every pair. These observations do not isola
 
 Each semantic invocation has one schema-version-16 read receipt and one exact connection-to-read join on the same host and basis.
 Host-side preparation has a 3 ms median for both routes in every population.
-Client preparation spans its owner through completion in [WorkspacePreparations](../../app-server/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparations.kt).
+Client preparation spans its owner through completion in [WorkspacePreparations](../../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparations.kt).
 Transport execution uses the joined connection in [HostedTransportObservation](../../kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedTransportObservation.kt).
 The ACCEPT timer starts before listener acceptance and can include earlier idle time; it is excluded from attribution.
 Semantic, transport, and nested dependency spans overlap. They must not be added together or subtracted from medians to invent missing stages.

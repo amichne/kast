@@ -902,7 +902,7 @@ does not change the host version or hosted contract.
 
 Persistent installation stops the previous installed App Server and enables
 the new login service. This requires the App Server’s
-[Codex prerequisites](../app-server/docs/compatibility.md). Service enablement
+[Codex prerequisites](../kotlin/apps/coordinator/docs/compatibility.md). Service enablement
 failure leaves the installation available and reports failure.
 
 ## Validate documentation

@@ -219,8 +219,8 @@ class ValidationScopeTest(unittest.TestCase):
 
     def test_documentation_consumers_keep_their_checks_without_a_product(self):
         paths = (
-            ".github/scripts/ci/README.md", "README.md", "app-server/README.md",
-            "app-server/docs/public-query-contract.md", "docs/development.md",
+            ".github/scripts/ci/README.md", "README.md", "kotlin/apps/coordinator/README.md",
+            "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
             "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
             "docs/static-query-execution.md",
             "docs/reviews/readability-audit/README.md",

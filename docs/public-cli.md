@@ -171,7 +171,7 @@ Local cancellation or JVM termination does not prove native settlement.
 ## Source owners
 
 - `cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/` owns public parsing, descriptors, output, and shell exits.
-- `app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt` owns public admission.
+- `kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt` owns public admission.
 - `cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt` owns direct execution composition.
 - `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicQueryDispatch.kt` owns native delegation.
 - `kotlin/distribution/output/` admits `--jq` projections as strict JSON.

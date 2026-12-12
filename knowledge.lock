@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "claims": {
     "broker-rejection": {
-      "symbol app-server/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt::CodexIntegrationRun": {
+      "symbol kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt::CodexIntegrationRun": {
         "algorithm": "sha256",
         "sha256": "124c745ece761513e038c5db066c00bfb5cf9342f02da01e41aab1e129e24652"
       }
@@ -35,7 +35,7 @@
       }
     },
     "common-catalog": {
-      "key app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json#/catalogs/COMMON": {
+      "key kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json#/catalogs/COMMON": {
         "algorithm": "sha256",
         "sha256": "664416e875bc947795498fed638e53410a4af3d125c132cb208f81b900b092e6"
       },
@@ -80,7 +80,7 @@
     "directory-policy": {
       "symbol .github/scripts/ci/directory_toolchains.py::DIRECTORIES": {
         "algorithm": "sha256",
-        "sha256": "56f1ee292c49ef8983a8a61fae694b4190d1909d22aa101fd7ce7375976ca14b"
+        "sha256": "06d0f16d5d100825cea3d915612cece9b3a29e7682a05ed9ac6e53ba191948d3"
       },
       "symbol .github/scripts/ci/directory_toolchains.py::admitted": {
         "algorithm": "sha256",
@@ -191,7 +191,7 @@
       }
     },
     "host-modes": {
-      "symbol app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostInvocation.kt::CodexHostMode": {
+      "symbol kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostInvocation.kt::CodexHostMode": {
         "algorithm": "sha256",
         "sha256": "bb3521c36fccd5d7887feef65c2303de9a3fb264133b5ad1df7bdbcb0bea6f5f"
       }
@@ -438,7 +438,7 @@
     },
     "common-catalog": {
       "packaging/internal/query/AGENTS.md#scope": {
-        "passage": "de80b0fa59005761f3b3c1dd5d99005145c42665d8dd73363593c20e7159bf22",
+        "passage": "83b46e6c49fe16945c8c627c367316e4840cc2b4fbe58b718fbbceba0ebf8fdd",
         "statement": "348b5c5fa1d9f9fc341f2d3af216a52ba41834bbcc1301b287d7fce032a0d120"
       }
     },
@@ -447,8 +447,8 @@
         "passage": "5e66ae8ba4c1290149eb11c37741ff7de2c68fbc7f4191d532c574be90bacea0",
         "statement": "0a452c6240ecda085fca7ae98790f726440126e54e653b9b05b32b37f105b0ad"
       },
-      "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#completion-and-trace": {
-        "passage": "0b0e2ad2c2046cb3f2cc5f3fc3526ee543b4c586b66d486976dcf316981cb2c1",
+      "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#completion-and-trace": {
+        "passage": "ebec64c86da596065f151de5aa91744b5effc85178be094e53e530cbac5b9fc6",
         "statement": "0a452c6240ecda085fca7ae98790f726440126e54e653b9b05b32b37f105b0ad"
       }
     },
@@ -496,7 +496,7 @@
     },
     "module-scope": {
       "AGENTS.md#scope": {
-        "passage": "ee2a760b7e5d6053da66d3a97b558c3c4eff8a53b663ea727e314c547dc491df",
+        "passage": "e3179b0fc5096264d325f6f51e6e3005f82070f2af11ce1c9afc77031a74e6e3",
         "statement": "e7cb67656f0c072eaa5f47c6369e07df87f87051fe9c6c8482243f07818d677b"
       }
     },

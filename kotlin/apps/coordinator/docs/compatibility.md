@@ -243,7 +243,7 @@ Apply returns `Verified`, `AppliedUnverified` or `RecoveryRequired`; the latter
 two retain their qualifications. Stored verified receipts can be replayed without
 repeating the write. Recovery rejects divergent or unobservable source state.
 Earlier matched installed provider/CLI/plugin qualification passed the
-[native change matrix](../../docs/reviews/plugin-native-change-acceptance.md).
+[native change matrix](../../../../docs/reviews/plugin-native-change-acceptance.md).
 That recorded run used the earlier approval contract; it does not qualify the
 keyless native path. The desktop checklist below remains a separate, unqualified
 client gate.

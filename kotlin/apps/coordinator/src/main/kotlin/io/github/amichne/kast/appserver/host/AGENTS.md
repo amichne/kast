@@ -7,14 +7,14 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/CliRemoteClientHost.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/DesktopStdioHost.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostExecutable.kt
-  - path: app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostInvocation.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/CliRemoteClientHost.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/DesktopStdioHost.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostExecutable.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostInvocation.kt
 x-slopsentral-claims: |
   claim host-modes "`CodexHostMode` distinguishes the remote CLI client from App Server over stdio."
-    in app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md#scope
-    pins symbol app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostInvocation.kt::CodexHostMode
+    in kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md#scope
+    pins symbol kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/admission/CodexHostInvocation.kt::CodexHostMode
 ---
 
 # Codex Host Boundaries
