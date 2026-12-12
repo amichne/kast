@@ -149,7 +149,7 @@ private class WalkEvidenceFixture {
     private fun expand(plan: TraversalPlan): TraversalResult {
         expansions++
         val references = references(plan)
-        val bytes = references.sumOf { it.reference.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+        val bytes = references.sumOf { it.reference.canonicalProjection().utf8Size() }
         val page =
             TraversalPage.fromBoundary(
                     plan,

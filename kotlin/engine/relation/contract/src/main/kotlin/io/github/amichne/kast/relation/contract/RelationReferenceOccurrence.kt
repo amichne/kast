@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerCallableSignature
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerReceiver
@@ -94,7 +95,7 @@ private constructor(
                     2L * target.projectedSelectorTextBytes().base64Bytes() +
                     target.projectedDocumentTextBytes() +
                     (target.lease.workspaceRoot.value.projectedJsonTextBytes() +
-                            authority.revisionKey.value.projectedJsonTextBytes() +
+                            authority.revisionKey.length.toLong() +
                             occurrence.file.stableValue.projectedJsonTextBytes())
                         .base64Bytes() +
                     when (val owner = ownership) {
@@ -122,9 +123,9 @@ private constructor(
     override fun compareTo(other: RelationReferenceOccurrence): Int =
         canonicalProjection().compareTo(other.canonicalProjection())
 
-    fun canonicalProjection(): String = buildString {
+    fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
         append(target.fingerprint.value).append('\u0000')
-        append(meaning).append('\u0000')
+        append(meaning.toString()).append('\u0000')
         append(occurrence.file.stableValue).append('\u0000')
         append(occurrence.range.startInclusive).append(':').append(occurrence.range.endExclusive).append('\u0000')
         append(context.name).append('\u0000')
@@ -139,7 +140,7 @@ private constructor(
             is RelationReferenceOwnership.FileScoped -> append("file:").append(owner.context.name)
             is RelationReferenceOwnership.Unavailable -> append("unavailable:").append(owner.cause.name)
         }
-        append('\u0000').append(authority.revisionKey.value).append('\u0000').append(provenance.name)
+        append('\u0000').append(authority.revisionKey).append('\u0000').append(provenance.name)
     }
 
     /** The edge starts at the exact owning declaration, which for a local owner is the local declaration itself. */
@@ -207,7 +208,7 @@ enum class RelationReferenceProjectionFailure {
 
 internal fun RelationEndpoint.detachedTextUnits(): Long =
     lease.workspaceRoot.value.length.toLong() +
-        lease.identity.revisionKey.value.length +
+        lease.identity.revisionKey.length +
         file.stableValue.length +
         name.value.length +
         qualifiedIdentity.detachedTextUnits() +
@@ -221,7 +222,6 @@ internal fun RelationEndpoint.detachedTextUnits(): Long =
 private fun RelationEndpoint.projectedSelectorTextBytes(): Long =
     listOf(
             lease.workspaceRoot.value,
-            lease.identity.revisionKey.value,
             file.stableValue,
             name.value,
             qualifiedIdentity.projectedText(),
@@ -230,6 +230,7 @@ private fun RelationEndpoint.projectedSelectorTextBytes(): Long =
             compilerIdentity.value,
         )
         .sumOf { it.projectedJsonTextBytes() } +
+        lease.identity.revisionKey.length.toLong() +
         scope.projectedTextBytes() +
         constraints.fingerprintFields().sumOf { it.projectedJsonTextBytes() + CONSTRAINT_FIELD_BYTES }
 

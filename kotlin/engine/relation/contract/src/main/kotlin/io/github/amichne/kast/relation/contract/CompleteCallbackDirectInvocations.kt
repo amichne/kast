@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import java.util.Collections
 
@@ -38,13 +39,10 @@ private constructor(
     }
 }
 
-internal fun CompleteCallbackDirectInvocations.canonicalProjection(): String = buildString {
-    fun field(value: String) {
-        append(value.length).append(':').append(value)
-    }
-    field("CALLBACK_DIRECT_INVOCATIONS")
-    field(binding.occurrence.file.toString())
-    field(binding.occurrence.range.toString())
-    field((binding.owner as RelationCallableBody.Named).compilerIdentity.toString())
-    values.forEach { field(it.value.canonicalProjection()) }
+internal fun CompleteCallbackDirectInvocations.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+    utf16Field("CALLBACK_DIRECT_INVOCATIONS")
+    utf16Field(binding.occurrence.file.toString())
+    utf16Field(binding.occurrence.range.toString())
+    utf16Field((binding.owner as RelationCallableBody.Named).compilerIdentity.toString())
+    values.forEach { utf16Field(it.value.canonicalProjection()) }
 }

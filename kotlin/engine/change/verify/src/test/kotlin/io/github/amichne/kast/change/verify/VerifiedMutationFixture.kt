@@ -97,7 +97,6 @@ import io.github.amichne.kast.workspace.contract.WorkspaceCandidate
 import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
-import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 import java.security.MessageDigest
 
@@ -423,7 +422,7 @@ internal class VerifiedMutationFixture {
         return RelationBatch.create(
                 request,
                 listOf(fact),
-                RelationByteCount.parse(fact.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong())
+                RelationByteCount.parse(fact.canonicalProjection().utf8Size())
                     .refined(),
                 RelationWorkCount.parse(1L).refined(),
                 RelationResultCount.parse(1).refined(),

@@ -1,5 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalWriter
+
 internal fun ValueSite.stateEndpoints(includeFormal: Boolean = true): List<RelationEndpoint> = buildList {
     (role as? ValueRole.LoopResult)?.result?.protocol?.invocations()?.forEach {
         add(it.enclosing)
@@ -34,7 +36,7 @@ internal fun ValueCallFrame.stateEndpoints(): List<RelationEndpoint> = buildList
     }
 }
 
-internal fun StringBuilder.valueState(site: ValueSite) {
+internal fun CanonicalWriter.valueState(site: ValueSite) {
     valueState(site.executionOwner, site.valuePath, site.callStack)
     field(site.conditions.facts.size.toString())
     site.conditions.facts.forEach { condition ->
@@ -83,14 +85,14 @@ internal fun StringBuilder.valueState(site: ValueSite) {
     }
 }
 
-private fun StringBuilder.declaredResultCondition(condition: ValueCondition.DeclaredCallbackResult) {
+private fun CanonicalWriter.declaredResultCondition(condition: ValueCondition.DeclaredCallbackResult) {
     field("DECLARED_CALLBACK_RESULT")
     conditionOrigin(condition.origin)
     range(condition.useRange)
     declaredCallbackBinding(condition.binding)
 }
 
-internal fun StringBuilder.conditionOrigin(origin: ValueConditionOrigin) {
+internal fun CanonicalWriter.conditionOrigin(origin: ValueConditionOrigin) {
     endpoint(origin.execution.enclosing)
     range(origin.execution.range)
     field(origin.execution.identity.host.compiler.value)
@@ -99,7 +101,7 @@ internal fun StringBuilder.conditionOrigin(origin: ValueConditionOrigin) {
     valueState(origin.execution, origin.valuePath, origin.callStack)
 }
 
-private fun StringBuilder.valueState(
+private fun CanonicalWriter.valueState(
     execution: ValueExecutionOwner,
     path: ValueAccessPath,
     stack: ValueCallStack,
@@ -129,7 +131,7 @@ private fun StringBuilder.valueState(
     stack.frames.forEach { frame -> callFrame(frame) }
 }
 
-internal fun StringBuilder.executionContext(context: ValueExecutionContext) {
+internal fun CanonicalWriter.executionContext(context: ValueExecutionContext) {
     when (context) {
         ValueExecutionContext.Declaration -> Unit
         is ValueExecutionContext.DeclaredCallback -> {
@@ -162,7 +164,7 @@ internal fun StringBuilder.executionContext(context: ValueExecutionContext) {
     }
 }
 
-internal fun StringBuilder.callFrame(frame: ValueCallFrame) {
+internal fun CanonicalWriter.callFrame(frame: ValueCallFrame) {
     valueCall(frame.invocation)
     endpoint(frame.callee.enclosing)
     range(frame.callee.range)
@@ -178,10 +180,10 @@ internal fun StringBuilder.callFrame(frame: ValueCallFrame) {
     }
 }
 
-private fun StringBuilder.sourceOwnership(ownership: ValueSourceOwnership) {
+private fun CanonicalWriter.sourceOwnership(ownership: ValueSourceOwnership) {
     val root = ownership.root
     field(ownership.basis.workspaceRoot.value)
-    field(ownership.basis.revisionKey.value)
+    field(ownership.basis.revisionKey)
     field(root.module.value)
     field(root.project.buildRoot.value)
     field(root.project.projectPath.value)
@@ -191,7 +193,7 @@ private fun StringBuilder.sourceOwnership(ownership: ValueSourceOwnership) {
     field(root.provenance.name)
 }
 
-internal fun StringBuilder.valueCall(call: ValueInvocation) {
+internal fun CanonicalWriter.valueCall(call: ValueInvocation) {
     endpoint(call.enclosing)
     range(call.range)
     endpoint(call.callable)
@@ -199,7 +201,7 @@ internal fun StringBuilder.valueCall(call: ValueInvocation) {
     field(call.executionOwner.identity.host.compiler.value)
 }
 
-internal fun StringBuilder.formalPosition(position: ValueFormalPosition) {
+internal fun CanonicalWriter.formalPosition(position: ValueFormalPosition) {
     when (position) {
         is ValueFormalPosition.Parameter -> {
             field("PARAMETER")
@@ -219,7 +221,7 @@ internal fun StringBuilder.formalPosition(position: ValueFormalPosition) {
     }
 }
 
-internal fun StringBuilder.sourceOperation(operation: ValueSourceOperation) {
+internal fun CanonicalWriter.sourceOperation(operation: ValueSourceOperation) {
     when (operation) {
         is ValueSourceOperation.DeclaredCallbackResult -> {
             field("DECLARED_CALLBACK_RESULT")
@@ -263,7 +265,7 @@ internal fun StringBuilder.sourceOperation(operation: ValueSourceOperation) {
     }
 }
 
-private fun StringBuilder.captureInvocation(invocation: ValueCaptureInvocation) {
+private fun CanonicalWriter.captureInvocation(invocation: ValueCaptureInvocation) {
     field(invocation.body.compilerIdentity.value)
     range(invocation.body.range)
     callFrame(invocation.supply.frame)
@@ -272,7 +274,7 @@ private fun StringBuilder.captureInvocation(invocation: ValueCaptureInvocation) 
     field(invocation.invocation.canonicalProjection())
 }
 
-internal fun StringBuilder.declaredCallbackBinding(binding: DeclaredCallbackValueBinding) {
+internal fun CanonicalWriter.declaredCallbackBinding(binding: DeclaredCallbackValueBinding) {
     endpoint(binding.enclosing)
     body(binding.body)
     occurrence(binding.contract.occurrence)
@@ -286,7 +288,7 @@ internal fun StringBuilder.declaredCallbackBinding(binding: DeclaredCallbackValu
     field(binding.resultEffect.name)
 }
 
-private fun StringBuilder.stableReceiver(condition: ValueCondition.StableReceiver) {
+private fun CanonicalWriter.stableReceiver(condition: ValueCondition.StableReceiver) {
     field("STABLE_RECEIVER")
     conditionOrigin(condition.origin)
     range(condition.useRange)

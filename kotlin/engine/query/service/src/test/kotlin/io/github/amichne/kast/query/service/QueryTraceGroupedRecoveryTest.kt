@@ -95,7 +95,7 @@ class QueryTraceGroupedRecoveryTest {
                         read,
                         facts,
                         RelationByteCount.parse(
-                                facts.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+                                facts.sumOf { it.canonicalProjection().utf8Size() }
                             )
                             .refined(),
                         RelationWorkCount.parse(facts.size.toLong()).refined(),

@@ -126,7 +126,7 @@ private class SourceFrameStorageFixture(concreteName: String = "Concrete.accept"
         RelationBatch.create(
                 request = request,
                 facts = listOf(fact),
-                encodedBytes = RelationByteCount.parse(fact.canonicalProjection().toByteArray().size.toLong()).stored(),
+                encodedBytes = RelationByteCount.parse(fact.canonicalProjection().utf8Size()).stored(),
                 examinedWorkUnits = RelationWorkCount.parse(1).stored(),
                 resultCount = RelationResultCount.parse(1).stored(),
             )

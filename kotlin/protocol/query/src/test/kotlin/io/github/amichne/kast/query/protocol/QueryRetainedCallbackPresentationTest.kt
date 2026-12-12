@@ -174,7 +174,7 @@ class QueryRetainedCallbackPresentationTest {
                     emptyList(),
                     io.github.amichne.kast.relation.contract.RelationByteCount.parse(
                             callables.sumOf {
-                                it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong()
+                                it.canonicalProjection().utf8Size()
                             }
                         )
                         .refined(),
@@ -226,7 +226,7 @@ class QueryRetainedCallbackPresentationTest {
         val request = RelationRequest.start(fixture.selector, RelationMeaning.Callees, fixture.budget)
         val evidence = CompilerGroundedSymbolEvidence.fromSelector(fixture.selector)
         val callbacks = callbacks(request, evidence)
-        val bytes = callbacks.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+        val bytes = callbacks.sumOf { it.canonicalProjection().utf8Size() }
         val batch =
             io.github.amichne.kast.relation.contract.RelationBatch.create(
                     request,

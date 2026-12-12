@@ -1,18 +1,22 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.workspace.contract.SemanticReadRevisionKey
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 
-fun CallbackInvocationFlowRead.canonicalProjection(): String =
-    when (this) {
-        is CallbackInvocationFlowRead.Immutable -> "IMMUTABLE:${flow.canonicalProjection()}"
-        is CallbackInvocationFlowRead.Unavailable -> "UNAVAILABLE:${cause.name}"
-        is CallbackInvocationFlowRead.ContractRejected -> "CONTRACT_REJECTED:${cause.name}"
-        is CallbackInvocationFlowRead.Observed -> "OBSERVED:${flow.canonicalProjection()}"
+fun CallbackInvocationFlowRead.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+    when (this@canonicalProjection) {
+        is CallbackInvocationFlowRead.Immutable -> append("IMMUTABLE:").append(flow.canonicalProjection())
+        is CallbackInvocationFlowRead.Unavailable -> append("UNAVAILABLE:${cause.name}")
+        is CallbackInvocationFlowRead.ContractRejected -> append("CONTRACT_REJECTED:${cause.name}")
+        is CallbackInvocationFlowRead.Observed -> append("OBSERVED:").append(flow.canonicalProjection())
     }
+}
 
-internal fun CallbackInvocationFlow.canonicalProjection(includeOwnerExecution: Boolean = true): String = buildString {
+internal fun CallbackInvocationFlow.canonicalProjection(includeOwnerExecution: Boolean = true): CanonicalMaterial = CanonicalMaterial.build {
     field(basis.workspaceRoot.value)
-    field(basis.revisionKey.value)
+    field(basis.revisionKey)
     body(body)
     binding(binding)
     field(scan.name)
@@ -34,23 +38,23 @@ internal fun CallbackInvocationFlow.canonicalProjection(includeOwnerExecution: B
     obligations(obligations)
 }
 
-internal fun CallbackBodyBinding.canonicalProjection(includeOwnerExecution: Boolean = true): String = buildString {
+internal fun CallbackBodyBinding.canonicalProjection(includeOwnerExecution: Boolean = true): CanonicalMaterial = CanonicalMaterial.build {
     ownerBinding(this@canonicalProjection, includeOwnerExecution)
 }
 
-internal fun CallbackParameterInvocation.canonicalProjection(): String = buildString {
+internal fun CallbackParameterInvocation.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
     invocation(this@canonicalProjection)
 }
 
-internal fun CallbackParameterIdentity.canonicalProjection(): String = buildString {
+internal fun CallbackParameterIdentity.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
     formal(this@canonicalProjection)
 }
 
-internal fun CallbackParameterForwarding.canonicalProjection(): String = buildString {
+internal fun CallbackParameterForwarding.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
     forwarding(this@canonicalProjection)
 }
 
-private fun StringBuilder.invocation(invocation: CallbackParameterInvocation) {
+private fun CanonicalWriter.invocation(invocation: CallbackParameterInvocation) {
     field(invocation.forwardings.size.toString())
     invocation.forwardings.forEach { forwarding(it) }
     occurrence(invocation.occurrence)
@@ -64,13 +68,13 @@ private fun StringBuilder.invocation(invocation: CallbackParameterInvocation) {
     }
 }
 
-private fun StringBuilder.formal(formal: CallbackParameterIdentity) {
+private fun CanonicalWriter.formal(formal: CallbackParameterIdentity) {
     endpoint(formal.callable)
     field(formal.position.value.toString())
     occurrence(formal.parameter)
 }
 
-private fun StringBuilder.forwarding(forwarding: CallbackParameterForwarding) {
+private fun CanonicalWriter.forwarding(forwarding: CallbackParameterForwarding) {
     formal(forwarding.source)
     occurrence(forwarding.argument)
     binding(CallbackBindingEvidence.Bound(forwarding.target))
@@ -83,7 +87,7 @@ private fun StringBuilder.forwarding(forwarding: CallbackParameterForwarding) {
     }
 }
 
-private fun StringBuilder.ownerBinding(owner: CallbackBodyBinding, includeOwnerExecution: Boolean) {
+private fun CanonicalWriter.ownerBinding(owner: CallbackBodyBinding, includeOwnerExecution: Boolean) {
     body(owner.body)
     when (val supply = owner.supply) {
         is CallbackBodySupply.Invocation -> {
@@ -121,12 +125,12 @@ private fun StringBuilder.ownerBinding(owner: CallbackBodyBinding, includeOwnerE
     }
 }
 
-private fun StringBuilder.obligations(obligations: Set<CallbackInvocationFlowCause>) {
+private fun CanonicalWriter.obligations(obligations: Set<CallbackInvocationFlowCause>) {
     field(obligations.size.toString())
     obligations.sortedBy { it.ordinal }.forEach { field(it.name) }
 }
 
-internal fun StringBuilder.body(body: RelationCallableBody) {
+internal fun CanonicalWriter.body(body: RelationCallableBody) {
     field(body.file.stableValue)
     range(body.range)
     field(body.compilerIdentity.value)
@@ -143,7 +147,7 @@ internal fun StringBuilder.body(body: RelationCallableBody) {
     }
 }
 
-internal fun StringBuilder.endpoint(endpoint: RelationEndpoint) {
+internal fun CanonicalWriter.endpoint(endpoint: RelationEndpoint) {
     field(endpoint.fingerprint.value)
     field(endpoint.file.stableValue)
     range(endpoint.range)
@@ -151,23 +155,24 @@ internal fun StringBuilder.endpoint(endpoint: RelationEndpoint) {
     field(endpoint.signature.canonicalEncoding().value)
 }
 
-internal fun StringBuilder.occurrence(occurrence: RelationOccurrence) {
+internal fun CanonicalWriter.occurrence(occurrence: RelationOccurrence) {
     field(occurrence.file.stableValue)
     range(occurrence.range)
 }
 
-internal fun StringBuilder.range(range: ExactDeclarationTextRange) {
+internal fun CanonicalWriter.range(range: ExactDeclarationTextRange) {
     field(range.startInclusive.toString())
     field(range.endExclusive.toString())
 }
 
-internal fun StringBuilder.field(value: String) {
-    append(value.toByteArray(Charsets.UTF_8).size)
-    append(':')
-    append(value)
-}
+/** Existing callback field lengths count bytes. The supply inventory uses explicit UTF-16 framing. */
+internal fun CanonicalWriter.field(value: String) = utf8Field(value)
 
-internal fun ImmutableCallbackValue.canonicalProjection(): String = buildString {
+internal fun CanonicalWriter.field(value: CanonicalMaterial) = utf8Field(value)
+
+internal fun CanonicalWriter.field(value: SemanticReadRevisionKey) = utf8Field(value)
+
+internal fun ImmutableCallbackValue.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
     when (val value = origin) {
         is ImmutableCallbackValueOrigin.Returned -> factory(value.factory)
         is ImmutableCallbackValueOrigin.Anonymous -> body(value.body)
@@ -190,7 +195,7 @@ internal fun ImmutableCallbackValue.canonicalProjection(): String = buildString 
     }
 }
 
-internal fun ImmutableCallbackInvocationFlow.canonicalProjection(): String = buildString {
+internal fun ImmutableCallbackInvocationFlow.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
     field("IMMUTABLE")
     when (val value = origin) {
         is ImmutableCallbackValueOrigin.Returned -> factory(value.factory)
@@ -211,7 +216,7 @@ internal fun ImmutableCallbackInvocationFlow.canonicalProjection(): String = bui
     ownerBindings.forEach { ownerBinding(it, true) }
 }
 
-internal fun CallbackParameterSupplier.canonicalProjection(): String = buildString {
+internal fun CallbackParameterSupplier.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
     binding(CallbackBindingEvidence.Bound(binding))
     when (val selected = selection) {
         is CallbackSupplierSelection.Explicit -> {
@@ -226,7 +231,7 @@ internal fun CallbackParameterSupplier.canonicalProjection(): String = buildStri
     field(value.canonicalProjection())
 }
 
-private fun StringBuilder.factory(value: CallbackFactoryReturn) {
+private fun CanonicalWriter.factory(value: CallbackFactoryReturn) {
     field("FACTORY_RETURN")
     endpoint(value.invocation.enclosing)
     endpoint(value.invocation.callable)
@@ -260,7 +265,7 @@ private fun StringBuilder.factory(value: CallbackFactoryReturn) {
     }
 }
 
-private fun StringBuilder.factoryBody(proof: CallbackFactoryBodyCalls) {
+private fun CanonicalWriter.factoryBody(proof: CallbackFactoryBodyCalls) {
     when (proof) {
         CallbackFactoryBodyCalls.NotApplicable -> field("NOT_APPLICABLE")
         is CallbackFactoryBodyCalls.Exhaustive -> {
@@ -295,7 +300,7 @@ private fun StringBuilder.factoryBody(proof: CallbackFactoryBodyCalls) {
     }
 }
 
-private fun StringBuilder.immutableUse(use: ImmutableCallbackInvocationUse) {
+private fun CanonicalWriter.immutableUse(use: ImmutableCallbackInvocationUse) {
     field(use.value.canonicalProjection())
     when (use) {
         is ImmutableCallbackInvocationUse.Unused -> field("UNUSED")

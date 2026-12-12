@@ -1,6 +1,8 @@
 package io.github.amichne.kast.relation.contract
 
-internal fun StringBuilder.reviewedCallbackBinding(binding: ReviewedCallbackValueBinding) {
+import io.github.amichne.kast.evidence.read.CanonicalWriter
+
+internal fun CanonicalWriter.reviewedCallbackBinding(binding: ReviewedCallbackValueBinding) {
     field(binding.body.compilerIdentity.value)
     range(binding.body.range)
     range(binding.occurrence.range)
@@ -19,7 +21,7 @@ internal fun StringBuilder.reviewedCallbackBinding(binding: ReviewedCallbackValu
     }
 }
 
-internal fun StringBuilder.reviewedNormalReturn(condition: ValueCondition.ReviewedCallbackNormalReturn) {
+internal fun CanonicalWriter.reviewedNormalReturn(condition: ValueCondition.ReviewedCallbackNormalReturn) {
     field("REVIEWED_CALLBACK_NORMAL_RETURN")
     conditionOrigin(condition.origin)
     range(condition.useRange)
@@ -34,7 +36,7 @@ internal fun StringBuilder.reviewedNormalReturn(condition: ValueCondition.Review
     }
 }
 
-internal fun StringBuilder.reviewedTupleOrigin(origin: ReviewedTupleOrigin) {
+internal fun CanonicalWriter.reviewedTupleOrigin(origin: ReviewedTupleOrigin) {
     valueCall(origin.binding.invocation)
     executionContext(origin.binding.invocation.executionOwner.context)
     field(origin.binding.artifact.rule.name)
@@ -44,7 +46,7 @@ internal fun StringBuilder.reviewedTupleOrigin(origin: ReviewedTupleOrigin) {
     origin.callStack.frames.forEach { callFrame(it) }
 }
 
-internal fun StringBuilder.reviewedMapEntry(entry: ReviewedMapEntryCorrelation) {
+internal fun CanonicalWriter.reviewedMapEntry(entry: ReviewedMapEntryCorrelation) {
     reviewedCallbackBinding(entry.binding)
     field(entry.binding.artifact.rule.name)
     reviewedTupleOrigin(entry.tupleOrigin)
@@ -69,7 +71,7 @@ internal fun ValuePathSegment.reviewedPathEndpoints(): List<RelationEndpoint> =
 private fun ReviewedTupleOrigin.reviewedEndpoints(): List<RelationEndpoint> =
     listOf(binding.enclosing, binding.invocation.callable) + callStack.frames.flatMap { it.stateEndpoints() }
 
-internal fun StringBuilder.reviewedCollectionNormalResult(condition: ValueCondition.ReviewedCollectionNormalResult) {
+internal fun CanonicalWriter.reviewedCollectionNormalResult(condition: ValueCondition.ReviewedCollectionNormalResult) {
     field("REVIEWED_COLLECTION_NORMAL_RESULT")
     conditionOrigin(condition.origin)
     range(condition.useRange)
@@ -77,7 +79,7 @@ internal fun StringBuilder.reviewedCollectionNormalResult(condition: ValueCondit
     field(condition.binding.artifact.rule.name)
 }
 
-internal fun StringBuilder.reviewedEntryKeyUnique(condition: ValueCondition.ReviewedEntryKeyUnique) {
+internal fun CanonicalWriter.reviewedEntryKeyUnique(condition: ValueCondition.ReviewedEntryKeyUnique) {
     field("REVIEWED_ENTRY_KEY_UNIQUE")
     conditionOrigin(condition.origin)
     range(condition.useRange)
@@ -97,7 +99,7 @@ private fun ReviewedEntryKeyEvidence.reviewedEndpoints(): List<RelationEndpoint>
             )
     }
 
-private fun StringBuilder.reviewedDistinctKeys(proof: ReviewedDistinctStringKeys) {
+private fun CanonicalWriter.reviewedDistinctKeys(proof: ReviewedDistinctStringKeys) {
     field("DISTINCT_STRING_ENTRY_KEYS")
     reviewedStringList(proof.input)
     reviewedCallbackBinding(proof.key.binding)
@@ -110,7 +112,7 @@ private fun StringBuilder.reviewedDistinctKeys(proof: ReviewedDistinctStringKeys
     range(proof.receiverRange)
 }
 
-private fun StringBuilder.reviewedStringList(input: ReviewedStringListInput) {
+private fun CanonicalWriter.reviewedStringList(input: ReviewedStringListInput) {
     valueCall(input.invocation)
     executionContext(input.invocation.executionOwner.context)
     field(input.formal.position.value.toString())
@@ -127,7 +129,7 @@ private fun StringBuilder.reviewedStringList(input: ReviewedStringListInput) {
     }
 }
 
-internal fun StringBuilder.reviewedMapEntryOrigin(entry: ReviewedMapEntryOrigin) {
+internal fun CanonicalWriter.reviewedMapEntryOrigin(entry: ReviewedMapEntryOrigin) {
     when (entry) {
         is ReviewedGroupBucket -> {
             field("GROUP_BUCKET")
@@ -188,28 +190,28 @@ private fun ReviewedMapEntryOrigin.reviewedEndpoints(): List<RelationEndpoint> =
                 family.callStack.frames.flatMap { it.stateEndpoints() }
     }
 
-internal fun StringBuilder.reviewedMappedKeySurvives(condition: ValueCondition.ReviewedMappedKeySurvives) {
+internal fun CanonicalWriter.reviewedMappedKeySurvives(condition: ValueCondition.ReviewedMappedKeySurvives) {
     field("REVIEWED_MAPPED_KEY_SURVIVES")
     conditionOrigin(condition.origin)
     range(condition.useRange)
     reviewedMapEntryOrigin(condition.entry)
 }
 
-internal fun StringBuilder.reviewedMapEntryFamily(family: ReviewedMapEntryFamily) {
+internal fun CanonicalWriter.reviewedMapEntryFamily(family: ReviewedMapEntryFamily) {
     reviewedCallbackBinding(family.binding)
     field(family.binding.artifact.rule.name)
     field(family.callStack.frames.size.toString())
     family.callStack.frames.forEach { callFrame(it) }
 }
 
-internal fun StringBuilder.reviewedPreservedKeySurvives(condition: ValueCondition.ReviewedPreservedKeySurvives) {
+internal fun CanonicalWriter.reviewedPreservedKeySurvives(condition: ValueCondition.ReviewedPreservedKeySurvives) {
     field("REVIEWED_PRESERVED_KEY_SURVIVES")
     conditionOrigin(condition.origin)
     range(condition.useRange)
     reviewedMapEntryOrigin(condition.entry)
 }
 
-internal fun StringBuilder.reviewedEntryComponentStable(condition: ValueCondition.ReviewedEntryComponentStable) {
+internal fun CanonicalWriter.reviewedEntryComponentStable(condition: ValueCondition.ReviewedEntryComponentStable) {
     field("REVIEWED_ENTRY_COMPONENT_STABLE")
     conditionOrigin(condition.origin)
     range(condition.useRange)
@@ -218,7 +220,7 @@ internal fun StringBuilder.reviewedEntryComponentStable(condition: ValueConditio
     field(condition.slot.name)
 }
 
-internal fun StringBuilder.reviewedEntryRead(binding: ReviewedCallValueBinding) {
+internal fun CanonicalWriter.reviewedEntryRead(binding: ReviewedCallValueBinding) {
     valueCall(binding.invocation)
     executionContext(binding.invocation.executionOwner.context)
     field(binding.artifact.rule.name)
@@ -244,7 +246,7 @@ internal fun StringBuilder.reviewedEntryRead(binding: ReviewedCallValueBinding) 
     }
 }
 
-internal fun StringBuilder.reviewedEntryPrefixNormal(condition: ValueCondition.ReviewedEntryPrefixNormal) {
+internal fun CanonicalWriter.reviewedEntryPrefixNormal(condition: ValueCondition.ReviewedEntryPrefixNormal) {
     field("REVIEWED_ENTRY_PREFIX_NORMAL")
     conditionOrigin(condition.origin)
     range(condition.useRange)

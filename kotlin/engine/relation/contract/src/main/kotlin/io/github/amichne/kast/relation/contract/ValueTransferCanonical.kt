@@ -1,6 +1,8 @@
 package io.github.amichne.kast.relation.contract
 
-internal fun StringBuilder.transferEvidence(evidence: ValueTransferEvidence) {
+import io.github.amichne.kast.evidence.read.CanonicalWriter
+
+internal fun CanonicalWriter.transferEvidence(evidence: ValueTransferEvidence) {
     when (evidence) {
         ValueTransferEvidence.Direct -> field("DIRECT")
         is ValueStringContent -> {
@@ -48,7 +50,7 @@ internal fun StringBuilder.transferEvidence(evidence: ValueTransferEvidence) {
     }
 }
 
-internal fun StringBuilder.site(site: ValueSite) {
+internal fun CanonicalWriter.site(site: ValueSite) {
     valueState(site)
     endpoint(site.enclosing)
     range(site.range)
@@ -56,7 +58,7 @@ internal fun StringBuilder.site(site: ValueSite) {
     localVersion(site.localVersion)
 }
 
-internal fun StringBuilder.localVersion(version: ValueLocalVersion) {
+internal fun CanonicalWriter.localVersion(version: ValueLocalVersion) {
     when (version) {
         ValueLocalVersion.Unversioned -> Unit
         is ValueLocalVersion.Defined -> {
@@ -80,7 +82,7 @@ internal fun StringBuilder.localVersion(version: ValueLocalVersion) {
     }
 }
 
-internal fun StringBuilder.valueRole(role: ValueRole) {
+internal fun CanonicalWriter.valueRole(role: ValueRole) {
     when (role) {
         is ValueRole.StringConversionResult -> {
             field("STRING_CONVERSION_RESULT")
@@ -122,14 +124,14 @@ internal fun StringBuilder.valueRole(role: ValueRole) {
     }
 }
 
-private fun StringBuilder.loopProtocol(protocol: ValueLoopProtocol) {
+private fun CanonicalWriter.loopProtocol(protocol: ValueLoopProtocol) {
     protocol.invocations().forEach { invocation ->
         site(invocation.resultSite())
         endpoint(invocation.callable)
     }
 }
 
-private fun StringBuilder.javaIntDivision(evidence: ValueJavaIntDivision) {
+private fun CanonicalWriter.javaIntDivision(evidence: ValueJavaIntDivision) {
     field("JAVA_INT_DIVISION_V1")
     range(evidence.inputRange)
     range(evidence.divisorRange)

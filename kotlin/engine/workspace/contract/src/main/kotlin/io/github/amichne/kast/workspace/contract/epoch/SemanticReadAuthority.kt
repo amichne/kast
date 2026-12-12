@@ -1,7 +1,6 @@
 package io.github.amichne.kast.workspace.contract
 
 import io.github.amichne.kast.kernel.Refinement
-import java.util.UUID
 
 /** Read authority is either a published workspace lease or an original-owner live IDE admission. */
 sealed interface SemanticReadAuthority {
@@ -14,31 +13,6 @@ sealed interface SemanticReadAuthority {
             is SemanticReadLease -> Refinement.Refined(this)
             is LiveSemanticReadAuthority -> Refinement.Rejected(PublishedReadAuthorityFailure.LIVE_AUTHORITY)
         }
-}
-
-/** Detached identity, never a capability to find, open, or execute against an IDE. */
-@JvmInline
-value class IdeReadHostLifetime private constructor(val value: UUID) {
-    companion object {
-        fun fromBoundary(value: UUID): IdeReadHostLifetime = IdeReadHostLifetime(value)
-    }
-}
-
-@JvmInline
-value class IdeReadEpochRevision private constructor(val value: Long) {
-    companion object {
-        fun parse(value: Long): Refinement<IdeReadEpochRevision, IdeReadEpochRevisionFailure> =
-            if (value > 0) Refinement.Refined(IdeReadEpochRevision(value))
-            else Refinement.Rejected(IdeReadEpochRevisionFailure.NOT_POSITIVE)
-    }
-}
-
-enum class IdeReadEpochRevisionFailure {
-    NOT_POSITIVE
-}
-
-enum class IdeReadContentView {
-    SAVED_PSI_COMMITTED
 }
 
 /**
@@ -298,7 +272,7 @@ sealed interface SemanticReadIdentity {
             get() = lease.workspaceRoot
 
         override val revisionKey
-            get() = SemanticReadRevisionKey.published(lease)
+            get() = SemanticReadRevisionKey.published(lease.generation)
     }
 
     data class Live(val reference: LiveSemanticReadReference) : SemanticReadIdentity {
@@ -306,20 +280,7 @@ sealed interface SemanticReadIdentity {
             get() = reference.workspaceRoot
 
         override val revisionKey
-            get() = SemanticReadRevisionKey.live(reference)
-    }
-}
-
-/** Canonical revision field for fingerprints which separately retain the exact workspace root. */
-@JvmInline
-value class SemanticReadRevisionKey private constructor(val value: String) {
-    companion object {
-        internal fun published(lease: SemanticReadLease) = SemanticReadRevisionKey(lease.generation.value.toString())
-
-        internal fun live(reference: LiveSemanticReadReference) =
-            SemanticReadRevisionKey(
-                "live-ide-v${reference.version}:${reference.host.value}:${reference.epoch.value}:${reference.contentView.name}"
-            )
+            get() = SemanticReadRevisionKey.live(reference.version, reference.host, reference.epoch, reference.contentView)
     }
 }
 

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationMeaning
 
@@ -169,24 +170,24 @@ private constructor(
                         mutations,
                     )
                 )
-            val canonical = buildString {
-                appendPlanningField("RENAME_SYMBOL")
-                appendPlanningField(input.target.lease.workspaceRoot.value)
-                appendPlanningField(input.target.lease.generation.value.toString())
-                appendPlanningField(input.target.workspaceState.value)
-                appendPlanningField(input.target.file.path.value)
-                appendPlanningField(input.target.content.value)
-                appendPlanningField(input.target.selector.fingerprint.value)
-                appendPlanningField(input.occurrences.currentName.value)
-                appendPlanningField(input.newName.value)
+            val canonical = CanonicalMaterial.build {
+                utf16Field("RENAME_SYMBOL")
+                utf16Field(input.target.lease.workspaceRoot.value)
+                utf16Field(input.target.lease.identity.revisionKey)
+                utf16Field(input.target.workspaceState.value)
+                utf16Field(input.target.file.path.value)
+                utf16Field(input.target.content.value)
+                utf16Field(input.target.selector.fingerprint.value)
+                utf16Field(input.occurrences.currentName.value)
+                utf16Field(input.newName.value)
                 input.occurrences.occurrences.forEach { occurrence ->
-                    appendPlanningField(occurrence.source.path.value)
-                    appendPlanningField(occurrence.range.startInclusive.toString())
-                    appendPlanningField(occurrence.range.endExclusive.toString())
-                    appendPlanningField(occurrence.role.name)
+                    utf16Field(occurrence.source.path.value)
+                    utf16Field(occurrence.range.startInclusive.toString())
+                    utf16Field(occurrence.range.endExclusive.toString())
+                    utf16Field(occurrence.role.name)
                 }
-                appendPlanningField(input.evidence.fingerprint.value)
-                RenameSymbolObligation.entries.forEach { appendPlanningField(it.name) }
+                utf16Field(input.evidence.fingerprint.value)
+                RenameSymbolObligation.entries.forEach { utf16Field(it.name) }
             }
             return RenameSymbolChangePlan(
                 ChangePlanId.fromCanonicalIdentity(canonical),

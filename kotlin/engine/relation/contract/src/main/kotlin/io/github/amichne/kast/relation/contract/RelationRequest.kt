@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
@@ -143,8 +144,8 @@ value class RelationContinuationFingerprint private constructor(val value: Strin
                 Refinement.Rejected(RelationContinuationFingerprintFailure.INVALID_SHA256)
             }
 
-        internal fun digest(canonical: String): RelationContinuationFingerprint =
-            RelationContinuationFingerprint(canonical.toByteArray(StandardCharsets.UTF_8).sha256())
+        internal fun digest(canonical: CanonicalMaterial): RelationContinuationFingerprint =
+            RelationContinuationFingerprint(canonical.sha256Hex())
     }
 }
 
@@ -511,16 +512,16 @@ private fun relationContinuationFingerprint(
     retainedLimitations: Set<RelationLimitation>,
     providerState: RelationProviderState,
 ): RelationContinuationFingerprint {
-    val canonical = buildString {
-        appendContinuationField(subject.value)
-        appendContinuationField(meaning.canonicalName())
-        appendContinuationField(scope.value)
-        appendContinuationField(authority.revisionKey.value)
-        appendContinuationField(cursor.provider.name)
-        appendContinuationField(cursor.nextPosition.value.toString())
-        appendContinuationField(cursor.consumedPrefixDigest.value)
-        retainedLimitations.sortedBy { it.ordinal }.forEach { appendContinuationField(it.name) }
-        appendContinuationField(providerState.canonicalProjection())
+    val canonical = CanonicalMaterial.build {
+        utf8Field(subject.value)
+        utf8Field(meaning.canonicalName())
+        utf8Field(scope.value)
+        utf8Field(authority.revisionKey)
+        utf8Field(cursor.provider.name)
+        utf8Field(cursor.nextPosition.value.toString())
+        utf8Field(cursor.consumedPrefixDigest.value)
+        retainedLimitations.sortedBy { it.ordinal }.forEach { utf8Field(it.name) }
+        utf8Field(providerState.canonicalProjection())
     }
     return RelationContinuationFingerprint.digest(canonical)
 }

@@ -17,15 +17,6 @@ enum class AddDeclarationRelationMeaning {
 
 @Serializable
 @JvmInline
-value class ChangePlanningEvidenceProjection private constructor(val value: String) {
-    companion object {
-        internal fun fromProven(value: String): ChangePlanningEvidenceProjection =
-            ChangePlanningEvidenceProjection(value)
-    }
-}
-
-@Serializable
-@JvmInline
 value class StableRelationEvidenceDigest private constructor(val value: String) {
     companion object {
         internal fun fromProven(value: String): StableRelationEvidenceDigest = StableRelationEvidenceDigest(value)

@@ -251,12 +251,10 @@ class QueryDenseReferenceRetentionTest {
                     references.map { it.declarationFact(read).value() }.sorted(),
                     RelationByteCount.parse(
                             references.sumOf {
-                                it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() +
+                                it.canonicalProjection().utf8Size() +
                                     it.declarationFact(read)
                                         .value()
-                                        .canonicalProjection()
-                                        .toByteArray(Charsets.UTF_8)
-                                        .size
+                                        .canonicalProjection().utf8Size()
                             }
                         )
                         .value(),

@@ -15,12 +15,12 @@ import kotlinx.serialization.encoding.Encoder
  */
 @JvmInline
 value class GenerationField private constructor(private val encoded: Long) {
-    fun admit(): Refinement<EvidenceGeneration, EvidenceGenerationFailure> = EvidenceGeneration.parse(encoded)
+    fun admit(): Refinement<EvidenceGeneration, EvidenceGenerationFailure> = EvidenceGeneration.read(encoded)
 
     override fun toString(): String = "GenerationField"
 
     companion object {
-        fun published(generation: EvidenceGeneration): GenerationField = GenerationField(generation.value)
+        fun published(generation: EvidenceGeneration): GenerationField = GenerationField(generation.encoded())
     }
 
     internal object Codec : KSerializer<GenerationField> {

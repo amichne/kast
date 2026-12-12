@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -163,7 +164,7 @@ fun CallbackDependencyContractAuthority.isReviewedIterableForEach(): Boolean =
     }
 
 /** Canonical encoding keeps the two authorities distinct, so a pack contract never shares a binary identity. */
-internal fun StringBuilder.contractAuthority(authority: CallbackDependencyContractAuthority) {
+internal fun CanonicalWriter.contractAuthority(authority: CallbackDependencyContractAuthority) {
     when (authority) {
         is CallbackDependencyContractAuthority.Binary -> {
             field(authority.classDigest.value)

@@ -1,5 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
+
 internal fun CallbackSupplierInventoryEvidence.admits(
     formal: CallbackParameterIdentity,
     domain: RelationScopeFingerprint,
@@ -9,26 +11,23 @@ internal fun CallbackSupplierInventoryEvidence.admits(
         is CallbackSupplierInventoryEvidence.Exhaustive -> inventory.root == formal && inventory.domain == domain
     }
 
-internal fun CallbackSupplierInventoryEvidence.canonicalProjection(): String =
+internal fun CallbackSupplierInventoryEvidence.canonicalProjection(): CanonicalMaterial =
     when (this) {
-        is CallbackSupplierInventoryEvidence.Unavailable -> "UNAVAILABLE:${cause.name}"
+        is CallbackSupplierInventoryEvidence.Unavailable -> CanonicalMaterial.build { append("UNAVAILABLE:${cause.name}") }
         is CallbackSupplierInventoryEvidence.Exhaustive ->
-            buildString {
-                fun field(value: String) {
-                    append(value.length).append(':').append(value)
-                }
-                field("EXHAUSTIVE")
-                field(inventory.root.canonicalProjection())
-                field(inventory.domain.value)
-                field(inventory.partitions.size.toString())
+            CanonicalMaterial.build {
+                utf16Field("EXHAUSTIVE")
+                utf16Field(inventory.root.canonicalProjection())
+                utf16Field(inventory.domain.value)
+                utf16Field(inventory.partitions.size.toString())
                 for (partition in inventory.partitions) {
-                    field(partition.formal.canonicalProjection())
-                    field(partition.incoming.size.toString())
-                    partition.incoming.forEach { field(it.canonicalProjection()) }
-                    field(partition.suppliers.size.toString())
-                    partition.suppliers.forEach { field(it.canonicalProjection()) }
-                    field(partition.ownerBindings.size.toString())
-                    partition.ownerBindings.forEach { field(it.canonicalProjection()) }
+                    utf16Field(partition.formal.canonicalProjection())
+                    utf16Field(partition.incoming.size.toString())
+                    partition.incoming.forEach { utf16Field(it.canonicalProjection()) }
+                    utf16Field(partition.suppliers.size.toString())
+                    partition.suppliers.forEach { utf16Field(it.canonicalProjection()) }
+                    utf16Field(partition.ownerBindings.size.toString())
+                    partition.ownerBindings.forEach { utf16Field(it.canonicalProjection()) }
                 }
             }
     }

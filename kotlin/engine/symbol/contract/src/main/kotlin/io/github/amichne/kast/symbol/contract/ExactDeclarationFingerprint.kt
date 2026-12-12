@@ -1,8 +1,8 @@
 package io.github.amichne.kast.symbol.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
 
 private const val SHA_256_HEX_LENGTH = 64
 private const val HEX_RADIX = 16
@@ -28,34 +28,34 @@ internal fun exactDeclarationFingerprint(
     evidence: ExactDeclarationEvidence,
     constraints: SymbolDiscoveryConstraints,
 ): ExactDeclarationFingerprint {
-    val canonical = buildString {
-        appendFingerprintField(lease.workspaceRoot.value)
-        appendFingerprintField(lease.identity.revisionKey.value)
+    val canonical = CanonicalMaterial.build {
+        utf8Field(lease.workspaceRoot.value)
+        utf8Field(lease.identity.revisionKey)
         scope.appendFingerprintFields(this)
-        constraints.fingerprintFields().forEach(::appendFingerprintField)
+        constraints.fingerprintFields().forEach(::utf8Field)
         when (val file = evidence.file) {
             is SymbolDiscoveryFileIdentity.Workspace -> {
-                appendFingerprintField("workspace-file")
-                appendFingerprintField(file.path.value)
+                utf8Field("workspace-file")
+                utf8Field(file.path.value)
             }
             is SymbolDiscoveryFileIdentity.External -> {
-                appendFingerprintField("external-file")
-                appendFingerprintField(file.url.value)
+                utf8Field("external-file")
+                utf8Field(file.url.value)
             }
         }
-        appendFingerprintField(evidence.range.startInclusive.toString())
-        appendFingerprintField(evidence.range.endExclusive.toString())
-        appendFingerprintField(evidence.name.value)
+        utf8Field(evidence.range.startInclusive.toString())
+        utf8Field(evidence.range.endExclusive.toString())
+        utf8Field(evidence.name.value)
         when (val identity = evidence.qualifiedIdentity) {
             is ExactDeclarationQualifiedIdentity.Available -> {
-                appendFingerprintField("qualified")
-                appendFingerprintField(identity.value)
+                utf8Field("qualified")
+                utf8Field(identity.value)
             }
-            ExactDeclarationQualifiedIdentity.Unavailable -> appendFingerprintField("qualified-unavailable")
+            ExactDeclarationQualifiedIdentity.Unavailable -> utf8Field("qualified-unavailable")
         }
-        appendFingerprintField(evidence.runtimeType.value)
+        utf8Field(evidence.runtimeType.value)
     }
-    val digest = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(StandardCharsets.UTF_8))
+    val digest = canonical.sha256()
     return ExactDeclarationFingerprint(
         digest.joinToString(separator = "") { byte ->
             (byte.toInt() and 0xff).toString(HEX_RADIX).padStart(2, '0')
@@ -63,41 +63,35 @@ internal fun exactDeclarationFingerprint(
     )
 }
 
-private fun SymbolSearchScope.appendFingerprintFields(target: StringBuilder) {
+private fun SymbolSearchScope.appendFingerprintFields(target: CanonicalWriter) {
     when (this) {
         is SymbolSearchScope.ExactFile -> {
-            target.appendFingerprintField("exact-file")
-            target.appendFingerprintField(file.value)
+            target.utf8Field("exact-file")
+            target.utf8Field(file.value)
         }
         is SymbolSearchScope.Module -> {
-            target.appendFingerprintField("module")
-            target.appendFingerprintField(module.value)
+            target.utf8Field("module")
+            target.utf8Field(module.value)
         }
         is SymbolSearchScope.SourceSet -> {
-            target.appendFingerprintField("source-set")
-            target.appendFingerprintField(project.buildRoot.value)
-            target.appendFingerprintField(project.projectPath.value)
-            target.appendFingerprintField(sourceSet.value)
+            target.utf8Field("source-set")
+            target.utf8Field(project.buildRoot.value)
+            target.utf8Field(project.projectPath.value)
+            target.utf8Field(sourceSet.value)
         }
         is SymbolSearchScope.GradleProject -> {
-            target.appendFingerprintField("gradle-project")
-            target.appendFingerprintField(project.buildRoot.value)
-            target.appendFingerprintField(project.projectPath.value)
+            target.utf8Field("gradle-project")
+            target.utf8Field(project.buildRoot.value)
+            target.utf8Field(project.projectPath.value)
         }
         is SymbolSearchScope.Workspace -> {
-            target.appendFingerprintField("workspace")
-            target.appendFingerprintField(libraries.name)
+            target.utf8Field("workspace")
+            target.utf8Field(libraries.name)
         }
     }
-    target.appendFingerprintField(sourceKinds.name)
-    target.appendFingerprintField(generatedSources.name)
+    target.utf8Field(sourceKinds.name)
+    target.utf8Field(generatedSources.name)
 }
 
-private fun StringBuilder.appendFingerprintField(value: String) {
-    val utf8Length = value.toByteArray(StandardCharsets.UTF_8).size
-    append(utf8Length)
-    append(':')
-    append(value)
-}
 
 private fun Char.isLowerCaseHexDigit(): Boolean = this in '0'..'9' || this in 'a'..'f'

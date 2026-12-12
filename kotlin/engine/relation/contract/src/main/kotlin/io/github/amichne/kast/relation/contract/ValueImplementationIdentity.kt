@@ -1,12 +1,15 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
+import io.github.amichne.kast.evidence.read.CanonicalWriter
+
 /** Observation counters do not identify the compiler relationship or its qualifications. */
 @JvmInline
-internal value class ValueImplementationIdentity private constructor(val canonical: String) {
+internal value class ValueImplementationIdentity private constructor(val canonical: CanonicalMaterial) {
     companion object {
         fun from(batch: RelationBatch, coverage: ValueImplementationCoverage): ValueImplementationIdentity =
             ValueImplementationIdentity(
-                buildString {
+                CanonicalMaterial.build {
                     field(batch.request.subject.fingerprint.value)
                     field(batch.request.scopeFingerprint.value)
                     field(batch.request.boundary.canonical(batch.request.subject))
@@ -29,7 +32,7 @@ internal value class ValueImplementationIdentity private constructor(val canonic
     }
 }
 
-private fun StringBuilder.omission(value: RelationOmissionEvidence) {
+private fun CanonicalWriter.omission(value: RelationOmissionEvidence) {
     field(value.provider.name)
     field(value.reason.name)
     when (val measurement = value.measurement) {
@@ -47,7 +50,7 @@ private fun StringBuilder.omission(value: RelationOmissionEvidence) {
     }
 }
 
-private fun StringBuilder.implementationCoverage(coverage: ValueImplementationCoverage) {
+private fun CanonicalWriter.implementationCoverage(coverage: ValueImplementationCoverage) {
     when (coverage) {
         is ValueImplementationCoverage.Exhausted -> {
             field("EXHAUSTED")

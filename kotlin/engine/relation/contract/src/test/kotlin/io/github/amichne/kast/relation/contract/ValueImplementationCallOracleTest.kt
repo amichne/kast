@@ -481,7 +481,7 @@ internal fun implementationBatch(
     workUnits: Long = facts.size.toLong(),
 ): RelationBatch {
     val ordered = facts.sorted()
-    val bytes = ordered.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+    val bytes = ordered.sumOf { it.canonicalProjection().utf8Size() }
     return RelationBatch.create(
             request = request,
             facts = ordered,

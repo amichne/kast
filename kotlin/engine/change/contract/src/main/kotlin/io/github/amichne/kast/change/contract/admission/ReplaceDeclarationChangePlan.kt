@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 
 enum class DeclarationSourceTextFailure {
@@ -196,20 +197,20 @@ private constructor(
                         ),
                     )
                 )
-            val canonical = buildString {
-                appendPlanningField("REPLACE_DECLARATION")
-                appendPlanningField(selected.lease.workspaceRoot.value)
-                appendPlanningField(selected.lease.generation.value.toString())
-                appendPlanningField(selected.workspaceState.value)
-                appendPlanningField(selected.file.path.value)
-                appendPlanningField(selected.content.value)
-                appendPlanningField(selected.selector.fingerprint.value)
-                appendPlanningField(selected.range.startInclusive.toString())
-                appendPlanningField(selected.range.endExclusive.toString())
-                appendPlanningField(input.target.expected.value)
-                appendPlanningField(input.replacement.value)
-                appendPlanningField(input.evidence.fingerprint.value)
-                ReplaceDeclarationObligation.entries.forEach { appendPlanningField(it.name) }
+            val canonical = CanonicalMaterial.build {
+                utf16Field("REPLACE_DECLARATION")
+                utf16Field(selected.lease.workspaceRoot.value)
+                utf16Field(selected.lease.identity.revisionKey)
+                utf16Field(selected.workspaceState.value)
+                utf16Field(selected.file.path.value)
+                utf16Field(selected.content.value)
+                utf16Field(selected.selector.fingerprint.value)
+                utf16Field(selected.range.startInclusive.toString())
+                utf16Field(selected.range.endExclusive.toString())
+                utf16Field(input.target.expected.value)
+                utf16Field(input.replacement.value)
+                utf16Field(input.evidence.fingerprint.value)
+                ReplaceDeclarationObligation.entries.forEach { utf16Field(it.name) }
             }
             return ReplaceDeclarationChangePlan(
                 ChangePlanId.fromCanonicalIdentity(canonical),
