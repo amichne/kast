@@ -11,6 +11,7 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Transient
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -116,7 +117,7 @@ internal fun readStatus(
         updatePolicy =
             if (receipt is ReceiptRead.Read) Observation.verified(receipt.receipt.updatePolicy)
             else Observation.unavailable("receipt_unavailable"),
-        unresolvedTransaction = passiveTransactionState(root),
+        unresolvedTransaction = passiveTransactionState(root, receipt),
         applicationHost =
             if (receipt is ReceiptRead.Read) Observation.unavailable("WORKSPACE_SCOPED")
             else
@@ -154,10 +155,25 @@ internal enum class PendingInstallationRecord {
     REPLACEMENT_STORAGE,
 }
 
-@Serializable internal data class PendingInstallationRecords(val records: List<PendingInstallationRecord>)
+@Serializable
+internal data class PendingInstallationRecords(
+    val records: List<PendingInstallationRecord>,
+    @Transient val localArtifactRequired: Boolean = false,
+)
 
-private fun passiveTransactionState(root: Path): Observation<PendingInstallationRecords> =
-    Observation.verified(pendingInstallationRecords(root))
+private fun passiveTransactionState(root: Path, receipt: ReceiptRead): Observation<PendingInstallationRecords> {
+    val pending = pendingInstallationRecords(root)
+    if (
+        pending.records != listOf(PendingInstallationRecord.SHUTDOWN_FENCE) ||
+            receipt !is ReceiptRead.Read ||
+            receipt.receipt.updatePolicy !is UpdatePolicy.PinnedBuild
+    )
+        return Observation.verified(pending)
+    // A local build and a published preview can have the same tag. Check the owned payload without fetching it.
+    val selection = installedRepairSelection(root)
+    val local = selection == SelectionAdmission.Rejected(BuildSelectionFailure.LOCAL_ARTIFACT_REQUIRED)
+    return Observation.verified(pending.copy(localArtifactRequired = local))
+}
 
 internal fun pendingInstallationRecords(root: Path): PendingInstallationRecords {
     val management = ManagementRoot.of(root).management

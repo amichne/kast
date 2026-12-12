@@ -16,6 +16,8 @@ internal enum class ContainerStage {
     CREATION,
     PREPARATION,
     SHUTDOWN,
+    PROFILE_LOCK_RECORD,
+    PROFILE_LOCK_RECOVERY,
     RECLAMATION,
 }
 

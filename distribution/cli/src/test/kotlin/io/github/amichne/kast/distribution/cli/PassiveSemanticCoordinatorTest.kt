@@ -7,6 +7,8 @@ import java.net.UnixDomainSocketAddress
 import java.nio.channels.ServerSocketChannel
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.PosixFilePermissions
 import java.time.Duration
 import java.time.Instant
 import kotlinx.serialization.Serializable
@@ -64,14 +66,37 @@ class PassiveSemanticCoordinatorTest {
     }
 
     @Test
-    fun `stale socket of an exited coordinator process is not running`() {
-        publish(ready(started.minusSeconds(1)))
-        withListener { assertEquals(RuntimeObservationFailure.COORDINATOR_NOT_RUNNING, failureWithoutExchange()) }
+    fun `an exited coordinator with a matching socket still needs a lease and listener check`() {
+        withListener {
+            val key = Files.readAttributes(state.run.coordinatorSocket, BasicFileAttributes::class.java).fileKey()
+            publish(ready(started.minusSeconds(1), key.toString()))
+            assertEquals(RuntimeObservationFailure.COORDINATOR_SOCKET_REMAINS, failureWithoutExchange())
+            assertTrue(Files.notExists(state.run.directory.resolve("c.sock.lock")))
+        }
+    }
+
+    @Test
+    fun `a different socket blocks startup after the recorded peer exited`() {
+        publish(ready(started.minusSeconds(1), "previous"))
+        withListener {
+            assertEquals(RuntimeObservationFailure.COORDINATOR_SOCKET_MISMATCH, failureWithoutExchange())
+            assertTrue(Files.exists(state.run.coordinatorSocket))
+            assertTrue(Files.notExists(state.run.directory.resolve("c.sock.lock")))
+        }
+    }
+
+    @Test
+    fun `an unverifiable socket cannot be mistaken for a stopped service`() {
+        publish(ready(started.minusSeconds(1), "previous"))
+        Files.createDirectories(state.run.directory)
+        Files.writeString(state.run.coordinatorSocket, "unrelated")
+        assertEquals(RuntimeObservationFailure.COORDINATOR_SOCKET_UNVERIFIED, failureWithoutExchange())
+        assertEquals("unrelated", Files.readString(state.run.coordinatorSocket))
     }
 
     @Test
     fun `socket without a readiness record proves neither state`() {
-        withListener { assertEquals(RuntimeObservationFailure.READINESS_UNAVAILABLE, failureWithoutExchange()) }
+        withListener { assertEquals(RuntimeObservationFailure.COORDINATOR_SOCKET_UNRECORDED, failureWithoutExchange()) }
     }
 
     @Test
@@ -133,10 +158,10 @@ class PassiveSemanticCoordinatorTest {
         Files.writeString(readiness(), Json { explicitNulls = false }.encodeToString(owned))
     }
 
-    private fun ready(startedAt: Instant) =
+    private fun ready(startedAt: Instant, socketKey: String? = null) =
         SemanticFixtureReadiness(
             "ready",
-            semanticPeer = SemanticFixturePeer(ProcessHandle.current().pid(), "$startedAt", INSTALLATION_ID),
+            semanticPeer = SemanticFixturePeer(ProcessHandle.current().pid(), "$startedAt", INSTALLATION_ID, socketKey),
         )
 
     private fun starting(startedAt: Instant) =
@@ -149,7 +174,9 @@ class PassiveSemanticCoordinatorTest {
     private fun withListener(action: () -> Unit) {
         Files.createDirectories(state.run.directory)
         ServerSocketChannel.open(StandardProtocolFamily.UNIX).use {
+            Files.setPosixFilePermissions(state.run.directory, PosixFilePermissions.fromString("rwx------"))
             it.bind(UnixDomainSocketAddress.of(state.run.coordinatorSocket))
+            Files.setPosixFilePermissions(state.run.coordinatorSocket, PosixFilePermissions.fromString("rw-------"))
             action()
         }
     }
@@ -186,7 +213,13 @@ private data class SemanticFixtureReadiness(
     @kotlinx.serialization.Required val brokerVersion: String = "0.7.0",
 )
 
-@Serializable private data class SemanticFixturePeer(val pid: Long, val startedAt: String, val installationId: String)
+@Serializable
+private data class SemanticFixturePeer(
+    val pid: Long,
+    val startedAt: String,
+    val installationId: String,
+    val socketKey: String?,
+)
 
 @Serializable private data class SemanticFixtureProcess(val pid: Long, val startedAt: String)
 

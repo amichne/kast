@@ -2,13 +2,54 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.HostedServiceStatus
 import io.github.amichne.kast.distribution.contract.InstalledBuildIdentity
+import io.github.amichne.kast.distribution.contract.ManagementRoot
 import io.github.amichne.kast.distribution.contract.UpdatePolicy
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 class ManagementStatusTextTest {
+    @Test
+    fun `a pinned shutdown uses the installed producer to recommend a supported recovery`(@TempDir temporary: Path) {
+        val fixture = productFixture(temporary)
+        val root = fixture.installation.parent
+        val layout = ManagementRoot.of(root).management
+        val record = fixture.installation.resolve("share/kast/build-record.json")
+        val published = containerJson.decodeFromString<ProductBuildRecord>(Files.readString(record))
+        val executable = Files.createDirectories(fixture.installation.resolve("bin")).resolve("kast")
+        Files.writeString(executable, "fixture Control")
+        Files.writeString(layout.shutdownFence, "held")
+
+        fun transaction(): String {
+            val reference =
+                fixture.reference.copy(buildRecordSha256 = sha256(record), policy = ProductSelectionPolicy.PinnedBuild)
+            writeProductReference(fixture.installation, reference)
+            writeProductManagement(fixture.installation, executable, reference)
+            val status = readStatus(root, executable.toString())
+            assertTrue(status.updatePolicy.value is UpdatePolicy.PinnedBuild)
+            val pending = checkNotNull(status.unresolvedTransaction.value)
+            assertEquals(setOf("records"), managementJson.encodeToJsonElement(pending).jsonObject.keys)
+            assertEquals("held", Files.readString(layout.shutdownFence))
+            return status.asText().lines().single { it.startsWith("Unresolved transaction:") }
+        }
+
+        assertTrue("`kast upgrade --repair`" in transaction())
+        Files.writeString(record, containerJson.encodeToString(localProductRecord(published, fixture.reference.target)))
+        assertEquals(
+            "Unresolved transaction: shutdown fence; run `kast install --local-artifact DIR` to finish it",
+            transaction(),
+        )
+        Files.createDirectories(layout.replacementRecovery)
+        assertTrue("`kast upgrade`" in transaction())
+    }
+
     @Test
     fun `running coordinator and Host read as plain lines`() {
         val host =
@@ -50,7 +91,7 @@ class ManagementStatusTextTest {
             Command: /bin/kast
             Installation: /installation
             Control installed: 1.2.3
-            Coordinator: not running; the next query starts it
+            Coordinator: not running
             Installed build: developer-v1.2.3, commit $REVISION on main
             Update policy: follows the preview channel
             Unresolved transaction: none
@@ -65,10 +106,32 @@ class ManagementStatusTextTest {
     }
 
     @Test
+    fun `a remaining workspace lock explains why stop requires ownership proof`() {
+        val host = Observation.unavailable<LoadedApplicationHost>(ApplicationHostFailure.PROFILE_LOCK_PRESENT.name)
+        val status =
+            status(Observation.verified("1.2.3"), RuntimeObservationFailure.BROKER_NOT_OBSERVED)
+                .copy(workspaces = Observation.verified(listOf(workspace(host))))
+        val text = status.asText()
+        assertTrue("Workspace Host: no endpoint advertised. A profile lock remains." in text, text)
+        assertTrue("kast stop --workspace PATH" in text, text)
+    }
+
+    @Test
     fun `unknown coordinator state names its reason`() {
         val expected =
             mapOf(
                 RuntimeObservationFailure.COORDINATOR_STARTING to "starting",
+                RuntimeObservationFailure.COORDINATOR_SOCKET_REMAINS to
+                    "recorded process exited. A query checks the remaining socket before startup.",
+                RuntimeObservationFailure.COORDINATOR_SOCKET_MISMATCH to
+                    "startup blocked. The socket differs from the exited coordinator’s socket. " +
+                        "Run `kast reset` to preview recovery.",
+                RuntimeObservationFailure.COORDINATOR_SOCKET_UNRECORDED to
+                    "startup blocked. No coordinator record identifies the socket. " +
+                        "Run `kast reset` to preview recovery.",
+                RuntimeObservationFailure.COORDINATOR_SOCKET_UNVERIFIED to
+                    "startup blocked. Socket ownership could not be verified. " +
+                        "Run `kast reset` to preview recovery.",
                 RuntimeObservationFailure.COORDINATOR_STARTUP_REJECTED to "not running; its last startup failed",
                 RuntimeObservationFailure.EXCHANGE_UNAVAILABLE to "could not tell (no answer on its socket)",
                 RuntimeObservationFailure.RESPONSE_REJECTED to "could not tell (response rejected)",

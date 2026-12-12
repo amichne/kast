@@ -204,6 +204,7 @@ internal class ContainerStore(
             record,
             ContainerGenerationRecord(current.runtime.key, current.runtime.archiveSha256, 2, identity),
         )
+        invalidateRetiredHost(previous)
         // Retired profiles and their unresolved change evidence are retained, never erased here.
         Files.move(
             record,
@@ -236,17 +237,25 @@ internal class ContainerStore(
     fun captureStoppedHostSnapshot(container: AdmittedContainer) =
         captureStoppedHostSnapshot(this, container, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))
 
-    fun recordRetirement(container: AdmittedContainer): Refinement<Unit, ContainerFailure> = containerFiles {
+    /** Never infer a retired identity from a progress file. A repeated stop retains the original generation proof. */
+    fun recordRetirement(
+        container: AdmittedContainer,
+        beforeShutdown: RetiringHost = RetiringHost.Unproven,
+    ): Refinement<Unit, ContainerFailure> = containerFiles {
         val destination = container.directory.resolve("generation-retirement.json")
         if (!Files.notExists(destination, NOFOLLOW_LINKS)) {
             when (val existing = readContainerRetirement(destination)) {
                 is Refinement.Rejected -> return@containerFiles existing
-                is Refinement.Refined -> Unit
+                is Refinement.Refined ->
+                    if (beforeShutdown == RetiringHost.Unproven && existing.value == retirementBinding(container))
+                        return@containerFiles Refinement.Refined(Unit)
             }
         }
         val temporary = container.directory.resolve(".retirement-${java.util.UUID.randomUUID()}")
         writeContainerRecord(temporary, retirementBinding(container))
+        invalidateRetiredHost(container)
         Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        recordRetiredHost(container, beforeShutdown)
         Refinement.Refined(Unit)
     }
 

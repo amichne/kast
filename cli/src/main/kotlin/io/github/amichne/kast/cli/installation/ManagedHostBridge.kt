@@ -75,6 +75,8 @@ private fun selectManagedHostTarget(
             is SelectedIdeLaunch.Unavailable -> return ManagedHostTarget.Rejected(ManagedHostFailure.IDEA_UNAVAILABLE)
         }
     return when (val inventory = processes(launch)) {
+        ManagedProcessInventory.ProfileLockUnproven ->
+            ManagedHostTarget.Rejected(ManagedHostFailure.PROFILE_LOCK_UNPROVEN)
         ManagedProcessInventory.Unavailable ->
             ManagedHostTarget.Rejected(ManagedHostFailure.PROCESS_IDENTITY_UNAVAILABLE)
         is ManagedProcessInventory.Captured ->
@@ -152,6 +154,7 @@ private fun readmitTarget(
     processes: (SelectedIdeLaunch.Resolved) -> ManagedProcessInventory,
 ): TargetReadmission =
     when (val current = processes(target.launch)) {
+        ManagedProcessInventory.ProfileLockUnproven,
         ManagedProcessInventory.Unavailable ->
             TargetReadmission.Rejected(ManagedHostFailure.PROCESS_IDENTITY_UNAVAILABLE)
         is ManagedProcessInventory.Captured ->

@@ -58,6 +58,8 @@ private fun reclaimWorkspace(store: ContainerStore, workspace: AdmittedWorkspace
             if (!Files.notExists(workspace.workspace, NOFOLLOW_LINKS)) return@reclamationFiles Refinement.Refined(Unit)
             val path = reclamationPath(store, workspace.id)
             if (Files.exists(path, NOFOLLOW_LINKS)) return@reclamationFiles resumeReclamation(store, path)
+            val admitted = admitReclamation(store, workspace)
+            if (admitted is Refinement.Rejected) return@reclamationFiles admitted
             val proof =
                 captureRetiredWorkspaceRemoval(store, workspace) {
                     System.err.println(managementJson.encodeToString(it))
@@ -131,12 +133,41 @@ private fun finishReclamation(
     if (Files.exists(original, NOFOLLOW_LINKS)) {
         if (Files.exists(detached, NOFOLLOW_LINKS) || uninstallFilesystemIdentity(original) != receipt.removal.identity)
             return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
+        val current = requireWorkspaceRemoval(store.readWorkspace(original))
+        if (current.workspace != workspace) return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
+        val admitted = admitReclamation(store, current)
+        if (admitted is Refinement.Rejected) return admitted
         Files.move(original, detached, ATOMIC_MOVE)
     }
     removeWorkspaceProfile(detached, receipt.removal)
     Files.delete(path)
     containerProgress(ContainerStage.RECLAMATION, ContainerStageOutcome.COMPLETED)
     return Refinement.Refined(Unit)
+}
+
+/** Retiring a restored marker never grants erasure. Recheck before detaching, including after an interruption. */
+private fun admitReclamation(
+    store: ContainerStore,
+    workspace: AdmittedWorkspace,
+): Refinement<Unit, ContainerFailure> {
+    val generation = requireWorkspaceRemoval(store.admitGeneration(workspace))
+    if (!ideStopped(generation)) return Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
+    if (!ownedHostEvidence(generation)) return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
+    // Removal covers the entire workspace, including profiles from earlier runtimes.
+    for (home in workspaceProfileHomes(workspace.directory)) {
+        if (home == generation.home) continue
+        val admitted = admitRemovalProfile(home)
+        if (admitted is Refinement.Rejected) return admitted
+    }
+    return admitContainerRetirement(generation)
+}
+
+private fun ownedHostEvidence(generation: AdmittedContainer): Boolean {
+    val records = Files.newDirectoryStream(generation.directory, "generation-retirement-host*.json").use { it.take(2) }
+    if (records.isEmpty()) return true
+    val proof = readRetiredHost(generation)
+    return proof is Refinement.Refined &&
+        records.singleOrNull() == generation.hostRetirement(proof.value.retirementFile)
 }
 
 private fun reclamationPath(store: ContainerStore, id: ContainerId): Path =
