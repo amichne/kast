@@ -221,7 +221,7 @@
       ],
       "localSources": [
         {
-          "path": "diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticFact.kt",
+          "path": "kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticFact.kt",
           "locator": "DiagnosticFact"
         }
       ],
