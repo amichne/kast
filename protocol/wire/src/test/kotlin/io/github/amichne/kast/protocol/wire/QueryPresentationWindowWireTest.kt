@@ -9,18 +9,25 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
+import io.github.amichne.kast.protocol.contract.QueryKnownMinimum
+import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import io.github.amichne.kast.protocol.contract.QueryRetainedPresentationWindow
+import io.github.amichne.kast.protocol.contract.QueryRunQualification
 import io.github.amichne.kast.protocol.contract.QueryRunResult
+import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
+import io.github.amichne.kast.protocol.contract.QueryTerminalReasonDocument
 import io.github.amichne.kast.protocol.contract.ToolOutputDetail
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -105,6 +112,51 @@ class QueryPresentationWindowWireTest {
             assertFalse(document.containsKey("row_window"))
             assertFalse(document.containsKey("next_cursor"))
         }
+    }
+
+    @Test
+    fun `reading retained pages exposes changed presentation without rewriting the original question`() {
+        val original = result()
+        val changed = QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME)))
+        for (detail in ToolOutputDetail.entries) {
+            for (output in listOf(null, original.question.output, QueryOutputDocument.Occurrences, changed)) {
+                val page = original.copy(presentationOutput = output)
+                for (doc in listOf(publicDocument(page, detail), qualifiedDocument(page, detail))) {
+                    val question = doc.getValue("question").jsonObject.getValue("output").jsonObject
+                    assertEquals("symbols", question.getValue("type").jsonPrimitive.content)
+                    assertEquals(0, question.getValue("fields").jsonArray.size)
+                    if (output == null || output == original.question.output) {
+                        assertFalse("presentation_output" in doc)
+                    } else {
+                        val actual = doc.getValue("presentation_output").jsonObject
+                        if (output == changed) {
+                            assertEquals("symbols", actual.getValue("type").jsonPrimitive.content)
+                            assertEquals("name", actual.getValue("fields").jsonArray.single().jsonPrimitive.content)
+                        } else {
+                            assertEquals("occurrences", actual.getValue("type").jsonPrimitive.content)
+                            assertFalse("fields" in actual)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun qualifiedDocument(result: QueryRunResult, detail: ToolOutputDetail): JsonObject {
+        val qualification =
+            QueryRunQualification.create(
+                    QueryKnownMinimum.parse(1).value(),
+                    listOf(QueryLimitationDocument.TIME_LIMIT_REACHED),
+                    QueryQualifiedProgressDocument.TerminalIncomplete(QueryTerminalReasonDocument.UPSTREAM_INCOMPLETE),
+                )
+                .value()
+        val outcome =
+            OperationOutcome.Qualified(
+                EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, EvidenceGeneration.parse(1).value(), result),
+                qualification,
+            )
+        val projected = CanonicalQueryCliDocuments.project(outcome) as ProjectedOperationOutcome.Qualified
+        return Json.parseToJsonElement(projected.document.present(detail).value).jsonObject
     }
 
     private fun publicDocument(result: QueryRunResult, detail: ToolOutputDetail): JsonObject {
