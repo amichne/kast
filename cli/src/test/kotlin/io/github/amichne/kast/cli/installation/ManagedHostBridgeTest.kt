@@ -76,9 +76,9 @@ class ManagedHostBridgeTest {
         val lock = profile.resolve(".lock")
         fun stop() =
             stopManagedHeadlessHost(
-                fixture.idea.toString(),
-                profile.toString(),
-                { request ->
+                idea = fixture.idea.toString(),
+                profile = profile.toString(),
+                execute = { request ->
                     assertTrue(request is ManagedHostRequest.Inspect)
                     executeManagedHost(
                         request,
