@@ -7,27 +7,27 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: source/contract/build.gradle.kts
-  - path: source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceReadCursor.kt
-  - path: source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelector.kt
-  - path: source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/Utf16Coordinate.kt
+  - path: kotlin/engine/source/contract/build.gradle.kts
+  - path: kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceReadCursor.kt
+  - path: kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelector.kt
+  - path: kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/Utf16Coordinate.kt
   - path: source/intellij/build.gradle.kts
   - path: source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceEntityPageCollector.kt
   - path: source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceReadPort.kt
   - path: source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceTraversal.kt
-  - path: source/service/build.gradle.kts
-  - path: source/service/src/main/kotlin/io/github/amichne/kast/source/service/SourceReadService.kt
+  - path: kotlin/engine/source/service/build.gradle.kts
+  - path: kotlin/engine/source/service/src/main/kotlin/io/github/amichne/kast/source/service/SourceReadService.kt
 x-slopsentral-claims: |
   claim source-regions "`SourceRegionKind` distinguishes anchors, declarations, callable bodies, class bodies, files and windows."
-    in source/AGENTS.md#scope
-    pins symbol source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelector.kt::SourceRegionKind
+    in kotlin/engine/source/AGENTS.md#scope
+    pins symbol kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelector.kt::SourceRegionKind
 ---
 
 # source
 
 ## Scope
 
-Handle source coordinates, snapshots and selectors here. Check declaration identity in [symbol](../kotlin/engine/symbol/AGENTS.md).
+Handle source coordinates, snapshots and selectors here. Check declaration identity in [symbol](../symbol/AGENTS.md).
 
 `SourceRegionKind` distinguishes anchors, declarations, callable bodies, class bodies, files and windows.
 
@@ -41,15 +41,15 @@ Defines exact source anchors, UTF-16 coordinates, snapshots, and bounded source 
 - [SourceReadCursor.kt](contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceReadCursor.kt) - request-bound structural progress.
 - [Utf16Coordinate.kt](contract/src/main/kotlin/io/github/amichne/kast/source/contract/Utf16Coordinate.kt) - source coordinate invariants.
 - [SourceReadService.kt](service/src/main/kotlin/io/github/amichne/kast/source/service/SourceReadService.kt) - source admission and final content revalidation.
-- [IntellijSourceReadPort.kt](intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceReadPort.kt) - the native source read adapter.
-- [IntellijSourceEntityPageCollector.kt](intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceEntityPageCollector.kt) - kind admission before projection and page capacity.
-- [IntellijSourceTraversal.kt](intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceTraversal.kt) - structural continuation without prefix replay.
+- [IntellijSourceReadPort.kt](../../../source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceReadPort.kt) - the native source read adapter.
+- [IntellijSourceEntityPageCollector.kt](../../../source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceEntityPageCollector.kt) - kind admission before projection and page capacity.
+- [IntellijSourceTraversal.kt](../../../source/intellij/src/main/kotlin/io/github/amichne/kast/source/intellij/IntellijSourceTraversal.kt) - structural continuation without prefix replay.
 
 ## Subdirectories
 
 - [contract/](contract/) - anchors, selectors, ranges, snapshots, ports, and outcomes.
 - [service/](service/) - source admission and orchestration.
-- [intellij/](intellij/) - PSI reads, entity collection, and local declaration addresses.
+- [intellij/](../../../source/intellij/) - PSI reads, entity collection, and local declaration addresses.
 
 ## Entry Points
 
@@ -60,4 +60,4 @@ Defines exact source anchors, UTF-16 coordinates, snapshots, and bounded source 
 - For offset errors, establish UTF-16 and snapshot semantics before the native read.
 - Keep candidate, symbol, and source-selector failures distinct through protocol projection.
 - For pagination, trace `SourceReadCursor` into the structural traversal and hosted source store.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+- Read the [root guide](../../../AGENTS.md) for engineering rules.
