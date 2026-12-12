@@ -38,6 +38,24 @@ class NativeJqCompositionTest {
     }
 
     @Test
+    fun `native projection keeps Unicode arguments under explicit C and UTF-8 locales`() {
+        NativePublicFixture(temporary).use { fixture ->
+            val literal = Json.encodeToString("Ω𐀀😀\uDBFF\uDFFF")
+            val arguments = listOf("query", "plan", "--name", "Order") + jq(literal)
+            val environments =
+                mapOf(
+                    "c" to mapOf("PATH" to "", "LC_ALL" to "C"),
+                    "utf8" to mapOf("PATH" to "", "LANG" to "C.UTF-8"),
+                )
+            for ((label, environment) in environments) {
+                val child = fixture.start(label, arguments, environment = environment)
+                fixture.assertExit(child, 0, label)
+                assertEquals(literal + "\n", Files.readString(temporary.resolve("$label.stdout")))
+            }
+        }
+    }
+
+    @Test
     fun `native filtering preserves singleton values and exact JSON numbers before encoding`() {
         NativePublicFixture(temporary).use { fixture ->
             val plan = listOf("query", "plan", "--name", "Order", "--fields", "name,location")

@@ -21,6 +21,7 @@ code_sources:
   - path: control-go/internal/frontend/catalog.go
   - path: control-go/internal/frontend/control.go
   - path: control-go/internal/frontend/invocation.go
+  - path: control-go/internal/frontend/locale.go
   - path: control-go/internal/frontend/run.go
   - path: control-go/internal/reset/backup.go
   - path: control-go/internal/reset/paths.go
@@ -65,7 +66,8 @@ Read the [tracer evidence](../docs/reviews/go-frontend-tracer.md) for the measur
 - Keep the bootstrap executables a function of the module's bytes and the `toolchain` line. `install.sh` pins their digests.
 - After a dependency or toolchain change, run `mise run frontend-notices`. The gate rejects `THIRD_PARTY_NOTICES.txt` when it differs from the packages in the executable.
   That file covers only the Go executable. It does not cover the JVM libraries of a product.
-- Forward the argument vector, working directory, and environment unchanged. Never lower flags or model requests in Go.
+- Preserve argv, working directory and the caller's environment for native dispatch and coordinator requests. Never lower flags or model requests in Go.
+- For a Linux JVM launch with a non-ASCII argument or working directory, use [the locale rule](internal/frontend/locale.go). Give the child a UTF-8 character set when the locale is absent, C or POSIX. Keep named locales and unrelated settings unchanged.
 - Route only the public query commands to the coordinator. `hook` and `workspace` read process-local state, so they run on the JVM.
 - For process replacement, run the JVM by `exec`, so lifecycle owners observe one `java` process with the catalog's explicit class path and main class.
   Pass the invoked command as `-Dkast.command`, because the JVM cannot observe it after `exec`.
