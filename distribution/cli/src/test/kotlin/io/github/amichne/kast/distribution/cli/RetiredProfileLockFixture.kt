@@ -42,8 +42,12 @@ internal abstract class RetiredProfileLockFixture {
                     containerRuntimeFixture(store, launcher = Files.readAllBytes(Path.of("/bin/cat"))),
                 ) as Refinement.Refined)
                 .value
-        val plugins = (selectedContainerPlugins(host) as Refinement.Refined).value
         Files.writeString(host.workspace.resolve("settings.gradle.kts"), "")
+        preparePrivateEndpoints()
+    }
+
+    protected fun preparePrivateEndpoints() {
+        val plugins = (selectedContainerPlugins(host) as Refinement.Refined).value
         lock = plugins.parent.resolve(".lock")
         val privateDirectory = PosixFilePermissions.asFileAttribute(containerDirectoryMode)
         namespace = Files.createDirectory(HostedEndpointPaths.root(host.home), privateDirectory)
