@@ -1,6 +1,8 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.HostedEndpointPaths
+import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
+import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.HostIndexProgress
 import io.github.amichne.kast.protocol.contract.HostModelActivity
@@ -42,11 +44,11 @@ class RetiredProfileLockTest {
             (store.create(
                     ContainerCommand.Create("workspace", null, null, false),
                     Files.createDirectory(temporary.resolve("workspace")),
-                    containerRuntimeFixture(store),
+                    containerRuntimeFixture(store, launcher = Files.readAllBytes(Path.of("/bin/cat"))),
                 ) as Refinement.Refined)
                 .value
         val plugins = (selectedContainerPlugins(host) as Refinement.Refined).value
-        Files.setPosixFilePermissions(plugins.parent, containerDirectoryMode)
+        Files.writeString(host.workspace.resolve("settings.gradle.kts"), "")
         lock = plugins.parent.resolve(".lock")
         val privateDirectory = PosixFilePermissions.asFileAttribute(containerDirectoryMode)
         namespace = Files.createDirectory(HostedEndpointPaths.root(host.home), privateDirectory)
@@ -56,8 +58,7 @@ class RetiredProfileLockTest {
             HostedEndpointPaths.directory(host.home, HostedEndpointPaths.Family.SEMANTIC, host.workspace.toString())
         for (endpoint in listOf(lifecycle, semantic)) {
             Files.createDirectories(endpoint, privateDirectory)
-            val owner = Files.createFile(endpoint.resolve("owner.lock"))
-            Files.setPosixFilePermissions(owner, PosixFilePermissions.fromString("rw-------"))
+            Files.createFile(endpoint.resolve("owner.lock"))
         }
     }
 
@@ -68,15 +69,15 @@ class RetiredProfileLockTest {
 
     @Test
     fun `a restored lock after a clean stop admits repeated stop and repair without changing the profile`() {
-        val dead = exitedPid()
-        val saved = dead.toString()
+        val retired = cleanStop()
+        val saved = retired.pid.toString()
         assertEquals(
             ApplicationHostFailure.DESCRIPTOR_ABSENT.name,
             readWorkspaceApplicationHost(host).observation.reason,
         )
         assertEquals(success(), stop { Refinement.Refined(Unit) })
-        assertEquals(Refinement.Refined(Unit), admitContainerRetirement(host))
-        restore(dead)
+        assertEquals(Refinement.Refined(retirementBinding(host, retired)), admitContainerRetirement(host))
+        Files.writeString(lock, saved)
         val evidence = Files.writeString(host.state.resolve("retained-change"), "preserve")
         val config = Files.readString(host.configuration)
         assertEquals(
@@ -99,6 +100,7 @@ class RetiredProfileLockTest {
             }
         assertEquals(Refinement.Refined(Unit), result)
         assertTrue(coordinatorRetired)
+        assertEquals(Refinement.Refined(retirementBinding(host, retired)), admitContainerRetirement(host))
         assertEquals(saved, Files.readString(lock))
         assertEquals("preserve", Files.readString(evidence))
         assertEquals(config, Files.readString(host.configuration))
@@ -116,9 +118,7 @@ class RetiredProfileLockTest {
                 .value
         val retained = Files.writeString(other.state.resolve("retained-change"), "other")
         val config = Files.readString(other.configuration)
-        Files.writeString(host.workspace.resolve("settings.gradle.kts"), "")
-        restore(exitedPid())
-        assertEquals(Refinement.Refined(Unit), store.recordRetirement(host))
+        restoreRetiredMarker()
         fun scoped() =
             workspaceStopOutcome(
                 stopManagedWorkspaces(store, WorkspaceScope.Explicit(host.workspace), temporary) {
@@ -135,10 +135,89 @@ class RetiredProfileLockTest {
     }
 
     @Test
+    fun `a legacy receipt cannot acquire ownership from progress during an empty stop`() {
+        val owner = RetiredHostIdentity(exitedPid(), UUID.randomUUID().toString())
+        restore(owner)
+        Files.delete(lock)
+        assertEquals(Refinement.Refined(Unit), store.recordRetirement(host))
+        assertEquals(success(), stop { Refinement.Refined(Unit) })
+        assertEquals(Refinement.Refined(retirementBinding(host)), admitContainerRetirement(host))
+        Files.writeString(lock, owner.pid.toString())
+        assertEquals(rejected(), stop { refused })
+    }
+
+    @Test
+    fun `a different lifetime cannot reuse the retired PID`() {
+        val retired = restoreRetiredMarker()
+        Files.delete(host.state.resolve(HostProgressRecord.FILE_NAME))
+        restore(retired.copy(lifetime = UUID.randomUUID().toString()))
+        assertEquals(rejected(), stop { refused })
+        assertEquals(Refinement.Refined(retirementBinding(host, retired)), admitContainerRetirement(host))
+    }
+
+    @Test
+    fun `a copied progress and marker pair cannot claim another workspace's retirement`() {
+        val retired = cleanStop()
+        val other =
+            (store.create(
+                    ContainerCommand.Create("other", null, null, false),
+                    Files.createDirectory(temporary.resolve("other")),
+                    host.runtime,
+                ) as Refinement.Refined)
+                .value
+        val otherLock = (selectedContainerPlugins(other) as Refinement.Refined).value.parent.resolve(".lock")
+        val foreign = RetiredHostIdentity(exitedPid(), UUID.randomUUID().toString())
+        Files.writeString(otherLock, foreign.pid.toString())
+        val otherProgress = other.state.resolve(HostProgressRecord.FILE_NAME)
+        writeContainerRecord(otherProgress, progress(foreign))
+        Files.copy(otherLock, lock)
+        val destination = host.state.resolve(HostProgressRecord.FILE_NAME)
+        Files.delete(destination)
+        Files.copy(otherProgress, destination)
+        val result = stopManagedWorkspaces(store, WorkspaceScope.Explicit(host.workspace), temporary) { refused }
+        assertEquals(rejected(), workspaceStopOutcome(result))
+        assertEquals(Refinement.Refined(retirementBinding(host, retired)), admitContainerRetirement(host))
+        assertEquals(foreign.pid.toString(), Files.readString(lock))
+    }
+
+    @Test
+    fun `umask defaults work under a private home and private endpoint namespace without changing modes`() {
+        restoreRetiredMarker()
+        val profile = lock.parent
+        val owner = semantic.resolve("owner.lock")
+        val directoryMode = PosixFilePermissions.fromString("rwxr-xr-x")
+        val fileMode = PosixFilePermissions.fromString("rw-r--r--")
+        Files.setPosixFilePermissions(profile, directoryMode)
+        Files.setPosixFilePermissions(owner, fileMode)
+        Files.setPosixFilePermissions(lock, fileMode)
+        assertEquals(success(), stop { refused })
+        assertEquals(directoryMode, Files.getPosixFilePermissions(profile))
+        assertEquals(fileMode, Files.getPosixFilePermissions(owner))
+        assertEquals(fileMode, Files.getPosixFilePermissions(lock))
+        for (path in listOf(profile, profile.parent, host.home, namespace, semantic.parent, owner)) {
+            val original = Files.getPosixFilePermissions(path)
+            val exposed = PosixFilePermissions.fromString(if (path == owner) "rw-rw-r--" else "rwxrwxr-x")
+            Files.setPosixFilePermissions(path, exposed)
+            assertEquals(rejected(), stop { refused }, path.toString())
+            assertEquals(exposed, Files.getPosixFilePermissions(path))
+            Files.setPosixFilePermissions(path, original)
+        }
+    }
+
+    @Test
+    fun `a missing endpoint namespace cannot be recreated as ownership evidence`() {
+        restoreRetiredMarker()
+        assertTrue(namespace.toFile().deleteRecursively())
+        assertEquals(rejected(), stop { refused })
+        assertTrue(Files.notExists(namespace))
+    }
+
+    @Test
     fun `a live or reused PID is protected even if a retirement receipt remains`() {
         val current = ProcessHandle.current()
-        restore(current.pid())
-        assertEquals(Refinement.Refined(Unit), store.recordRetirement(host))
+        val reused = RetiredHostIdentity(current.pid(), UUID.randomUUID().toString())
+        restore(reused)
+        writeContainerRecord(host.directory.resolve("generation-retirement.json"), retirementBinding(host, reused))
         assertEquals(rejected(), stop { refused })
         assertTrue(current.isAlive)
         assertEquals(current.pid().toString(), Files.readString(lock))
@@ -147,7 +226,7 @@ class RetiredProfileLockTest {
     @Test
     fun `an absent PID alone never authorizes a stop or upgrade`() {
         val pid = exitedPid()
-        restore(pid)
+        restore(RetiredHostIdentity(pid, UUID.randomUUID().toString()))
         assertEquals(rejected(), stop { refused })
         val result =
             retireAdmittedProduct(
@@ -169,8 +248,7 @@ class RetiredProfileLockTest {
 
     @Test
     fun `only a private unique marker with retirement proof yields completed recovery`() {
-        restore(exitedPid())
-        assertEquals(Refinement.Refined(Unit), store.recordRetirement(host))
+        restoreRetiredMarker()
         fun evidence(): List<ContainerProgress> {
             val stages = mutableListOf<ContainerProgress>()
             settleWorkspaceHost(host, refused) { stage, outcome -> stages += ContainerProgress(stage, outcome) }
@@ -183,7 +261,7 @@ class RetiredProfileLockTest {
         val linked = Files.createLink(lock.resolveSibling("duplicate"), lock)
         assertEquals(listOf(start, rejected), evidence())
         Files.delete(linked)
-        Files.setPosixFilePermissions(lock, PosixFilePermissions.fromString("rw-r--r--"))
+        Files.setPosixFilePermissions(lock, PosixFilePermissions.fromString("rw-rw-r--"))
         assertEquals(listOf(start, rejected), evidence())
         assertTrue(
             workspaceStopFailure(ContainerFailure.PROFILE_LOCK_UNPROVEN, WorkspaceScope.All)
@@ -193,18 +271,16 @@ class RetiredProfileLockTest {
 
     @Test
     fun `a mismatched generation receipt cannot authorize recovery`() {
-        restore(exitedPid())
-        writeContainerRecord(
-            host.directory.resolve("generation-retirement.json"),
-            retirementBinding(host).copy(generationRecordSha256 = "f".repeat(64)),
-        )
+        val retired = restoreRetiredMarker()
+        val receipt = host.directory.resolve("generation-retirement.json")
+        Files.delete(receipt)
+        writeContainerRecord(receipt, retirementBinding(host, retired).copy(generationRecordSha256 = "f".repeat(64)))
         assertEquals(rejected(), stop { refused })
     }
 
     @Test
     fun `unreadable ownership or a different marker cannot be reconciled with Host progress`() {
-        restore(exitedPid())
-        assertEquals(Refinement.Refined(Unit), store.recordRetirement(host))
+        restoreRetiredMarker()
         for (invalid in listOf("", "-1", "42\n", "1".repeat(128), exitedPid().toString())) {
             Files.writeString(lock, invalid)
             assertEquals(rejected(), stop { refused })
@@ -218,9 +294,7 @@ class RetiredProfileLockTest {
 
     @Test
     fun `a held endpoint lease or any remaining endpoint artifact prevents recovery`() {
-        val pid = exitedPid()
-        restore(pid)
-        assertEquals(Refinement.Refined(Unit), store.recordRetirement(host))
+        val pid = restoreRetiredMarker().pid
         for (endpoint in listOf(lifecycle, semantic)) {
             FileChannel.open(endpoint.resolve("owner.lock"), WRITE).use { channel ->
                 channel.lock().use { assertEquals(rejected(), stop { refused }) }
@@ -246,8 +320,7 @@ class RetiredProfileLockTest {
         val coordinator = containerJson.encodeToString<ServiceRejection>(ServiceRejection.Coordinator(code))
         assertEquals(ContainerFailure.SHUTDOWN_FAILED, shutdownFailure(64, coordinator))
         assertEquals(ContainerFailure.SHUTDOWN_FAILED, shutdownFailure(64, null))
-        restore(exitedPid())
-        assertEquals(Refinement.Refined(Unit), store.recordRetirement(host))
+        restoreRetiredMarker()
         val rejected = Refinement.Rejected(ContainerFailure.SHUTDOWN_FAILED)
         assertEquals(rejected, settleWorkspaceHost(host, rejected))
     }
@@ -269,19 +342,82 @@ class RetiredProfileLockTest {
         return child.pid()
     }
 
-    private fun restore(pid: Long) {
-        Files.writeString(lock, pid.toString())
-        Files.setPosixFilePermissions(lock, PosixFilePermissions.fromString("rw-------"))
-        writeContainerRecord(
-            host.state.resolve(HostProgressRecord.FILE_NAME),
-            HostProgressRecord(
-                UUID.randomUUID().toString(),
-                pid,
-                HostPreparationProgress.Ready,
-                HostModelActivity.IDLE,
-                HostIndexProgress.NoProject,
-                1,
+    private fun restore(owner: RetiredHostIdentity) {
+        Files.writeString(lock, owner.pid.toString())
+        writeContainerRecord(host.state.resolve(HostProgressRecord.FILE_NAME), progress(owner))
+    }
+
+    private fun progress(owner: RetiredHostIdentity) =
+        HostProgressRecord(
+            owner.lifetime,
+            owner.pid,
+            HostPreparationProgress.Ready,
+            HostModelActivity.IDLE,
+            HostIndexProgress.NoProject,
+            1,
+        )
+
+    private fun restoreRetiredMarker(): RetiredHostIdentity =
+        cleanStop().also { Files.writeString(lock, it.pid.toString()) }
+
+    /** The fixture launcher reads until EOF. Real process admission precedes its controlled exit. */
+    private fun cleanStop(): RetiredHostIdentity {
+        val launch = SelectedIdeInstallation.resolve(host.runtime.home) as SelectedIdeLaunch.Resolved
+        val child = ProcessBuilder(launch.executable).start()
+        try {
+            val owner = RetiredHostIdentity(child.pid(), UUID.randomUUID().toString())
+            restore(owner)
+            val descriptor = lifecycle.resolve("endpoint.json")
+            writeContainerRecord(descriptor, advertisement(owner, child.info().startInstant().get().toEpochMilli()))
+            val result =
+                stopManagedWorkspaces(store, WorkspaceScope.Explicit(host.workspace), temporary) {
+                    assertEquals(host.id, it.id)
+                    child.outputStream.close()
+                    assertEquals(0, child.waitFor())
+                    Files.delete(descriptor)
+                    Files.delete(lock)
+                    Refinement.Refined(Unit)
+                }
+            assertEquals(success(), workspaceStopOutcome(result))
+            assertEquals(Refinement.Refined(retirementBinding(host, owner)), admitContainerRetirement(host))
+            return owner
+        } finally {
+            child.outputStream.close()
+            child.waitFor()
+        }
+    }
+
+    private fun advertisement(owner: RetiredHostIdentity, started: Long) =
+        ApplicationEndpointDocument(
+            "KAST_IDE_ENDPOINT",
+            3,
+            host.runtime.home.toString(),
+            lifecycle.resolve("host.sock").toString(),
+            owner.pid,
+            owner.lifetime,
+            "kast.workspace.lifecycle.v2",
+            listOf("WORKSPACE_LIFECYCLE"),
+            LoadedApplicationHost(
+                ApplicationRuntimeIdentity(
+                    host.runtime.home.toString(),
+                    lock.parent.toString(),
+                    owner.pid,
+                    started,
+                    owner.lifetime,
+                    ApplicationHostBuild("9.8.7", "a".repeat(40), "b".repeat(40)),
+                ),
+                ApplicationHostCompatibility(
+                    "263.1.1",
+                    "263.1.1-IJ",
+                    "9.8.7",
+                    ApplicationHostedContract(
+                        "HOSTED_CONTRACT",
+                        "kast.ide-hosted.runtime.v1",
+                        "sha256:" + "c".repeat(64),
+                        "sha256:" + "d".repeat(64),
+                        listOf("query.run"),
+                    ),
+                ),
             ),
         )
-    }
 }

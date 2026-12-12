@@ -114,9 +114,10 @@ private fun stopWorkspaceHost(
 ): WorkspaceHostStop {
     val stopped = containerFiles {
         ContainerQueryLease.whileIdle(container) {
+            val beforeShutdown = RetiringHost.inspect(container)
             when (val retired = settleWorkspaceHost(container, retire(container))) {
                 is Refinement.Rejected -> retired
-                is Refinement.Refined -> store.recordRetirement(container)
+                is Refinement.Refined -> store.recordRetirement(container, beforeShutdown)
             }
         }
     }

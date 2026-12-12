@@ -126,11 +126,12 @@ internal fun retireGenerations(
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): Refinement<Unit, ContainerFailure> {
     for (container in containers) {
+        val beforeShutdown = RetiringHost.inspect(container)
         when (val retired = retire(container)) {
             is Refinement.Rejected -> return retired
             is Refinement.Refined -> Unit
         }
-        when (val recorded = store.recordRetirement(container)) {
+        when (val recorded = store.recordRetirement(container, beforeShutdown)) {
             is Refinement.Rejected -> return recorded
             is Refinement.Refined -> Unit
         }

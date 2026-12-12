@@ -55,7 +55,7 @@ internal data class ApplicationHostedContract(
 )
 
 @Serializable
-private data class ApplicationEndpointDocument(
+internal data class ApplicationEndpointDocument(
     val type: String,
     val protocol: Int,
     val root: String,

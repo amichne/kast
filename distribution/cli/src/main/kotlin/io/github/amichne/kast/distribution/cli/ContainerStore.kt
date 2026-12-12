@@ -236,16 +236,28 @@ internal class ContainerStore(
     fun captureStoppedHostSnapshot(container: AdmittedContainer) =
         captureStoppedHostSnapshot(this, container, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))
 
-    fun recordRetirement(container: AdmittedContainer): Refinement<Unit, ContainerFailure> = containerFiles {
+    /** Never infer a retired identity from a progress file. A repeated stop retains the original generation proof. */
+    fun recordRetirement(
+        container: AdmittedContainer,
+        beforeShutdown: RetiringHost = RetiringHost.Unproven,
+    ): Refinement<Unit, ContainerFailure> = containerFiles {
         val destination = container.directory.resolve("generation-retirement.json")
         if (!Files.notExists(destination, NOFOLLOW_LINKS)) {
             when (val existing = readContainerRetirement(destination)) {
                 is Refinement.Rejected -> return@containerFiles existing
-                is Refinement.Refined -> Unit
+                is Refinement.Refined ->
+                    if (existing.value == retirementBinding(container, existing.value.retiredHost))
+                        return@containerFiles Refinement.Refined(Unit)
             }
         }
+        val retiredHost =
+            when (beforeShutdown) {
+                RetiringHost.Unproven -> null
+                is RetiringHost.Observed ->
+                    beforeShutdown.identity.takeIf { beforeShutdown.container === container && ideStopped(container) }
+            }
         val temporary = container.directory.resolve(".retirement-${java.util.UUID.randomUUID()}")
-        writeContainerRecord(temporary, retirementBinding(container))
+        writeContainerRecord(temporary, retirementBinding(container, retiredHost))
         Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         Refinement.Refined(Unit)
     }

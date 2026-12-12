@@ -246,10 +246,11 @@ kast uninstall
 A Host finishes its running work before it stops. A Host that holds an unsettled change refuses to stop.
 
 `kast status` can find no live Host while a profile lock remains. Run `kast stop --workspace PATH` for the affected project.
-After a clean stop, Kast can recognize a restored lock if it matches the retired Host, its process ID is unused, and both Host endpoints are idle. The IDE handles the lock on its next launch. You can retry `kast upgrade --repair` without resetting other workspaces.
+A clean stop records the Host's process ID and lifetime. If a restored lock matches that record, its process ID is unused, and both Host endpoints are idle, Kast can confirm that the Host stopped. The IDE handles the lock on its next launch. You can retry `kast upgrade --repair` without resetting other workspaces.
 
 If stop reports `PROFILE_LOCK_UNPROVEN`, Kast could not verify that the lock is stale. Leave the lock, sockets and endpoint records in place. Let any active Host finish, then retry the workspace stop before upgrading.
-A restored profile can still have endpoint records even if no process answers. If the same failure persists, report the failure code and Kast version. Keep the private files local.
+A restored profile can still have endpoint records even if no process answers. Older stop records may lack the Host identity. If a restore lost either ownership lock under `/tmp`, Kast cannot verify that both endpoints are idle.
+If you can return to the original installation, stop the workspace there before taking a new backup. Otherwise, report the failure code and Kast version. Keep the private files local.
 
 `kast uninstall` stops every Host, backs up client configuration and change records to `~/.local/share/kast-reset-backup-*`, and removes the installation and workspace state.
 It leaves your repositories, your own Gradle home, and agent configuration. Run `kast agent remove` first to disconnect agents.

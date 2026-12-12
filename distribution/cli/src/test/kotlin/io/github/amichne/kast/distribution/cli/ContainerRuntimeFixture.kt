@@ -17,6 +17,7 @@ internal fun containerRuntimeFixture(
     version: String = "1.2.3",
     distribution: String = "a".repeat(64),
     jbr: Map<String, String> = emptyMap(),
+    launcher: ByteArray = "fixture-not-a-host".toByteArray(),
 ): AdmittedContainerRuntime {
     Files.createDirectories(
         store.root,
@@ -37,7 +38,7 @@ internal fun containerRuntimeFixture(
     val payload =
         linkedMapOf(
             "$home/${if (mac) "Resources/" else ""}product-info.json" to product.toByteArray(),
-            "$home/${if (mac) "MacOS/idea" else "bin/idea"}" to "fixture-not-a-host".toByteArray(),
+            "$home/${if (mac) "MacOS/idea" else "bin/idea"}" to launcher,
             "$home/third-party-plugins/kast-managed-headless/lib/kast-managed-headless.jar" to
                 "bootstrap".toByteArray(),
             "components/plugins/kast-ide-hosted/lib/kast-ide-hosted.jar" to hostPayload.toByteArray(),

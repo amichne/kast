@@ -29,13 +29,15 @@ internal fun prepareContainerGeneration(
         }
     }
 
-internal fun admitContainerRetirement(container: AdmittedContainer): Refinement<Unit, ContainerFailure> {
+internal fun admitContainerRetirement(
+    container: AdmittedContainer,
+): Refinement<ContainerGenerationRetirement, ContainerFailure> {
     val path = container.directory.resolve("generation-retirement.json")
     if (Files.notExists(path, NOFOLLOW_LINKS)) return Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH)
     return when (val record = readContainerRetirement(path)) {
         is Refinement.Rejected -> record
         is Refinement.Refined ->
-            if (record.value == retirementBinding(container)) Refinement.Refined(Unit)
+            if (record.value == retirementBinding(container, record.value.retiredHost)) record
             else Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH)
     }
 }
@@ -45,7 +47,7 @@ internal fun readContainerRetirement(path: Path): Refinement<ContainerGeneration
         is Refinement.Rejected -> record
         is Refinement.Refined ->
             if (
-                record.value.schemaVersion == 1 &&
+                validRetiredHost(record.value) &&
                     runtimeDigest.matches(record.value.workspaceRecordSha256) &&
                     runtimeDigest.matches(record.value.generationRecordSha256)
             )
@@ -53,8 +55,17 @@ internal fun readContainerRetirement(path: Path): Refinement<ContainerGeneration
             else Refinement.Rejected(ContainerFailure.INVALID_RECORD)
     }
 
-internal fun retirementBinding(container: AdmittedContainer) =
+private fun validRetiredHost(record: ContainerGenerationRetirement): Boolean {
+    val host = record.retiredHost ?: return record.schemaVersion == 1
+    return record.schemaVersion == 2 &&
+        host.pid in 1..Int.MAX_VALUE.toLong() &&
+        java.util.UUID.fromString(host.lifetime).toString() == host.lifetime
+}
+
+internal fun retirementBinding(container: AdmittedContainer, host: RetiredHostIdentity? = null) =
     ContainerGenerationRetirement(
         sha256(container.directory.resolve("container.json")),
         sha256(container.directory.resolve("generation.json")),
+        schemaVersion = if (host == null) 1 else 2,
+        retiredHost = host,
     )
