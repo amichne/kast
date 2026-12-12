@@ -1,6 +1,7 @@
 package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolSourceText
 import io.github.amichne.kast.protocol.contract.QueryBindingCellDocument
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
@@ -15,6 +16,7 @@ import io.github.amichne.kast.protocol.contract.QuerySourceWindowDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
 import io.github.amichne.kast.protocol.contract.QueryTextMatchDocument
 import io.github.amichne.kast.protocol.contract.SourceLineRangeDocument
+import io.github.amichne.kast.protocol.contract.SymbolDocument
 import io.github.amichne.kast.protocol.contract.TraversalDepthDocument
 import io.github.amichne.kast.protocol.contract.TraversalRecordDocument
 import io.github.amichne.kast.query.contract.QueryArrivalEvidence
@@ -223,6 +225,7 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
                 is ExactSelectorIssuance.Rejected -> return null
             }
         val document = symbol.description.protocolDocument(token) ?: return null
+        val location = projectLocation(document, symbol) ?: return null
         val connections = symbol.connections.mapProjected { it.protocolDocument(authority) }
         val boundedConnections =
             when (connections) {
@@ -247,10 +250,7 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
             ref = QueryReferenceDocument.ExactSymbol(token),
             kind = document.kind,
             name = document.name.takeIf { QuerySymbolFieldDocument.NAME in output.fields.values },
-            location =
-                QueryExactLocationDocument(document.file, document.range).takeIf {
-                    QuerySymbolFieldDocument.LOCATION in output.fields.values
-                },
+            location = location.takeIf { QuerySymbolFieldDocument.LOCATION in output.fields.values },
             signature =
                 document.compilerEvidence.signature.takeIf {
                     QuerySymbolFieldDocument.SIGNATURE in output.fields.values
@@ -264,6 +264,14 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
             source = source,
             matches = matches,
         )
+    }
+
+    private fun projectLocation(document: SymbolDocument, symbol: QuerySymbol): QueryExactLocationDocument? {
+        val nameOffset =
+            symbol.description.nameOffset?.let { offset ->
+                ProtocolOffset.parse(offset.value).refinedForQueryOrNull() ?: return null
+            }
+        return QueryExactLocationDocument(document.file, document.range, nameOffset)
     }
 
     private fun projectTextMatches(symbol: QuerySymbol): QueryProjection.Legacy<QueryTextMatchDocument> =

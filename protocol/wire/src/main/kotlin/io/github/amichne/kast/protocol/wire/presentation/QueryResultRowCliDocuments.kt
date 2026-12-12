@@ -2,6 +2,7 @@
 
 package io.github.amichne.kast.protocol.wire.presentation
 
+import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolStringConstraint
 import io.github.amichne.kast.protocol.contract.QueryBindingCellDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
@@ -170,6 +171,8 @@ internal data class QuerySourceWindowCliDocument(
 internal data class QueryExactLocationCliDocument(
     @Serializable(with = io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer::class) val file: String,
     val range: SourceRangeCliDocument,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val nameOffset: ProtocolOffset? = null,
 )
 
 internal fun QueryResultItemDocument.toCliDocument(): QueryResultItemCliDocument =
@@ -208,6 +211,7 @@ private fun QueryResultItemDocument.ExactSymbol.toExactCliDocument(): QueryResul
             QueryExactLocationCliDocument(
                 it.file.value,
                 SourceRangeCliDocument(it.range.startInclusive.value, it.range.endExclusive.value),
+                it.nameOffset,
             )
         },
         signature?.toCliDocument(),

@@ -7,16 +7,19 @@ package io.github.amichne.kast.symbol.intellij
 
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiMember
+import com.intellij.psi.PsiNameIdentifierOwner
 import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
+import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.LocalDeclarationAddress
 import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
 import io.github.amichne.kast.symbol.contract.LocalPropertyMutability
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
@@ -38,7 +41,10 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
 
 internal sealed interface IntellijCompilerSymbolLookupResult {
-    data class Found(val evidence: CompilerGroundedSymbolEvidence) : IntellijCompilerSymbolLookupResult
+    data class Found(
+        val evidence: CompilerGroundedSymbolEvidence,
+        val nameOffset: SymbolDiscoverySourceOffset? = null,
+    ) : IntellijCompilerSymbolLookupResult
 
     data class Rejected(val reason: IntellijSymbolSelectorRejection) : IntellijCompilerSymbolLookupResult
 }
@@ -108,7 +114,10 @@ internal class IntellijKotlinCompilerSymbolLookup(
         ) {
             is Refinement.Refined -> {
                 capture?.capture(key.file, declaration.containingFile)
-                IntellijCompilerSymbolLookupResult.Found(evidence.value)
+                IntellijCompilerSymbolLookupResult.Found(
+                    evidence.value,
+                    declaration.sourceNameOffset(evidence.value.range),
+                )
             }
             is Refinement.Rejected -> rejected(IntellijSymbolSelectorRejection.INTERNAL_INVARIANT)
         }
@@ -133,6 +142,19 @@ internal class IntellijKotlinCompilerSymbolLookup(
                 workAllowance = capture?.executionWorkAllowance ?: defaultLocalCompilerTypeAllowance(),
             ) ?: compilerProjectionRejected()
         }
+}
+
+/** Only the PSI name token places a declaration name. An implicit name has no source occurrence. */
+internal fun PsiNamedElement.sourceNameOffset(range: ExactDeclarationTextRange): SymbolDiscoverySourceOffset? {
+    val token = (this as? PsiNameIdentifierOwner)?.nameIdentifier ?: return null
+    val start = token.textRange?.startOffset ?: return null
+    // In an escaped Kotlin identifier the opening backtick precedes the name itself.
+    val offset = if (this is KtNamedDeclaration && token.text == "`$name`") start + 1 else start
+    if (offset !in range.startInclusive until range.endExclusive) return null
+    return when (val parsed = SymbolDiscoverySourceOffset.parse(offset)) {
+        is Refinement.Refined -> parsed.value
+        is Refinement.Rejected -> error("An offset within a declaration is non-negative")
+    }
 }
 
 internal data class IntellijCompilerSymbolProjection(

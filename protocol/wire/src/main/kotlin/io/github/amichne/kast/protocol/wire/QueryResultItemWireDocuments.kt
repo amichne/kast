@@ -4,6 +4,7 @@ package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
+import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryBindingCellDocument
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
@@ -126,7 +127,13 @@ internal sealed interface QueryBindingCellWireDocument {
     ) : QueryBindingCellWireDocument
 }
 
-@Serializable internal data class QueryExactLocationWireDocument(val file: String, val range: SourceRangeWireDocument)
+@Serializable
+internal data class QueryExactLocationWireDocument(
+    val file: String,
+    val range: SourceRangeWireDocument,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val nameOffset: ProtocolOffset? = null,
+)
 
 internal fun QueryResultItemDocument.toWire(): QueryResultItemWireDocument =
     when (this) {
@@ -163,7 +170,7 @@ private fun QueryResultItemDocument.ExactSymbol.toExactWire(): QueryResultItemWi
         QueryReferenceWireDocument.ExactSymbol(ref.token.value),
         kind.toWireDocument(),
         name?.value,
-        location?.let { QueryExactLocationWireDocument(it.file.value, it.range.toWireDocument()) },
+        location?.let { QueryExactLocationWireDocument(it.file.value, it.range.toWireDocument(), it.nameOffset) },
         signature?.toWireDocument(),
         connections.values.map(RelationFactDocument::toWireDocument),
         symbolId.value,
@@ -305,13 +312,15 @@ private fun QueryTextMatchDocument.isWithin(location: QueryExactLocationDocument
     }
 
 private fun QueryExactLocationWireDocument?.toContract(): WireDocumentConversion<QueryExactLocationDocument?> =
-    if (this == null) WireDocumentConversion.Converted(null)
-    else
-        combineConverted(
-            file.queryItemText(),
-            range.toContract(),
-            ::QueryExactLocationDocument,
-        )
+    when {
+        this == null -> WireDocumentConversion.Converted(null)
+        nameOffset != null && nameOffset.value !in range.startInclusive until range.endExclusive ->
+            WireDocumentConversion.Rejected
+        else ->
+            combineConverted(file.queryItemText(), range.toContract()) { file, range ->
+                QueryExactLocationDocument(file, range, nameOffset)
+            }
+    }
 
 private fun optionalText(value: String?): WireDocumentConversion<ProtocolText?> =
     value?.queryItemText()?.mapConverted { it } ?: WireDocumentConversion.Converted(null)

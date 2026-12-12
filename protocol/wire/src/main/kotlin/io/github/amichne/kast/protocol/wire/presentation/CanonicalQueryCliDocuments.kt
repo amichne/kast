@@ -119,6 +119,11 @@ object CanonicalQueryCliDocuments {
     }
 }
 
+// A retained read can change the row presentation without changing the original question.
+// Keep the full selection for graph projection, but only send a second output when it differs.
+private val QueryRunResult.presentationOverride
+    get() = presentationOutput?.takeUnless { it == question.output }
+
 private fun projectComplete(result: QueryRunResult, live: LiveReadCliEvidence?): CanonicalJsonDocument =
     completeFactory.create(
         QueryCompleteCliDocument(
@@ -135,6 +140,7 @@ private fun projectComplete(result: QueryRunResult, live: LiveReadCliEvidence?):
             items = result.items.values.map(QueryResultItemDocument::toCliDocument),
             originalItems = result.items.values,
             presentationOutput = result.presentationOutput,
+            presentationOverride = result.presentationOverride,
             failures = result.failures.values.map(QueryItemFailureDocument::toCliDocument),
             omissions = result.omissions.values.map(QueryRelationOmissionDocument::toCliDocument),
             walkObservations = result.walkObservations.values.map { it.toQueryCliDocument() },
@@ -173,6 +179,7 @@ private fun projectQualified(
             items = result.items.values.map(QueryResultItemDocument::toCliDocument),
             originalItems = result.items.values,
             presentationOutput = result.presentationOutput,
+            presentationOverride = result.presentationOverride,
             failures = result.failures.values.map(QueryItemFailureDocument::toCliDocument),
             omissions = result.omissions.values.map(QueryRelationOmissionDocument::toCliDocument),
             walkObservations = result.walkObservations.values.map { it.toQueryCliDocument() },

@@ -44,6 +44,8 @@ import io.github.amichne.kast.symbol.contract.SymbolSelector
 import java.nio.charset.StandardCharsets
 
 private const val SOURCE_CONTEXT_LINES = 5
+// The optional nameOffset field and up to ten decimal digits.
+private const val NAME_OFFSET_PROJECTION_BYTES = 24L
 private const val SOURCE_WINDOW_PROJECTION_OVERHEAD_BYTES = 64L
 private const val BINDING_ROW_PROJECTION_OVERHEAD_BYTES = 256L
 private const val RELATION_OMISSION_PROJECTION_MULTIPLIER = 4
@@ -184,6 +186,7 @@ internal fun QuerySymbol.projectedUtf8Size(): Long =
     saturatedSum(
         listOf(
             description.selector.projectedUtf8Size(),
+            if (description.nameOffset == null) 0L else NAME_OFFSET_PROJECTION_BYTES,
             when (val projected = source) {
                 is io.github.amichne.kast.query.contract.QuerySymbolSource.Returned ->
                     projected.value.text.utf8Size() + SOURCE_WINDOW_PROJECTION_OVERHEAD_BYTES
