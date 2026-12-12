@@ -151,7 +151,9 @@ tasks.named("check") { dependsOn(nativeFixtureTest) }
 tasks.named("scopedCheck") { dependsOn(nativeFixtureTest, ":verifyKotlinSemanticInputs") }
 
 val semanticFilters = listOf("*LocalDeclarationOwnerNativeTest")
+
 registerSymbolNativeFixtures("semanticCoverageFixtureTest", semanticFilters)
+
 checkSemanticDeclarations(nativeTest.output.classesDirs, semanticFilters)
 
 publishSemanticReports()
