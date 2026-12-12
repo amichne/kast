@@ -15,8 +15,8 @@ import java.util.UUID
 
 /**
  * Stop and upgrade hold the exclusive workspace lease. A new request consumes the generation's retirement receipt
- * before it can launch a Host. Reuse that proof only for a matching dead marker after an unavailable inspection.
- * Leave the marker to the IDE. This grants neither an index snapshot nor permission to remove an endpoint.
+ * before it can launch a Host. Reuse that proof only for a matching dead marker after an unavailable inspection. Leave
+ * the marker to the IDE. This grants neither an index snapshot nor permission to remove an endpoint.
  */
 internal fun settleWorkspaceHost(
     container: AdmittedContainer,
@@ -72,8 +72,10 @@ private fun retiredMarker(
     val progress = state.resolve(HostProgressRecord.FILE_NAME)
     val lock = profile.resolve(".lock")
     if (
-        !privateRecord(receipt) || admitContainerRetirement(container) !is Refinement.Refined ||
-            !privateRecord(progress) || !privateRecord(lock) ||
+        !privateRecord(receipt) ||
+            admitContainerRetirement(container) !is Refinement.Refined ||
+            !privateRecord(progress) ||
+            !privateRecord(lock) ||
             admitPrivateContainerDirectory(state.resolve("system")) !is Refinement.Refined ||
             !Files.notExists(state.resolve("system/.port"), NOFOLLOW_LINKS)
     )
@@ -85,7 +87,8 @@ private fun retiredMarker(
     if (lifetime.toString() != owner.hostLifetime || owner.hostPid !in 1..Int.MAX_VALUE.toLong()) return rejected
     val identity = fileKey(lock) ?: return rejected
     val marker = Files.newInputStream(lock, NOFOLLOW_LINKS).use { it.readNBytes(MAXIMUM_PID_BYTES + 1) }
-    if (!marker.contentEquals(owner.hostPid.toString().encodeToByteArray()) || fileKey(lock) != identity) return rejected
+    if (!marker.contentEquals(owner.hostPid.toString().encodeToByteArray()) || fileKey(lock) != identity)
+        return rejected
     // A present PID, even with a different start time, cannot prove a PID-only marker stale.
     if (ProcessHandle.of(owner.hostPid).isPresent) return rejected
     return Refinement.Refined(RetiredMarker(identity, owner.hostPid, lifetime))

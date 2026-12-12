@@ -50,8 +50,10 @@ class RetiredProfileLockTest {
         lock = plugins.parent.resolve(".lock")
         val privateDirectory = PosixFilePermissions.asFileAttribute(containerDirectoryMode)
         namespace = Files.createDirectory(HostedEndpointPaths.root(host.home), privateDirectory)
-        lifecycle = HostedEndpointPaths.directory(host.home, HostedEndpointPaths.Family.LIFECYCLE, host.runtime.home.toString())
-        semantic = HostedEndpointPaths.directory(host.home, HostedEndpointPaths.Family.SEMANTIC, host.workspace.toString())
+        lifecycle =
+            HostedEndpointPaths.directory(host.home, HostedEndpointPaths.Family.LIFECYCLE, host.runtime.home.toString())
+        semantic =
+            HostedEndpointPaths.directory(host.home, HostedEndpointPaths.Family.SEMANTIC, host.workspace.toString())
         for (endpoint in listOf(lifecycle, semantic)) {
             Files.createDirectories(endpoint, privateDirectory)
             val owner = Files.createFile(endpoint.resolve("owner.lock"))
@@ -68,13 +70,19 @@ class RetiredProfileLockTest {
     fun `a restored lock after a clean stop admits repeated stop and repair without changing the profile`() {
         val dead = exitedPid()
         val saved = dead.toString()
-        assertEquals(ApplicationHostFailure.DESCRIPTOR_ABSENT.name, readWorkspaceApplicationHost(host).observation.reason)
+        assertEquals(
+            ApplicationHostFailure.DESCRIPTOR_ABSENT.name,
+            readWorkspaceApplicationHost(host).observation.reason,
+        )
         assertEquals(success(), stop { Refinement.Refined(Unit) })
         assertEquals(Refinement.Refined(Unit), admitContainerRetirement(host))
         restore(dead)
         val evidence = Files.writeString(host.state.resolve("retained-change"), "preserve")
         val config = Files.readString(host.configuration)
-        assertEquals(ApplicationHostFailure.PROFILE_LOCK_PRESENT.name, readWorkspaceApplicationHost(host).observation.reason)
+        assertEquals(
+            ApplicationHostFailure.PROFILE_LOCK_PRESENT.name,
+            readWorkspaceApplicationHost(host).observation.reason,
+        )
         assertEquals(success(), stop { refused })
         assertEquals(success(), stop { refused })
         var coordinatorRetired = false
@@ -142,8 +150,11 @@ class RetiredProfileLockTest {
         restore(pid)
         assertEquals(rejected(), stop { refused })
         val result =
-            retireAdmittedProduct(store, { Refinement.Refined(Unit) }, { error("unexpected coordinator retirement") }) {
-                _, _ ->
+            retireAdmittedProduct(
+                store,
+                { Refinement.Refined(Unit) },
+                { error("unexpected coordinator retirement") },
+            ) { _, _ ->
                 refused
             }
         assertEquals(
@@ -174,8 +185,10 @@ class RetiredProfileLockTest {
         Files.delete(linked)
         Files.setPosixFilePermissions(lock, PosixFilePermissions.fromString("rw-r--r--"))
         assertEquals(listOf(start, rejected), evidence())
-        assertTrue(workspaceStopFailure(ContainerFailure.PROFILE_LOCK_UNPROVEN, WorkspaceScope.All)
-            .contains("kast stop --workspace PATH"))
+        assertTrue(
+            workspaceStopFailure(ContainerFailure.PROFILE_LOCK_UNPROVEN, WorkspaceScope.All)
+                .contains("kast stop --workspace PATH")
+        )
     }
 
     @Test

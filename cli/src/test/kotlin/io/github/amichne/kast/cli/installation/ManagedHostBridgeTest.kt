@@ -93,7 +93,10 @@ class ManagedHostBridgeTest {
         assertEquals(ManagedHeadlessShutdownOutcome.Completed, stop())
         val live = ProcessHandle.current()
         Files.writeString(lock, live.pid().toString())
-        assertEquals(ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.PROFILE_LOCK_UNPROVEN), stop())
+        assertEquals(
+            ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.PROFILE_LOCK_UNPROVEN),
+            stop(),
+        )
         assertEquals(live.pid().toString(), Files.readString(lock))
         assertTrue(live.isAlive)
     }
