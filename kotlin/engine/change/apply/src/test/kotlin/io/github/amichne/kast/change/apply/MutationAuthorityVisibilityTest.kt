@@ -18,26 +18,68 @@ import org.junit.jupiter.api.io.TempDir
 /** Only production classes are on the consumer classpath. No friend paths. */
 class MutationAuthorityVisibilityTest {
     @Test
-    fun `an outside writer can inspect current permission but cannot derive it from history`(@TempDir directory: Path) {
-        val source = directory.resolve("Consumer.kt")
-        source.writeText(
+    fun `a detached adapter can inspect permissions and typed preimages`(@TempDir directory: Path) {
+        compile(
+            directory,
             """
             package consumer
-            import io.github.amichne.kast.change.apply.MutationAuthority
+            import io.github.amichne.kast.change.apply.*
             import io.github.amichne.kast.change.contract.ChangePlan
+            import io.github.amichne.kast.change.recovery.*
             import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
             fun current(authority: MutationAuthority) = authority.planId
+            fun prepared(permission: PreparedMutation) = permission.recovery.record
+            """
+                .trimIndent(),
+            emptyList(),
+        )
+    }
+
+    @Test
+    fun `no writer or historical record can bypass preparation and observation`(@TempDir directory: Path) {
+        compile(
+            directory,
+            """
+            package consumer
+            import io.github.amichne.kast.change.apply.*
+            import io.github.amichne.kast.change.contract.ChangePlan
+            import io.github.amichne.kast.change.recovery.*
+            import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
             fun historical(plan: ChangePlan, record: MutationRecoveryRecord.AppliedWritesDurable) =
                 MutationAuthority.restore(plan, record)
+            fun skipAdmission(proof: PreparedAddDeclarationRecovery) =
+                MutationAuthority.issue(error("no admission"), proof)
+            fun skipPreparation(p: AddDeclarationRecoveryPreparation, record: MutationRecoveryRecord.PreWriteDurable) =
+                PreparedAddDeclarationRecovery(p, record)
+            fun skipRecording(p: PreparedAddDeclarationRecovery, record: MutationRecoveryRecord.AppliedWritesDurable) =
+                AppliedAddDeclarationRecovery(p, record)
+            fun rebind(p: PreparedMutation) = PreparedMutation(p.authority, p.recovery)
+            fun skipObservation(p: PreparedMutation, write: AppliedSourceWrite, record: AppliedAddDeclarationRecovery) =
+                AppliedUnverified.issue(p.authority, write, record)
             """
-                .trimIndent()
+                .trimIndent(),
+            listOf(
+                Diagnostic(7, "UNRESOLVED_REFERENCE", "restore"),
+                Diagnostic(9, "INVISIBLE_REFERENCE", "issue"),
+                Diagnostic(11, "INVISIBLE_REFERENCE", "PreparedAddDeclarationRecovery"),
+                Diagnostic(13, "INVISIBLE_REFERENCE", "AppliedAddDeclarationRecovery"),
+                Diagnostic(14, "INVISIBLE_REFERENCE", "PreparedMutation"),
+                Diagnostic(16, "INVISIBLE_REFERENCE", "issue"),
+            ),
         )
+    }
+
+    private data class Diagnostic(val line: Int, val name: String, val member: String)
+
+    private fun compile(directory: Path, text: String, expected: List<Diagnostic>) {
+        val source = directory.resolve("Consumer.kt")
+        source.writeText(text)
         val output = ByteArrayOutputStream()
         val status =
-            PrintStream(output).use {
+            PrintStream(output).use { messages ->
                 K2JVMCompiler()
                     .exec(
-                        it,
+                        messages,
                         "-no-stdlib",
                         "-no-reflect",
                         "-classpath",
@@ -53,13 +95,15 @@ class MutationAuthorityVisibilityTest {
                     )
             }
         val diagnostics = output.toString(Charsets.UTF_8)
-        assertEquals(ExitCode.COMPILATION_ERROR, status, diagnostics)
+        val exit = if (expected.isEmpty()) ExitCode.OK else ExitCode.COMPILATION_ERROR
+        assertEquals(exit, status, diagnostics)
         val errors = diagnostics.lineSequence().filter { "error:" in it }.toList()
-        assertEquals(1, errors.size, diagnostics)
-        assertTrue(
-            Regex("""Consumer\.kt:7:\d+: error: \[UNRESOLVED_REFERENCE].*restore""").containsMatchIn(errors.single()),
-            diagnostics,
-        )
+        assertEquals(expected.size, errors.size, diagnostics)
+        for (diagnostic in expected) {
+            val pattern =
+                Regex("""Consumer\.kt:${diagnostic.line}:\d+: error: \[${diagnostic.name}].*${diagnostic.member}""")
+            assertTrue(errors.any(pattern::containsMatchIn), diagnostics)
+        }
     }
 
     private val dependencies =

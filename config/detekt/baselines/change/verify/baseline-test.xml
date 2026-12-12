@@ -7,7 +7,6 @@
     <ID>LongMethod:VerifiedMutationFixture.kt:VerifiedMutationFixture$private fun selector: SymbolSelector</ID>
     <ID>LongMethod:VerifiedMutationTest.kt:VerifiedMutationTest$@Test fun `verification records exact finite terminal stage while preserving result`</ID>
     <ID>NamedArguments:AddFileVerificationFixture.kt:AddFileVerificationEvidence( applied.source, applied.postimage, listOf(DiagnosticCheckResult.Complete(complete.batch, complete.coverage)), ObservedAddFileDelta.fromCompilerBoundary(applied.source, 1).refined(), )</ID>
-    <ID>NamedArguments:AppliedMutationFixture.kt:AddDeclarationApplyService( AddDeclarationRecoveryService(InMemoryVerificationRecoveryStore()), adapter, adapter, adapter, )</ID>
     <ID>NamedArguments:RenameSymbolVerificationTest.kt:RenameSymbolVerificationTest$fromCompilerBoundary( complete.observedDelta.oldName, complete.observedDelta.newName, 1, 1, 0, 1, )</ID>
     <ID>NamedArguments:ReplaceDeclarationVerificationFixture.kt:ReplaceDeclarationVerificationEvidence( applied.source, applied.postimage, listOf(DiagnosticCheckResult.Complete(complete.batch, complete.coverage)), ObservedReplaceDeclarationDelta.fromCompilerBoundary( observedSource, ExactDeclarationTextRange.parse( plan.target.range.startInclusive, plan.target.range.startInclusive + observedSource.length, ) .refined(), 1, ) .refined(), )</ID>
     <ID>NamedArguments:VerifiedMutationFixture.kt:VerifiedMutationFixture$GradleSourceRootEvidence( "app", ".", ":app", "main", "app/src/main/kotlin", SourceRootProvenance.Authored, )</ID>

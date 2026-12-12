@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 
 class MutationAdmissionTest {
     private val fixture = ApplyTestFixture()
-    private val admission = MutationAdmissionService()
+    private val admission = MutationAdmissionService(MutationPathSyntax(java.nio.file.FileSystems.getDefault()))
 
     @Test
     fun `exact current state and singleton write scope are admitted`() {

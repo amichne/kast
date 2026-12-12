@@ -29,7 +29,6 @@ private val javaPluginLibs: FileCollection = ideaLibraries(changeIdeaDistributio
 
 dependencies {
     implementation(project(":protocol:contract"))
-    implementation(project(":change:apply"))
     implementation(project(":change:contract"))
     implementation(project(":change:mutation"))
     implementation(project(":change:verify"))
