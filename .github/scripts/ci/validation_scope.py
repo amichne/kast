@@ -138,10 +138,6 @@ class NativeCompilation(str, Enum):
     DISABLED = "false"
 
 
-# .mergify.yml sets this prefix for the draft pull requests that hold the exact result for main.
-QUEUE_BRANCH_PREFIX = "mergify/merge-queue/"
-
-
 class Stage(str, Enum):
     """A review run gives feedback. Only a landing run can qualify the product."""
 
@@ -149,9 +145,8 @@ class Stage(str, Enum):
     LANDING = "landing"
 
     @classmethod
-    def of(cls, event: str, head_ref: str) -> "Stage":
-        review = event == "pull_request" and not head_ref.startswith(QUEUE_BRANCH_PREFIX)
-        return cls.REVIEW if review else cls.LANDING
+    def of(cls, event: str) -> "Stage":
+        return cls.REVIEW if event == "pull_request" else cls.LANDING
 
 
 class Scope(str, Enum):
@@ -323,7 +318,7 @@ def main() -> None:
     args = parser.parse_args()
     native = NativeCompilation(os.environ.get("KAST_NATIVE_COMPILATION", "true"))
     selection = select(args.event, args.base, args.head, affected=True) if args.affected else select(args.event, args.base, args.head)
-    stage = Stage.of(args.event, os.environ.get("GITHUB_HEAD_REF", ""))
+    stage = Stage.of(args.event)
     selection = selection.with_native_compilation(native).at_stage(stage)
     with args.github_output.open("a", encoding="utf-8") as output:
         for check in Check:
