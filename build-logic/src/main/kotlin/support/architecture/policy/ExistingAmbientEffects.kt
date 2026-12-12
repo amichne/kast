@@ -20,6 +20,10 @@ internal object ExistingAmbientEffects {
         val problems = buildList {
             if (declared.sorted() != declared) add("The ambient effect inventory must be sorted")
             declared.groupingBy { it }.eachCount().forEach { (row, count) ->
+                val project = row.substringBefore('\t')
+                if (project == ModuleId.KERNEL.projectPath || project == ModuleId.EVIDENCE_READ.projectPath) {
+                    add("Ambient effects cannot be authorized for $project")
+                }
                 if (count != 1) add("Repeated ambient effect: $row")
                 if (row !in observed) add("Unused or invalid ambient effect: $row")
             }
