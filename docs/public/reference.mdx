@@ -91,7 +91,10 @@ kast install skill
 kast --internal-entrypoint=mcp
 ```
 
-Do not combine an exported skill with the plugin; the agent would list the skill twice.
+On Linux and macOS, export needs a filesystem that can publish a directory atomically without replacing an existing one.
+Use `kast install skill --output DIR` to put the skill in `DIR/kast` on a supported filesystem.
+An identical export leaves the directory unchanged. Kast refuses to overwrite edits.
+Agents that support the Kast plugin can use `kast agent install` instead. Installing both lists the skill twice.
 
 ### MCP tools
 
