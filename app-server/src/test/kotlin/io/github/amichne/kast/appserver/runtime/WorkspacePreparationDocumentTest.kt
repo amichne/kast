@@ -1,8 +1,17 @@
 package io.github.amichne.kast.appserver.runtime
 
+import io.github.amichne.kast.appserver.ide.ExistingIdeOperation
+import io.github.amichne.kast.distribution.managed.canonicalRootFixture
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.GradleJvmRejection
+import io.github.amichne.kast.protocol.contract.GradleJvmRejectionReason
+import io.github.amichne.kast.protocol.contract.GradleJvmSource
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
+import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import java.nio.file.Path
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -12,6 +21,28 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 class WorkspacePreparationDocumentTest {
+    @Test
+    fun `JVM selection failure reaches demand and the retained preparation without a semantic request`() = runTest {
+        val root = canonicalRootFixture(Path.of("/workspace"))
+        val detail =
+            GradleJvmRejection(GradleJvmRejectionReason.DECLARED_JAVA_UNSUPPORTED, GradleJvmSource.GRADLE_PROPERTY)
+        val reason = IdeLifecycleFailure.GRADLE_JVM_UNAVAILABLE
+        val preparations = WorkspacePreparations(this, { IdeLifecycleResult.Blocked(reason, gradleJvm = detail) })
+        val demand =
+            PreparedWorkspaceDemand(
+                preparations,
+                { error("unexpected inspection") },
+                { _, _ -> error("unexpected semantic request") },
+            )
+        val result = demand.query(root, ExistingIdeOperation.Status) as WorkspaceDemandResult.Rejected
+        val failure = result.failure as WorkspaceDemandFailure.Operation
+        assertEquals(WorkspaceDemandCause.Lifecycle(reason, detail), failure.cause)
+        val retained = (preparations.observe(failure.id) as Refinement.Refined).value
+        assertEquals(WorkspacePreparationState.Blocked(reason, detail), retained.document().outcome)
+        assertEquals(WorkspacePreparationActivityOutcome.Blocked(reason, detail), retained.activity().outcome)
+        preparations.close()
+    }
+
     @Test
     fun `deadline activity retains stage elapsed limit and limiting owner in encoded output`() {
         val timing =

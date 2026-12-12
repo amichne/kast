@@ -93,7 +93,7 @@ internal class HostedWorkspaceRefresh(
 
     suspend fun initialImport(requestId: String, deadline: WorkspacePreparationDeadline): WorkspaceRefreshResult =
         when (val prepared = withContext(Dispatchers.EDT) { port.prepareInitialLink() }) {
-            is Refinement.Rejected -> WorkspaceRefreshResult.Rejected(prepared.failure)
+            is Refinement.Rejected -> prepared.failure
             is Refinement.Refined ->
                 when (val remaining = deadline.remaining(System.nanoTime())) {
                     is Refinement.Rejected -> WorkspaceRefreshResult.Failed(requestId, PublicFailure.DEADLINE_EXCEEDED)
