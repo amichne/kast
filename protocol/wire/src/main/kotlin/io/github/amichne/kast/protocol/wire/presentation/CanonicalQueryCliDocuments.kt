@@ -245,6 +245,8 @@ private val qualifiedFactory =
     }
 private val rejectedFactory = CanonicalJsonDocument.generated(QueryRejectedCliDocument.serializer())
 
+// A projected graph already carries the exact selection in relation_graph.detail.request.output.
+// Keep the separate override for verbose replies and for pages that cannot use the graph.
 private fun QueryCompleteCliDocument.compactGraph(): QueryCompleteCliDocument {
     val retained = retention as? QueryResultRetention.Retained ?: return this
     return when (
@@ -258,7 +260,12 @@ private fun QueryCompleteCliDocument.compactGraph(): QueryCompleteCliDocument {
             )
     ) {
         is QueryRelationGraphProjection.Projected ->
-            copy(items = projected.items, relationGraph = projected.graph, referenceObservations = emptyList())
+            copy(
+                items = projected.items,
+                relationGraph = projected.graph,
+                referenceObservations = emptyList(),
+                presentationOverride = null,
+            )
         is QueryRelationGraphProjection.Ineligible -> this
     }
 }
@@ -276,7 +283,12 @@ private fun QueryQualifiedCliDocument.compactGraph(): QueryQualifiedCliDocument 
             )
     ) {
         is QueryRelationGraphProjection.Projected ->
-            copy(items = projected.items, relationGraph = projected.graph, referenceObservations = emptyList())
+            copy(
+                items = projected.items,
+                relationGraph = projected.graph,
+                referenceObservations = emptyList(),
+                presentationOverride = null,
+            )
         is QueryRelationGraphProjection.Ineligible -> this
     }
 }
