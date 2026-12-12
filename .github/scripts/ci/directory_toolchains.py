@@ -58,7 +58,6 @@ DIRECTORIES: Mapping[str, Toolchain] = {
     "kotlin": Toolchain.GRADLE,
     "manager": Toolchain.GO,
     "packaging": Toolchain.PYTHON,
-    "runtime": Toolchain.GRADLE,
 }
 
 

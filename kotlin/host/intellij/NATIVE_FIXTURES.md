@@ -9,7 +9,7 @@ Run the native lane explicitly:
 The fixture and production compilation both use the catalog's `idea-platform-build`.
 The task checks the fixture distribution's exact build and uses
 its published JVM arguments. It reuses the relation fixture's owned SDK extraction.
-Runtime config, system and logs belong to `runtime/hosted/build/native-test`.
+Runtime config, system and logs belong to `kotlin/host/intellij/build/native-test`.
 No visible IDE launches. Ordinary `:runtime:hosted:test` keeps its existing JVM lane.
 
 Use an already extracted, exactly pinned distribution read-only:
@@ -19,7 +19,7 @@ Use an already extracted, exactly pinned distribution read-only:
 ```
 
 This project admits the supplied home with its own `admitNativeFixtureIdea` task,
-as described in the [relation fixture guide](../../kotlin/adapters/intellij/relation/NATIVE_FIXTURES.md).
+as described in the [relation fixture guide](../../adapters/intellij/relation/NATIVE_FIXTURES.md).
 A missing directory, missing `product-info.json` or different build fails before
 compilation. The failure names the property and the remedy.
 

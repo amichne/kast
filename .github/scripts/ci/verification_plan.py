@@ -45,7 +45,7 @@ FILE_CONSUMERS = {
     "cli/src/test/resources/hosted-endpoint-failure-encodings.json": frozenset({":runtime:hosted"}),
     # KotlinCallOwnershipTest and the relation dependency compiler read these exact fixtures.
     "cli/src/test/resources/stabilization/Fixture.kt": frozenset({":relation:intellij"}),
-    "runtime/hosted/src/nativeTest/resources/semantic-effects/DependencyEffects.kt": frozenset({":relation:intellij"}),
+    "kotlin/host/intellij/src/nativeTest/resources/semantic-effects/DependencyEffects.kt": frozenset({":relation:intellij"}),
 }
 
 

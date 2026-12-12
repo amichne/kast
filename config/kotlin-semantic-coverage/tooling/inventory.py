@@ -1297,8 +1297,8 @@ def execution(required_path: Path, junit_paths: tuple[Path, ...]) -> AuditReport
 
 
 R1_ADAPTER_RESOURCES = "kotlin/adapters/intellij/relation/src/nativeTest/resources/semantic-effects"
-R1_PUBLIC_RESOURCES = "runtime/hosted/src/nativeTest/resources/semantic-effects"
-R2_PUBLIC_RESOURCES = "runtime/hosted/src/nativeTest/resources/semantic-owners"
+R1_PUBLIC_RESOURCES = "kotlin/host/intellij/src/nativeTest/resources/semantic-effects"
+R2_PUBLIC_RESOURCES = "kotlin/host/intellij/src/nativeTest/resources/semantic-owners"
 R1_SHARED_INPUTS = (
     f"{R1_ADAPTER_RESOURCES}/CallerCombinations.kt",
     f"{R1_ADAPTER_RESOURCES}/DependencyEffects.kt",
@@ -1314,7 +1314,7 @@ class ResourceIdentity(Record):
     artifact: Annotated[
         str,
         StringConstraints(
-            pattern=r"^(kotlin/adapters/intellij/relation|runtime/hosted)/src/nativeTest/resources/semantic-(effects|owners)/[A-Za-z0-9_/-]+\.kt$"
+            pattern=r"^(kotlin/adapters/intellij/relation|kotlin/host/intellij)/src/nativeTest/resources/semantic-(effects|owners)/[A-Za-z0-9_/-]+\.kt$"
         ),
     ]
     sha256: Sha256
@@ -1471,7 +1471,8 @@ def required_resource_identities(
     expected.extend(declarations.r4_identities)
     expected.extend(
         ResourceIdentity(
-            artifact=f"runtime/hosted/src/nativeTest/resources/{case.resource}", sha256=case.sha256
+            artifact=f"kotlin/host/intellij/src/nativeTest/resources/{case.resource}",
+            sha256=case.sha256,
         )
         for case in declarations.r2_cases
     )
