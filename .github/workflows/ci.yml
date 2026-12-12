@@ -591,10 +591,9 @@ jobs:
           CI_NEEDS: ${{ toJSON(needs) }}
         run: mise run ci:required --source-feedback
 
-  # A pull request never reports the check that main requires. Only a queue run on the exact
-  # result for main, or a run on main, has selected the product gate and can report it.
+  # Pull requests give source feedback. Only landing events can qualify the product.
   required:
-    name: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && 'Pull request checks' || 'CI required checks' }}
+    name: ${{ github.event_name == 'pull_request' && 'Pull request checks' || 'CI required checks' }}
     needs: [scope, source, documentation, portable, kotlin, complete-product]
     if: always() && (inputs.rollout == '' || inputs.rollout == 'none')
     runs-on: ubuntu-latest
