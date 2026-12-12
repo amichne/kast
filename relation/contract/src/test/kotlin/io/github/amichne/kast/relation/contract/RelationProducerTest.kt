@@ -5,6 +5,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
+import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
@@ -14,6 +15,17 @@ class RelationProducerTest {
     private val fixture = CallbackInvocationFlowFixture()
     private val seed = RelationProducer.Seedable(fixture.range(15, 85), constructor = null)
     private val unseedable = RelationProducer.Unseedable(RelationProducerUnseedable.JAVA_CALL_SITE)
+
+    private val invoker = fixture.endpoint("run", 420, 500, emptyList())
+    private val attribution =
+        RelationCallerAttribution.CallbackInvoker(
+            DeclaredCallbackEffectRuleIdentity(
+                DeclaredCallbackEffectPackId.parse("acme-steps").value(),
+                DeclaredCallbackEffectPackVersion.parse(1).value(),
+                DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).value(),
+                DeclaredCallbackEffectRuleId.parse("steps.step").value(),
+            )
+        )
 
     @Test
     fun `a callers fact keeps whether its occurrence invokes the subject and why it has no seed`() {
@@ -55,17 +67,7 @@ class RelationProducerTest {
 
     @Test
     fun `an invoker row seeds from the lexical owner that contains the invocation`() {
-        val invoker = fixture.endpoint("run", 420, 500, emptyList())
-        val attribution =
-            RelationCallerAttribution.CallbackInvoker(
-                DeclaredCallbackEffectRuleIdentity(
-                    DeclaredCallbackEffectPackId.parse("acme-steps").value(),
-                    DeclaredCallbackEffectPackVersion.parse(1).value(),
-                    DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).value(),
-                    DeclaredCallbackEffectRuleId.parse("steps.step").value(),
-                )
-            )
-        val owned = RelationProducer.Seedable(fixture.range(15, 85), constructor = null, owner = fixture.caller)
+        val owned = seed.copy(owner = fixture.caller)
         assertEquals(owned, fact(RelationMeaning.Callers, owned, attribution, invoker).value().producer)
         // The source does not contain the invocation, so a seed with no owner is outside its caller.
         assertEquals(
@@ -74,6 +76,21 @@ class RelationProducerTest {
         )
         // Only an invoker row names a source other than the lexical owner.
         assertEquals(RelationFactFailure.INVOCATION_SCOPE_MISMATCH, fact(RelationMeaning.Callers, owned).failure())
+    }
+
+    @Test
+    fun `an invoker accepts the registration proof scope and rejects unrelated scopes`() {
+        val request = RelationRequest.start(fixture.target, RelationMeaning.Callers, budget)
+        val proof = CallbackEvidenceDomain.forRequest(request)
+        val owner = RelationEndpoint.resolve(proof.basis, proof.sources, fixture.caller.evidence).value()
+        val supplied = seed.copy(owner = owner)
+        assertEquals(supplied, fact(RelationMeaning.Callers, supplied, attribution, invoker).value().producer)
+        val foreign = proof.sources.copy(sourceKinds = SymbolSourceKindPolicy.PRODUCTION_ONLY)
+        val wrong = seed.copy(owner = RelationEndpoint.resolve(proof.basis, foreign, fixture.caller.evidence).value())
+        assertEquals(
+            RelationFactFailure.INVOCATION_SCOPE_MISMATCH,
+            fact(RelationMeaning.Callers, wrong, attribution, invoker).failure(),
+        )
     }
 
     private fun fact(

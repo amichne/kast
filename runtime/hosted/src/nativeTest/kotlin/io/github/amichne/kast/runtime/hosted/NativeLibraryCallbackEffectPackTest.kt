@@ -9,6 +9,7 @@ import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
@@ -105,6 +106,32 @@ internal class NativeLibraryCallbackEffectPackTest : NativeCallbackEffectPackFix
     fun testALibraryRuleClosesAContractFreeCompiledCallable(): Unit = runBlocking {
         DeclaredEffectArchive.compile().use { archive ->
             assertLibraryRuleCloses(prepareOverload(PackLibraries(classes = listOf(archive.jar))))
+        }
+    }
+
+    fun testWorkspaceAndLibraryDeclarationsWithTheSameSignatureAreAmbiguous(): Unit = runBlocking {
+        DeclaredEffectArchive.compile().use { archive ->
+            val workspace =
+                """
+                package effects
+                private fun exactlyOnce(marker: String, block: () -> Unit) {
+                    if (marker.isNotEmpty()) block()
+                }
+                """
+                    .trimIndent()
+            val fixture =
+                prepare(
+                    listOf("Workspace.kt" to workspace),
+                    "effects-string-overload.json",
+                    PackLibraries(classes = listOf(archive.jar)),
+                )
+            val failure = bindingFailure(fixture) as QueryCallbackEffectPackFailureDocument.RuleAmbiguous
+            assertEquals("acme-effects", failure.rule.pack.value)
+            assertEquals("effects.string", failure.rule.rule.value)
+            assertEquals(
+                listOf("effects.string" to PacksCheckRuleBindingDocument.Rejected(failure)),
+                checkedRules(fixture),
+            )
         }
     }
 

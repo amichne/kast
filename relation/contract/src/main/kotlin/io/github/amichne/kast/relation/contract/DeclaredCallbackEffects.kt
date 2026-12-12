@@ -1,8 +1,10 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateName
+import io.github.amichne.kast.symbol.contract.fromCanonicalSignature
 
 enum class DeclaredCallbackEffectFailure {
     INVALID_PACK_ID,
@@ -78,11 +80,13 @@ sealed interface DeclaredCallbackEffect {
     }
 
     /**
-     * The callable stores the parameter, and only [member] of the same owner invokes it. [name] is the member's simple
-     * name, so a read can find a top-level member in its package without scanning it.
+     * Only [member] of the same owner invokes the stored callback. Keep the compiler signature so a later read can
+     * filter by value arity as well as [name] before verifying the exact identity.
      */
-    data class InvokedBy(val member: CompilerSymbolIdentity, val name: SymbolDiscoveryCandidateName) :
-        DeclaredCallbackEffect
+    data class InvokedBy(val signature: CanonicalCompilerSignature.Function, val name: SymbolDiscoveryCandidateName) :
+        DeclaredCallbackEffect {
+        val member = CompilerSymbolIdentity.fromCanonicalSignature(signature)
+    }
 }
 
 /** A rule the compiler bound to exactly one callable on the current read, keyed by that callable's identity. */

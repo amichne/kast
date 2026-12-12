@@ -9,25 +9,7 @@ object CallbackResultSites {
         flow: CallbackInvocationFlowRead,
     ): List<CallbackResultSite> =
         when (meaning) {
-            RelationMeaning.Callers ->
-                listOf(CallbackResultSite.Occurrence(occurrence)) +
-                    when (flow) {
-                        is CallbackInvocationFlowRead.Observed ->
-                            flow.flow.invocations.map(CallbackResultSite::Invocation) +
-                                when (val binding = flow.flow.binding) {
-                                    is CallbackBindingEvidence.Direct ->
-                                        listOf(CallbackResultSite.DirectInvocation(binding.binding))
-                                    is CallbackBindingEvidence.Bound,
-                                    is CallbackBindingEvidence.Default,
-                                    is CallbackBindingEvidence.DeferredDependency,
-                                    is CallbackBindingEvidence.DependencyContract,
-                                    is CallbackBindingEvidence.DeclaredInvoker,
-                                    is CallbackBindingEvidence.Unavailable -> emptyList()
-                                }
-                        is CallbackInvocationFlowRead.Immutable -> invocations(flow.flow)
-                        is CallbackInvocationFlowRead.Unavailable,
-                        is CallbackInvocationFlowRead.ContractRejected -> emptyList()
-                    }
+            RelationMeaning.Callers -> callerSites(CallbackResultSite.Occurrence(occurrence), flow)
             RelationMeaning.Callees -> listOf(CallbackResultSite.Target(target))
             RelationMeaning.References,
             RelationMeaning.TypeUses,
@@ -35,6 +17,36 @@ object CallbackResultSites {
             RelationMeaning.Inheritors,
             RelationMeaning.Overrides,
             RelationMeaning.Supers -> emptyList()
+        }
+
+    /**
+     * A declared invoker is the only destination of its edge. The registration stays on the observation as proof. Other
+     * callbacks can qualify through a formal invocation even when the lexical caller is outside the scope.
+     */
+    private fun callerSites(
+        lexical: CallbackResultSite.Occurrence,
+        flow: CallbackInvocationFlowRead,
+    ): List<CallbackResultSite> =
+        when (flow) {
+            is CallbackInvocationFlowRead.Observed ->
+                when (val binding = flow.flow.binding) {
+                    is CallbackBindingEvidence.DeclaredInvoker -> {
+                        val invoker = binding.binding.invoker
+                        val site = RelationOccurrence.fromSource(invoker.file, invoker.range)
+                        listOf(CallbackResultSite.Occurrence(site))
+                    }
+                    is CallbackBindingEvidence.Direct ->
+                        listOf(lexical, CallbackResultSite.DirectInvocation(binding.binding))
+                    is CallbackBindingEvidence.Bound,
+                    is CallbackBindingEvidence.Default,
+                    is CallbackBindingEvidence.DeferredDependency,
+                    is CallbackBindingEvidence.DependencyContract,
+                    is CallbackBindingEvidence.Unavailable ->
+                        listOf(lexical) + flow.flow.invocations.map(CallbackResultSite::Invocation)
+                }
+            is CallbackInvocationFlowRead.Immutable -> listOf(lexical) + invocations(flow.flow)
+            is CallbackInvocationFlowRead.Unavailable,
+            is CallbackInvocationFlowRead.ContractRejected -> listOf(lexical)
         }
 
     fun reference(meaning: RelationMeaning, reference: NamedCallbackReference): List<CallbackResultSite> =

@@ -19,8 +19,6 @@ import io.github.amichne.kast.relation.contract.NamedCallbackReference
 import io.github.amichne.kast.relation.contract.NamedCallbackReferenceFlow
 import io.github.amichne.kast.relation.contract.RelationCallableTarget
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
-import io.github.amichne.kast.relation.contract.RelationOccurrence
-import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
@@ -121,10 +119,6 @@ internal class IntellijCallbackResultProjection(
             }
         }
     }
-
-    /** A callback caller row may name only a declaration whose file the selected scope admits. */
-    fun declaration(evidence: CompilerGroundedSymbolEvidence): CallbackResultProjectionRead =
-        select(listOf(CallbackResultSite.Occurrence(RelationOccurrence.fromSource(evidence.file, evidence.range))))
 
     fun parameter(suppliers: CallbackSupplierInventoryEvidence): CallbackResultProjectionRead =
         when (suppliers) {
