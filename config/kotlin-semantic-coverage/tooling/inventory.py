@@ -1320,11 +1320,50 @@ class ResourceIdentity(Record):
     sha256: Sha256
 
 
+type FixturePath = Annotated[
+    str, StringConstraints(pattern=r"^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
+]
+
+
 class CarrierIdentity(Record):
-    artifact: Annotated[
-        str, StringConstraints(pattern=r"^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
-    ]
+    artifact: FixturePath
     sha256: Sha256
+
+
+class CaseSource(Record):
+    source_fixture: FixturePath
+    input_sha256: Sha256
+
+
+def case_source_issues(repository: Path) -> tuple[Issue, ...]:
+    """The case digest belongs to the declared source, independent of carrier review and JUnit."""
+    match table(repository / SEMANTIC_COVERAGE / "cases.tsv", CaseSource, subset=True):
+        case Rejected(issues=issues):
+            return issues
+        case Accepted(value=rows):
+            pass
+    if not rows:
+        return (issue(Code.EMPTY_REQUIRED_CASES, "The semantic case population is empty"),)
+    problems: list[Issue] = []
+    for row in dict.fromkeys(rows):
+        path = repository / row.source_fixture
+        if not path.resolve().is_relative_to(repository.resolve()):
+            problems.append(
+                issue(Code.INVALID_INPUT, f"Fixture outside repository: {row.source_fixture}")
+            )
+            continue
+        match digest(path):
+            case Rejected():
+                problems.append(issue(Code.MISSING_FIXTURE, row.source_fixture))
+            case Accepted(value=actual):
+                if actual != row.input_sha256:
+                    problems.append(
+                        issue(
+                            Code.SOURCE_CHANGED,
+                            f"{row.source_fixture} cases.tsv {row.input_sha256} current {actual}",
+                        )
+                    )
+    return tuple(problems)
 
 
 class NoCarrierReview(Record):
@@ -1592,10 +1631,37 @@ def carrier_changes(
     return tuple(changes)
 
 
+def reviewed_case_rows(path: Path, current: dict[str, str]) -> Accepted[str] | Rejected:
+    """Keep every other column, including the authored oracle and method selection, unchanged."""
+    match read_text(path):
+        case Rejected() as failure:
+            return failure
+        case Accepted(value=raw):
+            pass
+    match parse_table(raw, CaseSource, subset=True):
+        case Rejected() as invalid:
+            return invalid
+        case Accepted(value=inputs):
+            pass
+    header, *rows = raw.splitlines()
+    keys = header.split("\t")
+    if len(rows) != len(inputs) or len(set(keys)) != len(keys):
+        return Rejected(issues=(issue(Code.INVALID_INPUT, "Ambiguous case rows"),))
+    index = keys.index("input_sha256")
+    updated = [header]
+    for line, fixture in zip(rows, inputs, strict=True):
+        fields = line.split("\t")
+        if len(fields) != len(keys) or fields[index] != fixture.input_sha256:
+            return Rejected(issues=(issue(Code.INVALID_INPUT, "Ambiguous case digest"),))
+        fields[index] = current.get(fixture.source_fixture, fixture.input_sha256)
+        updated.append("\t".join(fields))
+    return Accepted(value="\n".join(updated) + "\n")
+
+
 def record_carrier_review(
-    repository: Path, review_path: Path, artifacts: tuple[str, ...]
+    repository: Path, review_path: Path, artifacts: tuple[str, ...], *, cases: Path | None = None
 ) -> CarrierRecordReport:
-    """Record the current digest of each named reviewed carrier; write nothing on any issue."""
+    """Validate all named carriers and any linked cases before writing reviewed digests."""
     match read_carrier_review(review_path):
         case Rejected(issues=issues):
             return CarrierRecordReport(status="FAIL", issues=issues)
@@ -1621,6 +1687,15 @@ def record_carrier_review(
                 current[row.artifact] = actual
     if issues:
         return CarrierRecordReport(status="FAIL", issues=tuple(issues))
+    return write_carrier_review(carriers, current, review_path, cases)
+
+
+def write_carrier_review(
+    carriers: ReviewedCarriers,
+    current: dict[str, str],
+    review_path: Path,
+    cases: Path | None,
+) -> CarrierRecordReport:
     recorded = tuple(
         CarrierChange(
             artifact=row.artifact,
@@ -1634,11 +1709,20 @@ def record_carrier_review(
         f"{row.artifact}\t{current.get(row.artifact, row.sha256)}\n" for row in carriers.identities
     )
     try:
+        if cases is not None:
+            match reviewed_case_rows(cases, current):
+                case Rejected(issues=problems):
+                    return CarrierRecordReport(status="FAIL", issues=problems)
+                case Accepted(value=updated):
+                    if updated != cases.read_text(encoding="utf-8"):
+                        _ = cases.write_text(updated, encoding="utf-8")
         _ = review_path.write_text(CARRIER_REVIEW_HEADER + rows, encoding="utf-8")
     except OSError as error:
         return CarrierRecordReport(
             status="FAIL",
-            issues=(issue(Code.UNWRITABLE, f"{review_path}: {type(error).__name__}"),),
+            issues=(
+                issue(Code.UNWRITABLE, f"{error.filename or review_path}: {type(error).__name__}"),
+            ),
         )
     return CarrierRecordReport(status="PASS", recorded=recorded)
 
@@ -1759,7 +1843,7 @@ def resource_command(repository: Path, review_path: Path | None) -> int:
                 pass
     resources = resource_input_guard(repository, carrier_review)
     ledger = historical_ledger_guard(repository)
-    issues = (*resources.issues, *ledger.issues)
+    issues = (*resources.issues, *case_source_issues(repository), *ledger.issues)
     report = resources.model_copy(
         update={
             "status": "FAIL" if issues else "PASS",
@@ -1786,7 +1870,9 @@ def carrier_review_guidance(changes: tuple[CarrierChange, ...]) -> str:
 
 
 def record_command(repository: Path, review_path: Path, artifacts: tuple[str, ...]) -> int:
-    report = record_carrier_review(repository, review_path, artifacts)
+    report = record_carrier_review(
+        repository, review_path, artifacts, cases=repository / SEMANTIC_COVERAGE / "cases.tsv"
+    )
     print(report.model_dump_json())
     return 0 if report.status == "PASS" else 1
 

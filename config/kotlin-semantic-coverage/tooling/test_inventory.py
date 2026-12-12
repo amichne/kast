@@ -788,3 +788,48 @@ def test_resource_guard_rejects_duplicate_r2_case_and_unknown_r4_identity(tmp_pa
     unexpected = subject.resource_input_guard(repository)
     assert unexpected.status == "FAIL"
     assert subject.Code.RESOURCE_UNEXPECTED in code_set(unexpected.issues)
+
+
+def test_shared_case_fixtures_check_every_declared_digest(tmp_path: Path) -> None:
+    carriers, first, second = two_reviewed_carriers(tmp_path)
+    cases = tmp_path / subject.SEMANTIC_COVERAGE / "cases.tsv"
+    cases.parent.mkdir(parents=True, exist_ok=True)
+    fixture = "kotlin/adapters/intellij/relation/First.kt"
+    header = "name\tsource_fixture\tinput_sha256\n"
+    _ = cases.write_text(header + f"A\t{fixture}\t{first}\nB\t{fixture}\t{first}\n")
+    assert subject.case_source_issues(tmp_path) == ()
+    _ = cases.write_text(header + f"A\t{fixture}\t{first}\nB\t{fixture}\t{second}\n")
+    assert [problem.code for problem in subject.case_source_issues(tmp_path)] == [
+        subject.Code.SOURCE_CHANGED
+    ]
+    before = carriers.read_bytes()
+    _ = cases.write_text(header + f"C\t../elsewhere.kt\t{second}\n")
+    assert subject.case_source_issues(tmp_path)[0].code == subject.Code.INVALID_INPUT
+    assert subject.record_command(tmp_path, carriers, (fixture,)) == 1
+    assert carriers.read_bytes() == before
+
+
+def test_recording_a_carrier_updates_its_case_digests_but_preserves_the_oracles(
+    tmp_path: Path,
+) -> None:
+    import hashlib  # noqa: PLC0415 -- verify the recorded bytes independently
+
+    carriers, first, second = two_reviewed_carriers(tmp_path)
+    cases = tmp_path / subject.SEMANTIC_COVERAGE / "cases.tsv"
+    cases.parent.mkdir(parents=True, exist_ok=True)
+    left = "kotlin/adapters/intellij/relation/First.kt"
+    right = "kotlin/adapters/intellij/relation/Second.kt"
+    _ = (tmp_path / left).write_text("val first = 10\n")
+    _ = (tmp_path / right).write_text("val second = 20\n")
+    rows = (
+        "oracle\tsource_fixture\tinput_sha256\n"
+        f"retain {first}\t{left}\t{first}\n"
+        f"complete\t{left}\t{first}\n"
+        f"qualified\t{right}\t{second}\n"
+    )
+    _ = cases.write_text(rows)
+    assert subject.record_command(tmp_path, carriers, (left,)) == 0
+    replacement = hashlib.sha256((tmp_path / left).read_bytes()).hexdigest()
+    assert cases.read_text() == rows.replace(f"\t{first}\n", f"\t{replacement}\n")
+    assert len(subject.case_source_issues(tmp_path)) == 1
+    assert subject.case_source_issues(tmp_path)[0].detail.startswith(right)
