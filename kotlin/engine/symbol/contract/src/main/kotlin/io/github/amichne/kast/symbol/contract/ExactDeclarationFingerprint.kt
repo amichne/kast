@@ -93,5 +93,4 @@ private fun SymbolSearchScope.appendFingerprintFields(target: CanonicalWriter) {
     target.utf8Field(generatedSources.name)
 }
 
-
 private fun Char.isLowerCaseHexDigit(): Boolean = this in '0'..'9' || this in 'a'..'f'

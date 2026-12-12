@@ -5,8 +5,8 @@ import java.security.MessageDigest
 import java.util.HexFormat
 
 /**
- * A revision can contribute to a preimage, ordering or byte charge without becoming a scalar API.
- * Keep the original field lengths and encoding, including when one proof is nested inside another.
+ * A revision can contribute to a preimage, ordering or byte charge without becoming a scalar API. Keep the original
+ * field lengths and encoding, including when one proof is nested inside another.
  */
 @JvmInline
 value class CanonicalMaterial internal constructor(private val content: String) : Comparable<CanonicalMaterial> {
@@ -32,8 +32,7 @@ value class CanonicalMaterial internal constructor(private val content: String) 
 
     override fun toString(): String = "CanonicalMaterial"
 
-    @JvmSynthetic
-    internal fun text(): String = content
+    @JvmSynthetic internal fun text(): String = content
 
     companion object {
         fun build(write: CanonicalWriter.() -> Unit): CanonicalMaterial = CanonicalWriter().apply(write).finish()
@@ -72,6 +71,5 @@ class CanonicalWriter internal constructor() {
 
     fun utf16Field(value: CanonicalMaterial) = utf16Field(value.text())
 
-    @JvmSynthetic
-    internal fun finish(): CanonicalMaterial = CanonicalMaterial(content.toString())
+    @JvmSynthetic internal fun finish(): CanonicalMaterial = CanonicalMaterial(content.toString())
 }

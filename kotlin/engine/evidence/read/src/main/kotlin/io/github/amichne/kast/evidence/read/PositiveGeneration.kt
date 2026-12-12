@@ -33,7 +33,8 @@ value class PositiveGeneration private constructor(private val admitted: Evidenc
     internal object Codec : KSerializer<PositiveGeneration> {
         override val descriptor = Long.serializer().descriptor
 
-        override fun serialize(encoder: Encoder, value: PositiveGeneration) = encoder.encodeLong(value.admitted.encoded())
+        override fun serialize(encoder: Encoder, value: PositiveGeneration) =
+            encoder.encodeLong(value.admitted.encoded())
 
         override fun deserialize(decoder: Decoder): PositiveGeneration {
             val raw =

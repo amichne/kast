@@ -75,7 +75,7 @@ private constructor(
                     is NamedCallbackReferenceFlow.Immutable -> flow.flow.retainedBytes
                     is NamedCallbackReferenceFlow.ReviewedSupply ->
                         4096L.addBytes(
-                            buildString { binding(CallbackBindingEvidence.DependencyContract(flow.binding)) }
+                            CanonicalMaterial.build { binding(CallbackBindingEvidence.DependencyContract(flow.binding)) }
                                 .length
                                 .toLong()
                                 .multiplyBytes(2)
@@ -228,7 +228,8 @@ internal fun NamedCallbackReference.canonicalProjection(): CanonicalMaterial = C
     append(receivers.dispatch.canonicalProjection()).append('\u0000')
     append(receivers.extension.canonicalProjection()).append('\u0000')
     when (val value = flow) {
-        is NamedCallbackReferenceFlow.ReviewedSupply -> binding(CallbackBindingEvidence.DependencyContract(value.binding))
+        is NamedCallbackReferenceFlow.ReviewedSupply ->
+            binding(CallbackBindingEvidence.DependencyContract(value.binding))
         is NamedCallbackReferenceFlow.Immutable -> append(value.flow.canonicalProjection())
         is NamedCallbackReferenceFlow.Supplied -> {
             append("SUPPLIED").append('\u0000')

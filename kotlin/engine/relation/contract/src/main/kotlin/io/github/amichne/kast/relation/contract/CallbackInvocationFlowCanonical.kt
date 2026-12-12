@@ -1,9 +1,9 @@
 package io.github.amichne.kast.relation.contract
 
-import io.github.amichne.kast.workspace.contract.SemanticReadRevisionKey
 import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.workspace.contract.SemanticReadRevisionKey
 
 fun CallbackInvocationFlowRead.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
     when (this@canonicalProjection) {
@@ -14,33 +14,35 @@ fun CallbackInvocationFlowRead.canonicalProjection(): CanonicalMaterial = Canoni
     }
 }
 
-internal fun CallbackInvocationFlow.canonicalProjection(includeOwnerExecution: Boolean = true): CanonicalMaterial = CanonicalMaterial.build {
-    field(basis.workspaceRoot.value)
-    field(basis.revisionKey)
-    body(body)
-    binding(binding)
-    field(scan.name)
-    when (val proof = forwarding) {
-        CallbackForwardingEvidence.InvocationRoutes -> field("INVOCATION_ROUTES")
-        is CallbackForwardingEvidence.ExhaustedGraph -> {
-            field("EXHAUSTED_GRAPH")
-            formal(proof.graph.root)
-            field(proof.graph.formals.size.toString())
-            proof.graph.formals.forEach { formal(it) }
-            field(proof.graph.forwardings.size.toString())
-            proof.graph.forwardings.forEach { forwarding(it) }
+internal fun CallbackInvocationFlow.canonicalProjection(includeOwnerExecution: Boolean = true): CanonicalMaterial =
+    CanonicalMaterial.build {
+        field(basis.workspaceRoot.value)
+        field(basis.revisionKey)
+        body(body)
+        binding(binding)
+        field(scan.name)
+        when (val proof = forwarding) {
+            CallbackForwardingEvidence.InvocationRoutes -> field("INVOCATION_ROUTES")
+            is CallbackForwardingEvidence.ExhaustedGraph -> {
+                field("EXHAUSTED_GRAPH")
+                formal(proof.graph.root)
+                field(proof.graph.formals.size.toString())
+                proof.graph.formals.forEach { formal(it) }
+                field(proof.graph.forwardings.size.toString())
+                proof.graph.forwardings.forEach { forwarding(it) }
+            }
         }
+        field(invocations.size.toString())
+        invocations.forEach { invocation(it) }
+        field(ownerBindings.size.toString())
+        ownerBindings.forEach { ownerBinding(it, includeOwnerExecution) }
+        obligations(obligations)
     }
-    field(invocations.size.toString())
-    invocations.forEach { invocation(it) }
-    field(ownerBindings.size.toString())
-    ownerBindings.forEach { ownerBinding(it, includeOwnerExecution) }
-    obligations(obligations)
-}
 
-internal fun CallbackBodyBinding.canonicalProjection(includeOwnerExecution: Boolean = true): CanonicalMaterial = CanonicalMaterial.build {
-    ownerBinding(this@canonicalProjection, includeOwnerExecution)
-}
+internal fun CallbackBodyBinding.canonicalProjection(includeOwnerExecution: Boolean = true): CanonicalMaterial =
+    CanonicalMaterial.build {
+        ownerBinding(this@canonicalProjection, includeOwnerExecution)
+    }
 
 internal fun CallbackParameterInvocation.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
     invocation(this@canonicalProjection)

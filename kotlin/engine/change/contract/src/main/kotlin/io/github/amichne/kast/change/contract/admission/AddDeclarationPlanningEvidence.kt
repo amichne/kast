@@ -1,7 +1,7 @@
 package io.github.amichne.kast.change.contract
 
-import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationFact
@@ -310,68 +310,68 @@ private val SHA_256 = Regex("[0-9a-f]{64}")
 
 private fun relationProjection(result: RelationReadResult.Complete): ChangePlanningEvidenceProjection {
     val header = buildString {
-    val request = result.batch.request
-    appendPlanningField(request.subject.fingerprint.value)
-    appendPlanningField(request.meaning.canonicalKey())
-    appendPlanningField(
-        when (val position = request.position) {
-            RelationReadPosition.Start -> "START"
-            is RelationReadPosition.Resume -> "RESUME:" + position.continuation.fingerprint.value
+        val request = result.batch.request
+        appendPlanningField(request.subject.fingerprint.value)
+        appendPlanningField(request.meaning.canonicalKey())
+        appendPlanningField(
+            when (val position = request.position) {
+                RelationReadPosition.Start -> "START"
+                is RelationReadPosition.Resume -> "RESUME:" + position.continuation.fingerprint.value
+            }
+        )
+        when (val resources = request.budget.resources) {
+            io.github.amichne.kast.kernel.ResourceBudget.RunnerControlled -> appendPlanningField("RUNNER_CONTROLLED")
+            is io.github.amichne.kast.kernel.ResourceBudget.Bounded -> {
+                appendPlanningField(resources.resultLimit.value.toString())
+                appendPlanningField(resources.workUnitLimit.value.toString())
+                appendPlanningField(resources.elapsedTimeLimit.value.toString())
+            }
         }
-    )
-    when (val resources = request.budget.resources) {
-        io.github.amichne.kast.kernel.ResourceBudget.RunnerControlled -> appendPlanningField("RUNNER_CONTROLLED")
-        is io.github.amichne.kast.kernel.ResourceBudget.Bounded -> {
-            appendPlanningField(resources.resultLimit.value.toString())
-            appendPlanningField(resources.workUnitLimit.value.toString())
-            appendPlanningField(resources.elapsedTimeLimit.value.toString())
-        }
-    }
-    appendPlanningField(request.budget.returnedBytes.value.toString())
-    appendPlanningField(result.batch.encodedBytes.value.toString())
-    appendPlanningField(result.batch.examinedWorkUnits.value.toString())
-    appendPlanningField(result.coverage.exactCount.value.toString())
+        appendPlanningField(request.budget.returnedBytes.value.toString())
+        appendPlanningField(result.batch.encodedBytes.value.toString())
+        appendPlanningField(result.batch.examinedWorkUnits.value.toString())
+        appendPlanningField(result.coverage.exactCount.value.toString())
     }
     return ChangePlanningEvidenceProjection.page(header, result.batch.facts, RelationFact::canonicalProjection)
 }
 
 private fun traversalProjection(result: TraversalResult.Complete): ChangePlanningEvidenceProjection {
     val header = buildString {
-    val plan = result.page.plan
-    appendPlanningField(plan.identity.value)
-    appendPlanningField(
-        when (val position = plan.position) {
-            TraversalPosition.Start -> "START"
-            is TraversalPosition.Resume -> "RESUME:" + position.continuation.fingerprint.value
+        val plan = result.page.plan
+        appendPlanningField(plan.identity.value)
+        appendPlanningField(
+            when (val position = plan.position) {
+                TraversalPosition.Start -> "START"
+                is TraversalPosition.Resume -> "RESUME:" + position.continuation.fingerprint.value
+            }
+        )
+        appendPlanningField(plan.budget.records.value.toString())
+        appendPlanningField(plan.budget.returnedBytes.value.toString())
+        when (val budget = plan.budget) {
+            is io.github.amichne.kast.traversal.contract.TraversalBudget.RunnerControlled ->
+                appendPlanningField("RUNNER_CONTROLLED")
+            is io.github.amichne.kast.traversal.contract.TraversalBudget.Bounded -> {
+                appendPlanningField(budget.workUnits.value.toString())
+                appendPlanningField(budget.elapsedTime.value.toString())
+            }
         }
-    )
-    appendPlanningField(plan.budget.records.value.toString())
-    appendPlanningField(plan.budget.returnedBytes.value.toString())
-    when (val budget = plan.budget) {
-        is io.github.amichne.kast.traversal.contract.TraversalBudget.RunnerControlled ->
-            appendPlanningField("RUNNER_CONTROLLED")
-        is io.github.amichne.kast.traversal.contract.TraversalBudget.Bounded -> {
-            appendPlanningField(budget.workUnits.value.toString())
-            appendPlanningField(budget.elapsedTime.value.toString())
+        when (val extent = plan.budget.extent) {
+            io.github.amichne.kast.traversal.contract.TraversalExtent.Exhaustive -> appendPlanningField("EXHAUSTIVE")
+            is io.github.amichne.kast.traversal.contract.TraversalExtent.ThroughDepth -> {
+                appendPlanningField(extent.maximumDepth.value.toString())
+            }
         }
-    }
-    when (val extent = plan.budget.extent) {
-        io.github.amichne.kast.traversal.contract.TraversalExtent.Exhaustive -> appendPlanningField("EXHAUSTIVE")
-        is io.github.amichne.kast.traversal.contract.TraversalExtent.ThroughDepth -> {
-            appendPlanningField(extent.maximumDepth.value.toString())
+        when (val budget = plan.budget) {
+            is io.github.amichne.kast.traversal.contract.TraversalBudget.RunnerControlled ->
+                appendPlanningField("RUNNER_CONTROLLED")
+            is io.github.amichne.kast.traversal.contract.TraversalBudget.Bounded ->
+                appendPlanningField(budget.frontier.value.toString())
         }
-    }
-    when (val budget = plan.budget) {
-        is io.github.amichne.kast.traversal.contract.TraversalBudget.RunnerControlled ->
-            appendPlanningField("RUNNER_CONTROLLED")
-        is io.github.amichne.kast.traversal.contract.TraversalBudget.Bounded ->
-            appendPlanningField(budget.frontier.value.toString())
-    }
-    appendPlanningField(result.page.encodedBytes.value.toString())
-    appendPlanningField(result.page.examinedWorkUnits.value.toString())
-    appendPlanningField(result.page.elapsedMillis.value.toString())
-    appendPlanningField(result.page.expandedFrontier.value.toString())
-    appendPlanningField(result.coverage.exactRecordCount.value.toString())
+        appendPlanningField(result.page.encodedBytes.value.toString())
+        appendPlanningField(result.page.examinedWorkUnits.value.toString())
+        appendPlanningField(result.page.elapsedMillis.value.toString())
+        appendPlanningField(result.page.expandedFrontier.value.toString())
+        appendPlanningField(result.coverage.exactRecordCount.value.toString())
     }
     return ChangePlanningEvidenceProjection.page(header, result.page.records) { it.canonicalProjection() }
 }

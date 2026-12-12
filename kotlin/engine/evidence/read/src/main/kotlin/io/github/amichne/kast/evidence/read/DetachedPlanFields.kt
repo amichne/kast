@@ -5,8 +5,8 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
- * The identity input and stored plan have the same canonical order. The stored plan prepends
- * its digest. Only the change contract can issue a plan, after revalidating every child.
+ * The identity input and stored plan have the same canonical order. The stored plan prepends its digest. Only the
+ * change contract can issue a plan, after revalidating every child.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable

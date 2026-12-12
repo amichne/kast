@@ -119,29 +119,37 @@ value class SourceSelectorToken private constructor(val value: String) {
         if (expected is SelectorRootRequirement.Exact && expected.root.spelling != rootText) {
             return Refinement.Rejected(SourceSelectorTokenFailure.SNAPSHOT_REJECTED)
         }
-        val generationText = fields.readOrNull() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
+        val generationText =
+            fields.readOrNull() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)
 
-        val format = when {
-            !extended -> SourceSelectorFormat.PUBLISHED
-            authorityKind == "live" -> SourceSelectorFormat.LIVE
-            else -> SourceSelectorFormat.SCOPED_PUBLISHED
-        }
+        val format =
+            when {
+                !extended -> SourceSelectorFormat.PUBLISHED
+                authorityKind == "live" -> SourceSelectorFormat.LIVE
+                else -> SourceSelectorFormat.SCOPED_PUBLISHED
+            }
         return Refinement.Refined(SourceSelectorFrame(rootText, format, generationText, fields))
     }
 }
 
 sealed interface SelectorRootRequirement {
     data object Unspecified : SelectorRootRequirement
+
     data class Exact(val root: NormalizedReadRoot) : SelectorRootRequirement
 }
 
-enum class SourceSelectorFormat { PUBLISHED, SCOPED_PUBLISHED, LIVE }
+enum class SourceSelectorFormat {
+    PUBLISHED,
+    SCOPED_PUBLISHED,
+    LIVE,
+}
 
 /**
- * The token digest only establishes framing. The source owner still checks scope, content, file and hierarchy.
- * Delay numeric admission until that owner has read the remaining snapshot fields.
+ * The token digest only establishes framing. The source owner still checks scope, content, file and hierarchy. Delay
+ * numeric admission until that owner has read the remaining snapshot fields.
  */
-class SourceSelectorFrame internal constructor(
+class SourceSelectorFrame
+internal constructor(
     val root: String,
     val format: SourceSelectorFormat,
     private val revision: String,
@@ -151,8 +159,10 @@ class SourceSelectorFrame internal constructor(
         format == SourceSelectorFormat.LIVE && key.isLive() && key.text() == revision
 
     fun admitPublished(): Refinement<EvidenceGeneration, SourceSelectorTokenFailure> {
-        if (format == SourceSelectorFormat.LIVE) return Refinement.Rejected(SourceSelectorTokenFailure.SNAPSHOT_REJECTED)
-        val raw = revision.toCanonicalLongOrNull() ?: return Refinement.Rejected(SourceSelectorTokenFailure.SNAPSHOT_REJECTED)
+        if (format == SourceSelectorFormat.LIVE)
+            return Refinement.Rejected(SourceSelectorTokenFailure.SNAPSHOT_REJECTED)
+        val raw =
+            revision.toCanonicalLongOrNull() ?: return Refinement.Rejected(SourceSelectorTokenFailure.SNAPSHOT_REJECTED)
         return when (val result = EvidenceGeneration.read(raw)) {
             is Refinement.Refined -> result
             is Refinement.Rejected -> Refinement.Rejected(SourceSelectorTokenFailure.SNAPSHOT_REJECTED)

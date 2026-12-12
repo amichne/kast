@@ -127,14 +127,16 @@ object SourceSelectorTokenCodec {
         live: LiveSourceRestoration,
         scopes: SourceScopeRestoration = SourceScopeRestoration.Unavailable,
     ): Refinement<SourceSelector, SourceSelectorTokenFailure> {
-        val expected = when (scopes) {
-            SourceScopeRestoration.Unavailable -> SelectorRootRequirement.Unspecified
-            is SourceScopeRestoration.Current -> SelectorRootRequirement.Exact(scopes.model.workspaceRoot.readRoot)
-        }
-        val frame = when (val opened = token.open(expected)) {
-            is Refinement.Refined -> opened.value
-            is Refinement.Rejected -> return opened
-        }
+        val expected =
+            when (scopes) {
+                SourceScopeRestoration.Unavailable -> SelectorRootRequirement.Unspecified
+                is SourceScopeRestoration.Current -> SelectorRootRequirement.Exact(scopes.model.workspaceRoot.readRoot)
+            }
+        val frame =
+            when (val opened = token.open(expected)) {
+                is Refinement.Refined -> opened.value
+                is Refinement.Rejected -> return opened
+            }
         val fields = frame.fields
         val extended = frame.format != SourceSelectorFormat.PUBLISHED
         val sourceStateText = fields.read() ?: return Refinement.Rejected(SourceSelectorTokenFailure.MALFORMED_PAYLOAD)

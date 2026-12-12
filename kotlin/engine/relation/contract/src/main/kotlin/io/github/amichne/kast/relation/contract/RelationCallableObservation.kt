@@ -184,27 +184,30 @@ private constructor(
             effectiveDomain == request.scopeFingerprint
 
     fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
-        append(listOf(
-                subject.value,
-                effectiveDomain.value,
-                meaning.toString(),
-                occurrence.file.stableValue,
-                occurrence.range.toString(),
-                lexicalOwner.file.stableValue,
-                lexicalOwner.range.toString(),
-                lexicalOwner.name.value,
-                lexicalOwner.kind.name,
-                lexicalOwner.compilerIdentity.value,
-                lexicalOwner.signature.canonicalEncoding().value,
-                body.file.stableValue,
-                body.compilerIdentity.value,
-                body.range.toString(),
-                when (val value = body) {
-                    is RelationCallableBody.Named ->
-                        "NAMED:${value.evidence.name.value}:${value.evidence.signature.canonicalEncoding().value}"
-                    is RelationCallableBody.Anonymous -> "ANONYMOUS:${value.signature.canonicalEncoding().value}"
-                },
-            ).joinToString("\u0000"))
+        append(
+            listOf(
+                    subject.value,
+                    effectiveDomain.value,
+                    meaning.toString(),
+                    occurrence.file.stableValue,
+                    occurrence.range.toString(),
+                    lexicalOwner.file.stableValue,
+                    lexicalOwner.range.toString(),
+                    lexicalOwner.name.value,
+                    lexicalOwner.kind.name,
+                    lexicalOwner.compilerIdentity.value,
+                    lexicalOwner.signature.canonicalEncoding().value,
+                    body.file.stableValue,
+                    body.compilerIdentity.value,
+                    body.range.toString(),
+                    when (val value = body) {
+                        is RelationCallableBody.Named ->
+                            "NAMED:${value.evidence.name.value}:${value.evidence.signature.canonicalEncoding().value}"
+                        is RelationCallableBody.Anonymous -> "ANONYMOUS:${value.signature.canonicalEncoding().value}"
+                    },
+                )
+                .joinToString("\u0000")
+        )
         append('\u0000').append(target.callableCanonicalProjection())
     }
 
@@ -252,7 +255,9 @@ private fun RelationCallableTarget.callableCanonicalProjection(): CanonicalMater
             append("UNAVAILABLE_SUPPLY:${value.evidence.causes.sortedBy { it.ordinal }.joinToString { it.name }}")
         is RelationCallableTarget.UnavailableReference -> append("UNAVAILABLE_REFERENCE:${value.cause.name}")
         is RelationCallableTarget.NamedReference ->
-            append(value.reference.canonicalProjection()).append('\u0000').append(value.resultProjection.canonicalProjection())
+            append(value.reference.canonicalProjection())
+                .append('\u0000')
+                .append(value.resultProjection.canonicalProjection())
         is RelationCallableTarget.ParameterInvocation -> {
             append("PARAMETER").append('\u0000')
             append(value.parameter.callable.compilerIdentity.value).append('\u0000')

@@ -420,8 +420,7 @@ class RelationContractTest {
             RelationBatch.create(
                     request,
                     input,
-                    RelationByteCount.parse(fact.canonicalProjection().utf8Size())
-                        .refined(),
+                    RelationByteCount.parse(fact.canonicalProjection().utf8Size()).refined(),
                     RelationWorkCount.parse(1).refined(),
                     RelationResultCount.parse(1).refined(),
                 )

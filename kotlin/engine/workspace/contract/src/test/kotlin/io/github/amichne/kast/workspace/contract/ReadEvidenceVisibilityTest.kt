@@ -52,8 +52,7 @@ class ReadEvidenceVisibilityTest {
             "INVISIBLE_REFERENCE" to "fun encoded(g: EvidenceGeneration) = g.encoded()",
             "INVISIBLE_REFERENCE" to "fun text(k: SemanticReadRevisionKey) = k.text()",
             "INVISIBLE_REFERENCE" to "fun forgeKey() = SemanticReadRevisionKey(\"-1\")",
-            "ARGUMENT_TYPE_MISMATCH" to
-                "fun epoch(e: IdeReadEpochRevision) = SemanticReadRevisionKey.published(e)",
+            "ARGUMENT_TYPE_MISMATCH" to "fun epoch(e: IdeReadEpochRevision) = SemanticReadRevisionKey.published(e)",
         )
     }
 

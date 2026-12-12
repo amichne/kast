@@ -1,7 +1,5 @@
 package io.github.amichne.kast.change.contract
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -47,6 +45,8 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
 import java.nio.file.Path
 import java.util.UUID
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.assertInstanceOf
 
 internal fun detachedLivePlan(): LiveAddDeclarationChangePlan {
@@ -208,12 +208,27 @@ private fun fixtureEvidence(): DurableAddDeclarationPlanningEvidence {
                     listOf(
                         DurableAddDeclarationRelationEvidence(
                             AddDeclarationRelationMeaning.REFERENCES,
-                            Json.decodeFromJsonElement(ChangePlanningEvidenceProjection.serializer(), JsonPrimitive(projections[0])),
+                            Json.decodeFromJsonElement(
+                                ChangePlanningEvidenceProjection.serializer(),
+                                JsonPrimitive(projections[0]),
+                            ),
                             StableRelationEvidenceDigest.fromProven("a".repeat(64)),
                         )
                     ),
-                traversals = listOf(Json.decodeFromJsonElement(ChangePlanningEvidenceProjection.serializer(), JsonPrimitive(projections[1]))),
-                diagnostics = listOf(Json.decodeFromJsonElement(ChangePlanningEvidenceProjection.serializer(), JsonPrimitive(projections[2]))),
+                traversals =
+                    listOf(
+                        Json.decodeFromJsonElement(
+                            ChangePlanningEvidenceProjection.serializer(),
+                            JsonPrimitive(projections[1]),
+                        )
+                    ),
+                diagnostics =
+                    listOf(
+                        Json.decodeFromJsonElement(
+                            ChangePlanningEvidenceProjection.serializer(),
+                            JsonPrimitive(projections[2]),
+                        )
+                    ),
                 fingerprint = ChangePlanningEvidenceFingerprintDocument(fingerprint),
             )
             .refined()
