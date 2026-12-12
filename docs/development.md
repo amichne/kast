@@ -397,8 +397,8 @@ remaining `packaging/tests/test-*.py` suite. Platform-specific installer cases r
 gated to macOS; the Linux container does not qualify them. The runner rejects
 unexpected skips and reports the expected platform skip count (currently 15 on
 Linux, zero on macOS arm64).
-CI runs this container suite on a disposable Ubuntu runner for every pull request,
-merge queue run and main push. The macOS product checks run in the queue and on main.
+CI runs this container suite on a disposable Ubuntu runner when the plan selects portable checks.
+Main pushes and GitHub `merge_group` events retain the macOS product checks when enabled.
 
 Run the same offline inventory without Docker using
 `mise run suite`; add suite paths to [run only those suites](#run-one-suite-or-one-generator-check). A container pass proves the offline installer contract
@@ -746,7 +746,7 @@ Only Linux installed acceptance observes the libraries that a running Host actua
 ### 8. Land the upgrade
 
 A platform upgrade changes the product.
-Land it through a pull request with the `queue` label, so that product qualification runs before it reaches `main`.
+Review the upgrade in a [pull request](../.github/scripts/ci/README.md#land-a-pull-request) and verify product qualification on the resulting `main` commit.
 `mise run ship` checks source only, and leaves product qualification to `main` CI.
 When a ship check fails, ship prints the fix of each matching known failure, as the [ship guide](../.github/scripts/ci/README.md#ship-committed-work-to-main) describes.
 

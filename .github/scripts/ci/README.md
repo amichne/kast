@@ -51,18 +51,13 @@ To add a generator, add its artifact to `generated.py`, then run `mise run gener
 Each file that it writes appears as `WROTE_UNATTRIBUTED`. Attribute those files.
 
 The `.githooks/pre-push` hook rejects any other push to `main`. Pushes to other branches run no local checks.
-Repository administrators bypass the GitHub branch rules for `main`, so those rules accept the direct push.
-Use the merge queue below for a change that must qualify the product before it lands, or that needs review from someone else.
+Direct pushes also require permission to update `main`. Use a pull request when you need review or can push only your own branch.
 
-## Land a pull request through the merge queue
+## Land a pull request
 
-Add the `queue` label, or comment `@mergifyio queue`, to queue a pull request for `main`.
-Comment `@mergifyio dequeue` to remove it.
-A pull request needs `Source feedback` to enter the queue.
-Mergify puts the exact result for `main` on a draft pull request under `mergify/merge-queue/`, waits for `CI required checks` there, and squash-merges the original.
-One pull request is validated at a time.
-The GitHub branch rules for `main` must list the Mergify app as an exempt bypass actor, because the original pull request does not carry the required check.
-`.mergify.yml` owns the queue rules. GitHub's native merge queue needs an organization-owned repository.
+Open a pull request against `main`. Check `Source feedback` and `Pull request checks` on the revision you intend to merge.
+If several changes must land together, put their commits on one branch and review the combined diff.
+After the merge, check the push run on `main` for `CI required checks` and the selected product qualification.
 
 ## Run a CI check locally
 
@@ -124,10 +119,9 @@ Missing history, invalid revisions and unknown events also keep every check.
 The source plan accepts main/test Kotlin sources outside the native executable and installation owners.
 The product plan covers those release-sensitive owners.
 `NATIVE_INPUT_MODULES` lists the native executable owners by hand; no CI step compares it with the native compilation graph.
-A pull request run omits the product gate, so `PRODUCT` becomes `SOURCE` and `FULL` becomes `SOURCE_FULL`.
-With Mac checks enabled, merge queue runs and main pushes qualify the Mac product for source changes.
-A pull request run reports `Pull request checks`. Only a queue run or a main run reports `CI required checks`, which `main` requires.
-The product gate cannot run on a branch before the queue: sealing rejects a manual run outside `main`.
+Every pull request reports `Pull request checks` and omits the product gate, so `PRODUCT` becomes `SOURCE` and `FULL` becomes `SOURCE_FULL`.
+Pushes to `main`, GitHub `merge_group` events and manual CI runs report `CI required checks` for their selected scope.
+Product sealing rejects manual runs outside `main`.
 A source-inventory test checks that each listed root remains included in `settings.gradle.kts`.
 New modules, fixtures and unknown roots keep full validation until their scope is reviewed.
 
@@ -164,7 +158,7 @@ The macOS native job stores outputs from the reset-adapter suites.
 
 ### Remote build cache
 
-`setup-gradle` cannot give a merge-queue draft the entries of its pull request run, because GitHub keeps sibling branches apart.
+`setup-gradle` cannot share pull request entries across sibling branches.
 So `settings.gradle.kts` also uses a remote Gradle build cache in the Cloudflare R2 bucket `kast-gradle-cache`, through the `com.github.burrunan.s3-build-cache` plugin.
 It is active only when `S3_BUILD_CACHE_ENDPOINT`, `S3_BUILD_CACHE_ACCESS_KEY_ID`, and `S3_BUILD_CACHE_SECRET_KEY` are all set.
 `ci.yml` sets them from the repository secrets `GRADLE_CACHE_ENDPOINT`, `GRADLE_CACHE_ACCESS_KEY_ID`, and `GRADLE_CACHE_SECRET_ACCESS_KEY`.
@@ -228,8 +222,8 @@ Cancel an obsolete run and start a new run after changing the setting.
 Workflow changes take effect after the updated workflow is merged.
 These switches control GitHub Actions job selection. They do not disable local Gradle checks.
 
-Mac product checks run in the merge queue, on main pushes, and in manual runs.
-Merge queue runs use hosted Mac runners.
+Mac product checks run on main pushes, GitHub `merge_group` events and manual runs.
+Merge groups use hosted Mac runners.
 A superseded run releases its Mac product jobs.
 The existing `KAST_NATIVE_COMPILATION` variable remains a second switch.
 Set it to `false` to omit native compilation and its dependent product jobs:
@@ -270,7 +264,7 @@ Selection follows the affected-owner plan:
 - A plan adds `check` and `scopedCheck` for each affected owner, so an owner's suite runs when that owner or one of its dependencies changes.
 - An unaffected owner's suite does not run on that pull request.
 - Unknown ownership, a stale graph, or missing history selects the complete gate, which runs all three suites.
-- Merge queue runs and main pushes of a product change run the complete gate.
+- GitHub `merge_group` events and main pushes of a product change run the complete gate.
 
 The `KAST_SEMANTIC_FIXTURES` switch does not cover these suites.
 They run the semantic case classes too, but only the semantic accountant establishes the exact case population.

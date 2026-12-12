@@ -55,7 +55,7 @@ Use `settings.gradle.kts` for module membership and `build.gradle.kts` for share
 - Run `mise tasks` to list commands. Start with `mise run fast`, `mise run module :distribution:cli` (substitute the owning module) or `mise run prose`.
 - Edit sources of files marked `linguist-generated generator=<artifact>` in `.gitattributes`. Run `mise run generated --write <artifact>` and inspect the diff. Refresh `verification-graph` after dependency or source-root changes.
 - Run `mise run build` for the build and tests. Use `mise run affected` against `origin/main`, `mise run ci:pr` for PR checks or `mise run ci:source` for full source checks on a clean commit.
-- When authorized to land, [ship committed work](.github/scripts/ci/README.md#ship-committed-work-to-main) with `mise run ship`. It checks and pushes to main. Use a PR with the `queue` label for pre-merge product qualification.
+- When authorized to land, [ship committed work](.github/scripts/ci/README.md#ship-committed-work-to-main) with `mise run ship`. It checks and pushes to main. For review, [open a pull request](.github/scripts/ci/README.md#land-a-pull-request). Check product qualification on main.
 - Test committed work with an [isolated installation](docs/development.md#install-a-checkout-as-an-isolated-managed-product). Use `mise run launcher` for Control composition and `mise run product` for candidate qualification. Source checks establish neither native behavior nor publication.
 - Follow the [platform upgrade procedure](docs/development.md#upgrade-the-intellij-platform) for IntelliJ changes.
 
