@@ -6,7 +6,7 @@ parent	:evidence	kotlin/engine/evidence	-	-
 parent	:protocol	kotlin/protocol	-	-
 parent	:query	kotlin/engine/query	-	-
 parent	:relation	kotlin/engine/relation	-	-
-parent	:runtime	runtime	-	-
+parent	:runtime	kotlin/host	-	-
 parent	:source	kotlin/engine/source	-	-
 parent	:symbol	kotlin/engine/symbol	-	-
 parent	:traversal	kotlin/engine/traversal	-	-
@@ -47,6 +47,6 @@ member	:change:recovery	kotlin/engine/change/recovery	change	SERVICE
 member	:change:intellij	kotlin/adapters/intellij/change	change	INTELLIJ_WRITE_ADAPTER
 boundary	:evidence:contract	kotlin/engine/evidence/contract	evidence	CONTRACT
 member	:evidence:sqlite	kotlin/adapters/sqlite/evidence	evidence	SQLITE_ADAPTER
-boundary	:runtime:hosted	runtime/hosted	host	IDE_HOST
+boundary	:runtime:hosted	kotlin/host/intellij	host	IDE_HOST
 boundary	:app-server	app-server	coordinator	APP_SERVER
 boundary	:cli	cli	control	CLI

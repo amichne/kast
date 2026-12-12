@@ -612,15 +612,15 @@
                 ":runtime:hosted"
             ],
             "sourceRoots": [
-                "runtime/hosted/src/main/java",
-                "runtime/hosted/src/main/kotlin",
-                "runtime/hosted/src/main/resources",
-                "runtime/hosted/src/nativeTest/java",
-                "runtime/hosted/src/nativeTest/kotlin",
-                "runtime/hosted/src/nativeTest/resources",
-                "runtime/hosted/src/test/java",
-                "runtime/hosted/src/test/kotlin",
-                "runtime/hosted/src/test/resources"
+                "kotlin/host/intellij/src/main/java",
+                "kotlin/host/intellij/src/main/kotlin",
+                "kotlin/host/intellij/src/main/resources",
+                "kotlin/host/intellij/src/nativeTest/java",
+                "kotlin/host/intellij/src/nativeTest/kotlin",
+                "kotlin/host/intellij/src/nativeTest/resources",
+                "kotlin/host/intellij/src/test/java",
+                "kotlin/host/intellij/src/test/kotlin",
+                "kotlin/host/intellij/src/test/resources"
             ]
         },
         {

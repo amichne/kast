@@ -32,7 +32,7 @@ Full acquisition records 57 native flow observations, 55 compiler transfers, 14 
 
 The candidate-5 change used the existing result store and continuation owner. Its now-retired `QueryResultRetentionSource` distinguished presented results, pending impact, and original investigation capture. Only an empty qualified evidence-only impact result with a resumable checkpoint admitted pending capture. Other inconsistent combinations preserved `INCONSISTENT_COVERAGE`. Finite retention observations exposed capture, issuance, and rejection at the hosted effect boundary without recording source payloads or handles. No second semantic engine, investigation store, or continuation authority was added.
 
-Current queries use [QueryInvocationProjection](../../kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryInvocationProjection.kt) as their sole retained-result issuer. [Finite retention observations](../../runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryResultRetentionObservation.kt) record that owner's capture and issuance outcomes. The installed results below belong to the recorded candidates and do not qualify this later removal.
+Current queries use [QueryInvocationProjection](../../kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryInvocationProjection.kt) as their sole retained-result issuer. [Finite retention observations](../../kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryResultRetentionObservation.kt) record that owner's capture and issuance outcomes. The installed results below belong to the recorded candidates and do not qualify this later removal.
 
 ## Original terminal accounting
 

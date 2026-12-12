@@ -58,5 +58,5 @@ Defines compiler diagnostics and bounded scans, with service admission and Intel
 ## Navigation Hints
 
 - For missing diagnostics, examine scope and scan coverage before the native collector.
-- For timeout or output fitting, trace hosted diagnostic completion and retained suffixes in `runtime/hosted`.
+- For timeout or output fitting, trace hosted diagnostic completion and retained suffixes in `kotlin/host/intellij`.
 - Read the [root guide](../../../AGENTS.md) for engineering rules.

@@ -48,7 +48,7 @@ Source evidence:
 
 - [`HostIdleShutdown`](https://github.com/amichne/kast/blob/ba7bddc2eb89752d04e532e9aea8eef36ec9b515/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt), checked 2026-11-14.
 - `kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt`: `HostIdleShutdown`.
-- `runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostIdleShutdownMonitor.kt`: `HostIdleShutdownMonitor`.
+- `kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostIdleShutdownMonitor.kt`: `HostIdleShutdownMonitor`.
 
 ### Host exit record
 
@@ -61,7 +61,7 @@ Source evidence:
 
 - [`HostExitRecord`](https://github.com/amichne/kast/blob/ba7bddc2eb89752d04e532e9aea8eef36ec9b515/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecord.kt), checked 2026-11-14.
 - `kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecord.kt`: `HostExitRecord`.
-- `runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostExitRecords.kt`: `HostExitRecords`.
+- `kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostExitRecords.kt`: `HostExitRecords`.
 
 ### workspace container
 
@@ -122,7 +122,7 @@ Keep distinct: Control supplies the command and agent adapters. Host runs inside
 Source evidence:
 
 - [`HostedEndpointService`](https://github.com/amichne/kast/blob/52b5599de559d9b82f990bbd16b882762dbdf402/runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt), checked 2026-10-15.
-- `runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt`: `HostedEndpointService`.
+- `kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt`: `HostedEndpointService`.
 
 ### workspace root
 

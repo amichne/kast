@@ -60,7 +60,7 @@ selection, so `kast -- query run` took the same path as `kast query run`; the
 original argument vector still reached Clikt. A focused RED/GREEN check covered
 all seven reads in both spellings without bypassing the existing-host boundary.
 
-[`HostedCanonicalQuery`](../../runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt)
+[`HostedCanonicalQuery`](../../kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt)
 composes the pure services and project-bound read ports under the original host's
 admitted authority. Exact source ownership, saved documents, committed PSI,
 freshness, budgets and final content/epoch validation remain admission obligations.
@@ -159,7 +159,7 @@ provider results for the item and live root, host, epoch, and content evidence.
 Process sampling observed the same IDEA process (PID 70408), the three pre-existing
 Kast workers, and no new relevant IDEA, worker, or Gradle process during the direct
 query. The [route owner](../../cli/src/main/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCli.kt)
-and [host dependency boundary](../../runtime/hosted/build.gradle.kts) establish the
+and [host dependency boundary](../../kotlin/host/intellij/build.gradle.kts) establish the
 absence of open/import/worker capabilities more strongly than that process sample.
 `final-control-missing-host.json` records exit 4 with `ide-host-unavailable`; the
 isolated missing-host fixture still contained only its original
