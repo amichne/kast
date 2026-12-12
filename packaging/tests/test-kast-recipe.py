@@ -1368,6 +1368,29 @@ class FindTest(KastRecipeCase):
         result, _ = self.run_recipe([unknown], "find", "value")
         self.assertEqual((3, '{"type":"other"}'), (result.returncode, result.stdout.strip()))
 
+    def test_unrecognized_reference_failures_keep_the_child_status_and_output(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        reference = self.uses_at("")
+        for status, output in ((3, '{"type":"other"}'), (4, ""), (10, reference["stdout"])):
+            with self.subTest(status=status):
+                failed = {**reference, "stdout": output, "status": status}
+                result, _ = self.run_recipe([self.declarations(VALUE_ROW), failed], "find", "value")
+                self.assertEqual((status, output), (result.returncode, result.stdout.rstrip("\n")), result.stderr)
+
+    def test_reference_continuation_failure_survives_a_successful_second_name(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        first = {**self.uses_at(""), "stdout": f'["1 {RESULT}",{VERDICT},"a.kt|candidate:v5:c|IMPORT"]'}
+        failed = {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1"],
+                  "stdout": '{"type":"unavailable"}', "status": 4}
+        other = {"prefix": ["query", "--name", "other", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[]]'}
+        plan = [{**step, "unordered": True} for step in [self.declarations(VALUE_ROW), first, failed, other]]
+        result, _ = self.run_recipe(plan, "find", "value", "other")
+        self.assertEqual(4, result.returncode, result.stderr)
+        failure, success = result.stdout.splitlines()
+        self.assertEqual(failed["stdout"], failure)
+        self.assertEqual("other", json.loads(success)["name"])
+        self.assertTrue(json.loads(success)["complete"])
+
     def test_invalid_input_is_refused(self) -> None:
         for arguments, reason in ((("a.b",), "NAME_INVALID"),
                                   (("value", "--max-declarations", "0"), "MAX_DECLARATIONS_INVALID"),
