@@ -65,10 +65,6 @@ internal sealed interface KotlinMemberCallSearch {
             else parameters.count { !it.isVarArg && !it.hasDefaultValue() }
         private val hasVararg = parameters.any { it.isVarArg }
 
-        // Package PSI is only available after the word-index search. Reserve work for those searches
-        // after the package check so unrelated packages cannot spend the grant.
-        private val checkPackage = destination.constraints.packageName != null
-
         override fun observe(reference: PsiReference) {
             (reference.element as? KtNameReferenceExpression)?.let(known::add)
         }
@@ -82,10 +78,6 @@ internal sealed interface KotlinMemberCallSearch {
             val work = SelectorWork(collector)
             val exhausted =
                 observation.forEachKotlinName(subject.project, indexedNames(work), admission) { site ->
-                    if (checkPackage) {
-                        if (!canContribute(site)) return@forEachKotlinName true
-                        if (!work.reserve()) return@forEachKotlinName false
-                    }
                     !site.hasUnresolvedReceiver(observation) || process(site.mainReference)
                 }
             return work.finish(exhausted)
@@ -96,20 +88,20 @@ internal sealed interface KotlinMemberCallSearch {
                 name = name,
                 scope = sources.nativeScope,
                 restrict = { it.intersectWith(PsiSearchHelper.getInstance(subject.project).getUseScope(subject)) },
-                eligible = { eligible(it) && (checkPackage || canContribute(it)) },
-                reserve = { checkPackage || work.reserve() },
+                packages = destination.constraints.packageName?.let { KotlinNamePackages(it, auxiliary) },
+                eligible = { site -> eligible(site) && canContribute(site) },
+                reserve = work::reserve,
             )
 
         /** A lambda can be registered in one file and invoked by a caller in another. */
+        private val auxiliary: ((KtNameReferenceExpression) -> Boolean)? =
+            if (destination.request.meaning == RelationMeaning.Callers)
+                { site -> IntellijCallbackCallerProjection.isCandidate(site.mainReference) }
+            else null
+
         private fun canContribute(site: KtNameReferenceExpression): Boolean {
             val file = site.containingFile.virtualFile
-            if (file != null && destination.nativeScope.contains(file)) {
-                val constraint = destination.constraints.packageName
-                val member = constraint.admitPackage { site.relationPackageEvidence() }
-                if (member != IntellijRelationPackageAdmission.OUTSIDE_SCOPE) return true
-            }
-            return destination.request.meaning == RelationMeaning.Callers &&
-                IntellijCallbackCallerProjection.isCandidate(site.mainReference)
+            return file != null && destination.nativeScope.contains(file) || auxiliary?.invoke(site) == true
         }
 
         private fun eligible(site: KtNameReferenceExpression): Boolean {

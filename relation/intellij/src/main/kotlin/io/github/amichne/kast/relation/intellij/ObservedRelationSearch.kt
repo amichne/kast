@@ -2,7 +2,10 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiReference
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.LocalSearchScope
@@ -12,11 +15,13 @@ import com.intellij.psi.search.UsageSearchContext
 import com.intellij.psi.search.searches.DefinitionsScopedSearch
 import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.util.Processor
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPackageConstraint
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadSearch
 import io.github.amichne.kast.workspace.intellij.read.call
 import io.github.amichne.kast.workspace.intellij.read.search
+import java.util.TreeMap
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -79,8 +84,15 @@ internal class KotlinNameSearch(
     val name: Name,
     val scope: GlobalSearchScope,
     val restrict: (GlobalSearchScope) -> SearchScope = { it },
+    val packages: KotlinNamePackages? = null,
     val eligible: (KtNameReferenceExpression) -> Boolean = { true },
     val reserve: () -> Boolean = { true },
+)
+
+/** Only a search with an auxiliary use for names outside the destination needs to visit an excluded file. */
+internal class KotlinNamePackages(
+    val constraint: SymbolDiscoveryPackageConstraint,
+    val auxiliary: ((KtNameReferenceExpression) -> Boolean)?,
 )
 
 /**
@@ -98,48 +110,137 @@ internal fun IntellijReadObservation.forEachKotlinName(
         admission.check()
         val kotlin =
             admission.wrap(GlobalSearchScope.getScopeRestrictedByFileTypes(query.scope, KotlinFileType.INSTANCE))
-        val word = query.name.asString()
+        KotlinNameIndex(project, query, admission, this, process).read(query.restrict(kotlin))
+    } catch (_: NativeRelationScopeStopped) {
+        false
+    }
+
+private class KotlinNameIndex(
+    private val project: Project,
+    private val query: KotlinNameSearch,
+    private val admission: NativeRelationScopeAdmission,
+    private val observation: IntellijReadObservation,
+    private val process: (KtNameReferenceExpression) -> Boolean,
+) {
+    private val helper = PsiSearchHelper.getInstance(project)
+    private val word = query.name.asString()
+
+    fun read(scope: SearchScope): Boolean =
+        when {
+            query.packages == null -> names(scope, query.eligible)
+            scope is GlobalSearchScope -> indexedFiles(scope)
+            scope is LocalSearchScope ->
+                scope.scope.map { it.containingFile }.distinct().sortedBy { it.virtualFile?.path }.all { file ->
+                    readFile(file, scope.intersectWith(LocalSearchScope(file)))
+                }
+            else -> false
+        }
+
+    /**
+     * The word index has no stable delivery order. Keep only the next page of file paths, never unreserved selector
+     * PSI. Finish the native query before reading a package or searching a file, and stop before the next page if a
+     * reservation failed. The read action keeps the file universe fixed between pages.
+     */
+    private fun indexedFiles(scope: GlobalSearchScope): Boolean {
+        val manager = PsiManager.getInstance(project)
+        var after: String? = null
+        while (true) {
+            admission.check()
+            val page = KotlinNameFilePage(after)
+            if (!collectFiles(scope, page)) return false
+            for (candidate in page.files.values) {
+                admission.check()
+                val file = manager.findFile(candidate) ?: return false
+                if (!readFile(file, LocalSearchScope(file))) return false
+            }
+            if (!page.hasMore) return true
+            after = page.files.lastKey()
+        }
+    }
+
+    private fun collectFiles(scope: GlobalSearchScope, page: KotlinNameFilePage): Boolean =
+        observation.search(IntellijReadSearch.SCOPED_FILES) { search ->
+            helper.processCandidateFilesForText(scope, UsageSearchContext.IN_CODE, true, word) { file ->
+                search.callbackEntered()
+                admission.check()
+                if (file.fileType == KotlinFileType.INSTANCE && scope.contains(file)) page.offer(file)
+                true
+            }
+        }
+
+    private fun readFile(file: PsiFile, scope: SearchScope): Boolean {
+        admission.check()
+        val packages = checkNotNull(query.packages)
+        val membership = packages.constraint.admitPackage { file.relationPackageEvidence() }
+        if (membership != IntellijRelationPackageAdmission.OUTSIDE_SCOPE) return names(scope, query.eligible)
+        val auxiliary = packages.auxiliary ?: return true
+        return names(scope) { site -> query.eligible(site) && auxiliary(site) }
+    }
+
+    private fun names(scope: SearchScope, eligible: (KtNameReferenceExpression) -> Boolean): Boolean {
         // The helper can visit several files at once. Reserve and append together, before sorting or any K2
         // analysis. Hold no lock while inspecting PSI or checking scope.
         val sites = mutableListOf<KtNameReferenceExpression>()
         val exhausted =
-            search(IntellijReadSearch.REFERENCES) { search ->
+            observation.search(IntellijReadSearch.REFERENCES) { search ->
                 ProgressManager.checkCanceled()
-                PsiSearchHelper.getInstance(project)
-                    .processElementsWithWord(
-                        // The helper offers the occurrence's leaf and then each enclosing element.
-                        { element, _ ->
-                            if (element is KtNameReferenceExpression && element.getReferencedName() == word) {
-                                search.callbackEntered()
-                                return@processElementsWithWord sites.offerName(query, element)
-                            }
-                            true
-                        },
-                        query.restrict(kotlin),
-                        word,
-                        UsageSearchContext.IN_CODE,
-                        true,
-                    )
+                helper.processElementsWithWord(
+                    // The helper offers the occurrence's leaf and then each enclosing element.
+                    { element, _ ->
+                        if (element is KtNameReferenceExpression && element.getReferencedName() == word) {
+                            search.callbackEntered()
+                            admission.check()
+                            return@processElementsWithWord sites.offerName(element, eligible, query.reserve)
+                        }
+                        true
+                    },
+                    scope,
+                    word,
+                    UsageSearchContext.IN_CODE,
+                    true,
+                )
             }
-        exhausted &&
+        return exhausted &&
             sites.sortedWith(compareBy({ it.containingFile.virtualFile?.path.orEmpty() }, { it.textOffset })).all { site
                 ->
-                call(IntellijReadCall.REFERENCE_CALLBACK) {
+                observation.call(IntellijReadCall.REFERENCE_CALLBACK) {
                     ProgressManager.checkCanceled()
                     admission.check()
                     process(site)
                 }
             }
-    } catch (_: NativeRelationScopeStopped) {
-        false
+    }
+}
+
+private class KotlinNameFilePage(private val after: String?) {
+    val files = TreeMap<String, VirtualFile>()
+    var hasMore = false
+        private set
+
+    fun offer(file: VirtualFile) {
+        val path = file.path
+        if (after != null && path <= after) return
+        synchronized(files) {
+            files[path] = file
+            if (files.size > FILE_PAGE_SIZE) {
+                files.pollLastEntry()
+                hasMore = true
+            }
+        }
     }
 
+    private companion object {
+        const val FILE_PAGE_SIZE = 512
+    }
+}
+
 private fun MutableList<KtNameReferenceExpression>.offerName(
-    query: KotlinNameSearch,
     site: KtNameReferenceExpression,
+    eligible: (KtNameReferenceExpression) -> Boolean,
+    reserve: () -> Boolean,
 ): Boolean {
-    if (!site.canUsePropertySyntax() || !query.eligible(site)) return true
-    return synchronized(this) { query.reserve() && add(site) }
+    if (!site.canUsePropertySyntax() || !eligible(site)) return true
+    return synchronized(this) { reserve() && add(site) }
 }
 
 internal fun IntellijReadObservation.forEachDefinition(
