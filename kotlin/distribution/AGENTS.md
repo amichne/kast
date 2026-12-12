@@ -4,8 +4,8 @@ title: "Kast distribution"
 description: "Defines installation contracts, the management command graph, managed filesystem effects, and independent component releases."
 resource: "repo://distribution"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/apps/management/build.gradle.kts
   - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
@@ -48,10 +48,10 @@ Defines installation contracts, the management command graph, managed filesystem
 ## Subdirectories
 
 - [contract/](contract/) - configuration, bootstrap, transport, and runtime identities.
-- [kotlin/apps/control/](../apps/management/AGENTS.md) - the public command and authored lifecycle rules.
+- [JVM management](../apps/management/AGENTS.md) - management commands and lifecycle rules.
 - [output/](output/AGENTS.md) - JSON projection and exact value preservation.
 - [managed/](managed/) - installation trees, recovery receipts, IDE discovery, and endpoint effects.
-- [release/](../../distribution/release/) - release records, product gates, SBOM files, and archive assembly.
+- [Release assembly](../../distribution/release/AGENTS.md) - release records, product gates, SBOM files, and archive assembly.
 
 ## Entry Points
 

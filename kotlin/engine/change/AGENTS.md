@@ -4,8 +4,8 @@ title: "Kast change"
 description: "Owns typed source mutation through explicit intent, planning, application, receipt, and recovery phases."
 resource: "repo://change"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/engine/change/apply/build.gradle.kts
   - path: kotlin/engine/change/apply/src/main/kotlin/io/github/amichne/kast/change/apply/MutationAdmission.kt
@@ -56,11 +56,11 @@ Owns typed source mutation through explicit intent, planning, application, recei
 
 - [contract/](contract/) - intents, proof, plans, codecs, and finite outcomes.
 - [plan/](plan/) - pure planners and live orchestration.
-- [protocol/](../../protocol/change/) - canonical planning admission and bounded previews.
+- [protocol/change/](../../protocol/change/) - canonical planning admission and bounded previews.
 - [apply/](apply/) - admitted mutation effects.
 - [verify/](verify/) - receipt and post-effect proof.
 - [recovery/](recovery/) - durable recovery preparation and execution.
-- [intellij/](../../adapters/intellij/change/) - document, write, and rollback adapters.
+- [adapters/intellij/change/](../../adapters/intellij/change/) - document, write, and rollback adapters.
 
 ## Entry Points
 
