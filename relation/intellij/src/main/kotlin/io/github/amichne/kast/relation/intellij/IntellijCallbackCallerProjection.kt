@@ -28,15 +28,14 @@ internal class IntellijCallbackCallerProjection(
                 IntellijRelationReferenceAdmission.Skipped -> return collector.dismissProviderItem()
                 is IntellijRelationReferenceAdmission.Admitted -> admission
             }
-        when (projection.confirmTarget(admitted).observedBy(observation)) {
+        val confirmation = projection.confirmTarget(admitted).observedBy(observation)
+        when (confirmation) {
             IntellijK2TargetConfirmation.DIFFERENT_SYMBOL -> return collector.dismissProviderItem()
-            IntellijK2TargetConfirmation.UNRESOLVED ->
-                return collector.examineIncomplete(
-                    RelationLimitation.UNRESOLVED_TARGET,
-                    projection.omissionSample(reference.element, reference.rangeInElement),
-                )
+            IntellijK2TargetConfirmation.UNRESOLVED,
             IntellijK2TargetConfirmation.EXACT_SUBJECT -> Unit
         }
+        // A proven inline library argument outside the destination has no in-scope invoker, even if
+        // the receiver of the call inside the argument cannot be resolved.
         val policy =
             when (val owner = reference.element.nearestSupportedCallable(projection)) {
                 is SupportedContainingDeclaration.Found -> {
@@ -52,6 +51,11 @@ internal class IntellijCallbackCallerProjection(
                 SupportedContainingDeclaration.Unsupported ->
                     NativeCallbackPolicy.Unavailable(CallOwnershipFailure.UnsupportedBoundary)
             }
+        if (confirmation == IntellijK2TargetConfirmation.UNRESOLVED)
+            return collector.examineIncomplete(
+                RelationLimitation.UNRESOLVED_TARGET,
+                projection.omissionSample(reference.element, reference.rangeInElement),
+            )
         return callbacks.retain(reference, plan.subject, policy)
     }
 

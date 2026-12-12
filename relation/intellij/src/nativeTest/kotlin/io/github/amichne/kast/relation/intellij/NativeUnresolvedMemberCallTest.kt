@@ -1,12 +1,17 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.PathManager
+import com.intellij.openapi.roots.ModuleRootModificationUtil
+import com.intellij.openapi.roots.OrderRootType
+import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
 import io.github.amichne.kast.relation.contract.RelationRemediation
+import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
@@ -52,6 +57,23 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
 
     fun testTheUnresolvedCallOutsideTheDestinationDoesNotQualifyTheAnswer() {
         fixture(READ).onlyTarget().assertEmptyReads()
+    }
+
+    fun testAnOutsideLibraryInlineArgumentCannotSupplyAnInsideInvoker() {
+        val source = "package demo\nfun read(box: Holder<Server>) { kotlin.run { box.get().isAlive() } }\n"
+        val fixture = fixture(source)
+        ApplicationManager.getApplication().invokeAndWait {
+            ModuleRootModificationUtil.updateModel(module) { model ->
+                val library = model.moduleLibraryTable.createLibrary("unresolved-member-stdlib")
+                val roots = library.modifiableModel
+                val stdlib = Path.of(PathManager.getHomePath(), "plugins/Kotlin/kotlinc/lib/kotlin-stdlib.jar")
+                roots.addRoot("jar://$stdlib!/", OrderRootType.CLASSES)
+                roots.commit()
+            }
+            IndexingTestUtil.waitUntilIndexesAreReady(project)
+        }
+        fixture.qualified(RelationMeaning.Callers, source.indexOf("isAlive"))
+        fixture.onlyTarget().assertEmptyReads()
     }
 
     fun testOnlyTheDeferredCallCanReachTheSelectedInvokerAcrossFiles() {
