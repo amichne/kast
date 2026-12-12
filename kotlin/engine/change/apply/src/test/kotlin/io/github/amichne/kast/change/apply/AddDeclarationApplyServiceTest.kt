@@ -161,7 +161,7 @@ private class FakeSourceAdapter(
     }
 }
 
-private class InMemoryApplyRecoveryStore : MutationRecoveryEvidenceStore {
+internal class InMemoryApplyRecoveryStore : MutationRecoveryEvidenceStore {
     private val records = linkedMapOf<String, MutationRecoveryRecord>()
 
     override fun prepare(

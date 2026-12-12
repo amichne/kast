@@ -10,6 +10,5 @@
     <ID>LongMethod:ApplyTestFixture.kt:ApplyTestFixture$private fun selector: SymbolSelector</ID>
     <ID>LongMethod:MutationAdmission.kt:DerivedMutationPostimage.Companion$private fun deriveExisting: Refinement&lt;DerivedMutationPostimage, MutationAdmissionFailure></ID>
     <ID>LongMethod:MutationAdmission.kt:MutationAdmissionService$fun admit: Refinement&lt;AdmittedMutation, MutationAdmissionFailure></ID>
-    <ID>LongMethod:MutationAuthority.kt:MutationAuthority.Companion$fun restore: Refinement&lt;MutationAuthority, MutationAuthorityRestorationFailure></ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -2,7 +2,6 @@ package io.github.amichne.kast.change.apply
 
 import io.github.amichne.kast.change.contract.AddDeclarationPlanId
 import io.github.amichne.kast.change.contract.ChangeIntent
-import io.github.amichne.kast.change.contract.ChangePlan
 import io.github.amichne.kast.change.contract.SourceTextMutation
 import io.github.amichne.kast.change.recovery.AddDeclarationRollbackResult
 import io.github.amichne.kast.change.recovery.PreparedAddDeclarationRecovery
@@ -72,88 +71,7 @@ private constructor(
                 admitted.write.preimage,
                 admitted.write.postimage,
             )
-
-        fun restore(
-            plan: ChangePlan,
-            record: MutationRecoveryRecord.AppliedWritesDurable,
-        ): Refinement<MutationAuthority, MutationAuthorityRestorationFailure> {
-            val write =
-                plan.writes.entries.singleOrNull()
-                    ?: return Refinement.Rejected(MutationAuthorityRestorationFailure.WRITE_SET_MISMATCH)
-            if (
-                record.binding.value != plan.planId.value ||
-                    record.appliedWrites.sources.singleOrNull()?.value != write.source.path.value
-            ) {
-                return Refinement.Rejected(MutationAuthorityRestorationFailure.RECOVERY_BINDING_MISMATCH)
-            }
-            val plannedRecovery =
-                record.preparation.plannedWrites.singleOrNull()
-                    ?: return Refinement.Rejected(MutationAuthorityRestorationFailure.RECOVERY_BINDING_MISMATCH)
-            val precondition =
-                when (write.precondition) {
-                    is io.github.amichne.kast.change.contract.PlannedSourcePrecondition.Existing ->
-                        when (
-                            val captured =
-                                ObservedMutationSource.capture(
-                                    write.source,
-                                    plannedRecovery.preimage.decodeAtRecoveryBoundary(),
-                                    SourceWriteAccess.Writable,
-                                )
-                        ) {
-                            is Refinement.Refined -> captured.value
-                            is Refinement.Rejected ->
-                                return Refinement.Rejected(MutationAuthorityRestorationFailure.PREIMAGE_INVALID)
-                        }
-                    io.github.amichne.kast.change.contract.PlannedSourcePrecondition.Absent ->
-                        return Refinement.Rejected(MutationAuthorityRestorationFailure.UNSUPPORTED_PLAN)
-                }
-            val postimage =
-                when (
-                    val derived =
-                        DerivedMutationPostimage.derive(
-                            precondition,
-                            write.mutations,
-                        )
-                ) {
-                    is Refinement.Refined -> derived.value
-                    is Refinement.Rejected ->
-                        return Refinement.Rejected(MutationAuthorityRestorationFailure.POSTIMAGE_INVALID)
-                }
-            val publication =
-                when (
-                    val restored =
-                        MutationPlanPublication.restore(
-                            plan,
-                            plan.priorLease,
-                            plan.workspaceState,
-                        )
-                ) {
-                    is Refinement.Refined -> restored.value
-                    is Refinement.Rejected ->
-                        return Refinement.Rejected(MutationAuthorityRestorationFailure.PUBLICATION_INVALID)
-                }
-            return Refinement.Refined(
-                MutationAuthority(
-                    plan.planId,
-                    record.binding,
-                    write.source,
-                    plan.intent,
-                    publication,
-                    precondition,
-                    postimage,
-                )
-            )
-        }
     }
-}
-
-enum class MutationAuthorityRestorationFailure {
-    WRITE_SET_MISMATCH,
-    RECOVERY_BINDING_MISMATCH,
-    PREIMAGE_INVALID,
-    POSTIMAGE_INVALID,
-    PUBLICATION_INVALID,
-    UNSUPPORTED_PLAN,
 }
 
 /** Raw boundary projection that cannot confuse an absent target with an empty existing file. */
