@@ -81,8 +81,8 @@ class ManagedHostBridgeTest {
                 execute = { request ->
                     assertTrue(request is ManagedHostRequest.Inspect)
                     executeManagedHost(
-                        request,
-                        fixture.home,
+                        request = request,
+                        home = fixture.home,
                         processes = { unavailableHeadlessInventory(profile) },
                         exchange = { _, _ -> error("No live owner was established") },
                     )
