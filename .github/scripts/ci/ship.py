@@ -178,6 +178,7 @@ def plan(selected: frozenset[Check], base: str) -> tuple[Step, ...]:
     if Check.SOURCE in selected:
         steps.append(Step("Go advisories", ("mise", "run", "ci:frontend-vulnerabilities")))
         steps.append(Step("Composition lint", ("mise", "run", "composed:lint")))
+        steps.append(Step("Composition tests", ("mise", "run", "composed:tests")))
     if Check.PORTABLE in selected:
         steps.append(Step("Offline packaging", ("mise", "run", "ci:portable")))
     if Check.SOURCE in selected:

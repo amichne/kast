@@ -63,6 +63,7 @@ class PlanTest(unittest.TestCase):
              Step("CI decisions", ("mise", "run", "ci:decisions")),
              Step("Go advisories", ("mise", "run", "ci:frontend-vulnerabilities")),
              Step("Composition lint", ("mise", "run", "composed:lint")),
+             Step("Composition tests", ("mise", "run", "composed:tests")),
              Step("Offline packaging", ("mise", "run", "ci:portable")),
              Step("Source obligations", source)),
             plan(frozenset({Check.SOURCE, Check.PORTABLE, Check.PRODUCT}), BASE),
@@ -82,6 +83,15 @@ class PlanTest(unittest.TestCase):
                      "packaging/tests/test_composition_release.py"):
             with self.subTest(path=path):
                 self.assertIn(lint, plan(classify_paths((path,)), BASE))
+
+    def test_host_layout_changes_exercise_the_assembly_command(self) -> None:
+        # 1cc763017 moved the Host. The old assembly path escaped source feedback.
+        tests = Step("Composition tests", ("mise", "run", "composed:tests"))
+        for path in ("kotlin/host/intellij/build.gradle.kts",
+                     "packaging/internal/composition/composed_ci.py",
+                     "packaging/tests/test_composition_ci.py"):
+            with self.subTest(path=path):
+                self.assertIn(tests, plan(classify_paths((path,)), BASE))
 
     def test_the_composition_lint_step_names_a_task_that_runs_ruff_and_pyright(self) -> None:
         tasks = tomllib.loads((ROOT / "config/ci/tasks/composed.toml").read_text())
@@ -253,7 +263,7 @@ class ShipTest(unittest.TestCase):
         self.assertEqual(head, self.head(self.checkout))
         tasks = self.tasks()
         self.assertEqual(
-            ["trust --quiet", "run ci:scope", "run generated", "run ci:decisions", "run ci:frontend-vulnerabilities", "run composed:lint", "run ci:portable", "run ci:source"],
+            ["trust --quiet", "run ci:scope", "run generated", "run ci:decisions", "run ci:frontend-vulnerabilities", "run composed:lint", "run composed:tests", "run ci:portable", "run ci:source"],
             [" ".join(task.split()[:2]) for _, task, _ in tasks],
         )
         worktree = {directory for directory, task, _ in tasks if task.startswith("run ")}

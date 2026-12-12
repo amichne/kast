@@ -145,10 +145,12 @@ jobs:
       - name: Scan the frontend against the Go advisory database
         run: mise run ci:frontend-vulnerabilities
 
-      # Complete-product qualification also runs this lint, but only on main, where a lint
-      # error costs a full CI cycle (#1557).
+      # Catch assembly command and lint regressions before the installed product jobs on main.
       - name: Lint the composition Python source
         run: mise run composed:lint
+
+      - name: Test the composition and runtime commands
+        run: mise run composed:tests
 
       - name: Validate affected source obligations
         if: needs.scope.outputs.product == 'skip'
