@@ -18,7 +18,7 @@ from composition_platform import LAUNCH_PLATFORM_LINE, RECORDED_PLATFORM_LINES, 
 ROOT = Path(__file__).resolve().parents[3]
 SOURCE = "packaging/internal/composition/composition_platform.py"
 LAUNCH = (
-    "protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/"
+    "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/"
     "LaunchPlatformLine.kt"
 )
 RECORDED = (

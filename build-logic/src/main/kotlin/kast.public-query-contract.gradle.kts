@@ -28,7 +28,7 @@ val verifyPublicQueryGeneration = tasks.register<Exec>("verifyPublicQueryGenerat
     inputs.dir(File(repositoryRoot.asFile, "agent-tools/references"))
     inputs.file(File(repositoryRoot.asFile, "cli/src/main/resources/query-delivery.schema.json"))
     inputs.file(File(repositoryRoot.asFile, "packaging/internal/query/query_delivery_contract.py"))
-    inputs.file(repositoryRoot.file("protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"))
+    inputs.file(repositoryRoot.file("kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"))
     inputs.dir(layout.projectDirectory.dir("src/main/resources/io/github/amichne/kast/appserver/query"))
     inputs.files(
         layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"),

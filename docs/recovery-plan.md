@@ -69,7 +69,7 @@ steps. Do not erase specific failures into a generic success or retry result.
   resumes the one recorded replacement journal; its exact tree, move and fence proofs
   live in [installation-recovery.py](../packaging/internal/installation/installation-recovery.py).
   Retain these guarantees when adding restoration.
-- [IDE lifecycle protocol](../protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/IdeLifecycleDocuments.kt)
+- [IDE lifecycle protocol](../kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/IdeLifecycleDocuments.kt)
   has exact host and project identities. Application exit needs a distinct typed
   contract; project close must not be repurposed as whole-application shutdown.
 - The IDEA 263 `ApplicationEx` exposes exit and restart methods.
