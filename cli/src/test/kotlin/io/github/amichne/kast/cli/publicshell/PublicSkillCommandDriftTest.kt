@@ -1,6 +1,9 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackDocument
+import io.github.amichne.kast.protocol.contract.CallbackEffectPackManifestDocument
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.ReadRecoveryAction
@@ -8,6 +11,7 @@ import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -32,6 +36,27 @@ class PublicSkillCommandDriftTest {
             "callersA" to "result:v1:22222222-2222-2222-2222-222222222222",
             "tested" to "result:v1:33333333-3333-3333-3333-333333333333",
         )
+
+    @Test
+    fun `the skill selects the pack and invoker its example declares`() {
+        val section =
+            guidance.getValue("public-cli.md").substringAfter("### Callback effect packs").substringBefore("\n## ")
+        val examples =
+            Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL)
+                .findAll(section)
+                .map { it.groupValues[1] }
+                .toList()
+        assertEquals(2, examples.size)
+        val manifest = Json.decodeFromString<CallbackEffectPackManifestDocument>(examples.first())
+        val pack = Json.decodeFromString<CallbackEffectPackDocument>(examples.last())
+        assertEquals("kast/packs/steps.json", manifest.packs.values.single().value)
+        assertTrue("--packs=${pack.pack.id.value} --json" in section)
+        val rule = pack.callbacks.values.single()
+        assertEquals("demo.Steps", rule.callable.owner.value)
+        assertEquals("step", rule.callable.name.value)
+        assertEquals("kotlin.Function0", rule.callable.parameters.values[rule.parameter.value].value)
+        assertEquals("run", (rule.effect as CallbackEffectDocument.InvokedBy).member.name.value)
+    }
 
     @Test
     fun `every semantic command in the bundled guidance parses with the shipped CLI`() {

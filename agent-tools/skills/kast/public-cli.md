@@ -40,8 +40,8 @@ Kast attributes some calls differently from IntelliJ IDEA.
 IntelliJ call hierarchy and find usages name the function that encloses the call text.
 A Kast caller is a function that runs the call in place, including through an inline lambda.
 
-A lambda passed to a `fun interface` constructor, a class constructor, or a non-inline parameter is stored.
-Its enclosing function does not run it.
+A function can invoke a non-inline argument before returning or store it for later.
+Inspect where it runs before attributing a caller.
 For `fun build() = Gateway { target() }`, IntelliJ reports `build` as a caller of `target`. Kast does not.
 Kast records the call in `relation_observations[].callback_observations`.
 Its `named_policy` has type `EXCLUDED` and reason `NON_INLINE_ARGUMENT`.
@@ -62,11 +62,70 @@ With a `SOURCE_DOMAIN`, `.document.rejection.detail.proofDependency` names the s
 It is not a destination, and it can lie outside the scope.
 A declaration inside the scope can invoke that lambda, so the lambda decides which callers the scope has.
 
-If the workspace has a `kast-packs.json`, its callback effect packs can declare who runs a stored lambda.
-Run `kast packs check` first: it lists each pack and whether each rule binds, without running a query.
-Then repeat the query with `--packs`, or `--packs=ID` for one pack. A rule is the workspace's claim, not compiler proof.
-An answer that used one reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and names each applied rule; say so when you report it.
-Do not write a pack yourself unless the user asks.
+### Callback effect packs
+
+Start with the exact ref of the function **called inside** the lambda. For `steps.step { target() }`, select `target`.
+Keep the original scope. A name search can omit `seedQuery`. If you only need source uses, follow the exact-ref recovery above.
+
+```sh
+kast query --ref "$ref" --relation callers --json
+kast packs check --json
+kast query --ref "$ref" --relation callers --packs=acme-steps --json
+```
+
+Check the workspace's rules against source before opting in. Replace `acme-steps` with the reviewed pack ID.
+A bare `--packs` selects all declared packs. The check always inspects all of them. Exit `10` can mean
+a missing or invalid manifest, a broken pack or a rule that cannot bind. Read each cause.
+All declared files must load even for a named selection. Only selected rules need to bind.
+`BOUND` confirms signature matching only. Even a member that never invokes the callback can bind.
+
+Read the full query response. The verdict recipe drops the following evidence.
+
+- Report `.document.question.completion.model`. Under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`,
+  cite the workspace claims in `completion.packs[].rules[]` with their pack IDs. An empty rules list means
+  that pack supplied no rule.
+- For each `.document.relation_observations[].callback_observations[].flow.binding` of type
+  `DECLARED_INVOKER`, read `invoker.compiler_evidence.signature.qualifiedIdentity` and `rule`.
+  Report that invoker separately from named callers in `.document.items`. Empty items can still have a declared invoker.
+- If the query still rejects, preserve the rejection and retained evidence. Compiler evidence can refute a rule.
+  Never add a rule just to get a complete answer.
+
+#### Define a rule when asked
+
+Only edit packs when the user asks. Trace the callback through storage and every invocation first.
+If several members can run it, leave the invoker unresolved. A pack declares behavior and runs no code.
+
+Suppose `demo.Steps.step(block: () -> Unit)` stores `block` and only `Steps.run()` invokes it.
+Create `kast-packs.json` at the workspace root or add the path to its existing `packs` list.
+Preserve existing entries and check whether a glob already covers the file.
+
+```json
+{ "format": 1, "packs": ["kast/packs/steps.json"] }
+```
+
+In `kast/packs/steps.json` use a unique pack ID and a stable rule ID.
+
+```json
+{
+  "format": 1,
+  "pack": { "id": "acme-steps", "version": 1 },
+  "callbacks": [{
+    "id": "steps.step",
+    "callable": { "owner": "demo.Steps", "name": "step", "parameters": ["kotlin.Function0"] },
+    "parameter": 0,
+    "effect": { "type": "INVOKED_BY", "member": { "name": "run", "parameters": [] } }
+  }]
+}
+```
+
+Use the declaring class, object or top-level package as `owner`. List all value parameter classifiers in order
+to select one overload. For `step(label: String, block: () -> Unit)`, use `["kotlin.String", "kotlin.Function0"]`
+and zero-based `parameter` 1. The invoker must share the owner.
+
+For a callback that runs before return and never escapes, use an effect such as
+`{"type":"IN_PLACE","invocation":"EXACTLY_ONCE"}`. Choose `EXACTLY_ONCE`, `AT_MOST_ONCE`, `AT_LEAST_ONCE`
+or `UNKNOWN` according to the invocation count. `UNKNOWN` still claims in-place execution.
+Repeat the check and the scoped query with the named pack. Compare with the original answer.
 
 ## Compose retained results
 
@@ -119,6 +178,9 @@ Omitted `--fields`, empty `--fields ''`, and explicit fields have distinct meani
 
 `--jq` projects complete, qualified, and rejected answers. The exit status keeps the verdict, so a nonzero status with projected output is still a qualified or rejected answer.
 On a rejected answer, project the cause and its recovery, for example `--jq '.document | {rejection, next_action}'`; a retained rejection names `nextQuery` under `.document.rejection.detail.evidence`.
+If `nextQuery.request.type` is `READ_RESULT`, use its `result` and `cursor` with
+`kast result read --ref "$result" --cursor "$cursor" --json`. Inspect `.document.omissions` for unsupported sites.
+This differs from replaying a `seedQuery`. A `RELATION_INCOMPLETE` limitation alone does not justify a pack.
 If the filter fails on a qualified or rejected answer, Kast prints the original document instead. Command, runtime, I/O, and protocol failures always print their whole document.
 Read `.document.rejection`, `.document.failure`, and `.document.next_action`.
 Never repeat an identical failed call. Change an input or a prerequisite first.
@@ -140,7 +202,7 @@ Never repeat an identical failed call. Change an input or a prerequisite first.
 | `UNLINKED_BUILD` | The Host does not own the Gradle link | This can follow a failed first import. Report the earlier cause. |
 | `reacquire_authority` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
 | `reimport_workspace` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Tell the user to import the Gradle project again. Repeat the query after that import. |
-| `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seedQuery` for its source uses, or `--packs` when `kast packs check` shows a bound rule. |
+| `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Use `seedQuery` for source uses or review [callback effect packs](#callback-effect-packs). |
 
 If Kast cannot answer, use ordinary source reads and state the limitation.
 A client timeout or cancellation leaves Host settlement uncertain. Keep the failure and its recovery facts.

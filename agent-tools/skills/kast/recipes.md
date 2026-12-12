@@ -454,8 +454,8 @@ If Kast cannot answer, use ordinary source reads and state the limitation.
 - Java primitives appear as Kotlin types. Java `relay(int)` has the single parameter `kotlin/Int`.
 - A cursor on a call selects the enclosing declaration, not the callee.
 - Discovery covers all imported source sets in scope by default. Pass each `--source-set` that the task requests.
-- A lambda stored in a constructor or a non-inline parameter has no caller in the enclosing function.
-  A `CALLERS` stage can reject with `CALLBACK_GRAPH_UNPROVEN`. See [stored lambdas](public-cli.md#calls-inside-stored-lambdas).
+- A call inside a stored lambda does not by itself make the enclosing function a caller.
+  A `CALLERS` stage can reject with `CALLBACK_GRAPH_UNPROVEN`. See [stored lambdas](public-cli.md#calls-inside-stored-lambdas) and [callback effect packs](public-cli.md#callback-effect-packs).
 - To count use sites, use `references`. `callers` omits calls in stored lambdas, such as most coroutine builder bodies.
 - Operators, loops, destructuring, and delegates call functions without call syntax. `callers` and `callees` include them.
   Incoming reads of operator `next`, `hasNext`, `getValue`, `setValue`, or `set` stay qualified. Report "at least these".
