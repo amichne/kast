@@ -4,6 +4,7 @@
 package frontend
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -35,9 +36,13 @@ const (
 // requiredStatuses are the statuses this frontend emits itself.
 var requiredStatuses = []string{"DEFECT", "INPUT", "RUNTIME", "IO", "PROTOCOL", "BOOTSTRAP", "INTERRUPTED", "TERMINATED"}
 
+type catalogVersions struct {
+	SchemaVersion      int `json:"schemaVersion"`
+	InvocationProtocol int `json:"invocationProtocol"`
+}
+
 type catalogDocument struct {
-	SchemaVersion         int            `json:"schemaVersion"`
-	InvocationProtocol    int            `json:"invocationProtocol"`
+	catalogVersions
 	Socket                string         `json:"socket"`
 	SocketAlias           socketAlias    `json:"socketAlias"`
 	HandshakeMilliseconds int64          `json:"handshakeMilliseconds"`
@@ -129,19 +134,29 @@ func LoadCatalog(root string) (*Catalog, error) {
 		return nil, &CatalogError{Failure: CatalogUnavailable}
 	}
 	defer file.Close()
-	raw, err := io.ReadAll(io.LimitReader(file, maximumCatalogBytes+1))
-	if err != nil {
+	// Size is an allocation hint. Allow for ReadFrom's final EOF probe and bound the
+	// actual read even if the file grows, shrinks or reports an unknown size.
+	var raw bytes.Buffer
+	if info, err := file.Stat(); err == nil && info.Size() > 0 {
+		raw.Grow(int(min(info.Size(), maximumCatalogBytes)) + bytes.MinRead)
+	}
+	if _, err := raw.ReadFrom(io.LimitReader(file, maximumCatalogBytes+1)); err != nil {
 		return nil, &CatalogError{Failure: CatalogUnavailable}
 	}
-	if len(raw) > maximumCatalogBytes {
+	if raw.Len() > maximumCatalogBytes {
 		return nil, &CatalogError{Failure: CatalogMalformed}
 	}
-	var versions struct {
-		SchemaVersion      int `json:"schemaVersion"`
-		InvocationProtocol int `json:"invocationProtocol"`
-	}
-	if json.Unmarshal(raw, &versions) != nil {
-		return nil, &CatalogError{Failure: CatalogMalformed}
+
+	var document catalogDocument
+	decodeErr := json.Unmarshal(raw.Bytes(), &document)
+	versions := document.catalogVersions
+	if decodeErr != nil {
+		// A future schema may change the shape of a known field. Recover just the
+		// versions from the same bytes, without trusting a partially decoded value.
+		versions = catalogVersions{}
+		if json.Unmarshal(raw.Bytes(), &versions) != nil {
+			return nil, &CatalogError{Failure: CatalogMalformed}
+		}
 	}
 	if versions.SchemaVersion != supportedCatalogSchema || versions.InvocationProtocol != supportedInvocationProtocol {
 		return nil, &CatalogError{
@@ -150,10 +165,7 @@ func LoadCatalog(root string) (*Catalog, error) {
 			InvocationProtocol: versions.InvocationProtocol,
 		}
 	}
-	// Within one schema version the coordinator may add metadata this frontend does not read; incompatible changes
-	// change the version, which is admitted above.
-	var document catalogDocument
-	if json.Unmarshal(raw, &document) != nil {
+	if decodeErr != nil {
 		return nil, &CatalogError{Failure: CatalogMalformed}
 	}
 	socket, socketOK := beneath(root, document.Socket)

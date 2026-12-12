@@ -1,6 +1,7 @@
 package frontend
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"os"
@@ -10,11 +11,16 @@ import (
 
 func writeCatalog(t *testing.T, root string, document map[string]any) {
 	t.Helper()
-	if err := os.MkdirAll(filepath.Join(root, "share", "kast"), 0o700); err != nil {
-		t.Fatal(err)
-	}
 	encoded, err := json.Marshal(document)
 	if err != nil {
+		t.Fatal(err)
+	}
+	writeCatalogBytes(t, root, encoded)
+}
+
+func writeCatalogBytes(t *testing.T, root string, encoded []byte) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(root, "share", "kast"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "share", "kast", "frontend.json"), encoded, 0o600); err != nil {
@@ -69,6 +75,50 @@ func TestVersionsAreAdmittedBeforeAnyOtherField(t *testing.T) {
 	}
 	if status := err.(*CatalogError).Status(); status != protocolStatus {
 		t.Fatalf("incompatibility status = %d", status)
+	}
+}
+
+func TestOnlyReadableVersionsOverrideShapeFailures(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		raw  string
+		want CatalogError
+	}{
+		{"new protocol", `{"help":false,"schemaVersion":2,"invocationProtocol":4}`,
+			CatalogError{Failure: CatalogIncompatible, SchemaVersion: 2, InvocationProtocol: 4}},
+		{"current protocol", `{"help":false,"schemaVersion":2,"invocationProtocol":1}`,
+			CatalogError{Failure: CatalogMalformed}},
+		{"unreadable version", `{"schemaVersion":"next","invocationProtocol":4}`,
+			CatalogError{Failure: CatalogMalformed}},
+		{"invalid syntax", `{"schemaVersion":3,"invocationProtocol":4} trailing`,
+			CatalogError{Failure: CatalogMalformed}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeCatalogBytes(t, root, []byte(test.raw))
+			_, err := LoadCatalog(root)
+			var got *CatalogError
+			if !errors.As(err, &got) || *got != test.want {
+				t.Fatalf("got %#v, want %#v", err, test.want)
+			}
+		})
+	}
+}
+
+func TestCatalogByteLimitCountsTrailingWhitespace(t *testing.T) {
+	root := t.TempDir()
+	raw, err := json.Marshal(validCatalog())
+	if err != nil {
+		t.Fatal(err)
+	}
+	padded := append(raw, bytes.Repeat([]byte(" "), maximumCatalogBytes-len(raw)+1)...)
+	writeCatalogBytes(t, root, padded[:maximumCatalogBytes])
+	if _, err := LoadCatalog(root); err != nil {
+		t.Fatalf("catalog at the byte limit: %v", err)
+	}
+	writeCatalogBytes(t, root, padded)
+	if _, err := LoadCatalog(root); catalogFailure(t, err) != CatalogMalformed {
+		t.Fatalf("catalog over the byte limit: %v", err)
 	}
 }
 
