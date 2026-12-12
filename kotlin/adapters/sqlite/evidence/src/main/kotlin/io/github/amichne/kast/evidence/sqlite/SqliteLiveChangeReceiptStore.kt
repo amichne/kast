@@ -87,7 +87,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
                 val expected =
                     LiveReceiptRow(
                         receiptIdentity = identity,
-                        version = version.toLong(),
+                        version = StoredInteger.Exact(version.toLong()),
                         document = document,
                         digest = digest,
                     )
@@ -170,7 +170,7 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
 
 private data class LiveReceiptRow(
     val receiptIdentity: String,
-    val version: Long,
+    val version: StoredInteger,
     val document: String,
     val digest: String,
 )
@@ -194,7 +194,7 @@ private fun Connection.receiptRow(identity: ChangePlanIdentity): LiveReceiptRowO
                     LiveReceiptRowObservation.Found(
                         LiveReceiptRow(
                             receiptIdentity = rows.getString("receipt_identity"),
-                            version = rows.getLong("codec_version"),
+                            version = rows.storedInteger("codec_version"),
                             document = rows.getString("document"),
                             digest = rows.getString("document_sha256"),
                         )
@@ -232,7 +232,9 @@ private fun decode(
     planIdentity: ChangePlanIdentity,
     row: LiveReceiptRow,
 ): LiveChangeReceiptLookup {
-    if (row.version !in 1L..2L)
+    if (row.version !is StoredInteger.Exact)
+        return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
+    if (row.version.value !in 1L..2L)
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.VERSION_UNSUPPORTED)
     if (digest(row.document) != row.digest)
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
@@ -242,7 +244,7 @@ private fun decode(
         } catch (_: SerializationException) {
             return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
         }
-    if (content.version.toLong() != row.version)
+    if (content.version.toLong() != row.version.value)
         return LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
     val decoded =
         when (content.kind) {

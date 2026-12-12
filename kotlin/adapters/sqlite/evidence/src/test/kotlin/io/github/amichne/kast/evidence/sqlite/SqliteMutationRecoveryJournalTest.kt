@@ -99,6 +99,30 @@ class SqliteMutationRecoveryJournalTest {
         )
     }
 
+    @Test
+    fun `recovery ordinals must be exact SQLite integers without narrowing`() {
+        val fixture = MutationRecoveryEvidenceFixture()
+        for (table in listOf("mutation_recovery_planned_write", "mutation_recovery_applied_write")) {
+            val database = temporaryDirectory.resolve("$table.db")
+            val journal = open(database)
+            assertDurable(journal.prepare(fixture.prepared), fixture.prepared)
+            assertDurable(journal.recordApplied(fixture.prepared, fixture.applied), fixture.applied)
+            for (ordinal in listOf(4294967296L, 0.5, "0bad")) {
+                DriverManager.getConnection("jdbc:sqlite:$database").use { connection ->
+                    connection.prepareStatement("UPDATE $table SET ordinal = ?").use { statement ->
+                        statement.setObject(1, ordinal)
+                        assertEquals(1, statement.executeUpdate())
+                    }
+                }
+                val loaded = open(database).load(fixture.binding)
+                assertEquals(
+                    MutationRecoveryEvidenceFailure.CORRUPT_RECORD,
+                    assertInstanceOf(MutationRecoveryLoadResult.Rejected::class.java, loaded).failure,
+                )
+            }
+        }
+    }
+
     private fun crashAt(point: MutationRecoveryFaultPoint): CrashObservation {
         val fixture = MutationRecoveryEvidenceFixture(point.ordinal.toString(16).first())
         val database = temporaryDirectory.resolve("crash-${point.name}.db")

@@ -189,6 +189,27 @@ class SqliteLiveChangePlanStoreTest {
     }
 
     @Test
+    fun `text and fractional plan versions cannot be coerced to a supported integer`() {
+        val location = location()
+        val plan = fixture()
+        val identity = assertInstanceOf<LiveChangePlanIssuance.Issued>(open(location).issuePlan(plan)).identity
+        for (version in listOf(1.5, "1bad")) {
+            database(location) { connection ->
+                connection.prepareStatement("UPDATE live_change_plan SET codec_version = ?").use { statement ->
+                    statement.setObject(1, version)
+                    assertEquals(1, statement.executeUpdate())
+                }
+            }
+            val reopened = open(location)
+            assertEquals(
+                LiveChangePlanStoreFailure.CORRUPT_RECORD,
+                assertInstanceOf<LiveChangePlanLookup.Rejected>(reopened.loadPlan(identity)).failure,
+            )
+            assertInstanceOf<LiveChangePlanIssuance.Rejected>(reopened.issuePlan(plan))
+        }
+    }
+
+    @Test
     fun `a recomputed storage digest does not authorize altered plan content`() {
         val location = location()
         val plan = fixture()
