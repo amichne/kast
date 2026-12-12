@@ -356,8 +356,11 @@ cmd_verdict() {
     case "$#:$1" in
         2:--request|1:--request=*)
             # A retained read can select a different presentation without changing the original question.
-            page_meta="$META + \" \" + ((.document.presentation_output // .document.question.output)
-              | .type + \" \" + ((.fields // []) | join(\",\")))"
+            # FINAL can describe a suffix, even an empty one. A verdict covers every row and its evidence.
+            page_meta="if ((.document.row_window.start // 0) == 0 and (.document.evidence_window.start // 0) == 0)
+              then $META + \" \" + ((.document.presentation_output // .document.question.output)
+                | .type + \" \" + ((.fields // []) | join(\",\")))
+              else \"suffix\" end"
             ;;
         *:--request|*:--request=*) refuse REQUEST_TAKES_ONE_FILE ;;
         *)
@@ -375,6 +378,7 @@ cmd_verdict() {
         esac
     fi
     first_page "$first"
+    [ "$meta" != suffix ] || refuse VERDICT_REQUIRES_START
     items=$(printf '%s' "$payload" | sed -e 's/^\[//' -e 's/\]\]$//')
     cursor=${meta%% *} ref=${meta#* }
     case "$ref" in

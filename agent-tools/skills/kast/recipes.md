@@ -361,6 +361,10 @@ The first verdict's row count counts use sites. The second counts the declaratio
 With `--request`, the document owns its retention and budget, so the recipe adds no flag.
 A plain `references` query emits one symbol row for each use, so its row count counts uses.
 
+For a verdict on a retained result, start both `cursor` and `evidence_cursor` at zero.
+`VERDICT_REQUIRES_START` means an earlier row or piece of evidence was skipped. To read just
+the remaining pages, use `kast query --request` with the returned cursors.
+
 A `READ_RESULT` request can choose new fields for retained symbols. For example, you can add locations
 after a names-only query. Request occurrences in the initial query if you need use sites.
 The recipe keeps the requested presentation and symbol fields on
