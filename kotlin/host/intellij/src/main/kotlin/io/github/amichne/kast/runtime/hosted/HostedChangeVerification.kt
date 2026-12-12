@@ -22,7 +22,6 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyResult
 import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
 import io.github.amichne.kast.query.protocol.CanonicalSelectorCodec
 import io.github.amichne.kast.query.protocol.CanonicalSelectorEncoding
-import io.github.amichne.kast.traversal.service.traversalOperations
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadResult
@@ -241,7 +240,7 @@ private fun verificationPorts(
         HostedSemanticServices(project, context, io.github.amichne.kast.query.protocol.QueryReferenceTransport.Inline)
     return LiveAddDeclarationVerificationPorts(
         services.relations,
-        traversalOperations(services.relations),
+        hostedTraversalOperations(services.relations),
         services.diagnostics,
     )
 }
