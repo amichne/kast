@@ -12,6 +12,7 @@ base {
 
 dependencies {
     implementation(project(":distribution:contract"))
+    testFixturesImplementation(libs.serialization.json)
 }
 
 tasks.named<Test>("test") {
