@@ -14,6 +14,7 @@ import com.intellij.openapi.vfs.newvfs.RefreshQueue
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure as PublicFailure
+import io.github.amichne.kast.protocol.contract.WorkspaceRefreshResult
 import io.github.amichne.kast.runtime.hosted.ProjectDocumentPreparation
 import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessHost
 import io.github.amichne.kast.runtime.hosted.lifecycle.prepareProjectJbr
@@ -52,18 +53,20 @@ internal class IntellijWorkspaceRefreshPort(
     private val watchFreshness = NativeWatchFreshness()
 
     /** Granted only for a newly created managed Project, never from semantic request admission. */
-    fun prepareInitialLink(): Refinement<Unit, PublicFailure> {
+    fun prepareInitialLink(): Refinement<Unit, WorkspaceRefreshResult.Rejected> {
         com.intellij.openapi.application.ApplicationManager.getApplication().assertIsDispatchThread()
-        if (project.isDisposed) return Refinement.Rejected(PublicFailure.DISPOSED)
-        if (!TrustedProjects.isProjectTrusted(project)) return Refinement.Rejected(PublicFailure.UNLINKED_BUILD)
-        if (!saveProjectDocuments(root)) return Refinement.Rejected(PublicFailure.UNSAVED_DOCUMENTS)
+        if (project.isDisposed) return Refinement.Rejected(WorkspaceRefreshResult.Rejected(PublicFailure.DISPOSED))
+        if (!TrustedProjects.isProjectTrusted(project))
+            return Refinement.Rejected(WorkspaceRefreshResult.Rejected(PublicFailure.UNLINKED_BUILD))
+        if (!saveProjectDocuments(root))
+            return Refinement.Rejected(WorkspaceRefreshResult.Rejected(PublicFailure.UNSAVED_DOCUMENTS))
         if (ExternalSystemApiUtil.getSettings(project, GRADLE).linkedProjectsSettings.isNotEmpty())
-            return Refinement.Rejected(PublicFailure.UNLINKED_BUILD)
+            return Refinement.Rejected(WorkspaceRefreshResult.Rejected(PublicFailure.UNLINKED_BUILD))
         val headless = ManagedHeadlessHost.current()
         if (headless != null) {
             when (val jbr = headless.prepareProjectJbr(project)) {
                 is Refinement.Refined -> Unit
-                is Refinement.Rejected -> return jbr
+                is Refinement.Rejected -> return Refinement.Rejected(WorkspaceRefreshResult.Rejected(jbr.failure))
             }
         }
         val path = java.nio.file.Path.of(root.value)
@@ -81,12 +84,15 @@ internal class IntellijWorkspaceRefreshPort(
     private fun privateGradleSettings(
         headless: ManagedHeadlessHost,
         root: Path,
-    ): Refinement<GradleProjectSettings, PublicFailure> {
+    ): Refinement<GradleProjectSettings, WorkspaceRefreshResult.Rejected> {
         GradleSettings.getInstance(project).setupGradleSettings()
         val settings = GradleDefaultProjectSettings.createProjectSettings(root.toString())
         val version = GradleInstallationManager.guessGradleVersion(settings)
         if (version == null)
-            return rejectPrivateGradleJvmSettings(PrivateGradleJvmFailure.GRADLE_DISTRIBUTION_UNAVAILABLE)
+            return rejectPrivateGradleJvmSettings(
+                PrivateGradleJvmFailure.GRADLE_DISTRIBUTION_UNAVAILABLE,
+                PrivateGradleJvmDeclaration.Unspecified,
+            )
         if (GradleDaemonJvmHelper.isProjectUsingDaemonJvmCriteria(root, version)) {
             recordPrivateGradleJvm(PrivateGradleJvmObservation.DaemonCriteria)
             return Refinement.Refined(settings)
@@ -105,7 +111,7 @@ internal class IntellijWorkspaceRefreshPort(
             if (compatibility == GradleJavaHomeCompatibility.COMPATIBLE) break
         }
         return when (val binding = privateGradleJvmBinding(declaration, bundledHome, observations)) {
-            is Refinement.Rejected -> rejectPrivateGradleJvmSettings(binding.failure)
+            is Refinement.Rejected -> rejectPrivateGradleJvmSettings(binding.failure, declaration)
             is Refinement.Refined -> {
                 settings.gradleJvm = binding.value.sdkReference
                 recordPrivateGradleJvm(PrivateGradleJvmObservation.Selected(binding.value.authority))

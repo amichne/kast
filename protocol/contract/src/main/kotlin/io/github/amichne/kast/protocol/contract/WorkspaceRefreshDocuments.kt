@@ -56,7 +56,11 @@ sealed interface WorkspaceRefreshResult {
 
     @Serializable
     @SerialName("rejected")
-    data class Rejected(val reason: WorkspaceRefreshFailure) : WorkspaceRefreshResult
+    data class Rejected(
+        val reason: WorkspaceRefreshFailure,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val gradleJvm: GradleJvmRejection? = null,
+    ) : WorkspaceRefreshResult
 
     @Serializable
     @SerialName("configured")
