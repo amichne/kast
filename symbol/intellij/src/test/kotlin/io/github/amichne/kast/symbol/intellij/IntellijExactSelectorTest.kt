@@ -24,6 +24,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTarget
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
@@ -155,17 +156,20 @@ class IntellijExactSelectorTest {
     fun `native query round trips identical compiler evidence and rejects changed identity`() {
         val selection = SymbolDiscoverySelection.select(batch(7), 0).refined()
         val evidence = evidence(selection, "sample.Service.call(kotlin.Int)")
-        val query = query(IntellijCompilerSymbolLookupResult.Found(evidence))
+        val offset = SymbolDiscoverySourceOffset.parse(11).refined()
+        val query = query(IntellijCompilerSymbolLookupResult.Found(evidence, offset))
 
-        val selector =
-            (query.resolve(compiled(selection.lease, selection.scope), selection)
-                    as IntellijSymbolSelectorResolution.Resolved)
-                .selector
+        val resolved =
+            query.resolve(compiled(selection.lease, selection.scope), selection)
+                as IntellijSymbolSelectorResolution.Resolved
+        val selector = resolved.selector
+        assertEquals(offset, resolved.description.nameOffset)
         val described =
             query.describe(compiled(selector.lease, selector.scope), selector)
                 as IntellijSymbolDescriptionResolution.Described
 
         assertSame(selector, described.description.selector)
+        assertEquals(offset, described.description.nameOffset)
         val changed =
             query(IntellijCompilerSymbolLookupResult.Found(evidence(selection, "sample.Service.call(kotlin.String)")))
                 .describe(compiled(selector.lease, selector.scope), selector)

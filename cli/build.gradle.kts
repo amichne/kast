@@ -74,9 +74,11 @@ dependencies {
 }
 
 tasks.named<Test>("test") {
+    // PublicJqLibraryTest runs the shipped rejection guard with the embedded jq engine.
     // PublicSkillCommandDriftTest parses every command that the bundled guidance teaches.
     inputs
         .files(
+            File(repositoryRoot.asFile, "agent-tools/skills/kast/scripts/kast-recipe"),
             File(repositoryRoot.asFile, "agent-tools/skills/kast/SKILL.md"),
             File(repositoryRoot.asFile, "agent-tools/skills/kast/recipes.md"),
             File(repositoryRoot.asFile, "agent-tools/skills/kast/public-cli.md"),

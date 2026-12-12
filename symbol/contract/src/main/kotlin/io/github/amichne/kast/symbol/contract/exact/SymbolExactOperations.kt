@@ -7,7 +7,12 @@ data class SymbolResolutionRequest(val selection: SymbolDiscoverySelection)
 data class ExactSymbolRequest(val selector: SymbolSelector)
 
 /** Exact symbol returned by `symbol.resolve`; no weaker candidate identity remains. */
-data class ResolvedSymbol(val selector: SymbolSelector)
+data class ResolvedSymbol(val description: SymbolDescription) {
+    constructor(selector: SymbolSelector) : this(SymbolDescription.from(selector))
+
+    val selector: SymbolSelector
+        get() = description.selector
+}
 
 /** Finite host-neutral reasons native exact-symbol compilation cannot produce evidence. */
 enum class SymbolExactCompilerRejection {
@@ -27,7 +32,12 @@ enum class SymbolExactCompilerRejection {
 
 /** Closed compiler-port output for `symbol.resolve`. */
 sealed interface SymbolResolutionCompilation {
-    data class Resolved(val selector: SymbolSelector) : SymbolResolutionCompilation
+    data class Resolved(val description: SymbolDescription) : SymbolResolutionCompilation {
+        constructor(selector: SymbolSelector) : this(SymbolDescription.from(selector))
+
+        val selector: SymbolSelector
+            get() = description.selector
+    }
 
     data class Rejected(val reason: SymbolExactCompilerRejection) : SymbolResolutionCompilation
 }

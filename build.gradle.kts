@@ -687,7 +687,12 @@ val configurationIngressTest = tasks.register<Exec>("configurationIngressTest") 
 val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
     group = "verification"
     description = "Runs the shipped kast-recipe command against a strictly scripted kast executable."
-    sealedInputs.include("agent-tools/skills/kast/scripts/kast-recipe", "packaging/tests/test-kast-recipe.py")
+    sealedInputs.include(
+        "agent-tools/skills/kast/scripts/kast-recipe",
+        "packaging/tests/test-kast-recipe.py",
+        "cli/src/test/resources/recipe/*.json",
+        "protocol/wire/src/test/resources/caller-attribution/*.expected.json",
+    )
     executableFile.set(validationExecutable("python3"))
     arguments.set(listOf("packaging/tests/test-kast-recipe.py"))
 }

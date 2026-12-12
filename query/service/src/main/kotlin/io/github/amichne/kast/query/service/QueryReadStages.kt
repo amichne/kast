@@ -172,7 +172,7 @@ internal class QueryReadStages(
                     state.limit(QueryLimitation.REFINEMENT_INCOMPLETE)
                     state.contractViolation = true
                 } else if (declarationKinds == null || selector.kind in declarationKinds.values) {
-                    add(QuerySymbol(SymbolDescription.from(selector), emptyList(), textMatches = textMatches))
+                    add(QuerySymbol(result.symbol.description, emptyList(), textMatches = textMatches))
                 }
             }
             is SymbolResolutionResult.Rejected -> {

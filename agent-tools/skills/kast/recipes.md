@@ -26,6 +26,8 @@ Text matches that no declaration or use accounts for, 1:
 - The text matches count, per file, the lines with a word match that no declaration or resolved use accounts for,
   such as comments, strings, and reflection. Each match needs its own resolved use: a line with one resolved use and
   one other match is listed.
+  A declaration accounts for its name token even after a comment or annotation. A listed Java class also
+  accounts for its constructors' names. If constructor selection is incomplete, keep the remaining text leads.
   When no declaration matches, the text is the answer, so the lines are listed.
 - A rejected or incomplete search says `not complete` and names its reason, on the answer or on one declaration.
 - Each list shows its first 10 files or lines and says how many more it leaves out. The totals count every entry.
@@ -89,22 +91,26 @@ kast recipe verdict --name OrderService --in services/orders --source-set main -
 ```
 
 Pass ordinary `kast query` flags. The command adds `--retain`, `--jq`, and a large return budget, so do not pass them.
-Its answer has three parts:
+Read the verdict, its basis and the rows together.
 
 - The `Verdict:` line says `complete` with the row count, or names what keeps the result from being complete:
   its status, a search that is not exhaustive, failures, omissions, and incomplete evidence.
   It also counts the stored-lambda calls that have no caller row.
+- The model and each selected pack show the basis of a caller answer. A selected pack can have no applied rules.
+  With `--json`, inspect `verdict.completion.model` and `verdict.completion.packs[].rules[]`.
 - The `Result:` line names the retained result. Pass it to `--from` or to a set stage.
-- One line per row, read from every page.
+- Each caller row gives its connections. With `--json`, inspect `items[].connections[].attribution` for symbols
+  or `items[].relation.attribution` for occurrences. Check each connection for callers with several sites.
 
 A result is **complete** only when its verdict line says `complete`. With `--json`, that means `verdict.type` and
 `verdict.status` are `complete`, `exhaustive` is `true`, `failures` and `omissions` are `0`, and `evidence_complete` is `true`.
+Check text-only matches and unresolved dependencies before inferring absence from the imported model.
 Match the strength of each claim to the verdict:
 
 | Verdict | Claim |
 | --- | --- |
 | Complete with rows | "Exactly these, in this scope." |
-| Complete and empty | "None exist in this scope, under static compiler resolution." |
+| Complete and empty | "None found in this scope and imported model." |
 | Qualified or rejected | "At least these." Report the omissions and failures. Never claim absence. |
 
 A Kast rejection prints its document as an outline, with Kast's status. A refusal by the recipe prints `Refused:` and its reason.
@@ -137,10 +143,11 @@ kast recipe verdict --ref "$ref" --relation implementations --relation callers
 
 Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
 
-A `callers` row names a calling declaration. It is not a call site. Its `attribution` tells why the declaration is a caller.
-A call inside a stored lambda has no row when Kast cannot prove who runs the lambda.
-The verdict counts those calls as stored-lambda calls left out. The rows leave that many calls out.
-To list call sites, use `call-sites`:
+A `callers` row names a calling declaration. Distinguish a lexical call from a `callback-invoker`
+or a `callback-in-place` connection. For a workspace rule, cite the pack and rule and review the claim in source.
+See [calls inside stored lambdas](public-cli.md#calls-inside-stored-lambdas) for the full query and recovery steps.
+When Kast cannot establish who runs a stored lambda, report any proven callers and leave that edge open.
+To list source uses, including calls inside stored lambdas, use `call-sites`.
 
 ```sh
 kast recipe call-sites --ref "$ref" --relation-in core/src/main/kotlin
@@ -353,6 +360,18 @@ Write `owners.json` with the ref of `A`:
 The first verdict's row count counts use sites. The second counts the declarations that own them.
 With `--request`, the document owns its retention and budget, so the recipe adds no flag.
 A plain `references` query emits one symbol row for each use, so its row count counts uses.
+
+For a verdict on a retained result, start both `cursor` and `evidence_cursor` at zero.
+`VERDICT_REQUIRES_START` means an earlier row or piece of evidence was skipped. To read just
+the remaining pages, use `kast query --request` with the returned cursors.
+
+A `READ_RESULT` request can choose new fields for retained symbols. For example, you can add locations
+after a names-only query. Request occurrences in the initial query if you need use sites.
+The recipe keeps the requested presentation and symbol fields on
+later pages, including an explicit empty field list. In the raw query response, `question.output`
+describes the original query. When the read changes that choice, `presentation_output` records the new one.
+If another presentation needs paging, `PAGE_OUTPUT_UNSUPPORTED` means to read it directly with
+`kast query --request` using the returned cursors and the same output.
 
 **Where does the workspace use a library declaration:**
 

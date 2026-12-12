@@ -9,6 +9,8 @@ import io.github.amichne.kast.query.contract.QuerySourceSyntax
 import io.github.amichne.kast.query.contract.QuerySymbolFields
 import io.github.amichne.kast.query.contract.QueryTextMatches
 import io.github.amichne.kast.symbol.contract.ResolvedSymbol
+import io.github.amichne.kast.symbol.contract.SymbolDescription
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWord
 import io.github.amichne.kast.symbol.contract.SymbolResolutionResult
 import io.github.amichne.kast.symbol.contract.SymbolTextMatch
@@ -21,6 +23,27 @@ import org.junit.jupiter.api.Test
 
 class QueryTextDiscoveryRetentionTest {
     private val text = QueryTextDiscoveryFixture()
+
+    @Test
+    fun `a discovered name keeps its source offset and charges it to the row`() = runTest {
+        val fixture = QueryServiceTest()
+        val service =
+            fixture.service(
+                discovery = text.discovery(text.match(fixture)),
+                exact =
+                    fixture.exactOperations { selection ->
+                        val selector = fixture.selector(selection)
+                        val offset = SymbolDiscoverySourceOffset.parse(selector.range.startInclusive + 4).refined()
+                        SymbolResolutionResult.Resolved(ResolvedSymbol(SymbolDescription.from(selector, offset)))
+                    },
+            )
+        val result =
+            assertInstanceOf(QueryExecutionResult.Complete::class.java, service.run(fixture.request(text.plan(), 8)))
+        val row = result.result.symbolRows().single()
+        assertEquals(row.selector.range.startInclusive + 4, row.description.nameOffset?.value)
+        val bare = row.copy(description = SymbolDescription.from(row.selector))
+        assertTrue(row.projectedUtf8Size() > bare.projectedUtf8Size())
+    }
 
     @Test
     fun `retained word rows keep immutable lexical evidence without repeating discovery or refinement`() = runTest {

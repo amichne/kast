@@ -36,7 +36,7 @@ class IntellijSymbolExactCompilerAdapter internal constructor(private val resolv
                     modelCompilation,
                 )
         ) {
-            is IntellijSymbolSelectorResolution.Resolved -> SymbolResolutionCompilation.Resolved(resolution.selector)
+            is IntellijSymbolSelectorResolution.Resolved -> SymbolResolutionCompilation.Resolved(resolution.description)
             is IntellijSymbolSelectorResolution.Rejected ->
                 SymbolResolutionCompilation.Rejected(resolution.reason.toCompilerRejection())
         }

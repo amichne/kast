@@ -30,6 +30,9 @@ internal data class QueryCompleteCliDocument(
     @kotlinx.serialization.Transient
     val presentationOutput: io.github.amichne.kast.protocol.contract.QueryOutputDocument? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("presentation_output")
+    val presentationOverride: io.github.amichne.kast.protocol.contract.QueryOutputDocument? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     @SerialName("relation_graph")
     val relationGraph: QueryRelationGraphCliDocument? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -88,6 +91,9 @@ internal data class QueryQualifiedCliDocument(
     @kotlinx.serialization.Transient val originalItems: List<QueryResultItemDocument> = emptyList(),
     @kotlinx.serialization.Transient
     val presentationOutput: io.github.amichne.kast.protocol.contract.QueryOutputDocument? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("presentation_output")
+    val presentationOverride: io.github.amichne.kast.protocol.contract.QueryOutputDocument? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     @SerialName("relation_graph")
     val relationGraph: QueryRelationGraphCliDocument? = null,
