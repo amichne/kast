@@ -855,4 +855,9 @@ func TestTheInstalledClassDataArchiveIsUsedOnlyWhenItExists(t *testing.T) {
 	if at < 0 || at > cp {
 		t.Fatalf("the archive must precede the class path: %v", f.executed[2])
 	}
+	// The archive was created without the native access needed for a skill publication.
+	f.run(t, "", nil, "install", "--json", "skill")
+	if slices.Contains(f.executed[3], option) {
+		t.Fatalf("skill export attempted to load an incompatible archive: %v", f.executed[3])
+	}
 }

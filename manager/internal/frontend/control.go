@@ -125,25 +125,38 @@ func (c *Catalog) runtimeHome(installation string) (string, error) {
 // CONTROL_COMMAND_PROPERTY in distribution/cli.
 const commandProperty = "kast.command"
 
-// exportsSkill identifies the management target without consuming its arguments. The --output
-// directory can precede the target and can itself be named "skill".
+// exportsSkill recognizes InstallCommand without changing its arguments. The build installer
+// also accepts --json, and the --output directory can precede the target and be named "skill".
 func (p invocation) exportsSkill() bool {
-	if p.entry != "management" || len(p.arguments) == 0 || p.arguments[0] != "install" {
+	args := p.arguments
+	if len(args) > 0 && args[0] == "--" {
+		args = args[1:]
+	}
+	if p.entry != "management" || len(args) < 2 || args[0] != "install" {
 		return false
 	}
-	for i := 1; i < len(p.arguments); i++ {
-		switch arg := p.arguments[i]; {
+	target := false
+	for i := 1; i < len(args); i++ {
+		switch arg := args[i]; {
 		case arg == "--output":
 			i++
+			if i == len(args) {
+				return false
+			}
 		case arg == "--json", strings.HasPrefix(arg, "--output="):
 			continue
 		case arg == "--":
-			return i+2 == len(p.arguments) && p.arguments[i+1] == "skill"
+			if target {
+				return i+1 == len(args)
+			}
+			return i+2 == len(args) && args[i+1] == "skill"
+		case arg == "skill" && !target:
+			target = true
 		default:
-			return arg == "skill"
+			return false
 		}
 	}
-	return false
+	return target
 }
 
 // jvmCommand is the exact process the JVM entry runs: the runtime's java, the command the caller ran, the launcher
@@ -156,15 +169,14 @@ func (c *Catalog) jvmCommand(installation, javaHome, executable string, parsed i
 	// Standard output carries only the entry's document: JVM warnings, such as a rejected archive, go to stderr.
 	command := []string{filepath.Join(javaHome, "bin", "java"), "-Xlog:disable", "-Xlog:all=warning:stderr",
 		"-D" + commandProperty + "=" + executable}
-	// The installer creates the archive with this runtime; the JVM maps it only if it still matches.
-	if archive := filepath.Join(installation, c.control.SharedArchive); regularFile(archive) {
+	// Publishing a skill calls the platform's atomic no-replace rename through java.lang.foreign.
+	// The installer creates its class archive without native access, so the JVM rejects it in this mode.
+	if parsed.exportsSkill() {
+		command = append(command, "--enable-native-access=ALL-UNNAMED")
+	} else if archive := filepath.Join(installation, c.control.SharedArchive); regularFile(archive) {
 		command = append(command, "-XX:SharedArchiveFile="+archive)
 	}
 	command = append(command, parsed.jvmOptions...)
-	// Publishing a skill calls the platform's atomic no-replace rename through java.lang.foreign.
-	if parsed.exportsSkill() {
-		command = append(command, "--enable-native-access=ALL-UNNAMED")
-	}
 	command = append(command, "-cp", strings.Join(classPath, string(filepath.ListSeparator)), c.control.MainClass,
 		entrypointPrefix+parsed.entry)
 	return append(command, parsed.arguments...)
