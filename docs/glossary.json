@@ -44,7 +44,7 @@
           "locator": "WorkspaceDependencySharing"
         },
         {
-          "path": "distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt",
+          "path": "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt",
           "locator": "ContainerStore"
         }
       ],
@@ -69,19 +69,19 @@
       ],
       "localSources": [
         {
-          "path": "distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt",
+          "path": "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt",
           "locator": "seedWorkspace"
         },
         {
-          "path": "distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt",
+          "path": "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt",
           "locator": "seedGeneration"
         },
         {
-          "path": "distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt",
+          "path": "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt",
           "locator": "WorkspaceSeedSnapshots"
         },
         {
-          "path": "distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt",
+          "path": "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt",
           "locator": "cloneWorkspaceSystem"
         }
       ],
@@ -164,11 +164,11 @@
       ],
       "localSources": [
         {
-          "path": "distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerModel.kt",
+          "path": "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerModel.kt",
           "locator": "AdmittedContainer"
         },
         {
-          "path": "distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt",
+          "path": "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt",
           "locator": "ContainerStore"
         }
       ],

@@ -253,12 +253,12 @@
                 ":distribution:cli"
             ],
             "sourceRoots": [
-                "distribution/cli/src/main/java",
-                "distribution/cli/src/main/kotlin",
-                "distribution/cli/src/main/resources",
-                "distribution/cli/src/test/java",
-                "distribution/cli/src/test/kotlin",
-                "distribution/cli/src/test/resources"
+                "kotlin/apps/management/src/main/java",
+                "kotlin/apps/management/src/main/kotlin",
+                "kotlin/apps/management/src/main/resources",
+                "kotlin/apps/management/src/test/java",
+                "kotlin/apps/management/src/test/kotlin",
+                "kotlin/apps/management/src/test/resources"
             ]
         },
         {

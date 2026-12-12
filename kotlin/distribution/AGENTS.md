@@ -7,8 +7,8 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: distribution/cli/build.gradle.kts
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
+  - path: kotlin/apps/management/build.gradle.kts
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
   - path: kotlin/distribution/contract/build.gradle.kts
   - path: kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt
   - path: kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/KastConfigurationCatalogue.kt
@@ -41,14 +41,14 @@ Defines installation contracts, the management command graph, managed filesystem
 - [ConfigurationSchemaDocument.kt](contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt) - typed installed configuration.
 - [ManagedInstallationOwnedTree.kt](managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedInstallationOwnedTree.kt) - the admitted installation tree.
 - Follow [Control dispatch](../../manager/internal/frontend/AGENTS.md) before changing JVM command handling.
-- [KastManagementMain.kt](../../distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt) - the management process entry.
+- [KastManagementMain.kt](../apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt) - the management process entry.
 - [`plugin-release.gradle.kts`](../../distribution/release/plugin-release.gradle.kts) - Control and Host release tasks.
 - [component_release.py](../../distribution/release/component_release.py) - component asset records and checksum admission.
 
 ## Subdirectories
 
 - [contract/](contract/) - configuration, bootstrap, transport, and runtime identities.
-- [cli/](../../distribution/cli/AGENTS.md) - the public command and authored lifecycle rules.
+- [cli/](../apps/management/AGENTS.md) - the public command and authored lifecycle rules.
 - [output/](output/AGENTS.md) - JSON projection and exact value preservation.
 - [managed/](managed/) - installation trees, recovery receipts, IDE discovery, and endpoint effects.
 - [release/](../../distribution/release/) - release records, product gates, SBOM files, and archive assembly.

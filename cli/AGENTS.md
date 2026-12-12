@@ -43,7 +43,7 @@ code_sources:
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/QueryCostPlan.kt
   - path: cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/QuerySessionRejectionDetail.kt
   - path: cli/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativeJqCompositionTest.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
 x-slopsentral-claims: |
   claim shell-exits "`PublicShellExit` assigns status 10 to semantic failure, 11 to delivery failure and 124 to elapsed time."
     in cli/AGENTS.md#scope
@@ -98,7 +98,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - Focused public CLI cases: `mise run gradle :cli:test --tests 'io.github.amichne.kast.cli.publicshell.*'`. This task excludes the native launcher suite.
 - Control composition: `mise run launcher`. The root Gradle task runs the staged Control product: the Go executable, its `lib`, and its catalog, against a local peer.
 - `KastControlMain` is the single JVM entry behind the Go Control executable. It composes the existing command owners.
-- `distribution/cli` owns management commands. `NativeControlInvocation` owns private mode admission.
+- `kotlin/apps/management` owns management commands. `NativeControlInvocation` owns private mode admission.
 - `assembleControlLayout` supplies the launchers and the `jvm-control-v1` layout marker.
 - `assembleControlLibraries` supplies `lib`. JVM bytecode exists only there, in the catalog's class path order.
 - `PublicHook.kt` owns `kast --internal-entrypoint=query hook session-start`. It admits host events for passive context without trust, workspace writes, or Host startup.
@@ -110,7 +110,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 ## Navigation Hints
 
 - Trace product installation and upgrade through [Go dispatch](../manager/internal/frontend/AGENTS.md) and `manager/internal/install`.
-- For skill export, use [the install routing rule](../manager/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) and the [JVM parser](../distribution/cli/AGENTS.md).
+- For skill export, use [the install routing rule](../manager/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) and the [JVM parser](../kotlin/apps/management/AGENTS.md).
 - The outgoing Control retires through `--internal-install managed-retire`.
 
 - `ManagedHeadlessShutdown` inspects, settles, and stops the managed headless Host through `ManagedHostBridge`, then awaits the same process's exit.
