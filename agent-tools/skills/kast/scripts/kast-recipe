@@ -1156,11 +1156,6 @@ find_one() {
     done
     case "$max" in ''|0*|*[!0-9]*) refuse MAX_DECLARATIONS_INVALID ;; esac
     case "$max_sites" in all) max_sites=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_SITES_INVALID ;; esac
-    work=$(mktemp -d "${TMPDIR:-/tmp}/kast-find.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
-    trap 'rm -rf "$work"' EXIT
-    # The text search never narrows the compiler search, so it runs while Kast answers.
-    text_search "$name" "${text_in:-.}" "$work/hits" &
-    searching=$!
     # The default answer is short: declaration spans and per-file counts, capped. --fields adds the rest. Cost is
     # mostly the text an agent reads once, so a lookup that wants only the declaration pays for nothing else.
     with_ref=false with_verdict=false with_counts=false tests="" lines=""
@@ -1175,6 +1170,13 @@ find_one() {
             *) refuse FIELD_UNKNOWN ;;
         esac
     done
+    work=$(mktemp -d "${TMPDIR:-/tmp}/kast-find.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
+    # On early failure, let the background writer finish before removing its directory.
+    searching=""
+    trap 'if [ -n "$searching" ]; then wait "$searching" || :; fi; rm -rf "$work"' EXIT
+    # The text search never narrows the compiler search, so it runs while Kast answers.
+    text_search "$name" "${text_in:-.}" "$work/hits" &
+    searching=$!
     site_format=grouped
 
     row='(.ref + "|" + (.signature.qualifiedIdentity // "") + "|" + .location.file + "|"
@@ -1275,6 +1277,7 @@ find_one() {
     # Resolve absolute UTF-16 offsets to the same line and column keys used by reference occurrences.
     locate_rows < "$work/names" | awk -F '|' '$5 != "" && $6 != "" { print $1 ":" $5 ":" $6 }' >> "$keys"
     wait "$searching" || true
+    searching=""
     status=$(cat "$work/hits.status" 2> /dev/null) || refuse TEXT_SEARCH_FAILED
     case "$status" in 0|1) ;; *) refuse TEXT_SEARCH_FAILED ;; esac
     # Each unaccounted hit as "file<TAB>line<TAB>text", file and text as JSON string content, text without leading space.
