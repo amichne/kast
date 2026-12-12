@@ -20,7 +20,7 @@
       }
     },
     "child-routing": {
-      "lines manager/internal/frontend/run.go#L94-L100": {
+      "lines control-go/internal/frontend/run.go#L94-L100": {
         "algorithm": "repo-lines-v1",
         "start": 94,
         "end": 100,
@@ -51,7 +51,7 @@
       }
     },
     "control-directory": {
-      "lines manager/cmd/kast/main.go#L25-L34": {
+      "lines control-go/cmd/kast/main.go#L25-L34": {
         "algorithm": "repo-lines-v1",
         "start": 25,
         "end": 34,
@@ -80,7 +80,7 @@
     "directory-policy": {
       "symbol .github/scripts/ci/directory_toolchains.py::DIRECTORIES": {
         "algorithm": "sha256",
-        "sha256": "62fd20b936ca3e9194fa1fc2c941eb83cca0198279ad5c72b5d83c8b3464e48c"
+        "sha256": "1ec9f904b2fde84a7502198d444560fcdc4702e2cfaef96fe47c99b525ec18b1"
       },
       "symbol .github/scripts/ci/directory_toolchains.py::admitted": {
         "algorithm": "sha256",
@@ -92,7 +92,7 @@
       },
       "symbol .github/scripts/ci/directory_toolchains.py::violations": {
         "algorithm": "sha256",
-        "sha256": "09a46b46c143d949821acc2d96fc86332c2e3399b7b77d10c3ec0e8a0f7f55a0"
+        "sha256": "6b310063c22d8643a1350c0b39124eedd59f13afd442fb22d582f0d5471787ed"
       }
     },
     "discovery-defaults": {
@@ -197,7 +197,7 @@
       }
     },
     "install-routing": {
-      "lines manager/internal/frontend/run.go#L187-L190": {
+      "lines control-go/internal/frontend/run.go#L187-L190": {
         "algorithm": "repo-lines-v1",
         "start": 187,
         "end": 190,
@@ -431,7 +431,7 @@
   },
   "references": {
     "child-routing": {
-      "manager/AGENTS.md#purpose": {
+      "control-go/AGENTS.md#purpose": {
         "passage": "9d54d30669f3654fe596132e020a30d0ee197bc10ff24c724877b510f27ca292",
         "statement": "06317ffc58f53030fc2fd754b946d097e13aee458e44a0a8f06deded620c8bff"
       }
@@ -453,9 +453,9 @@
       }
     },
     "directory-policy": {
-      "manager/AGENTS.md#purpose": {
+      "control-go/AGENTS.md#purpose": {
         "passage": "9d54d30669f3654fe596132e020a30d0ee197bc10ff24c724877b510f27ca292",
-        "statement": "ced5a8df4addb24db48ab0a2fa810fe3a9002e27ef3f576fec486c15ef66ac19"
+        "statement": "03e17c35d9375309f3b6c80915349f769af23c85895a1ad1ba321c01d6ee0672"
       }
     },
     "fixture-selection": {
@@ -486,11 +486,11 @@
     },
     "install-routing": {
       "kotlin/apps/control/AGENTS.md#navigation-hints": {
-        "passage": "0904c2252cc245070924dcffd096b2734d7dbc40d0f14167ba66c36854045e43",
+        "passage": "a69c229c77cec3a8d1486ea2ea60d5edfc3a39770cbe072de58716ffce092c28",
         "statement": "ef677d2799370367c1f295899a6055475add903e17811bf8d7c33136ef4ea5be"
       },
       "kotlin/apps/management/AGENTS.md#scope": {
-        "passage": "15ba89e3160bf9b4051bdf9c486e74699d1e690ab821c684769eb1e915681258",
+        "passage": "4dce94d3bf47835b896aa5f283657795cb2a40e608ad1f645ba12087a0318051",
         "statement": "ef677d2799370367c1f295899a6055475add903e17811bf8d7c33136ef4ea5be"
       }
     },

@@ -110,7 +110,7 @@ Keep distinct: Host supplies the IDEA plugin and semantic runtime. A product rec
 Source evidence:
 
 - [`Recorded release pair and compatibility`](https://github.com/amichne/kast/blob/52b5599de559d9b82f990bbd16b882762dbdf402/docs/public/reference/compatibility.mdx), checked 2026-10-15.
-- `manager/cmd/kast/main.go`: `main`.
+- `control-go/cmd/kast/main.go`: `main`.
 
 ### Host
 

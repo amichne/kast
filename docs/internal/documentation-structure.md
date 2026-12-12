@@ -17,7 +17,7 @@ Check each command and claim against its owner before you change a page:
 
 - `install.sh` and `packaging/` own installation.
 - `agent-tools/skills/kast/` owns `kast find` and `kast recipe`. The pages follow the skill's wording and limits.
-- `kast COMMAND --help` and `kast describe` own command forms. The Go Control executable in `manager/` owns `kast agent`.
+- `kast COMMAND --help` and `kast describe` own command forms. The Go Control executable in `control-go/` owns `kast agent`.
 - `kotlin/protocol/registry` owns the MCP tool names and descriptions.
 
 The pages describe current behavior only. Do not add a claim that the source or an installed command cannot show.

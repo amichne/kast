@@ -40,7 +40,7 @@ Defines installation contracts, the management command graph, managed filesystem
 
 - [ConfigurationSchemaDocument.kt](contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt) - typed installed configuration.
 - [ManagedInstallationOwnedTree.kt](managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedInstallationOwnedTree.kt) - the admitted installation tree.
-- Follow [Control dispatch](../../manager/internal/frontend/AGENTS.md) before changing JVM command handling.
+- Follow [Control dispatch](../../control-go/internal/frontend/AGENTS.md) before changing JVM command handling.
 - [KastManagementMain.kt](../apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt) - the management process entry.
 - [`plugin-release.gradle.kts`](../../distribution/release/plugin-release.gradle.kts) - Control and Host release tasks.
 - [component_release.py](../../distribution/release/component_release.py) - component asset records and checksum admission.

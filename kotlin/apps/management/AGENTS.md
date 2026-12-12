@@ -38,10 +38,10 @@ Use this module for JVM command parsing and lifecycle admission. Keep private in
 
 The JVM management entry handles a leading `--internal-install` before calling `parseManagementCommand`.
 
-Start with [Control dispatch](../../../manager/internal/frontend/AGENTS.md) to determine whether a request reaches this module.
+Start with [Control dispatch](../../../control-go/internal/frontend/AGENTS.md) to determine whether a request reaches this module.
 For JVM calls, trace `KastControlMain` into `KastManagementMain.kt`, then follow the selected `ManagementCommand`.
 The parser forwards public query namespaces to the [semantic CLI](../control/AGENTS.md). Keep the argument vector intact.
-Use the [Go installation rule](../../../manager/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) when tracing `install skill` or a build selector.
+Use the [Go installation rule](../../../control-go/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) when tracing `install skill` or a build selector.
 Keep process exit, signal delivery and semantic settlement separate.
 
 Keep receipt facts separate from passive runtime state.
@@ -49,7 +49,7 @@ Keep status passive. Do not start a Host, prepare workspaces or contact release 
 Admit release manifests before effects.
 Preserve foreign files. Use the existing installer and shutdown owner for replacement and removal.
 
-For public removal, start in [Go reset](../../../manager/internal/reset/). The following constraints apply to the Kotlin cleanup implementation.
+For public removal, start in [Go reset](../../../control-go/internal/reset/). The following constraints apply to the Kotlin cleanup implementation.
 
 Explicit `uninstall --force` bypasses old payload and receipt ownership admission.
 It still needs a canonical deletion scope, an exterior reset fence, and a stable lock.
