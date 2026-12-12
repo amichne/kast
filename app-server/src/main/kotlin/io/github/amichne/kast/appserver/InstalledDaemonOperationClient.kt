@@ -224,6 +224,7 @@ private fun SemanticCoordinatorStartupFailure.diagnosticCode(): String =
     when (this) {
         SemanticCoordinatorStartupFailure.InstallationFenced -> "installation-fenced"
         SemanticCoordinatorStartupFailure.OwnershipRejected -> "ownership-rejected"
+        SemanticCoordinatorStartupFailure.SocketUnrecorded -> "socket-unrecorded"
         SemanticCoordinatorStartupFailure.StartupRejected -> "rejected"
         SemanticCoordinatorStartupFailure.GenerationReplaced -> "generation-replaced"
         SemanticCoordinatorStartupFailure.StartupTimedOut -> "timed-out"

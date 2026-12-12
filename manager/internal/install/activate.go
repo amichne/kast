@@ -251,21 +251,23 @@ func (u *Upgrade) retire(ctx context.Context, p paths, old *prior, invocation st
 	end, err := u.Child(ctx, command, environment, retireTimeout)
 	if err != nil || end.status != 0 {
 		failure, detail := StopRejected, "the installed build did not stop its workspace Hosts: "
-		switch named, admitted := admitRetirement(end.output); {
+		next := rerun(invocation)
+		switch named, admitted := admitRetirement(end.output, invocation); {
 		case err != nil:
 			detail += err.Error()
 		case end.expired:
 			failure, detail = StopExpired, fmt.Sprintf("the installed build did not stop its workspace Hosts within %v",
 				retireTimeout)
 		case admitted:
-			detail += named
+			detail += named.detail
+			next = named.next
 		default:
 			detail += fmt.Sprintf("status %d", end.status)
 		}
 		if present(p.fence) {
 			detail += "; Kast refuses new requests until the upgrade finishes"
 		}
-		return &Rejection{Failure: failure, Detail: detail, Next: rerun(invocation)}
+		return &Rejection{Failure: failure, Detail: detail, Next: next}
 	}
 	raw, err := readRegular(p.fence, maximumRecord)
 	var request shutdownRequest
@@ -286,29 +288,43 @@ type retirementDocument struct {
 
 var failureCode = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
 
+type retirementGuidance struct {
+	detail string
+	next   string
+}
+
 // admitRetirement names what did not stop, from the last line of the retirement's output. A build that writes no such
 // document, or a line that is not one, names nothing.
-func admitRetirement(output []byte) (string, bool) {
+func admitRetirement(output []byte, invocation string) (retirementGuidance, bool) {
 	lines := bytes.Split(bytes.TrimSpace(output), []byte("\n"))
 	var document retirementDocument
 	if json.Unmarshal(lines[len(lines)-1], &document, json.RejectUnknownMembers(true)) != nil ||
 		!failureCode.MatchString(document.Failure) ||
 		(document.Reported != nil && !failureCode.MatchString(*document.Reported)) {
-		return "", false
+		return retirementGuidance{}, false
 	}
 	cause := spoken(document.Failure)
-	if document.Reported != nil {
+	if document.Reported != nil && *document.Reported != document.Failure {
 		cause = spoken(*document.Reported) + " (" + cause + ")"
 	}
+	report := retirementGuidance{next: rerun(invocation)}
 	switch {
 	case document.Type == "HOST_REJECTED" && document.Workspace != "":
-		return "the Host of " + printable(document.Workspace) + " did not stop: " + cause, true
+		report.detail = "the Host of " + printable(document.Workspace) + " did not stop: " + cause
+		if document.Failure == "PROFILE_LOCK_UNPROVEN" {
+			report.next = "Leave the profile lock and endpoints in place. Status checks for a running Host. " +
+				"Shutdown also needs proof that the lock is stale. After any active Host exits, run " +
+				"`kast stop --workspace PATH` for the named workspace. If it succeeds, run `" + invocation +
+				"` again. If stop still fails, report the code and Kast version."
+		}
 	case document.Type == "COORDINATOR_REJECTED" && document.Workspace == "":
-		return "the semantic coordinator did not stop: " + cause, true
+		report.detail = "the semantic coordinator did not stop: " + cause
 	case document.Type == "WORKSPACES_REJECTED" && document.Workspace == "" && document.Reported == nil:
-		return "the workspace records were rejected: " + cause, true
+		report.detail = "the workspace records were rejected: " + cause
+	default:
+		return retirementGuidance{}, false
 	}
-	return "", false
+	return report, true
 }
 
 // printable replaces control characters, so a recorded path cannot drive the terminal.

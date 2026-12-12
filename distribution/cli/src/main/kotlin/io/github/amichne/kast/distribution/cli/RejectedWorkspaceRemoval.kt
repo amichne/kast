@@ -81,22 +81,17 @@ private fun captureInactiveWorkspace(
     return proof
 }
 
-/** A damaged workspace record cannot nominate a profile outside its private HOME. */
-private fun admitRemovalProfile(home: Path): Refinement<Unit, ContainerFailure> {
+/** The runtime may already be gone. Only check the recorded IDE profile inside its private HOME. */
+internal fun admitRemovalProfile(home: Path): Refinement<Unit, ContainerFailure> {
     requireWorkspaceRemoval(admitPrivateContainerDirectory(home))
-    val profile = home.parent.parent
-    val launch =
-        requireWorkspaceRemoval(readContainerRecord<SelectedIdeLaunch>(profile.resolve("config/selected-ide.json")))
-    return when (launch) {
-        is SelectedIdeLaunch.Unavailable -> Refinement.Rejected(ContainerFailure.INVALID_RECORD)
-        is SelectedIdeLaunch.Resolved ->
-            when (val target = launch.hostPluginTarget) {
-                InstalledHostPluginTarget.Unrecorded -> Refinement.Rejected(ContainerFailure.INVALID_RECORD)
-                is InstalledHostPluginTarget.Recorded ->
-                    when (SelectedIdeInstallation.recordedPluginRoot(target, home)) {
-                        is Refinement.Rejected -> Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
-                        is Refinement.Refined -> Refinement.Refined(Unit)
-                    }
-            }
-    }
+    val profile = ContainerProfileRoot.of(home.parent.parent)
+    val launch = requireWorkspaceRemoval(readContainerRecord<SelectedIdeLaunch>(profile.selectedIde))
+    if (launch !is SelectedIdeLaunch.Resolved) return Refinement.Rejected(ContainerFailure.INVALID_RECORD)
+    val target = launch.hostPluginTarget
+    if (target !is InstalledHostPluginTarget.Recorded) return Refinement.Rejected(ContainerFailure.INVALID_RECORD)
+    val plugins = SelectedIdeInstallation.recordedPluginRoot(target, home)
+    if (plugins !is Refinement.Refined) return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
+    val lock = plugins.value.value.parent.resolve(".lock")
+    return if (Files.notExists(lock, NOFOLLOW_LINKS)) Refinement.Refined(Unit)
+    else Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
 }

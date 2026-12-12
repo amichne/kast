@@ -17,6 +17,7 @@ import io.github.amichne.kast.cli.CliTextDocument
 import io.github.amichne.kast.cli.command.*
 import io.github.amichne.kast.cli.command.ide.ExistingIdeRootSelection
 import io.github.amichne.kast.cli.direct.present
+import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscoverer
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
@@ -240,6 +241,12 @@ private fun executeDaemonOperation(
 }
 
 private fun semanticOperationRejected(rejection: DaemonOperationClientRejection): CliExit.BoundaryRejected {
+    if (rejection is DaemonOperationClientRejection.Startup)
+        return CliExit.BoundaryRejected(
+            CliBoundaryExitStatus.RUNTIME,
+            CliBoundaryDocuments.startupRejected(rejection),
+            CliFailureCause.Runtime(rejection),
+        )
     val server = (rejection as? DaemonOperationClientRejection.Server)?.failure
     return when (server) {
         is io.github.amichne.kast.appserver.DaemonOperationFailure.ManagedWorkspace ->
