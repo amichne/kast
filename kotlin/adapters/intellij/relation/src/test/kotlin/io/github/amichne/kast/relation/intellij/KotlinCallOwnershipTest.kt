@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -89,16 +90,17 @@ class KotlinCallOwnershipTest {
             assertEquals(1, file.declarations.size)
         }
 
+    private fun KtPsiFactory.capabilityImplementation(): KtDeclaration {
+        val fixture = Path.of("../../../apps/control/src/test/resources/stabilization/Fixture.kt")
+        return createFile(Files.readString(fixture)).declarations.single {
+            (it as? org.jetbrains.kotlin.psi.KtNamedDeclaration)?.name == "CapabilityImpl"
+        }
+    }
+
     @Test
     fun `definition wrappers normalize to the exact Kotlin origin while Java remains supported`(@TempDir home: Path) =
         withParser(home) { factory ->
-            val origin =
-                factory
-                    .createFile(
-                        Files.readString(Path.of("../../../apps/control/src/test/resources/stabilization/Fixture.kt"))
-                    )
-                    .declarations
-                    .single { (it as? org.jetbrains.kotlin.psi.KtNamedDeclaration)?.name == "CapabilityImpl" }
+            val origin = factory.capabilityImplementation()
             val wrapper =
                 java.lang.reflect.Proxy.newProxyInstance(
                     javaClass.classLoader,
