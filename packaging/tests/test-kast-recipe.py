@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RECIPE = ROOT / "agent-tools/skills/kast/scripts/kast-recipe"
-FIXTURES = ROOT / "cli/src/test/resources/recipe"
+FIXTURES = ROOT / "kotlin/apps/control/src/test/resources/recipe"
 BUDGET = "16000000"
 ROWS = "1000"
 

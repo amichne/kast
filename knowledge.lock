@@ -80,7 +80,7 @@
     "directory-policy": {
       "symbol .github/scripts/ci/directory_toolchains.py::DIRECTORIES": {
         "algorithm": "sha256",
-        "sha256": "06d0f16d5d100825cea3d915612cece9b3a29e7682a05ed9ac6e53ba191948d3"
+        "sha256": "62fd20b936ca3e9194fa1fc2c941eb83cca0198279ad5c72b5d83c8b3464e48c"
       },
       "symbol .github/scripts/ci/directory_toolchains.py::admitted": {
         "algorithm": "sha256",
@@ -349,7 +349,7 @@
       }
     },
     "shell-exits": {
-      "symbol cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit": {
+      "symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit": {
         "algorithm": "sha256",
         "sha256": "d0dca73e3f1aac486f5ce0f377984a2c8f7dd88306879996c160b88f2b1504e1"
       }
@@ -485,12 +485,12 @@
       }
     },
     "install-routing": {
-      "cli/AGENTS.md#navigation-hints": {
-        "passage": "c29c3f10067553d7f6bb8b960cb5ec03c1e296d1fa80e26bab8dcf9d58997616",
+      "kotlin/apps/control/AGENTS.md#navigation-hints": {
+        "passage": "0904c2252cc245070924dcffd096b2734d7dbc40d0f14167ba66c36854045e43",
         "statement": "ef677d2799370367c1f295899a6055475add903e17811bf8d7c33136ef4ea5be"
       },
       "kotlin/apps/management/AGENTS.md#scope": {
-        "passage": "0417a405e0726e27694fc341db83feb8e74b73b5b7ab1b4ef632512240aa2a66",
+        "passage": "15ba89e3160bf9b4051bdf9c486e74699d1e690ab821c684769eb1e915681258",
         "statement": "ef677d2799370367c1f295899a6055475add903e17811bf8d7c33136ef4ea5be"
       }
     },

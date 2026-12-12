@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
 class PublicSkillCommandDriftTest {
     private val guidance =
         listOf("SKILL.md", "recipes.md", "public-cli.md").associateWith {
-            Files.readString(Path.of("../agent-tools/skills/kast/$it"))
+            Files.readString(Path.of("../../../agent-tools/skills/kast/$it"))
         }
 
     // Illustrative values only; admission checks their shape, never their authority.
@@ -53,7 +53,7 @@ class PublicSkillCommandDriftTest {
         assertTrue("kast query --ref \"\$ref\" --relation callers $selection --json" in section)
         val example = "kast query --name target --relation callers $selection"
         assertTrue(example in publicCliHelp(PublicCliCommandId.PACKS_CHECK))
-        val reference = Files.readString(Path.of("../docs/public/reference.mdx"))
+        val reference = Files.readString(Path.of("../../../docs/public/reference.mdx"))
         val referenceSection = reference.substringAfter("## Callback effect packs").substringBefore("\n## ")
         val publicPack = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(referenceSection).last()
         assertEquals(pack, Json.decodeFromString<CallbackEffectPackDocument>(publicPack.groupValues[1]))

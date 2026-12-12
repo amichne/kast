@@ -113,7 +113,7 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin"
 
 tasks.named("test") {
     inputs
-        .file(File(repositoryRoot.asFile, "cli/src/test/resources/stabilization/Fixture.kt"))
+        .file(File(repositoryRoot.asFile, "kotlin/apps/control/src/test/resources/stabilization/Fixture.kt"))
         .withPropertyName("stabilizationFixture")
         .withPathSensitivity(PathSensitivity.NONE)
 }

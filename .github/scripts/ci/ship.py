@@ -113,7 +113,7 @@ def signature(known: KnownFailure) -> Signature:
         case KnownFailure.CONFIGURATION_SCHEMA_STALE:
             return Signature("packaging/internal/configuration/configuration_ingress.py", "GENERATED_SNAPSHOT_MISMATCH",
                              "run `mise run gradle :cli:generateConfigurationCatalogue`, copy "
-                             "cli/build/generated/configuration/configuration-schema.json over "
+                             "kotlin/apps/control/build/generated/configuration/configuration-schema.json over "
                              "packaging/configuration-schema.json, and commit")
         case KnownFailure.DISK_FULL:
             return Signature(None, "No space left on device",

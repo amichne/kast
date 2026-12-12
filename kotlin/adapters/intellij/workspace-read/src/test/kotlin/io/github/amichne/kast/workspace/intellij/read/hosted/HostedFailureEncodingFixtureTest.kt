@@ -88,7 +88,7 @@ class HostedFailureEncodingFixtureTest {
         Files.createDirectories(reportPath.parent)
         Files.writeString(reportPath, actual)
         assertEquals(
-            Files.readString(Path.of("../../../../cli/src/test/resources/hosted-read-failure-encodings.json")).trim(),
+            Files.readString(Path.of("../../../apps/control/src/test/resources/hosted-read-failure-encodings.json")).trim(),
             actual,
         )
     }

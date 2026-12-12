@@ -501,15 +501,15 @@ Semantic and measurement scripts use locked, dependency-free uv execution; their
 
 | Invariant | Source owner |
 | --- | --- |
-| One admitted runtime installation | [InstalledClientContext](../../cli/src/main/kotlin/io/github/amichne/kast/cli/direct/InstalledClientContext.kt) |
-| Shared session/record context | [KastDirectToolSession](../../cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt), [OneShotInvocationRecord](../../cli/src/main/kotlin/io/github/amichne/kast/cli/rpc/OneShotInvocationRecord.kt) |
+| One admitted runtime installation | [InstalledClientContext](../../kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/InstalledClientContext.kt) |
+| Shared session/record context | [KastDirectToolSession](../../kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt), [OneShotInvocationRecord](../../kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/rpc/OneShotInvocationRecord.kt) |
 | Query-only Java removal | [InstallationWorkflow](https://github.com/amichne/kast/blob/0e0a54ff98835b8503b1fc1473bd22048125b8ba/cli/src/main/kotlin/io/github/amichne/kast/cli/installation/InstallationWorkflow.kt) |
 | Exact native/JVM ownership | [LifecycleProcesses](../../kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/LifecycleProcesses.kt) |
 | Shared status/retirement admission | [OneShotObservation](../../kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/OneShotObservation.kt), [InstallationRequestRetirement](https://github.com/amichne/kast/blob/624dece163df7da6ffd499cae30ff559535d3e81/distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/InstallationRequestRetirement.kt) |
 | Selected lifecycle home | [InstallationLifecycle](../../kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/InstallationLifecycle.kt) |
-| Recursive output schema | [InstalledServerProjectionDocuments](../../cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt) |
-| Public timeout classification | [PublicShellExit](../../cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt) |
-| Sole producer and assembly | [CLI build](../../cli/build.gradle.kts), [root build](../../build.gradle.kts) |
+| Recursive output schema | [InstalledServerProjectionDocuments](../../kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt) |
+| Public timeout classification | [PublicShellExit](../../kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt) |
+| Sole producer and assembly | [CLI build](../../kotlin/apps/control/build.gradle.kts), [root build](../../build.gradle.kts) |
 | Payload identity and limits | [VerifyDistributionTasks](../../build-logic/src/main/kotlin/support/tasks/verification/VerifyDistributionTasks.kt) |
 
 The evidence archive excludes product binaries, HTML compiler reports, and bytecode caches.

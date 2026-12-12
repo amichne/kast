@@ -26,7 +26,7 @@ Executed counts exclude skipped cases. Cached reports, setup failures, and zero 
 [Native relation adapters](../../kotlin/adapters/intellij/relation/) bind those facts to exact K2 symbols and reviewed artifacts.
 [Query contracts](../../kotlin/engine/query/contract/) keep ledger obligations and detached evidence.
 [Protocol contracts](../../kotlin/protocol/contract/) and [query projections](../../kotlin/protocol/query/) preserve the same finite facts in public results.
-[CLI schemas](../../cli/) and their generated artifacts remain under their existing generators.
+[CLI schemas](../../kotlin/apps/control/) and their generated artifacts remain under their existing generators.
 No second traversal engine or configurable rule language was added.
 
 ## Stage 0: freeze the independent questions
