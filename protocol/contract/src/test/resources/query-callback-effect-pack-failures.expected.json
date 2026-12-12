@@ -2,6 +2,13 @@
   { "type": "MANIFEST_MISSING", "manifest": "kast-packs.json" },
   { "type": "UNREADABLE", "path": "kast-packs.json" },
   { "type": "OVERSIZED", "path": "kast/packs/a.json" },
+  {
+    "type": "TOO_MANY_RULES",
+    "path": "kast/packs/a.json",
+    "collection": "callbacks",
+    "maximum": 1000,
+    "hint": "Split the rules across pack files with distinct pack IDs."
+  },
   { "type": "MALFORMED", "path": "kast/packs/a.json" },
   { "type": "UNKNOWN_FORMAT", "path": "kast-packs.json" },
   { "type": "INVALID_PATTERN", "pattern": "kast/**" },

@@ -8,6 +8,7 @@ import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
+import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -40,6 +41,25 @@ class QueryCallbackDeclaredInvokerWireTest {
     }
 
     @Test
+    fun `caller membership admits only the declared invoker site`() {
+        val wire = observation("Steps.kt")
+        val projection = wire.resultProjection as QueryCallbackResultProjectionWireDocument.Admitted
+        fun callers(site: RelationOccurrenceWireDocument) =
+            wire.copy(
+                relation = RelationKindDocument.CALLERS,
+                resultProjection =
+                    projection.copy(
+                        relation = RelationKindDocument.CALLERS,
+                        site = QueryCallbackResultSiteWireDocument.Occurrence(site),
+                    ),
+            )
+        fixture.assertAdmitted(callers(fixture.occurrence("Steps.kt", 40, 60)))
+        fixture.assertRejected(callers(wire.occurrence))
+        fixture.assertRejected(callers(fixture.occurrence("Other.kt", 40, 60)))
+        fixture.assertRejected(callers(fixture.occurrence("Steps.kt", 41, 60)))
+    }
+
+    @Test
     fun `a declared invoker keeps its rule only when the compiler contradicts it`() {
         val wire = observation()
         val flow = fixture.flow(wire)
@@ -68,7 +88,9 @@ class QueryCallbackDeclaredInvokerWireTest {
             )) fixture.assertRejected(wire.copy(flow = wrong))
     }
 
-    private fun observation(): QueryCallbackObservationWireDocument {
+    private fun observation(
+        invokerFile: String = "jar:///steps.jar!/steps/Steps.class"
+    ): QueryCallbackObservationWireDocument {
         val wire = fixture.base()
         val flow = fixture.flow(wire)
         val initial = flow.binding as QueryCallbackBindingWireDocument.Bound
@@ -78,9 +100,7 @@ class QueryCallbackDeclaredInvokerWireTest {
                 .callable("Steps.kt", 0, 30, "steps.Steps.step", listOf("kotlin.Function0<kotlin.Unit>"))
                 .callbackWire()
         val invoker =
-            QueryCallbackWireFixture()
-                .callable("jar:///steps.jar!/steps/Steps.class", 40, 60, "steps.Steps.run", emptyList())
-                .callbackWire()
+            QueryCallbackWireFixture().callable(invokerFile, 40, 60, "steps.Steps.run", emptyList()).callbackWire()
         val rule =
             QueryCallbackEffectRuleReferenceDocument(
                 pack = refined(CallbackEffectPackIdDocument.parse("acme-steps")),

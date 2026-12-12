@@ -50,10 +50,7 @@ sealed interface CallbackCallerRowAbsence {
     /** The flow evidence failed its contract. */
     data class ContractRejected(val failure: CallbackInvocationFlowFailure) : CallbackCallerRowAbsence
 
-    /**
-     * No admitted result site places the occurrence, and so its lexical owner, inside the destination. The edge stays
-     * callback evidence: a caller row may not cross the destination scope.
-     */
+    /** The result site did not establish membership of the declaration this row would name. */
     data object DestinationUnproven : CallbackCallerRowAbsence
 }
 
@@ -68,7 +65,7 @@ fun RelationCallbackObservation.callerRow(): CallbackCallerRow {
         is CallbackNamedCallPolicy.Excluded ->
             when (val row = flow.callerRow(lexicalOwner)) {
                 is CallbackCallerRow.Named ->
-                    if (occurrenceInDestination()) row
+                    if (callerInDestination()) row
                     else CallbackCallerRow.None(CallbackCallerRowAbsence.DestinationUnproven)
                 CallbackCallerRow.AlreadyNamed,
                 is CallbackCallerRow.None -> row
@@ -77,12 +74,12 @@ fun RelationCallbackObservation.callerRow(): CallbackCallerRow {
 }
 
 /**
- * The occurrence is the first result site, so native membership names it whenever the selected scope admits it. The
- * occurrence lies inside its lexical owner, so the same proof places that owner inside the destination.
+ * [CallbackResultSites] admits exactly one occurrence site per callback. It places the declared invoker or the lexical
+ * owner in scope. Membership of a formal invocation alone cannot admit a lexical caller row.
  */
-private fun RelationCallbackObservation.occurrenceInDestination(): Boolean =
+private fun RelationCallbackObservation.callerInDestination(): Boolean =
     when (val projection = resultProjection) {
-        is CallbackResultProjection.Admitted -> projection.membership.site == CallbackResultSite.Occurrence(occurrence)
+        is CallbackResultProjection.Admitted -> projection.membership.site is CallbackResultSite.Occurrence
         is CallbackResultProjection.Unproven -> false
     }
 

@@ -67,11 +67,19 @@ internal fun RelationProducer.admittedBy(
 private fun RelationEndpoint?.admittedFor(request: RelationRequest, attribution: RelationCallerAttribution): Boolean =
     when (attribution) {
         is RelationCallerAttribution.CallbackInvoker ->
-            this != null && lease == request.subject.lease && request.admitsEndpoint(this)
+            this != null &&
+                lease == request.subject.lease &&
+                (request.admitsEndpoint(this) || inCallbackSources(request))
         RelationCallerAttribution.Lexical,
         is RelationCallerAttribution.CallbackInPlace,
         RelationCallerAttribution.CallbackDeferred -> this == null
     }
+
+/** The registration can be a proof dependency outside the invoker's destination. */
+private fun RelationEndpoint.inCallbackSources(request: RelationRequest): Boolean {
+    val proof = CallbackEvidenceDomain.forRequest(request)
+    return scope == proof.sources && constraints == proof.constraints
+}
 
 private fun RelationEndpoint.isConstructorOf(target: RelationEndpoint): Boolean {
     if (target.kind != CompilerSymbolKind.CLASSLIKE || kind != CompilerSymbolKind.CONSTRUCTOR) return false

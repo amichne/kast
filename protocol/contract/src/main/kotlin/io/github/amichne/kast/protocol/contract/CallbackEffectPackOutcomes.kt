@@ -19,6 +19,8 @@ sealed interface CallbackEffectPackFailure {
 
     data class Oversized(val source: CallbackEffectDocumentSource) : CallbackEffectPackFileFailure
 
+    data class TooManyRules(val path: CallbackEffectPackPath) : CallbackEffectPackFileFailure
+
     data class MalformedDocument(val source: CallbackEffectDocumentSource) : CallbackEffectPackFileFailure
 
     data class UnknownFormat(val source: CallbackEffectDocumentSource) : CallbackEffectPackFileFailure

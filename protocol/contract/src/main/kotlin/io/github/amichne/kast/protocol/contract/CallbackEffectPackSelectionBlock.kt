@@ -18,6 +18,7 @@ val CallbackEffectPackFileFailure.subject: CallbackEffectPackFileSubject
         when (this) {
             is CallbackEffectPackFailure.Unreadable,
             is CallbackEffectPackFailure.Oversized,
+            is CallbackEffectPackFailure.TooManyRules,
             is CallbackEffectPackFailure.MalformedDocument,
             is CallbackEffectPackFailure.UnknownFormat -> CallbackEffectPackFileSubject.Unidentified
             is CallbackEffectPackFailure.DuplicatePackId -> CallbackEffectPackFileSubject.Identified(pack)

@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import java.security.MessageDigest
 import java.util.HexFormat
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -220,6 +221,8 @@ object CallbackEffectPackIngress {
                 is Refinement.Refined -> decoded.value
                 is Refinement.Rejected -> return decoded
             }
+        if (document.callbacks.values.size > MAX_CALLBACK_EFFECT_RULES)
+            return Refinement.Rejected(CallbackEffectPackFailure.TooManyRules(path))
         if (!document.withinSchemaBounds())
             return Refinement.Rejected(CallbackEffectPackFailure.MalformedDocument(source))
         val seen = mutableSetOf<CallbackEffectRuleIdDocument>()
@@ -332,19 +335,44 @@ object CallbackEffectPackIngress {
         return try {
             Refinement.Refined(strict.decodeFromString(serializer, text))
         } catch (_: SerializationException) {
-            Refinement.Rejected(CallbackEffectPackFailure.MalformedDocument(source))
+            Refinement.Rejected(decodeFailure(source, text))
         } catch (_: IllegalArgumentException) {
             Refinement.Rejected(CallbackEffectPackFailure.MalformedDocument(source))
         }
+    }
+
+    /** The bounded serializer can reject callbacks before the schema check in [admitPack]. */
+    private fun decodeFailure(source: CallbackEffectDocumentSource, text: String): CallbackEffectPackFileFailure {
+        val malformed = CallbackEffectPackFailure.MalformedDocument(source)
+        if (source !is CallbackEffectDocumentSource.Pack) return malformed
+        val pack =
+            try {
+                strict.decodeFromString(CallbackEffectRuleLimitProbe.serializer(), text)
+            } catch (_: IllegalArgumentException) {
+                return malformed
+            }
+        return if (pack.callbacks.size > MAX_CALLBACK_EFFECT_RULES) CallbackEffectPackFailure.TooManyRules(source.path)
+        else malformed
     }
 }
 
 @Serializable private data class CallbackEffectFormatProbe(val format: Int)
 
-/** The collection bounds the published schema states and the list type alone does not enforce. */
+/**
+ * Diagnose only rejected, byte-bounded files. Relax just the callbacks list, keeping every rule and nested list strict.
+ * This probe cannot admit a pack, even when a repeated callbacks key hides the original rejected list.
+ */
+@Serializable
+private data class CallbackEffectRuleLimitProbe(
+    @SerialName("\$schema") val schema: CallbackEffectSchemaReferenceDocument? = null,
+    val format: CallbackEffectFormatDocument,
+    val pack: CallbackEffectPackIdentityDocument,
+    val callbacks: List<CallbackEffectRuleDocument>,
+)
+
+/** The remaining collection bounds the published schema states and the list type alone does not enforce. */
 private fun CallbackEffectPackDocument.withinSchemaBounds(): Boolean =
     callbacks.values.isNotEmpty() &&
-        callbacks.values.size <= MAX_CALLBACK_EFFECT_RULES &&
         callbacks.values.all { rule ->
             rule.callable.parameters.values.size <= MAX_CALLBACK_EFFECT_PARAMETERS &&
                 when (val effect = rule.effect) {
