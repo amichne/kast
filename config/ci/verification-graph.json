@@ -23,7 +23,9 @@
             "affected": [
                 ":change:apply",
                 ":change:intellij",
+                ":change:mutation",
                 ":change:plan",
+                ":change:recovery",
                 ":change:verify",
                 ":cli",
                 ":distribution:cli",
@@ -119,7 +121,9 @@
             "affected": [
                 ":change:apply",
                 ":change:intellij",
+                ":change:mutation",
                 ":change:plan",
+                ":change:recovery",
                 ":change:verify",
                 ":cli",
                 ":distribution:cli",
@@ -158,6 +162,7 @@
             "affected": [
                 ":change:apply",
                 ":change:intellij",
+                ":change:mutation",
                 ":change:plan",
                 ":change:recovery",
                 ":change:verify",
@@ -183,7 +188,9 @@
             "affected": [
                 ":change:apply",
                 ":change:intellij",
+                ":change:mutation",
                 ":change:plan",
+                ":change:recovery",
                 ":change:verify",
                 ":cli",
                 ":distribution:cli",

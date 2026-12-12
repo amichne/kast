@@ -7,9 +7,9 @@ import io.github.amichne.kast.change.contract.LiveChangeBasisComparison
 import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.contract.SourceTextMutation
 import io.github.amichne.kast.change.recovery.AddDeclarationRecoveryPreparation
-import io.github.amichne.kast.change.recovery.AddDeclarationRecoveryService
 import io.github.amichne.kast.change.recovery.PrepareAddDeclarationRecoveryResult
 import io.github.amichne.kast.change.recovery.PreparedAddDeclarationRecovery
+import io.github.amichne.kast.change.recovery.RecoveryPreparationPort
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
@@ -66,7 +66,7 @@ private constructor(
         fun prepare(
             candidate: LiveMutationCandidate,
             attempts: LiveChangeApplicationStore,
-            recovery: AddDeclarationRecoveryService,
+            recovery: RecoveryPreparationPort,
         ): LiveMutationPreparation {
             val admitted =
                 when (val result = admitCandidate(candidate)) {
@@ -92,6 +92,7 @@ private constructor(
                     is PrepareAddDeclarationRecoveryResult.Rejected ->
                         return LiveMutationPreparation.ClaimedWithoutRecovery
                 }
+            if (prepared.input !== preparation) return LiveMutationPreparation.ClaimedWithoutRecovery
             return LiveMutationPreparation.Ready(
                 LiveMutationAuthority(
                     plan = plan,

@@ -9,6 +9,7 @@ import io.github.amichne.kast.change.apply.AppliedUnverified
 import io.github.amichne.kast.change.apply.MutationAuthority
 import io.github.amichne.kast.change.apply.MutationDurabilityBarrier
 import io.github.amichne.kast.change.apply.MutationDurabilityResult
+import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.apply.ObservedMutationPrecondition
 import io.github.amichne.kast.change.apply.SourceObservationResult
 import io.github.amichne.kast.change.apply.SourceWriteFailure
@@ -31,10 +32,11 @@ internal fun applyExactMutation(
     val adapter = ExactWriteAdapter(fixture.observedPrecondition(plan))
     val service =
         AddDeclarationApplyService(
-            AddDeclarationRecoveryService(InMemoryVerificationRecoveryStore()),
-            adapter,
-            adapter,
-            adapter,
+            recovery = AddDeclarationRecoveryService(InMemoryVerificationRecoveryStore()),
+            observer = adapter,
+            writer = adapter,
+            rollback = adapter,
+            paths = MutationPathSyntax(java.nio.file.FileSystems.getDefault()),
         )
     return service.apply(fixture.applyRequest(plan)) as AppliedUnverified
 }

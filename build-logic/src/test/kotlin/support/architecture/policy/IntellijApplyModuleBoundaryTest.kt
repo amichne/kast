@@ -30,7 +30,6 @@ class IntellijApplyModuleBoundaryTest {
         assertEquals(
             setOf(
                 ModuleId.PROTOCOL_CONTRACT,
-                ModuleId.CHANGE_APPLY,
                 ModuleId.CHANGE_CONTRACT,
                 ModuleId.CHANGE_MUTATION,
                 ModuleId.CHANGE_VERIFY,
@@ -57,7 +56,6 @@ class IntellijApplyModuleBoundaryTest {
         assertEquals(
             setOf(
                 ModuleId.PROTOCOL_CONTRACT,
-                ModuleId.CHANGE_APPLY,
                 ModuleId.CHANGE_CONTRACT,
                 ModuleId.CHANGE_MUTATION,
                 ModuleId.CHANGE_VERIFY,
