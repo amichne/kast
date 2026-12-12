@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 
@@ -55,14 +56,14 @@ private fun ReviewedCallbackValueBinding.admitsNonNullReturn(source: ValueSite):
         source.basis == basis &&
         source.executionOwner == ValueExecutionOwner.reviewedCallback(this)
 
-internal fun StringBuilder.reviewedPredicateAccepts(condition: ReviewedPredicateAccepts) {
+internal fun CanonicalWriter.reviewedPredicateAccepts(condition: ReviewedPredicateAccepts) {
     field("REVIEWED_PREDICATE_ACCEPTS")
     conditionOrigin(condition.origin)
     range(condition.useRange)
     reviewedCallbackBinding(condition.binding)
 }
 
-internal fun StringBuilder.reviewedCallbackResultNonNull(condition: ReviewedCallbackResultNonNull) {
+internal fun CanonicalWriter.reviewedCallbackResultNonNull(condition: ReviewedCallbackResultNonNull) {
     field("REVIEWED_CALLBACK_RESULT_NON_NULL")
     conditionOrigin(condition.origin)
     range(condition.useRange)

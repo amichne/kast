@@ -102,7 +102,7 @@ private constructor(
         get() =
             768L +
                 scope.detachedIdentityBytes() +
-                2L * (authority.workspaceRoot.value.length + authority.identity.revisionKey.value.length) +
+                2L * (authority.workspaceRoot.value.length + authority.identity.revisionKey.length) +
                 constraints.fingerprintFields().sumOf { 48L + 2L * it.length } +
                 frontier.sumOf { 160L + 2L * it.location.stableValue.length } +
                 when (val input = active) {

@@ -144,7 +144,7 @@ class SemanticReadAuthorityTest {
     @Test
     fun `authority identity distinguishes live epochs and requires published refinement`() {
         val published = SemanticReadLease(root, readTestGeneration(7).value())
-        assertEquals("7", published.identity.revisionKey.value)
+        assertEquals(SemanticReadRevisionKey.published(readTestGeneration(7).value()), published.identity.revisionKey)
         assertSame(published, published.requirePublished().value())
         val live = admit()
         assertEquals(PublishedReadAuthorityFailure.LIVE_AUTHORITY, live.requirePublished().failure())

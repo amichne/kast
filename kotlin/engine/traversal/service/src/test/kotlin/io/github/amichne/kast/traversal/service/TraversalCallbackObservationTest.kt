@@ -206,8 +206,8 @@ class TraversalCallbackObservationTest {
                 .refined()
         val facts = fixture.completeRelationResult(request, targets.map { fixture.endpoint(subject, it) }).batch.facts
         val bytes =
-            callback.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() +
-                facts.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+            callback.canonicalProjection().utf8Size() +
+                facts.sumOf { it.canonicalProjection().utf8Size() }
         val batch =
             RelationBatch.create(
                     request,
@@ -256,8 +256,8 @@ class TraversalCallbackObservationTest {
                 )
             else emptyList()
         val bytes =
-            exclusion.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() +
-                facts.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+            exclusion.canonicalProjection().utf8Size() +
+                facts.sumOf { it.canonicalProjection().utf8Size() }
         val batch =
             RelationBatch.create(
                     request,

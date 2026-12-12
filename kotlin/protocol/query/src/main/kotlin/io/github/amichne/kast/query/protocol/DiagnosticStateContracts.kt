@@ -151,7 +151,7 @@ internal fun DiagnosticScopeQuery.diagnosticRetainedIdentityBytes(): Long =
 
 internal fun SemanticReadAuthority.diagnosticRetainedIdentityBytes(): Long =
     DIAGNOSTIC_ENTRY_OVERHEAD +
-        (workspaceRoot.value.length.toLong() + identity.revisionKey.value.length) * DIAGNOSTIC_CHARACTER_BYTES
+        (workspaceRoot.value.length.toLong() + identity.revisionKey.length) * DIAGNOSTIC_CHARACTER_BYTES
 
 /** The final transition retains the precise reason that detached publication cannot proceed. */
 enum class DiagnosticPublicationFailure {

@@ -1,5 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -16,8 +18,6 @@ import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.symbol.contract.fingerprintFields
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadIdentity
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
 
 private const val RELATION_ENDPOINT_FINGERPRINT_LENGTH = 64
 
@@ -231,28 +231,28 @@ private constructor(
 ) : Comparable<RelationFact> {
     override fun compareTo(other: RelationFact): Int = RELATION_FACT_ORDER.compare(this, other)
 
-    fun canonicalProjection(): String = buildString {
-        appendFactField(meaning.canonicalOrder().toString())
-        appendFactField(source.fingerprint.value)
-        appendFactField(target.fingerprint.value)
-        appendFactField(occurrence.file.stableValue)
-        appendFactField(occurrence.range.startInclusive.toString())
-        appendFactField(occurrence.range.endExclusive.toString())
-        appendFactField(authority.revisionKey.value)
-        appendFactField(provenance.name)
-        appendFactField(coverage.name)
+    fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+        utf8Field(meaning.canonicalOrder().toString())
+        utf8Field(source.fingerprint.value)
+        utf8Field(target.fingerprint.value)
+        utf8Field(occurrence.file.stableValue)
+        utf8Field(occurrence.range.startInclusive.toString())
+        utf8Field(occurrence.range.endExclusive.toString())
+        utf8Field(authority.revisionKey)
+        utf8Field(provenance.name)
+        utf8Field(coverage.name)
         when (producer) {
             RelationProducer.Unassessed,
             RelationProducer.NotInvocation -> Unit
             is RelationProducer.Seedable -> {
-                appendFactField(producer.invocation.startInclusive.toString())
-                appendFactField(producer.invocation.endExclusive.toString())
-                producer.constructor?.let { constructor -> appendFactField(constructor.fingerprint.value) }
-                producer.owner?.let { owner -> appendFactField(owner.fingerprint.value) }
+                utf8Field(producer.invocation.startInclusive.toString())
+                utf8Field(producer.invocation.endExclusive.toString())
+                producer.constructor?.let { constructor -> utf8Field(constructor.fingerprint.value) }
+                producer.owner?.let { owner -> utf8Field(owner.fingerprint.value) }
             }
-            is RelationProducer.Unseedable -> appendFactField(producer.reason.name)
+            is RelationProducer.Unseedable -> utf8Field(producer.reason.name)
         }
-        attribution.canonicalFields().forEach(::appendFactField)
+        attribution.canonicalFields().forEach(::utf8Field)
     }
 
     companion object {
@@ -333,19 +333,19 @@ private fun relationEndpointFingerprint(
     evidence: CompilerGroundedSymbolEvidence,
     constraints: SymbolDiscoveryConstraints,
 ): RelationEndpointFingerprint {
-    val canonical = buildString {
-        appendFactField(lease.workspaceRoot.value)
-        appendFactField(lease.identity.revisionKey.value)
+    val canonical = CanonicalMaterial.build {
+        utf8Field(lease.workspaceRoot.value)
+        utf8Field(lease.identity.revisionKey)
         scope.appendEndpointFields(this)
-        constraints.fingerprintFields().forEach(::appendFactField)
-        appendFactField(evidence.file.stableValue)
-        appendFactField(evidence.range.startInclusive.toString())
-        appendFactField(evidence.range.endExclusive.toString())
-        appendFactField(evidence.name.value)
-        appendFactField(evidence.kind.name)
-        appendFactField(evidence.compilerIdentity.value)
+        constraints.fingerprintFields().forEach(::utf8Field)
+        utf8Field(evidence.file.stableValue)
+        utf8Field(evidence.range.startInclusive.toString())
+        utf8Field(evidence.range.endExclusive.toString())
+        utf8Field(evidence.name.value)
+        utf8Field(evidence.kind.name)
+        utf8Field(evidence.compilerIdentity.value)
     }
-    val digest = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(StandardCharsets.UTF_8))
+    val digest = canonical.sha256()
     return RelationEndpointFingerprint.established(
         digest.joinToString(separator = "") { byte ->
             (byte.toInt() and 0xff).toString(16).padStart(2, '0')
@@ -353,38 +353,32 @@ private fun relationEndpointFingerprint(
     )
 }
 
-private fun SymbolSearchScope.appendEndpointFields(target: StringBuilder) {
+private fun SymbolSearchScope.appendEndpointFields(target: CanonicalWriter) {
     when (this) {
         is SymbolSearchScope.ExactFile -> {
-            target.appendFactField("exact-file")
-            target.appendFactField(file.value)
+            target.utf8Field("exact-file")
+            target.utf8Field(file.value)
         }
         is SymbolSearchScope.Module -> {
-            target.appendFactField("module")
-            target.appendFactField(module.value)
+            target.utf8Field("module")
+            target.utf8Field(module.value)
         }
         is SymbolSearchScope.SourceSet -> {
-            target.appendFactField("source-set")
-            target.appendFactField(project.buildRoot.value)
-            target.appendFactField(project.projectPath.value)
-            target.appendFactField(sourceSet.value)
+            target.utf8Field("source-set")
+            target.utf8Field(project.buildRoot.value)
+            target.utf8Field(project.projectPath.value)
+            target.utf8Field(sourceSet.value)
         }
         is SymbolSearchScope.GradleProject -> {
-            target.appendFactField("gradle-project")
-            target.appendFactField(project.buildRoot.value)
-            target.appendFactField(project.projectPath.value)
+            target.utf8Field("gradle-project")
+            target.utf8Field(project.buildRoot.value)
+            target.utf8Field(project.projectPath.value)
         }
         is SymbolSearchScope.Workspace -> {
-            target.appendFactField("workspace")
-            target.appendFactField(libraries.name)
+            target.utf8Field("workspace")
+            target.utf8Field(libraries.name)
         }
     }
-    target.appendFactField(sourceKinds.name)
-    target.appendFactField(generatedSources.name)
-}
-
-private fun StringBuilder.appendFactField(value: String) {
-    append(value.toByteArray(StandardCharsets.UTF_8).size)
-    append(':')
-    append(value)
+    target.utf8Field(sourceKinds.name)
+    target.utf8Field(generatedSources.name)
 }

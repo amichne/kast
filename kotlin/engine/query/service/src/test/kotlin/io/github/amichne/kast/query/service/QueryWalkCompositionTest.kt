@@ -413,7 +413,7 @@ internal fun page(
     TraversalPage.fromBoundary(
             plan,
             records,
-            records.sumOf { it.fact.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() },
+            records.sumOf { it.fact.canonicalProjection().utf8Size() },
             examinedWorkUnits = 1,
             elapsedMillis = 1,
             expandedFrontier = 1,

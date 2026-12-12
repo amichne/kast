@@ -199,7 +199,7 @@ private class NamedRelationReadmissions(
     private fun batch(ordered: List<RelationFact>, examined: RelationWorkCount): NamedRelationReadmission {
         val bytes =
             RelationByteCount.parse(
-                ordered.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+                ordered.sumOf { it.canonicalProjection().utf8Size() }
             )
         val count = RelationResultCount.parse(ordered.size)
         check(bytes is Refinement.Refined && count is Refinement.Refined)

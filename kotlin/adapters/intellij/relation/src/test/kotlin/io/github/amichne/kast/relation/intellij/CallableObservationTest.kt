@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
+import io.github.amichne.kast.evidence.read.fixtures.verifyFixture
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackParameterIdentity
 import io.github.amichne.kast.relation.contract.CallbackParameterIdentityFailure
@@ -50,7 +51,7 @@ class CallableObservationTest {
         assertEquals(emptyList<RelationFact>(), complete.batch.facts)
         assertEquals(emptyList<RelationOmissionEvidence>(), complete.batch.omissions)
         assertEquals(
-            value.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong(),
+            value.canonicalProjection().utf8Size(),
             complete.batch.encodedBytes.value,
         )
         assertThrows(UnsupportedOperationException::class.java) {
@@ -137,7 +138,7 @@ class CallableObservationTest {
                 .refined()
         val large = boundary(request, longSignature)
         val signatureBytes = longSignature.canonicalEncoding().value.toByteArray(Charsets.UTF_8).size.toLong()
-        assertTrue(large.canonicalProjection().toByteArray(Charsets.UTF_8).size >= signatureBytes)
+        assertTrue(large.canonicalProjection().utf8Size() >= signatureBytes)
         assertTrue(large.retainedBytes >= short.retainedBytes + signatureBytes)
         val collector = IntellijRelationCollector(request, { 0L })
         collector.beginProviderItem(fixture.providerItem("large-signature"))
@@ -177,9 +178,10 @@ class CallableObservationTest {
         val body =
             RelationCallableBody.Anonymous.fromCompiler(request.subject.file, range, anonymousSignature).refined()
         val value = parameterObservation(request, identity, body)
-        assertTrue(value.canonicalProjection().contains(owner.signature.canonicalEncoding().value))
-        assertTrue(value.canonicalProjection().contains(formal.signature.canonicalEncoding().value))
-        assertTrue(value.canonicalProjection().contains(anonymousSignature.canonicalEncoding().value))
+        val expectedProjection = value.canonicalProjection().verifyFixture(CallableObservationTest::class.java, "anonymous")
+        assertTrue(expectedProjection.contains(owner.signature.canonicalEncoding().value))
+        assertTrue(expectedProjection.contains(formal.signature.canonicalEncoding().value))
+        assertTrue(expectedProjection.contains(anonymousSignature.canonicalEncoding().value))
         assertTrue(
             value.retainedBytes >=
                 formal.signature.canonicalEncoding().value.length + anonymousSignature.canonicalEncoding().value.length
@@ -216,8 +218,9 @@ class CallableObservationTest {
             )
         assertEquals(listOf(value), complete.batch.callableObservations)
         assertEquals(0, complete.batch.resultCount.value)
-        assertTrue(value.canonicalProjection().contains(owner.signature.canonicalEncoding().value))
-        assertTrue(value.canonicalProjection().contains(target.signature.canonicalEncoding().value))
+        val expectedProjection = value.canonicalProjection().verifyFixture(CallableObservationTest::class.java, "parameter")
+        assertTrue(expectedProjection.contains(owner.signature.canonicalEncoding().value))
+        assertTrue(expectedProjection.contains(target.signature.canonicalEncoding().value))
         assertEquals(
             Refinement.Rejected(CallbackParameterIdentityFailure.INVALID_PARAMETER_POSITION),
             CallbackParameterIdentity.fromCompiler(target, ValueArgumentPosition.parse(1).refined(), parameter),

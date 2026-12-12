@@ -79,8 +79,8 @@ class RelationDirectCallbackBatchTest {
     ) =
         with(case) {
             val bytes =
-                callback.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() +
-                    facts.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+                callback.canonicalProjection().utf8Size() +
+                    facts.sumOf { it.canonicalProjection().utf8Size() }
             RelationBatch.create(
                 request,
                 facts,

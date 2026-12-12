@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
@@ -58,10 +59,7 @@ private constructor(
     val retainedBytes: Long =
         4096L
             .addBytes(
-                canonicalProjection(flow.localCanonicalProjection())
-                    .toByteArray(Charsets.UTF_8)
-                    .size
-                    .toLong()
+                canonicalProjection(CanonicalMaterial.build { append(flow.localCanonicalProjection()) }).utf8Size()
                     .multiplyBytes(4)
             )
             .addBytes(
@@ -109,27 +107,25 @@ private constructor(
     override fun compareTo(other: RelationCallbackObservation): Int =
         canonicalProjection().compareTo(other.canonicalProjection())
 
-    fun canonicalProjection(): String = canonicalProjection(flow.canonicalProjection())
+    fun canonicalProjection(): CanonicalMaterial = canonicalProjection(flow.canonicalProjection())
 
-    private fun canonicalProjection(flowProjection: String): String =
-        listOf(
-                subject.value,
-                effectiveDomain.value,
-                meaning.toString(),
-                occurrence.file.stableValue,
-                occurrence.range.toString(),
-                target.file.stableValue,
-                target.range.toString(),
-                target.compilerIdentity.value,
-                lexicalOwner.file.stableValue,
-                lexicalOwner.range.toString(),
-                lexicalOwner.compilerIdentity.value,
-                callbackBody.range.toString(),
-                policy.canonicalProjection(),
-                flowProjection,
-                resultProjection.canonicalProjection(),
-            )
-            .joinToString("\u0000")
+    private fun canonicalProjection(flowProjection: CanonicalMaterial): CanonicalMaterial = CanonicalMaterial.build {
+        append(subject.value).append('\u0000')
+        append(effectiveDomain.value).append('\u0000')
+        append(meaning.toString()).append('\u0000')
+        append(occurrence.file.stableValue).append('\u0000')
+        append(occurrence.range.toString()).append('\u0000')
+        append(target.file.stableValue).append('\u0000')
+        append(target.range.toString()).append('\u0000')
+        append(target.compilerIdentity.value).append('\u0000')
+        append(lexicalOwner.file.stableValue).append('\u0000')
+        append(lexicalOwner.range.toString()).append('\u0000')
+        append(lexicalOwner.compilerIdentity.value).append('\u0000')
+        append(callbackBody.range.toString()).append('\u0000')
+        append(policy.canonicalProjection()).append('\u0000')
+        append(flowProjection).append('\u0000')
+        append(resultProjection.canonicalProjection())
+    }
 
     companion object {
         /** Native boundary must first confirm target and excluded callback ownership through K2. */

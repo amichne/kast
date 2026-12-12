@@ -1,7 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
-import java.nio.charset.StandardCharsets
 
 enum class RelationMeasureFailure {
     NEGATIVE
@@ -117,22 +116,22 @@ private constructor(
         ): Refinement<Unit, RelationBatchFailure> {
             if (facts != facts.distinct().sorted() || occurrences != occurrences.distinct().sorted())
                 return Refinement.Rejected(RelationBatchFailure.NON_DETERMINISTIC_ORDER)
-            val factBytes = facts.sumOf { it.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong() }
+            val factBytes = facts.sumOf { it.canonicalProjection().utf8Size() }
             val occurrenceBytes = occurrences.sumOf {
-                it.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                it.canonicalProjection().utf8Size()
             }
             val exclusionBytes = exclusions.sumOf {
-                it.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                it.canonicalProjection().utf8Size()
             }
             val callbackBytes = callbacks.sumOf {
-                it.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                it.canonicalProjection().utf8Size()
             }
             return if (
                 factBytes +
                     occurrenceBytes +
                     exclusionBytes +
                     callbackBytes +
-                    callables.sumOf { it.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong() } ==
+                    callables.sumOf { it.canonicalProjection().utf8Size() } ==
                     expected.value
             )
                 Refinement.Refined(Unit)

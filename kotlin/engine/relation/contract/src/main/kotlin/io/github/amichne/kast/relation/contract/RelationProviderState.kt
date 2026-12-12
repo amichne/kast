@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import java.security.MessageDigest
 import java.util.Collections
@@ -123,14 +124,14 @@ private constructor(
     }
 
     /** Inventories are hashed once; every consumed-item fingerprint is constant-size. */
-    fun canonicalProjection(): String =
-        "relation-provider-order-v1:${provider.name}:native-discovery:" +
-            "$locatorDigest:${nextLocator.value}:" +
-            when (val proof = lastConfirmation) {
-                is RelationProviderConsumption.Confirmed -> proof.occurrence.canonicalProjection()
-                is RelationProviderConsumption.GraphConfirmed -> proof.fact.canonicalProjection()
-                RelationProviderConsumption.Unconfirmed -> "unconfirmed"
-            }
+    fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+        append("relation-provider-order-v1:${provider.name}:native-discovery:$locatorDigest:${nextLocator.value}:")
+        when (val proof = lastConfirmation) {
+            is RelationProviderConsumption.Confirmed -> append(proof.occurrence.canonicalProjection())
+            is RelationProviderConsumption.GraphConfirmed -> append(proof.fact.canonicalProjection())
+            RelationProviderConsumption.Unconfirmed -> append("unconfirmed")
+        }
+    }
 
     companion object {
         /** Called only after the original native ReferencesSearch reports exact exhaustion. */

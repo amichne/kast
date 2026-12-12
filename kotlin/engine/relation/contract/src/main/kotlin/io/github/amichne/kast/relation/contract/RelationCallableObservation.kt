@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -182,8 +183,8 @@ private constructor(
             requestedDomain == request.boundary &&
             effectiveDomain == request.scopeFingerprint
 
-    fun canonicalProjection(): String =
-        listOf(
+    fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+        append(listOf(
                 subject.value,
                 effectiveDomain.value,
                 meaning.toString(),
@@ -203,9 +204,9 @@ private constructor(
                         "NAMED:${value.evidence.name.value}:${value.evidence.signature.canonicalEncoding().value}"
                     is RelationCallableBody.Anonymous -> "ANONYMOUS:${value.signature.canonicalEncoding().value}"
                 },
-                target.callableCanonicalProjection(),
-            )
-            .joinToString("\u0000")
+            ).joinToString("\u0000"))
+        append('\u0000').append(target.callableCanonicalProjection())
+    }
 
     override fun compareTo(other: RelationCallableObservation): Int =
         canonicalProjection().compareTo(other.canonicalProjection())
@@ -243,45 +244,42 @@ private constructor(
     }
 }
 
-private fun RelationCallableTarget.callableCanonicalProjection(): String =
-    when (val value = this) {
-        is RelationCallableTarget.DirectInvocations -> value.invocations.canonicalProjection()
-        is RelationCallableTarget.CallbackSupplies -> value.supplies.canonicalProjection()
+private fun RelationCallableTarget.callableCanonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+    when (val value = this@callableCanonicalProjection) {
+        is RelationCallableTarget.DirectInvocations -> append(value.invocations.canonicalProjection())
+        is RelationCallableTarget.CallbackSupplies -> append(value.supplies.canonicalProjection())
         is RelationCallableTarget.UnavailableSupply ->
-            "UNAVAILABLE_SUPPLY:${value.evidence.causes.sortedBy { it.ordinal }.joinToString { it.name }}"
-        is RelationCallableTarget.UnavailableReference -> "UNAVAILABLE_REFERENCE:${value.cause.name}"
+            append("UNAVAILABLE_SUPPLY:${value.evidence.causes.sortedBy { it.ordinal }.joinToString { it.name }}")
+        is RelationCallableTarget.UnavailableReference -> append("UNAVAILABLE_REFERENCE:${value.cause.name}")
         is RelationCallableTarget.NamedReference ->
-            value.reference.canonicalProjection() + "\u0000" + value.resultProjection.canonicalProjection()
-        is RelationCallableTarget.ParameterInvocation ->
-            listOf(
-                    "PARAMETER",
-                    value.parameter.callable.compilerIdentity.value,
-                    value.parameter.callable.file.stableValue,
-                    value.parameter.callable.range.toString(),
-                    value.parameter.callable.name.value,
-                    value.parameter.callable.kind.name,
-                    value.parameter.callable.signature.canonicalEncoding().value,
-                    value.parameter.position.value.toString(),
-                    value.parameter.parameter.file.stableValue,
-                    value.parameter.parameter.range.toString(),
-                    value.suppliers.canonicalProjection(),
-                    value.invocation.canonicalProjection(),
-                    value.resultProjection.canonicalProjection(),
-                )
-                .joinToString("\u0000")
-        is RelationCallableTarget.SourceLess ->
-            listOf(
-                    "SOURCE_LESS",
-                    value.callable.compilerIdentity.value,
-                    value.callable.kind.name,
-                    value.callable.signature.canonicalEncoding().value,
-                    value.callable.origin.name,
-                    value.callable.moduleKind.name,
-                    value.callable.moduleName.value,
-                    value.disposition.name,
-                )
-                .joinToString("\u0000")
+            append(value.reference.canonicalProjection()).append('\u0000').append(value.resultProjection.canonicalProjection())
+        is RelationCallableTarget.ParameterInvocation -> {
+            append("PARAMETER").append('\u0000')
+            append(value.parameter.callable.compilerIdentity.value).append('\u0000')
+            append(value.parameter.callable.file.stableValue).append('\u0000')
+            append(value.parameter.callable.range.toString()).append('\u0000')
+            append(value.parameter.callable.name.value).append('\u0000')
+            append(value.parameter.callable.kind.name).append('\u0000')
+            append(value.parameter.callable.signature.canonicalEncoding().value).append('\u0000')
+            append(value.parameter.position.value.toString()).append('\u0000')
+            append(value.parameter.parameter.file.stableValue).append('\u0000')
+            append(value.parameter.parameter.range.toString()).append('\u0000')
+            append(value.suppliers.canonicalProjection()).append('\u0000')
+            append(value.invocation.canonicalProjection()).append('\u0000')
+            append(value.resultProjection.canonicalProjection())
+        }
+        is RelationCallableTarget.SourceLess -> {
+            append("SOURCE_LESS").append('\u0000')
+            append(value.callable.compilerIdentity.value).append('\u0000')
+            append(value.callable.kind.name).append('\u0000')
+            append(value.callable.signature.canonicalEncoding().value).append('\u0000')
+            append(value.callable.origin.name).append('\u0000')
+            append(value.callable.moduleKind.name).append('\u0000')
+            append(value.callable.moduleName.value).append('\u0000')
+            append(value.disposition.name)
+        }
     }
+}
 
 private fun admitCallableFrame(
     request: RelationRequest,

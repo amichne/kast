@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.fixtures.verifyFixture
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.Refinement
@@ -283,6 +284,7 @@ class RelationReferenceIdentityTest {
         assertTrue(
             occurrence
                 .canonicalProjection()
+                .verifyFixture(RelationReferenceIdentityTest::class.java, "local")
                 .contains("local:${local.fingerprint.value}:enclosing:${enclosing.fingerprint.value}")
         )
     }

@@ -1,8 +1,9 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalWriter
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 
-internal fun StringBuilder.binding(evidence: CallbackBindingEvidence) {
+internal fun CanonicalWriter.binding(evidence: CallbackBindingEvidence) {
     when (evidence) {
         is CallbackBindingEvidence.Bound -> {
             field("BOUND")
@@ -24,7 +25,7 @@ internal fun StringBuilder.binding(evidence: CallbackBindingEvidence) {
         is CallbackBindingEvidence.Direct -> {
             field("DIRECT")
             field(evidence.binding.basis.workspaceRoot.value)
-            field(evidence.binding.basis.revisionKey.value)
+            field(evidence.binding.basis.revisionKey)
             occurrence(evidence.binding.occurrence)
             body(evidence.binding.owner)
         }
@@ -32,7 +33,7 @@ internal fun StringBuilder.binding(evidence: CallbackBindingEvidence) {
         is CallbackBindingEvidence.DependencyContract -> {
             field("DEPENDENCY_CONTRACT")
             field(evidence.binding.basis.workspaceRoot.value)
-            field(evidence.binding.basis.revisionKey.value)
+            field(evidence.binding.basis.revisionKey)
             occurrence(evidence.binding.occurrence)
             body(evidence.binding.owner)
             field(evidence.binding.target.file.stableValue)
@@ -51,10 +52,10 @@ internal fun StringBuilder.binding(evidence: CallbackBindingEvidence) {
     }
 }
 
-private fun StringBuilder.declaredInvokerBinding(binding: CallbackDeclaredInvoker) {
+private fun CanonicalWriter.declaredInvokerBinding(binding: CallbackDeclaredInvoker) {
     field("DECLARED_INVOKER")
     field(binding.basis.workspaceRoot.value)
-    field(binding.basis.revisionKey.value)
+    field(binding.basis.revisionKey)
     occurrence(binding.occurrence)
     body(binding.owner)
     groundedSymbol(binding.target)
@@ -66,7 +67,7 @@ private fun StringBuilder.declaredInvokerBinding(binding: CallbackDeclaredInvoke
     groundedSymbol(binding.invoker)
 }
 
-private fun StringBuilder.groundedSymbol(symbol: CompilerGroundedSymbolEvidence) {
+private fun CanonicalWriter.groundedSymbol(symbol: CompilerGroundedSymbolEvidence) {
     field(symbol.file.stableValue)
     range(symbol.range)
     field(symbol.name.value)
@@ -74,10 +75,10 @@ private fun StringBuilder.groundedSymbol(symbol: CompilerGroundedSymbolEvidence)
     field(symbol.signature.canonicalEncoding().value)
 }
 
-private fun StringBuilder.deferredBinding(binding: CallbackDeferredDependency) {
+private fun CanonicalWriter.deferredBinding(binding: CallbackDeferredDependency) {
     field("DEFERRED_DEPENDENCY")
     field(binding.basis.workspaceRoot.value)
-    field(binding.basis.revisionKey.value)
+    field(binding.basis.revisionKey)
     occurrence(binding.occurrence)
     field(binding.owner.file.stableValue)
     range(binding.owner.range)

@@ -89,7 +89,7 @@ class RelationCallbackStorageTest {
         assertNotEquals(base.canonicalProjection(), expanded.canonicalProjection())
         assertNotEquals(0, base.compareTo(expanded))
         for (value in listOf(base, expanded)) {
-            assertTrue(value.retainedBytes >= value.canonicalProjection().toByteArray(Charsets.UTF_8).size * 4L)
+            assertTrue(value.retainedBytes >= value.canonicalProjection().utf8Size() * 4L)
         }
     }
 

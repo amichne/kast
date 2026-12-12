@@ -81,7 +81,7 @@ class RelationPagingFixture(val authority: SemanticReadAuthority, subjectName: S
             RelationBatch.create(
                     request,
                     facts,
-                    RelationByteCount.parse(facts.sumOf { it.canonicalProjection().toByteArray().size.toLong() })
+                    RelationByteCount.parse(facts.sumOf { it.canonicalProjection().utf8Size() })
                         .refined(),
                     RelationWorkCount.parse(end - start).refined(),
                     RelationResultCount.parse(facts.size).refined(),

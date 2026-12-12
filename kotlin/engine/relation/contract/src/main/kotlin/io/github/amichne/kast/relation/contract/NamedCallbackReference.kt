@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 
@@ -217,41 +218,43 @@ private constructor(
     }
 }
 
-internal fun NamedCallbackReference.canonicalProjection(): String =
-    listOf(
-            "NAMED_REFERENCE",
-            occurrence.file.stableValue,
-            occurrence.range.toString(),
-            target.compilerIdentity.value,
-            target.file.stableValue,
-            target.range.toString(),
-            receivers.dispatch.canonicalProjection(),
-            receivers.extension.canonicalProjection(),
-            when (val value = flow) {
-                is NamedCallbackReferenceFlow.ReviewedSupply ->
-                    buildString { binding(CallbackBindingEvidence.DependencyContract(value.binding)) }
-                is NamedCallbackReferenceFlow.Immutable -> value.flow.canonicalProjection()
-                is NamedCallbackReferenceFlow.Supplied ->
-                    listOf(
-                            "SUPPLIED",
-                            value.binding.invocation.enclosing.compilerIdentity.value,
-                            value.binding.invocation.range.toString(),
-                            value.binding.position.value.toString(),
-                            value.summary.formal.canonicalProjection(),
-                            value.summary.invocations.joinToString("\u0000") { it.canonicalProjection() },
-                            when (val forwarding = value.summary.forwarding) {
-                                CallbackForwardingEvidence.InvocationRoutes -> "INVOCATION_ROUTES"
-                                is CallbackForwardingEvidence.ExhaustedGraph ->
-                                    forwarding.graph.forwardings.joinToString("\u0000") { it.canonicalProjection() }
-                            },
-                        )
-                        .joinToString("\u0000")
-                is NamedCallbackReferenceFlow.Direct ->
-                    "DIRECT:${value.binding.occurrence}:${value.binding.owner.compilerIdentity.value}"
-                is NamedCallbackReferenceFlow.Unavailable -> "UNAVAILABLE:${value.causes.joinToString { it.name }}"
-            },
-        )
-        .joinToString("\u0000")
+internal fun NamedCallbackReference.canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
+    append("NAMED_REFERENCE").append('\u0000')
+    append(occurrence.file.stableValue).append('\u0000')
+    append(occurrence.range.toString()).append('\u0000')
+    append(target.compilerIdentity.value).append('\u0000')
+    append(target.file.stableValue).append('\u0000')
+    append(target.range.toString()).append('\u0000')
+    append(receivers.dispatch.canonicalProjection()).append('\u0000')
+    append(receivers.extension.canonicalProjection()).append('\u0000')
+    when (val value = flow) {
+        is NamedCallbackReferenceFlow.ReviewedSupply -> binding(CallbackBindingEvidence.DependencyContract(value.binding))
+        is NamedCallbackReferenceFlow.Immutable -> append(value.flow.canonicalProjection())
+        is NamedCallbackReferenceFlow.Supplied -> {
+            append("SUPPLIED").append('\u0000')
+            append(value.binding.invocation.enclosing.compilerIdentity.value).append('\u0000')
+            append(value.binding.invocation.range.toString()).append('\u0000')
+            append(value.binding.position.value.toString()).append('\u0000')
+            append(value.summary.formal.canonicalProjection()).append('\u0000')
+            value.summary.invocations.forEachIndexed { index, invocation ->
+                if (index > 0) append('\u0000')
+                append(invocation.canonicalProjection())
+            }
+            append('\u0000')
+            when (val forwarding = value.summary.forwarding) {
+                CallbackForwardingEvidence.InvocationRoutes -> append("INVOCATION_ROUTES")
+                is CallbackForwardingEvidence.ExhaustedGraph ->
+                    forwarding.graph.forwardings.forEachIndexed { index, edge ->
+                        if (index > 0) append('\u0000')
+                        append(edge.canonicalProjection())
+                    }
+            }
+        }
+        is NamedCallbackReferenceFlow.Direct ->
+            append("DIRECT:${value.binding.occurrence}:${value.binding.owner.compilerIdentity.value}")
+        is NamedCallbackReferenceFlow.Unavailable -> append("UNAVAILABLE:${value.causes.joinToString { it.name }}")
+    }
+}
 
 internal fun CallbackReferenceReceiver.canonicalProjection(): String =
     when (this) {

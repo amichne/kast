@@ -24,6 +24,8 @@ class ReadEvidenceVisibilityTest {
             """
             fun current(a: SemanticReadLease, b: SemanticReadLease) =
                 a.workspaceRoot == b.workspaceRoot && a.generation >= b.generation
+            fun later(a: EvidenceGeneration, b: EvidenceGeneration) =
+                SemanticReadRevisionKey.published(a).compareTo(SemanticReadRevisionKey.published(b))
             fun describe(failure: LiveReadEvidenceFailure): String = when (failure) {
                 LiveReadEvidenceFailure.INVALID_ROOT -> "root"
                 LiveReadEvidenceFailure.INVALID_EPOCH -> "epoch"
@@ -42,6 +44,16 @@ class ReadEvidenceVisibilityTest {
             "NO_ELSE_IN_WHEN" to
                 "fun partial(x: LiveReadEvidenceFailure) = when (x) { LiveReadEvidenceFailure.INVALID_ROOT -> 0 }",
             "INVISIBLE_REFERENCE" to "fun manufacture() = EvidenceGeneration(-1L)",
+            "UNRESOLVED_REFERENCE" to "fun project(g: EvidenceGeneration) = g.value",
+            "UNRESOLVED_REFERENCE" to "fun parse() = EvidenceGeneration.parse(-1L)",
+            "UNRESOLVED_REFERENCE" to "fun codec() = EvidenceGeneration.serializer()",
+            "UNRESOLVED_REFERENCE" to "fun revision(k: SemanticReadRevisionKey) = k.value",
+            "INVISIBLE_REFERENCE" to "fun read() = EvidenceGeneration.read(1L)",
+            "INVISIBLE_REFERENCE" to "fun encoded(g: EvidenceGeneration) = g.encoded()",
+            "INVISIBLE_REFERENCE" to "fun text(k: SemanticReadRevisionKey) = k.text()",
+            "INVISIBLE_REFERENCE" to "fun forgeKey() = SemanticReadRevisionKey(\"-1\")",
+            "ARGUMENT_TYPE_MISMATCH" to
+                "fun epoch(e: IdeReadEpochRevision) = SemanticReadRevisionKey.published(e)",
         )
     }
 

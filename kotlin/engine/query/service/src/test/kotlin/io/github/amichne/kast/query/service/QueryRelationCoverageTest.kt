@@ -208,7 +208,7 @@ class QueryRelationCoverageTest {
                         .refined()
                 }
                 .sorted()
-        val bytes = exits.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+        val bytes = exits.sumOf { it.canonicalProjection().utf8Size() }
         return RelationBatch.create(
                 child,
                 emptyList(),

@@ -114,7 +114,7 @@ internal class AutomaticRelationTimeGrantTest : AutomaticSymbolQueryCase() {
             RelationBatch.create(
                     child,
                     listOf(fact),
-                    RelationByteCount.parse(fact.canonicalProjection().toByteArray().size.toLong()).refined(),
+                    RelationByteCount.parse(fact.canonicalProjection().utf8Size()).refined(),
                     RelationWorkCount.parse(1L).refined(),
                     RelationResultCount.parse(1).refined(),
                 )

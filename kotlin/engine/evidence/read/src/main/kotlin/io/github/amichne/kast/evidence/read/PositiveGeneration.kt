@@ -26,14 +26,14 @@ value class PositiveGeneration private constructor(private val admitted: Evidenc
 
     companion object {
         fun from(generation: EvidenceGeneration): Refinement<PositiveGeneration, PositiveGenerationFailure> =
-            if (generation.value > 0) Refinement.Refined(PositiveGeneration(generation))
+            if (generation.encoded() > 0) Refinement.Refined(PositiveGeneration(generation))
             else Refinement.Rejected(PositiveGenerationFailure.NOT_POSITIVE)
     }
 
     internal object Codec : KSerializer<PositiveGeneration> {
         override val descriptor = Long.serializer().descriptor
 
-        override fun serialize(encoder: Encoder, value: PositiveGeneration) = encoder.encodeLong(value.admitted.value)
+        override fun serialize(encoder: Encoder, value: PositiveGeneration) = encoder.encodeLong(value.admitted.encoded())
 
         override fun deserialize(decoder: Decoder): PositiveGeneration {
             val raw =
@@ -43,8 +43,11 @@ value class PositiveGeneration private constructor(private val admitted: Evidenc
                     if (field !is JsonPrimitive || field.isString) throw SerializationException("Expected a number")
                     field.longOrNull ?: throw SerializationException("Expected an in-range integer")
                 } else decoder.decodeLong()
-            val admitted = EvidenceGeneration.parse(raw)
-            if (admitted is Refinement.Refined && raw > 0) return PositiveGeneration(admitted.value)
+            val admitted = EvidenceGeneration.read(raw)
+            if (admitted is Refinement.Refined) {
+                val positive = from(admitted.value)
+                if (positive is Refinement.Refined) return positive.value
+            }
             throw SerializationException("ImpactEvidenceRevision rejected NOT_POSITIVE")
         }
     }

@@ -1,5 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
+import io.github.amichne.kast.evidence.read.CanonicalWriter
+
 internal fun deferredExecutionEdges(execution: CallbackDeferredExecution): List<StaticCallbackEdge> =
     when (execution) {
         CallbackDeferredExecution.Declaration,
@@ -18,7 +20,7 @@ internal fun deferredExecutionEdges(execution: CallbackDeferredExecution): List<
             }
     }
 
-internal fun StringBuilder.deferredExecution(execution: CallbackDeferredExecution) {
+internal fun CanonicalWriter.deferredExecution(execution: CallbackDeferredExecution) {
     when (execution) {
         CallbackDeferredExecution.Declaration -> field("DECLARATION")
         CallbackDeferredExecution.Delegate -> field("DELEGATE")

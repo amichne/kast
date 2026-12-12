@@ -101,7 +101,7 @@ class QueryDistinctResumeTest {
             RelationBatch.create(
                     read,
                     listOf(fact),
-                    RelationByteCount.parse(fact.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong())
+                    RelationByteCount.parse(fact.canonicalProjection().utf8Size())
                         .refined(),
                     RelationWorkCount.parse(1).refined(),
                     RelationResultCount.parse(1).refined(),

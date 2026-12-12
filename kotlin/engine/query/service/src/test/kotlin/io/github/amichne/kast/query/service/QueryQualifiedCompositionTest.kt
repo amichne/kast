@@ -178,7 +178,7 @@ class QueryQualifiedCompositionTest {
                     read,
                     page,
                     RelationByteCount.parse(
-                            page.sumOf { it.canonicalProjection().toByteArray(Charsets.UTF_8).size.toLong() }
+                            page.sumOf { it.canonicalProjection().utf8Size() }
                         )
                         .refined(),
                     RelationWorkCount.parse(page.size.toLong()).refined(),

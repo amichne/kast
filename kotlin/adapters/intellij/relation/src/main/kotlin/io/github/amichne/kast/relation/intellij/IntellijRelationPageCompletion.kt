@@ -15,7 +15,6 @@ import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
-import java.nio.charset.StandardCharsets
 
 internal data class IntellijRelationPageCompletion(
     private val request: RelationRequest,
@@ -99,21 +98,21 @@ internal data class IntellijRelationPageCompletion(
         orderedOccurrences: List<RelationReferenceOccurrence>,
     ): Long {
         val byteCount =
-            orderedFacts.sumOf { it.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong() } +
+            orderedFacts.sumOf { it.canonicalProjection().utf8Size() } +
                 orderedOccurrences.sumOf {
-                    it.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                    it.canonicalProjection().utf8Size()
                 } +
                 scopeExclusions.distinct().sumOf {
-                    it.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                    it.canonicalProjection().utf8Size()
                 }
         val callbackBytes =
             callbackObservations.distinct().sumOf {
-                it.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                it.canonicalProjection().utf8Size()
             }
         return byteCount +
             callbackBytes +
             callableObservations.distinct().sumOf {
-                it.canonicalProjection().toByteArray(StandardCharsets.UTF_8).size.toLong()
+                it.canonicalProjection().utf8Size()
             }
     }
 
