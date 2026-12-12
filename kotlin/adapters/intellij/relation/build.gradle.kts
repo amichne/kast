@@ -5,6 +5,7 @@ import support.tasks.nativefixtures.DependencyFixtureArguments
 import support.tasks.nativefixtures.NativeFixtureJvmArguments
 import support.tasks.nativefixtures.NativeFixtureShards
 import support.tasks.nativefixtures.SharedNativeFixtureIdea
+import support.tasks.nativefixtures.publishSemanticReports
 
 plugins {
     id("kast.kotlin-library")
@@ -377,3 +378,5 @@ registerRelationNativeFixtures(
         "*NativeJavaProducerTraceTest",
     ),
 )
+
+publishSemanticReports()
