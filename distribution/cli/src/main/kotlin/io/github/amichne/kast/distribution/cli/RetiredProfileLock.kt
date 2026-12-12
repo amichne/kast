@@ -24,7 +24,11 @@ internal sealed interface RetiringHost {
             val profile = Path.of(identity.profile)
             val lock = profile.resolve(".lock")
             val observed = containerFiles {
-                if (protectedProfile(container.home, profile) && protectedRecord(lock) && namesProcess(lock, identity.pid))
+                if (
+                    protectedProfile(container.home, profile) &&
+                        protectedRecord(lock) &&
+                        namesProcess(lock, identity.pid)
+                )
                     Refinement.Refined(Observed(container, RetiredHostIdentity(identity.pid, identity.hostLifetime)))
                 else Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
             }
@@ -170,9 +174,12 @@ internal fun privateRetirementRecord(path: Path): Boolean =
         Files.getPosixFilePermissions(path, NOFOLLOW_LINKS) == privateMode
 
 private fun protectedRecord(path: Path): Boolean {
-    if (!Files.isRegularFile(path, NOFOLLOW_LINKS) ||
-        Files.getOwner(path, NOFOLLOW_LINKS) != Files.getOwner(path.parent, NOFOLLOW_LINKS) ||
-        Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) != 1) return false
+    if (
+        !Files.isRegularFile(path, NOFOLLOW_LINKS) ||
+            Files.getOwner(path, NOFOLLOW_LINKS) != Files.getOwner(path.parent, NOFOLLOW_LINKS) ||
+            Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) != 1
+    )
+        return false
     val mode = Files.getPosixFilePermissions(path, NOFOLLOW_LINKS)
     return mode.containsAll(privateMode) && readableMode.containsAll(mode)
 }
