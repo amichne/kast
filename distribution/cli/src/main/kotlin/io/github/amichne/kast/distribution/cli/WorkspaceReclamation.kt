@@ -153,6 +153,12 @@ private fun admitReclamation(
     val generation = requireWorkspaceRemoval(store.admitGeneration(workspace))
     if (!ideStopped(generation)) return Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
     if (!ownedHostEvidence(generation)) return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
+    // Removal covers the entire workspace, including profiles from earlier runtimes.
+    for (home in workspaceProfileHomes(workspace.directory)) {
+        if (home == generation.home) continue
+        val admitted = admitRemovalProfile(home)
+        if (admitted is Refinement.Rejected) return admitted
+    }
     return admitContainerRetirement(generation)
 }
 
