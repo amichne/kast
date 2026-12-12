@@ -257,7 +257,7 @@ class ValidationScopeTest(unittest.TestCase):
             "query/protocol/src/test/kotlin/QueryTest.kt",
             "relation/intellij/src/main/kotlin/Adapter.kt",
             "runtime/hosted/src/main/kotlin/Hosted.kt",
-            "source/service/src/main/kotlin/SourceService.kt",
+            "kotlin/engine/source/service/src/main/kotlin/SourceService.kt",
         ):
             self.assertEqual(SOURCE_ONLY, classify_paths((path,)))
 

@@ -636,12 +636,12 @@
                 ":source:service"
             ],
             "sourceRoots": [
-                "source/contract/src/main/java",
-                "source/contract/src/main/kotlin",
-                "source/contract/src/main/resources",
-                "source/contract/src/test/java",
-                "source/contract/src/test/kotlin",
-                "source/contract/src/test/resources"
+                "kotlin/engine/source/contract/src/main/java",
+                "kotlin/engine/source/contract/src/main/kotlin",
+                "kotlin/engine/source/contract/src/main/resources",
+                "kotlin/engine/source/contract/src/test/java",
+                "kotlin/engine/source/contract/src/test/kotlin",
+                "kotlin/engine/source/contract/src/test/resources"
             ]
         },
         {
@@ -666,12 +666,12 @@
                 ":source:service"
             ],
             "sourceRoots": [
-                "source/service/src/main/java",
-                "source/service/src/main/kotlin",
-                "source/service/src/main/resources",
-                "source/service/src/test/java",
-                "source/service/src/test/kotlin",
-                "source/service/src/test/resources"
+                "kotlin/engine/source/service/src/main/java",
+                "kotlin/engine/source/service/src/main/kotlin",
+                "kotlin/engine/source/service/src/main/resources",
+                "kotlin/engine/source/service/src/test/java",
+                "kotlin/engine/source/service/src/test/kotlin",
+                "kotlin/engine/source/service/src/test/resources"
             ]
         },
         {
