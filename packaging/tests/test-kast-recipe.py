@@ -325,15 +325,15 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertIn("exact:v5:run -> demo.target  callback-invoker", result.stdout)
         self.assertIn("exact:v5:outer -> exact:v5:run  lexical", result.stdout)
 
-    def test_reading_a_symbols_result_as_occurrences_preserves_qualified_exits_and_each_proof(self) -> None:
+    def test_retained_occurrences_preserve_qualified_exits_and_each_proof(self) -> None:
         request = self.directory / "read.json"
         request.write_text(self.request("occurrences"))
         for stem, status in (("occurrences", 0), ("delivery", 11), ("timeout", 124)):
             with self.subTest(status=status):
                 first = stem + "First"
                 document = canonical(first)
-                self.assertEqual("symbols", document["question"]["output"]["type"])
-                self.assertEqual("occurrences", document["presentation_output"]["type"])
+                self.assertEqual("occurrences", document["question"]["output"]["type"])
+                self.assertNotIn("presentation_output", document)
                 plan = [
                     fixture(first, "query", "--request", str(request), status=status),
                     fixture(stem + "Last", *self.NEXT, "--output", "occurrences", status=status),

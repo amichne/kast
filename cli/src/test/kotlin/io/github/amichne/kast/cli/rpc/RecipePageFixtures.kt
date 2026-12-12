@@ -93,7 +93,7 @@ internal object RecipePageFixtures {
     }
 
     private fun MutableMap<String, ToolRpcReply>.addRetainedReads() {
-        val occurrences = retained(RecipeCallers.named, RecipeCallers.occurrenceRows, QueryOutputDocument.Occurrences)
+        val occurrences = retained(RecipeCallers.occurrences, RecipeCallers.occurrenceRows)
         put("occurrencesFirst", complete(occurrences.firstPage()))
         put("occurrencesLast", complete(occurrences.lastPage()))
         put("deliveryFirst", delivery(occurrences.firstPage()))

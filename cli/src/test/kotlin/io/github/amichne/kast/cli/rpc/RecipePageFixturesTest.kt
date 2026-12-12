@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 class RecipePageFixturesTest {
@@ -48,8 +49,13 @@ class RecipePageFixturesTest {
             for (page in pages) {
                 val document = replies.getValue(page).jsonObject.getValue("document").jsonObject
                 val question = document.getValue("question").jsonObject
-                assertEquals(symbols(QuerySymbolFieldDocument.NAME), question.output("output"), page)
-                assertEquals(read.output, document.output("presentation_output"), page)
+                if (name == "occurrences") {
+                    assertEquals(read.output, question.output("output"), page)
+                    assertFalse("presentation_output" in document, page)
+                } else {
+                    assertEquals(symbols(QuerySymbolFieldDocument.NAME), question.output("output"), page)
+                    assertEquals(read.output, document.output("presentation_output"), page)
+                }
             }
         }
     }
