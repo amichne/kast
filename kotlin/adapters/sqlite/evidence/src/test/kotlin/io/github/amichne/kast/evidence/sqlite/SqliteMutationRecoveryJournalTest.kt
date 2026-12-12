@@ -108,17 +108,21 @@ class SqliteMutationRecoveryJournalTest {
             assertDurable(journal.prepare(fixture.prepared), fixture.prepared)
             assertDurable(journal.recordApplied(fixture.prepared, fixture.applied), fixture.applied)
             for (ordinal in listOf(4294967296L, 0.5, "0bad")) {
-                DriverManager.getConnection("jdbc:sqlite:$database").use { connection ->
-                    connection.prepareStatement("UPDATE $table SET ordinal = ?").use { statement ->
-                        statement.setObject(1, ordinal)
-                        assertEquals(1, statement.executeUpdate())
-                    }
-                }
+                overwriteOrdinal(database, table, ordinal)
                 val loaded = open(database).load(fixture.binding)
                 assertEquals(
                     MutationRecoveryEvidenceFailure.CORRUPT_RECORD,
                     assertInstanceOf(MutationRecoveryLoadResult.Rejected::class.java, loaded).failure,
                 )
+            }
+        }
+    }
+
+    private fun overwriteOrdinal(database: Path, table: String, ordinal: Any) {
+        DriverManager.getConnection("jdbc:sqlite:$database").use { connection ->
+            connection.prepareStatement("UPDATE $table SET ordinal = ?").use { statement ->
+                statement.setObject(1, ordinal)
+                assertEquals(1, statement.executeUpdate())
             }
         }
     }
