@@ -33,6 +33,28 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
         }
     }
 
+    fun testParenthesesAndNonNullAssertionsPreserveTheBrokenReceiver() {
+        assertBrokenReceiver("(box.get()!!).isAlive()")
+    }
+
+    fun testSafeCallsPreserveTheBrokenReceiver() {
+        assertBrokenReceiver("box?.get()?.isAlive()")
+    }
+
+    fun testAnUnresolvedReceiverCannotRuleOutAMemberInFavorOfAnExtension() {
+        assertBrokenReceiver("box.get().isAlive()\nfun Any?.isAlive() = false")
+    }
+
+    private fun assertBrokenReceiver(body: String) {
+        val source = "package demo\nfun read(box: Holder<Server>) = $body\n"
+        val fixture = fixture(source)
+        for (meaning in MEANINGS) {
+            val batch = fixture.qualified(meaning, source.indexOf("isAlive"))
+            assertTrue(batch.facts.isEmpty())
+            assertTrue(batch.referenceOccurrences.isEmpty())
+        }
+    }
+
     fun testAddingHolderProvesTheExactCall() {
         val fixture = fixture(READ + "interface Holder<T> { fun get(): T }\n")
         val references = fixture.complete(RelationMeaning.References)

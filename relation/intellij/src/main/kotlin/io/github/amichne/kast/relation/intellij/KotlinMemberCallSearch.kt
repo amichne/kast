@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
+import org.jetbrains.kotlin.psi.KtPostfixExpression
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 
 /**
@@ -73,19 +74,27 @@ internal sealed interface KotlinMemberCallSearch {
             process: (PsiReference) -> Boolean,
         ): Boolean {
             var grant = CallbackWorkAdmission.READY
+            fun reserve(): Boolean {
+                if (grant == CallbackWorkAdmission.READY) grant = collector.admitCallbackWork()
+                return grant == CallbackWorkAdmission.READY
+            }
+            // A package constraint needs PSI outside the word-index callback. Defer reservation for
+            // those searches so unrelated packages cannot spend the grant.
+            val checkPackage = destination.constraints.packageName != null
             val query =
                 KotlinNameSearch(
                     name = name,
                     scope = sources.nativeScope,
                     restrict = { it.intersectWith(PsiSearchHelper.getInstance(subject.project).getUseScope(subject)) },
-                    eligible = { eligible(it) && canContribute(it) },
-                    reserve = {
-                        if (grant == CallbackWorkAdmission.READY) grant = collector.admitCallbackWork()
-                        grant == CallbackWorkAdmission.READY
-                    },
+                    eligible = { eligible(it) && (checkPackage || canContribute(it)) },
+                    reserve = { checkPackage || reserve() },
                 )
             val exhausted =
                 observation.forEachKotlinName(subject.project, query, admission) { site ->
+                    if (checkPackage) {
+                        if (!canContribute(site)) return@forEachKotlinName true
+                        if (!reserve()) return@forEachKotlinName false
+                    }
                     !site.hasUnresolvedReceiver(observation) || process(site.mainReference)
                 }
             return when (grant) {
@@ -150,6 +159,8 @@ private fun KaSession.receiverChainHasError(receiver: KtExpression): Boolean =
             when (current) {
                 is KtQualifiedExpression -> current.receiverExpression
                 is KtParenthesizedExpression -> current.expression
+                is KtPostfixExpression ->
+                    if (current.operationToken == KtTokens.EXCLEXCL) current.baseExpression else null
                 else -> null
             }
         }
