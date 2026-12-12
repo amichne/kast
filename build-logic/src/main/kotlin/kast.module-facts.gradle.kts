@@ -1,10 +1,12 @@
 import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.tasks.SourceSetContainer
 import support.architecture.ArchitectureObservationParser
 import support.architecture.ModuleRoleConvention
 import support.architecture.gradle.CollectModuleBuildFacts
 import support.architecture.gradle.GeneratedSourceRoots
 import support.architecture.gradle.ModuleBuildFacts
+import support.architecture.gradle.VerifyRuntimeLibraries
 
 plugins {
     java
@@ -53,13 +55,25 @@ configurations.consumable("kastModuleFacts") {
     outgoing.artifact(collectModuleBuildFacts.flatMap { it.reportFile })
 }
 
+// Do not resolve production classpaths for graph generation, help or ordinary source compilation.
+val verifyRuntimeLibraries = tasks.register<VerifyRuntimeLibraries>("verifyRuntimeLibraries") {
+    owner.set(modulePath)
+    moduleSourceSets.filter { it.name == "main" || it.name == "gradleTooling" }.forEach { sourceSet ->
+        val runtime = configurations.getByName(sourceSet.runtimeClasspathConfigurationName)
+        libraries.from(runtime.incoming.artifactView {
+            componentFilter { it !is ProjectComponentIdentifier }
+        }.files)
+    }
+    receipt.set(layout.buildDirectory.file("reports/module-facts/runtime.txt"))
+}
+
 val productionClasses = configurations.consumable("kastProductionClasses")
 val productionSources = configurations.consumable("kastProductionSources")
 moduleSourceSets.matching { it.name == "main" || it.name == "gradleTooling" }.configureEach {
     val sourceSet = this
     productionClasses.configure {
         outgoing.artifacts(provider { sourceSet.output.classesDirs.files.toList() }) {
-            builtBy(sourceSet.output.classesDirs)
+            builtBy(sourceSet.output.classesDirs, verifyRuntimeLibraries)
         }
     }
     productionSources.configure {
