@@ -3,12 +3,15 @@
 > [!WARNING]
 > The product now builds against IntelliJ `263.8311.190` with Kotlin plugin compiler `2.5.0-ij263-59`.
 > This pin still records the `262` evidence below.
-> The opt-in inventory and coverage gates reject the `263` JARs with `DISTRIBUTION_CHANGED` until the pin, upstream FIR tree, and published FIR archives are refreshed for `ij263`.
+> The inventory gate checks compiler and distribution identity. The old pin cannot prove correspondence for `ij263`.
+> The execution gate independently checks current JUnit reports against `cases.tsv`.
 > The default build skips these gates; see `config/ci/semantic-fixture-tasks.txt`.
 
-The live inventory gate passed for 164 declared FIR identities. The separate strict gate passes with published `ij262-34` FIR source evidence.
+## Recorded 262 distribution
 
-The adapter uses the Kotlin plugin from `ideaIC:262.9437.185`. Its Analysis API and FIR classes reside in `kotlin-plugin.jar`. Its compiler resource reports `2.4.20-ij262-34`.
+The recorded inventory gate passed for 164 declared FIR identities. Its strict check used the published `ij262-34` FIR source evidence.
+
+The recorded adapter used the Kotlin plugin from `ideaIC:262.9437.185`. Its Analysis API and FIR classes reside in `kotlin-plugin.jar`. Its compiler resource reports `2.4.20-ij262-34`.
 
 The separate bundled command-line compiler reports `2.3.20-release-208`. The Gradle Kotlin version is `2.4.21`. These identities describe different compiler consumers.
 
@@ -145,7 +148,11 @@ A changed carrier fails with `CARRIER_CHANGED`. The report lists its reviewed an
 mise run semantic-carrier-review kotlin/adapters/intellij/relation/src/nativeTest/kotlin/io/github/amichne/kast/relation/intellij/NativeReviewedValueFixture.kt
 ```
 
-The command rewrites only the named rows of `config/kotlin-semantic-coverage/reviewed-fixture-carriers.tsv`. It rejects a name outside the table or a missing file and then writes nothing. `mise run module` runs this gate for each module that owns a carrier.
+The command updates the digests of the named carriers and matching `source_fixture` rows in `cases.tsv`. It leaves identities, outcomes, scopes and oracles unchanged. A missing file or unknown carrier is rejected before any write. `mise run module` runs the input checks for each owner.
+
+Every case pins the complete bytes of its declared source. `SOURCE_CHANGED` reports a stale `input_sha256`. Review the source and its expected behavior first. For a source outside the carrier table, record its reviewed SHA-256 in each matching case. A change to a shared fixture can affect several cases.
+
+Each native owner also checks `verifySemanticDeclarations` during `check`, `scopedCheck` and before its dedicated semantic suite. The check compares public JUnit 3 methods in the compiled fixture classes with the owner's manifest rows. It uses the same whole-class and exact-method selections as the suite and runs even when the optional semantic execution is disabled. A rename requires reviewing both the case identity and its oracle. Only the execution gate can establish a passing result.
 
 A carrier hash protects the entire file. It does not isolate semantic values from assertions in the same file. The integrator owns the reviewed carrier selection.
 
@@ -155,7 +162,7 @@ The resource gate proves file identity and population accounting. It does not pr
 
 The validation tests prove rejection of negative controls. A live control adds one archive entry while it keeps the original visitor bytecode. The changed archive fails with `DISTRIBUTION_CHANGED` under the unchanged catalogue. They do not provide new native semantic results. The copied baseline remains evidence of the recorded run only.
 
-The audit keeps the full FIR population. It does not use relevance classifications to prune descendants. The selected upstream fixtures remain `NOT RUN` through Kast. The audited FIR source correspondence now passes. Other compiler source scopes remain unproved.
+The audit keeps the full FIR population. It does not use relevance classifications to prune descendants. The selected upstream fixtures remain `NOT RUN` through Kast. The recorded FIR source correspondence applies only to the pinned distribution. Other compiler source scopes remain unproved.
 
 The tool reads owned inventory files, declared source files, adapter JARs, and selected JUnit reports. It uses an owned temporary snapshot for the binary read. It does not change an installed IDE.
 
