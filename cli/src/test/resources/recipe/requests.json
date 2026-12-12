@@ -1,0 +1,47 @@
+{
+    "occurrences": {
+        "request": {
+            "result": "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",
+            "output": {
+                "type": "OCCURRENCES"
+            },
+            "type": "READ_RESULT",
+            "cursor": 0
+        }
+    },
+    "fields": {
+        "request": {
+            "result": "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",
+            "output": {
+                "type": "SYMBOLS",
+                "fields": [
+                    "NAME",
+                    "LOCATION"
+                ]
+            },
+            "type": "READ_RESULT",
+            "cursor": 0
+        }
+    },
+    "emptyFields": {
+        "request": {
+            "result": "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",
+            "output": {
+                "type": "SYMBOLS",
+                "fields": []
+            },
+            "type": "READ_RESULT",
+            "cursor": 0
+        }
+    },
+    "traversal": {
+        "request": {
+            "result": "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",
+            "output": {
+                "type": "TRAVERSAL_RECORDS"
+            },
+            "type": "READ_RESULT",
+            "cursor": 0
+        }
+    }
+}

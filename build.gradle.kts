@@ -690,6 +690,7 @@ val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
     sealedInputs.include(
         "agent-tools/skills/kast/scripts/kast-recipe",
         "packaging/tests/test-kast-recipe.py",
+        "cli/src/test/resources/recipe/*.json",
         "protocol/wire/src/test/resources/caller-attribution/*.expected.json",
     )
     executableFile.set(validationExecutable("python3"))

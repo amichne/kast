@@ -58,12 +58,11 @@ internal object RecipePageFixtures {
                 "emptyFields" to emptyFields,
                 "traversal" to QueryOutputDocument.TraversalRecords,
             )
-        val queries =
-            outputs.mapValues { (_, output) ->
-                QueryCompletionPublicReadQuery(
-                    QueryCompletionPublicReadRequest.rows(recipeResult, output.toCompletionPublicOutput())
-                )
-            }
+        val queries = outputs.mapValues { (_, output) ->
+            QueryCompletionPublicReadQuery(
+                QueryCompletionPublicReadRequest.rows(recipeResult, output.toCompletionPublicOutput())
+            )
+        }
         return json.encodeToString(
             MapSerializer(String.serializer(), QueryCompletionPublicReadQuery.serializer()),
             queries,

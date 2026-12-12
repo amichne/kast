@@ -135,13 +135,12 @@ internal object RecipeCallers {
             inPlace(20, CallbackInPlaceProofDocument.BinaryContract),
             occurrence(30, RelationCallerAttributionDocument.CallbackDeferred),
         )
-    val traversalRows =
-        occurrenceRows.map {
-            QueryResultItemDocument.TraversalRecord(
-                it.ref,
-                TraversalRecordDocument(TraversalDepthDocument.parse(1).fixtureValue(), it.relation),
-            )
-        }
+    val traversalRows = occurrenceRows.map {
+        QueryResultItemDocument.TraversalRecord(
+            it.ref,
+            TraversalRecordDocument(TraversalDepthDocument.parse(1).fixtureValue(), it.relation),
+        )
+    }
 
     fun outer(overloaded: Boolean): QueryResultItemDocument.ExactSymbol {
         val source =

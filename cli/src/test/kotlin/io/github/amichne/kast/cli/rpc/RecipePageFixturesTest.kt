@@ -60,9 +60,13 @@ class RecipePageFixturesTest {
             val reply = Json.decodeFromJsonElement(ToolRpcReply.serializer(), value)
             val expected =
                 when (name) {
-                    "timeoutFirst", "timeoutLast" -> PublicShellExit.ELAPSED
-                    "deliveryFirst", "deliveryLast" -> PublicShellExit.DELIVERY
-                    "qualifiedOccurrence", "qualifiedEvidence", "rejected" -> PublicShellExit.SEMANTIC
+                    "timeoutFirst",
+                    "timeoutLast" -> PublicShellExit.ELAPSED
+                    "deliveryFirst",
+                    "deliveryLast" -> PublicShellExit.DELIVERY
+                    "qualifiedOccurrence",
+                    "qualifiedEvidence",
+                    "rejected" -> PublicShellExit.SEMANTIC
                     else -> PublicShellExit.COMPLETE
                 }
             assertEquals(expected, classifyPublicReply(reply, PublicElapsedGrant.EXPLICIT), name)
