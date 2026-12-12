@@ -35,7 +35,8 @@ class RecipePageFixturesTest {
             val pages =
                 when (name) {
                     "traversal" -> listOf("traversalFirst")
-                    "rowSuffix", "evidenceSuffix" -> listOf(name)
+                    "rowSuffix",
+                    "evidenceSuffix" -> listOf(name)
                     "occurrences" ->
                         listOf(
                             "occurrencesFirst",
