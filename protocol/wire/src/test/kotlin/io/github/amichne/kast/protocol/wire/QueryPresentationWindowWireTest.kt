@@ -117,7 +117,10 @@ class QueryPresentationWindowWireTest {
     @Test
     fun `reading retained pages exposes changed presentation without rewriting the original question`() {
         val named = QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME)))
-        val fields = QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME, QuerySymbolFieldDocument.LOCATION)))
+        val fields =
+            QueryOutputDocument.Symbols(
+                bounded(listOf(QuerySymbolFieldDocument.NAME, QuerySymbolFieldDocument.LOCATION))
+            )
         val base = result()
         val original = base.copy(question = base.question.copy(output = named))
         for (detail in ToolOutputDetail.entries) {
