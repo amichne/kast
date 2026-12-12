@@ -9,6 +9,7 @@ import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
 import io.github.amichne.kast.evidence.contract.MutationPlanBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
+import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -39,44 +40,44 @@ sealed interface SqliteMutationStateInspectionResult {
 }
 
 /** Read-only inspection never initializes schema, checkpoints WAL, recovers mutations, or creates state. */
-object SqliteMutationStateInspection {
-    fun inspect(database: Path, workspaceDigest: String): SqliteMutationStateInspectionResult =
-        try {
-            inspectDatabasePath(database, workspaceDigest)
-            ensureSqliteDriver()
-            // immutable avoids even shared-memory writes. Nonempty WAL was excluded because immutable ignores WAL.
-            DriverManager.getConnection("jdbc:sqlite:${database.toUri().toASCIIString()}?mode=ro&immutable=1").use {
-                connection ->
-                connection.createStatement().use { it.execute("PRAGMA query_only = ON") }
-                connection.autoCommit = false
-                connection.inspectSchemaAndBounds()
-                connection.inspectRecords(workspaceDigest, MutationPathSyntax(database.fileSystem))
-                SqliteMutationStateInspectionResult.Settled(database)
-            }
-        } catch (failure: InspectionRejected) {
-            SqliteMutationStateInspectionResult.Rejected(failure.failure)
-        } catch (_: SQLException) {
-            SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
-        } catch (_: java.io.IOException) {
-            SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
-        } catch (_: SecurityException) {
-            SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.PATH_REJECTED)
-        } catch (_: ReflectiveOperationException) {
-            SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
-        } catch (_: LinkageError) {
-            SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
+fun inspectSqliteMutationState(database: Path): SqliteMutationStateInspectionResult =
+    try {
+        val workspaceDigest = inspectDatabasePath(database)
+        ensureSqliteDriver()
+        // immutable avoids even shared-memory writes. Nonempty WAL was excluded because immutable ignores WAL.
+        DriverManager.getConnection("jdbc:sqlite:${database.toUri().toASCIIString()}?mode=ro&immutable=1").use {
+            connection ->
+            connection.createStatement().use { it.execute("PRAGMA query_only = ON") }
+            connection.autoCommit = false
+            connection.inspectSchemaAndBounds()
+            connection.inspectRecords(workspaceDigest, MutationPathSyntax(database.fileSystem))
+            SqliteMutationStateInspectionResult.Settled(database)
         }
-}
+    } catch (failure: InspectionRejected) {
+        SqliteMutationStateInspectionResult.Rejected(failure.failure)
+    } catch (_: SQLException) {
+        SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
+    } catch (_: java.io.IOException) {
+        SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
+    } catch (_: SecurityException) {
+        SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.PATH_REJECTED)
+    } catch (_: ReflectiveOperationException) {
+        SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
+    } catch (_: LinkageError) {
+        SqliteMutationStateInspectionResult.Rejected(SqliteMutationStateInspectionFailure.STORAGE_UNAVAILABLE)
+    }
 
-private fun inspectDatabasePath(database: Path, workspaceDigest: String) {
-    if (!workspaceDigest.matches(Regex("[0-9a-f]{64}")) || database.parent?.fileName.toString() != workspaceDigest)
-        reject(SqliteMutationStateInspectionFailure.PATH_REJECTED)
+private fun inspectDatabasePath(database: Path): String {
+    val workspaceDigest =
+        database.parent?.fileName?.toString() ?: reject(SqliteMutationStateInspectionFailure.PATH_REJECTED)
+    if (!workspaceDigest.matches(Regex("[0-9a-f]{64}"))) reject(SqliteMutationStateInspectionFailure.PATH_REJECTED)
     if (!database.isAbsolute || database.normalize() != database)
         reject(SqliteMutationStateInspectionFailure.PATH_REJECTED)
     if (!Files.isRegularFile(database, NOFOLLOW_LINKS) || database.toRealPath() != database)
         reject(SqliteMutationStateInspectionFailure.PATH_REJECTED)
     if (Files.size(database) > MAXIMUM_DATABASE_BYTES) reject(SqliteMutationStateInspectionFailure.CAPACITY_EXCEEDED)
     inspectWal(database.resolveSibling("${database.fileName}-wal"))
+    return workspaceDigest
 }
 
 private fun inspectWal(wal: Path) {

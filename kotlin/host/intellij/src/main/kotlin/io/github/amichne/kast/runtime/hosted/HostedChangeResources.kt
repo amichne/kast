@@ -1,20 +1,24 @@
 package io.github.amichne.kast.runtime.hosted
 
+import io.github.amichne.kast.change.contract.LiveChangeApplicationStore
+import io.github.amichne.kast.change.contract.LiveChangePlanStore
+import io.github.amichne.kast.change.verify.LiveChangeReceiptStore
+import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
+import io.github.amichne.kast.evidence.contract.MutationRecoveryInspection
 import io.github.amichne.kast.evidence.contract.HostedWorkspaceStateLocation
 import io.github.amichne.kast.evidence.contract.KastUserStateRoot
 import io.github.amichne.kast.evidence.sqlite.SqliteHostedChangeStores
-import io.github.amichne.kast.evidence.sqlite.SqliteLiveChangePlanStore
-import io.github.amichne.kast.evidence.sqlite.SqliteLiveChangeReceiptStore
-import io.github.amichne.kast.evidence.sqlite.SqliteMutationRecoveryJournal
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.nio.file.Path
 
 internal data class HostedChangeResources(
     val location: HostedWorkspaceStateLocation,
-    val plans: SqliteLiveChangePlanStore,
-    val journal: SqliteMutationRecoveryJournal,
-    val receipts: SqliteLiveChangeReceiptStore,
+    val plans: LiveChangePlanStore,
+    val attempts: LiveChangeApplicationStore,
+    val journal: MutationRecoveryEvidenceStore,
+    val inspection: MutationRecoveryInspection,
+    val receipts: LiveChangeReceiptStore,
 ) {
     companion object {
         fun open(
@@ -44,7 +48,14 @@ internal data class HostedChangeResources(
                     is Refinement.Refined -> result.value
                     is Refinement.Rejected -> return Refinement.Rejected(result.failure.hosted())
                 }
-            return Refinement.Refined(HostedChangeResources(location, stores.plans, stores.journal, stores.receipts))
+            return Refinement.Refined(HostedChangeResources(
+    location = location,
+    plans = stores.plans,
+    attempts = stores.attempts,
+    journal = stores.journal,
+    inspection = stores.inspection,
+    receipts = stores.receipts,
+))
         }
     }
 }
