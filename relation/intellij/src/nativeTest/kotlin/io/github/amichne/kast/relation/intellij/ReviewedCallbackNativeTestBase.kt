@@ -201,7 +201,8 @@ internal abstract class ReviewedCallbackNativeTestBase : HeavyPlatformTestCase()
                     checkNotNull(javaClass.getResource("/reviewed-libraries/kotlin-stdlib-2.4.21-sources.jar")).toURI()
                 )
             val ownedSources = getOrCreateProjectBaseDir().toNioPath().resolve("reviewed-stdlib-sources.jar")
-            Files.copy(sources, ownedSources)
+            // A test edits this copy to invalidate the reviewed source artifact.
+            Files.newInputStream(sources).use { Files.copy(it, ownedSources) }
             checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(ownedSources))
             roots.addRoot("jar://$ownedSources!/", OrderRootType.SOURCES)
             roots.commit()
