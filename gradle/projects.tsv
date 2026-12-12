@@ -13,7 +13,7 @@ parent	:traversal	kotlin/engine/traversal	-	-
 parent	:workspace	kotlin/engine/workspace	-	-
 boundary	:kernel	kotlin/engine/kernel	kernel	KERNEL
 boundary	:distribution:contract	kotlin/distribution/contract	distribution	CONTRACT
-boundary	:distribution:cli	distribution/cli	management	CLI
+boundary	:distribution:cli	kotlin/apps/management	management	CLI
 member	:distribution:managed	kotlin/distribution/managed	distribution	FILESYSTEM_WRITE_ADAPTER
 member	:distribution:output	kotlin/distribution/output	distribution	TRANSPORT
 boundary	:protocol:contract	kotlin/protocol/contract	protocol	CONTRACT

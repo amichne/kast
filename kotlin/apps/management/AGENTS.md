@@ -7,27 +7,27 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: distribution/cli/build.gradle.kts
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/BuildCatalog.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/BuildSelection.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceDaemonRuntime.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceInstallationReset.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementBuilds.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementCommand.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementStatus.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/NativeForceDaemonRuntime.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/PassiveApplicationHost.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicInstallationReset.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicQueryDispatch.kt
-  - path: distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/SkillExport.kt
+  - path: kotlin/apps/management/build.gradle.kts
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/BuildCatalog.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/BuildSelection.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceDaemonRuntime.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceInstallationReset.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementBuilds.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementCommand.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ManagementStatus.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/NativeForceDaemonRuntime.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/PassiveApplicationHost.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicInstallationReset.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicQueryDispatch.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/SkillExport.kt
   - path: kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/NativeControlInvocation.kt
   - path: kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/WorkspaceDependencySharing.kt
 x-slopsentral-claims: |
   claim management-entry "The JVM management entry handles a leading `--internal-install` before calling `parseManagementCommand`."
-    in distribution/cli/AGENTS.md#scope
-    pins symbol distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt::main
+    in kotlin/apps/management/AGENTS.md#scope
+    pins symbol kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt::main
 ---
 
 # JVM management CLI
@@ -38,10 +38,10 @@ Use this module for JVM command parsing and lifecycle admission. Keep private in
 
 The JVM management entry handles a leading `--internal-install` before calling `parseManagementCommand`.
 
-Start with [Control dispatch](../../manager/internal/frontend/AGENTS.md) to determine whether a request reaches this module.
+Start with [Control dispatch](../../../manager/internal/frontend/AGENTS.md) to determine whether a request reaches this module.
 For JVM calls, trace `KastControlMain` into `KastManagementMain.kt`, then follow the selected `ManagementCommand`.
-The parser forwards public query namespaces to the [semantic CLI](../../cli/AGENTS.md). Keep the argument vector intact.
-Use the [Go installation rule](../../manager/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) when tracing `install skill` or a build selector.
+The parser forwards public query namespaces to the [semantic CLI](../../../cli/AGENTS.md). Keep the argument vector intact.
+Use the [Go installation rule](../../../manager/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) when tracing `install skill` or a build selector.
 Keep process exit, signal delivery and semantic settlement separate.
 
 Keep receipt facts separate from passive runtime state.
@@ -49,7 +49,7 @@ Keep status passive. Do not start a Host, prepare workspaces or contact release 
 Admit release manifests before effects.
 Preserve foreign files. Use the existing installer and shutdown owner for replacement and removal.
 
-For public removal, start in [Go reset](../../manager/internal/reset/). The following constraints apply to the Kotlin cleanup implementation.
+For public removal, start in [Go reset](../../../manager/internal/reset/). The following constraints apply to the Kotlin cleanup implementation.
 
 Explicit `uninstall --force` bypasses old payload and receipt ownership admission.
 It still needs a canonical deletion scope, an exterior reset fence, and a stable lock.
@@ -112,7 +112,7 @@ A loaded Host does not establish workspace readiness or compatibility through ve
 `BROKER_NOT_OBSERVED` describes absent broker evidence. It does not describe a compiler epoch or workspace readiness.
 
 Source checks do not establish native acceptance, stable publication, or public bootstrap activation.
-Read the [candidate evidence guide](../../docs/reviews/managed-installation-cli.md) for the release limits and source owners.
+Read the [candidate evidence guide](../../../docs/reviews/managed-installation-cli.md) for the release limits and source owners.
 
 Run focused `:distribution:cli:test` selectors first, then affected contract, architecture, JSON, and knowledge guards. Native compilation and acceptance are separate evidence boundaries.
 

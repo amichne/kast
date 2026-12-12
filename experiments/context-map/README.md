@@ -22,7 +22,7 @@ python3 experiments/context-map/context_map.py read agent-tools/skills/kast/reci
 - `read FILE#slug` returns each ancestor's introduction and the requested section. Each introduction ends at the very next heading. A task read leaves out all children. A sample read includes its task's prerequisites and omits siblings.
 - `read FILE` works for single-topic files. Join the directory ending in `/` to the indented filename. Use only issued references when adapting query examples.
 - `outline FILE` lists headings with one-based source ranges. Add `#slug` to restrict the list to one branch.
-- `scope distribution/cli/build.gradle.kts` selects the root, distribution and distribution/cli guides in order. Read every governing guide in full before editing. Scope follows directory components, even for a proposed file.
+- `scope kotlin/apps/management/build.gradle.kts` selects the root, distribution and distribution/cli guides in order. Read every governing guide in full before editing. Scope follows directory components, even for a proposed file.
 
 ## Find sections by tag
 

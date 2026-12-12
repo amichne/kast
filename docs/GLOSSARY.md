@@ -20,7 +20,7 @@ Source evidence:
 
 - [`Revision 9, Phase 1 implementation decisions: dependency sharing`](https://ampcode.com/artifacts/design-opt-in-index-seeding-with-a-shared-gradle-home-c64caf61-e5ae-40e0-922f-4b4092cc4c49), checked 2026-11-14.
 - `kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/WorkspaceDependencySharing.kt`: `WorkspaceDependencySharing`.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt`: `ContainerStore`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt`: `ContainerStore`.
 
 ### index seeding
 
@@ -32,10 +32,10 @@ Keep distinct: An index seed is copied initial state, not shared live storage, a
 Source evidence:
 
 - [`Revision 9, Phase 1 implementation decisions: donor admission and clone outcomes`](https://ampcode.com/artifacts/design-opt-in-index-seeding-with-a-shared-gradle-home-c64caf61-e5ae-40e0-922f-4b4092cc4c49), checked 2026-11-14.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedWorkspace`.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedGeneration`.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt`: `WorkspaceSeedSnapshots`.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt`: `cloneWorkspaceSystem`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedWorkspace`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedGeneration`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt`: `WorkspaceSeedSnapshots`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt`: `cloneWorkspaceSystem`.
 
 ### idle shutdown
 
@@ -73,8 +73,8 @@ Keep distinct: This is process and profile separation, not an OS sandbox or a Ko
 Source evidence:
 
 - [`AdmittedContainer`](https://github.com/amichne/kast/blob/7d23a60dcba1afb5f8556fae0f7c0be8d6715d63/distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerModel.kt), checked 2026-11-11.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerModel.kt`: `AdmittedContainer`.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt`: `ContainerStore`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerModel.kt`: `AdmittedContainer`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt`: `ContainerStore`.
 
 ### declaration
 

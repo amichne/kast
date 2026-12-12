@@ -247,7 +247,7 @@ class ValidationScopeTest(unittest.TestCase):
             self.assertEqual(DOCS, classify_paths((path,)))
 
     def test_product_sources_and_packaging_do_not_need_mintlify_or_graph_inspection(self):
-        for path in (SOURCE, "distribution/cli/src/main/kotlin/Command.kt"):
+        for path in (SOURCE, "kotlin/apps/management/src/main/kotlin/Command.kt"):
             with self.subTest(path=path):
                 self.assertEqual(PRODUCT, classify_paths((path,)))
 
