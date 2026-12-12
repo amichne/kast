@@ -411,6 +411,34 @@ func TestTerminalReplyDuringInputDoesNotWaitForEOF(t *testing.T) {
 	}
 }
 
+func TestExpiryAndCloseCoincideWithInputEOF(t *testing.T) {
+	f := newFixture(t)
+	touchFrontend(t, f)
+	blocked := blockedReader{reading: make(chan struct{}), released: make(chan struct{})}
+	f.serve(t, func(ctx context.Context, conn *websocket.Conn, _ invocationRequest) {
+		defer close(blocked.released)
+		send(t, ctx, conn, map[string]any{"type": "input_required", "maximumBytes": 5})
+		select {
+		case <-blocked.reading:
+		case <-ctx.Done():
+			return
+		}
+		send(t, ctx, conn, map[string]any{"type": "rejected", "failure": "INPUT_EXPIRED"})
+		// EOF can wake the writer before the reader has processed the refusal already in the socket.
+		conn.CloseNow()
+	})
+	var stdout, stderr bytes.Buffer
+	status := statusWithin(t, 5*time.Second, func() int {
+		return f.runProcess(blocked, &stdout, &stderr, nil, nil, "query", "--request", "-")
+	})
+	if status != 2 || stdout.Len() != 0 || !strings.Contains(stderr.String(), "INPUT_EXPIRED") {
+		t.Fatalf("lost refusal: %d, stdout %q, stderr %q", status, stdout.String(), stderr.String())
+	}
+	if f.connections.Load() != 1 || len(f.executed) != 0 {
+		t.Fatalf("retried invocation: connections=%d executed=%v", f.connections.Load(), f.executed)
+	}
+}
+
 func TestASignalEndsTheInvocationWhileStdinIsBlocked(t *testing.T) {
 	f := newFixture(t)
 	touchFrontend(t, f)

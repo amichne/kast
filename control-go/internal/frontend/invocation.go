@@ -193,18 +193,20 @@ func readReply(ctx context.Context, conn *websocket.Conn) reply {
 	return received
 }
 
+// A bounded cleanup for a failed input write. Never time a person's input or the coordinator's work.
+const inputDrainLimit = time.Second
+
 // The coordinator owns the input deadline. Keep exactly one socket reader while waiting for the caller.
 // A refusal or disconnect can end the request even if stdin never reaches EOF or a write stalls.
-func answerInput(ctx context.Context, conn *websocket.Conn, stdin io.Reader, limit int64) (reply, error) {
-	ctx, cancel := context.WithCancel(ctx)
+func answerInput(parent context.Context, conn *websocket.Conn, stdin io.Reader, limit int64) (reply, error) {
+	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
 	terminal := make(chan reply, 1)
 	go func() {
 		received := readReply(ctx, conn)
 		terminal <- received
-		if received.Type != "completed" {
-			cancel()
-		}
+		// Any reply ends input. In particular, an invalid premature completion cannot leave a write blocked.
+		cancel()
 	}()
 
 	// An arbitrary reader cannot be interrupted. Only the bounded read can outlive the invocation.
@@ -234,8 +236,15 @@ func answerInput(ctx context.Context, conn *websocket.Conn, stdin io.Reader, lim
 		return reply{}, &TransportError{Failure: InputUnreadable}
 	}
 	if err := conn.Write(ctx, websocket.MessageBinary, ready.input); err != nil {
-		cancel()
-		return beforeInput(<-terminal)
+		// A peer may send a refusal and close just as stdin ends. Cancelling the read here can
+		// discard the queued refusal. Bound the drain in case only the peer's read side closed.
+		select {
+		case received := <-terminal:
+			return beforeInput(received)
+		case <-parent.Done():
+		case <-time.After(inputDrainLimit):
+		}
+		return reply{}, &TransportError{Failure: Unobserved}
 	}
 	return <-terminal, nil
 }
