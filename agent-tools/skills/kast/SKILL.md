@@ -40,7 +40,8 @@ kast diagnostic check --path src/main/kotlin --max-diagnostics 50
 ## Check callback evidence
 #topic/callbacks
 
-For `CALLBACK_GRAPH_UNPROVEN` or a request to define callback rules, read [callback effect packs](public-cli.md#callback-effect-packs).
+For `CALLBACK_GRAPH_UNPROVEN`, read [callback effect packs](public-cli.md#callback-effect-packs).
+When asked to write a pack, [trace the callback and define a rule](public-cli.md#define-a-rule-when-asked).
 Use `kast query` to inspect the applied rules and the evidence behind each caller.
 
 ## Review a diff
