@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from project_inventory import parse_projects
+from project_inventory import parse_projects, unowned_sources
 from validation_scope import NATIVE_INPUT_MODULES, PRODUCT_MODULES, ROOT, SOURCE_CHECKS, path_checks
 from verification_plan import GRAPH
 
@@ -37,6 +37,22 @@ class ProjectInventoryTest(unittest.TestCase):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 parse_projects(self.header + rows)
 
+    def test_sources_in_groups_and_misspelled_source_sets_are_rejected(self):
+        root = "kotlin/engine/query/contract/src/main/kotlin"
+        good = (
+            f"{root}/Legal.kt",
+            "kotlin/adapters/intellij/relation/testData/request-response/src/main/kotlin/V0.kt",
+            "kotlin/adapters/intellij/relation/testData/r1-value-flow/Dependency.java",
+            "fixtures/example/Main.kt",
+        )
+        bad = (
+            "kotlin/apps/src/main/kotlin/Unmapped.kt",
+            "kotlin/engine/query/contract/src/typo/kotlin/Oops.kt",
+            f"{root}extra/Unused.java",
+            "kotlin/adapters/intellij/relation/testData/unknown/NotAFixture.java",
+        )
+        self.assertEqual(sorted(bad), unowned_sources(good + bad, (root,)))
+
     def test_every_product_build_and_collected_root_matches_one_inventory_entry(self):
         tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
         builds = {
@@ -50,6 +66,7 @@ class ProjectInventoryTest(unittest.TestCase):
         self.assertEqual(builds, {project.directory for project in projects})
         graph = {item["owner"]: item["sourceRoots"] for item in json.loads((ROOT / GRAPH).read_text())["consumers"]}
         self.assertEqual(PRODUCT_MODULES, set(graph))
+        self.assertEqual([], unowned_sources(tracked, (root for roots in graph.values() for root in roots)))
         self.assertLessEqual(NATIVE_INPUT_MODULES, PRODUCT_MODULES)
         for project in projects:
             with self.subTest(project=project.id):

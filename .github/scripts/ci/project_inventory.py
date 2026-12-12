@@ -1,6 +1,7 @@
 """Read the product subset of the inventory owned by the Gradle settings plugin."""
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
 
@@ -59,3 +60,20 @@ def parse_projects(text: str) -> tuple[Project, ...]:
     if not projects or boundaries != {project.capability for project in projects}:
         raise ValueError("missing capability boundary")
     return tuple(projects)
+
+
+def unowned_sources(paths: Iterable[str], roots: Iterable[str]) -> list[str]:
+    """Find JVM files invisible to Gradle, including sources under arbitrary grouping directories."""
+    prefixes = tuple(root + "/" for root in roots)
+    fixtures = (
+        "kotlin/adapters/intellij/relation/testData/request-response/",
+        "kotlin/adapters/intellij/relation/testData/r1-value-flow/",
+    )
+    admitted = prefixes + fixtures
+    return sorted(
+        path
+        for path in paths
+        if path.startswith("kotlin/")
+        and path.endswith((".kt", ".java"))
+        and not path.startswith(admitted)
+    )
