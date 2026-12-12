@@ -3,6 +3,9 @@ package io.github.amichne.kast.appserver.runtime
 import io.github.amichne.kast.appserver.BrokerOperationalLimits
 import io.github.amichne.kast.appserver.host.admission.CodexAppServerArguments
 import io.github.amichne.kast.appserver.host.admission.UpstreamCodexExecutable
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.sockets.OwnedUnixSocket
+import io.github.amichne.kast.platform.sockets.UnixSocketPathPreparation
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -187,28 +190,24 @@ private constructor(
                                 PosixFilePermissions.fromString("rw-------"),
                             )
                         }
-                        val owned =
+                        val captured =
                             if (alias) {
-                                when (
-                                    val capture =
-                                        OwnedUnixSocket.capturePublishedAlias(
-                                            options.privateSocket,
-                                            process.pid,
-                                            maxOf(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())),
-                                        )
-                                ) {
-                                    is PublishedAliasCapture.Captured -> capture.socket
-                                    PublishedAliasCapture.Unproven -> {
-                                        process.close()
-                                        return rejected(ManagedCodexUpstreamFailure.SOCKET_ALIAS_OWNER_UNPROVEN)
-                                    }
+                                UnixSocketPathOwnership.capturePublishedAlias(
+                                    options.privateSocket,
+                                    process.pid,
+                                    maxOf(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())),
+                                )
+                            } else UnixSocketPathOwnership.capture(options.privateSocket)
+                        val owned =
+                            when (captured) {
+                                is Refinement.Refined -> captured.value
+                                is Refinement.Rejected -> {
+                                    process.close()
+                                    return rejected(
+                                        if (alias) ManagedCodexUpstreamFailure.SOCKET_ALIAS_OWNER_UNPROVEN
+                                        else ManagedCodexUpstreamFailure.SOCKET_IDENTITY_REJECTED
+                                    )
                                 }
-                            } else {
-                                OwnedUnixSocket.capture(options.privateSocket)
-                                    ?: run {
-                                        process.close()
-                                        return rejected(ManagedCodexUpstreamFailure.SOCKET_IDENTITY_REJECTED)
-                                    }
                             }
                         if (!process.isAlive() || !owned.matchesCurrent()) {
                             process.close()

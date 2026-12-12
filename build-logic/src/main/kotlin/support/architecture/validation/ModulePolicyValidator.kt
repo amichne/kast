@@ -23,6 +23,7 @@ enum class ModuleRoleConvention(
     INTELLIJ_WRITE(ModuleRole.INTELLIJ_WRITE_ADAPTER, "kast.role.intellij-write"),
     HEADLESS_LAUNCH(ModuleRole.HEADLESS_LAUNCH, "kast.role.headless-launch"),
     PROCESS_ADAPTER(ModuleRole.PROCESS_ADAPTER, "kast.role.process"),
+    SOCKET_ADAPTER(ModuleRole.SOCKET_ADAPTER, "kast.role.sockets"),
     FILESYSTEM_WRITE(ModuleRole.FILESYSTEM_WRITE_ADAPTER, "kast.role.filesystem-write"),
     SQLITE(ModuleRole.SQLITE_ADAPTER, "kast.role.sqlite"),
     WORKSPACE(ModuleRole.WORKSPACE_ADAPTER, "kast.role.workspace"),
@@ -310,6 +311,14 @@ private object ModuleRoleBoundaries {
             setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT),
             allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL),
         )
+        ModuleRole.SOCKET_ADAPTER -> boundary(
+            role,
+            ModuleCost.PHYSICAL_EFFECT,
+            ModuleRoleConvention.SOCKET_ADAPTER,
+            setOf(ModuleRole.KERNEL),
+            setOf(ModuleCost.HOST_NEUTRAL),
+            allowedScopedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL, ForbiddenEffect.FILESYSTEM_WRITE),
+        )
         ModuleRole.FILESYSTEM_WRITE_ADAPTER -> boundary(
             role,
             ModuleCost.PHYSICAL_EFFECT,
@@ -368,7 +377,7 @@ private object ModuleRoleBoundaries {
             role,
             ModuleCost.RUNTIME_ORCHESTRATION,
             ModuleRoleConvention.APP_SERVER,
-            setOf(ModuleRole.PROCESS_ADAPTER, ModuleRole.HEADLESS_LAUNCH, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
+            setOf(ModuleRole.SOCKET_ADAPTER, ModuleRole.PROCESS_ADAPTER, ModuleRole.HEADLESS_LAUNCH, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
             setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT),
             allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL),
             allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION),

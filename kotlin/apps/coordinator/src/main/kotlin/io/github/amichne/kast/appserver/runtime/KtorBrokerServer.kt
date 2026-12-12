@@ -9,7 +9,12 @@ import io.github.amichne.kast.appserver.protocol.ThreadCatalogStore
 import io.github.amichne.kast.appserver.protocol.codex.CodexProtocolContracts
 import io.github.amichne.kast.appserver.protocol.codex.ProtocolRouting
 import io.github.amichne.kast.distribution.managed.endpoint.MAXIMUM_UNIX_SOCKET_PATH_BYTES
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.Validation
+import io.github.amichne.kast.platform.filesystem.UnixSocketOwnershipLease
+import io.github.amichne.kast.platform.filesystem.UnixSocketOwnershipLeaseAcquisition
+import io.github.amichne.kast.platform.sockets.OwnedUnixSocket
+import io.github.amichne.kast.platform.sockets.UnixSocketPathPreparation
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.cio.unixConnector
@@ -424,8 +429,9 @@ private constructor(
                 return KtorBrokerServerStart.Rejected(KtorBrokerServerFailure.SERVER_START_REJECTED)
             }
             val owned =
-                OwnedUnixSocket.capture(socket)
-                    ?: run {
+                when (val captured = UnixSocketPathOwnership.capture(socket)) {
+                    is Refinement.Refined -> captured.value
+                    is Refinement.Rejected -> {
                         engine.stopSuspend(
                             gracePeriodMillis = 0,
                             timeoutMillis = BrokerOperationalLimits.serverFailedStartupShutdown.value,
@@ -433,6 +439,7 @@ private constructor(
                         ownershipLease.close()
                         return KtorBrokerServerStart.Rejected(KtorBrokerServerFailure.SOCKET_IDENTITY_REJECTED)
                     }
+                }
             return KtorBrokerServerStart.Started(
                 KtorBrokerServer(engine, owned, ownershipLease, frontend, runtimeControl)
             )

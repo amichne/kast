@@ -2,11 +2,12 @@ package io.github.amichne.kast.appserver
 
 import io.github.amichne.kast.appserver.runtime.BrokerSocketPath
 import io.github.amichne.kast.appserver.runtime.BrokerSocketRoute
-import io.github.amichne.kast.appserver.runtime.OwnedUnixSocket
-import io.github.amichne.kast.appserver.runtime.UnixSocketOwnershipLeaseAcquisition
 import io.github.amichne.kast.appserver.runtime.UnixSocketPathOwnership
-import io.github.amichne.kast.appserver.runtime.UnixSocketPathPreparation
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.Validation
+import io.github.amichne.kast.platform.filesystem.UnixSocketOwnershipLeaseAcquisition
+import io.github.amichne.kast.platform.sockets.OwnedUnixSocket
+import io.github.amichne.kast.platform.sockets.UnixSocketPathPreparation
 import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress
 import java.nio.ByteBuffer
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.assertInstanceOf
 import org.junit.jupiter.api.io.TempDir
 
 class BrokerEndpointAliasTest {
@@ -79,7 +81,9 @@ class BrokerEndpointAliasTest {
                 assertEquals(UnixSocketPathPreparation.PREPARED, UnixSocketPathOwnership.prepare(socket))
                 ServerSocketChannel.open(StandardProtocolFamily.UNIX).use { server ->
                     server.bind(UnixDomainSocketAddress.of(socket.path))
-                    val owned = requireNotNull(OwnedUnixSocket.capture(socket))
+                    val owned =
+                        assertInstanceOf<Refinement.Refined<OwnedUnixSocket>>(UnixSocketPathOwnership.capture(socket))
+                            .value
                     try {
                         assertEquals(
                             BrokerSocketPathObservation.Socket,

@@ -1,4 +1,4 @@
-package io.github.amichne.kast.appserver.runtime
+package io.github.amichne.kast.platform.sockets
 
 import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress
@@ -19,7 +19,7 @@ class UnixSocketOwnershipTest {
                 it.bind(UnixDomainSocketAddress.of(socket))
             }
             val identity = Files.getAttribute(socket, "unix:ino")
-            assertEquals(UnixSocketPathPreparation.REJECTED, UnixSocketPathOwnership.prepare(socket))
+            assertEquals(UnixSocketPathPreparation.REJECTED, UnixSocketProbe.prepare(socket))
             assertTrue(Files.exists(socket))
             assertEquals(identity, Files.getAttribute(socket, "unix:ino"))
         } finally {
