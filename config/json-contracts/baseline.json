@@ -4333,7 +4333,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/AddDeclarationSemantics.kt",
+        "path": "kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/AddDeclarationSemantics.kt",
         "scope": "fun:canonical()11:JsonElement",
         "kind": "JSON_ARRAY",
         "sha256": "4194ec5fba9cd9bf5dfa09118936b65dad9cc0ed49bbcccdf2e72f1fe431329e"
@@ -4343,7 +4343,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/AddDeclarationSemantics.kt",
+        "path": "kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/AddDeclarationSemantics.kt",
         "scope": "fun:canonical()11:JsonElement",
         "kind": "JSON_OBJECT",
         "sha256": "5bfb4d2c5c52aee37db58d2b0f24759458a103fd1b57732a68ddd3dd0197a19c"
@@ -4353,7 +4353,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/AddDeclarationRevalidationContractTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/AddDeclarationRevalidationContractTest.kt",
         "scope": "type:AddDeclarationRevalidationContractTest/fun:plan()/val:evidence",
         "kind": "JSON_LITERAL",
         "sha256": "3220387a7c228a99fb803943a25debdae11e041eaff7ad47e028fbf299e6152d"
@@ -4363,7 +4363,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
         "scope": "type:LiveAddDeclarationPlanCodecTest/fun:change(6:String,6:String,11:JsonElement)",
         "kind": "JSON_OBJECT",
         "sha256": "56aadf6ab6646918743660043141e8ed9b3f88265ee803e577d8597ca0e38927"
@@ -4373,7 +4373,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
         "scope": "type:LiveAddDeclarationPlanCodecTest/fun:generated and ambiguous target owners are not restored as authored targets()",
         "kind": "JSON_ARRAY",
         "sha256": "b6955bcb5f61e64a18cfb62fa67111b95900e2b2c85636aa695f5dd598435752"
@@ -4383,7 +4383,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
         "scope": "type:LiveAddDeclarationPlanCodecTest/fun:generated and ambiguous target owners are not restored as authored targets()/val:nestedOwner",
         "kind": "JSON_OBJECT",
         "sha256": "dffd92d415141ab8427d83c3a9e2d900b743a89f4656f2300ae9d0ff743689ab"
@@ -4393,7 +4393,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
         "scope": "type:LiveAddDeclarationPlanCodecTest/fun:replay requests retain their exact budgets and diagnostic scope on restart()",
         "kind": "JSON_OBJECT",
         "sha256": "7091d0566a4abdd9722c0a643ff9d458a421cecf954d4204c407ccdf97e65531"
@@ -4403,7 +4403,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
         "scope": "type:LiveAddDeclarationPlanCodecTest/fun:replay requests retain their exact budgets and diagnostic scope on restart()",
         "kind": "JSON_OBJECT",
         "sha256": "2723e824d09ed9c80bffeb655bb0382220a7ae4de096c51809741fd9d018d4cc"
@@ -4413,7 +4413,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
         "scope": "type:LiveAddDeclarationPlanCodecTest/fun:replay requests retain their exact budgets and diagnostic scope on restart()/declaration:<anonymous>",
         "kind": "JSON_ARRAY",
         "sha256": "fb81286853a272067deaf59fbd0c411a8d6ae2219fac445b02f69c30694994e1"
@@ -4423,7 +4423,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
         "scope": "type:LiveAddDeclarationPlanCodecTest/fun:replay requests retain their exact budgets and diagnostic scope on restart()/declaration:<anonymous>",
         "kind": "JSON_ARRAY",
         "sha256": "ab775515f96dad465fede1fb1a86aeab0a2db19061e2539f8b11a7293b56d0e7"
@@ -4433,7 +4433,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
         "scope": "type:LiveAddDeclarationPlanCodecTest/fun:required coverage and every verification obligation survive decoding()",
         "kind": "JSON_ARRAY",
         "sha256": "fb81286853a272067deaf59fbd0c411a8d6ae2219fac445b02f69c30694994e1"
@@ -4443,7 +4443,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
         "scope": "type:LiveAddDeclarationPlanCodecTest/fun:required coverage and every verification obligation survive decoding()",
         "kind": "JSON_OBJECT",
         "sha256": "c0a6011d7dd5263a5bd89d68f4e68029a082652ce6574df828781ef6a8dcc4c8"
@@ -4453,7 +4453,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodecTest.kt",
         "scope": "type:LiveAddDeclarationPlanCodecTest/fun:required coverage and every verification obligation survive decoding()/declaration:<anonymous>",
         "kind": "JSON_ARRAY",
         "sha256": "fb81286853a272067deaf59fbd0c411a8d6ae2219fac445b02f69c30694994e1"
@@ -4463,7 +4463,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/PlannedAddDeclarationTest.kt",
+        "path": "kotlin/engine/change/contract/src/test/kotlin/io/github/amichne/kast/change/contract/PlannedAddDeclarationTest.kt",
         "scope": "type:PlannedAddDeclarationTest/fun:evidence()",
         "kind": "JSON_LITERAL",
         "sha256": "3220387a7c228a99fb803943a25debdae11e041eaff7ad47e028fbf299e6152d"
@@ -4493,7 +4493,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/plan/src/test/kotlin/io/github/amichne/kast/change/plan/AddDeclarationPlanTest.kt",
+        "path": "kotlin/engine/change/plan/src/test/kotlin/io/github/amichne/kast/change/plan/AddDeclarationPlanTest.kt",
         "scope": "val:LEGACY_SCHEMA_ONE_PLAN",
         "kind": "JSON_LITERAL",
         "sha256": "bf1be9c2d828d898a2c405c614c72f1c98f4a723286e7bd8f61ea89604432538"
@@ -4503,7 +4503,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
+        "path": "kotlin/engine/change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
         "scope": "type:LiveAddDeclarationReceiptCodecTest/fun:missing obligations or incomplete semantic evidence cannot be restored()/declaration:<anonymous>",
         "kind": "JSON_ARRAY",
         "sha256": "fb81286853a272067deaf59fbd0c411a8d6ae2219fac445b02f69c30694994e1"
@@ -4513,7 +4513,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
+        "path": "kotlin/engine/change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
         "scope": "type:LiveAddDeclarationReceiptCodecTest/fun:missing obligations or incomplete semantic evidence cannot be restored()/declaration:<anonymous>",
         "kind": "JSON_OBJECT",
         "sha256": "d5161baf14022df786e23b35716721a120b6afe197b54a8e9b4e5ed368ce66c8"
@@ -4523,7 +4523,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
+        "path": "kotlin/engine/change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
         "scope": "type:LiveAddDeclarationReceiptCodecTest/fun:missing obligations or incomplete semantic evidence cannot be restored()/declaration:<anonymous>/declaration:<anonymous>",
         "kind": "JSON_ARRAY",
         "sha256": "fb81286853a272067deaf59fbd0c411a8d6ae2219fac445b02f69c30694994e1"
@@ -4533,7 +4533,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
+        "path": "kotlin/engine/change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
         "scope": "type:LiveAddDeclarationReceiptCodecTest/fun:rewriteAfter(6:String,6:String,11:JsonElement)/declaration:<anonymous>",
         "kind": "JSON_OBJECT",
         "sha256": "3c69e0b7ca979372511c19a638f713e21204e00038aa75f39d21d07e886459da"
@@ -4543,7 +4543,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
+        "path": "kotlin/engine/change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
         "scope": "type:LiveAddDeclarationReceiptCodecTest/fun:rewriteBody(6:String,1:(10:MutableMap1:<6:String1:,11:JsonElement1:>1:)2:->4:Unit)",
         "kind": "JSON_OBJECT",
         "sha256": "e840d8d7be7ee8bbc1095bd07ed3e4de69b751452bfe518b476dbc63d4922b8f"
@@ -4553,7 +4553,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
+        "path": "kotlin/engine/change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
         "scope": "type:LiveAddDeclarationReceiptCodecTest/fun:rewriteBody(6:String,1:(10:MutableMap1:<6:String1:,11:JsonElement1:>1:)2:->4:Unit)",
         "kind": "JSON_OBJECT",
         "sha256": "b4d0dd9c197a03d0e70509c01accf25e3056a1dc772c8d70552d3065086ffc0d"
@@ -4563,7 +4563,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
+        "path": "kotlin/engine/change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
         "scope": "type:LiveAddDeclarationReceiptCodecTest/fun:rewriteBody(6:String,1:(10:MutableMap1:<6:String1:,11:JsonElement1:>1:)2:->4:Unit)",
         "kind": "JSON_OBJECT",
         "sha256": "e471e82a600672ef69098bc54f0c98bcb3f58bc88b41a9a881e89153a01aacd9"
@@ -4573,7 +4573,7 @@
     },
     {
       "fingerprint": {
-        "path": "change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
+        "path": "kotlin/engine/change/verify/src/test/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationReceiptCodecTest.kt",
         "scope": "type:LiveAddDeclarationReceiptCodecTest/fun:stale owner epoch and changed after model are rejected()",
         "kind": "JSON_ARRAY",
         "sha256": "fb81286853a272067deaf59fbd0c411a8d6ae2219fac445b02f69c30694994e1"

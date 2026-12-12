@@ -34,12 +34,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "change/apply/src/main/java",
-                "change/apply/src/main/kotlin",
-                "change/apply/src/main/resources",
-                "change/apply/src/test/java",
-                "change/apply/src/test/kotlin",
-                "change/apply/src/test/resources"
+                "kotlin/engine/change/apply/src/main/java",
+                "kotlin/engine/change/apply/src/main/kotlin",
+                "kotlin/engine/change/apply/src/main/resources",
+                "kotlin/engine/change/apply/src/test/java",
+                "kotlin/engine/change/apply/src/test/kotlin",
+                "kotlin/engine/change/apply/src/test/resources"
             ]
         },
         {
@@ -61,12 +61,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "change/contract/src/main/java",
-                "change/contract/src/main/kotlin",
-                "change/contract/src/main/resources",
-                "change/contract/src/test/java",
-                "change/contract/src/test/kotlin",
-                "change/contract/src/test/resources"
+                "kotlin/engine/change/contract/src/main/java",
+                "kotlin/engine/change/contract/src/main/kotlin",
+                "kotlin/engine/change/contract/src/main/resources",
+                "kotlin/engine/change/contract/src/test/java",
+                "kotlin/engine/change/contract/src/test/kotlin",
+                "kotlin/engine/change/contract/src/test/resources"
             ]
         },
         {
@@ -100,12 +100,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "change/plan/src/main/java",
-                "change/plan/src/main/kotlin",
-                "change/plan/src/main/resources",
-                "change/plan/src/test/java",
-                "change/plan/src/test/kotlin",
-                "change/plan/src/test/resources"
+                "kotlin/engine/change/plan/src/main/java",
+                "kotlin/engine/change/plan/src/main/kotlin",
+                "kotlin/engine/change/plan/src/main/resources",
+                "kotlin/engine/change/plan/src/test/java",
+                "kotlin/engine/change/plan/src/test/kotlin",
+                "kotlin/engine/change/plan/src/test/resources"
             ]
         },
         {
@@ -140,12 +140,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "change/recovery/src/main/java",
-                "change/recovery/src/main/kotlin",
-                "change/recovery/src/main/resources",
-                "change/recovery/src/test/java",
-                "change/recovery/src/test/kotlin",
-                "change/recovery/src/test/resources"
+                "kotlin/engine/change/recovery/src/main/java",
+                "kotlin/engine/change/recovery/src/main/kotlin",
+                "kotlin/engine/change/recovery/src/main/resources",
+                "kotlin/engine/change/recovery/src/test/java",
+                "kotlin/engine/change/recovery/src/test/kotlin",
+                "kotlin/engine/change/recovery/src/test/resources"
             ]
         },
         {
@@ -164,12 +164,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "change/verify/src/main/java",
-                "change/verify/src/main/kotlin",
-                "change/verify/src/main/resources",
-                "change/verify/src/test/java",
-                "change/verify/src/test/kotlin",
-                "change/verify/src/test/resources"
+                "kotlin/engine/change/verify/src/main/java",
+                "kotlin/engine/change/verify/src/main/kotlin",
+                "kotlin/engine/change/verify/src/main/resources",
+                "kotlin/engine/change/verify/src/test/java",
+                "kotlin/engine/change/verify/src/test/kotlin",
+                "kotlin/engine/change/verify/src/test/resources"
             ]
         },
         {

@@ -265,7 +265,7 @@ class ValidationScopeTest(unittest.TestCase):
         for path in (
             "kotlin/engine/kernel/src/main/kotlin/Outcome.kt",
             "evidence/sqlite/src/main/kotlin/Database.kt",
-            "change/recovery/src/main/kotlin/Recovery.kt",
+            "kotlin/engine/change/recovery/src/main/kotlin/Recovery.kt",
             "kotlin/engine/relation/contract/src/main/kotlin/Binding.kt",
             "cli/src/main/kotlin/installation/Install.kt",
         ):

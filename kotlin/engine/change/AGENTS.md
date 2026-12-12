@@ -7,26 +7,26 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: change/apply/build.gradle.kts
-  - path: change/apply/src/main/kotlin/io/github/amichne/kast/change/apply/MutationAdmission.kt
-  - path: change/contract/build.gradle.kts
-  - path: change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodec.kt
-  - path: change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/AddDeclarationChangePlan.kt
-  - path: change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/ChangeIntent.kt
+  - path: kotlin/engine/change/apply/build.gradle.kts
+  - path: kotlin/engine/change/apply/src/main/kotlin/io/github/amichne/kast/change/apply/MutationAdmission.kt
+  - path: kotlin/engine/change/contract/build.gradle.kts
+  - path: kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodec.kt
+  - path: kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/AddDeclarationChangePlan.kt
+  - path: kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/ChangeIntent.kt
   - path: change/intellij/build.gradle.kts
-  - path: change/plan/build.gradle.kts
-  - path: change/plan/src/main/kotlin/io/github/amichne/kast/change/plan/PureAddDeclarationPlanningService.kt
+  - path: kotlin/engine/change/plan/build.gradle.kts
+  - path: kotlin/engine/change/plan/src/main/kotlin/io/github/amichne/kast/change/plan/PureAddDeclarationPlanningService.kt
   - path: change/protocol/build.gradle.kts
   - path: change/protocol/src/main/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocol.kt
   - path: change/protocol/src/test/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocolTest.kt
-  - path: change/recovery/build.gradle.kts
-  - path: change/recovery/src/main/kotlin/io/github/amichne/kast/change/recovery/AddDeclarationRecoveryService.kt
-  - path: change/verify/build.gradle.kts
-  - path: change/verify/src/main/kotlin/io/github/amichne/kast/change/verify/VerifiedMutationService.kt
+  - path: kotlin/engine/change/recovery/build.gradle.kts
+  - path: kotlin/engine/change/recovery/src/main/kotlin/io/github/amichne/kast/change/recovery/AddDeclarationRecoveryService.kt
+  - path: kotlin/engine/change/verify/build.gradle.kts
+  - path: kotlin/engine/change/verify/src/main/kotlin/io/github/amichne/kast/change/verify/VerifiedMutationService.kt
 x-slopsentral-claims: |
   claim declaration-intent "`ChangeIntent.AddDeclaration` carries the editable target, declaration text and expected delta."
-    in change/AGENTS.md#scope
-    pins symbol change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/ChangeIntent.kt::ChangeIntent
+    in kotlin/engine/change/AGENTS.md#scope
+    pins symbol kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/ChangeIntent.kt::ChangeIntent
 ---
 
 # change
@@ -46,7 +46,7 @@ Owns typed source mutation through explicit intent, planning, application, recei
 - [ChangeIntent.kt](contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/ChangeIntent.kt) - closed mutation intents.
 - [AddDeclarationChangePlan.kt](contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/AddDeclarationChangePlan.kt) - an admitted declaration plan.
 - [LiveAddDeclarationPlanCodec.kt](contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodec.kt) - versioned live plan encoding.
-- [CanonicalChangePlanProtocol.kt](protocol/src/main/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocol.kt) - canonical request admission and planning.
+- [CanonicalChangePlanProtocol.kt](../../../change/protocol/src/main/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocol.kt) - canonical request admission and planning.
 - [PureAddDeclarationPlanningService.kt](plan/src/main/kotlin/io/github/amichne/kast/change/plan/PureAddDeclarationPlanningService.kt) - pure declaration planning.
 - [MutationAdmission.kt](apply/src/main/kotlin/io/github/amichne/kast/change/apply/MutationAdmission.kt) - exact source, preimage, write set, and mutation admission.
 - [VerifiedMutationService.kt](verify/src/main/kotlin/io/github/amichne/kast/change/verify/VerifiedMutationService.kt) - plan and applied-state admission for published mutations.
@@ -56,20 +56,20 @@ Owns typed source mutation through explicit intent, planning, application, recei
 
 - [contract/](contract/) - intents, proof, plans, codecs, and finite outcomes.
 - [plan/](plan/) - pure planners and live orchestration.
-- [protocol/](protocol/) - canonical planning admission and bounded previews.
+- [protocol/](../../../change/protocol/) - canonical planning admission and bounded previews.
 - [apply/](apply/) - admitted mutation effects.
 - [verify/](verify/) - receipt and post-effect proof.
 - [recovery/](recovery/) - durable recovery preparation and execution.
-- [intellij/](intellij/) - document, write, and rollback adapters.
+- [intellij/](../../../change/intellij/) - document, write, and rollback adapters.
 
 ## Entry Points
 
 - Gradle projects: `:change:contract`, `:change:plan`, `:change:protocol`, `:change:apply`, `:change:verify`, `:change:recovery`, and `:change:intellij`.
-- [CanonicalChangePlanProtocolTest.kt](protocol/src/test/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocolTest.kt) - canonical planning cases.
+- [CanonicalChangePlanProtocolTest.kt](../../../change/protocol/src/test/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocolTest.kt) - canonical planning cases.
 
 ## Navigation Hints
 
 - Trace live changes from the public tool into hosted composition, canonical planning, exact stored plans, admitted writes, and recovery.
 - The hosted runtime composes live receipts and durable stores. Published-workspace verification remains a distinct path.
 - Preserve the stored plan identity through application. Keep rejection, applied state, and recovered state distinct.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+- Read the [root guide](../../../AGENTS.md) for engineering rules.
