@@ -252,6 +252,13 @@ If `kast uninstall` or `kast upgrade --repair` fails, run `kast reset` to see wh
 
 ## Troubleshooting
 
+### The coordinator cannot start after a restore
+
+Run `kast status` to check the coordinator without starting it. If the recorded process has exited, a query can remove its matching socket only while Kast holds the ownership lock and finds no listener.
+If the socket is busy, wait for the other session to finish and retry the query.
+
+A replacement socket or one without a matching ownership record stays in place. Leave it there and run `kast reset` to preview what a reset would stop and delete before deciding whether to reinstall.
+
 ### Your agent does not use Kast
 
 1. Run `kast find NAME` yourself from the project root. If it fails, fix that first.

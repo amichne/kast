@@ -50,7 +50,7 @@ class ManagementStatusTextTest {
             Command: /bin/kast
             Installation: /installation
             Control installed: 1.2.3
-            Coordinator: not running; the next query starts it
+            Coordinator: not running
             Installed build: developer-v1.2.3, commit $REVISION on main
             Update policy: follows the preview channel
             Unresolved transaction: none
@@ -69,6 +69,14 @@ class ManagementStatusTextTest {
         val expected =
             mapOf(
                 RuntimeObservationFailure.COORDINATOR_STARTING to "starting",
+                RuntimeObservationFailure.COORDINATOR_SOCKET_REMAINS to
+                    "recorded process exited. A query checks the remaining socket before startup.",
+                RuntimeObservationFailure.COORDINATOR_SOCKET_MISMATCH to
+                    "startup blocked. The socket differs from the exited coordinator’s socket. Run `kast reset` to preview recovery.",
+                RuntimeObservationFailure.COORDINATOR_SOCKET_UNRECORDED to
+                    "startup blocked. No coordinator record identifies the socket. Run `kast reset` to preview recovery.",
+                RuntimeObservationFailure.COORDINATOR_SOCKET_UNVERIFIED to
+                    "startup blocked. Socket ownership could not be verified. Run `kast reset` to preview recovery.",
                 RuntimeObservationFailure.COORDINATOR_STARTUP_REJECTED to "not running; its last startup failed",
                 RuntimeObservationFailure.EXCHANGE_UNAVAILABLE to "could not tell (no answer on its socket)",
                 RuntimeObservationFailure.RESPONSE_REJECTED to "could not tell (response rejected)",

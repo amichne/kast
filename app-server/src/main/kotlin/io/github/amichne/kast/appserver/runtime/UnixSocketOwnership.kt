@@ -186,7 +186,7 @@ internal object UnixSocketPathOwnership {
         }
     }
 
-    private fun probe(path: Path): UnixSocketReachability {
+    internal fun probe(path: Path): UnixSocketReachability {
         val channel =
             try {
                 SocketChannel.open(StandardProtocolFamily.UNIX)
@@ -195,6 +195,8 @@ internal object UnixSocketPathOwnership {
             }
         return channel.use { socket ->
             try {
+                // Pending and completed connections both prevent retirement. Never wait for a full accept queue.
+                socket.configureBlocking(false)
                 socket.connect(UnixDomainSocketAddress.of(path))
                 UnixSocketReachability.REACHABLE
             } catch (_: ConnectException) {
@@ -356,7 +358,7 @@ internal object ProcessUnixSocketOwnership {
     }
 }
 
-private enum class UnixSocketReachability {
+internal enum class UnixSocketReachability {
     REACHABLE,
     UNREACHABLE,
     REJECTED,

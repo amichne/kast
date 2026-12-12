@@ -10,6 +10,7 @@ import io.github.amichne.kast.cli.direct.CoordinatedToolClient
 import io.github.amichne.kast.cli.direct.InstalledClientBinding
 import io.github.amichne.kast.cli.direct.InstalledToolAdmission
 import io.github.amichne.kast.cli.direct.PreparedWorkspaceDocument
+import io.github.amichne.kast.cli.projection.recovery
 import io.github.amichne.kast.distribution.cli.ContainerFailure
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationParameter
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
@@ -107,7 +108,7 @@ private fun DaemonOperationClientRejection.hookFailure(diagnostic: (String) -> U
                 else -> HookPreparationFailure.Native(reason)
             }
         is DaemonOperationClientRejection.Startup -> {
-            diagnostic(preparationJson.encodeToString(HookStartupRejectionDiagnostic(diagnosticCode())))
+            diagnostic(preparationJson.encodeToString(HookStartupRejectionDiagnostic(diagnosticCode(), recovery())))
             HookPreparationFailure.Unproven
         }
         is DaemonOperationClientRejection.Command,
@@ -118,6 +119,8 @@ private fun DaemonOperationClientRejection.hookFailure(diagnostic: (String) -> U
 @Serializable
 private data class HookStartupRejectionDiagnostic(
     val reason: String,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val next: String? = null,
     @Required val type: String = "coordinator_startup_rejected",
 )
 

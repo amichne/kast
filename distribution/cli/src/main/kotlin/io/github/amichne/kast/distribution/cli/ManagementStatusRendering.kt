@@ -35,7 +35,15 @@ private fun words(code: String): String = code.lowercase().replace('_', ' ')
 private fun coordinatorText(loadedVersion: Observation<String>): String =
     loadedVersion.value?.let { "running, version $it" }
         ?: when (loadedVersion.reason) {
-            RuntimeObservationFailure.COORDINATOR_NOT_RUNNING.name -> "not running; the next query starts it"
+            RuntimeObservationFailure.COORDINATOR_NOT_RUNNING.name -> "not running"
+            RuntimeObservationFailure.COORDINATOR_SOCKET_REMAINS.name ->
+                "recorded process exited. A query checks the remaining socket before startup."
+            RuntimeObservationFailure.COORDINATOR_SOCKET_MISMATCH.name ->
+                "startup blocked. The socket differs from the exited coordinator’s socket. Run `kast reset` to preview recovery."
+            RuntimeObservationFailure.COORDINATOR_SOCKET_UNRECORDED.name ->
+                "startup blocked. No coordinator record identifies the socket. Run `kast reset` to preview recovery."
+            RuntimeObservationFailure.COORDINATOR_SOCKET_UNVERIFIED.name ->
+                "startup blocked. Socket ownership could not be verified. Run `kast reset` to preview recovery."
             RuntimeObservationFailure.COORDINATOR_STARTING.name -> "starting"
             RuntimeObservationFailure.COORDINATOR_STARTUP_REJECTED.name -> "not running; its last startup failed"
             RuntimeObservationFailure.EXCHANGE_UNAVAILABLE.name -> "could not tell (no answer on its socket)"
