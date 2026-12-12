@@ -82,17 +82,26 @@ The actual caller is the code that later invokes the interface method.
 ## Recover callers after callback rejection
 #topic/callbacks/recovery
 
-The rejection keeps the proven callers as retained evidence.
-For an exact `CALLERS` query over the workspace or a `SOURCE_DOMAIN`, `.document.rejection.detail.evidence.seedQuery` holds a second request.
-Save that object and pass it with `kast query --request FILE`.
-It finds every source use of the same symbols, with the declaration that contains each use.
-It keeps the same `expansionScope`.
-It is a separate question. It does not name who runs a stored lambda.
+Inspect `.document.rejection.detail.cause.type` and the requests under `.document.rejection.detail.evidence`.
+Use only requests present in the answer. Preserve the original expansion scope.
 
-To recover proven callers, use `nextQuery` from the same evidence. Expect a qualified answer with exit 10.
-If you saved the full rejection as `answer.json`, extract each issued request unchanged. With external `jq`, use
-`jq -e '.document.rejection.detail.evidence.nextQuery' answer.json > callers.json` and then
-`kast query --request callers.json --json`. For source uses, extract `seedQuery` instead.
+- `nextQuery` reads retained evidence. A qualified answer (exit 10) can contain proven callers and omissions.
+  Zero retained rows leaves the caller question open.
+- `seedQuery` asks for source uses of the same symbols. It can identify the enclosing declaration even when
+  Kast cannot establish who executes a callback. An `INCOMPLETE_EXECUTION` rejection can omit this request.
+  In that case use `kast recipe call-sites --ref "$ref"` with the same relation scope for each exact ref.
+
+### Example — Read retained callers
+
+Save the rejection as `answer.json`. With external `jq`, extract the issued request unchanged and pass it
+through standard input. Shell process substitution can produce an invalid request path.
+
+```sh
+request=$(jq -ec '.document.rejection.detail.evidence.nextQuery' answer.json) &&
+  printf '%s\n' "$request" | kast query --request - --json
+```
+
+For source uses, substitute `seedQuery` for `nextQuery` when present. Check the returned verdict on each read.
 
 ### Details — Check a proof dependency outside the scope
 
@@ -104,7 +113,8 @@ A declaration inside the scope can invoke that lambda, so the lambda decides whi
 #topic/callbacks/packs
 
 For `steps.step { target() }`, ask who calls **`target`**. Asking who calls `step` finds the registration site.
-Use `kast find target --fields ref` and select the exact declaration. Keep the requested scope on both queries.
+Use `kast find target --fields ref` or [select by signature](recipes.md#select-exactly) for overloads.
+Keep the requested scope on both queries.
 Start without packs. If you only need source uses, follow the [`seedQuery` recovery](#recover-callers-after-callback-rejection).
 
 Review the workspace's claims against source before opting in. Replace `acme-steps` with the reviewed ID.
@@ -210,6 +220,12 @@ one input. A callback taking two arguments uses `kotlin.Function2`.
 For a callback that runs before return and never escapes, an effect can be
 `{"type":"IN_PLACE","invocation":"EXACTLY_ONCE"}`. Choose `EXACTLY_ONCE`, `AT_MOST_ONCE`, `AT_LEAST_ONCE`
 or `UNKNOWN` according to the invocation count. `UNKNOWN` still claims in-place execution.
+
+When a dependency controls execution, inspect its resolved version before declaring the rule.
+For example, if a wrapper calls `result.peek { init(it) }`, check the exact `peek` implementation in source
+or run `javap -classpath "$jar" -c -p "$class"` on the resolved JAR. A success branch that invokes the
+consumer once before returning and a failure branch that skips it support `AT_MOST_ONCE` if neither
+path stores or forwards the consumer elsewhere. Leave the claim open if you cannot verify those paths.
 
 ## Compose retained results
 #topic/retained/sets

@@ -25,7 +25,11 @@ Each list shows 10 files and says how many it leaves out; the totals count every
 #topic/relations/callers
 
 For callers, implementations, or the files that an edit affects, get a ref with `kast find NAME --fields ref`.
+For overloaded functions, [select by signature](recipes.md#select-exactly) before copying a ref.
 Every `kast find` and `kast recipe` answer is text; add `--json` when a script reads it.
+
+Before changing a signature, [check callable references](recipes.md#follow-declaration-relations).
+A complete list of direct calls can omit `::function` uses that still compile after a parameter swap.
 
 ### Example — Inspect a selected declaration
 
@@ -40,6 +44,7 @@ kast diagnostic check --path src/main/kotlin --max-diagnostics 50
 ## Check callback evidence
 #topic/callbacks
 
+If callers are incomplete, [recover proven callers and source uses separately](public-cli.md#recover-callers-after-callback-rejection).
 For `CALLBACK_GRAPH_UNPROVEN`, read [callback effect packs](public-cli.md#callback-effect-packs).
 When asked to write a pack, [trace the callback and define a rule](public-cli.md#define-a-rule-when-asked).
 Use `kast query` to inspect the applied rules and the evidence behind each caller.
