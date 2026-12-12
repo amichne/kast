@@ -141,7 +141,22 @@ A query applies packs only when you pass `--packs`.
 { "format": 1, "packs": ["kast/packs/*.json"] }
 ```
 
-Each pack has an id, a version, and its rules:
+Suppose a class stores the block it receives and only `run` invokes it.
+
+```kotlin
+package demo
+
+class Steps {
+    private val blocks = mutableListOf<() -> Unit>()
+    fun step(block: () -> Unit) { blocks.add(block) }
+    fun run() { for (block in blocks) block() }
+}
+
+fun target() {}
+fun register(steps: Steps) { steps.step { target() } }
+```
+
+After checking the implementation, put this pack in `kast/packs/steps.json`. Each pack has an id, a version, and its rules.
 
 ```json
 {
@@ -150,7 +165,7 @@ Each pack has an id, a version, and its rules:
   "callbacks": [
     {
       "id": "steps.step",
-      "callable": { "owner": "com.acme.flow.Steps", "name": "step", "parameters": ["kotlin.Function0"] },
+      "callable": { "owner": "demo.Steps", "name": "step", "parameters": ["kotlin.Function0"] },
       "parameter": 0,
       "effect": { "type": "INVOKED_BY", "member": { "name": "run", "parameters": [] } }
     }
@@ -161,13 +176,20 @@ Each pack has an id, a version, and its rules:
 An `IN_PLACE` effect says the function runs the parameter before it returns. Its `invocation` is `EXACTLY_ONCE`, `AT_MOST_ONCE`, `AT_LEAST_ONCE`, or `UNKNOWN`.
 An `INVOKED_BY` effect says the function stores the parameter, and only the named member of the same owner runs it. `CALLERS` then names that member.
 The row has `attribution.kind` `callback-invoker` and names the rule. An `IN_PLACE` rule gives a `callback-in-place` row with proof `pack-rule`.
+Read both file schemas offline with `kast describe packs.check --section examples --json`.
 The [manifest schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-manifest.schema.json) and [pack schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-pack.schema.json) define both files.
 
+For `steps.step { target() }`, query the function **inside** the lambda. Querying `step` finds the code that registers it.
+
 ```shell
+kast query --name target --relation callers
 kast packs check
-kast query --name step --relation callers --packs
-kast query --name step --relation callers --packs=acme-steps
+kast query --name target --relation callers --packs
+kast query --name target --relation callers --packs=acme-steps
 ```
+
+When the rule supplies the answer, look for `run` with `connections[].attribution.kind` equal to `callback-invoker` and rule `steps.step`.
+For an overloaded target, use `kast find target --fields ref` and select its exact ref.
 
 `kast packs check` lists every declared pack. For each rule, it reads the rule's parameter with the compiler alone and reports what a `--packs` query does with the rule on the current read:
 

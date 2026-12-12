@@ -21,7 +21,10 @@ internal data class PublicCliProjectionContract(
             "Input numeric conversions reject value loss; intermediate arithmetic is not verified.",
     @Required val cardinality: String = "Exactly one JSON value; collect generators explicitly with [FILTER].",
     @Required
-    val scope: String = "Only successful documents. Unfiltered output_schema does not describe a user projection.",
+    val scope: String =
+        "Complete, qualified and rejected semantic answers keep their exit status. " +
+            "Command, runtime, I/O and protocol failures pass through unchanged. " +
+            "Unfiltered output_schema does not describe a user projection.",
     @Required @SerialName("default_timeout_ms") val timeout: Long = PublicJqLimits.DEFAULT_TIMEOUT_MILLIS,
     @Required @SerialName("default_max_bytes") val bytes: Int = PublicJqLimits.DEFAULT_BYTES,
 )
@@ -40,4 +43,11 @@ internal data class PublicCliFlagDescriptor(
     /** The packaged JSON Schema fragment is dynamic schema data, not a second semantic contract. */
     val schema: JsonObject? = null,
     @SerialName("value_spellings") val valueSpellings: List<String> = emptyList(),
+    /** A bare flag that also accepts a value after '=' in the same argument. Never consumes the next word. */
+    @SerialName("optional_inline_value") val optionalInlineValue: PublicCliInlineValue? = null,
 )
+
+@Serializable
+internal enum class PublicCliInlineValue {
+    @SerialName("=ID[,ID...]") COMMA_SEPARATED_PACK_IDS
+}

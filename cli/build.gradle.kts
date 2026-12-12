@@ -80,6 +80,7 @@ tasks.named<Test>("test") {
             File(repositoryRoot.asFile, "agent-tools/skills/kast/SKILL.md"),
             File(repositoryRoot.asFile, "agent-tools/skills/kast/recipes.md"),
             File(repositoryRoot.asFile, "agent-tools/skills/kast/public-cli.md"),
+            File(repositoryRoot.asFile, "docs/public/reference.mdx"),
         )
         .withPathSensitivity(PathSensitivity.RELATIVE)
     useJUnitPlatform {
