@@ -361,7 +361,7 @@
       }
     },
     "source-regions": {
-      "symbol source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelector.kt::SourceRegionKind": {
+      "symbol kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelector.kt::SourceRegionKind": {
         "algorithm": "sha256",
         "sha256": "aa8805aedda984fc99432f6c6c4607371703fbcf4c791584ed887d0c8f3012ac"
       }
