@@ -34,6 +34,22 @@ class KastCleanSlatePolicyTest {
     }
 
     @Test
+    fun `Host consumes typed read evidence and cannot bind the wire root provider`() {
+        val definition = KastArchitecturePolicy.definition()
+        val host = definition.modules.single { it.id == ModuleId.RUNTIME_HOSTED }
+        assertTrue(ModuleId.EVIDENCE_READ in host.allowedProjectDependencies)
+        val injected = definition.copy(modules = definition.modules.map { module ->
+            if (module.id == host.id) module.copy(
+                allowedProjectDependencies = module.allowedProjectDependencies + ModuleId.PLATFORM_ROOT_SYNTAX,
+            ) else module
+        })
+        val invalid = assertInstanceOf<ArchitecturePolicyValidation.Invalid>(ArchitecturePolicyValidator.validate(injected))
+        assertTrue(ArchitecturePolicyFailure.InvalidHostedRuntimeDependencies(
+            emptySet(), setOf(ModuleId.PLATFORM_ROOT_SYNTAX),
+        ) in invalid.failures)
+    }
+
+    @Test
     fun `terminal policy contains exactly the clean slate project surface`() {
         val architecture = canonicalArchitecture()
 
