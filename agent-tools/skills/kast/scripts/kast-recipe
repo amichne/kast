@@ -187,23 +187,43 @@ site_line() {
     kast_json source read --ref "$3" --jq '.document.text.lines.startInclusive'
 }
 
-# The 1-based line that holds the last character before the UTF-16 offset $2 in file $1, by the same rule as
-# site_line. Any other prefix or a missing offset asks Kast for the last line of the declaration $3.
-end_line() {
-    case "$2" in
-        ''|0|*[!0-9]*) ;;
+# Both ends of a nonempty declaration range. Count ASCII bytes in one bounded pass. A final marker lets
+# awk distinguish a short read from a file with no trailing newline. The last character is at END - 1.
+# A BOM, non-ASCII byte or CR needs the normalized UTF-16 positions from the same source observation.
+declaration_span() {
+    case "$2:$3" in
+        :*|*:|*:*:*|*[!0-9:]*) ;;
         *)
-            size=0
-            if [ -f "$1" ]; then size=$(wc -c < "$1"); fi
-            if [ "$((size))" -ge "$2" ] &&
-                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\014\016-\177' | wc -c)" -eq 0 ]; then
-                newlines=$(head -c "$(($2 - 1))" "$1" | tr -cd '\n' | wc -c)
-                printf '%s' "$((newlines + 1))"
+            if [ -f "$1" ] && [ "$2" -lt "$3" ] &&
+                { head -c "$3" < "$1" && printf .; } |
+                    LC_ALL=C awk -v start="$2" -v stop="$3" '
+                        BEGIN { at = -1 }
+                        /[\r\200-\377]/ { unsuitable = 1; exit }
+                        {
+                            at += length($0) + 1
+                            if (!first && start <= at) first = NR
+                            if (!last && stop - 1 <= at) last = NR
+                        }
+                        END {
+                            if (unsuitable || at != stop + 1 || !first || !last) exit 1
+                            if (first == last) print first
+                            else print first "-" last
+                        }'
+            then
                 return 0
             fi
             ;;
     esac
-    kast_json source read --ref "$3" --jq '.document.text.lines.endInclusive'
+    bounds=$(kast_json source read --ref "$4" --jq '[.document.text.lines.startInclusive,.document.text.lines.endInclusive]') ||
+        pass_through "$bounds" $?
+    first=${bounds#\[}
+    first=${first%%,*}
+    last=${bounds#*,}
+    last=${last%\]}
+    case "$first" in ''|0*|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+    case "$last" in ''|0*|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+    [ "$bounds" = "[$first,$last]" ] && [ "$first" -le "$last" ] || refuse LINE_UNAVAILABLE
+    if [ "$first" = "$last" ]; then printf '%s' "$first"; else printf '%s-%s' "$first" "$last"; fi
 }
 
 # An awk function: S as JSON string content, as json_text writes it. Control characters other than tab are dropped.
@@ -1217,11 +1237,15 @@ find_one() {
         case "$ref" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
         case "$qualified$file" in *'\'*|*'"'*|'') refuse NAME_NOT_REPRESENTABLE ;; esac
         if [ "$count" -gt "$max" ] && [ "$shown" -ge "$limit" ]; then continue; fi
-        line=$(site_line "$file" "$start" "$ref") || pass_through "$line" $?
-        case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-        if [ "$count" -gt "$max" ]; then
-            add_entry "$file" "$line: ${qualified:-local}" false
-            continue
+        if [ "$count" -gt "$max" ] || [ -z "$end" ]; then
+            span=$(site_line "$file" "$start" "$ref") || pass_through "$span" $?
+            case "$span" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+            if [ "$count" -gt "$max" ]; then
+                add_entry "$file" "$span: ${qualified:-local}" false
+                continue
+            fi
+        else
+            span=$(declaration_span "$file" "$start" "$end" "$ref") || pass_through "$span" $?
         fi
         # A declaration accounts for its identifier only. Missing identifiers never stand for a whole line.
         if [ -n "$name_offset" ]; then printf '%s|||%s\n' "$file" "$name_offset" >> "$work/names"; fi
@@ -1236,13 +1260,6 @@ find_one() {
                 fi
                 ;;
         esac
-        # The span lets a reader open only the declaration's lines. A row without an end keeps its first line.
-        span=$line
-        if [ -n "$end" ]; then
-            last=$(end_line "$file" "$end" "$ref") || pass_through "$last" $?
-            case "$last" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-            if [ "$last" -gt "$line" ]; then span="$line-$last"; fi
-        fi
         extra=""
         if "$with_ref"; then extra="$extra,\"ref\":\"$ref\""; fi
         # A rejected use list names its reason; the other declarations still answer.
