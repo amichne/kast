@@ -6,7 +6,6 @@ import io.github.amichne.kast.cli.publicshell.PublicElapsedGrant
 import io.github.amichne.kast.cli.publicshell.PublicShellExit
 import io.github.amichne.kast.cli.publicshell.classifyPublicReply
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
-import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
@@ -31,10 +30,12 @@ class RecipePageFixturesTest {
             val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input).fixtureValue()
             val read = (admitted.canonical as PublicToolCanonical.Query).request as QueryRunRequest.ReadResult
             assertEquals(recipeResult, read.result)
-            assertEquals(QueryResultCursor.Start, read.cursor)
+            assertEquals(if (name == "rowSuffix") 1 else 0, read.cursor.value)
+            assertEquals(if (name == "evidenceSuffix") 1 else null, read.evidenceCursor?.value)
             val pages =
                 when (name) {
                     "traversal" -> listOf("traversalFirst")
+                    "rowSuffix", "evidenceSuffix" -> listOf(name)
                     "occurrences" ->
                         listOf(
                             "occurrencesFirst",

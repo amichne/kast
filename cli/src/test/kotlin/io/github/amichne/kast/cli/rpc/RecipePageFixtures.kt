@@ -6,6 +6,7 @@ import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.QueryCheckpointDocument
+import io.github.amichne.kast.protocol.contract.QueryEvidenceCursor
 import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionContinuation
 import io.github.amichne.kast.protocol.contract.QueryInvocationDocument
@@ -17,6 +18,7 @@ import io.github.amichne.kast.protocol.contract.QueryPreparedCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryPreviewDocument
 import io.github.amichne.kast.protocol.contract.QueryQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationCoverageDocument
+import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.QueryRunFailure
 import io.github.amichne.kast.protocol.contract.QueryRunQualification
 import io.github.amichne.kast.protocol.contract.QueryRunResult
@@ -51,18 +53,23 @@ internal object RecipePageFixtures {
         json.encodeToString(MapSerializer(String.serializer(), ToolRpcReply.serializer()), cases())
 
     fun requests(): String {
-        val outputs =
-            linkedMapOf(
-                "occurrences" to QueryOutputDocument.Occurrences,
-                "fields" to fields,
-                "emptyFields" to emptyFields,
-                "traversal" to QueryOutputDocument.TraversalRecords,
-            )
-        val queries = outputs.mapValues { (_, output) ->
+        fun read(
+            output: QueryOutputDocument,
+            cursor: QueryResultCursor = QueryResultCursor.Start,
+            evidence: QueryEvidenceCursor? = null,
+        ) =
             QueryCompletionPublicReadQuery(
-                QueryCompletionPublicReadRequest.rows(recipeResult, output.toCompletionPublicOutput())
+                QueryCompletionPublicReadRequest.rows(recipeResult, output.toCompletionPublicOutput(), cursor, evidence)
             )
-        }
+        val queries =
+            linkedMapOf(
+                "occurrences" to read(QueryOutputDocument.Occurrences),
+                "fields" to read(fields),
+                "emptyFields" to read(emptyFields),
+                "traversal" to read(QueryOutputDocument.TraversalRecords),
+                "rowSuffix" to read(fields, cursor = QueryResultCursor.parse(1).fixtureValue()),
+                "evidenceSuffix" to read(fields, evidence = QueryEvidenceCursor.parse(1).fixtureValue()),
+            )
         return json.encodeToString(
             MapSerializer(String.serializer(), QueryCompletionPublicReadQuery.serializer()),
             queries,
@@ -105,6 +112,9 @@ internal object RecipePageFixtures {
         val selected = retained(original, rows, fields)
         put("fieldsFirst", complete(selected.firstPage()))
         put("fieldsLast", complete(selected.lastPage()))
+        put("rowSuffix", complete(selected.lastPage()))
+        val observed = retained(original, rows, fields, callerEvidence(QueryRelationCoverageDocument.Exhausted))
+        put("evidenceSuffix", complete(observed.afterFirstObservation()))
         val identities = retained(original, rows.map { it.copy(name = null, location = null) }, emptyFields)
         put("emptyFieldsFirst", complete(identities.firstPage()))
         put("emptyFieldsLast", complete(identities.lastPage()))

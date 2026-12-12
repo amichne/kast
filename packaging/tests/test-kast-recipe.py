@@ -374,6 +374,18 @@ class CallerVerdictTest(KastRecipeCase):
                     self.assertEqual(["first", "second"] if fields else [None, None], [item["name"] for item in rows])
                     self.assertEqual([bool(fields)] * 2, [bool(item["file"]) for item in rows])
 
+    def test_a_suffix_cannot_claim_to_cover_the_whole_retained_result(self) -> None:
+        for case, window in (("rowSuffix", "row_window"), ("evidenceSuffix", "evidence_window")):
+            with self.subTest(case=case):
+                self.assertEqual(1, canonical(case)[window]["start"])
+                args = ("--request", "-")
+                result, calls = self.run_recipe([fixture(case, "query", *args)], "verdict", *args,
+                                                stdin=self.request(case))
+                self.assertEqual(64, result.returncode, result.stderr)
+                self.assertEqual({"type": "recipe_rejected", "reason": "VERDICT_REQUIRES_START"},
+                                 json.loads(result.stdout))
+                self.assertEqual(1, len(calls))
+
     def test_an_unsupported_paged_presentation_never_silently_switches_to_symbols(self) -> None:
         request = self.directory / "walk.json"
         request.write_text(self.request("traversal"))

@@ -67,6 +67,12 @@ internal fun QueryRunResult.firstPage() = presentationPrefix(1).fixtureValue()
 
 internal fun QueryRunResult.lastPage() = presentationSuffix(1).fixtureValue()
 
+/** A retained read can advance the evidence cursor independently of its row cursor. */
+internal fun QueryRunResult.afterFirstObservation(): QueryRunResult {
+    val suffix = presentationSuffix(items.values.size + 1).fixtureValue()
+    return copy(relationObservations = suffix.relationObservations, evidenceWindow = suffix.evidenceWindow)
+}
+
 internal fun deferredRow(ordinal: Int) =
     QueryResultItemDocument.DeferredDetail(
         detail(QueryEntryDetailTarget.ROW, ordinal, QueryEntryDetailSerialization.row(RecipeCallers.directRow))
