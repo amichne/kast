@@ -46,8 +46,7 @@ private data class BoundaryRejectedDocument(
     val reason: String,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val detail: QuerySessionRejectionDetail? = null,
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val next: String? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val next: String? = null,
 )
 
 @Serializable

@@ -20,8 +20,7 @@ enum class CoordinatorSocketEvidence {
         fun observe(installation: Path, recordedKey: String?): CoordinatorSocketEvidence =
             try {
                 val socket = InstallationLayout.of(installation).state.run.coordinatorSocket
-                if (Files.notExists(socket, NOFOLLOW_LINKS)) ABSENT
-                else compare(installation, socket, recordedKey)
+                if (Files.notExists(socket, NOFOLLOW_LINKS)) ABSENT else compare(installation, socket, recordedKey)
             } catch (_: IOException) {
                 UNVERIFIED
             } catch (_: SecurityException) {
@@ -34,7 +33,8 @@ enum class CoordinatorSocketEvidence {
             val owner = Files.getOwner(installation, NOFOLLOW_LINKS)
             val parent = socket.parent
             if (
-                parent.toRealPath() != parent || Files.getOwner(parent, NOFOLLOW_LINKS) != owner ||
+                parent.toRealPath() != parent ||
+                    Files.getOwner(parent, NOFOLLOW_LINKS) != owner ||
                     Files.getPosixFilePermissions(parent, NOFOLLOW_LINKS) != privateDirectory ||
                     Files.getOwner(socket, NOFOLLOW_LINKS) != owner ||
                     Files.getPosixFilePermissions(socket, NOFOLLOW_LINKS) != privateFile

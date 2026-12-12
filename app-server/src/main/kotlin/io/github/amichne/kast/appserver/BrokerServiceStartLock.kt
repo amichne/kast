@@ -145,8 +145,10 @@ internal object BrokerServiceStartLock {
             UnixSocketReachability.REJECTED -> return unverified
             UnixSocketReachability.UNREACHABLE -> Unit
         }
-        if (transport.value.revalidate() !is Validation.Validated ||
-            CoordinatorSocketEvidence.observe(state.installation, key) != CoordinatorSocketEvidence.MATCH)
+        if (
+            transport.value.revalidate() !is Validation.Validated ||
+                CoordinatorSocketEvidence.observe(state.installation, key) != CoordinatorSocketEvidence.MATCH
+        )
             return unverified
         Files.delete(socket)
         return Refinement.Refined(Unit)

@@ -119,8 +119,7 @@ private fun DaemonOperationClientRejection.hookFailure(diagnostic: (String) -> U
 @Serializable
 private data class HookStartupRejectionDiagnostic(
     val reason: String,
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val next: String? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val next: String? = null,
     @Required val type: String = "coordinator_startup_rejected",
 )
 
