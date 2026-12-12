@@ -1,0 +1,13 @@
+marketplace = ".agents/plugins/marketplace.json"
+
+# Tracked Markdown files or directories, relative to the checkout.
+resources = [
+  "agent-tools/references/onboarding.md",
+  "agent-tools/references/query-topics.md",
+  "agent-tools/references/query-topics",
+]
+
+[tags]
+max_tags = 64
+per_section = 8
+page_size = 12
