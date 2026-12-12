@@ -111,12 +111,7 @@ internal fun IntellijReadObservation.forEachKotlinName(
                         { element, _ ->
                             if (element is KtNameReferenceExpression && element.getReferencedName() == word) {
                                 search.callbackEntered()
-                                if (element.canUsePropertySyntax() && query.eligible(element)) {
-                                    synchronized(sites) {
-                                        if (!query.reserve()) return@processElementsWithWord false
-                                        sites += element
-                                    }
-                                }
+                                return@processElementsWithWord sites.offerName(query, element)
                             }
                             true
                         },
@@ -138,6 +133,14 @@ internal fun IntellijReadObservation.forEachKotlinName(
     } catch (_: NativeRelationScopeStopped) {
         false
     }
+
+private fun MutableList<KtNameReferenceExpression>.offerName(
+    query: KotlinNameSearch,
+    site: KtNameReferenceExpression,
+): Boolean {
+    if (!site.canUsePropertySyntax() || !query.eligible(site)) return true
+    return synchronized(this) { query.reserve() && add(site) }
+}
 
 internal fun IntellijReadObservation.forEachDefinition(
     subject: PsiElement,

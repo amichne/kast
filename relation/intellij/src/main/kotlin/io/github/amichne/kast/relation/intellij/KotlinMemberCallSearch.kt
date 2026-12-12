@@ -73,11 +73,7 @@ internal sealed interface KotlinMemberCallSearch {
             observation: IntellijReadObservation,
             process: (PsiReference) -> Boolean,
         ): Boolean {
-            var grant = CallbackWorkAdmission.READY
-            fun reserve(): Boolean {
-                if (grant == CallbackWorkAdmission.READY) grant = collector.admitCallbackWork()
-                return grant == CallbackWorkAdmission.READY
-            }
+            val work = SelectorWork(collector)
             // A package constraint needs PSI outside the word-index callback. Defer reservation for
             // those searches so unrelated packages cannot spend the grant.
             val checkPackage = destination.constraints.packageName != null
@@ -87,23 +83,17 @@ internal sealed interface KotlinMemberCallSearch {
                     scope = sources.nativeScope,
                     restrict = { it.intersectWith(PsiSearchHelper.getInstance(subject.project).getUseScope(subject)) },
                     eligible = { eligible(it) && (checkPackage || canContribute(it)) },
-                    reserve = { checkPackage || reserve() },
+                    reserve = { checkPackage || work.reserve() },
                 )
             val exhausted =
                 observation.forEachKotlinName(subject.project, query, admission) { site ->
                     if (checkPackage) {
                         if (!canContribute(site)) return@forEachKotlinName true
-                        if (!reserve()) return@forEachKotlinName false
+                        if (!work.reserve()) return@forEachKotlinName false
                     }
                     !site.hasUnresolvedReceiver(observation) || process(site.mainReference)
                 }
-            return when (grant) {
-                CallbackWorkAdmission.TIME_LIMIT_REACHED ->
-                    collector.blockPartition(RelationLimitation.TIME_LIMIT_REACHED)
-                CallbackWorkAdmission.WORK_LIMIT_REACHED ->
-                    collector.blockPartition(RelationLimitation.WORK_LIMIT_REACHED)
-                CallbackWorkAdmission.READY -> exhausted
-            }
+            return work.finish(exhausted)
         }
 
         /** A lambda can be registered in one file and invoked by a caller in another. */
@@ -141,6 +131,23 @@ internal sealed interface KotlinMemberCallSearch {
             return Member(subject, name, destination, sources)
         }
     }
+}
+
+/** The index serializes reservations. Only the caller mutates the partition after all workers have returned. */
+private class SelectorWork(private val collector: IntellijRelationCollector) {
+    private var grant = CallbackWorkAdmission.READY
+
+    fun reserve(): Boolean {
+        if (grant == CallbackWorkAdmission.READY) grant = collector.admitCallbackWork()
+        return grant == CallbackWorkAdmission.READY
+    }
+
+    fun finish(exhausted: Boolean): Boolean =
+        when (grant) {
+            CallbackWorkAdmission.TIME_LIMIT_REACHED -> collector.blockPartition(RelationLimitation.TIME_LIMIT_REACHED)
+            CallbackWorkAdmission.WORK_LIMIT_REACHED -> collector.blockPartition(RelationLimitation.WORK_LIMIT_REACHED)
+            CallbackWorkAdmission.READY -> exhausted
+        }
 }
 
 private fun KtNameReferenceExpression.hasUnresolvedReceiver(observation: IntellijReadObservation): Boolean =
