@@ -1244,15 +1244,15 @@ find_one() {
         extra=""
         if "$with_ref"; then extra="$extra,\"ref\":\"$ref\""; fi
         # A rejected use list names its reason; the other declarations still answer.
-        if ! uses=$(SITE_FORMAT=$site_format SITE_LIMIT=$max_sites SITE_LINES=$lines SITE_TESTS=$tests \
-            SITE_KEYS=$keys cmd_call_sites --ref "$ref" "$@"); then
+        uses=$(SITE_FORMAT=$site_format SITE_LIMIT=$max_sites SITE_LINES=$lines SITE_TESTS=$tests \
+            SITE_KEYS=$keys cmd_call_sites --ref "$ref" "$@") || {
             status=$?
             reason=$(rejection_reason "$uses") || pass_through "$uses" "$status"
             complete=false
             declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":false,"rejected":"%s"%s}' \
                 "$qualified" "$file" "$span" "$reason" "$extra")
             continue
-        fi
+        }
         verdict=$(verdict_of "$uses")
         if is_complete "$verdict"; then listed_complete=true; else listed_complete=false complete=false; fi
         # Escaped source text cannot contain an unescaped quote, so the last },"documentation_links" ends the sites.
