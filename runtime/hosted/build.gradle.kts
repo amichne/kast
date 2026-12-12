@@ -53,9 +53,9 @@ val hostSourceTree =
         .map(String::trim)
 
 tasks.processResources {
-    val schema = File(repositoryRoot.asFile, "protocol/contract/src/main/resources/ide-hosted/hosted-query.schema.json")
+    val schema = File(repositoryRoot.asFile, "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-query.schema.json")
     val registry =
-        File(repositoryRoot.asFile, "protocol/contract/src/main/resources/ide-hosted/hosted-query.operations.json")
+        File(repositoryRoot.asFile, "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-query.operations.json")
     fun digest(file: File) =
         "sha256:" + MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
     from(hostedContractFiles)

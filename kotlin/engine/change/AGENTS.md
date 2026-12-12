@@ -16,9 +16,9 @@ code_sources:
   - path: change/intellij/build.gradle.kts
   - path: kotlin/engine/change/plan/build.gradle.kts
   - path: kotlin/engine/change/plan/src/main/kotlin/io/github/amichne/kast/change/plan/PureAddDeclarationPlanningService.kt
-  - path: change/protocol/build.gradle.kts
-  - path: change/protocol/src/main/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocol.kt
-  - path: change/protocol/src/test/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocolTest.kt
+  - path: kotlin/protocol/change/build.gradle.kts
+  - path: kotlin/protocol/change/src/main/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocol.kt
+  - path: kotlin/protocol/change/src/test/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocolTest.kt
   - path: kotlin/engine/change/recovery/build.gradle.kts
   - path: kotlin/engine/change/recovery/src/main/kotlin/io/github/amichne/kast/change/recovery/AddDeclarationRecoveryService.kt
   - path: kotlin/engine/change/verify/build.gradle.kts
@@ -46,7 +46,7 @@ Owns typed source mutation through explicit intent, planning, application, recei
 - [ChangeIntent.kt](contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/ChangeIntent.kt) - closed mutation intents.
 - [AddDeclarationChangePlan.kt](contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/AddDeclarationChangePlan.kt) - an admitted declaration plan.
 - [LiveAddDeclarationPlanCodec.kt](contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodec.kt) - versioned live plan encoding.
-- [CanonicalChangePlanProtocol.kt](../../../change/protocol/src/main/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocol.kt) - canonical request admission and planning.
+- [CanonicalChangePlanProtocol.kt](../../protocol/change/src/main/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocol.kt) - canonical request admission and planning.
 - [PureAddDeclarationPlanningService.kt](plan/src/main/kotlin/io/github/amichne/kast/change/plan/PureAddDeclarationPlanningService.kt) - pure declaration planning.
 - [MutationAdmission.kt](apply/src/main/kotlin/io/github/amichne/kast/change/apply/MutationAdmission.kt) - exact source, preimage, write set, and mutation admission.
 - [VerifiedMutationService.kt](verify/src/main/kotlin/io/github/amichne/kast/change/verify/VerifiedMutationService.kt) - plan and applied-state admission for published mutations.
@@ -56,7 +56,7 @@ Owns typed source mutation through explicit intent, planning, application, recei
 
 - [contract/](contract/) - intents, proof, plans, codecs, and finite outcomes.
 - [plan/](plan/) - pure planners and live orchestration.
-- [protocol/](../../../change/protocol/) - canonical planning admission and bounded previews.
+- [protocol/](../../protocol/change/) - canonical planning admission and bounded previews.
 - [apply/](apply/) - admitted mutation effects.
 - [verify/](verify/) - receipt and post-effect proof.
 - [recovery/](recovery/) - durable recovery preparation and execution.
@@ -65,7 +65,7 @@ Owns typed source mutation through explicit intent, planning, application, recei
 ## Entry Points
 
 - Gradle projects: `:change:contract`, `:change:plan`, `:change:protocol`, `:change:apply`, `:change:verify`, `:change:recovery`, and `:change:intellij`.
-- [CanonicalChangePlanProtocolTest.kt](../../../change/protocol/src/test/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocolTest.kt) - canonical planning cases.
+- [CanonicalChangePlanProtocolTest.kt](../../protocol/change/src/test/kotlin/io/github/amichne/kast/change/protocol/CanonicalChangePlanProtocolTest.kt) - canonical planning cases.
 
 ## Navigation Hints
 

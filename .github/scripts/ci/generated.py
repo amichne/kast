@@ -92,7 +92,7 @@ def generator(artifact: Artifact) -> Generator:
         case Artifact.CALLBACK_EFFECT_SCHEMAS:
             # The published schemas are generated from the serializers that admit packs and manifests.
             return Generator(
-                ("protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
+                ("kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
                  "cli/src/main/kotlin/io/github/amichne/kast/cli/packs/CallbackEffectPackSchemas.kt"),
                 (), (("./gradlew", "--console=plain", ":cli:generateCallbackEffectPackSchemas"),))
 
