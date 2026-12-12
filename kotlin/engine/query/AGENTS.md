@@ -7,13 +7,13 @@ tags: [kast, navigation]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
-  - path: query/contract/build.gradle.kts
-  - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryImpactLedger.kt
-  - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryInvestigationCompletion.kt
-  - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt
-  - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRows.kt
-  - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryStorageAllowance.kt
-  - path: query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryTrace.kt
+  - path: kotlin/engine/query/contract/build.gradle.kts
+  - path: kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryImpactLedger.kt
+  - path: kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryInvestigationCompletion.kt
+  - path: kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt
+  - path: kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRows.kt
+  - path: kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryStorageAllowance.kt
+  - path: kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryTrace.kt
   - path: query/protocol/build.gradle.kts
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalQueryProtocol.kt
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryCallbackCompletion.kt
@@ -24,21 +24,21 @@ code_sources:
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryStateStore.kt
   - path: query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/RetainedQueryPresentation.kt
   - path: query/protocol/src/test/kotlin/io/github/amichne/kast/query/protocol/CompleteOnlyCallbackQueryTest.kt
-  - path: query/service/build.gradle.kts
-  - path: query/service/src/main/kotlin/io/github/amichne/kast/query/service/QueryService.kt
-  - path: query/service/src/main/kotlin/io/github/amichne/kast/query/service/QueryTraceTasks.kt
-  - path: query/service/src/test/kotlin/io/github/amichne/kast/query/service/QueryJoinCompositionTest.kt
+  - path: kotlin/engine/query/service/build.gradle.kts
+  - path: kotlin/engine/query/service/src/main/kotlin/io/github/amichne/kast/query/service/QueryService.kt
+  - path: kotlin/engine/query/service/src/main/kotlin/io/github/amichne/kast/query/service/QueryTraceTasks.kt
+  - path: kotlin/engine/query/service/src/test/kotlin/io/github/amichne/kast/query/service/QueryJoinCompositionTest.kt
 x-slopsentral-claims: |
   claim symbol-field-order "`QuerySymbolFields.from` sorts the selected fields by enum ordinal."
-    in query/AGENTS.md#scope
-    pins symbol query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt::QuerySymbolFields
+    in kotlin/engine/query/AGENTS.md#scope
+    pins symbol kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt::QuerySymbolFields
 ---
 
 # query
 
 ## Scope
 
-Change query planning and execution here. For input syntax see [public admission](../app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
+Change query planning and execution here. For input syntax see [public admission](../../../app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
 
 `QuerySymbolFields.from` sorts the selected fields by enum ordinal.
 
@@ -53,27 +53,27 @@ Owns query plans, semantic execution, strict completion, and retained output und
 - [QueryTrace.kt](contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryTrace.kt) - the fixed topology for affected uses.
 - [QueryService.kt](service/src/main/kotlin/io/github/amichne/kast/query/service/QueryService.kt) - the existing stage interpreter.
 - [QueryTraceTasks.kt](service/src/main/kotlin/io/github/amichne/kast/query/service/QueryTraceTasks.kt) - reference, implementation, override, and caller tasks.
-- [CanonicalQueryProtocol.kt](protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalQueryProtocol.kt) - canonical admission, automatic accumulation, and projection.
-- [QueryCompletionEvidence.kt](protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryCompletionEvidence.kt) - completion proof from execution, failures, and callback evidence.
+- [CanonicalQueryProtocol.kt](../../../query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalQueryProtocol.kt) - canonical admission, automatic accumulation, and projection.
+- [QueryCompletionEvidence.kt](../../../query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryCompletionEvidence.kt) - completion proof from execution, failures, and callback evidence.
 - [QueryInvestigationCompletion.kt](contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryInvestigationCompletion.kt) - original impact completion independent of a presentation slice.
-- [QueryStateStore.kt](protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryStateStore.kt) - checkpoint ownership, retained evidence, quotas, and external token lifetimes.
+- [QueryStateStore.kt](../../../query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryStateStore.kt) - checkpoint ownership, retained evidence, quotas, and external token lifetimes.
 - [QueryStorageAllowance.kt](contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryStorageAllowance.kt) - finite or unlimited internal storage allowances.
-- [QueryInvocationProjection.kt](protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryInvocationProjection.kt) - final retention and issuance after invocation completion.
-- [QueryInvocationPreview.kt](protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryInvocationPreview.kt) - pure preview fitting after the invocation owner issues row identities.
-- [QueryOriginalEvidenceSummary.kt](protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryOriginalEvidenceSummary.kt) - pure counts and finite reasons from original evidence before presentation selection.
-- [RetainedQueryPresentation.kt](protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/RetainedQueryPresentation.kt) - immutable result and witness pages without semantic replay.
+- [QueryInvocationProjection.kt](../../../query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryInvocationProjection.kt) - final retention and issuance after invocation completion.
+- [QueryInvocationPreview.kt](../../../query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryInvocationPreview.kt) - pure preview fitting after the invocation owner issues row identities.
+- [QueryOriginalEvidenceSummary.kt](../../../query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryOriginalEvidenceSummary.kt) - pure counts and finite reasons from original evidence before presentation selection.
+- [RetainedQueryPresentation.kt](../../../query/protocol/src/main/kotlin/io/github/amichne/kast/query/protocol/RetainedQueryPresentation.kt) - immutable result and witness pages without semantic replay.
 - [QueryImpactLedger.kt](contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryImpactLedger.kt) - branch conservation and unresolved obligations.
 
 ## Subdirectories
 
 - [contract/](contract/) - sources, plans, row kinds, proof, budgets, and coverage.
 - [service/](service/) - stage tasks, joins, traversal composition, and value-flow execution.
-- [protocol/](protocol/) - canonical admission, issued references, completion, retention, and presentation.
+- [protocol/](../../../query/protocol/) - canonical admission, issued references, completion, retention, and presentation.
 
 ## Entry Points
 
 - Gradle projects: `:query:contract`, `:query:service`, and `:query:protocol`.
-- [CompleteOnlyCallbackQueryTest.kt](protocol/src/test/kotlin/io/github/amichne/kast/query/protocol/CompleteOnlyCallbackQueryTest.kt) - strict callback completion cases.
+- [CompleteOnlyCallbackQueryTest.kt](../../../query/protocol/src/test/kotlin/io/github/amichne/kast/query/protocol/CompleteOnlyCallbackQueryTest.kt) - strict callback completion cases.
 - [QueryJoinCompositionTest.kt](service/src/test/kotlin/io/github/amichne/kast/query/service/QueryJoinCompositionTest.kt) - binding rows and complete-right admission.
 
 ## Navigation Hints
@@ -88,4 +88,4 @@ Owns query plans, semantic execution, strict completion, and retained output und
 - Keep output cursors, exact references, result references, and internal execution checkpoints distinct.
 - Capture the original evidence summary before presentation selection. A summary does not prove that the client received its full evidence.
 - For public syntax, read the app-server query guide. Its schema owns defaults and generated syntax.
-- Read the [root guide](../AGENTS.md) for engineering rules.
+- Read the [root guide](../../../AGENTS.md) for engineering rules.

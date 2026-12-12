@@ -475,7 +475,7 @@
       ],
       "localSources": [
         {
-          "path": "query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt",
+          "path": "kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt",
           "locator": "QueryExecution"
         }
       ],
@@ -500,7 +500,7 @@
       ],
       "localSources": [
         {
-          "path": "query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt",
+          "path": "kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt",
           "locator": "QueryExecution"
         }
       ],
@@ -693,7 +693,7 @@
       ],
       "localSources": [
         {
-          "path": "query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRetainedResult.kt",
+          "path": "kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRetainedResult.kt",
           "locator": "QueryRetainedResult"
         }
       ],

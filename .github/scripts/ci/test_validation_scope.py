@@ -253,7 +253,7 @@ class ValidationScopeTest(unittest.TestCase):
 
     def test_source_checks_keep_semantic_adapters_and_contracts_without_candidate_assembly(self):
         for path in (
-            "query/contract/src/main/kotlin/Query.kt",
+            "kotlin/engine/query/contract/src/main/kotlin/Query.kt",
             "query/protocol/src/test/kotlin/QueryTest.kt",
             "relation/intellij/src/main/kotlin/Adapter.kt",
             "runtime/hosted/src/main/kotlin/Hosted.kt",
@@ -448,7 +448,7 @@ class ExactDiffTest(unittest.TestCase):
         self.assertEqual(DOCS, select("push", self.base, head, self.root).checks)
 
     def test_source_pr_and_main_both_need_product_qualification(self):
-        self.write("query/service/src/main/kotlin/QueryService.kt", "class QueryService\n")
+        self.write("kotlin/engine/query/service/src/main/kotlin/QueryService.kt", "class QueryService\n")
         head = self.commit("source change")
         self.assertEqual(PRODUCT, select("pull_request", self.base, head, self.root).checks)
         self.assertEqual(PRODUCT, select("push", self.base, head, self.root).checks)
