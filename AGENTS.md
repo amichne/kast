@@ -15,7 +15,7 @@ code_sources:
   - path: mise.toml
   - path: settings.gradle.kts
 x-slopsentral-claims: |
-  claim directory-policy "The directory policy permits Go source files only under `manager/`."
+  claim directory-policy "The directory policy permits Go source files only under `control-go/`."
     in AGENTS.md#subdirectories
     pins symbol .github/scripts/ci/directory_toolchains.py::DIRECTORIES
     pins symbol .github/scripts/ci/directory_toolchains.py::observed
@@ -46,12 +46,12 @@ Packaging owns delivered names independently of source paths.
 
 ## Subdirectories
 
-The directory policy permits Go source files only under `manager/`.
+The directory policy permits Go source files only under `control-go/`.
 Declare a new top-level directory in `.github/scripts/ci/directory_toolchains.py`.
 
 - Start a semantic read in [workspace](kotlin/engine/workspace/AGENTS.md) and [kernel](kotlin/engine/kernel/AGENTS.md) for authority and evidence. Trace [query](kotlin/engine/query/AGENTS.md) into [symbol](kotlin/engine/symbol/AGENTS.md), [source](kotlin/engine/source/AGENTS.md), [relation](kotlin/engine/relation/AGENTS.md) or [traversal](kotlin/engine/traversal/AGENTS.md).
 - For diagnostics and edits see [diagnostic](kotlin/engine/diagnostic/AGENTS.md), [change](kotlin/engine/change/AGENTS.md) and durable [evidence](kotlin/engine/evidence/AGENTS.md).
-- Follow [Go Control](manager/AGENTS.md) into the [JVM CLI](kotlin/apps/control/AGENTS.md), [coordinator](kotlin/apps/coordinator/AGENTS.md) and [hosted runtime](kotlin/host/AGENTS.md). Trace [protocol](kotlin/protocol/AGENTS.md) from contract to registry to wire.
+- Follow [Go Control](control-go/AGENTS.md) into the [JVM CLI](kotlin/apps/control/AGENTS.md), [coordinator](kotlin/apps/coordinator/AGENTS.md) and [hosted runtime](kotlin/host/AGENTS.md). Trace [protocol](kotlin/protocol/AGENTS.md) from contract to registry to wire.
 - For installation and releases see [distribution](kotlin/distribution/AGENTS.md) and [packaging](packaging/AGENTS.md). Keep `install.sh` as the public installer.
 - For build changes see [build logic](build-logic/AGENTS.md), [buildSrc](buildSrc/AGENTS.md), [Gradle](gradle/AGENTS.md), [configuration](config/AGENTS.md), [CI](.github/AGENTS.md) and [hooks](.githooks/AGENTS.md).
 - Separate [product fixtures](fixtures/AGENTS.md) from [evaluations](experiments/AGENTS.md).

@@ -1,9 +1,9 @@
 ---
 type: Module Guide
-title: "Kast manager"
+title: "Go Control"
 description: "Owns the Go Control executable: command dispatch, installation, agent setup and coordinator access."
-resource: "repo://manager"
-tags: [kast, manager, frontend, coordinator]
+resource: "repo://control-go"
+tags: [kast, control-go, frontend, coordinator]
 timestamp: "2026-12-11T20:02:48Z"
 source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
 code_sources:
@@ -12,26 +12,26 @@ code_sources:
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/CoordinatorPublicInvocations.kt
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicFrontendCatalog.kt
-  - path: manager/acceptance
-  - path: manager/check
-  - path: manager/cmd/kast/main.go
-  - path: manager/go.mod
-  - path: manager/internal/agent/agent.go
-  - path: manager/internal/agent/harness.go
-  - path: manager/internal/frontend/catalog.go
-  - path: manager/internal/frontend/control.go
-  - path: manager/internal/frontend/invocation.go
-  - path: manager/internal/frontend/run.go
-  - path: manager/internal/reset/backup.go
-  - path: manager/internal/reset/paths.go
-  - path: manager/internal/reset/reset.go
+  - path: control-go/acceptance
+  - path: control-go/check
+  - path: control-go/cmd/kast/main.go
+  - path: control-go/go.mod
+  - path: control-go/internal/agent/agent.go
+  - path: control-go/internal/agent/harness.go
+  - path: control-go/internal/frontend/catalog.go
+  - path: control-go/internal/frontend/control.go
+  - path: control-go/internal/frontend/invocation.go
+  - path: control-go/internal/frontend/run.go
+  - path: control-go/internal/reset/backup.go
+  - path: control-go/internal/reset/paths.go
+  - path: control-go/internal/reset/reset.go
 x-slopsentral-claims: |
   claim control-directory "The Go entry passes the working directory from `syscall.Getwd` to the frontend and uses an empty string on failure."
-    in manager/AGENTS.md#scope
-    pins lines manager/cmd/kast/main.go#L25-L34
+    in control-go/AGENTS.md#scope
+    pins lines control-go/cmd/kast/main.go#L25-L34
 ---
 
-# Manager
+# Go Control
 
 ## Scope
 
@@ -158,11 +158,11 @@ Read the [tracer evidence](../docs/reviews/go-frontend-tracer.md) for the measur
 
 ## Entry Points
 
-- Gate: `mise run frontend`. It runs `manager/check gate` with the generated catalog.
+- Gate: `mise run frontend`. It runs `control-go/check gate` with the generated catalog.
   The gate covers module integrity and tidiness, `gofmt`, `go vet`, `staticcheck`, race tests, and cgo-free builds for every release target.
   It also builds the bootstrap executables from two directories and compares the bytes.
 - Bootstrap: `mise run bootstrap:build --output <directory>` builds the executables. The [publication procedure](../docs/development.md#bootstrap-release) releases them.
 - Advisory scan: `mise run ci:frontend-vulnerabilities`. Its result depends on the live Go advisory database.
-- Inner loop: `cd manager && go test -race ./...`. Set `KAST_FRONTEND_CATALOG` to the generated catalog for the status check.
+- Inner loop: `cd control-go && go test -race ./...`. Set `KAST_FRONTEND_CATALOG` to the generated catalog for the status check.
 - Control payload: `mise run gradle :stageKastControlProduct` stages the binary, `lib`, and `share/kast/frontend.json`.
 - Coordinator route tests: `PublicInvocationEndpointTest` in `app-server` and `CoordinatorPublicInvocationsTest` in `cli`.
