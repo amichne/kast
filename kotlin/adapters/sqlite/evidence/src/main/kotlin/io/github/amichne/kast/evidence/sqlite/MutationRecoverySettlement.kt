@@ -6,14 +6,7 @@ import io.github.amichne.kast.change.verify.HistoricalLiveReplaceBodyReceipt
 import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
-
-sealed interface MutationRecoverySettlement {
-    data object Settled : MutationRecoverySettlement
-
-    data object Unresolved : MutationRecoverySettlement
-
-    data class Rejected(val failure: MutationRecoveryEvidenceFailure) : MutationRecoverySettlement
-}
+import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
 
 /** Both live Host settlement and offline cleanup use the same reconstructed receipt-chain rule. */
 internal fun inspectMutationSettlement(

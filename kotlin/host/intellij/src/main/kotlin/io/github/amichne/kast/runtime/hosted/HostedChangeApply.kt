@@ -60,7 +60,7 @@ internal suspend fun applyHostedChange(
                 val prepared =
                     LiveMutationAuthority.prepare(
                         fresh.candidate(plan),
-                        resources.plans,
+                        resources.attempts,
                         recovery,
                     )
             ) {
