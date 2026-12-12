@@ -561,12 +561,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "relation/contract/src/main/java",
-                "relation/contract/src/main/kotlin",
-                "relation/contract/src/main/resources",
-                "relation/contract/src/test/java",
-                "relation/contract/src/test/kotlin",
-                "relation/contract/src/test/resources"
+                "kotlin/engine/relation/contract/src/main/java",
+                "kotlin/engine/relation/contract/src/main/kotlin",
+                "kotlin/engine/relation/contract/src/main/resources",
+                "kotlin/engine/relation/contract/src/test/java",
+                "kotlin/engine/relation/contract/src/test/kotlin",
+                "kotlin/engine/relation/contract/src/test/resources"
             ]
         },
         {
@@ -598,12 +598,12 @@
                 ":traversal:service"
             ],
             "sourceRoots": [
-                "relation/service/src/main/java",
-                "relation/service/src/main/kotlin",
-                "relation/service/src/main/resources",
-                "relation/service/src/test/java",
-                "relation/service/src/test/kotlin",
-                "relation/service/src/test/resources"
+                "kotlin/engine/relation/service/src/main/java",
+                "kotlin/engine/relation/service/src/main/kotlin",
+                "kotlin/engine/relation/service/src/main/resources",
+                "kotlin/engine/relation/service/src/test/java",
+                "kotlin/engine/relation/service/src/test/kotlin",
+                "kotlin/engine/relation/service/src/test/resources"
             ]
         },
         {
