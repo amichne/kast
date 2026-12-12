@@ -138,7 +138,7 @@ class VerificationPlanTest(unittest.TestCase):
             self.assertEqual(selection.Failure.UNKNOWN_OWNER, self.plan(path))
 
     def test_shared_fixture_keeps_direct_and_exported_fixture_consumers(self):
-        plan = self.plan("workspace/contract/src/testFixtures/kotlin/WorkspaceFixture.kt")
+        plan = self.plan("kotlin/engine/workspace/contract/src/testFixtures/kotlin/WorkspaceFixture.kt")
         self.assertIsInstance(plan, selection.Plan)
         self.assertLessEqual(
             {":workspace:contract", ":query:protocol", ":runtime:hosted", ":app-server", ":cli"},

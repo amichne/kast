@@ -838,15 +838,15 @@
                 ":workspace:intellij-read"
             ],
             "sourceRoots": [
-                "workspace/contract/src/main/java",
-                "workspace/contract/src/main/kotlin",
-                "workspace/contract/src/main/resources",
-                "workspace/contract/src/test/java",
-                "workspace/contract/src/test/kotlin",
-                "workspace/contract/src/test/resources",
-                "workspace/contract/src/testFixtures/java",
-                "workspace/contract/src/testFixtures/kotlin",
-                "workspace/contract/src/testFixtures/resources"
+                "kotlin/engine/workspace/contract/src/main/java",
+                "kotlin/engine/workspace/contract/src/main/kotlin",
+                "kotlin/engine/workspace/contract/src/main/resources",
+                "kotlin/engine/workspace/contract/src/test/java",
+                "kotlin/engine/workspace/contract/src/test/kotlin",
+                "kotlin/engine/workspace/contract/src/test/resources",
+                "kotlin/engine/workspace/contract/src/testFixtures/java",
+                "kotlin/engine/workspace/contract/src/testFixtures/kotlin",
+                "kotlin/engine/workspace/contract/src/testFixtures/resources"
             ]
         },
         {

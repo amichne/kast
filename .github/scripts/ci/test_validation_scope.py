@@ -395,7 +395,7 @@ class ExactDiffTest(unittest.TestCase):
         repository = Path(__file__).resolve().parents[3]
         for path in (verification_plan.GRAPH, verification_plan.MANIFEST):
             self.write(path, (repository / path).read_text())
-        fixture = "workspace/contract/src/testFixtures/kotlin/WorkspaceFixture.kt"
+        fixture = "kotlin/engine/workspace/contract/src/testFixtures/kotlin/WorkspaceFixture.kt"
         adapter = "relation/intellij/src/nativeTest/kotlin/ReceiverTest.kt"
         self.write(fixture, "class WorkspaceFixture\n")
         self.write(adapter, "class ReceiverTest\n")

@@ -134,7 +134,7 @@ Keep distinct: A second worktree has a different root, even when both contain th
 Source evidence:
 
 - [`SemanticReadAuthority`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt), checked 2026-10-13.
-- `workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt`: `SemanticReadAuthority`.
+- `kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt`: `SemanticReadAuthority`.
 
 ### exact reference
 
@@ -182,7 +182,7 @@ Keep distinct: The same epoch does not replace a source-content or compiler iden
 Source evidence:
 
 - [`ProjectReadEpoch`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/ProjectReadEpoch.kt), checked 2026-10-13.
-- `workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/ProjectReadEpoch.kt`: `ProjectReadEpoch`.
+- `kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/ProjectReadEpoch.kt`: `ProjectReadEpoch`.
 
 ### discovery scope
 

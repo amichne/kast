@@ -36,7 +36,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Check the live owner before reusing hosted state. Trace read admission back to [workspace](../workspace/AGENTS.md).
+Check the live owner before reusing hosted state. Trace read admission back to [workspace](../kotlin/engine/workspace/AGENTS.md).
 
 For the same owner, `HostedEpochStore` reuses the current value for identical authority and retires it with `BASIS_MOVED` when the authority changes.
 
