@@ -222,7 +222,10 @@ val compileDeclaredEffectFixture =
     tasks.register<CompileDependencyFixture>("compileDeclaredEffectFixture") {
         sourceFile.set(layout.projectDirectory.file("src/nativeTest/resources/semantic-effects/DependencyEffects.kt"))
         equivalentSources.from(
-            File(repositoryRoot.asFile, "kotlin/host/intellij/src/nativeTest/resources/semantic-effects/DependencyEffects.kt")
+            File(
+                repositoryRoot.asFile,
+                "kotlin/host/intellij/src/nativeTest/resources/semantic-effects/DependencyEffects.kt",
+            )
         )
         compilerClasspath.from(nativeFixtureIdea.jars(listOf("plugins/Kotlin/kotlinc/lib/*.jar")))
         dependencies.from(nativeIdeaHome.map { it.file("plugins/Kotlin/kotlinc/lib/kotlin-stdlib.jar") })
