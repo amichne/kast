@@ -778,10 +778,16 @@ func TestAnUnfinishedPythonUpgradeIsFinishedByItsOwnEngine(t *testing.T) {
 	a.installed()
 	a.write(filepath.Join(a.root, "recovery/replacement/receipt.json"), "{}", 0o600)
 	a.requireFailure(RecoveryRequired, a.upgrade())
-	a.write(filepath.Join(a.installation, bridgePath), "engine", 0o644)
+	// Payload admission compares the exact recorded mode, even under a restrictive umask.
+	const bridgeMode = 0o644
+	bridge := filepath.Join(a.installation, bridgePath)
+	a.write(bridge, "engine", bridgeMode)
+	if err := os.Chmod(bridge, bridgeMode); err != nil {
+		t.Fatal(err)
+	}
 	var manifest installationManifest
 	json.Unmarshal([]byte(a.read(filepath.Join(a.installation, "installation.json"))), &manifest)
-	manifest.PayloadFiles = append(manifest.PayloadFiles, payloadFile{bridgePath, "sha256:" + digest([]byte("engine")), 0o644})
+	manifest.PayloadFiles = append(manifest.PayloadFiles, payloadFile{bridgePath, "sha256:" + digest([]byte("engine")), bridgeMode})
 	a.write(filepath.Join(a.installation, "installation.json"), string(a.encode(manifest)), 0o600)
 	var commands [][]string
 	a.engine = func(command []string, out io.Writer) (int, error) {
