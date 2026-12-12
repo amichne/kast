@@ -54,6 +54,21 @@ class AmbientJvmEffectsTest {
             }.toSet(),
         )
     }
+
+    @Test
+    fun `detached evidence and kernel cannot acquire ambient exceptions even for an exact match`() {
+        val target = JvmMember.of("java/lang/System", "nanoTime", "()J")
+        val caller = JvmMember.of("example/Owner", "begin", "()J")
+        for (owner in listOf(ModuleId.KERNEL, ModuleId.EVIDENCE_READ)) {
+            val observation = EffectObservation(owner, ForbiddenEffect.SYSTEM_CLOCK, caller, target, caller)
+            val row = "${owner.projectPath}\tSYSTEM_CLOCK\texample/Owner\tbegin\tjava/lang/System\tnanoTime\t()J\t()J"
+            val review = assertInstanceOf<ExistingAmbientEffects.Review.Rejected>(
+                ExistingAmbientEffects.reconcile(listOf(ExistingAmbientEffects.header, row), setOf(observation)),
+            )
+            assertEquals(listOf("Ambient effects cannot be authorized for ${owner.projectPath}"), review.issues)
+        }
+    }
+
     @Test
     fun `one reviewed reference confers no authority on another member or effect`() {
         val target = JvmMember.of("java/lang/System", "nanoTime", "()J")
