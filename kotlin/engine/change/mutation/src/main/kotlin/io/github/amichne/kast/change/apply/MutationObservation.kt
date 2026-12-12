@@ -87,7 +87,15 @@ private constructor(
                     is Refinement.Rejected ->
                         return Refinement.Rejected(MutationSourceCaptureFailure.SOURCE_HASH_UNREPRESENTABLE)
                 }
-            return Refinement.Refined(ObservedMutationSource(source, content, access, text, preimage))
+            return Refinement.Refined(
+                ObservedMutationSource(
+                    source = source,
+                    content = content,
+                    access = access,
+                    text = text,
+                    recoveryPreimage = preimage,
+                )
+            )
         }
     }
 }

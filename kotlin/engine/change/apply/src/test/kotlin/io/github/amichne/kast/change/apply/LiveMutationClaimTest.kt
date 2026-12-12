@@ -6,6 +6,8 @@ import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.change.contract.LiveChangeApplicationClaim
 import io.github.amichne.kast.change.contract.LiveChangeApplicationStore
 import io.github.amichne.kast.change.recovery.AddDeclarationRecoveryService
+import io.github.amichne.kast.change.recovery.PrepareAddDeclarationRecoveryResult
+import io.github.amichne.kast.change.recovery.RecoveryPreparationPort
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
 import io.github.amichne.kast.evidence.contract.MutationRecoveryPersistResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
@@ -45,6 +47,21 @@ class LiveMutationClaimTest {
     }
 
     @Test
+    fun `a separate preparation for identical bytes cannot be replayed into this claim`() {
+        val claim = LiveChangeApplicationClaim.Claimed(requested)
+        val previous = assertInstanceOf<LiveMutationPreparation.Ready>(prepare(current(), claim))
+        events.clear()
+
+        val replay =
+            prepare(current(), claim) {
+                RecoveryPreparationPort { PrepareAddDeclarationRecoveryResult.Prepared(previous.authority.recovery) }
+            }
+
+        assertEquals(LiveMutationPreparation.ClaimedWithoutRecovery, replay)
+        assertEquals(listOf("claim"), events)
+    }
+
+    @Test
     fun `an already attempted plan never prepares again`() {
         assertEquals(
             LiveMutationPreparation.AlreadyAttempted,
@@ -63,6 +80,7 @@ class LiveMutationClaimTest {
     private fun prepare(
         candidate: LiveMutationCandidate,
         response: LiveChangeApplicationClaim,
+        preparation: (AddDeclarationRecoveryService) -> RecoveryPreparationPort = { it },
     ): LiveMutationPreparation {
         val attempts =
             object : LiveChangeApplicationStore {
@@ -85,7 +103,7 @@ class LiveMutationClaimTest {
                     return delegate.prepare(record)
                 }
             }
-        return LiveMutationAuthority.prepare(candidate, attempts, AddDeclarationRecoveryService(store))
+        return LiveMutationAuthority.prepare(candidate, attempts, preparation(AddDeclarationRecoveryService(store)))
     }
 
     private fun current(advanceAfterPlan: Boolean = false): LiveMutationCandidate {
