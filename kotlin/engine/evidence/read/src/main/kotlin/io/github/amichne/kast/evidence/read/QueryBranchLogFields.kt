@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 
 /** Preserve the complete branch record. No standalone revision encoder is exported. */
 @Serializable
-class QueryBranchLogFields private constructor(
+class QueryBranchLogFields
+private constructor(
     val readId: String?,
     val branch: String,
     val source: String,
@@ -24,37 +25,38 @@ class QueryBranchLogFields private constructor(
 ) {
     companion object {
         fun forRead(
-    readId: String?,
-    branch: String,
-    source: String,
-    authority: SemanticReadRevisionKey,
-    effectiveExpansionDomain: String,
-    scope: String,
-    sourceKinds: String,
-    generatedSources: String,
-    reads: Int,
-    chargedWorkUnits: Long,
-    examinedWorkUnits: Long?,
-    elapsedMillis: Long,
-    emittedFacts: Int,
-    outcome: String,
-    limitations: List<String>,
-        ): QueryBranchLogFields = QueryBranchLogFields(
-            readId,
-            branch,
-            source,
-            authority.text(),
-            effectiveExpansionDomain,
-            scope,
-            sourceKinds,
-            generatedSources,
-            reads,
-            chargedWorkUnits,
-            examinedWorkUnits,
-            elapsedMillis,
-            emittedFacts,
-            outcome,
-            limitations,
-        )
+            readId: String?,
+            branch: String,
+            source: String,
+            authority: SemanticReadRevisionKey,
+            effectiveExpansionDomain: String,
+            scope: String,
+            sourceKinds: String,
+            generatedSources: String,
+            reads: Int,
+            chargedWorkUnits: Long,
+            examinedWorkUnits: Long?,
+            elapsedMillis: Long,
+            emittedFacts: Int,
+            outcome: String,
+            limitations: List<String>,
+        ): QueryBranchLogFields =
+            QueryBranchLogFields(
+                readId,
+                branch,
+                source,
+                authority.text(),
+                effectiveExpansionDomain,
+                scope,
+                sourceKinds,
+                generatedSources,
+                reads,
+                chargedWorkUnits,
+                examinedWorkUnits,
+                elapsedMillis,
+                emittedFacts,
+                outcome,
+                limitations,
+            )
     }
 }

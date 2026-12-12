@@ -52,9 +52,9 @@ private constructor(
             meaning == request.meaning
 
     fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
-            append(subject.value).append('\u0000').append(domain.value).append('\u0000')
-            append(meaning.toString()).append('\u0000').append(site.canonicalProjection())
-        }
+        append(subject.value).append('\u0000').append(domain.value).append('\u0000')
+        append(meaning.toString()).append('\u0000').append(site.canonicalProjection())
+    }
 
     fun supportsCallback(
         meaning: RelationMeaning,
@@ -123,11 +123,11 @@ sealed interface CallbackResultProjection {
     data class Unproven(val cause: CallbackInvocationFlowCause) : CallbackResultProjection
 
     fun canonicalProjection(): CanonicalMaterial = CanonicalMaterial.build {
-            when (this@CallbackResultProjection) {
-                is Admitted -> append("ADMITTED:").append(membership.canonicalProjection())
-                is Unproven -> append("UNPROVEN:${cause.name}")
-            }
+        when (this@CallbackResultProjection) {
+            is Admitted -> append("ADMITTED:").append(membership.canonicalProjection())
+            is Unproven -> append("UNPROVEN:${cause.name}")
         }
+    }
 }
 
 private fun CallbackResultSite.insideDeclaredFile(request: RelationRequest): Boolean {
@@ -150,7 +150,9 @@ private fun CallbackResultSite.canonicalProjection(): CanonicalMaterial = Canoni
         is CallbackResultSite.Occurrence -> append("OCCURRENCE:${occurrence.file.stableValue}:${occurrence.range}")
         is CallbackResultSite.Invocation -> append("INVOCATION:").append(invocation.canonicalProjection())
         is CallbackResultSite.DirectInvocation ->
-            append("DIRECT:${binding.occurrence}:${binding.owner.file.stableValue}:${binding.owner.range}:${binding.owner.compilerIdentity.value}")
+            append(
+                "DIRECT:${binding.occurrence}:${binding.owner.file.stableValue}:${binding.owner.range}:${binding.owner.compilerIdentity.value}"
+            )
         is CallbackResultSite.Target ->
             append("TARGET:${target.file.stableValue}:${target.range}:${target.compilerIdentity.value}")
         is CallbackResultSite.AnonymousTarget ->

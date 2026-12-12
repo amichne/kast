@@ -131,8 +131,7 @@ private constructor(
                     occurrenceBytes +
                     exclusionBytes +
                     callbackBytes +
-                    callables.sumOf { it.canonicalProjection().utf8Size() } ==
-                    expected.value
+                    callables.sumOf { it.canonicalProjection().utf8Size() } == expected.value
             )
                 Refinement.Refined(Unit)
             else Refinement.Rejected(RelationBatchFailure.ENCODED_BYTE_COUNT_MISMATCH)

@@ -13,24 +13,26 @@ enum class AddDeclarationPlanDecodeFailure {
 
 private typealias VerificationRecord = VerificationFields<AddDeclarationObligation>
 
-private typealias ContextRecord = CompilerContextFields<
-    AddDeclarationProjectModelFingerprint,
-    AddDeclarationClasspathFingerprint,
-    AddDeclarationCompilerContextFile,
-    AddDeclarationOutboundReferenceCount,
->
+private typealias ContextRecord =
+    CompilerContextFields<
+        AddDeclarationProjectModelFingerprint,
+        AddDeclarationClasspathFingerprint,
+        AddDeclarationCompilerContextFile,
+        AddDeclarationOutboundReferenceCount,
+    >
 
-private typealias PlanRecord = DetachedPlanFields<
-    AddDeclarationPlanId,
-    AddDeclarationIntent,
-    AddDeclarationTargetCapability,
-    ExpectedFileProof,
-    DeclaredWriteSet,
-    ExpectedAddDeclarationDelta,
-    VerificationRecord,
-    ContextRecord,
-    DetachedCompilerEvidence,
->
+private typealias PlanRecord =
+    DetachedPlanFields<
+        AddDeclarationPlanId,
+        AddDeclarationIntent,
+        AddDeclarationTargetCapability,
+        ExpectedFileProof,
+        DeclaredWriteSet,
+        ExpectedAddDeclarationDelta,
+        VerificationRecord,
+        ContextRecord,
+        DetachedCompilerEvidence,
+    >
 
 private val planSerializer =
     DetachedPlanFields.serializer(
@@ -85,7 +87,8 @@ object AddDeclarationPlanCodec {
         classDiscriminator = "type"
     }
 
-    fun encode(plan: PlannedAddDeclaration): String = json.encodeToString(planSerializer, plan.identityMaterial().fields(plan.planId))
+    fun encode(plan: PlannedAddDeclaration): String =
+        json.encodeToString(planSerializer, plan.identityMaterial().fields(plan.planId))
 
     /**
      * Proof transition: String to Refinement of PlannedAddDeclaration or AddDeclarationPlanDecodeFailure.

@@ -9,9 +9,9 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * An untrusted field of a complete serialized record. It has no standalone serializer.
- * Preserve the original number until the owner of that record admits its schema and shape.
- * For example a mixed live and published response is malformed even if the number is negative.
+ * An untrusted field of a complete serialized record. It has no standalone serializer. Preserve the original number
+ * until the owner of that record admits its schema and shape. For example a mixed live and published response is
+ * malformed even if the number is negative.
  */
 @JvmInline
 value class GenerationField private constructor(private val encoded: Long) {

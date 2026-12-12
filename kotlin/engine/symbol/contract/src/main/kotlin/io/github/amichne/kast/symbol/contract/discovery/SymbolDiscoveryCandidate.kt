@@ -257,10 +257,7 @@ private constructor(
      * extracted only by bounded collectors and transport encoders.
      */
     fun projectedUtf8Size(): SymbolDiscoveryByteCount =
-        when (
-            val size =
-                SymbolDiscoveryByteCount.parse(canonicalProjection().utf8Size())
-        ) {
+        when (val size = SymbolDiscoveryByteCount.parse(canonicalProjection().utf8Size())) {
             is Refinement.Refined -> size.value
             is Refinement.Rejected -> error("UTF-8 byte size cannot be negative")
         }

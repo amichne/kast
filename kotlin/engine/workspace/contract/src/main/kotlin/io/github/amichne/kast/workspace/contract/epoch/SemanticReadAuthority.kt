@@ -280,7 +280,8 @@ sealed interface SemanticReadIdentity {
             get() = reference.workspaceRoot
 
         override val revisionKey
-            get() = SemanticReadRevisionKey.live(reference.version, reference.host, reference.epoch, reference.contentView)
+            get() =
+                SemanticReadRevisionKey.live(reference.version, reference.host, reference.epoch, reference.contentView)
     }
 }
 

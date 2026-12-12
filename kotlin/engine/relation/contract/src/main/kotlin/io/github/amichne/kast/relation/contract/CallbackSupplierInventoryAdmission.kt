@@ -13,7 +13,8 @@ internal fun CallbackSupplierInventoryEvidence.admits(
 
 internal fun CallbackSupplierInventoryEvidence.canonicalProjection(): CanonicalMaterial =
     when (this) {
-        is CallbackSupplierInventoryEvidence.Unavailable -> CanonicalMaterial.build { append("UNAVAILABLE:${cause.name}") }
+        is CallbackSupplierInventoryEvidence.Unavailable ->
+            CanonicalMaterial.build { append("UNAVAILABLE:${cause.name}") }
         is CallbackSupplierInventoryEvidence.Exhaustive ->
             CanonicalMaterial.build {
                 utf16Field("EXHAUSTIVE")

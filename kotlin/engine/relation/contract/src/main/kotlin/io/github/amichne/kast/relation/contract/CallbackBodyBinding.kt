@@ -50,10 +50,7 @@ private constructor(
 ) {
     val retainedBytes: Long =
         4096L
-            .addBytes(
-                canonicalProjection(includeOwnerExecution = false).utf8Size()
-                    .multiplyBytes(4)
-            )
+            .addBytes(canonicalProjection(includeOwnerExecution = false).utf8Size().multiplyBytes(4))
             .addBytes(execution.retainedBytes)
 
     /** Attaches an exact owner read; only a complete route discharges the nested execution obligation. */

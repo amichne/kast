@@ -340,9 +340,7 @@ private fun sourceSelectorFingerprint(
         )
     }
     val raw =
-        canonical.sha256().joinToString(
-            separator = ""
-        ) { byte ->
+        canonical.sha256().joinToString(separator = "") { byte ->
             (byte.toInt() and 0xff).toString(SOURCE_SELECTOR_HEX_RADIX).padStart(2, '0')
         }
     return when (val parsed = SourceSelectorFingerprint.parse(raw)) {
