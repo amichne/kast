@@ -55,7 +55,7 @@ class KastCleanSlatePolicyTest {
         val launch = definition.modules.single { it.id == ModuleId.HEADLESS_LAUNCH }
         assertEquals(emptySet<ForbiddenEffect>(), launch.allowedEffects)
         val host = definition.modules.single { it.id == ModuleId.RUNTIME_HOSTED }
-        val forbidden = setOf(ModuleId.HEADLESS_LAUNCH, ModuleId.PLATFORM_FILESYSTEM)
+        val forbidden = setOf(ModuleId.PLATFORM_PROCESS, ModuleId.HEADLESS_LAUNCH, ModuleId.PLATFORM_FILESYSTEM)
         val injected = definition.copy(modules = definition.modules.map { module ->
             if (module.id == host.id) module.copy(
                 allowedProjectDependencies = module.allowedProjectDependencies + forbidden,
@@ -74,6 +74,7 @@ class KastCleanSlatePolicyTest {
                 ":kernel",
                 ":evidence:read",
                 ":platform:root-syntax",
+                ":platform:process",
                 ":platform:filesystem",
                 ":headless:launch",
                 ":distribution:contract",
@@ -228,7 +229,7 @@ class KastCleanSlatePolicyTest {
                 ForbiddenEffect.BLOCKING_WAIT to emptySet(),
                 ForbiddenEffect.WORKSPACE_TRANSITION to emptySet(),
                 ForbiddenEffect.GRAPH_BUILD to emptySet(),
-                ForbiddenEffect.PROCESS_CONTROL to setOf(ModuleId.DISTRIBUTION_CLI, ModuleId.APP_SERVER, ModuleId.CLI),
+                ForbiddenEffect.PROCESS_CONTROL to setOf(ModuleId.PLATFORM_PROCESS, ModuleId.DISTRIBUTION_CLI, ModuleId.APP_SERVER, ModuleId.CLI),
                 ForbiddenEffect.ANALYSIS_BACKEND to emptySet(),
                 ForbiddenEffect.MUTATION_AUTHORITY to emptySet(),
                 ForbiddenEffect.ISOLATED_RUNTIME to emptySet(),
