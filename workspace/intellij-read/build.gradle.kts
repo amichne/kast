@@ -2,6 +2,7 @@ import java.security.MessageDigest
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import support.consumeProjectOutput
 
 plugins {
     `java-test-fixtures`
@@ -62,14 +63,13 @@ dependencies {
     testFixturesImplementation(testFixtures(project(":workspace:contract")))
 }
 
-private val workspaceContractFriendPath = providers.provider {
-    repositoryRoot.dir("workspace/contract/build/classes/kotlin/main")
-}
+private val workspaceContractClasses =
+    consumeProjectOutput("workspaceContractClasses", ":workspace:contract", "kastProductionClasses")
 
 // Friend paths are internal to the task key: the contract classes already enter it as classpath.
 tasks.withType<KotlinCompile>().configureEach {
-    dependsOn(":workspace:contract:compileKotlin")
-    friendPaths.from(workspaceContractFriendPath)
+    dependsOn(workspaceContractClasses)
+    friendPaths.from(workspaceContractClasses)
 }
 
 tasks.withType<Test>().configureEach {

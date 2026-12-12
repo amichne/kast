@@ -19,7 +19,7 @@ Follow a request from the command you ran to the evidence behind the answer.
 
 1. **Choose a command.** [Control](../manager/AGENTS.md#purpose) receives the arguments. Check [dispatch](../manager/internal/frontend/AGENTS.md#scope) to see which process handles them.
 2. **Interpret the request.** The [CLI](../cli/AGENTS.md#purpose) and [App Server](../app-server/AGENTS.md#purpose) expose operations defined in the [protocol](../protocol/AGENTS.md#purpose).
-3. **Read the project.** Check [workspace](../workspace/AGENTS.md#purpose) for which project state Kast can read and [runtime](../runtime/AGENTS.md#purpose) for how it connects to IntelliJ.
+3. **Read the project.** Check [workspace](../kotlin/engine/workspace/AGENTS.md#purpose) for which project state Kast can read and [runtime](../runtime/AGENTS.md#purpose) for how it connects to IntelliJ.
 4. **Explain the answer.** Follow the [query plan](../query/AGENTS.md#purpose) and check the [shared outcome types](../kotlin/engine/kernel/AGENTS.md#purpose) to understand what the result establishes.
 
 ## Key Files
@@ -41,7 +41,7 @@ Follow a request from the command you ran to the evidence behind the answer.
 | --- | --- |
 | Locate a declaration and read its text | [Symbol discovery](../symbol/AGENTS.md#key-files) and [source coordinates](../source/AGENTS.md#key-files) |
 | Trace callers through several functions | [One relationship](../relation/AGENTS.md#key-files), then [traversal](../kotlin/engine/traversal/AGENTS.md#key-files) |
-| Explain a compiler finding | [Diagnostics](../diagnostic/AGENTS.md#key-files) and [workspace checks](../workspace/AGENTS.md#entry-points) |
+| Explain a compiler finding | [Diagnostics](../diagnostic/AGENTS.md#key-files) and [workspace checks](../kotlin/engine/workspace/AGENTS.md#entry-points) |
 | Investigate a partial edit | [Change planning and application](../change/AGENTS.md#key-files) and [durable evidence](../evidence/AGENTS.md#key-files) |
 
 ### Install or distribute Kast
