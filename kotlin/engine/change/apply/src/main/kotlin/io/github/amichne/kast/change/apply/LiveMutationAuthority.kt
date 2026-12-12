@@ -76,8 +76,11 @@ private constructor(
             val (identity, preparation, postimage) = admitted
             val plan = candidate.plan
             val observed = candidate.observed
-            when (attempts.claimApplication(identity)) {
-                is LiveChangeApplicationClaim.Claimed -> Unit
+            when (val attempt = attempts.claimApplication(identity)) {
+                is LiveChangeApplicationClaim.Claimed -> {
+                    // The attempt may already be permanent. Never retry or advance a different plan.
+                    if (attempt.identity != identity) return LiveMutationPreparation.ClaimedWithoutRecovery
+                }
                 LiveChangeApplicationClaim.AlreadyAttempted -> return LiveMutationPreparation.AlreadyAttempted
                 LiveChangeApplicationClaim.Missing,
                 is LiveChangeApplicationClaim.Rejected ->
