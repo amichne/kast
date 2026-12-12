@@ -252,7 +252,7 @@ class KastProductionDiscoveryNativeTest : HeavyPlatformTestCase() {
     private companion object {
         const val TARGET_NAME = "SavedConfigurationDocument"
         const val TARGET_PATH =
-            "distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/SavedConfigurationDocument.kt"
+            "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/SavedConfigurationDocument.kt"
         const val RESULT_GRANT = 20
         const val WORK_GRANT = 999_999L
         const val ELAPSED_GRANT = 15_000L

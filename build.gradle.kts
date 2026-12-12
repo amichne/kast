@@ -205,8 +205,8 @@ val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
     from("distribution/cli/lifecycle-fence-v1") { into("share/kast") }
     from("distribution/cli/public-reset-v1") { into("share/kast") }
     from("distribution/cli/reset-fence-v1") { into("share/kast") }
-    from("distribution/contract/src/main/resources/management/reset-inventory-observation.schema.json") { into("share/kast/schema") }
-    from("distribution/contract/src/main/resources/management/management-lifecycle.schema.json") { into("share/kast/schema") }
+    from("kotlin/distribution/contract/src/main/resources/management/reset-inventory-observation.schema.json") { into("share/kast/schema") }
+    from("kotlin/distribution/contract/src/main/resources/management/management-lifecycle.schema.json") { into("share/kast/schema") }
     from("distribution/cli/one-shot-observation-v1") {
         into("share/kast")
     }
@@ -401,7 +401,7 @@ tasks.withType<SealedVerificationTask>().configureEach {
         rootPathEnvironment.put("PYTHONPATH", packagingTestModules)
         sealedInputs.include(installerBootstrapMembers)
         sealedInputs.include("packaging/tests/*.py")
-        sealedInputs.include("build.gradle.kts", "distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/ControlDistributionLimits.kt")
+        sealedInputs.include("build.gradle.kts", "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/ControlDistributionLimits.kt")
         inputs.property("installerToolPaths", offlineInstallerTools)
         runtimeFiles.from("/bin/bash", offlineInstallerTools.map { tools -> tools.values.map { path -> java.io.File(path) } })
     }
@@ -488,7 +488,7 @@ val installationSystemPythonTest = tasks.register<SealedVerificationTask>("insta
     group = "verification"
     description = "Proves offline recovery works with macOS system Python, independently of the development interpreter."
     sealedInputs.include("packaging/internal/installation/installation-recovery.py", "packaging/internal/installation/installation-lifecycle.py", "packaging/internal/installation/managed_update_journal.py", "packaging/tests/test-installation-recovery.py")
-    sealedInputs.include("distribution/contract/src/test/resources/replacement-receipt/*.json")
+    sealedInputs.include("kotlin/distribution/contract/src/test/resources/replacement-receipt/*.json")
     executableFile.set(layout.file(providers.provider { java.io.File("/usr/bin/python3") }))
     arguments.set(listOf("packaging/tests/test-installation-recovery.py"))
 }
@@ -496,7 +496,7 @@ val installationSystemPythonTest = tasks.register<SealedVerificationTask>("insta
 val installationRecoveryTest = tasks.register<SealedVerificationTask>("installationRecoveryTest") {
     group = "verification"
     sealedInputs.include("packaging/internal/installation/installation-recovery.py", "packaging/internal/installation/installation-lifecycle.py", "packaging/internal/installation/managed_update_journal.py", "packaging/tests/test-installation-recovery.py")
-    sealedInputs.include("distribution/contract/src/test/resources/replacement-receipt/*.json")
+    sealedInputs.include("kotlin/distribution/contract/src/test/resources/replacement-receipt/*.json")
     executableFile.set(validationExecutable("python3"))
     arguments.set(listOf("packaging/tests/test-installation-recovery.py"))
 }

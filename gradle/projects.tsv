@@ -1,7 +1,7 @@
 kind	id	directory	capability	role
 parent	:change	kotlin/engine/change	-	-
 parent	:diagnostic	kotlin/engine/diagnostic	-	-
-parent	:distribution	distribution	-	-
+parent	:distribution	kotlin/distribution	-	-
 parent	:evidence	kotlin/engine/evidence	-	-
 parent	:protocol	kotlin/protocol	-	-
 parent	:query	kotlin/engine/query	-	-
@@ -12,10 +12,10 @@ parent	:symbol	kotlin/engine/symbol	-	-
 parent	:traversal	kotlin/engine/traversal	-	-
 parent	:workspace	kotlin/engine/workspace	-	-
 boundary	:kernel	kotlin/engine/kernel	kernel	KERNEL
-boundary	:distribution:contract	distribution/contract	distribution	CONTRACT
+boundary	:distribution:contract	kotlin/distribution/contract	distribution	CONTRACT
 boundary	:distribution:cli	distribution/cli	management	CLI
-member	:distribution:managed	distribution/managed	distribution	FILESYSTEM_WRITE_ADAPTER
-member	:distribution:output	distribution/output	distribution	TRANSPORT
+member	:distribution:managed	kotlin/distribution/managed	distribution	FILESYSTEM_WRITE_ADAPTER
+member	:distribution:output	kotlin/distribution/output	distribution	TRANSPORT
 boundary	:protocol:contract	kotlin/protocol/contract	protocol	CONTRACT
 member	:protocol:registry	kotlin/protocol/registry	protocol	CONTRACT
 member	:protocol:wire	kotlin/protocol/wire	protocol	CONTRACT

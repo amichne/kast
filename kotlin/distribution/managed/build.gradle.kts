@@ -17,7 +17,7 @@ dependencies {
 tasks.named<Test>("test") {
     // Recorded-line readers must admit the platform build of the pinned acceptance baseline.
     inputs
-        .file(layout.projectDirectory.file("../../config/ci/acceptance-baseline.json"))
+        .file(layout.projectDirectory.file("../../../config/ci/acceptance-baseline.json"))
         .withPropertyName("acceptanceBaseline")
         .withPathSensitivity(PathSensitivity.NONE)
 }
