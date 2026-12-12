@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 RECIPE = ROOT / "agent-tools/skills/kast/scripts/kast-recipe"
@@ -1390,6 +1392,21 @@ class FindTest(KastRecipeCase):
         self.assertEqual(failed["stdout"], failure)
         self.assertEqual("other", json.loads(success)["name"])
         self.assertTrue(json.loads(success)["complete"])
+
+    def test_invalid_fields_are_refused_before_per_name_work_can_start(self) -> None:
+        # Refuse only the per-name workspace, allowing the ordered answer directory. This also
+        # prevents a race from being the only way to observe a search started before validation.
+        mktemp = self.directory / "mktemp"
+        original = shutil.which("mktemp")
+        assert original is not None
+        mktemp.write_text(
+            '#!/bin/sh\ncase "$*" in *"/kast-find."*) exit 73 ;; esac\n'
+            f'exec {shlex.quote(original)} "$@"\n'
+        )
+        mktemp.chmod(0o700)
+        with patch.dict(os.environ, PATH=f"{self.directory}{os.pathsep}{os.environ['PATH']}"):
+            result, _ = self.run_recipe([], "find", "value", "--fields", "unknown")
+        self.assertEqual((64, "FIELD_UNKNOWN"), (result.returncode, json.loads(result.stdout)["reason"]))
 
     def test_invalid_input_is_refused(self) -> None:
         for arguments, reason in ((("a.b",), "NAME_INVALID"),
