@@ -11,7 +11,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -128,9 +127,12 @@ class NativeArrayCallbackTest : NativeDependencyCallbackFixture() {
     private fun assertChangedArchiveRejected(expression: String) {
         val changed = Files.createTempFile("array-iteration-changed-", ".jar")
         try {
-            Files.copy(pinnedLibrary(), changed, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-            // The ZIP reader accepts trailing data. Every class remains byte-identical.
-            Files.write(changed, byteArrayOf(1), StandardOpenOption.APPEND)
+            // Keep the temporary file's permissions even when the dependency cache is read-only.
+            Files.newOutputStream(changed).use { output ->
+                Files.copy(pinnedLibrary(), output)
+                // The ZIP reader accepts trailing data. Every class remains byte-identical.
+                output.write(1)
+            }
             val fixture = fixture(expression, false, libraryJar = changed)
             ReadAction.run<RuntimeException> {
                 val flow = read(fixture)
