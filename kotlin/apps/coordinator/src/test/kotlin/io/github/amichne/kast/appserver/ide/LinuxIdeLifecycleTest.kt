@@ -2,6 +2,7 @@ package io.github.amichne.kast.appserver.ide
 
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessLaunch
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.process.HostChild
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import java.nio.file.Path
@@ -19,14 +20,16 @@ class LinuxIdeLifecycleTest {
             object : IdeLaunchPlatform {
                 override fun startManaged(
                     specification: ManagedHeadlessLaunch
-                ): Refinement<Process, IdeLifecycleFailure> {
+                ): Refinement<HostChild, IdeLifecycleFailure> {
                     launches++
                     assertEquals(
                         listOf(fixture.idea.resolve("bin/idea").toString(), "kast-headless"),
                         specification.arguments,
                     )
                     assertEquals(fixture.home.toString(), specification.environment["HOME"])
-                    return Refinement.Refined(ProcessBuilder("/usr/bin/false").start().also { it.waitFor() })
+                    return Refinement.Refined(
+                        TestHostChild(ProcessBuilder("/usr/bin/false").start().also { it.waitFor() })
+                    )
                 }
             }
         val client =
@@ -55,7 +58,7 @@ class LinuxIdeLifecycleTest {
             object : IdeLaunchPlatform {
                 override fun startManaged(
                     specification: ManagedHeadlessLaunch
-                ): Refinement<Process, IdeLifecycleFailure> = error("Unowned state must not launch")
+                ): Refinement<HostChild, IdeLifecycleFailure> = error("Unowned state must not launch")
             }
         val client =
             IdeLifecycleClient(

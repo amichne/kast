@@ -272,6 +272,7 @@
                 ":distribution:output",
                 ":headless:launch",
                 ":platform:filesystem",
+                ":platform:process",
                 ":runtime:hosted"
             ],
             "sourceRoots": [
@@ -290,7 +291,8 @@
                 ":cli",
                 ":distribution:cli",
                 ":distribution:managed",
-                ":headless:launch"
+                ":headless:launch",
+                ":platform:process"
             ],
             "sourceRoots": [
                 "kotlin/distribution/managed/src/main/java",
@@ -423,7 +425,8 @@
             "affected": [
                 ":app-server",
                 ":cli",
-                ":headless:launch"
+                ":headless:launch",
+                ":platform:process"
             ],
             "sourceRoots": [
                 "kotlin/adapters/headless/launch/src/main/java",
@@ -459,6 +462,7 @@
                 ":headless:launch",
                 ":kernel",
                 ":platform:filesystem",
+                ":platform:process",
                 ":platform:root-syntax",
                 ":protocol:contract",
                 ":protocol:registry",
@@ -496,7 +500,8 @@
                 ":app-server",
                 ":cli",
                 ":headless:launch",
-                ":platform:filesystem"
+                ":platform:filesystem",
+                ":platform:process"
             ],
             "sourceRoots": [
                 "kotlin/platform/filesystem/io/src/main/java",
@@ -505,6 +510,22 @@
                 "kotlin/platform/filesystem/io/src/test/java",
                 "kotlin/platform/filesystem/io/src/test/kotlin",
                 "kotlin/platform/filesystem/io/src/test/resources"
+            ]
+        },
+        {
+            "owner": ":platform:process",
+            "affected": [
+                ":app-server",
+                ":cli",
+                ":platform:process"
+            ],
+            "sourceRoots": [
+                "kotlin/platform/process/src/main/java",
+                "kotlin/platform/process/src/main/kotlin",
+                "kotlin/platform/process/src/main/resources",
+                "kotlin/platform/process/src/test/java",
+                "kotlin/platform/process/src/test/kotlin",
+                "kotlin/platform/process/src/test/resources"
             ]
         },
         {

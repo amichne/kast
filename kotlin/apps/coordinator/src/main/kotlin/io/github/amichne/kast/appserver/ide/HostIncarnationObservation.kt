@@ -5,6 +5,9 @@ import io.github.amichne.kast.distribution.contract.HostExitReason
 import io.github.amichne.kast.distribution.contract.HostExitRecord
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessInstallation
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.process.HostChild
+import io.github.amichne.kast.platform.process.ProcessObservationFailure
+import io.github.amichne.kast.platform.process.watchHost
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
@@ -18,22 +21,22 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 internal sealed interface HostChildRetention {
-    fun current(): Process?
+    fun current(): HostChild?
 
-    fun record(process: Process)
+    fun record(process: HostChild)
 
     data object Discarded : HostChildRetention {
-        override fun current(): Process? = null
+        override fun current(): HostChild? = null
 
-        override fun record(process: Process) = Unit
+        override fun record(process: HostChild) = Unit
     }
 
     class Retained : HostChildRetention {
-        private val process = AtomicReference<Process?>()
+        private val process = AtomicReference<HostChild?>()
 
-        override fun current(): Process? = process.get()
+        override fun current(): HostChild? = process.get()
 
-        override fun record(process: Process) = this.process.set(process)
+        override fun record(process: HostChild) = this.process.set(process)
     }
 }
 
@@ -103,7 +106,7 @@ internal fun observeManagedHost(
     installation: ManagedHeadlessInstallation,
     inspected: IdeLifecycleResult.Inspected,
     target: IdeProjectTarget,
-    child: Process?,
+    child: HostChild?,
 ): Refinement<ObservedHost, HostIncarnationFailure> {
     inspected.targetRejection(target)?.let {
         return Refinement.Rejected(it)
@@ -129,16 +132,16 @@ private fun IdeHostRuntimeIdentity.incarnation(executable: String) =
     HostIncarnation(ideaHome, profile, hostLifetime, pid, processStartEpochMillis, executable)
 
 private fun observeChild(
-    child: Process,
+    child: HostChild,
     incarnation: HostIncarnation,
     target: IdeProjectTarget,
     state: Path,
 ): Refinement<ObservedHost, HostIncarnationFailure> {
-    if (child.pid() != incarnation.pid || child.toHandle().startedMillis() != incarnation.processStartEpochMillis)
+    if (!child.matches(incarnation.pid, incarnation.processStartEpochMillis))
         return Refinement.Rejected(HostIncarnationFailure.OWNERSHIP_AMBIGUOUS)
     val exit =
-        child.onExit().thenApply<HostExit> { exited ->
-            HostExit.OwnedChild(incarnation, exited.exitValue(), exitCause(state, incarnation))
+        child.exitStatus().thenApply<HostExit> { status ->
+            HostExit.OwnedChild(incarnation, status, exitCause(state, incarnation))
         }
     return Refinement.Refined(ObservedHost.OwnedChild(incarnation, target, exit))
 }
@@ -148,19 +151,23 @@ private fun adopt(
     target: IdeProjectTarget,
     state: Path,
 ): Refinement<ObservedHost, HostIncarnationFailure> {
-    val process =
-        ProcessHandle.of(incarnation.pid).orElse(null)
-            ?: return Refinement.Rejected(HostIncarnationFailure.PROCESS_UNAVAILABLE)
-    if (!process.isAlive) return Refinement.Rejected(HostIncarnationFailure.PROCESS_UNAVAILABLE)
-    if (process.startedMillis() != incarnation.processStartEpochMillis)
-        return Refinement.Rejected(HostIncarnationFailure.START_MISMATCH)
-    if (process.info().command().orElse(null) != incarnation.executable)
-        return Refinement.Rejected(HostIncarnationFailure.EXECUTABLE_MISMATCH)
-    val exit = process.onExit().thenApply<HostExit> { HostExit.Adopted(incarnation, exitCause(state, incarnation)) }
-    return Refinement.Refined(ObservedHost.Adopted(incarnation, target, exit))
+    val process = watchHost(incarnation.pid, incarnation.processStartEpochMillis, incarnation.executable)
+    return when (process) {
+        is Refinement.Rejected ->
+            Refinement.Rejected(
+                when (process.failure) {
+                    ProcessObservationFailure.UNAVAILABLE -> HostIncarnationFailure.PROCESS_UNAVAILABLE
+                    ProcessObservationFailure.START_MISMATCH -> HostIncarnationFailure.START_MISMATCH
+                    ProcessObservationFailure.EXECUTABLE_MISMATCH -> HostIncarnationFailure.EXECUTABLE_MISMATCH
+                }
+            )
+        is Refinement.Refined -> {
+            val exit =
+                process.value.thenApply<HostExit> { HostExit.Adopted(incarnation, exitCause(state, incarnation)) }
+            Refinement.Refined(ObservedHost.Adopted(incarnation, target, exit))
+        }
+    }
 }
-
-private fun ProcessHandle.startedMillis(): Long? = info().startInstant().orElse(null)?.toEpochMilli()
 
 private fun exitCause(state: Path, incarnation: HostIncarnation): HostExitCause {
     val path = HostExitRecord.path(state)

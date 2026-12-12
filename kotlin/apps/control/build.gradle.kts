@@ -69,6 +69,7 @@ dependencies {
     runtimeOnly(libs.logback.classic)
     implementation(project(":distribution:contract"))
     implementation(project(":distribution:managed"))
+    implementation(project(":platform:process"))
     implementation(project(":kernel"))
     implementation(project(":protocol:contract"))
     implementation(project(":protocol:registry"))

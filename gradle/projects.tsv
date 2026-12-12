@@ -18,6 +18,7 @@ boundary	:evidence:read	kotlin/engine/evidence/read	read-evidence	CONTRACT
 boundary	:platform:root-syntax	kotlin/platform/filesystem/syntax	root-syntax	CONTRACT
 member	:platform:filesystem	kotlin/platform/filesystem/io	distribution	FILESYSTEM_WRITE_ADAPTER
 member	:headless:launch	kotlin/adapters/headless/launch	distribution	HEADLESS_LAUNCH
+member	:platform:process	kotlin/platform/process	distribution	PROCESS_ADAPTER
 boundary	:distribution:contract	kotlin/distribution/contract	distribution	CONTRACT
 boundary	:distribution:cli	kotlin/apps/management	management	CLI
 member	:distribution:managed	kotlin/distribution/managed	distribution	FILESYSTEM_WRITE_ADAPTER

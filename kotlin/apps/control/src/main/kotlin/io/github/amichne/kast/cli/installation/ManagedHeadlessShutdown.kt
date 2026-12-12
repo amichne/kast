@@ -7,6 +7,7 @@ import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.process.ManagedHostControl
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
@@ -95,34 +96,43 @@ internal fun shutdownManagedHeadless(
     if (configuration !is Refinement.Refined)
         return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.ADMISSION_REJECTED)
     val selection = configuration.value.managedHeadlessState
-    val client =
-        IdeLifecycleClient(
-            home,
-            Path.of(runtime.launch.home),
-            // Shutdown inspects and stops an existing Host; it never launches one.
-            deployment =
-                IdeLifecycleDeployment.Headless(
-                    state,
-                    io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown.Disabled,
-                    io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy.Inherit,
-                ),
-        )
+    val client = shutdownClient(runtime, state, home)
+    val owned = mutableMapOf<ManagedIdeProcess, ManagedHostControl>()
     val execute: (ManagedHostRequest) -> ManagedHostResponse = {
-        executeManagedHost(it, home, selection, processes = { observeOwnedHeadlessProcess(runtime, client) })
+        executeManagedHost(it, home, selection, processes = { observeOwnedHeadlessProcess(runtime, client, owned) })
     }
     return stopManagedHeadlessHost(
         runtime.launch.home,
         runtime.config.toString(),
         execute,
-        awaitExit = ::awaitManagedProcessExit,
-        terminate = ::terminateManagedProcess,
+        awaitExit = { process ->
+            owned[process]?.awaitExit(HOST_EXIT_SECONDS) {
+                observeManagedProcessState(process.pid) ==
+                    io.github.amichne.kast.distribution.contract.ObservedProcessState.EXITED
+            } == true
+        },
+        terminate = { process -> owned[process]?.terminate() == true },
     )
 }
+
+private fun shutdownClient(runtime: ManagedHeadlessInstallation, state: Path, home: Path): IdeLifecycleClient =
+    IdeLifecycleClient(
+        home,
+        state.fileSystem.getPath(runtime.launch.home),
+        // Shutdown inspects and stops an existing Host; it never launches one.
+        deployment =
+            IdeLifecycleDeployment.Headless(
+                state,
+                io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown.Disabled,
+                io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy.Inherit,
+            ),
+    )
 
 /** The private endpoint nominates one process. Unrelated same-user processes are outside its scope. */
 private fun observeOwnedHeadlessProcess(
     runtime: ManagedHeadlessInstallation,
     client: IdeLifecycleClient,
+    owned: MutableMap<ManagedIdeProcess, ManagedHostControl>,
 ): ManagedProcessInventory {
     val inspected = client.inspectForInstallation()
     if (inspected is IdeLifecycleResult.Blocked && inspected.reason == IdeLifecycleFailure.HOST_UNAVAILABLE) {
@@ -130,16 +140,10 @@ private fun observeOwnedHeadlessProcess(
     }
     val identity =
         (inspected as? IdeLifecycleResult.Inspected)?.runtimeIdentity ?: return ManagedProcessInventory.Unavailable
-    val handle = ProcessHandle.of(identity.pid).orElse(null) ?: return ManagedProcessInventory.Unavailable
-    if (!handle.isAlive) return ManagedProcessInventory.Unavailable
-    val info = handle.info()
-    if (
-        info.user().orElse(null) != System.getProperty("user.name") ||
-            info.command().orElse(null) != runtime.launch.executable ||
-            info.startInstant().orElse(null)?.toEpochMilli() != identity.processStartEpochMillis
-    )
-        return ManagedProcessInventory.Unavailable
+    val control = ManagedHostControl.observe(runtime, identity.pid, identity.processStartEpochMillis)
+    if (control !is Refinement.Refined) return ManagedProcessInventory.Unavailable
     val process = ManagedIdeProcess(identity.pid, identity.processStartEpochMillis, runtime.launch.executable)
+    owned[process] = control.value
     return ManagedProcessInventory.Captured(listOf(process))
 }
 
@@ -210,37 +214,6 @@ private fun stopSettledHost(
         return ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_REJECTED)
     return if (awaitExit(process)) ManagedHeadlessShutdownOutcome.Completed
     else ManagedHeadlessShutdownOutcome.Rejected(ManagedHeadlessShutdownFailure.HOST_DID_NOT_EXIT)
-}
-
-private fun awaitManagedProcessExit(process: ManagedIdeProcess): Boolean {
-    val handle = ProcessHandle.of(process.pid).orElse(null) ?: return true
-    val start = handle.info().startInstant().orElse(null) ?: return false
-    if (start.toEpochMilli() != process.processStartEpochMillis) return true
-    return try {
-        handle.onExit().get(HOST_EXIT_SECONDS, TimeUnit.SECONDS)
-        true
-    } catch (_: java.util.concurrent.TimeoutException) {
-        observeManagedProcessState(process.pid) ==
-            io.github.amichne.kast.distribution.contract.ObservedProcessState.EXITED
-    } catch (_: java.util.concurrent.ExecutionException) {
-        false
-    }
-}
-
-/**
- * Asks only the admitted process incarnation to terminate. The IDE handles the request as an ordinary exit, which saves
- * its project. An incarnation that already exited needs no signal.
- */
-private fun terminateManagedProcess(process: ManagedIdeProcess): Boolean {
-    val handle = ProcessHandle.of(process.pid).orElse(null) ?: return true
-    val info = handle.info()
-    val start = info.startInstant().orElse(null) ?: return false
-    if (start.toEpochMilli() != process.processStartEpochMillis) return true
-    if (
-        info.user().orElse(null) != System.getProperty("user.name") || info.command().orElse(null) != process.executable
-    )
-        return false
-    return handle.destroy() || !handle.isAlive
 }
 
 // A settled Host still saves its project and closes its indexes. A slow machine needed 12.2 seconds.

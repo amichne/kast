@@ -1,8 +1,11 @@
 package io.github.amichne.kast.distribution.managed
 
+import io.github.amichne.kast.distribution.contract.RuntimeTarget
 import io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.platform.process.HostProcessInput
+import io.github.amichne.kast.platform.process.HostProcessPlatform
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -30,18 +33,23 @@ class ManagedLinuxSupportTest {
                     )
                 )
                 .value
-        val withoutSupport = launch()
+        fun input() =
+            assertInstanceOf<Refinement.Refined<HostProcessInput>>(
+                    HostProcessPlatform.forTarget(RuntimeTarget.LINUX_X64).prepare(launch())
+                )
+                .value
+        val withoutSupport = input()
         assertEquals(null, withoutSupport.environment["FONTCONFIG_FILE"])
-        assertEquals(Refinement.Refined(Unit), ManagedHeadlessLaunchFiles.write(withoutSupport))
+        assertEquals(Refinement.Refined(Unit), withoutSupport.publish())
         assertFalse(Files.exists(fixture.state.resolve("fonts.conf")))
 
         val support = Files.createDirectories(Path.of(fixture.launch.home).resolve("lib/kast-linux-support"))
-        val specification = launch()
+        val specification = input()
         val configuration = fixture.state.resolve("fonts.conf")
         assertEquals(configuration.toString(), specification.environment["FONTCONFIG_FILE"])
         assertEquals(support.resolve("lib").toString(), specification.environment["LD_LIBRARY_PATH"])
         assertEquals(null, specification.environment["FONTCONFIG_PATH"])
-        assertEquals(Refinement.Refined(Unit), ManagedHeadlessLaunchFiles.write(specification))
+        assertEquals(Refinement.Refined(Unit), specification.publish())
         assertEquals(
             "<fontconfig><dir>$support/fonts</dir><cachedir prefix=\"xdg\">fontconfig</cachedir></fontconfig>\n",
             Files.readString(configuration),
