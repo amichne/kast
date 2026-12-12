@@ -4,9 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.attribute.BasicFileAttributes
-import java.util.UUID
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 
@@ -27,39 +25,6 @@ internal data class RetirementFileIdentity(val keySha256: String, val createdAt:
 internal val AdmittedContainer.hostRetirement: Path
     get() = directory.resolve("generation-retirement-host.json")
 
-/** The caller already published the standard receipt. Missing optional evidence never promotes a later lock. */
-internal fun recordRetiredHost(container: AdmittedContainer, beforeShutdown: RetiringHost) {
-    val recorded = containerFiles {
-        invalidateRetiredHost(container)
-        if (beforeShutdown !is RetiringHost.Observed) return@containerFiles Refinement.Refined(Unit)
-        if (beforeShutdown.container !== container || !ideStopped(container))
-            return@containerFiles Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
-        val receipt =
-            when (val admitted = hostReceipt(container, beforeShutdown.identity)) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected -> return@containerFiles admitted
-            }
-        if (!Files.notExists(container.hostRetirement, NOFOLLOW_LINKS))
-            return@containerFiles Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
-        val temporary = container.directory.resolve(".retirement-host-${UUID.randomUUID()}")
-        try {
-            writeContainerRecord(temporary, receipt)
-            Files.move(temporary, container.hostRetirement, ATOMIC_MOVE)
-        } finally {
-            Files.deleteIfExists(temporary)
-        }
-        Refinement.Refined(Unit)
-    }
-    if (recorded is Refinement.Rejected)
-        containerProgress(ContainerStage.PROFILE_LOCK_RECORD, ContainerStageOutcome.REJECTED)
-}
-
-/** Removing the primary receipt invalidates any orphan proof even in builds that do not know this file. */
-internal fun invalidateRetiredHost(container: AdmittedContainer) {
-    val path = container.hostRetirement
-    if (privateRetirementRecord(path)) Files.delete(path)
-}
-
 internal fun readRetiredHost(container: AdmittedContainer): Refinement<HostRetirementReceipt, ContainerFailure> =
     containerFiles {
         val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
@@ -72,7 +37,7 @@ internal fun readRetiredHost(container: AdmittedContainer): Refinement<HostRetir
     }
 
 /** A legacy stop can replace the standard receipt with byte-identical JSON after a launch. Bind the file as well. */
-private fun hostReceipt(
+internal fun hostReceipt(
     container: AdmittedContainer,
     owner: RetiredHostIdentity,
 ): Refinement<HostRetirementReceipt, ContainerFailure> {

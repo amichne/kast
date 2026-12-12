@@ -4,6 +4,7 @@ import io.github.amichne.kast.distribution.contract.HostedEndpointPaths
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.HostProgressRecord
 import java.nio.channels.FileChannel
+import java.nio.channels.FileLock
 import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -52,36 +53,39 @@ internal fun settleWorkspaceHost(
 ): Refinement<Unit, ContainerFailure> {
     if (shutdown !is Refinement.Rejected || shutdown.failure != ContainerFailure.PROFILE_LOCK_UNPROVEN) return shutdown
     report(ContainerStage.PROFILE_LOCK_RECOVERY, ContainerStageOutcome.STARTED)
-    val settled = containerFiles {
-        val selected = selectedContainerPlugins(container)
-        if (selected !is Refinement.Refined) return@containerFiles shutdown
-        val profile = selected.value.parent
-        val before = retiredMarker(container, profile)
-        if (before !is Refinement.Refined) return@containerFiles shutdown
-        val lifecycle =
-            HostedEndpointPaths.directory(
-                container.home,
-                HostedEndpointPaths.Family.LIFECYCLE,
-                container.runtime.home.toString(),
-            )
-        val semantic =
-            HostedEndpointPaths.directory(
-                container.home,
-                HostedEndpointPaths.Family.SEMANTIC,
-                container.workspace.toString(),
-            )
-        withIdleEndpoint(lifecycle) {
-            withIdleEndpoint(semantic) {
-                if (retiredMarker(container, profile) == before) Refinement.Refined(Unit) else shutdown
-            }
-        }
-    }
+    val settled = containerFiles { confirmRetiredProfile(container) }
     val recovered = settled is Refinement.Refined
     report(
         ContainerStage.PROFILE_LOCK_RECOVERY,
         if (recovered) ContainerStageOutcome.COMPLETED else ContainerStageOutcome.REJECTED,
     )
     return if (recovered) settled else shutdown
+}
+
+private fun confirmRetiredProfile(container: AdmittedContainer): Refinement<Unit, ContainerFailure> {
+    val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
+    val selected = selectedContainerPlugins(container)
+    if (selected !is Refinement.Refined) return rejected
+    val profile = selected.value.parent
+    val before = retiredMarker(container, profile)
+    if (before !is Refinement.Refined) return rejected
+    val lifecycle =
+        RecoveryEndpoint(
+            container.home,
+            HostedEndpointPaths.Family.LIFECYCLE,
+            container.runtime.home.toString(),
+        )
+    val semantic =
+        RecoveryEndpoint(
+            container.home,
+            HostedEndpointPaths.Family.SEMANTIC,
+            container.workspace.toString(),
+        )
+    return withIdleEndpoint(lifecycle) {
+        withIdleEndpoint(semantic) {
+            if (retiredMarker(container, profile) == before) Refinement.Refined(Unit) else rejected
+        }
+    }
 }
 
 private data class RetiredMarker(val fileKey: Any, val receipt: HostRetirementReceipt)
@@ -91,26 +95,13 @@ private fun retiredMarker(
     profile: Path,
 ): Refinement<RetiredMarker, ContainerFailure> {
     val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
-    val store = ContainerStore(container.owned.store, container.runtime.manifest.platform)
-    val current = store.admitGeneration(container.owned, container.runtime)
-    if (current !is Refinement.Refined || current.value.profile != container.profile) return rejected
+    if (!currentProfile(container)) return rejected
     val retirement = readRetiredHost(container)
     if (retirement !is Refinement.Refined) return rejected
     val retired = retirement.value.retiredHost
-    val state = container.state
-    val progress = state.resolve(HostProgressRecord.FILE_NAME)
     val lock = profile.resolve(".lock")
-    if (
-        !privateRetirementRecord(progress) ||
-            !protectedProfile(container.home, profile) ||
-            !protectedRecord(lock) ||
-            admitPrivateContainerDirectory(state.resolve("system")) !is Refinement.Refined ||
-            !Files.notExists(state.resolve("system/.port"), NOFOLLOW_LINKS)
-    )
-        return rejected
-    val read = readContainerRecord<HostProgressRecord>(progress)
-    if (read !is Refinement.Refined || read.value.schemaVersion != HostProgressRecord.SCHEMA_VERSION) return rejected
-    if (read.value.hostPid != retired.pid || read.value.hostLifetime != retired.lifetime) return rejected
+    if (!protectedProfile(container.home, profile) || !protectedRecord(lock)) return rejected
+    if (!portAbsent(container.state) || !matchingProgress(container.state, retired)) return rejected
     val identity = fileKey(lock) ?: return rejected
     if (!namesProcess(lock, retired.pid) || fileKey(lock) != identity) return rejected
     // A present PID, even with a different start time, cannot prove a PID-only marker stale.
@@ -118,40 +109,70 @@ private fun retiredMarker(
     return Refinement.Refined(RetiredMarker(identity, retirement.value))
 }
 
+private fun currentProfile(container: AdmittedContainer): Boolean {
+    val store = ContainerStore(container.owned.store, container.runtime.manifest.platform)
+    val current = store.admitGeneration(container.owned, container.runtime)
+    return current is Refinement.Refined && current.value.profile == container.profile
+}
+
+private fun portAbsent(state: Path): Boolean =
+    admitPrivateContainerDirectory(state.resolve("system")) is Refinement.Refined &&
+        Files.notExists(state.resolve("system/.port"), NOFOLLOW_LINKS)
+
+private fun matchingProgress(state: Path, retired: RetiredHostIdentity): Boolean {
+    val progress = state.resolve(HostProgressRecord.FILE_NAME)
+    if (!privateRetirementRecord(progress)) return false
+    val read = readContainerRecord<HostProgressRecord>(progress)
+    if (read !is Refinement.Refined || read.value.schemaVersion != HostProgressRecord.SCHEMA_VERSION) return false
+    return read.value.hostPid == retired.pid && read.value.hostLifetime == retired.lifetime
+}
+
 private fun withIdleEndpoint(
-    directory: Path,
+    endpoint: RecoveryEndpoint,
     operation: () -> Refinement<Unit, ContainerFailure>,
 ): Refinement<Unit, ContainerFailure> {
     val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
-    val owner = directory.resolve("owner.lock")
-    if (!protectedEndpoint(directory) || !protectedRecord(owner)) return rejected
+    val owner = endpoint.owner
+    if (!endpoint.privateHierarchy() || !protectedRecord(owner)) return rejected
     val identity = fileKey(owner) ?: return rejected
     return FileChannel.open(owner, WRITE, NOFOLLOW_LINKS).use { channel ->
-        val lock =
-            try {
-                channel.tryLock()
-            } catch (_: OverlappingFileLockException) {
-                null
-            } ?: return rejected
-        lock.use {
-            if (!idleEndpoint(directory) || fileKey(owner) != identity) return rejected
+        val acquired = endpointLock(channel)
+        if (acquired !is Refinement.Refined) return rejected
+        acquired.value.use { lock ->
+            if (!endpoint.idle(identity)) return rejected
             val result = operation()
-            if (it.isValid && fileKey(owner) == identity && idleEndpoint(directory)) result else rejected
+            if (lock.isValid && endpoint.idle(identity)) result else rejected
         }
     }
 }
 
-private fun idleEndpoint(directory: Path): Boolean =
-    protectedEndpoint(directory) &&
-        protectedRecord(directory.resolve("owner.lock")) &&
-        Files.notExists(directory.resolve("endpoint.json"), NOFOLLOW_LINKS) &&
-        Files.notExists(directory.resolve("host.sock"), NOFOLLOW_LINKS)
+private fun endpointLock(channel: FileChannel): Refinement<FileLock, ContainerFailure> {
+    val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
+    return try {
+        Refinement.Refined(channel.tryLock() ?: return rejected)
+    } catch (_: OverlappingFileLockException) {
+        rejected
+    }
+}
 
 /** OwnedHostedEndpoint makes all three directories private and lets the umask narrow the lock file's mode. */
-private fun protectedEndpoint(directory: Path): Boolean =
-    listOf(directory.parent.parent, directory.parent, directory).all {
-        admitPrivateContainerDirectory(it) is Refinement.Refined
-    }
+private class RecoveryEndpoint(home: Path, family: HostedEndpointPaths.Family, target: String) {
+    private val root = HostedEndpointPaths.root(home)
+    private val namespace = HostedEndpointPaths.family(home, family)
+    private val directory = HostedEndpointPaths.directory(home, family, target)
+    val owner = directory.resolve("owner.lock")
+
+    fun privateHierarchy(): Boolean =
+        listOf(root, namespace, directory).all { admitPrivateContainerDirectory(it) is Refinement.Refined }
+
+    private fun sameOwner(identity: Any): Boolean =
+        privateHierarchy() && protectedRecord(owner) && fileKey(owner) == identity
+
+    fun idle(identity: Any): Boolean =
+        sameOwner(identity) &&
+            Files.notExists(directory.resolve("endpoint.json"), NOFOLLOW_LINKS) &&
+            Files.notExists(directory.resolve("host.sock"), NOFOLLOW_LINKS)
+}
 
 /** Plugin directories follow the umask inside a private HOME. No other user may write any component. */
 private fun protectedProfile(home: Path, profile: Path): Boolean {

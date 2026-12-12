@@ -5,6 +5,8 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.util.UUID
 
 internal fun containerStore(root: Path): Refinement<ContainerStore, ContainerFailure> =
     when (val platform = ContainerPlatform.current()) {
@@ -24,6 +26,44 @@ internal fun containerDisposition(container: AdmittedContainer): Refinement<Cont
                     else Refinement.Rejected(ContainerFailure.INVALID_RECORD)
             }
     }
+
+/** The caller already published the standard receipt. Missing optional evidence never promotes a later lock. */
+internal fun recordRetiredHost(container: AdmittedContainer, beforeShutdown: RetiringHost) {
+    val recorded = containerFiles {
+        invalidateRetiredHost(container)
+        if (beforeShutdown !is RetiringHost.Observed) return@containerFiles Refinement.Refined(Unit)
+        if (beforeShutdown.container !== container || !ideStopped(container))
+            return@containerFiles Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
+        when (val admitted = hostReceipt(container, beforeShutdown.identity)) {
+            is Refinement.Refined -> publishRetiredHost(container, admitted.value)
+            is Refinement.Rejected -> admitted
+        }
+    }
+    if (recorded is Refinement.Rejected)
+        containerProgress(ContainerStage.PROFILE_LOCK_RECORD, ContainerStageOutcome.REJECTED)
+}
+
+private fun publishRetiredHost(
+    container: AdmittedContainer,
+    receipt: HostRetirementReceipt,
+): Refinement<Unit, ContainerFailure> {
+    if (!Files.notExists(container.hostRetirement, NOFOLLOW_LINKS))
+        return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
+    val temporary = container.directory.resolve(".retirement-host-${UUID.randomUUID()}")
+    try {
+        writeContainerRecord(temporary, receipt)
+        Files.move(temporary, container.hostRetirement, ATOMIC_MOVE)
+    } finally {
+        Files.deleteIfExists(temporary)
+    }
+    return Refinement.Refined(Unit)
+}
+
+/** Removing the primary receipt invalidates any orphan proof even in builds that do not know this file. */
+private fun invalidateRetiredHost(container: AdmittedContainer) {
+    val path = container.hostRetirement
+    if (privateRetirementRecord(path)) Files.delete(path)
+}
 
 /** Explicit semantic use consumes retirement proof before a Host can start again. */
 internal fun resumeContainerState(container: AdmittedContainer): Refinement<Unit, ContainerFailure> = containerFiles {
