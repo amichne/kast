@@ -7,9 +7,9 @@ This map helps you choose which part of Kast to investigate and where to test a 
 ## Scope
 
 Read the [repository guide](../AGENTS.md#scope) first. Then follow the directory path to the file you plan to edit.
-For example, a change to public query syntax goes through the [App Server guide](../app-server/AGENTS.md#scope)
-and the [public query guide](../app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#scope).
-The [host guide](../app-server/src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md#scope) applies when you change how a client connects.
+For example, a change to public query syntax goes through the [App Server guide](../kotlin/apps/coordinator/AGENTS.md#scope)
+and the [public query guide](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#scope).
+The [host guide](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md#scope) applies when you change how a client connects.
 
 The guide names below link to the same headings you will find in the checkout. Short guides put the essential instructions under **Scope**.
 
@@ -18,7 +18,7 @@ The guide names below link to the same headings you will find in the checkout. S
 Follow a request from the command you ran to the evidence behind the answer.
 
 1. **Choose a command.** [Control](../manager/AGENTS.md#purpose) receives the arguments. Check [dispatch](../manager/internal/frontend/AGENTS.md#scope) to see which process handles them.
-2. **Interpret the request.** The [CLI](../cli/AGENTS.md#purpose) and [App Server](../app-server/AGENTS.md#purpose) expose operations defined in the [protocol](../kotlin/protocol/AGENTS.md#purpose).
+2. **Interpret the request.** The [CLI](../cli/AGENTS.md#purpose) and [App Server](../kotlin/apps/coordinator/AGENTS.md#purpose) expose operations defined in the [protocol](../kotlin/protocol/AGENTS.md#purpose).
 3. **Read the project.** Check [workspace](../kotlin/engine/workspace/AGENTS.md#purpose) for which project state Kast can read and [runtime](../kotlin/host/AGENTS.md#purpose) for how it connects to IntelliJ.
 4. **Explain the answer.** Follow the [query plan](../kotlin/engine/query/AGENTS.md#purpose) and check the [shared outcome types](../kotlin/engine/kernel/AGENTS.md#purpose) to understand what the result establishes.
 
@@ -50,7 +50,7 @@ Follow a request from the command you ran to the evidence behind the answer.
 | --- | --- |
 | Trace an installation command | [Distribution](../kotlin/distribution/AGENTS.md#scope), [management CLI](../kotlin/apps/management/AGENTS.md#scope) and [output checks](../kotlin/distribution/output/AGENTS.md#scope) |
 | Inspect a release | [Component versions](../distribution/release/AGENTS.md#scope) and [archive assembly](../packaging/AGENTS.md#scope) |
-| Change a tool exposed to agents | [Agent tools](../agent-tools/AGENTS.md#scope), [query generation](../packaging/internal/query/AGENTS.md#scope) and [input validation](../app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#admission) |
+| Change a tool exposed to agents | [Agent tools](../agent-tools/AGENTS.md#scope), [query generation](../packaging/internal/query/AGENTS.md#scope) and [input validation](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#admission) |
 
 ### Work on the repository
 

@@ -44,7 +44,6 @@ DIRECTORIES: Mapping[str, Toolchain] = {
     ".githooks": Toolchain.SUPPORT,
     ".github": Toolchain.SUPPORT,
     "agent-tools": Toolchain.SUPPORT,
-    "app-server": Toolchain.GRADLE,
     "bin": Toolchain.SUPPORT,
     "build-logic": Toolchain.GRADLE,
     "buildSrc": Toolchain.GRADLE,

@@ -29,8 +29,8 @@ DOCUMENTATION_PATHS = frozenset(
 # verify_documentation.py retains those direct checks without product assembly.
 DOCUMENTATION_CONSUMER_PATHS = frozenset({
     "docs/public/docs.json", "docs/public/sidebar-toggle.js",
-    ".github/scripts/ci/README.md", "README.md", "app-server/README.md",
-    "app-server/docs/public-query-contract.md", "docs/development.md",
+    ".github/scripts/ci/README.md", "README.md", "kotlin/apps/coordinator/README.md",
+    "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
     "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
     "docs/static-query-execution.md", "experiments/representation-impact/README.md",
 })

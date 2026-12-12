@@ -143,8 +143,8 @@ native project/plugin lifecycle observations. The original
 ## Production App Server provider invocation
 
 `/tmp/kast-native-final/provider-child.json` records a successful real process run
-through production [`KastProviderQualifier` and `KastRuntime.invoke`](../../app-server/src/main/kotlin/io/github/amichne/kast/appserver/provider/KastProvider.kt)
-and [`Broker.dispatch`](../../app-server/src/main/kotlin/io/github/amichne/kast/appserver/core/Broker.kt). It qualified the staged CLI, admitted `SEARCH Child`, invoked
+through production [`KastProviderQualifier` and `KastRuntime.invoke`](../../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/provider/KastProvider.kt)
+and [`Broker.dispatch`](../../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/core/Broker.kt). It qualified the staged CLI, admitted `SEARCH Child`, invoked
 the actual executable, and validated the completed provider response. The result
 contains one exact `Child` under host `9de9d635-ece5-479c-a7f3-fff95530a227`, epoch 1,
 with saved, committed live evidence and no publication generation.

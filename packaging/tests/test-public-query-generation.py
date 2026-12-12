@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERATOR = ROOT / "packaging/internal/query/generate-public-query.py"
-SCHEMA = ROOT / "app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json"
+SCHEMA = ROOT / "kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json"
 module_spec = importlib.util.spec_from_file_location("public_query_generator", GENERATOR)
 generator = importlib.util.module_from_spec(module_spec)
 module_spec.loader.exec_module(generator)
@@ -372,8 +372,8 @@ class PublicQueryGenerationTest(unittest.TestCase):
 
     def test_generated_discovery_documents_retain_one_owner(self):
         generated = generator.render_tools(self.authority)
-        discovery = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt"]
-        ingress = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
+        discovery = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt"]
+        ingress = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
         for name in (
             "DirectoryScope", "PackageScope", "LocationSource", "SearchSource", "TextSource", "AllSource", "LibrarySource",
         ):
@@ -385,8 +385,8 @@ class PublicQueryGenerationTest(unittest.TestCase):
 
     def test_trace_documents_retain_one_generated_owner(self):
         generated = generator.render_tools(self.authority)
-        trace = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolTrace.kt"]
-        ingress = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
+        trace = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolTrace.kt"]
+        ingress = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
         for name in ("Trace", "Emit"):
             declaration = f"internal data class PublicTool{name}("
             self.assertEqual(1, trace.count(declaration))
@@ -396,8 +396,8 @@ class PublicQueryGenerationTest(unittest.TestCase):
     def test_source_documents_and_line_defaults_retain_their_schema_owner(self):
         self.authority['$defs']['SourceTextWindow']['properties']['beforeLines']['default'] = 7
         generated = generator.render_tools(self.authority)
-        source = generated[ROOT / 'app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceDocuments.kt']
-        ingress = generated[ROOT / 'app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt']
+        source = generated[ROOT / 'kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceDocuments.kt']
+        ingress = generated[ROOT / 'kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt']
         self.assertIn('const val sourceBeforeLines = 7', ingress)
         for name in ('ReadSourceAction', 'SourceTextComplete', 'SourceTextNone', 'SourceTextWindow', 'SourceTextExcerpt'):
             declaration = 'internal data ' + ('object' if name in ('SourceTextComplete', 'SourceTextNone') else 'class') + ' PublicTool' + name
@@ -407,14 +407,14 @@ class PublicQueryGenerationTest(unittest.TestCase):
 
     def test_requested_site_optional_collection_emits_formatter_stable_layout(self):
         generated = generator.render_tools(self.authority)
-        source = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolImpactDocuments.kt"]
+        source = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolImpactDocuments.kt"]
         self.assertIn("val requestedSites:\n        BoundedProtocolList<io.github.amichne.kast.protocol.contract.ImpactRequestedValueSiteDocument>? =\n        null,", source)
         self.assertNotIn("BoundedProtocolList<io.github.amichne.kast.protocol.contract.ImpactValueSiteReferenceDocument>", source)
         self.assertTrue(all(len(line) <= 120 for line in source.splitlines()), source)
 
     def test_evidence_cursor_reuses_its_canonical_scalar(self):
         generated = generator.render_tools(self.authority)
-        source = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
+        source = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
         self.assertIn('import io.github.amichne.kast.protocol.contract.QueryEvidenceCursor', source)
         self.assertIn('@SerialName("evidence_cursor")', source)
         self.assertIn('val evidenceCursor: QueryEvidenceCursor? = null,', source)

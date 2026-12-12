@@ -35,7 +35,7 @@ Kast gives coding agents compiler-grounded Kotlin queries, diagnostics and contr
 ## Scope
 
 Apply this guide everywhere. For each changed file, read the guides on its directory path from root to leaf. More specific rules apply only within their subtree.
-For example, public query admission needs both [app-server](app-server/AGENTS.md) and its [query package](app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
+For example, public query admission needs both [app-server](kotlin/apps/coordinator/AGENTS.md) and its [query package](kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
 The [module projection](build-logic/AGENTS.md?x-slopsentral-claim=module-scope#scope) records governing and descendant guides separately.
 
 ## Repository discovery
@@ -51,7 +51,7 @@ Declare a new top-level directory in `.github/scripts/ci/directory_toolchains.py
 
 - Start a semantic read in [workspace](kotlin/engine/workspace/AGENTS.md) and [kernel](kotlin/engine/kernel/AGENTS.md) for authority and evidence. Trace [query](kotlin/engine/query/AGENTS.md) into [symbol](kotlin/engine/symbol/AGENTS.md), [source](kotlin/engine/source/AGENTS.md), [relation](kotlin/engine/relation/AGENTS.md) or [traversal](kotlin/engine/traversal/AGENTS.md).
 - For diagnostics and edits see [diagnostic](kotlin/engine/diagnostic/AGENTS.md), [change](kotlin/engine/change/AGENTS.md) and durable [evidence](kotlin/engine/evidence/AGENTS.md).
-- Follow [Go Control](manager/AGENTS.md) into the [JVM CLI](cli/AGENTS.md), [coordinator](app-server/AGENTS.md) and [hosted runtime](kotlin/host/AGENTS.md). Trace [protocol](kotlin/protocol/AGENTS.md) from contract to registry to wire.
+- Follow [Go Control](manager/AGENTS.md) into the [JVM CLI](cli/AGENTS.md), [coordinator](kotlin/apps/coordinator/AGENTS.md) and [hosted runtime](kotlin/host/AGENTS.md). Trace [protocol](kotlin/protocol/AGENTS.md) from contract to registry to wire.
 - For installation and releases see [distribution](kotlin/distribution/AGENTS.md) and [packaging](packaging/AGENTS.md). Keep `install.sh` as the public installer.
 - For build changes see [build logic](build-logic/AGENTS.md), [buildSrc](buildSrc/AGENTS.md), [Gradle](gradle/AGENTS.md), [configuration](config/AGENTS.md), [CI](.github/AGENTS.md) and [hooks](.githooks/AGENTS.md).
 - Separate [product fixtures](fixtures/AGENTS.md) from [evaluations](experiments/AGENTS.md).

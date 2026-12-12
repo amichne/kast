@@ -425,7 +425,7 @@
       ],
       "localSources": [
         {
-          "path": "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt",
+          "path": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt",
           "locator": "PublicToolDiscoveryDocuments"
         }
       ],
@@ -450,7 +450,7 @@
       ],
       "localSources": [
         {
-          "path": "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt",
+          "path": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt",
           "locator": "PublicToolExpansionScopeMapping"
         }
       ],
@@ -903,7 +903,7 @@
       ],
       "localSources": [
         {
-          "path": "app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
+          "path": "kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
           "locator": "RunAction"
         }
       ],
@@ -930,7 +930,7 @@
       ],
       "localSources": [
         {
-          "path": "app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
+          "path": "kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
           "locator": "Walk"
         }
       ],
@@ -957,7 +957,7 @@
       ],
       "localSources": [
         {
-          "path": "app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
+          "path": "kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
           "locator": "Trace"
         }
       ],
@@ -984,7 +984,7 @@
       ],
       "localSources": [
         {
-          "path": "app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
+          "path": "kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
           "locator": "ImpactSource"
         }
       ],
