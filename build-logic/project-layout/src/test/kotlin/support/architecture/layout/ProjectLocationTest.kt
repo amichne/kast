@@ -31,18 +31,73 @@ class ProjectLocationTest {
         assertEquals(TaskOutcome.SUCCESS, result.task(":help")?.outcome)
     }
 
+    @Test
+    fun `remapped projects and grouping parents survive configuration cache reuse`() {
+        fixture(":engine:feature", "jvm/service", "println 'parentDir: ' + project(':engine').projectDir")
+        root.resolve("jvm/service/build.gradle.kts").writeText("""println("projectDir: " + projectDir)""")
+        val first = runner(":engine:feature:help").build()
+        assertTrue(first.output.contains("projectDir: ${root.resolve("jvm/service")}"), first.output)
+        assertTrue(first.output.contains("parentDir: ${root.resolve("logical")}"), first.output)
+        val second = runner(":engine:feature:help").build()
+        assertTrue(second.output.contains("Reusing configuration cache"), second.output)
+    }
+
+    @Test
+    fun `grouping parents cannot own a source tree or a build script`() {
+        fixture(":engine:feature", "jvm/service")
+        val parent = root.resolve("logical")
+        parent.resolve("src").createDirectories()
+        val fromSource = runner().buildAndFail()
+        assertTrue(fromSource.output.contains("Grouping project :engine"), fromSource.output)
+        java.nio.file.Files.delete(parent.resolve("src"))
+        parent.resolve("build.gradle").writeText("")
+        val fromScript = runner().buildAndFail()
+        assertTrue(fromScript.output.contains("Grouping project :engine"), fromScript.output)
+    }
+
+    @Test
+    fun `settings rejects an unregistered project and a late remap`() {
+        fixture(":engine:feature", "jvm/service", "include ':extra'")
+        root.resolve("extra").createDirectories()
+        val extra = runner().buildAndFail()
+        assertTrue(extra.output.contains("Unmapped project :extra"), extra.output)
+        fixture(":engine:feature", "jvm/service", "project(':engine:feature').projectDir = file('extra')")
+        val remapped = runner().buildAndFail()
+        assertTrue(remapped.output.contains("Inventory directory mismatch for :engine:feature"), remapped.output)
+    }
+
+    @Test
+    fun `production projects require a build script`() {
+        fixture(":engine:feature", "jvm/service")
+        java.nio.file.Files.delete(root.resolve("jvm/service/build.gradle.kts"))
+        val result = runner().buildAndFail()
+        assertTrue(result.output.contains("Missing build.gradle.kts for :engine:feature"), result.output)
+    }
+
     private fun runner(name: String, location: String): GradleRunner {
-        root.resolve("engine").createDirectories()
+        fixture(name, location)
+        return runner()
+    }
+
+    private fun fixture(name: String, location: String, extra: String = "") {
+        root.resolve("logical").createDirectories()
+        root.resolve("gradle").createDirectories().resolve("projects.tsv").writeText(
+            "kind\tid\tdirectory\tcapability\trole\n" +
+                "parent\t:engine\tlogical\t-\t-\n" +
+                "boundary\t$name\t$location\tengine\tCONTRACT\n",
+        )
         root.resolve(location).createDirectories().resolve("build.gradle.kts").writeText("")
         root.resolve("settings.gradle").writeText(
             """
             plugins { id 'kast.project-layout' }
             rootProject.name = 'guard'
-            include '$name'
-            project('$name').projectDir = file('$location')
+            $extra
             """.trimIndent(),
         )
+    }
+
+    private fun runner(task: String = "help"): GradleRunner {
         return GradleRunner.create().withProjectDir(root.toFile()).withPluginClasspath()
-            .withArguments("help", "--isolated-projects", "--console=plain", "--no-watch-fs", "--offline")
+            .withArguments(task, "--isolated-projects", "--console=plain", "--no-watch-fs", "--offline")
     }
 }

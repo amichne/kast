@@ -8,25 +8,6 @@ enum class ModuleLifecycle {
     RETIRED,
 }
 
-enum class ModuleRole {
-    KERNEL,
-    CONTRACT,
-    SPI,
-    SERVICE,
-    IDE_READ_ONLY,
-    IDE_HOST,
-    INTELLIJ_READ_ADAPTER,
-    INTELLIJ_WRITE_ADAPTER,
-    FILESYSTEM_WRITE_ADAPTER,
-    SQLITE_ADAPTER,
-    WORKSPACE_ADAPTER,
-    COMPOSITION,
-    TRANSPORT,
-    APP_SERVER,
-    CLI,
-    INDEXER_HOST,
-}
-
 enum class ForbiddenEffect {
     INTELLIJ_PLATFORM,
     NATIVE_RELATION_SEARCH,

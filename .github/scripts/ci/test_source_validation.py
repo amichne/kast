@@ -4,7 +4,6 @@ import csv
 import io
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -22,7 +21,8 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def expected_obligations():
-    owners = re.findall(r'^\s*"(:[a-z-]+(?::[a-z-]+)?)",?$', (ROOT / "settings.gradle.kts").read_text(), re.MULTILINE)
+    graph = json.loads((ROOT / verification_plan.GRAPH).read_text())
+    owners = {row["owner"] for row in graph["consumers"]}
     return {f"{owner}:{task}" for owner in owners for task in ("check", "scopedCheck", "test")} | {
         ":sourceValidationGate", ":check", ":build-logic:check", ":verifyJsonContracts", ":verifyKastArchitecture", ":verifyVerificationGraph",
         ":verifyConfigurationIngress", ":naturalTaskTest", ":answerTruthTest", ":componentReleaseTest",
@@ -142,7 +142,7 @@ class SourceValidationTest(unittest.TestCase):
 
     def test_selected_command_keeps_complete_owner_population_and_manifest_fields(self):
         plan = verification_plan.plan(
-            ROOT, frozenset(":" + path.replace("/", ":") for path in PRODUCT_MODULES),
+            ROOT, PRODUCT_MODULES,
             ("query/contract/src/main/kotlin/QueryRows.kt",),
             "a" * 40, "b" * 40, "c" * 40, "d" * 40, "pull_request",
         )
@@ -185,7 +185,7 @@ class SourceValidationTest(unittest.TestCase):
         for path, required, semantic_owners in matrix:
             with self.subTest(path=path):
                 plan = verification_plan.plan(
-                    ROOT, frozenset(":" + path.replace("/", ":") for path in PRODUCT_MODULES),
+                    ROOT, PRODUCT_MODULES,
                     (path,), "a" * 40, "b" * 40, "c" * 40, "d" * 40, "pull_request",
                 )
                 self.assertIsInstance(plan, verification_plan.Plan)
