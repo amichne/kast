@@ -285,3 +285,63 @@ func TestProgressFollowsTheSelectedWorkspace(t *testing.T) {
 		}
 	}
 }
+
+// The export publishes with a native no-replace rename. Exercise the terminal child and process replacement.
+func TestSkillExportDeclaresNativeAccess(t *testing.T) {
+	for name, test := range map[string]struct {
+		arguments []string
+		terminal  bool
+	}{
+		"pipe":                  {[]string{"install", "skill", "--output", "path with spaces", "--json"}, false},
+		"terminal":              {[]string{"install", "skill"}, true},
+		"options before target": {[]string{"install", "--output", "elsewhere", "skill"}, false},
+		"inline output":         {[]string{"install", "--output=elsewhere", "skill"}, false},
+		"output named skill":    {[]string{"install", "--output", "skill", "skill"}, false},
+		"end of options":        {[]string{"install", "--", "skill"}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := installed(t)
+			var commands [][]string
+			if test.terminal {
+				capture := func(_ context.Context, argv, _ []string, _ io.Reader, _, _ io.Writer) (int, error) {
+					commands = append(commands, argv)
+					return 0, nil
+				}
+				got := f.person(t, nil, capture, nil, test.arguments...)
+				if got.status != 0 || len(f.executed) != 0 {
+					t.Fatalf("unexpected terminal result %+v, exec %v", got, f.executed)
+				}
+			} else {
+				f.run(t, "", nil, test.arguments...)
+				commands = f.executed
+			}
+			if len(commands) != 1 {
+				t.Fatalf("expected one JVM command, got %v", commands)
+			}
+			argv := commands[0]
+			access := slices.Index(argv, "--enable-native-access=ALL-UNNAMED")
+			if access < 1 || access >= slices.Index(argv, "-cp") {
+				t.Errorf("native access missing from JVM options: %v", argv)
+			}
+			want := append([]string{"--internal-entrypoint=management"}, test.arguments...)
+			if len(argv) < len(want) || !slices.Equal(argv[len(argv)-len(want):], want) {
+				t.Errorf("skill arguments changed: %v", argv)
+			}
+		})
+	}
+}
+
+func TestOtherJvmCommandsKeepTheirNativeAccessPolicy(t *testing.T) {
+	for _, arguments := range [][]string{
+		{"status", "--json"}, {"install", "--help"}, {"workspace", "skill"},
+		{"install", "--output", "skill"}, {"install", "other", "--output", "skill"},
+		{"install", "--", "other"}, {"install", "--output=skill"}, {"install"},
+		{"--internal-entrypoint=mcp", "install", "skill"},
+	} {
+		f := installed(t)
+		f.run(t, "", nil, arguments...)
+		if len(f.executed) != 1 || slices.Contains(f.executed[0], "--enable-native-access=ALL-UNNAMED") {
+			t.Errorf("%v: unexpected JVM command %v", arguments, f.executed)
+		}
+	}
+}
