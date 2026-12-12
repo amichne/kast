@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import io.github.amichne.kast.kernel.ReadLimitParameter
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.relation.contract.RelationEndpointFingerprint
+import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationProviderKind
 import io.github.amichne.kast.relation.contract.RelationProviderState
 import io.github.amichne.kast.relation.contract.RelationRequest
@@ -47,7 +48,7 @@ internal sealed interface IntellijReferenceInventoryReuse {
         private var slot: Slot = Slot.Empty
 
         override fun find(request: RelationRequest, collector: IntellijRelationCollector): ReferenceInventoryLookup =
-            find(request, collector, InventoryPurpose.SelectedDomain)
+            find(request, collector, request.selectedPurpose())
 
         override fun callbackEvidence(domain: RelationScopeFingerprint): IntellijReferenceInventoryReuse =
             EvidenceView(this, InventoryPurpose.CallbackEvidence(domain))
@@ -67,7 +68,7 @@ internal sealed interface IntellijReferenceInventoryReuse {
         }
 
         override fun remember(request: RelationRequest, state: RelationProviderState): ReferenceInventoryRetention {
-            return remember(request, state, InventoryPurpose.SelectedDomain)
+            return remember(request, state, request.selectedPurpose())
         }
 
         @Synchronized
@@ -100,13 +101,11 @@ internal sealed interface IntellijReferenceInventoryReuse {
                 request: RelationRequest,
                 collector: IntellijRelationCollector,
             ): ReferenceInventoryLookup =
-                if (request.meaning == io.github.amichne.kast.relation.contract.RelationMeaning.Callers)
-                    owner.find(request, collector, purpose)
+                if (request.meaning == RelationMeaning.Callers) owner.find(request, collector, purpose)
                 else ReferenceInventoryLookup.Miss
 
             override fun remember(request: RelationRequest, state: RelationProviderState): ReferenceInventoryRetention =
-                if (request.meaning == io.github.amichne.kast.relation.contract.RelationMeaning.Callers)
-                    owner.remember(request, state, purpose)
+                if (request.meaning == RelationMeaning.Callers) owner.remember(request, state, purpose)
                 else ReferenceInventoryRetention.PROVIDER_INELIGIBLE
 
             override fun callbackEvidence(domain: RelationScopeFingerprint): IntellijReferenceInventoryReuse =
@@ -127,7 +126,13 @@ private data class Key(
     }
 }
 
+/** Type uses skip the member and property searches required to complete a reference inventory. */
+private fun RelationRequest.selectedPurpose(): InventoryPurpose =
+    if (meaning == RelationMeaning.TypeUses) InventoryPurpose.TypeUses else InventoryPurpose.SelectedDomain
+
 private sealed interface InventoryPurpose {
+    data object TypeUses : InventoryPurpose
+
     data object SelectedDomain : InventoryPurpose
 
     data class CallbackEvidence(val domain: RelationScopeFingerprint) : InventoryPurpose

@@ -118,6 +118,7 @@ internal class IntellijK2RelationSearch(
             IntellijRetainedRelationRead(
                     project = project,
                     scope = searchedScope(),
+                    memberCalls = KotlinMemberCallSearch.select(plan, scope, searchedScope()),
                     projection = projection,
                     limits = limits,
                     observation = observation,
@@ -208,12 +209,13 @@ internal class IntellijK2RelationSearch(
             if (request.meaning == RelationMeaning.References || request.meaning == RelationMeaning.TypeUses) {
                 return referenceEmitter.confirm(
                     reference,
-                    projection.confirmReferenceTarget(reference, request.subject).observedBy(observation),
+                    projection.confirmReferenceTarget(reference, plan).observedBy(observation),
                 )
             }
             return when (projection.confirmTarget(admitted).observedBy(observation)) {
                 IntellijK2TargetConfirmation.DIFFERENT_SYMBOL -> collector.dismissProviderItem()
-                IntellijK2TargetConfirmation.UNRESOLVED -> incompleteItem(RelationLimitation.UNRESOLVED_TARGET)
+                IntellijK2TargetConfirmation.UNRESOLVED ->
+                    incompleteItem(RelationLimitation.UNRESOLVED_TARGET, reference.element, reference.rangeInElement)
                 IntellijK2TargetConfirmation.EXACT_SUBJECT -> emitRelatedReference(reference)
             }
         }

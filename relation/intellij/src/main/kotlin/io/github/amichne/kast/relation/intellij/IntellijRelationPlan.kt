@@ -107,7 +107,7 @@ internal sealed interface IntellijRelationReferenceAdmission {
 
         data class ExactSymbol(
             override val reference: KtReference,
-            val endpoint: RelationEndpoint,
+            val plan: IntellijRelationPlan.References,
         ) : Admitted
 
         class ClassConstruction
@@ -183,7 +183,7 @@ internal fun IntellijRelationPlan.References.admit(
     when (val plan = confirmation) {
         is IntellijReferenceConfirmationPlan.ExactSymbol ->
             if (plan.shape.admits(reference) || plan.shape.admitsPropertyUse(reference, subject)) {
-                IntellijRelationReferenceAdmission.Admitted.ExactSymbol(reference, endpoint)
+                IntellijRelationReferenceAdmission.Admitted.ExactSymbol(reference, this)
             } else {
                 IntellijRelationReferenceAdmission.Skipped
             }

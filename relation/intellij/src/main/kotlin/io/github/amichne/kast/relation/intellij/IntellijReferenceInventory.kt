@@ -13,8 +13,8 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
 import org.jetbrains.kotlin.idea.references.mainReference
 
 /**
- * One authoritative ReferencesSearch under the original native universe, followed for a Java accessor by the Kotlin
- * names that can call it through property syntax; no PSI survives preparation.
+ * Native reference search supplemented by property syntax, companion aliases and unresolved member calls. Only detached
+ * locators survive preparation. Each candidate still needs exact compiler confirmation.
  */
 internal class IntellijReferenceInventory(
     private val scope: CompiledRelationScope,
@@ -23,6 +23,7 @@ internal class IntellijReferenceInventory(
     private val cancellationCheck: () -> Unit,
     private val limits: ReadLimits,
     private val observation: IntellijReadObservation,
+    private val memberCalls: KotlinMemberCallSearch = KotlinMemberCallSearch.None,
     private val admitsReference: (PsiReference) -> Boolean = { true },
 ) {
     fun prepare(subject: PsiNamedElement): RelationInventoryPreparation {
@@ -33,8 +34,12 @@ internal class IntellijReferenceInventory(
         val exhausted =
             observation.forEachReference(subject, scope.nativeScope, admission, false) { reference ->
                 aliases.observe(reference)
+                memberCalls.observe(reference)
                 append(reference, inventory)
-            } && appendPropertyUses(subject, admission, inventory) && aliases.sites().all { append(it, inventory) }
+            } &&
+                appendPropertyUses(subject, admission, inventory) &&
+                aliases.sites().all { append(it, inventory) } &&
+                memberCalls.forEachUnresolved(admission, collector, observation) { append(it, inventory) }
         return inventory.finish(exhausted, RelationProviderState::references)
     }
 
@@ -52,7 +57,8 @@ internal class IntellijReferenceInventory(
         if (scope.request.meaning == RelationMeaning.TypeUses) return true
         val projection = locators.projection
         return projection.javaPropertyNames(subject).all { name ->
-            observation.forEachKotlinName(locators.project, name, scope.nativeScope, admission) { site ->
+            val query = KotlinNameSearch(name, scope.nativeScope)
+            observation.forEachKotlinName(locators.project, query, admission) { site ->
                 when (val property = projection.javaPropertySite(site)) {
                     is JavaPropertySite.Accessed ->
                         property.accessors.none { it.asString() == subject.name } ||
