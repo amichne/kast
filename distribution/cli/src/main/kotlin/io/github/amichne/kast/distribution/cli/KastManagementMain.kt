@@ -157,7 +157,8 @@ private class InstallCommand : ManagementNode("install") {
     private val json by option("--json", help = "Print one terminal provisioning result.").flag()
 
     override fun help(context: Context) =
-        "Export the Kast agent skill. To connect a coding agent, use kast agent install."
+        "Export the Kast agent skill on Linux or macOS. The filesystem must support an atomic rename " +
+            "that preserves an existing directory. To connect a coding agent, use kast agent install."
 
     override fun selection(): ManagementCommand =
         if (target == "skill") ManagementCommand.InstallSkill(output, json)
