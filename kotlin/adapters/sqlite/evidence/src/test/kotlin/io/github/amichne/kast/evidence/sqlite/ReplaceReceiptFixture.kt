@@ -1,11 +1,14 @@
 package io.github.amichne.kast.evidence.sqlite
 
 import io.github.amichne.kast.change.apply.LiveAppliedSourceWrite
+import io.github.amichne.kast.change.apply.LiveMutationAttemptStore
 import io.github.amichne.kast.change.apply.LiveMutationAuthority
 import io.github.amichne.kast.change.apply.LiveMutationCandidate
 import io.github.amichne.kast.change.apply.LiveMutationPreparation
 import io.github.amichne.kast.change.apply.ObservedMutationSource
 import io.github.amichne.kast.change.apply.SourceWriteAccess
+import io.github.amichne.kast.change.contract.ChangePlanIdentity
+import io.github.amichne.kast.change.contract.LiveChangeApplicationClaim
 import io.github.amichne.kast.change.contract.LiveChangePlanIssuance
 import io.github.amichne.kast.change.contract.LiveReplaceBodyPlanCodec
 import io.github.amichne.kast.change.recovery.AppliedAddDeclarationRecovery
@@ -31,6 +34,11 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.assertInstanceOf
+
+internal enum class RetirementWindow {
+    CLAIM,
+    PREPARE,
+}
 
 /** Real plan, claim, journal and issuance with fixture source bytes, compiler facts and reference encoding. */
 internal class ReplaceReceiptFixture(private val stores: SqliteHostedChangeStores) {
@@ -70,6 +78,38 @@ internal class ReplaceReceiptFixture(private val stores: SqliteHostedChangeStore
 
     private fun claimed(): LiveMutationAuthority {
         assertInstanceOf<LiveChangePlanIssuance.Issued>(stores.plans.issuePlan(plan))
+        val preparation =
+            LiveMutationAuthority.prepare(
+                candidate(),
+                stores.attempts,
+                RecoveryPreparationPort { PreparedAddDeclarationRecovery.persist(it, stores.journal) },
+            )
+        return assertInstanceOf<LiveMutationPreparation.Ready>(preparation).authority
+    }
+
+    fun interrupt(
+        window: RetirementWindow,
+        expected: LiveMutationPreparation = LiveMutationPreparation.Withheld,
+    ): ChangePlanIdentity {
+        val issued = assertInstanceOf<LiveChangePlanIssuance.Issued>(stores.plans.issuePlan(plan))
+        val claims =
+            object : LiveMutationAttemptStore by stores.attempts {
+                override fun claimApplication(identity: ChangePlanIdentity): LiveChangeApplicationClaim =
+                    stores.attempts.claimApplication(identity).also {
+                        if (window == RetirementWindow.CLAIM) owner.retire()
+                    }
+            }
+        val journal = RecoveryPreparationPort { input ->
+            PreparedAddDeclarationRecovery.persist(input, stores.journal).also {
+                if (window == RetirementWindow.PREPARE) owner.retire()
+            }
+        }
+        val result = LiveMutationAuthority.prepare(candidate(), claims, journal)
+        assertSame(expected, result)
+        return issued.identity
+    }
+
+    private fun candidate(): LiveMutationCandidate {
         var current = owner.admit()
         repeat(6) { current = owner.advance() }
         assertEquals(basis.reference, current.reference)
@@ -80,13 +120,7 @@ internal class ReplaceReceiptFixture(private val stores: SqliteHostedChangeStore
                     SourceWriteAccess.Writable,
                 )
                 .valueOrFail()
-        val preparation =
-            LiveMutationAuthority.prepare(
-                LiveMutationCandidate(plan = plan, current = current, model = basis.model, observed = observed),
-                stores.attempts,
-                RecoveryPreparationPort { PreparedAddDeclarationRecovery.persist(it, stores.journal) },
-            )
-        return assertInstanceOf<LiveMutationPreparation.Ready>(preparation).authority
+        return LiveMutationCandidate(plan = plan, current = current, model = basis.model, observed = observed)
     }
 
     private fun verify(write: LiveAppliedSourceWrite): CompleteLiveReplaceBodyVerification {

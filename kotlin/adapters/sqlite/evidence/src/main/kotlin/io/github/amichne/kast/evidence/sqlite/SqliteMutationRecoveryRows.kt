@@ -80,7 +80,8 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
         when (raw.stage) {
             MutationRecoveryStage.PRE_WRITE_DURABLE.name ->
                 when {
-                    raw.version != StoredInteger.Exact(0L) || raw.requirement !is SqlRecoveryRequirement.Absent -> return corrupt()
+                    raw.version != StoredInteger.Exact(0L) || raw.requirement !is SqlRecoveryRequirement.Absent ->
+                        return corrupt()
                     else -> prepared
                 }
             MutationRecoveryStage.APPLIED_WRITES_DURABLE.name -> {
@@ -150,7 +151,8 @@ private fun Connection.loadPreparation(
                     val collected = mutableListOf<PlannedRecoveryWrite>()
                     var expectedOrdinal = 0L
                     while (rows.next()) {
-                        if (rows.storedInteger("ordinal") != StoredInteger.Exact(expectedOrdinal)) return decodeRejected()
+                        if (rows.storedInteger("ordinal") != StoredInteger.Exact(expectedOrdinal))
+                            return decodeRejected()
                         val source =
                             when (val parsed = RecoverySourcePath.parse(rows.getString("source_path"))) {
                                 is Refinement.Refined -> parsed.value
@@ -200,7 +202,8 @@ private fun Connection.reconstructApplied(
                     val collected = mutableListOf<RecoverySourcePath>()
                     var expectedOrdinal = 0L
                     while (rows.next()) {
-                        if (rows.storedInteger("ordinal") != StoredInteger.Exact(expectedOrdinal)) return decodeRejected()
+                        if (rows.storedInteger("ordinal") != StoredInteger.Exact(expectedOrdinal))
+                            return decodeRejected()
                         when (val parsed = RecoverySourcePath.parse(rows.getString("source_path"))) {
                             is Refinement.Refined -> collected += parsed.value
                             is Refinement.Rejected -> return decodeRejected()

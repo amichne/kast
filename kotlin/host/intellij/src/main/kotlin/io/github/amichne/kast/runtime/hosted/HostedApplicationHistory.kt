@@ -70,6 +70,10 @@ internal fun observeHostedApplication(
         LiveChangeReplay.Missing ->
             when (history()) {
                 LiveChangeApplicationHistory.NeverAttempted -> HostedApplicationHistory.Unattempted
+                LiveChangeApplicationHistory.Withheld ->
+                    HostedApplicationHistory.Terminal(
+                        OperationOutcome.Rejected(ChangeApplyRejection.WRITE_SCOPE_REJECTED)
+                    )
                 LiveChangeApplicationHistory.Attempted,
                 is LiveChangeApplicationHistory.Rejected -> interruptedApplication(plan)
                 LiveChangeApplicationHistory.Missing ->

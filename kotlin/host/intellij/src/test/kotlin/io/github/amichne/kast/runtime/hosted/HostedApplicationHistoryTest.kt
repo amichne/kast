@@ -1,14 +1,14 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.change.verify.LiveChangeReplay
-import io.github.amichne.kast.change.verify.replay
-import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.change.contract.LiveChangeApplicationHistory
 import io.github.amichne.kast.change.contract.LiveChangePlanStoreFailure
 import io.github.amichne.kast.change.verify.LiveChangeReceiptLookup
 import io.github.amichne.kast.change.verify.LiveChangeReceiptStoreFailure
+import io.github.amichne.kast.change.verify.LiveChangeReplay
+import io.github.amichne.kast.change.verify.replay
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
+import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -27,12 +27,20 @@ class HostedApplicationHistoryTest {
     }
 
     @Test
+    fun `a durably withheld attempt requires a new plan without replaying a write`() {
+        val state = observeHostedApplication(plan, LiveChangeReplay.Missing) { LiveChangeApplicationHistory.Withheld }
+        val terminal = assertInstanceOf<HostedApplicationHistory.Terminal>(state)
+        assertEquals(OperationOutcome.Rejected(ChangeApplyRejection.WRITE_SCOPE_REJECTED), terminal.outcome)
+    }
+
+    @Test
     fun `unreadable receipt stops before attempt lookup can authorize a repeated write`() {
         val state =
             observeHostedApplication(
                 plan,
-                LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD)
-                    .replay(plan) { error("An unreadable receipt cannot identify a journal") },
+                LiveChangeReceiptLookup.Rejected(LiveChangeReceiptStoreFailure.CORRUPT_RECORD).replay(plan) {
+                    error("An unreadable receipt cannot identify a journal")
+                },
             ) {
                 error("Unreadable receipt cannot be weakened to an absent attempt")
             }

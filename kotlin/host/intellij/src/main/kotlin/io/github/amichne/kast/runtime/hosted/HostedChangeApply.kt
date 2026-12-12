@@ -65,6 +65,8 @@ internal suspend fun applyHostedChange(
                     )
             ) {
                 is LiveMutationPreparation.Ready -> prepared.authority
+                LiveMutationPreparation.Withheld ->
+                    return OperationOutcome.Rejected(ChangeApplyRejection.WRITE_SCOPE_REJECTED)
                 LiveMutationPreparation.AlreadyAttempted,
                 LiveMutationPreparation.AttemptInterrupted ->
                     return recoveryRequired(plan, ChangeApplyRecoveryReason.ATTEMPT_INTERRUPTED)

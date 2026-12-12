@@ -1,7 +1,7 @@
 package io.github.amichne.kast.evidence.sqlite
 
-import io.github.amichne.kast.change.apply.matchesLivePlan
 import io.github.amichne.kast.change.apply.MutationPathSyntax
+import io.github.amichne.kast.change.apply.matchesLivePlan
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.contract.LiveChangePlanLookup
@@ -94,9 +94,10 @@ private fun Connection.inspectSchemaAndBounds() {
                 it.schemaNames()
             }
         }
-    if (names != TABLES.map { it.name }.toSet()) reject(SqliteMutationStateInspectionFailure.SCHEMA_REJECTED)
+    val required = TABLES.filter { it != WITHHELD_TABLE || it.name in names }
+    if (names != required.map { it.name }.toSet()) reject(SqliteMutationStateInspectionFailure.SCHEMA_REJECTED)
     var count = 0L
-    for (table in TABLES) {
+    for (table in required) {
         inspectColumns(table)
         count += recordCount(table)
         if (count > MAXIMUM_RECORDS) reject(SqliteMutationStateInspectionFailure.CAPACITY_EXCEEDED)
@@ -225,14 +226,16 @@ private fun Connection.readSettledBindings(
     plans: Map<String, LiveChangePlan>,
     receipts: Map<String, HistoricalLiveChangeReceipt>,
 ): Set<String> {
-    val settled = mutableSetOf<String>()
+    val settled =
+        when (val result = confirmedWithheld()) {
+            is Refinement.Refined -> result.value.mapTo(mutableSetOf()) { it.value }
+            is Refinement.Rejected -> reject(SqliteMutationStateInspectionFailure.RECORD_REJECTED)
+        }
     for (raw in identities("mutation_recovery", "plan_binding")) {
+        if (raw in settled) continue
         val record = recoveryRecord(raw)
         val plan = plans[record.binding.value] ?: reject(SqliteMutationStateInspectionFailure.WORKSPACE_MISMATCH)
-        if (
-            !record.matchesLivePlan(plan)
-        )
-            reject(SqliteMutationStateInspectionFailure.RECORD_REJECTED)
+        if (!record.matchesLivePlan(plan)) reject(SqliteMutationStateInspectionFailure.RECORD_REJECTED)
         inspectSettlement(record, receipts)
         settled += record.binding.value
     }
@@ -308,8 +311,15 @@ private fun normalizeSchema(sql: String): String =
 private const val MAXIMUM_RECORDS = 4096
 private const val MAXIMUM_DATABASE_BYTES = 64L * 1024 * 1024
 private const val MAXIMUM_FIELD_BYTES = 1024 * 1024
+private val WITHHELD_TABLE =
+    StoredTable(
+        "live_change_withheld",
+        listOf(StoredColumn("identity", "TEXT", primaryKey = 1), StoredColumn("checkpoint_sha256", "TEXT")),
+        WITHHELD_SCHEMA,
+    )
 private val TABLES =
     listOf(
+        WITHHELD_TABLE,
         StoredTable(
             "mutation_recovery",
             listOf(
