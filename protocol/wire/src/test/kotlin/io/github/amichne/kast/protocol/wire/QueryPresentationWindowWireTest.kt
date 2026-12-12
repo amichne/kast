@@ -117,28 +117,28 @@ class QueryPresentationWindowWireTest {
     @Test
     fun `reading retained pages exposes changed presentation without rewriting the original question`() {
         val named = QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME)))
-        val fields =
-            QueryOutputDocument.Symbols(
-                bounded(listOf(QuerySymbolFieldDocument.NAME, QuerySymbolFieldDocument.LOCATION))
-            )
+        val fields = QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME, QuerySymbolFieldDocument.LOCATION)))
         val base = result()
         val original = base.copy(question = base.question.copy(output = named))
         for (detail in ToolOutputDetail.entries) {
-            for (output in listOf(null, named, fields, base.question.output)) {
-                val page = original.copy(presentationOutput = output)
-                for (doc in listOf(publicDocument(page, detail), qualifiedDocument(page, detail))) {
-                    val question = doc.getValue("question").jsonObject.getValue("output").jsonObject
-                    assertEquals("symbols", question.getValue("type").jsonPrimitive.content)
-                    assertEquals("name", question.getValue("fields").jsonArray.single().jsonPrimitive.content)
-                    if (output == null || output == named) {
-                        assertFalse("presentation_output" in doc)
-                    } else {
-                        val actual = doc.getValue("presentation_output").jsonObject
-                        val expected = if (output == fields) listOf("name", "location") else emptyList()
-                        assertEquals("symbols", actual.getValue("type").jsonPrimitive.content)
-                        assertEquals(expected, actual.getValue("fields").jsonArray.map { it.jsonPrimitive.content })
-                    }
-                }
+            assertPageFields(original, detail, null)
+            assertPageFields(original.copy(presentationOutput = named), detail, null)
+            assertPageFields(original.copy(presentationOutput = fields), detail, listOf("name", "location"))
+            assertPageFields(original.copy(presentationOutput = base.question.output), detail, emptyList())
+        }
+    }
+
+    private fun assertPageFields(page: QueryRunResult, detail: ToolOutputDetail, expected: List<String>?) {
+        for (doc in listOf(publicDocument(page, detail), qualifiedDocument(page, detail))) {
+            val question = doc.getValue("question").jsonObject.getValue("output").jsonObject
+            assertEquals("symbols", question.getValue("type").jsonPrimitive.content)
+            assertEquals("name", question.getValue("fields").jsonArray.single().jsonPrimitive.content)
+            if (expected == null) {
+                assertFalse("presentation_output" in doc)
+            } else {
+                val actual = doc.getValue("presentation_output").jsonObject
+                assertEquals("symbols", actual.getValue("type").jsonPrimitive.content)
+                assertEquals(expected, actual.getValue("fields").jsonArray.map { it.jsonPrimitive.content })
             }
         }
     }
