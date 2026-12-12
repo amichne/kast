@@ -357,6 +357,11 @@ val frontendTest = tasks.register<VerificationReportTask>("frontendTest") {
     description = "Verifies the Go frontend module, formatting, analysis, race tests, and cgo-free release targets."
     sourceFiles.from(fileTree("control-go") { exclude("**/__pycache__/**") })
     runtimeFiles.from(frontendCatalogFiles)
+    environmentVariables.putAll(providers.provider {
+        support.tasks.DependencyBootstrapEnvironment.goCaches { name ->
+            providers.environmentVariable(name).orNull
+        }
+    })
     executableFile.set(validationExecutable("uv"))
     arguments.set(frontendCatalogFiles.flatMap { it.elements }.map {
         listOf("run", "--locked", "--script", "control-go/check", "gate", "--catalog", it.single().asFile.absolutePath)
