@@ -45,8 +45,10 @@ internal fun IntellijK2RelationProjection.confirmDeclarationSetTarget(
 internal fun IntellijK2RelationProjection.confirmJavaDeclarationSetTarget(
     reference: PsiReference,
     subject: RelationEndpoint,
-): IntellijReferenceTargetResult? {
-    if (reference !is PsiPolyVariantReference || !reference.namesJavaDeclarationSet()) return null
+): IntellijReferenceTargetResult {
+    if (reference !is PsiPolyVariantReference || !reference.namesJavaDeclarationSet()) {
+        return IntellijReferenceTargetResult.Unresolved
+    }
     return confirmCandidates(reference.multiResolve(false).map { it.element?.navigationElement }, subject)
 }
 
