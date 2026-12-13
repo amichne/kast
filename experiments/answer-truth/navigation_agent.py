@@ -135,13 +135,15 @@ def call_api(prompt: str, options: nav.Record, context: nav.Record) -> nav.Recor
     model = os.environ["KAST_NAV_MODEL"].strip()
     if not model:
         raise ValueError("Select a model before running the agent comparison")
-    observation = evidence()[nav.target(context)["id"]][options["config"]["arm"]]
-    task = report.packet(prompt, observation.sites)
+    arm = options["config"]["arm"]
+    observation = report.supplied(evidence(), nav.target(context)["id"], arm)
+    task = report.packet(prompt, observation.sites, report.proven(arm, observation))
     answer, details = decide(task, model)
     meta = (
         observation.meta
         | details
         | {
+            "arm": arm,
             "mode": "agent",
             "run": context["vars"]["__evalId"],
             "evidence_run": observation.meta["run"],

@@ -123,7 +123,8 @@ difference. The exact two-sided McNemar calculation is descriptive. Declarations
 and this inventory has been used for development. It cannot estimate performance on a new repository.
 
 For an agent comparison, hold the model, reasoning effort, read-only source access, scope, task and instruction
-to check the evidence fixed. Change only the supplied shortlist. Give each participant a fresh workspace with
+to check the evidence fixed. Change only the supplied shortlist and, in a third arm, one fixed statement of the
+completion verdict. Give each participant a fresh workspace with
 no answers, prior run history or direct access to either generator. Collect command count, elapsed time, input,
 cached input and output tokens separately. Include retrieval time when measuring end-to-end time.
 A run with missing, duplicate, failed or mixed pairs cannot support a comparison. Keep model results separate
@@ -229,10 +230,10 @@ python3 navigation_report.py --inspection-cost "$run_dir/retrieval.json"
 
 ### Run the agent comparison separately
 
-The following override runs **eight Codex sessions** using your configured login. It requires a Codex CLI
+The following override runs **12 Codex sessions** using your configured login. It requires a Codex CLI
 with `exec`, structured output and JSON events, and a Codex home with `auth.json`. Set an explicit model
 and keep low effort fixed. The example uses the model from the [earlier review study][review].
-Running the entire original inventory by removing both smoke flags uses 400 sessions.
+Running the entire original inventory by removing both smoke flags uses 600 sessions.
 
 ```bash
 export KAST_NAV_MODEL=gpt-6.1-terra
@@ -243,7 +244,7 @@ run_navigation --providers file://navigation-agents.yaml --filter-pattern smoke 
 ```
 
 For a separate 20-pair pilot, run the next block after setting the same model and
-evidence variables. Use the original 200-case retrieval export. This schedules 40 sessions.
+evidence variables. Use the original 200-case retrieval export. This schedules 60 sessions.
 
 ```bash
 run_navigation --providers file://navigation-agents.yaml --tests file://navigation_report.py:pilot_tests \
@@ -261,6 +262,16 @@ The provider reuses a validated pair of lists. Each participant sees the same ta
 JSON list, with only the tracked Kotlin and Java files in a fresh repository. The source list comes from
 `git grep` and syntax filters. The participant can search and read the whole module, discard irrelevant
 locations or add missing ones. The Kast list is presented in exactly the same format.
+
+The third arm, `kast-verdict`, receives the Kast arm's list. When the held Kast reply is complete, its packet
+adds one line before the list: "A compiler-resolved search of this module reported this list as complete."
+The line names no tool. The packet keeps the instruction that the list can be wrong or incomplete. A source
+fallback gets no statement, so on those cases the blind and verdict packets are byte-identical. The report
+compares the verdict arm with the blind Kast arm in `verdict_effect`. It shows both directions of
+disagreement, the McNemar calculation and, separately, the disagreement on identical packets as a check on
+model variability. The other comparisons stay source against blind Kast, so the new arm does not change them.
+This arm measures whether a stated verdict lets a participant stop checking. It does not measure whether the
+participant should trust the verdict: a wrong complete reply in the held evidence stays wrong in both Kast arms.
 
 Codex runs read-only with an empty home, a temporary Codex home containing a link to the credential,
 no user settings, and no Kast executable on its search path. The harness checks command events for

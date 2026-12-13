@@ -1,5 +1,6 @@
 """Independent controls for the paired call-site evaluation."""
 
+import copy
 import json
 import subprocess
 import tempfile
@@ -275,14 +276,23 @@ class ReportTest(unittest.TestCase):
         self.assertEqual((0, 1, 3), (sizes["shorter"], sizes["same"], sizes["longer"]))
         self.assertGreater(sizes["kast"]["total"], sizes["source"]["total"])
 
-    def test_checks_both_input_receipts_and_equal_model_settings(self):
-        frozen = self.read(smoke_results())
-        decision = smoke_results()
-        decision["evalId"] = "decision"
-        for row in decision["results"]["results"]:
+    def decision(self, frozen_document):
+        """Decision rows for every arm. Each arm answers with the list it received."""
+        frozen = self.read(frozen_document)
+        document = copy.deepcopy(frozen_document)
+        document["evalId"] = "decision"
+        rows = document["results"]["results"]
+        for row in [r for r in rows if r["provider"]["label"] == "kast"]:
+            verdict = copy.deepcopy(row)
+            verdict["provider"]["label"] = report.VERDICT_ARM
+            rows.append(verdict)
+        for row in rows:
+            arm = row["provider"]["label"]
             meta = row["response"]["metadata"]
-            task = report.packet(row["prompt"]["raw"], row["response"]["output"]["sites"])
+            held = report.supplied(frozen, nav.target(row["testCase"])["id"], arm)
+            task = report.packet(row["prompt"]["raw"], held.sites, report.proven(arm, held))
             meta.update(
+                arm=arm,
                 run="decision",
                 mode="agent",
                 evidence_run="trial",
@@ -296,6 +306,13 @@ class ReportTest(unittest.TestCase):
                 cached_input_tokens=30,
                 output_tokens=25,
             )
+        stats = document["results"]["stats"]
+        stats["successes"] = sum(r["success"] for r in rows)
+        stats["failures"] = len(rows) - stats["successes"]
+        return frozen, document
+
+    def test_checks_every_input_receipt_and_equal_model_settings(self):
+        frozen, decision = self.decision(smoke_results())
 
         def read():
             return report.read_pairs(decision, "smoke", lambda *_: "", frozen)
@@ -305,6 +322,7 @@ class ReportTest(unittest.TestCase):
         self.assertNotIn("wrong_complete", summary)
         self.assertEqual(8, summary["source"]["usage"]["commands"])
         self.assertEqual(50, summary["kast"]["median_total_ms"])
+        self.assertEqual(4, summary[report.VERDICT_ARM]["exact"])
         meta = decision["results"]["results"][0]["response"]["metadata"]
         for field, wrong in (
             ("model", "other"),
@@ -319,6 +337,59 @@ class ReportTest(unittest.TestCase):
                 read()
             meta[field] = original
 
+    def test_the_verdict_arm_is_required_and_states_only_a_proven_list(self):
+        document = smoke_results()
+        source, kast = document["results"]["results"][2:4]
+        # Make the second case a source fallback: the Kast arm then holds the source list and no verdict.
+        kast["response"]["output"] = source["response"]["output"]
+        kast["response"]["metadata"]["evidence"] = "kast:COMPLETION_UNPROVEN"
+        kast.update(success=False, gradingResult={"pass": False}, namedScores={"exactSet": 0})
+        document["results"]["stats"].update(successes=4, failures=4)
+        frozen, decision = self.decision(document)
+        rows = decision["results"]["results"]
+        effect = report.summarize(report.read_pairs(decision, "smoke", lambda *_: "", frozen), frozen)
+        self.assertEqual(
+            {"pairs": 4, "stated": 3, "both": 3, "neither": 1, "verdict_only": 0, "blind_only": 0},
+            {k: effect["verdict_effect"][k] for k in ("pairs", "stated", "both", "neither", "verdict_only", "blind_only")},
+        )
+        self.assertEqual({"pairs": 1, "blind_only": 0, "verdict_only": 0}, effect["verdict_effect"]["same_packet"])
+
+        receipts = {}
+        for row in rows:
+            receipts.setdefault(nav.target(row["testCase"])["id"], {})[row["provider"]["label"]] = row["response"][
+                "metadata"
+            ]["input_sha256"]
+        # Only the fallback case gives the blind and verdict arms the same packet.
+        self.assertEqual(
+            {nav.target(source["testCase"])["id"]},
+            {case for case, arms in receipts.items() if arms["kast"] == arms[report.VERDICT_ARM]},
+        )
+
+        for fault in ("unstated", "stated fallback", "missing", "wrong arm"):
+            _, broken = self.decision(document)
+            rows = broken["results"]["results"]
+            verdicts = {nav.target(r["testCase"])["id"]: r for r in rows if r["provider"]["label"] == report.VERDICT_ARM}
+            fallback = verdicts.pop(nav.target(source["testCase"])["id"])
+            proven = next(r for r in verdicts.values() if r["response"]["output"]["sites"])
+            match fault:
+                case "unstated":
+                    sites = frozen[nav.target(proven["testCase"])["id"]]["kast"].sites
+                    proven["response"]["metadata"]["input_sha256"] = report.digest(
+                        report.packet(proven["prompt"]["raw"], sites)
+                    )
+                case "stated fallback":
+                    sites = frozen[nav.target(fallback["testCase"])["id"]]["kast"].sites
+                    fallback["response"]["metadata"]["input_sha256"] = report.digest(
+                        report.packet(fallback["prompt"]["raw"], sites, True)
+                    )
+                case "missing":
+                    rows.remove(proven)
+                    broken["results"]["stats"]["successes"] -= 1
+                case "wrong arm":
+                    proven["response"]["metadata"]["arm"] = "kast"
+            with self.subTest(fault=fault), self.assertRaises(ValueError):
+                report.read_pairs(broken, "smoke", lambda *_: "", frozen)
+
 
 class DecisionTest(unittest.TestCase):
     def test_blind_packet_only_contains_prompt_and_locations(self):
@@ -329,6 +400,35 @@ class DecisionTest(unittest.TestCase):
         self.assertTrue(text.startswith("Find the calls"))
         self.assertIn(location, text)
         self.assertNotRegex(text, "(?i)kast|bytecode|score|stratum|exactSet")
+        # The blind format is frozen: earlier receipts must still verify.
+        self.assertEqual(
+            "Find the calls\nUse only the checked-out source files. "
+            "This candidate list can be wrong or incomplete.\n" + json.dumps([location]),
+            text,
+        )
+
+    def test_only_the_verdict_arm_states_completion_and_only_for_a_compiler_reply(self):
+        location = "core/core/src/main/kotlin/Example.kt:17"
+        stated = report.packet("Find the calls", [location], True)
+        self.assertIn(report.COMPLETE_STATEMENT, stated)
+        self.assertTrue(stated.endswith(report.COMPLETE_STATEMENT + "\n" + json.dumps([location])))
+        self.assertNotRegex(stated, "(?i)kast|bytecode|score|stratum|exactSet")
+
+        def held(evidence):
+            return report.Observation([], nav.Grade(frozenset(), frozenset(), True), {"evidence": evidence})
+
+        compiler, fallback = held("compiler"), held("kast:COMPLETION_UNPROVEN")
+        self.assertEqual(
+            [True, False, False, False],
+            [
+                report.proven(report.VERDICT_ARM, compiler),
+                report.proven(report.VERDICT_ARM, fallback),
+                report.proven("kast", compiler),
+                report.proven("source", compiler),
+            ],
+        )
+        with self.assertRaisesRegex(ValueError, "Unknown decision arm"):
+            report.supplied({}, "case", "other")
 
     def test_one_model_turn_measures_commands_and_preserves_cached_tokens(self):
         from navigation_agent import receipt
