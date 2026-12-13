@@ -140,6 +140,33 @@ Each arm ran once per case. Uncached input differed almost fourfold between the 
 the token totals nor the commands support an effect claim. In the smoke, the verdict arm ran more commands, 13
 against 9.
 
+### Full agent run on the original 200
+
+All 600 sessions ran in 3 hours 11 minutes with the same model, CLI, effort and held evidence as the pilot.
+The paired report found no execution error, missing receipt or incomplete pair. Participants corrected nearly
+every list, so final accuracy differed by at most three cases. Kast lists cost less to review.
+
+| Arm | Exact | Missed | Extra | Commands | Input | Cached input | Uncached input | Output | Cost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Source | 196/200 | 0 | 24 | 384 | 7,441,794 | 6,151,040 | 1,290,754 | 63,090 | $1.914 |
+| Kast, blind | 198/200 | 1 | 3 | 397 | 7,080,534 | 5,930,240 | 1,150,294 | 63,506 | $1.764 |
+| Kast with verdict | 199/200 | 1 | 1 | 353 | 6,636,051 | 5,485,952 | 1,150,099 | 59,399 | $1.721 |
+
+- **Accuracy.** Before review, the lists were exact on 113 and 195 cases. Against source, blind Kast won three
+  pairs and lost one (exact McNemar 0.625). All four source errors kept extra locations on lists that differed
+  between the arms, two of them `createClient`. One blind Kast error, `toClientStatus`, came from a list
+  identical to the source list that the source participant answered exactly.
+- **Verdict.** The statement reached 195 cases. Against blind Kast, the verdict arm won two pairs and lost one
+  (McNemar 1.0) and ran 11% fewer commands. The five fallback pairs with byte-identical packets agreed.
+- **Cost.** Cost uses `gpt-6.1-terra` list prices: $1 per million uncached input tokens, $0.05 per million cached
+  input tokens and $5 per million output tokens. The sessions ran on a Codex subscription, so the prices only
+  weight the counters. Blind Kast cost 0.92 times source and the verdict arm 0.90 times. On the 82 cases where
+  the lists differed, the ratios were 0.87 and 0.86, and Kast was cheaper on 54 of 82 cases (exact sign test
+  0.005). On the 118 identical lists they were 0.98 and 0.95, which shows the variability of a single run.
+- **Limits.** Each arm ran once per case. This inventory has been used for development, and the p-values are
+  descriptive. The run does not reach a cost ratio of 0.8, and it does not estimate performance on another
+  repository.
+
 ## Question and scoring plan
 
 Can compiler resolution reduce the number of irrelevant call sites an agent has to inspect without hiding real calls?
