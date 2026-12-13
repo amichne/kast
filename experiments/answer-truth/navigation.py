@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import answer_truth as truth
+import navigation_contract as contract
 
 Record = dict[str, Any]  # JSON records passed across the Promptfoo and catalog boundaries.
 ReadLine = Callable[[str, int], str]
@@ -23,7 +24,7 @@ OTHER_DIGEST = "dbcf98b8a46bbfb0b18817ad719bd6083da7dcc9ef53572d7d8cbf5ae18e9ca4
 # SHA-256 of the sorted, newline-terminated list of all 234 Kotlin and Java paths.
 SCOPE = "ff2de28c643eb48f69db815c0d21b809bdd29998d97e86d4c4b1be7d6c44fb5d"
 MODULE = "core/core"
-ARMS = ("source", "kast")
+ARMS = (contract.Arm.SOURCE, contract.Arm.KAST)
 SOURCES = [
     f":(glob){MODULE}/src/{kind}/{language}/**/*.{extension}"
     for kind in truth.SOURCE_SETS
@@ -190,10 +191,11 @@ def kast_version() -> str:
     return subprocess.check_output(["kast", "--version"], timeout=20, text=True).strip()
 
 
-def retrieve(root: Path, row: Record, arm: str) -> tuple[list[str], Record]:
+def retrieve(root: Path, row: Record, arm: contract.Arm) -> tuple[list[str], contract.Evidence, float]:
+    """The arm's sorted list, where it came from, and the milliseconds it took."""
     start = time.monotonic()
-    evidence = "source"
-    if arm == "kast":
+    evidence = contract.Evidence.SOURCE
+    if arm is contract.Arm.KAST:
         result = subprocess.run(
             [
                 "kast",
@@ -217,19 +219,15 @@ def retrieve(root: Path, row: Record, arm: str) -> tuple[list[str], Record]:
         answer = semantic_answer(result.returncode, result.stdout)
         if answer.complete and answer.sites is not None:
             sites = answer.sites
-            evidence = "compiler"
+            evidence = contract.Evidence.COMPILER
         else:
             sites = source_sites(root, row["name"])
-            evidence = answer.rejection or "qualified"
-    elif arm == "source":
+            evidence = contract.Evidence(answer.rejection or contract.Evidence.QUALIFIED)
+    elif arm is contract.Arm.SOURCE:
         sites = source_sites(root, row["name"])
     else:
         raise ValueError(f"Unknown condition {arm}")
-    return sorted(sites), {
-        "arm": arm,
-        "evidence": evidence,
-        "retrieval_ms": round((time.monotonic() - start) * 1000, 3),
-    }
+    return sorted(sites), evidence, round((time.monotonic() - start) * 1000, 3)
 
 
 @dataclass(frozen=True)
@@ -258,18 +256,22 @@ def score(output: object, row: Record, line_text: ReadLine) -> Grade:
 
 def call_api(prompt: str, options: Record, context: Record) -> Record:
     """Promptfoo provider. The retrieval comparison never contacts a model."""
-    values = variables(target(context))
-    sites, meta = retrieve(checkout(), values, options["config"]["arm"])
-    if meta["arm"] == "kast":
-        meta["kast_version"] = kast_version()
-    meta.update(
-        revision=REVISION, scope=SCOPE, catalog=catalog_digest(), mode="retrieval", run=context["vars"]["__evalId"]
+    arm = contract.Arm(options["config"]["arm"])
+    sites, evidence, ms = retrieve(checkout(), variables(target(context)), arm)
+    retrieval = contract.Retrieval(
+        arm=arm,
+        run=context["vars"]["__evalId"],
+        revision=REVISION,
+        scope=SCOPE,
+        catalog=catalog_digest(),
+        evidence=evidence,
+        retrieval_ms=ms,
+        kast_version=kast_version() if arm.uses_kast else None,
     )
-    return {"output": {"sites": sites}, "metadata": meta}
+    return contract.ProviderResponse(contract.Answer(sites), contract.RetrievalMeta(retrieval=retrieval)).encode()
 
 
 def get_assert(output: object, context: Record) -> Record:
     """Grade sites, never prose about how well a method performed."""
     result = score(output, target(context), truth.line_reader(checkout()))
-    reason = f"{len(result.missing)} missed, {len(result.extra)} extra"
-    return {"pass": result.exact, "score": int(result.exact), "reason": reason}
+    return contract.GradingResult(result.exact, len(result.missing), len(result.extra)).encode()
