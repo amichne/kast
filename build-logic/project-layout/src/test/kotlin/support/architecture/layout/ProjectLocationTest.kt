@@ -36,8 +36,10 @@ class ProjectLocationTest {
         fixture(":engine:feature", "jvm/service", "println 'parentDir: ' + project(':engine').projectDir")
         root.resolve("jvm/service/build.gradle.kts").writeText("""println("projectDir: " + projectDir)""")
         val first = runner(":engine:feature:help").build()
-        assertTrue(first.output.contains("projectDir: ${root.resolve("jvm/service")}"), first.output)
-        assertTrue(first.output.contains("parentDir: ${root.resolve("logical")}"), first.output)
+        // Gradle prints canonical paths. A temporary directory can sit behind a symbolic link, as on macOS.
+        val canonical = root.toRealPath()
+        assertTrue(first.output.contains("projectDir: ${canonical.resolve("jvm/service")}"), first.output)
+        assertTrue(first.output.contains("parentDir: ${canonical.resolve("logical")}"), first.output)
         val second = runner(":engine:feature:help").build()
         assertTrue(second.output.contains("Reusing configuration cache"), second.output)
     }
