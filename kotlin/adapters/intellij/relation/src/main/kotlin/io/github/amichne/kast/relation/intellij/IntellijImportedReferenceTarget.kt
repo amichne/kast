@@ -39,8 +39,8 @@ internal fun IntellijK2RelationProjection.confirmDeclarationSetTarget(
 
 /**
  * A Javadoc `{@link Type#member}` or `@see Type#member` without a parameter list names every overload, and so does a
- * single-member `import static Type.member;`. Java resolution then finds no single target. Their candidates decide
- * them as for a KDoc link or a Kotlin import. Any other unresolved Java reference stays unresolved.
+ * single-member `import static Type.member;`. Java resolution then finds no single target. Their candidates decide them
+ * as for a KDoc link or a Kotlin import. Any other unresolved Java reference stays unresolved.
  */
 internal fun IntellijK2RelationProjection.confirmJavaDeclarationSetTarget(
     reference: PsiReference,
