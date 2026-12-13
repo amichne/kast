@@ -1,6 +1,7 @@
 """Independent controls for the paired call-site evaluation."""
 
 import copy
+import dataclasses
 import json
 import subprocess
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import navigation as nav
 import navigation_ceiling as ceiling
+import navigation_contract as contract
 import navigation_report as report
 
 
@@ -148,18 +150,18 @@ def smoke_results():
         for arm in nav.ARMS:
             sites = case["sites"] if arm == "kast" else []
             exact = sites == case["sites"]
-            meta = {
-                "arm": arm,
-                "run": "trial",
-                "catalog": nav.DIGEST,
-                "revision": nav.REVISION,
-                "scope": nav.SCOPE,
-                "mode": "retrieval",
-                "retrieval_ms": 5,
-                "evidence": "source",
-            }
-            if arm == "kast":
-                meta.update(evidence="compiler", kast_version="1.2.3")
+            uses_kast = arm == "kast"
+            retrieval = contract.Retrieval(
+                arm=arm,
+                run="trial",
+                revision=nav.REVISION,
+                scope=nav.SCOPE,
+                catalog=nav.DIGEST,
+                evidence=contract.Evidence.COMPILER if uses_kast else contract.Evidence.SOURCE,
+                retrieval_ms=5,
+                kast_version="1.2.3" if uses_kast else None,
+            )
+            meta = contract.RetrievalMeta(retrieval=retrieval).encode()
             results.append(
                 {
                     "provider": {"label": arm},
@@ -291,21 +293,24 @@ class ReportTest(unittest.TestCase):
             meta = row["response"]["metadata"]
             held = report.supplied(frozen, nav.target(row["testCase"])["id"], arm)
             task = report.packet(row["prompt"]["raw"], held.sites, report.proven(arm, held))
-            meta.update(
-                arm=arm,
-                run="decision",
-                mode="agent",
-                evidence_run="trial",
-                input_sha256=report.digest(task),
-                cli="offline",
+            usage = contract.Usage(
                 model="control",
                 effort="low",
-                commands=2,
+                cli="offline",
                 decision_ms=45,
+                commands=2,
                 input_tokens=100,
                 cached_input_tokens=30,
                 output_tokens=25,
             )
+            decision = contract.DecisionMeta(
+                retrieval=dataclasses.replace(held.retrieval, arm=contract.Arm(arm), run="decision"),
+                evidence_run="trial",
+                input_sha256=report.digest(task),
+                usage=usage,
+            )
+            meta.clear()
+            meta.update(decision.encode())
         stats = document["results"]["stats"]
         stats["successes"] = sum(r["success"] for r in rows)
         stats["failures"] = len(rows) - stats["successes"]
@@ -350,7 +355,10 @@ class ReportTest(unittest.TestCase):
         effect = report.summarize(report.read_pairs(decision, "smoke", lambda *_: "", frozen), frozen)
         self.assertEqual(
             {"pairs": 4, "stated": 3, "both": 3, "neither": 1, "verdict_only": 0, "blind_only": 0},
-            {k: effect["verdict_effect"][k] for k in ("pairs", "stated", "both", "neither", "verdict_only", "blind_only")},
+            {
+                k: effect["verdict_effect"][k]
+                for k in ("pairs", "stated", "both", "neither", "verdict_only", "blind_only")
+            },
         )
         self.assertEqual({"pairs": 1, "blind_only": 0, "verdict_only": 0}, effect["verdict_effect"]["same_packet"])
 
@@ -368,7 +376,9 @@ class ReportTest(unittest.TestCase):
         for fault in ("unstated", "stated fallback", "missing", "wrong arm"):
             _, broken = self.decision(document)
             rows = broken["results"]["results"]
-            verdicts = {nav.target(r["testCase"])["id"]: r for r in rows if r["provider"]["label"] == report.VERDICT_ARM}
+            verdicts = {
+                nav.target(r["testCase"])["id"]: r for r in rows if r["provider"]["label"] == report.VERDICT_ARM
+            }
             fallback = verdicts.pop(nav.target(source["testCase"])["id"])
             proven = next(r for r in verdicts.values() if r["response"]["output"]["sites"])
             match fault:
@@ -415,9 +425,20 @@ class DecisionTest(unittest.TestCase):
         self.assertNotRegex(stated, "(?i)kast|bytecode|score|stratum|exactSet")
 
         def held(evidence):
-            return report.Observation([], nav.Grade(frozenset(), frozenset(), True), {"evidence": evidence})
+            retrieval = contract.Retrieval(
+                arm=contract.Arm.KAST,
+                run="trial",
+                revision=nav.REVISION,
+                scope=nav.SCOPE,
+                catalog=nav.DIGEST,
+                evidence=evidence,
+                retrieval_ms=5,
+                kast_version="1.2.3",
+            )
+            grade = nav.Grade(frozenset(), frozenset(), True)
+            return report.Observation([], grade, contract.RetrievalMeta(retrieval=retrieval))
 
-        compiler, fallback = held("compiler"), held("kast:COMPLETION_UNPROVEN")
+        compiler, fallback = held(contract.Evidence.COMPILER), held(contract.Evidence.COMPLETION_UNPROVEN)
         self.assertEqual(
             [True, False, False, False],
             [
@@ -486,6 +507,107 @@ def job_line(path, line):
     return lines[line - 1] if path == FILE and 0 < line <= len(lines) else ""
 
 
+class ContractTest(unittest.TestCase):
+    """The provider shapes against literal JSON, which is the form that the recorded exports hold."""
+
+    RETRIEVAL = {
+        "arm": "kast",
+        "run": "trial",
+        "revision": "abc",
+        "scope": "def",
+        "catalog": "ghi",
+        "evidence": "kast:COMPLETION_UNPROVEN",
+        "retrieval_ms": 12.5,
+        "kast_version": "kast 1.2.3",
+        "mode": "retrieval",
+    }
+    USAGE = {
+        "model": "m",
+        "effort": "low",
+        "cli": "codex 1",
+        "decision_ms": 40.0,
+        "commands": 3,
+        "input_tokens": 100,
+        "cached_input_tokens": 30,
+        "output_tokens": 20,
+    }
+
+    @staticmethod
+    def retrieval(**changes):
+        fields = dict(
+            arm=contract.Arm.KAST,
+            run="trial",
+            revision="abc",
+            scope="def",
+            catalog="ghi",
+            evidence=contract.Evidence.COMPLETION_UNPROVEN,
+            retrieval_ms=12.5,
+            kast_version="kast 1.2.3",
+        )
+        return contract.Retrieval(**(fields | changes))
+
+    def test_encoded_shapes_match_the_recorded_exports(self):
+        response = contract.ProviderResponse(
+            contract.Answer(["core/core/src/main/kotlin/A.kt:3"]), contract.RetrievalMeta(retrieval=self.retrieval())
+        )
+        self.assertEqual(
+            {"output": {"sites": ["core/core/src/main/kotlin/A.kt:3"]}, "metadata": self.RETRIEVAL}, response.encode()
+        )
+        source = self.retrieval(arm=contract.Arm.SOURCE, evidence=contract.Evidence.SOURCE, kast_version=None)
+        self.assertNotIn("kast_version", contract.RetrievalMeta(retrieval=source).encode())
+        decision = contract.DecisionMeta(
+            retrieval=self.retrieval(arm=contract.Arm.KAST_VERDICT, run="decision"),
+            evidence_run="trial",
+            input_sha256="0" * 64,
+            usage=contract.Usage(**self.USAGE),
+        )
+        expected = (
+            self.RETRIEVAL
+            | self.USAGE
+            | {"arm": "kast-verdict", "run": "decision", "mode": "agent", "evidence_run": "trial"}
+            | {"input_sha256": "0" * 64}
+        )
+        self.assertEqual(expected, decision.encode())
+        self.assertEqual(decision, contract.decode_metadata(expected))
+        self.assertEqual(
+            {"pass": False, "score": 0, "reason": "2 missed, 1 extra"}, contract.GradingResult(False, 2, 1).encode()
+        )
+
+    def test_decoder_rejects_every_shape_outside_the_contract(self):
+        decision = self.RETRIEVAL | self.USAGE | {"mode": "agent", "evidence_run": "trial", "input_sha256": "x"}
+        source = self.RETRIEVAL | {"arm": "source", "evidence": "source"}
+        del source["kast_version"]
+        for fault, record in {
+            "unknown field": self.RETRIEVAL | {"note": "x"},
+            "missing field": {k: v for k, v in self.RETRIEVAL.items() if k != "scope"},
+            "usage in a retrieval": self.RETRIEVAL | self.USAGE,
+            "unknown evidence": self.RETRIEVAL | {"evidence": "kast:OTHER"},
+            "unknown arm": self.RETRIEVAL | {"arm": "grep"},
+            "unknown mode": self.RETRIEVAL | {"mode": "replay"},
+            "Kast evidence on the source arm": source | {"evidence": "compiler"},
+            "Kast version on the source arm": source | {"kast_version": "kast 1.2.3"},
+            "source evidence on a Kast arm": self.RETRIEVAL | {"evidence": "source"},
+            "no Kast version on a Kast arm": {k: v for k, v in self.RETRIEVAL.items() if k != "kast_version"},
+            "verdict arm in a retrieval": self.RETRIEVAL | {"arm": "kast-verdict"},
+            "boolean time": self.RETRIEVAL | {"retrieval_ms": True},
+            "negative time": self.RETRIEVAL | {"retrieval_ms": -1},
+            "infinite time": self.RETRIEVAL | {"retrieval_ms": float("inf")},
+            "missing usage": {k: v for k, v in decision.items() if k != "commands"},
+            "negative counter": decision | {"commands": -1},
+            "float counter": decision | {"output_tokens": 2.0},
+            "cache above input": decision | {"cached_input_tokens": 101},
+            "no input": decision | {"input_tokens": 0, "cached_input_tokens": 0},
+            "unnamed model": decision | {"model": ""},
+        }.items():
+            with self.subTest(fault=fault), self.assertRaises(ValueError):
+                contract.decode_metadata(record)
+        self.assertIsInstance(contract.decode_metadata(source), contract.RetrievalMeta)
+        self.assertIsInstance(contract.decode_metadata(decision), contract.DecisionMeta)
+        for answer in ({"sites": ["a"], "reason": "x"}, {"sites": [1]}, {"sites": "a"}, ["a"]):
+            with self.subTest(answer=answer), self.assertRaises(ValueError):
+                contract.Answer.decode(answer)
+
+
 class CeilingTest(unittest.TestCase):
     def test_a_named_call_to_another_declaration_needs_types(self):
         # Line 3 is shared, and line 12 names a different function.
@@ -511,7 +633,10 @@ class CeilingTest(unittest.TestCase):
                 ceiling.ceilings([mine], inventory, job_line)
 
     def test_source_extras_split_into_proven_collisions_and_the_rest(self):
-        found = {"x": ceiling.Ceiling("x", "shared", frozenset({"a:1", "a:2"})), "y": ceiling.Ceiling("y", "few", frozenset())}
+        found = {
+            "x": ceiling.Ceiling("x", "shared", frozenset({"a:1", "a:2"})),
+            "y": ceiling.Ceiling("y", "few", frozenset()),
+        }
 
         def observe(extra, exact):
             return report.Observation([], nav.Grade(frozenset(), frozenset(extra), exact), {})

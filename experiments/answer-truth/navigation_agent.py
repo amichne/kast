@@ -1,5 +1,6 @@
 """Opt-in decision arm. A fresh Codex participant sees only a task, locations and source."""
 
+import dataclasses
 import functools
 import json
 import os
@@ -11,6 +12,7 @@ import time
 from pathlib import Path
 
 import navigation as nav
+import navigation_contract as contract
 import navigation_report as report
 import review_placement as review
 
@@ -59,7 +61,7 @@ def copy_sources(checkout: Path, work: Path) -> None:
     nav.git(work, "add", "--", nav.MODULE)
 
 
-def decide(prompt: str, model: str) -> tuple[nav.Record, nav.Record]:
+def decide(prompt: str, model: str) -> tuple[contract.Answer, contract.Usage]:
     cli = review._codex()
     version = subprocess.check_output([cli, "--version"], text=True, timeout=10).strip()
     # Codex refuses to create helper binaries under a shared temporary directory.
@@ -117,13 +119,8 @@ def decide(prompt: str, model: str) -> tuple[nav.Record, nav.Record]:
         if result.returncode != 0 or not last.exists():
             raise ValueError(f"No usable answer from Codex (exit {result.returncode})")
         counters = receipt(result.stdout)
-        return json.loads(last.read_text()), {
-            "model": model,
-            "effort": "low",
-            "cli": version,
-            "decision_ms": round(1000 * elapsed, 3),
-            **counters,
-        }
+        usage = contract.Usage(model=model, effort="low", cli=version, decision_ms=round(1000 * elapsed, 3), **counters)
+        return contract.Answer.decode(json.loads(last.read_text())), usage
 
 
 @functools.cache
@@ -135,19 +132,15 @@ def call_api(prompt: str, options: nav.Record, context: nav.Record) -> nav.Recor
     model = os.environ["KAST_NAV_MODEL"].strip()
     if not model:
         raise ValueError("Select a model before running the agent comparison")
-    arm = options["config"]["arm"]
+    arm = contract.Arm(options["config"]["arm"])
     observation = report.supplied(evidence(), nav.target(context)["id"], arm)
     task = report.packet(prompt, observation.sites, report.proven(arm, observation))
-    answer, details = decide(task, model)
-    meta = (
-        observation.meta
-        | details
-        | {
-            "arm": arm,
-            "mode": "agent",
-            "run": context["vars"]["__evalId"],
-            "evidence_run": observation.meta["run"],
-            "input_sha256": report.digest(task),
-        }
+    answer, usage = decide(task, model)
+    held = observation.meta.retrieval
+    meta = contract.DecisionMeta(
+        retrieval=dataclasses.replace(held, arm=arm, run=context["vars"]["__evalId"]),
+        evidence_run=held.run,
+        input_sha256=report.digest(task),
+        usage=usage,
     )
-    return {"output": answer, "metadata": meta}
+    return contract.ProviderResponse(answer, meta).encode()
