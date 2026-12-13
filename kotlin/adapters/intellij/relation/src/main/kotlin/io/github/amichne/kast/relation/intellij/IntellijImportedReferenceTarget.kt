@@ -1,6 +1,7 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiImportStaticReferenceElement
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiReference
@@ -37,18 +38,21 @@ internal fun IntellijK2RelationProjection.confirmDeclarationSetTarget(
     )
 
 /**
- * A Javadoc `{@link Type#member}` or `@see Type#member` without a parameter list names every overload; Java resolution
- * then finds no single target. Its overload candidates decide it as for a KDoc link. Any other unresolved Java
- * reference stays unresolved.
+ * A Javadoc `{@link Type#member}` or `@see Type#member` without a parameter list names every overload, and so does a
+ * single-member `import static Type.member;`. Java resolution then finds no single target. Their candidates decide
+ * them as for a KDoc link or a Kotlin import. Any other unresolved Java reference stays unresolved.
  */
-internal fun IntellijK2RelationProjection.confirmJavadocOverloadTarget(
+internal fun IntellijK2RelationProjection.confirmJavaDeclarationSetTarget(
     reference: PsiReference,
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult? {
-    if (reference !is PsiPolyVariantReference) return null
-    if (PsiTreeUtil.getParentOfType(reference.element, PsiDocComment::class.java, false) == null) return null
+    if (reference !is PsiPolyVariantReference || !reference.namesJavaDeclarationSet()) return null
     return confirmCandidates(reference.multiResolve(false).map { it.element?.navigationElement }, subject)
 }
+
+private fun PsiReference.namesJavaDeclarationSet(): Boolean =
+    PsiTreeUtil.getParentOfType(element, PsiDocComment::class.java, false) != null ||
+        element is PsiImportStaticReferenceElement
 
 private fun IntellijK2RelationProjection.confirmCandidates(
     candidates: List<PsiElement?>,
