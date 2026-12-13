@@ -96,6 +96,50 @@ first table for both inventories. The rebuilt inventory reproduced the frozen ca
 latency was 347 ms median, 806 ms p95 and 29.6 s at most on the original cases, and 316 ms, 735 ms and 22.6 s on
 other names. The first query on a new index exceeded Promptfoo's 300-second worker timeout and was run again.
 
+## Rerun and agent pilot on 13 December 2026
+
+[Kast 0.0.5419][build-5419] from commit `ed66eda527` reproduced the original 200 retrieval counts and the original
+ceiling and inspection-cost results exactly. On other names, Kast was exact on 463 of 476 lists, up from 453.
+In the 20-pair agent pilot, every arm was exact on all 20 final answers. The pilot cannot separate the arms.
+
+| Other names, with Kast | 0.0.5410 | 0.0.5419 |
+| --- | ---: | ---: |
+| Exact | 453 | 463 |
+| Source fallbacks | 19 | 9 |
+| Extra locations | 1,234 | 252 |
+| Missed locations | 232 | 28 |
+| Exact, needs types | 198 | 208 |
+| Inspection excess over floor | 82,990 | 23,473 |
+| Wrong complete replies | 4 | 4 |
+
+- **Fixed fallbacks.** All four `bind` cases are now complete and exact. This change follows commit `0c35abce96`,
+  which confirms a Java static import against each overload it names. All nine remaining fallbacks are
+  operator functions (`get`, `set`, `plus`, `minus`, `compareTo`) with `COMPLETION_UNPROVEN`.
+  The four wrong complete replies are still `inject`, `extract`, `map` and `int`. Source search is unchanged.
+- **Inventory.** The rebuilt inventory changed one header count: it reports 5,595 `SYNTHETIC` exclusions where the
+  frozen file has 5,593. All 200 cases were identical, and the other-names selection matched its pinned digest.
+  The compiled classes came from an earlier build of the pinned revision and were read with `javap` 25.
+  The cause of the difference is not established.
+- **Host.** The run used macOS arm64. Kast's Gradle store was copied from an existing installation to avoid
+  downloads. Warm Kast lookups took 1.09 s median on both inventories, so their timings are not comparable with the
+  Linux tables above.
+
+The agent smoke (12 sessions) and pilot (60 sessions) used Codex CLI 0.174.0 with `gpt-6.1-terra` at low effort.
+They held the 0.0.5419 original retrieval export. No receipt, isolation or pairing check failed. The pilot took
+19 minutes 45 seconds. Its lists were identical in 11 of 20 pairs. Before review, the source lists were exact on
+10 of 20 and the Kast lists on 19. Participants corrected every remaining list.
+
+| Pilot arm | Exact | Commands | Input | Cached input | Uncached input | Output | Median total time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Source | 20/20 | 40 | 770,214 | 628,736 | 141,478 | 6,752 | 16.8 s |
+| Kast, blind | 20/20 | 38 | 726,932 | 584,448 | 142,484 | 6,280 | 18.7 s |
+| Kast with verdict | 20/20 | 32 | 657,826 | 570,368 | 87,458 | 6,146 | 16.1 s |
+
+The verdict arm received the statement on 19 of 20 cases. One `COMPLETION_UNPROVEN` fallback had none.
+Each arm ran once per case. Uncached input differed almost fourfold between the two Kast arms on one case. Neither
+the token totals nor the commands support an effect claim. In the smoke, the verdict arm ran more commands, 13
+against 9.
+
 ## Question and scoring plan
 
 Can compiler resolution reduce the number of irrelevant call sites an agent has to inspect without hiding real calls?
@@ -284,5 +328,6 @@ spontaneous tool adoption, repairs or billed cost.
 
 [build]: https://github.com/amichne/kast/releases/tag/developer-v0.0.5412
 [build-5410]: https://github.com/amichne/kast/releases/tag/developer-v0.0.5410
+[build-5419]: https://github.com/amichne/kast/releases/tag/developer-v0.0.5419
 [http4k]: https://github.com/http4k/http4k/tree/3200e87303028fd098792f49eca11711aa678037
 [review]: gate-d-preregistration-d5.md
