@@ -10,8 +10,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
+from typing import cast
 
 import navigation as nav
+import navigation_contract as contract
 from review_placement import exact_mcnemar
 
 
@@ -19,17 +21,26 @@ from review_placement import exact_mcnemar
 class Observation:
     sites: list[str]
     grade: nav.Grade
-    meta: nav.Record
+    meta: contract.Metadata
+
+    @property
+    def retrieval(self) -> contract.Retrieval:
+        return self.meta.retrieval
+
+    @property
+    def usage(self) -> contract.Usage:
+        if not isinstance(self.meta, contract.DecisionMeta):
+            raise ValueError("Only a decision records model usage")
+        return self.meta.usage
 
 
 Pairs = dict[str, dict[str, Observation]]
-FALLBACK = ("qualified", "kast:COMPLETION_UNPROVEN", "recipe:NO_DECLARATION")
 
 
 TOKENS = ("input_tokens", "cached_input_tokens", "output_tokens")
 
 # The decision arm that also states the completion verdict. It reuses the Kast arm's retrieved list.
-VERDICT_ARM = "kast-verdict"
+VERDICT_ARM = contract.Arm.KAST_VERDICT
 AGENT_ARMS = (*nav.ARMS, VERDICT_ARM)
 # The statement names no tool, so a participant cannot learn a generator to run or ask for.
 COMPLETE_STATEMENT = "A compiler-resolved search of this module reported this list as complete."
@@ -51,12 +62,12 @@ def supplied(evidence: "Pairs", key: str, arm: str) -> "Observation":
     """The retrieval observation that a decision arm receives."""
     if arm not in AGENT_ARMS:
         raise ValueError(f"Unknown decision arm {arm}")
-    return evidence[key]["kast" if arm == VERDICT_ARM else arm]
+    return evidence[key][contract.Arm.KAST if arm == VERDICT_ARM else arm]
 
 
 def proven(arm: str, observation: "Observation") -> bool:
     """The verdict arm states completion only for a complete compiler reply, never for a source fallback."""
-    return arm == VERDICT_ARM and observation.meta["evidence"] == "compiler"
+    return arm == VERDICT_ARM and observation.retrieval.evidence is contract.Evidence.COMPILER
 
 
 def digest(text: str) -> str:
@@ -99,22 +110,16 @@ def load_evidence(path: Path) -> Pairs:
     return read_pairs(document, sample, nav.truth.line_reader(nav.checkout()))
 
 
-def validate_decision(meta: nav.Record, original: Observation, prompt: str, arm: str) -> None:
-    held = original.meta
+def validate_decision(meta: contract.DecisionMeta, original: Observation, prompt: str, arm: str) -> None:
+    """The decoder has already checked the usage receipt. Check that it describes the held evidence."""
+    held, given = original.retrieval, meta.retrieval
     if (
-        meta["evidence_run"] != held["run"]
-        or meta["input_sha256"] != digest(packet(prompt, original.sites, proven(arm, original)))
-        or any(held.get(k) != meta.get(k) for k in ("evidence", "retrieval_ms", "kast_version"))
+        meta.evidence_run != held.run
+        or meta.input_sha256 != digest(packet(prompt, original.sites, proven(arm, original)))
+        or (given.evidence, given.retrieval_ms, given.kast_version)
+        != (held.evidence, held.retrieval_ms, held.kast_version)
     ):
         raise ValueError("Agent did not receive the assigned evidence")
-    if (
-        any(type(meta[k]) is not int or meta[k] < 0 for k in (*TOKENS, "commands"))
-        or meta["cached_input_tokens"] > meta["input_tokens"]
-        or meta["input_tokens"] == 0
-        or not math.isfinite(meta["decision_ms"])
-        or meta["decision_ms"] < 0
-    ):
-        raise ValueError("Invalid usage or timing receipt")
 
 
 def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evidence: Pairs | None = None) -> Pairs:
@@ -127,7 +132,7 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
     pairs: Pairs = {key: {} for key in expected}
     versions: set[str] = set()
     models: set[tuple[str, str, str]] = set()
-    mode = "agent" if evidence is not None else "retrieval"
+    mode = contract.Mode.AGENT if evidence is not None else contract.Mode.RETRIEVAL
     arms = AGENT_ARMS if evidence is not None else nav.ARMS
     passes = 0
     for result in document["results"]["results"]:
@@ -141,30 +146,26 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
         if result["testCase"]["description"] != expected[key] or result["prompt"]["raw"] != prompt:
             raise ValueError(f"Unmatched task or prompt for {key}")
         response = result["response"]
-        meta = response["metadata"]
-        ms = meta["retrieval_ms"]
+        try:
+            meta = contract.decode_metadata(response["metadata"])
+        except (KeyError, ValueError) as failure:
+            raise ValueError(f"Invalid provenance for {key} ({arm}): {failure}") from failure
+        given = meta.retrieval
         if (
             response["cached"] is not False
-            or meta["arm"] != arm
-            or meta["run"] != document["evalId"]
-            or meta["scope"] != nav.SCOPE
-            or meta["catalog"] != nav.catalog_digest()
-            or meta["revision"] != nav.REVISION
-            or meta["mode"] != mode
-            or type(ms) not in (float, int)
-            or not math.isfinite(ms)
-            or ms < 0
+            or given.arm != arm
+            or given.run != document["evalId"]
+            or given.scope != nav.SCOPE
+            or given.catalog != nav.catalog_digest()
+            or given.revision != nav.REVISION
+            or meta.mode is not mode
         ):
             raise ValueError(f"Invalid provenance for {key} ({arm})")
-        if evidence is not None:
-            validate_decision(meta, supplied(evidence, key, arm), prompt, arm)
-            models.add((meta["cli"], meta["model"], meta["effort"]))
-        if arm in ("kast", VERDICT_ARM):
-            versions.add(meta["kast_version"])
-            if meta["evidence"] not in ("compiler", *FALLBACK):
-                raise ValueError("Unknown Kast result")
-        elif meta["evidence"] != "source":
-            raise ValueError("Expected a source observation")
+        if isinstance(meta, contract.DecisionMeta):
+            validate_decision(meta, supplied(cast(Pairs, evidence), key, arm), prompt, arm)
+            models.add((meta.usage.cli, meta.usage.model, meta.usage.effort))
+        if given.kast_version is not None:
+            versions.add(given.kast_version)
         grade = nav.score(response["output"], row, line_text)
         if (
             result["success"] is not grade.exact
@@ -173,7 +174,7 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
         ):
             raise ValueError(f"Promptfoo and local grader disagree for {key} ({arm})")
         passes += grade.exact
-        pairs[key][arm] = Observation(response["output"]["sites"], grade, meta)
+        pairs[key][arm] = Observation(contract.Answer.decode(response["output"]).sites, grade, meta)
     if any(len(pair) != len(arms) for pair in pairs.values()):
         raise ValueError("Incomplete pairs. Check the smoke, pilot or full selection.")
     if len(versions) != 1 or not all(versions):
@@ -185,7 +186,7 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
             raise ValueError("Missing or mixed model, effort or CLI version")
         return pairs
     for pair in pairs.values():
-        if pair["kast"].meta["evidence"] in FALLBACK and pair["kast"].sites != pair["source"].sites:
+        if pair["kast"].retrieval.evidence.fallback and pair["kast"].sites != pair["source"].sites:
             raise ValueError("Fallback differs from the source arm")
     return pairs
 
@@ -195,7 +196,7 @@ def arm_stats(rows: list[Observation]) -> nav.Record:
     extra = sum(len(row.grade.extra) for row in rows)
     missed = sum(len(row.grade.missing) for row in rows)
     correct = count - extra
-    latency = sorted(row.meta["retrieval_ms"] for row in rows)
+    latency = sorted(row.retrieval.retrieval_ms for row in rows)
     result: nav.Record = {
         "exact": sum(row.grade.exact for row in rows),
         "raw_exact": sum(row.grade.raw_exact for row in rows),
@@ -212,9 +213,9 @@ def arm_stats(rows: list[Observation]) -> nav.Record:
         },
     }
 
-    if rows[0].meta["mode"] == "agent":
-        result["usage"] = {k: sum(row.meta[k] for row in rows) for k in (*TOKENS, "commands")}
-        result["median_total_ms"] = median(row.meta["retrieval_ms"] + row.meta["decision_ms"] for row in rows)
+    if rows[0].meta.mode is contract.Mode.AGENT:
+        result["usage"] = {k: sum(getattr(row.usage, k) for row in rows) for k in (*TOKENS, "commands")}
+        result["median_total_ms"] = median(row.retrieval.retrieval_ms + row.usage.decision_ms for row in rows)
     return result
 
 
@@ -262,10 +263,12 @@ def summarize(pairs: Pairs, evidence: Pairs | None = None) -> nav.Record:
         "identical_lists": {"pairs": same.total(), "source_only": same[True, False], "kast_only": same[False, True]},
         "source": arm_stats([p["source"] for p in pairs.values()]),
         "kast": arm_stats(kast),
-        "evidence": dict(Counter(o.meta["evidence"] for o in kast)),
+        "evidence": dict(Counter(o.retrieval.evidence.value for o in kast)),
     }
-    if kast[0].meta["mode"] == "retrieval":
-        result["wrong_complete"] = sum(o.meta["evidence"] == "compiler" and not o.grade.exact for o in kast)
+    if kast[0].meta.mode is contract.Mode.RETRIEVAL:
+        result["wrong_complete"] = sum(
+            o.retrieval.evidence is contract.Evidence.COMPILER and not o.grade.exact for o in kast
+        )
     elif evidence is not None:
         result[VERDICT_ARM] = arm_stats([p[VERDICT_ARM] for p in pairs.values()])
         result["verdict_effect"] = verdict_effect(pairs, evidence)
@@ -274,21 +277,35 @@ def summarize(pairs: Pairs, evidence: Pairs | None = None) -> nav.Record:
 
 def report(document: nav.Record, sample: str, evidence: Pairs | None = None) -> nav.Record:
     pairs = read_pairs(document, sample, nav.truth.line_reader(nav.checkout()), evidence)
-    meta = next(iter(pairs.values()))["kast"].meta
+    first = next(iter(pairs.values()))["kast"]
+    meta = first.retrieval
     strata = {key: nav.catalog()[key]["stratum"] for key in pairs}
     return {
         "eval_id": document["evalId"],
         "revision": nav.REVISION,
         "scope": nav.SCOPE,
         "catalog": nav.catalog_digest(),
-        "kast_version": meta["kast_version"],
-        "mode": meta["mode"],
-        **({k: meta[k] for k in ("model", "cli", "effort", "evidence_run")} if evidence is not None else {}),
+        "kast_version": meta.kast_version,
+        "mode": first.meta.mode.value,
+        **(
+            {
+                "model": first.usage.model,
+                "cli": first.usage.cli,
+                "effort": first.usage.effort,
+                "evidence_run": cast(contract.DecisionMeta, first.meta).evidence_run,
+            }
+            if evidence is not None
+            else {}
+        ),
         "sample": sample,
         "overall": summarize(pairs, evidence),
         "slowest_kast": [
-            {"case": k, "ms": pairs[k]["kast"].meta["retrieval_ms"], "evidence": pairs[k]["kast"].meta["evidence"]}
-            for k in sorted(pairs, key=lambda k: pairs[k]["kast"].meta["retrieval_ms"], reverse=True)[:5]
+            {
+                "case": k,
+                "ms": pairs[k]["kast"].retrieval.retrieval_ms,
+                "evidence": pairs[k]["kast"].retrieval.evidence.value,
+            }
+            for k in sorted(pairs, key=lambda k: pairs[k]["kast"].retrieval.retrieval_ms, reverse=True)[:5]
         ],
         "strata": {
             label: summarize({k: p for k, p in pairs.items() if strata[k] == label}, evidence)
