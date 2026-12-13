@@ -28,13 +28,35 @@ FALLBACK = ("qualified", "kast:COMPLETION_UNPROVEN", "recipe:NO_DECLARATION")
 
 TOKENS = ("input_tokens", "cached_input_tokens", "output_tokens")
 
+# The decision arm that also states the completion verdict. It reuses the Kast arm's retrieved list.
+VERDICT_ARM = "kast-verdict"
+AGENT_ARMS = (*nav.ARMS, VERDICT_ARM)
+# The statement names no tool, so a participant cannot learn a generator to run or ask for.
+COMPLETE_STATEMENT = "A compiler-resolved search of this module reported this list as complete."
 
-def packet(prompt: str, candidates: list[str]) -> str:
-    """Same format for both conditions. Never reveal the generator, verdict or expected answer."""
+
+def packet(prompt: str, candidates: list[str], proven: bool = False) -> str:
+    """Same format in every arm. Only a proven list in the verdict arm adds the fixed completion statement.
+
+    Never reveal the generator or the expected answer.
+    """
+    statement = COMPLETE_STATEMENT + "\n" if proven else ""
     return (
         prompt.rstrip() + "\nUse only the checked-out source files. "
-        "This candidate list can be wrong or incomplete.\n" + json.dumps(candidates)
+        "This candidate list can be wrong or incomplete.\n" + statement + json.dumps(candidates)
     )
+
+
+def supplied(evidence: "Pairs", key: str, arm: str) -> "Observation":
+    """The retrieval observation that a decision arm receives."""
+    if arm not in AGENT_ARMS:
+        raise ValueError(f"Unknown decision arm {arm}")
+    return evidence[key]["kast" if arm == VERDICT_ARM else arm]
+
+
+def proven(arm: str, observation: "Observation") -> bool:
+    """The verdict arm states completion only for a complete compiler reply, never for a source fallback."""
+    return arm == VERDICT_ARM and observation.meta["evidence"] == "compiler"
 
 
 def digest(text: str) -> str:
@@ -77,11 +99,11 @@ def load_evidence(path: Path) -> Pairs:
     return read_pairs(document, sample, nav.truth.line_reader(nav.checkout()))
 
 
-def validate_decision(meta: nav.Record, original: Observation, prompt: str) -> None:
+def validate_decision(meta: nav.Record, original: Observation, prompt: str, arm: str) -> None:
     held = original.meta
     if (
         meta["evidence_run"] != held["run"]
-        or meta["input_sha256"] != digest(packet(prompt, original.sites))
+        or meta["input_sha256"] != digest(packet(prompt, original.sites, proven(arm, original)))
         or any(held.get(k) != meta.get(k) for k in ("evidence", "retrieval_ms", "kast_version"))
     ):
         raise ValueError("Agent did not receive the assigned evidence")
@@ -106,11 +128,12 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
     versions: set[str] = set()
     models: set[tuple[str, str, str]] = set()
     mode = "agent" if evidence is not None else "retrieval"
+    arms = AGENT_ARMS if evidence is not None else nav.ARMS
     passes = 0
     for result in document["results"]["results"]:
         row = nav.target(result)
         key, arm = row["id"], result["provider"]["label"]
-        if key not in pairs or arm not in nav.ARMS or arm in pairs[key]:
+        if key not in pairs or arm not in arms or arm in pairs[key]:
             raise ValueError(f"Unexpected or duplicate case {key} ({arm})")
         prompt = template
         for name, value in nav.variables(row).items():
@@ -134,9 +157,9 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
         ):
             raise ValueError(f"Invalid provenance for {key} ({arm})")
         if evidence is not None:
-            validate_decision(meta, evidence[key][arm], prompt)
+            validate_decision(meta, supplied(evidence, key, arm), prompt, arm)
             models.add((meta["cli"], meta["model"], meta["effort"]))
-        if arm == "kast":
+        if arm in ("kast", VERDICT_ARM):
             versions.add(meta["kast_version"])
             if meta["evidence"] not in ("compiler", *FALLBACK):
                 raise ValueError("Unknown Kast result")
@@ -151,11 +174,11 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
             raise ValueError(f"Promptfoo and local grader disagree for {key} ({arm})")
         passes += grade.exact
         pairs[key][arm] = Observation(response["output"]["sites"], grade, meta)
-    if any(len(pair) != 2 for pair in pairs.values()):
+    if any(len(pair) != len(arms) for pair in pairs.values()):
         raise ValueError("Incomplete pairs. Check the smoke, pilot or full selection.")
     if len(versions) != 1 or not all(versions):
         raise ValueError("Missing or mixed Kast versions")
-    if (stats["successes"], stats["failures"]) != (passes, 2 * len(expected) - passes):
+    if (stats["successes"], stats["failures"]) != (passes, len(arms) * len(expected) - passes):
         raise ValueError("Promptfoo totals do not match regraded results")
     if evidence is not None:
         if len(models) != 1 or not all(next(iter(models))):
@@ -195,6 +218,31 @@ def arm_stats(rows: list[Observation]) -> nav.Record:
     return result
 
 
+def verdict_effect(pairs: Pairs, evidence: Pairs) -> nav.Record:
+    """The completion statement's effect: the verdict arm against the blind arm that received the same list."""
+    outcomes = {k: (p["kast"].grade.exact, p[VERDICT_ARM].grade.exact) for k, p in pairs.items()}
+    decisions = Counter(outcomes.values())
+    stated = {k for k in pairs if proven(VERDICT_ARM, evidence[k]["kast"])}
+    # Without the statement both arms read byte-identical packets, so their disagreement is model variability.
+    unstated = Counter(outcomes[k] for k in pairs if k not in stated)
+    gained, lost = decisions[False, True], decisions[True, False]
+    return {
+        "pairs": len(pairs),
+        "stated": len(stated),
+        "both": decisions[True, True],
+        "neither": decisions[False, False],
+        "verdict_only": gained,
+        "blind_only": lost,
+        "delta_pp": 100 * (gained - lost) / len(pairs),
+        "mcnemar_two_sided": exact_mcnemar(gained, lost),
+        "same_packet": {
+            "pairs": unstated.total(),
+            "blind_only": unstated[True, False],
+            "verdict_only": unstated[False, True],
+        },
+    }
+
+
 def summarize(pairs: Pairs, evidence: Pairs | None = None) -> nav.Record:
     outcomes = {k: (p["source"].grade.exact, p["kast"].grade.exact) for k, p in pairs.items()}
     decisions = Counter(outcomes.values())
@@ -218,6 +266,9 @@ def summarize(pairs: Pairs, evidence: Pairs | None = None) -> nav.Record:
     }
     if kast[0].meta["mode"] == "retrieval":
         result["wrong_complete"] = sum(o.meta["evidence"] == "compiler" and not o.grade.exact for o in kast)
+    elif evidence is not None:
+        result[VERDICT_ARM] = arm_stats([p[VERDICT_ARM] for p in pairs.values()])
+        result["verdict_effect"] = verdict_effect(pairs, evidence)
     return result
 
 

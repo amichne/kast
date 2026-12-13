@@ -1,4 +1,5 @@
-# Explicit override for a model-backed run. Both arms use the same host and model.
+# Explicit override for a model-backed run. All three arms use the same host and model.
+# The verdict arm receives the Kast arm's list and, for a complete compiler reply, the completion statement.
 - id: file://navigation_agent.py:call_api
   label: source
   config:
@@ -7,3 +8,7 @@
   label: kast
   config:
     arm: kast
+- id: file://navigation_agent.py:call_api
+  label: kast-verdict
+  config:
+    arm: kast-verdict
