@@ -268,6 +268,97 @@ def question_sizes(results: list[nav.Record], encode: Callable[[list[str]], list
     }
 
 
+INSPECTION_CONTEXT = 5
+FileLines = Callable[[str], list[str]]
+
+
+def windows(sites: list[str], context: int, lines: FileLines) -> dict[str, list[tuple[int, int]]]:
+    """Merged line ranges per file. Overlapping or adjacent windows are read once."""
+    by_file: dict[str, list[int]] = {}
+    for site in sites:
+        path, line = site.rsplit(":", 1)
+        by_file.setdefault(path, []).append(int(line))
+    merged: dict[str, list[tuple[int, int]]] = {}
+    for path in sorted(by_file):
+        count = len(lines(path))
+        ranges: list[tuple[int, int]] = []
+        for line in sorted(by_file[path]):
+            if not 0 < line <= count:
+                raise ValueError(f"{path}:{line} is outside the file")
+            start, end = max(1, line - context), min(count, line + context)
+            if ranges and start <= ranges[-1][1] + 1:
+                ranges[-1] = (ranges[-1][0], max(end, ranges[-1][1]))
+            else:
+                ranges.append((start, end))
+        merged[path] = ranges
+    return merged
+
+
+def inspection_text(sites: list[str], context: int, lines: FileLines) -> str:
+    """The source a reader opens to check each location: a path header and its window."""
+    parts = []
+    for path, ranges in windows(sites, context, lines).items():
+        content = lines(path)
+        for start, end in ranges:
+            parts.append(f"{path}:{start}-{end}\n" + "\n".join(content[start - 1 : end]) + "\n")
+    return "".join(parts)
+
+
+def inspection_cost(
+    pairs: Pairs, encode: Callable[[list[str]], list[int]], lines: FileLines, context: int = INSPECTION_CONTEXT
+) -> nav.Record:
+    """Tokens to read every presented location in context, against the floor for the oracle's own sites.
+
+    This prices verification work that a candidate list creates. It excludes searches for missed
+    calls, so a list that misses calls can cost less than the floor. Report it with the miss counts.
+    """
+    if context < 0:
+        raise ValueError("Context lines cannot be negative")
+    keys = sorted(pairs)
+    roles = ("floor", *nav.ARMS)
+    texts = []
+    for key in keys:
+        texts.append(inspection_text(list(nav.catalog()[key]["sites"]), context, lines))
+        texts.extend(inspection_text(pairs[key][arm].sites, context, lines) for arm in nav.ARMS)
+    counts = encode(texts)
+    if len(counts) != len(texts):
+        raise ValueError("The tokenizer returned a different number of counts")
+    cost = {role: dict(zip(keys, counts[index :: len(roles)], strict=True)) for index, role in enumerate(roles)}
+
+    def stats(values: dict[str, int]) -> nav.Record:
+        ordered = sorted(values.values())
+        return {"total": sum(ordered), "median": median(ordered), "p95": ordered[math.ceil(0.95 * len(ordered)) - 1]}
+
+    delta = [cost["kast"][k] - cost["source"][k] for k in keys]
+    strata: dict[str, list[str]] = {}
+    for key in keys:
+        strata.setdefault(nav.catalog()[key]["stratum"], []).append(key)
+    return {
+        "context_lines": context,
+        "pairs": len(keys),
+        **{role: stats(cost[role]) for role in roles},
+        "excess_over_floor": {arm: sum(cost[arm].values()) - sum(cost["floor"].values()) for arm in nav.ARMS},
+        "kast_cheaper": sum(v < 0 for v in delta),
+        "same": delta.count(0),
+        "kast_costlier": sum(v > 0 for v in delta),
+        "strata": {
+            label: {role: sum(cost[role][k] for k in members) for role in roles}
+            for label, members in sorted(strata.items())
+        },
+    }
+
+
+def file_lines(root: Path) -> FileLines:
+    cache: dict[str, list[str]] = {}
+
+    def read(path: str) -> list[str]:
+        if path not in cache:
+            cache[path] = (root / path).read_text(encoding="utf-8").splitlines()
+        return cache[path]
+
+    return read
+
+
 def o200k(questions: list[str]) -> list[int]:
     sys.path.insert(0, str(nav.ROOT.parent / "context-map"))
     from context_map import count_tokens
@@ -290,6 +381,14 @@ if __name__ == "__main__":
         "--input-sizes", action="store_true", help="Tokenize both questions with the context-map encoder"
     )
     modes.add_argument("--evidence", type=Path, help="Original retrieval export, required for agent decisions")
+    modes.add_argument(
+        "--inspection-cost",
+        type=int,
+        nargs="?",
+        const=INSPECTION_CONTEXT,
+        metavar="LINES",
+        help=f"Tokenize each presented location with LINES of context on each side (default {INSPECTION_CONTEXT})",
+    )
     args = parser.parse_args()
     try:
         original = load_evidence(args.evidence) if args.evidence else None
@@ -297,6 +396,13 @@ if __name__ == "__main__":
         summary = report(document, args.sample, original)
         if args.input_sizes:
             summary["question_tokens_o200k_base"] = question_sizes(document["results"]["results"], o200k)
+        if args.inspection_cost is not None:
+            if summary["mode"] != "retrieval":
+                raise ValueError("Inspection cost applies to retrieval lists, not agent answers")
+            pairs = read_pairs(document, args.sample, nav.truth.line_reader(nav.checkout()))
+            summary["inspection_tokens_o200k_base"] = inspection_cost(
+                pairs, o200k, file_lines(nav.checkout()), args.inspection_cost
+            )
         print(json.dumps(summary, indent=2, allow_nan=False))
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.error(f"Cannot compare this run: {exc}")

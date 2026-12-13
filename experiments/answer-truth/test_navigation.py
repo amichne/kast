@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 import navigation as nav
+import navigation_ceiling as ceiling
 import navigation_report as report
 
 
@@ -351,3 +352,104 @@ class DecisionTest(unittest.TestCase):
         ]:
             with self.subTest(events=events), self.assertRaises(ValueError):
                 trace(*events)
+
+
+FILE = "core/core/src/main/kotlin/demo/Job.kt"
+JOB = """fun send(x: Int) = x
+fun send(x: String) = x
+fun a() = send(1)
+fun b() = send("b")
+
+
+
+
+fun c() = listOf(
+    "c").map { it }
+fun d() = send("d")
+fun e() = resend("e")
+"""
+
+
+def declaration(line, sites, stratum="shared"):
+    return {
+        "id": f"{FILE}:{line}:send",
+        "name": "send",
+        "file": FILE,
+        "line": line,
+        "sites": [f"{FILE}:{n}" for n in sites],
+        "stratum": stratum,
+    }
+
+
+def job_line(path, line):
+    lines = JOB.splitlines()
+    return lines[line - 1] if path == FILE and 0 < line <= len(lines) else ""
+
+
+class CeilingTest(unittest.TestCase):
+    def test_a_named_call_to_another_declaration_needs_types(self):
+        # Line 3 is shared, and line 12 names a different function.
+        mine, other = declaration(1, [3]), declaration(2, [4, 11, 3, 12])
+        found = ceiling.ceilings([mine], [mine, other], job_line)[mine["id"]]
+        self.assertEqual(frozenset({f"{FILE}:4", f"{FILE}:11"}), found.collisions)
+        self.assertIs(ceiling.Decidability.NEEDS_TYPES, found.decidability)
+        alone = ceiling.ceilings([mine], [mine], job_line)[mine["id"]]
+        self.assertIs(ceiling.Decidability.NAME, alone.decidability)
+
+    def test_a_neighbour_of_an_unnamed_own_site_is_not_a_collision(self):
+        # The bytecode credits this case's call to line 10, which does not name it.
+        # The grader would accept line 11 for it, so line 11 cannot prove a collision.
+        mine, other = declaration(1, [10]), declaration(2, [11, 4])
+        found = ceiling.ceilings([mine], [mine, other], job_line)[mine["id"]]
+        self.assertEqual(frozenset({f"{FILE}:4"}), found.collisions)
+
+    def test_the_inventory_must_hold_each_case_as_frozen(self):
+        mine = declaration(1, [3])
+        changed = dict(mine, sites=[f"{FILE}:4"])
+        for inventory in ([changed], [declaration(2, [3])]):
+            with self.subTest(inventory=inventory), self.assertRaisesRegex(ValueError, "as frozen"):
+                ceiling.ceilings([mine], inventory, job_line)
+
+    def test_source_extras_split_into_proven_collisions_and_the_rest(self):
+        found = {"x": ceiling.Ceiling("x", "shared", frozenset({"a:1", "a:2"})), "y": ceiling.Ceiling("y", "few", frozenset())}
+
+        def observe(extra, exact):
+            return report.Observation([], nav.Grade(frozenset(), frozenset(extra), exact), {})
+
+        pairs = {
+            "x": {"source": observe({"a:1", "a:9"}, False), "kast": observe(set(), True)},
+            "y": {"source": observe(set(), True), "kast": observe(set(), True)},
+        }
+        result = ceiling.against_retrieval(found, pairs)
+        self.assertEqual({"other_declaration": 1, "unattributed": 1}, result["source_extra"])
+        self.assertEqual(
+            {"pairs": 1, "source_exact": 0, "kast_exact": 1}, result["by_decidability"]["NEEDS_TYPES"]
+        )
+        self.assertEqual({"pairs": 1, "source_exact": 1, "kast_exact": 1}, result["by_decidability"]["NAME"])
+        with self.assertRaisesRegex(ValueError, "different cases"):
+            ceiling.against_retrieval(found, {"x": pairs["x"]})
+
+
+class InspectionTest(unittest.TestCase):
+    def test_windows_clip_to_the_file_and_merge_when_they_touch(self):
+        lines = lambda _: [f"line {n}" for n in range(1, 11)]
+        self.assertEqual({"f": [(1, 6)]}, report.windows(["f:2", "f:5"], 1, lines))
+        self.assertEqual({"f": [(1, 3), (7, 10)]}, report.windows(["f:10", "f:2", "f:8"], 1, lines))
+        self.assertEqual("f:2-2\nline 2\ng:1-1\nline 1\n", report.inspection_text(["g:1", "f:2"], 0, lines))
+        for site in ("f:0", "f:11"):
+            with self.subTest(site=site), self.assertRaisesRegex(ValueError, "outside"):
+                report.windows([site], 1, lines)
+
+    def test_cost_is_paired_by_case_against_the_oracle_floor(self):
+        pairs = report.read_pairs(smoke_results(), "smoke", lambda *_: "")
+        lines = lambda _: ["x" * 10] * 2000
+        cost = report.inspection_cost(pairs, lambda texts: list(map(len, texts)), lines, context=0)
+        # The smoke source arm presents nothing and the Kast arm presents the oracle's sites.
+        self.assertEqual(0, cost["source"]["total"])
+        self.assertEqual(cost["floor"], cost["kast"])
+        self.assertEqual({"source": -cost["floor"]["total"], "kast": 0}, cost["excess_over_floor"])
+        self.assertEqual((0, 1, 3), (cost["kast_cheaper"], cost["same"], cost["kast_costlier"]))
+        self.assertEqual(4, cost["pairs"])
+        with self.assertRaisesRegex(ValueError, "different number"):
+            report.inspection_cost(pairs, lambda texts: [1], lines)
+
