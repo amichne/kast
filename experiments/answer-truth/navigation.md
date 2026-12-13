@@ -41,6 +41,61 @@ fallback time. Timings describe one host. The same tasks on 0.0.5410 produced id
 fallback decisions and scores. Each declaration counts once. The questions, including candidate
 lists, were identical across conditions for 118 original pairs and 244 other pairs.
 
+## Lexical ceiling and inspection cost on 13 December 2026
+
+Better text search cannot close the gap on 33% of the original cases and 45% of the other names.
+On those cases the name does not decide the answer, and source search was exact on none.
+Reading the source lists also costs about three times the tokens of reading the Kast lists.
+Neither measure runs a model. Agent accuracy and total token use are still not measured.
+
+| Inventory | Cases | Name decides | Needs types | Source exact, needs types | Kast exact, needs types | Source exact, name decides | Kast exact, name decides |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 200 | 134 | 66 | 0 | 64 | 113 | 131 |
+| Other names | 476 | 262 | 214 | 0 | 198 | 224 | 255 |
+
+- **Rule.** A case needs types when a source line that names the function is a bytecode call to a different
+  declaration with the same name, and is not a call to the case's own declaration. A line that the grader's
+  attribution reconciliation would credit to the case is not counted. A method that reads only the name cannot
+  be exact on such a case. It needs receivers, argument counts, imports or other evidence about types.
+  [`navigation_ceiling.py`](navigation_ceiling.py) applies the rule to the full inventory.
+- **Lower bound.** The inventory leaves out declarations that the bytecode cannot attribute, and library calls are
+  not attributed. Neither can create a collision, so more cases may need types than the table shows.
+- **Examples.** `Request.cookies()` and `Response.cookies()` both take no arguments. So do `Parameters.httpOnly()`
+  and `Cookie.httpOnly()`. Only the receiver type separates each pair. In the shared-name group, 42 of 50 original
+  cases and 176 of 190 other cases need types.
+- **Kast's misses.** On the original cases, both inexact Kast lists that need types are source fallbacks:
+  `invoke` (`COMPLETION_UNPROVEN`) and `remove` (`NO_DECLARATION`). On other names, 14 of 16 are fallbacks, and
+  2 are among the 4 wrong complete replies described above.
+- **Source extras.** The bytecode proves that 723 of the 2,948 original source extras, and 3,755 of 7,233 on other
+  names, are calls to another declaration with the same name. The others are not attributed: library calls, excluded
+  declarations or text that is not a call. Every collision extra in the Kast arm (7 original, 822 other) comes from a
+  fallback. Complete Kast replies had none.
+- **Room for a better search.** Only the cases that the name decides remain. There, source search was exact on 113
+  of 134 and 224 of 262.
+
+[`navigation_report.py --inspection-cost`](navigation_report.py) counts `o200k_base` tokens to read each presented
+location with five lines on each side. Overlapping windows in one file are read once, which favours clustered
+source results. Each window starts with its path and line range. The floor reads the reference answer.
+
+| Inventory | Floor | Source | With Kast | Source over floor | With Kast over floor | Kast cheaper, same, costlier |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Original | 101,938 | 314,879 | 105,926 | 212,941 | 3,988 | 80, 118, 2 |
+| Other names | 137,700 | 737,809 | 220,690 | 600,109 | 82,990 | 232, 244, 0 |
+
+- **Window size.** With no context lines, the original excess is 102,743 for source and 1,397 with Kast. With ten
+  lines, it is 283,594 and 6,615. The other names give 250,754 and 34,462, then 835,526 and 112,303.
+- **Fallbacks.** On other names, the 19 fallbacks account for 81,627 of the 82,990 excess tokens with Kast and
+  1,221 of its 1,234 extra locations. Four of them are `bind`.
+- **Costlier lists.** Kast cost more only for `q` and `to`. Source search missed 22 and 17 of their calls.
+- **What it leaves out.** A reader must also search for missed calls. That cost is not counted, so the measure
+  understates the work for lists that miss calls. Read it with the miss counts in the first table.
+
+These measures used a fresh retrieval run of [Kast 0.0.5410][build-5410] in a 4-core Linux x86-64 container
+with JDK 21 for the build. The run reproduced every exact, raw exact, location, extra and missed count in the
+first table for both inventories. The rebuilt inventory reproduced the frozen cases byte for byte. Warm Kast
+latency was 347 ms median, 806 ms p95 and 29.6 s at most on the original cases, and 316 ms, 735 ms and 22.6 s on
+other names. The first query on a new index exceeded Promptfoo's 300-second worker timeout and was run again.
+
 ## Question and scoring plan
 
 Can compiler resolution reduce the number of irrelevant call sites an agent has to inspect without hiding real calls?
@@ -217,5 +272,6 @@ excludes workspace setup. This measures a supplied list's effect on answers. It 
 spontaneous tool adoption, repairs or billed cost.
 
 [build]: https://github.com/amichne/kast/releases/tag/developer-v0.0.5412
+[build-5410]: https://github.com/amichne/kast/releases/tag/developer-v0.0.5410
 [http4k]: https://github.com/http4k/http4k/tree/3200e87303028fd098792f49eca11711aa678037
 [review]: gate-d-preregistration-d5.md
