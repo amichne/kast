@@ -155,6 +155,23 @@ cmp cases/http4k-core.json "$run_dir/rebuilt.json"
 )
 ```
 
+### Measure the lexical ceiling and inspection cost
+
+Both measures run without a model and without Kast. The ceiling needs the full inventory
+from the previous block, because a collision can come from any declaration with the same name.
+The inspection cost needs the locked tokenizer. Add `--context-lines` to change the window.
+
+```bash
+npm ci --ignore-scripts --prefix ../context-map
+python3 navigation_ceiling.py --inventory "$run_dir/inventory.json" --retrieval "$run_dir/retrieval.json"
+python3 navigation_report.py --inspection-cost "$run_dir/retrieval.json"
+(
+    export KAST_NAV_INVENTORY="$run_dir/inventory.json"
+    python3 navigation_ceiling.py --inventory "$run_dir/inventory.json" --retrieval "$run_dir/other.json"
+    python3 navigation_report.py --inspection-cost "$run_dir/other.json"
+)
+```
+
 ### Run the agent comparison separately
 
 The following override runs **eight Codex sessions** using your configured login. It requires a Codex CLI
