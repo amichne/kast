@@ -33,6 +33,8 @@ enum class IntellijReadCall {
     MODULE_DEPENDENCIES,
     KOTLIN_FACET,
     MODULE_SOURCE_ROOTS,
+    /** The live module that owns one PSI element. */
+    MODULE_FOR_ELEMENT,
     SDK_CLASS_ROOTS,
     SDK_FILE_PLAN,
     RECURSIVE_CLASSPATH_ROOTS,
