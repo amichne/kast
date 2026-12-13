@@ -314,7 +314,7 @@ internal class IntellijK2RelationProjection(
     fun confirmJavaReferenceTarget(reference: PsiReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
         val declaration =
             reference.resolve()?.navigationElement as? PsiNamedElement
-                ?: return confirmJavadocOverloadTarget(reference, subject) ?: IntellijReferenceTargetResult.Unresolved
+                ?: return confirmJavaDeclarationSetTarget(reference, subject) ?: IntellijReferenceTargetResult.Unresolved
         return when (val direct = confirmJavaDeclaration(declaration, subject)) {
             IntellijReferenceTargetResult.Different ->
                 if (subject.kind != CompilerSymbolKind.CONSTRUCTOR) direct
