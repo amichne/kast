@@ -20,10 +20,9 @@ class NativeJavaStaticImportTest : NativeConventionFixture() {
 
     fun testAStaticImportReferencesEveryOverloadThatItNames() {
         val fixture = importFixture()
-        val actual =
-            OVERLOADS.associateWith { parameter ->
-                occurrences(fixture.relation(RelationMeaning.References) { bind(fixture, parameter) })
-            }
+        val actual = OVERLOADS.associateWith { parameter ->
+            occurrences(fixture.relation(RelationMeaning.References) { bind(fixture, parameter) })
+        }
         assertEquals(
             mapOf(
                 "String" to
@@ -42,10 +41,9 @@ class NativeJavaStaticImportTest : NativeConventionFixture() {
     /** A caller read admits only call callees, so the import adds no caller to either overload. */
     fun testAStaticImportAddsNoCaller() {
         val fixture = importFixture()
-        val actual =
-            OVERLOADS.associateWith { parameter ->
-                callers(fixture.relation(RelationMeaning.Callers) { bind(fixture, parameter) })
-            }
+        val actual = OVERLOADS.associateWith { parameter ->
+            callers(fixture.relation(RelationMeaning.Callers) { bind(fixture, parameter) })
+        }
         assertEquals(mapOf("String" to listOf("route"), "Int" to emptyList()), actual)
     }
 
