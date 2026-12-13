@@ -382,12 +382,13 @@ if __name__ == "__main__":
     )
     modes.add_argument("--evidence", type=Path, help="Original retrieval export, required for agent decisions")
     modes.add_argument(
-        "--inspection-cost",
+        "--inspection-cost", action="store_true", help="Tokenize each presented location in its source context"
+    )
+    parser.add_argument(
+        "--context-lines",
         type=int,
-        nargs="?",
-        const=INSPECTION_CONTEXT,
-        metavar="LINES",
-        help=f"Tokenize each presented location with LINES of context on each side (default {INSPECTION_CONTEXT})",
+        default=INSPECTION_CONTEXT,
+        help=f"Lines on each side of a location for --inspection-cost (default {INSPECTION_CONTEXT})",
     )
     args = parser.parse_args()
     try:
@@ -396,12 +397,12 @@ if __name__ == "__main__":
         summary = report(document, args.sample, original)
         if args.input_sizes:
             summary["question_tokens_o200k_base"] = question_sizes(document["results"]["results"], o200k)
-        if args.inspection_cost is not None:
+        if args.inspection_cost:
             if summary["mode"] != "retrieval":
                 raise ValueError("Inspection cost applies to retrieval lists, not agent answers")
             pairs = read_pairs(document, args.sample, nav.truth.line_reader(nav.checkout()))
             summary["inspection_tokens_o200k_base"] = inspection_cost(
-                pairs, o200k, file_lines(nav.checkout()), args.inspection_cost
+                pairs, o200k, file_lines(nav.checkout()), args.context_lines
             )
         print(json.dumps(summary, indent=2, allow_nan=False))
     except (OSError, ValueError, TypeError, KeyError) as exc:
