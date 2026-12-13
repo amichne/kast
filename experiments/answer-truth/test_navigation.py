@@ -1,0 +1,353 @@
+"""Independent controls for the paired call-site evaluation."""
+
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+import navigation as nav
+import navigation_report as report
+
+
+class CandidateTest(unittest.TestCase):
+    def test_search_tracks_aliases_and_leaves_same_named_calls_for_the_reader(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "core/core/src/testFixtures/kotlin/demo/Job.kt"
+            path.parent.mkdir(parents=True)
+            path.write_text("""import example.send as transmit
+fun send(x: Int) = x
+val f = ::send
+fun job() = transmit(1)
+fun run() = send<Int>(2)
+fun other() = unrelated.send { 3 }
+fun absent() = resend(4)
+""")
+            resources = root / "core/core/src/testFixtures/resources"
+            resources.mkdir()
+            (resources / "logo.png").write_bytes(b"sample\0 send ")
+            (resources / "sample.kt").write_text("send(5)\n")
+            mixed = root / "core/core/src/test/java/Mixed.kt"
+            mixed.parent.mkdir(parents=True)
+            mixed.write_text("send(7)\n")
+            (root / "Elsewhere.kt").write_text("send(6)\n")
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            self.assertEqual(
+                nav.source_sites(root, "send"),
+                {f"{path.relative_to(root)}:{line}" for line in [4, 5, 6]} | {f"{mixed.relative_to(root)}:1"},
+            )
+
+    def test_semantic_refusal_is_distinct_from_infrastructure_failure(self):
+        refused = {"type": "rejected_document", "document": {"rejection": {"type": "COMPLETION_UNPROVEN"}}}
+        self.assertEqual(nav.semantic_answer(10, json.dumps(refused)).rejection, "kast:COMPLETION_UNPROVEN")
+        for status, text in [
+            (4, "not running"),
+            (0, "{}"),
+            (2, json.dumps(refused)),
+            (10, "not json"),
+            (0, '{"sites":[],"verdict":{}}'),
+        ]:
+            with self.subTest(status=status, reply=text), self.assertRaises(ValueError):
+                nav.semantic_answer(status, text)
+
+    def test_unselectable_declaration_is_not_a_missing_or_malformed_invocation(self):
+        local = json.dumps({"type": "recipe_rejected", "reason": "NO_DECLARATION"})
+        self.assertEqual(nav.semantic_answer(64, local).rejection, "recipe:NO_DECLARATION")
+        for status, output in [(64, local.replace("NO_DECLARATION", "FLAG_NOT_A_RELATION_SCOPE")), (10, local)]:
+            with self.assertRaises(ValueError):
+                nav.semantic_answer(status, output)
+
+    def test_separate_inventory_excludes_names_in_all_roles_and_sorts_ids(self):
+        rows = [
+            {"id": "c", "name": "independent"},
+            {"id": "a", "name": "new"},
+            {"id": "z", "name": "observed"},
+            {"id": "q", "name": "reviewed"},
+        ]
+        result = nav.other_names(rows, {"observed", "reviewed"})
+        self.assertEqual(["a", "c"], [row["id"] for row in result])
+
+    def test_catalog_emits_only_public_task_inputs(self):
+        tests = nav.generate_tests()
+        self.assertEqual(200, len(tests))
+        self.assertEqual(200, len({test["description"] for test in tests}))
+        self.assertEqual(4, sum("smoke" in test["description"] for test in tests))
+        for test in tests:
+            self.assertEqual({"case_id", "name", "file", "line"}, set(test["vars"]))
+            self.assertNotIn("sites", test)
+
+
+class ScoreTest(unittest.TestCase):
+    def test_omission_surplus_duplicate_and_empty(self):
+        a, b = "core/core/src/main/kotlin/A.kt:4", "core/core/src/main/kotlin/B.kt:6"
+
+        def check(sites, expected=(a,)):
+            return nav.score({"sites": sites}, {"sites": expected, "name": "run"}, lambda *_: "run()")
+
+        self.assertTrue(check([a]).exact)
+        self.assertTrue(check([], ()).exact)
+        self.assertFalse(check([a], ()).exact)
+        self.assertEqual({a}, check([]).missing)
+        self.assertEqual({b}, check([a, b]).extra)
+        self.assertEqual(({a}, {b}), (check([b]).missing, check([b]).extra))
+        for sites in [[a, a], ["../../A.kt:1"], ["/tmp/File.kt:3"], ["core/core/src/../x.kt:3"], "invalid", None]:
+            with self.subTest(sites=sites), self.assertRaises(ValueError):
+                check(sites)
+
+    def test_bytecode_attribution_shift_is_reported_separately(self):
+        path = "core/core/src/main/kotlin/Body.kt"
+        grade = nav.score(
+            {"sites": [f"{path}:12"]},
+            {"sites": [f"{path}:11"], "name": "load"},
+            lambda _, line: "load()" if line == 12 else "val x =",
+        )
+        self.assertTrue(grade.exact)
+        self.assertFalse(grade.raw_exact)
+
+
+class RecipeTest(unittest.TestCase):
+    def test_partial_qualified_and_invalid_documents(self):
+        verdict = {
+            "type": "complete",
+            "status": "complete",
+            "exhaustive": True,
+            "failures": 0,
+            "omissions": 0,
+            "evidence_complete": True,
+        }
+        site = {"file": "core/core/src/main/kotlin/A.kt", "line": 13}
+
+        def decode(update, sites, status=0):
+            return nav.semantic_answer(status, json.dumps({"verdict": verdict | update, "sites": sites}))
+
+        self.assertEqual({site["file"] + ":13"}, decode({}, [site, site]).sites)
+        self.assertFalse(decode({"evidence_complete": False}, []).complete)
+        self.assertFalse(decode({"type": "qualified", "status": "qualified", "exhaustive": False}, [], 10).complete)
+        for update, sites in [
+            ({"status": "ok"}, []),
+            ({"failures": -1}, []),
+            ({"type": "error"}, []),
+            ({}, [site | {"line": True}]),
+            ({}, [{}]),
+        ]:
+            with self.subTest(update=update, sites=sites), self.assertRaises(ValueError):
+                decode(update, sites)
+
+
+def smoke_results():
+    """A small, known matrix. The source arm misses all three nonempty sets."""
+    results = []
+    for test in nav.generate_tests():
+        if not test["description"].endswith(" smoke"):
+            continue
+        case = nav.target(test)
+        for arm in nav.ARMS:
+            sites = case["sites"] if arm == "kast" else []
+            exact = sites == case["sites"]
+            meta = {
+                "arm": arm,
+                "run": "trial",
+                "catalog": nav.DIGEST,
+                "revision": nav.REVISION,
+                "scope": nav.SCOPE,
+                "mode": "retrieval",
+                "retrieval_ms": 5,
+                "evidence": "source",
+            }
+            if arm == "kast":
+                meta.update(evidence="compiler", kast_version="1.2.3")
+            results.append(
+                {
+                    "provider": {"label": arm},
+                    "prompt": {"raw": f"Find {case['id']}"},
+                    "testCase": test,
+                    "response": {"metadata": meta, "cached": False, "output": {"sites": sites}},
+                    "success": exact,
+                    "vars": test["vars"],
+                    "gradingResult": {"pass": exact},
+                    "namedScores": {"exactSet": int(exact)},
+                }
+            )
+    return {
+        "evalId": "trial",
+        "config": {"prompts": ["Find {{case_id}}"]},
+        "results": {"stats": {"errors": 0, "successes": 5, "failures": 3}, "results": results},
+    }
+
+
+class ReportTest(unittest.TestCase):
+    def test_pilot_uses_five_per_group_with_distinct_non_smoke_names(self):
+        pilot = report.pilot_tests()
+        self.assertEqual(pilot, report.pilot_tests())
+        names = {test["vars"]["name"] for test in pilot}
+        smoke = {t["vars"]["name"] for t in nav.generate_tests() if t["description"].endswith(" smoke")}
+        self.assertEqual((20, 20, set()), (len(pilot), len(names), names & smoke))
+        groups = [nav.target(test)["stratum"] for test in pilot]
+        self.assertEqual({s: 5 for s in ("shared", "many", "few", "zero")}, {s: groups.count(s) for s in groups})
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            report.read_pairs(smoke_results(), "pilot", lambda *_: "")
+
+    def read(self, document, smoke=True):
+        return report.read_pairs(document, "smoke" if smoke else "full", lambda *_: "")
+
+    def test_regrades_complete_pairs_with_empty_and_nonempty_answers(self):
+        summary = report.summarize(self.read(smoke_results()))
+        self.assertEqual(4, summary["pairs"])
+        self.assertEqual((3, 0, 75), (summary["kast_only"], summary["source_only"], summary["delta_pp"]))
+        self.assertEqual(1, summary["source"]["exact"])
+        self.assertEqual(1, summary["source"]["covered_all"])
+        self.assertEqual(4, summary["kast"]["exact"])
+        self.assertEqual(5, summary["kast"]["retrieval_ms"]["max"])
+        self.assertEqual({"pairs": 1, "source_only": 0, "kast_only": 0}, summary["identical_lists"])
+
+    def test_complete_miss_is_counted_and_only_the_source_list_is_a_valid_fallback(self):
+        document = smoke_results()
+        pair = document["results"]["results"][2:4]
+        source, kast = pair
+        kast["response"]["output"] = source["response"]["output"]
+        kast.update(success=False, gradingResult={"pass": False}, namedScores={"exactSet": 0})
+        document["results"]["stats"].update(successes=4, failures=4)
+        self.assertEqual(1, report.summarize(self.read(document))["wrong_complete"])
+        kast["response"]["metadata"]["evidence"] = "kast:COMPLETION_UNPROVEN"
+        summary = report.summarize(self.read(document))
+        self.assertEqual((0, 1), (summary["wrong_complete"], summary["neither"]))
+        kast["response"]["output"] = {"sites": ["core/core/src/main/kotlin/Incorrect.kt:99"]}
+        with self.assertRaisesRegex(ValueError, "Fallback differs"):
+            self.read(document)
+
+    def test_rejects_incomplete_or_untrustworthy_comparisons(self):
+        with self.assertRaises(ValueError):
+            self.read(smoke_results(), smoke=False)
+        for fault in (
+            "dropped",
+            "duplicate",
+            "cached",
+            "wrong grade",
+            "mixed run",
+            "label",
+            "drift",
+            "scope",
+            "prompt",
+            "failure",
+        ):
+            document = smoke_results()
+            results = document["results"]["results"]
+            first = results[0]
+            match fault:
+                case "dropped":
+                    results.pop()
+                case "duplicate":
+                    results.append(first)
+                case "cached":
+                    first["response"]["cached"] = True
+                case "wrong grade":
+                    first["response"]["output"]["sites"] = ["core/core/src/test/kotlin/B.kt:1"]
+                case "mixed run":
+                    first["response"]["metadata"]["run"] = "another"
+                case "label":
+                    first["provider"]["label"] = "kast"
+                case "scope":
+                    first["response"]["metadata"]["scope"] = "excluded-files"
+                case "drift":
+                    first["response"]["metadata"]["catalog"] = "different"
+                case "prompt":
+                    first["prompt"]["raw"] = "Use your advantage"
+                case "failure":
+                    document["results"]["stats"]["errors"] = 1
+            with self.subTest(fault=fault), self.assertRaises(ValueError):
+                self.read(document)
+
+    def test_prompt_sizes_pair_by_case_even_when_results_are_in_different_orders(self):
+        document = smoke_results()
+        rows = list(reversed(document["results"]["results"]))
+        texts = []
+
+        def lengths(questions):
+            texts.extend(questions)
+            return list(map(len, questions))
+
+        sizes = report.question_sizes(rows, lengths)
+        self.assertEqual(8, len(texts))
+        self.assertTrue(all(question.startswith("Find ") for question in texts))
+        self.assertEqual((0, 1, 3), (sizes["shorter"], sizes["same"], sizes["longer"]))
+        self.assertGreater(sizes["kast"]["total"], sizes["source"]["total"])
+
+    def test_checks_both_input_receipts_and_equal_model_settings(self):
+        frozen = self.read(smoke_results())
+        decision = smoke_results()
+        decision["evalId"] = "decision"
+        for row in decision["results"]["results"]:
+            meta = row["response"]["metadata"]
+            task = report.packet(row["prompt"]["raw"], row["response"]["output"]["sites"])
+            meta.update(
+                run="decision",
+                mode="agent",
+                evidence_run="trial",
+                input_sha256=report.digest(task),
+                cli="offline",
+                model="control",
+                effort="low",
+                commands=2,
+                decision_ms=45,
+                input_tokens=100,
+                cached_input_tokens=30,
+                output_tokens=25,
+            )
+
+        def read():
+            return report.read_pairs(decision, "smoke", lambda *_: "", frozen)
+
+        summary = report.summarize(read(), frozen)
+        self.assertEqual(1, summary["identical_lists"]["pairs"])
+        self.assertNotIn("wrong_complete", summary)
+        self.assertEqual(8, summary["source"]["usage"]["commands"])
+        self.assertEqual(50, summary["kast"]["median_total_ms"])
+        meta = decision["results"]["results"][0]["response"]["metadata"]
+        for field, wrong in (
+            ("model", "other"),
+            ("evidence_run", "other"),
+            ("input_sha256", "wrong"),
+            ("cached_input_tokens", 101),
+            ("commands", -1),
+        ):
+            original = meta[field]
+            meta[field] = wrong
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                read()
+            meta[field] = original
+
+
+class DecisionTest(unittest.TestCase):
+    def test_blind_packet_only_contains_prompt_and_locations(self):
+        from navigation_report import packet
+
+        location = "core/core/src/main/kotlin/Example.kt:17"
+        text = packet("Find the calls", [location])
+        self.assertTrue(text.startswith("Find the calls"))
+        self.assertIn(location, text)
+        self.assertNotRegex(text, "(?i)kast|bytecode|score|stratum|exactSet")
+
+    def test_one_model_turn_measures_commands_and_preserves_cached_tokens(self):
+        from navigation_agent import receipt
+
+        done = {"type": "turn.completed", "usage": {"input_tokens": 18, "cached_input_tokens": 10, "output_tokens": 4}}
+
+        def command(cmd):
+            return {"type": "item.completed", "item": {"type": "command_execution", "command": cmd}}
+
+        def trace(*events):
+            return receipt("\n".join(map(json.dumps, events)))
+
+        self.assertEqual({"commands": 1, **done["usage"]}, trace(command("rg load core/core"), done))
+        for events in [
+            (),
+            (done, done),
+            (command("kast recipe call-sites"), done),
+            (command("cat ../answers.json"), done),
+            ({"type": "turn.completed", "usage": {}},),
+            ({"type": "item.completed", "item": {"type": "web_search"}}, done),
+        ]:
+            with self.subTest(events=events), self.assertRaises(ValueError):
+                trace(*events)

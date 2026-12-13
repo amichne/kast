@@ -1,0 +1,9 @@
+# Explicit override for a model-backed run. Both arms use the same host and model.
+- id: file://navigation_agent.py:call_api
+  label: source
+  config:
+    arm: source
+- id: file://navigation_agent.py:call_api
+  label: kast
+  config:
+    arm: kast
