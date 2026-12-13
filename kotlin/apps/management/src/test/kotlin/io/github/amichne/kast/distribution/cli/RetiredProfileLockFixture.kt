@@ -78,7 +78,7 @@ internal abstract class RetiredProfileLockFixture {
         )
 
     protected fun exitedPid(): Long {
-        val child = ProcessBuilder("/bin/true").start()
+        val child = ProcessBuilder("true").start()
         assertEquals(0, child.waitFor())
         return child.pid()
     }
@@ -111,8 +111,21 @@ internal abstract class RetiredProfileLockFixture {
     protected fun restoreRetiredMarker(): RetiredHostIdentity =
         cleanStop().also { Files.writeString(lock, it.pid.toString()) }
 
-    /** Ubuntu's multicall cat rejects the launcher name "idea". The shell accepts an explicit program. */
-    protected fun fixtureLauncher(): ByteArray = Files.readAllBytes(Path.of("/bin/sh"))
+    /**
+     * Ubuntu's multicall cat rejects the launcher name "idea". The shell accepts an explicit program. On macOS, /bin/sh
+     * re-executes another shell, so the live command would not be the launcher, and the system kills a relocated copy
+     * of an Apple-signed binary. There the launcher is /bin/dash with a local ad hoc signature.
+     */
+    protected fun fixtureLauncher(): ByteArray {
+        val platform = (ContainerPlatform.current() as Refinement.Refined).value
+        if (!platform.publicName.startsWith("macos")) return Files.readAllBytes(Path.of("/bin/sh"))
+        val copy = Files.copy(Path.of("/bin/dash"), Files.createTempDirectory(temporary, "launcher").resolve("idea"))
+        val signing =
+            ProcessBuilder("codesign", "--force", "--sign", "-", copy.toString()).redirectErrorStream(true).start()
+        val output = signing.inputStream.readAllBytes().decodeToString()
+        assertEquals(0, signing.waitFor(), "codesign could not sign the fixture launcher: $output")
+        return Files.readAllBytes(copy)
+    }
 
     /** The fixture launcher signals readiness and waits for EOF before its controlled exit. */
     protected fun cleanStop(): RetiredHostIdentity {
