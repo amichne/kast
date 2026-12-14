@@ -4,6 +4,8 @@ import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
@@ -89,6 +91,81 @@ internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTes
         assertEquals(first.question, complete(fixture, summaries).question)
         val counters = fixture.observation.snapshot()
         println("PACK-ISOLATION counters=$counters")
+    }
+
+    /**
+     * An interface member has no body, so its implementation decides whether the lambda runs. The empty walk is no
+     * proof of absence: without packs the graph stays unproven, and the rule that `kast packs check` binds closes it.
+     */
+    fun testAnAbstractMemberRejectsWithoutPacksAndCompletesWithItsRule(): Unit = runBlocking {
+        val fixture = prepare(PackCase.EVERY_ABSTRACT, "mocking.json")
+        assertEquals(
+            listOf("mocking.every" to PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.WORKSPACE)),
+            checkedRules(fixture),
+        )
+        assertCallbackGraphUnproven(fixture, request())
+        val complete = complete(fixture)
+        val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
+        val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
+        val flow = callback.flow as QueryCallbackFlowDocument.Observed
+        assertTrue(flow.obligations.values.isEmpty())
+        assertEquals(QueryCallbackInvocationScanDocument.EXHAUSTIVE, flow.scan)
+        val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
+        assertEquals("mocking.Mocking.every", declaredIdentity(binding.target.compilerEvidence.signature))
+        assertEquals("EXACTLY_ONCE", binding.invocationKind.name)
+        val applied = binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack
+        assertEquals("mocking.every", applied.rule.rule.value)
+        assertEquals(
+            listOf("acme-mocking" to listOf("mocking.every")),
+            complete.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+        )
+    }
+
+    /**
+     * The inner lambda runs in place under its own rule, so the outer lambda that supplies it must run too. A rule for
+     * the inner callable alone leaves that owner unproven.
+     */
+    fun testANestedLambdaStaysUnprovenWithARuleForTheInnerCallableOnly(): Unit = runBlocking {
+        val inner = prepare(PackCase.NESTED, "nested-inner.json")
+        assertCallbackGraphUnproven(inner, request())
+        val (innerProtocol, innerAdmitted) = admit(inner)
+        assertCallbackGraphUnproven(inner, innerAdmitted, innerProtocol)
+    }
+
+    /** A rule for the outer callable closes the owner, and the answer names both rules. */
+    fun testANestedLambdaCompletesWhenARuleBindsEachOwner(): Unit = runBlocking {
+        val fixture = prepare(PackCase.NESTED, "nested.json")
+        assertCallbackGraphUnproven(fixture, request())
+        val complete = complete(fixture)
+        val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
+        val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
+        val flow = callback.flow as QueryCallbackFlowDocument.Observed
+        assertTrue(flow.obligations.values.isEmpty())
+        val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
+        assertEquals("nested.Sse.emitCatching", declaredIdentity(binding.target.compilerEvidence.signature))
+        val applied = binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack
+        assertEquals("nested.emitCatching", applied.rule.rule.value)
+        val packs = complete.question.completion.packs.values
+        assertEquals(listOf("acme-nested"), packs.map { it.id.value })
+        assertEquals(
+            setOf("nested.async", "nested.emitCatching"),
+            packs.single().rules.values.map { it.id.value }.toSet(),
+        )
+    }
+
+    /** Each owner in a deeper chain names its rule, so the outermost rule stays in the basis it closed. */
+    fun testAThreeLevelNestingNamesEveryOwnerRule(): Unit = runBlocking {
+        val fixture = prepare(PackCase.NESTED_THREE, "nested-three.json")
+        assertCallbackGraphUnproven(fixture, request())
+        val complete = complete(fixture)
+        val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
+        assertEquals(
+            setOf("nested.outer", "nested.async", "nested.emitCatching"),
+            complete.question.completion.packs.values.single().rules.values.map { it.id.value }.toSet(),
+        )
     }
 
     fun testARuleTheBodyContradictsRejectsAndNamesTheRule(): Unit = runBlocking {
@@ -248,6 +325,105 @@ import mocking.every
 
 fun stubTarget() {
     "a".every { proof.target() }
+}
+""",
+        )
+    ),
+
+    /** `every` is an interface member with no body; an implementation decides whether its lambda runs. */
+    EVERY_ABSTRACT(
+        listOf(
+            "Targets.kt" to TARGETS,
+            "Mocking.kt" to
+                """
+package mocking
+
+class Stubbing<T>(val value: T)
+
+interface Mocking {
+    fun <T> every(block: () -> T): Stubbing<T>
+}
+""",
+            "Caller.kt" to
+                """
+package consumer
+
+import mocking.Mocking
+
+fun stubTarget(mocking: Mocking) {
+    mocking.every { proof.target() }
+}
+""",
+        )
+    ),
+
+    /** `emitCatching` runs its lambda inside the lambda of `async`; neither body is visible to the compiler. */
+    NESTED(
+        listOf(
+            "Targets.kt" to TARGETS,
+            "Nested.kt" to
+                """
+package nested
+
+object Launch {
+    fun async(block: () -> Unit) {
+        java.util.Optional.empty<Unit>().orElseGet(block)
+    }
+}
+
+object Sse {
+    fun emitCatching(block: () -> Unit) {
+        java.util.Optional.empty<Unit>().orElseGet(block)
+    }
+}
+""",
+            "Caller.kt" to
+                """
+package consumer
+
+import nested.Launch
+import nested.Sse
+
+fun stubTarget() {
+    Launch.async { Sse.emitCatching { proof.target() } }
+}
+""",
+        )
+    ),
+
+    /** `outer`, `async`, and `emitCatching` each run the next lambda; no body is visible to the compiler. */
+    NESTED_THREE(
+        listOf(
+            "Targets.kt" to TARGETS,
+            "Nested.kt" to
+                """
+package nested
+
+object Launch {
+    fun outer(block: () -> Unit) {
+        java.util.Optional.empty<Unit>().orElseGet(block)
+    }
+
+    fun async(block: () -> Unit) {
+        java.util.Optional.empty<Unit>().orElseGet(block)
+    }
+}
+
+object Sse {
+    fun emitCatching(block: () -> Unit) {
+        java.util.Optional.empty<Unit>().orElseGet(block)
+    }
+}
+""",
+            "Caller.kt" to
+                """
+package consumer
+
+import nested.Launch
+import nested.Sse
+
+fun stubTarget() {
+    Launch.outer { Launch.async { Sse.emitCatching { proof.target() } } }
 }
 """,
         )

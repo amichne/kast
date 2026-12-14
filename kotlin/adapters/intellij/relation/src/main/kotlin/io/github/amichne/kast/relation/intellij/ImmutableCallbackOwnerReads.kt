@@ -4,6 +4,7 @@ import com.intellij.psi.PsiElement
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowFailure
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 
@@ -24,7 +25,11 @@ internal fun ImmutableCallbackEnumeration.readOwner(
         (expression.nearestDeclaration() as? ContainingDeclaration.Deferred)?.boundary
             ?: return obligation(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE)
     val binding =
-        when (val read = IntellijCallbackOwnerBindingReader(context, summaries).read(literal, anonymous, enclosing)) {
+        when (
+            val read =
+                IntellijCallbackOwnerBindingReader(context, summaries, DeclaredCallbackEffects.None)
+                    .read(literal, anonymous, enclosing)
+        ) {
             is Refinement.Refined -> read.value
             is Refinement.Rejected -> return read
         }

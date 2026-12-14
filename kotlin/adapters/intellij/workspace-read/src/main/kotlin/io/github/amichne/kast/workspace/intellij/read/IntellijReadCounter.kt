@@ -193,6 +193,8 @@ enum class IntellijReadCounter {
     CALLBACK_BODY_SCANS,
     CALLBACK_BODY_SCANS_COMPLETED,
     CALLBACK_BODY_SCANS_INCOMPLETE,
+    /** A formal scan of a callable without a body; it enters no traversal and proves no absence. */
+    CALLBACK_BODY_SCANS_BODILESS,
     /** Formal inventory and supplier qualifications are separate from cache eligibility and graph admission. */
     CALLBACK_FORMAL_COVERAGE_COMPLETE,
     CALLBACK_FORMAL_COVERAGE_INCOMPLETE,
