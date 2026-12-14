@@ -11,6 +11,7 @@ import io.github.amichne.kast.relation.contract.CallbackSupplierFailure
 import io.github.amichne.kast.relation.contract.CallbackSupplierInventoryEvidence
 import io.github.amichne.kast.relation.contract.CompleteCallbackSupplierInventory
 import io.github.amichne.kast.relation.contract.CompleteCallbackSupplierPartition
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -155,7 +156,7 @@ internal class IntellijCallbackSupplierInventory(
             val owner =
                 when (
                     val read =
-                        IntellijCallbackOwnerBindingReader(context, summaries)
+                        IntellijCallbackOwnerBindingReader(context, summaries, DeclaredCallbackEffects.None)
                             .read(literal, body, call.binding.invocation.enclosing)
                 ) {
                     is Refinement.Refined -> read.value

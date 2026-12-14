@@ -7,14 +7,19 @@ import io.github.amichne.kast.relation.contract.CallbackBodySupply
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowFailure
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import org.jetbrains.kotlin.psi.KtFunction
 
-/** Owner evidence uses the ordinary binding and flow readers under the original request allowances. */
+/**
+ * Owner evidence uses the ordinary binding and flow readers under the original request allowances. Only the top-level
+ * callback read passes the request's pack [effects]; a read whose result can reach a shared summary passes none.
+ */
 internal class IntellijCallbackOwnerBindingReader(
     private val context: IntellijCallbackFlowContext,
     private val summaries: CallbackParameterSummaries,
+    private val effects: DeclaredCallbackEffects,
 ) {
     fun read(
         literal: KtFunction,
@@ -35,6 +40,7 @@ internal class IntellijCallbackOwnerBindingReader(
                         summaries = summaries,
                         literal = literal,
                         body = body,
+                        effects = effects,
                     )
                     .read()
         ) {

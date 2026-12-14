@@ -13,6 +13,7 @@ import io.github.amichne.kast.relation.contract.CallbackParameterForwarding
 import io.github.amichne.kast.relation.contract.CallbackParameterIdentity
 import io.github.amichne.kast.relation.contract.CallbackParameterInvocation
 import io.github.amichne.kast.relation.contract.CompleteCallbackForwardingGraph
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.ValueCallFrame
@@ -42,6 +43,8 @@ internal class IntellijCallbackFlowScan(
     private val selectedFrames: List<ValueCallFrame> = emptyList(),
 ) {
     private val routes = CallbackValueRoutes(context)
+    // A formal scan can reach a shared summary, so its owner reads apply no pack rule.
+    private val owners = IntellijCallbackOwnerBindingReader(context, summaries, DeclaredCallbackEffects.None)
     private val invocations = mutableListOf<CallbackParameterInvocation>()
     private val obligations = linkedSetOf<CallbackInvocationFlowCause>()
     private val ownerBindings = linkedMapOf<RelationCallableBody.Anonymous, CallbackBodyBinding>()
@@ -123,23 +126,17 @@ internal class IntellijCallbackFlowScan(
         val function = frame.prepared.function
         // The walk covers the whole declaration, so parameter defaults stay in scope; the body only witnesses that
         // the callable has an execution to drain.
-        when (
-            val scanned =
-                observeCallbackFormalBodyScan(summaries.observation, function.bodyExpression) {
-                    PsiTreeUtil.processElements(
-                        function,
-                        PsiElementProcessor<PsiElement> { visit(it, frame, worklist) },
-                    )
-                }
-        ) {
+        val visitor = PsiElementProcessor<PsiElement> { visit(it, frame, worklist) }
+        val scanned =
+            observeCallbackFormalBodyScan(summaries.observation, function.bodyExpression) {
+                PsiTreeUtil.processElements(function, visitor)
+            }
+        when (scanned) {
             // An empty walk of an abstract member is no proof that the parameter never runs: an implementation
             // decides that. The cause matches `kast packs check`, so a rule closes the same gap in both.
             CallbackFormalBodyScan.Bodiless -> obligations += CallbackInvocationFlowCause.NO_INVOCATION_PROVEN
             is CallbackFormalBodyScan.Entered ->
-                when (scanned.outcome) {
-                    CallbackBodyScanOutcome.EXHAUSTED -> Unit
-                    CallbackBodyScanOutcome.STOPPED -> scanExhausted = false
-                }
+                if (scanned.outcome == CallbackBodyScanOutcome.STOPPED) scanExhausted = false
         }
     }
 
@@ -341,7 +338,7 @@ internal class IntellijCallbackFlowScan(
             obligations += CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE
             return
         }
-        when (val read = IntellijCallbackOwnerBindingReader(context, summaries).read(literal, owner, enclosing)) {
+        when (val read = owners.read(literal, owner, enclosing)) {
             is Refinement.Rejected -> obligations += CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING
             is Refinement.Refined ->
                 when (val permitted = retention.admitOwner(read.value)) {

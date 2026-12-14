@@ -31,14 +31,23 @@ private fun declaredRuleUses(
 ): List<QueryCallbackEffectRuleUseDocument> =
     (relations.flatMap { it.callbackObservations } +
             walks.flatMap { walk -> walk.callbackObservations.map { it.observation } })
-        .mapNotNull { it.declaredRuleUse() }
+        .flatMap { it.declaredRuleUses() }
         .distinct()
 
-private fun RelationCallbackObservation.declaredRuleUse(): QueryCallbackEffectRuleUseDocument? {
-    val flow = (flow as? CallbackInvocationFlowRead.Observed)?.flow ?: return null
+/** The rule that bound the callback, then each rule that bound an owner lambda that runs it. */
+private fun RelationCallbackObservation.declaredRuleUses(): List<QueryCallbackEffectRuleUseDocument> {
+    val flow = (flow as? CallbackInvocationFlowRead.Observed)?.flow ?: return emptyList()
+    return listOfNotNull(declaredRuleUse(flow.binding, flow.obligations)) +
+        flow.ownerBindings.mapNotNull { declaredRuleUse(it.binding, it.obligations) }
+}
+
+private fun declaredRuleUse(
+    binding: CallbackBindingEvidence,
+    obligations: Set<CallbackInvocationFlowCause>,
+): QueryCallbackEffectRuleUseDocument? {
     // A refuted rule stays in the evidence that refuted it; it did not supply the answer, so it is not a use.
-    if (CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in flow.obligations) return null
-    val (identity, target) = flow.binding.declaredRule() ?: return null
+    if (CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in obligations) return null
+    val (identity, target) = binding.declaredRule() ?: return null
     // Dropping a use would erase the pack basis of an answer that depends on it, so a rejection is a defect.
     val rule = identity.protocolRuleReference() ?: error("Admitted pack rule $identity has no protocol form")
     val declaration = ProtocolText.parse(target.declarationText()).refinedOrDefect()

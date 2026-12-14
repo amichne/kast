@@ -122,6 +122,39 @@ internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTes
         )
     }
 
+    /**
+     * The inner lambda runs in place under its own rule, so the outer lambda that supplies it must run too. A rule for
+     * the inner callable alone leaves that owner unproven.
+     */
+    fun testANestedLambdaStaysUnprovenWithARuleForTheInnerCallableOnly(): Unit = runBlocking {
+        val inner = prepare(PackCase.NESTED, "nested-inner.json")
+        assertCallbackGraphUnproven(inner, request())
+        val (innerProtocol, innerAdmitted) = admit(inner)
+        assertCallbackGraphUnproven(inner, innerAdmitted, innerProtocol)
+    }
+
+    /** A rule for the outer callable closes the owner, and the answer names both rules. */
+    fun testANestedLambdaCompletesWhenARuleBindsEachOwner(): Unit = runBlocking {
+        val fixture = prepare(PackCase.NESTED, "nested.json")
+        assertCallbackGraphUnproven(fixture, request())
+        val complete = complete(fixture)
+        val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
+        val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
+        val flow = callback.flow as QueryCallbackFlowDocument.Observed
+        assertTrue(flow.obligations.values.isEmpty())
+        val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
+        assertEquals("nested.Sse.emitCatching", declaredIdentity(binding.target.compilerEvidence.signature))
+        val applied = binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack
+        assertEquals("nested.emitCatching", applied.rule.rule.value)
+        val packs = complete.question.completion.packs.values
+        assertEquals(listOf("acme-nested"), packs.map { it.id.value })
+        assertEquals(
+            setOf("nested.async", "nested.emitCatching"),
+            packs.single().rules.values.map { it.id.value }.toSet(),
+        )
+    }
+
     fun testARuleTheBodyContradictsRejectsAndNamesTheRule(): Unit = runBlocking {
         val fixture = prepare(PackCase.EVERY_STORING, "mocking.json")
         val (protocol, admitted) = admit(fixture)
@@ -306,6 +339,40 @@ import mocking.Mocking
 
 fun stubTarget(mocking: Mocking) {
     mocking.every { proof.target() }
+}
+""",
+        )
+    ),
+
+    /** `emitCatching` runs its lambda inside the lambda of `async`; neither body is visible to the compiler. */
+    NESTED(
+        listOf(
+            "Targets.kt" to TARGETS,
+            "Nested.kt" to
+                """
+package nested
+
+object Launch {
+    fun async(block: () -> Unit) {
+        java.util.Optional.empty<Unit>().orElseGet(block)
+    }
+}
+
+object Sse {
+    fun emitCatching(block: () -> Unit) {
+        java.util.Optional.empty<Unit>().orElseGet(block)
+    }
+}
+""",
+            "Caller.kt" to
+                """
+package consumer
+
+import nested.Launch
+import nested.Sse
+
+fun stubTarget() {
+    Launch.async { Sse.emitCatching { proof.target() } }
 }
 """,
         )
