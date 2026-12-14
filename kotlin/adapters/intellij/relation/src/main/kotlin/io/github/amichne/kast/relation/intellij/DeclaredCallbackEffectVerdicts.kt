@@ -166,6 +166,8 @@ private fun CallbackInvocationFlowCause.declaredClass(): DeclaredCauseClass =
         CallbackInvocationFlowCause.EXTERNAL_CALLABLE,
         CallbackInvocationFlowCause.OUTSIDE_DOMAIN,
         CallbackInvocationFlowCause.NO_INVOCATION_PROVEN,
+        CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE,
+        CallbackInvocationFlowCause.OVERRIDABLE_CALLEE,
         CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN -> DeclaredCauseClass.CLOSABLE
         CallbackInvocationFlowCause.STORED_CALLBACK,
         CallbackInvocationFlowCause.RETURNED_CALLBACK,
@@ -202,6 +204,8 @@ private fun invokedByClass(cause: CallbackInvocationFlowCause): DeclaredCauseCla
         CallbackInvocationFlowCause.EXTERNAL_CALLABLE,
         CallbackInvocationFlowCause.OUTSIDE_DOMAIN,
         CallbackInvocationFlowCause.NO_INVOCATION_PROVEN,
+        CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE,
+        CallbackInvocationFlowCause.OVERRIDABLE_CALLEE,
         CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN -> DeclaredCauseClass.CLOSABLE
         CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED -> DeclaredCauseClass.REFUTES
         // The invoker binding has no owner execution to re-derive, so a nested execution would be erased.
