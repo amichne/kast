@@ -32,6 +32,19 @@ python3 review_placement.py run --cases cases/review-http4k-core.json --checkout
 python3 review_placement.py report --ledger LEDGER.jsonl --cases cases/review-http4k-core.json
 ```
 
+[The compiler oracle](compiler-oracle.md) grades the same call-site answers by the Kotlin compiler's own warnings:
+
+```sh
+T=:http4k-core:compile; S="--task ${T}Kotlin --task ${T}TestFixturesKotlin --task ${T}TestKotlin --task ${T}TestJava"
+python3 compiler_oracle.py ask --inventory INVENTORY.json --checkout CHECKOUT --out KAST.jsonl
+python3 compiler_oracle.py probe --inventory INVENTORY.json --checkout CHECKOUT $S \
+    --init-script compiler-oracle-javac-lint.gradle --out COMPILER.jsonl
+python3 compiler_oracle.py freeze --inventory INVENTORY.json --checkout CHECKOUT --compiler COMPILER.jsonl $S \
+    --scope core/core/src/main/ ... --out cases/compiler-http4k-core.json
+python3 compiler_oracle.py report --inventory INVENTORY.json --checkout CHECKOUT \
+    --frozen cases/compiler-http4k-core.json --kast KAST.jsonl --out ROWS.json
+```
+
 `KAST_RECIPE_KAST` selects the `kast` executable the recipe calls; the default is `kast` on `PATH`.
 The `affected` and `build` commands edit the checkout and restore it with `git checkout`. They refuse a dirty checkout.
 
@@ -64,6 +77,23 @@ An oracle error that Kast happens to share stays invisible to this suite.
   to two frozen cases after run `a5`; the case selection did not change.
 - `reconcile` undoes line attribution drift: a missing bytecode line that does not name the function,
   paired with a Kast line within three lines that does, is one call seen from two sides. Each report counts these pairs.
+- On 14 December 2026, four corrections followed the four wrong complete replies in
+  [the navigation rerun](navigation.md#adjudication-of-the-wrong-complete-replies-on-14-december-2026):
+  - A compiler forwarder stands for the declaration that it inherits. Examples are a specialized override and a
+    generic bridge. A call through `BiDiBodyLens` stops at its forwarder `inject`, at the class header
+    `body.kt:35`, but the source call `body.inject(...)` resolves to `LensInjector.inject`. A forwarder must pass
+    the call to its own class, a supertype or that type's `DefaultImpls`. A one-line `invoke` whose body calls an
+    unrelated object is a caller. The rule now also credits the call that such a body makes.
+  - The inventory reads the main classes of the checkout's other built modules. They complete the type hierarchy,
+    such as `BiDiWsMessageLens` in `core/realtime-core`. They add no candidate and no call site.
+  - When two line-table entries share an offset, the last entry in table order holds the call. The compiler
+    writes entries in the order it visits the source. `val LINK = map(` is `header.kt:67`, not `:80`.
+  - A line past the end of its file is placed through the class's Kotlin source map when the map names a source
+    file of the program. A lambda that a test passes to the inline function `composite` is `BiDiLensSpecTest.kt:341`.
+    Other inlined ranges are still not call sites.
+
+  The corrections change 17 of 941 inventory declarations: 105 sites added and 8 removed. Two of the original
+  200 cases change by one line each, and `reconcile` already paired both. The frozen case file is unchanged.
 
 Runs `a1` to `a5` came before some of these corrections. They are development evidence, not a baseline.
 
@@ -79,6 +109,11 @@ release-qualified.
 | B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 | `b4` |
 | B timing | at most 10 s for 20 declarations | 6.0 s and 5.6 s, with 30 of 30 exact each time | `b5`, `b6` |
 | D | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass | `d4`, repeated in `d5` |
+
+[The compiler oracle](compiler-oracle.md#results-14-december-2026) graded Kast 0.0.5419 on all 676 navigation
+declarations against kotlinc's own resolved uses: 0 wrong of 659 complete answers in `core/core`, and 0 wrong of
+651 complete unscoped answers in the 14 compiled modules (upper bounds 0.454% and 0.459%). Whole-word text search was exact
+on 227 of 673.
 
 Gate A's 7 rejections are all `COMPLETION_UNPROVEN`: `iterator` operators (2), a qualified declaration listing
 from an unselectable enum entry (1), `ZipkinTraces.invoke` on a companion (1), `equals` (1), a refinement limit (1)

@@ -20,7 +20,9 @@ ReadLine = Callable[[str, int], str]
 ROOT = Path(__file__).resolve().parent
 REVISION = "3200e87303028fd098792f49eca11711aa678037"
 DIGEST = "de6f5cf1188775cba67224339071f5cc5e25267ce1c5e9182ddf43a72ccb17bb"
-OTHER_DIGEST = "dbcf98b8a46bbfb0b18817ad719bd6083da7dcc9ef53572d7d8cbf5ae18e9ca4"
+# The 476 rows under the oracle corrected on 14 December 2026. Runs recorded before that date read
+# the same declarations with the earlier expected sites, digest dbcf98b8a46bbfb0b18817ad719bd6083da7dcc9ef53572d7d8cbf5ae18e9ca4.
+OTHER_DIGEST = "36bbc9d9cdbdced9ad00b3aef30fae92dff0fe0d7f49f3a8ce4ef7f0b696e1c8"
 # SHA-256 of the sorted, newline-terminated list of all 234 Kotlin and Java paths.
 SCOPE = "ff2de28c643eb48f69db815c0d21b809bdd29998d97e86d4c4b1be7d6c44fb5d"
 MODULE = "core/core"
@@ -42,6 +44,21 @@ def catalog_digest() -> str:
     return OTHER_DIGEST if "KAST_NAV_INVENTORY" in os.environ else DIGEST
 
 
+def other_catalog(inventory: Record) -> list[Record]:
+    """The pinned rows whose names no frozen case file uses, from an inventory of the same workspace."""
+    cases = ROOT / "cases"
+    document, rows = truth._frozen_cases(cases / "http4k-core.json")
+    if inventory["workspace"] != document["workspace"]:
+        raise ValueError("Inventories are for different workspaces")
+    excluded = {str(row["name"]) for row in rows}
+    for name in ("review-http4k-core.json", "review-http4k-core-d3.json"):
+        excluded.update(row["name"] for row in json.loads((cases / name).read_text())["cases"])
+    other = other_names(inventory["candidates"], excluded)
+    if hashlib.sha256(json.dumps(other, sort_keys=True).encode()).hexdigest() != OTHER_DIGEST:
+        raise ValueError("The comparison on different names does not match its pinned digest")
+    return other
+
+
 @functools.cache
 def catalog() -> dict[str, Record]:
     cases = ROOT / "cases"
@@ -49,15 +66,7 @@ def catalog() -> dict[str, Record]:
     if document["digest"] != DIGEST:
         raise ValueError("Original cases changed")
     if "KAST_NAV_INVENTORY" in os.environ:
-        inventory = json.loads(Path(os.environ["KAST_NAV_INVENTORY"]).read_text())
-        if inventory["workspace"] != document["workspace"]:
-            raise ValueError("Inventories are for different workspaces")
-        excluded = {str(row["name"]) for row in rows}
-        for name in ("review-http4k-core.json", "review-http4k-core-d3.json"):
-            excluded.update(row["name"] for row in json.loads((cases / name).read_text())["cases"])
-        rows = other_names(inventory["candidates"], excluded)
-        if hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest() != OTHER_DIGEST:
-            raise ValueError("The comparison on different names does not match its pinned digest")
+        rows = other_catalog(json.loads(Path(os.environ["KAST_NAV_INVENTORY"]).read_text()))
     workspace = cast(Record, document["workspace"])
     if (
         workspace["revision"] != REVISION
