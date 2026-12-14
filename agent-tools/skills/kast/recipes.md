@@ -399,7 +399,8 @@ to nothing.
 
 For each affected declaration, the report lists the uses outside the diff as `file:line`, each marked production or test, and counts the uses that the diff itself
 edits. A callable reference such as `items.any(helper::isEligible)` is a listed use, because a changed signature
-breaks it as it breaks a call. Check every listed use against the diff, as the report's last line asks, and report each use that the diff
+breaks it as it breaks a call. A changed override also lists the uses of each member it overrides, such as calls through
+an interface, because a call bound to that member can run the change. Check every listed use against the diff, as the report's last line asks, and report each use that the diff
 breaks at that use's own file and line. A review that did this found the omitted call in every measured case.
 A review that only read the lists found it in three cases of four.
 

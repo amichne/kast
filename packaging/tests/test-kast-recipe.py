@@ -2082,6 +2082,72 @@ class TextReplyTest(KastRecipeCase):
             result.stdout,
         )
 
+class AffectedSupersTest(KastRecipeCase):
+    """A call bound to a member that a changed override overrides can run the change, so its uses are listed too."""
+
+    maxDiff = None
+    BASE = "package demo\nclass Impl : Store {\n    override fun save() = 1\n}\n"
+    PLAIN = "package demo\nclass Impl {\n    fun save() = 1\n}\n"
+    SUPER_ROW = '"exact:v5:T|qualified|demo.Store.save|src/main/Store.kt|10"'
+
+    def change(self, base: str) -> None:
+        AffectedTest.commit_source(self, base, base.replace("= 1", "= 2"))
+
+    def listing(self, base: str) -> dict:
+        changed = base.replace("= 1", "= 2")
+        start = changed.index("    ") + 4
+        end = changed.index("= 2") + 3
+        return {"prefix": ["query", "--all", "--in", "src/main/a.kt"],
+                "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A|function|{start}|{end}|save"]]'}
+
+    def supers(self, verdict: str = VERDICT, rows: str = SUPER_ROW, status: int = 0) -> dict:
+        return {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "supers"],
+                "stdout": f'["null {RESULT}",{verdict},[{rows}]]', "status": status}
+
+    @staticmethod
+    def uses(ref: str, rows: str) -> dict:
+        return {"prefix": ["query", "--ref", ref, "--relation", "references"],
+                "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]', "unordered": True}
+
+    def test_an_override_lists_the_uses_of_the_member_it_overrides(self) -> None:
+        self.change(self.BASE)
+        plan = [self.listing(self.BASE), self.supers(), self.uses("exact:v5:A", ""),
+                self.uses("exact:v5:T", "src/main/Use.kt|candidate:v5:u|CODE|0")]
+        result, _ = self.run_recipe(plan, "affected", "--base", "HEAD")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual((True, []), (document["complete"], document["incomplete"]))
+        own, inherited = document["changed"]
+        self.assertEqual(("save", 3, 3, []), (own["name"], own["first"], own["last"], own["production"]))
+        self.assertEqual(
+            {"name": "demo.Store.save", "kind": "function", "file": "src/main/Store.kt", "overridden_by": "save",
+             "complete": True, "production": ["src/main/Use.kt:1"], "tests": [], "uses_in_diff": 0,
+             "verdict": json.loads(VERDICT), "rejection": None},
+            inherited,
+        )
+        result, _ = self.run_recipe(plan, "affected", "--base", "HEAD", text=True)
+        self.assertIn(
+            "- `demo.Store.save`, function at src/main/Store.kt, which `save` overrides: a call bound to it can run the "
+            "change. Used 0 times inside the diff. Uses the diff does not edit:\n  - src/main/Use.kt:1 (production)\n",
+            result.stdout,
+        )
+
+    def test_a_kotlin_declaration_without_override_reads_no_supers(self) -> None:
+        self.change(self.PLAIN)
+        document = json.loads(self.run_recipe([self.listing(self.PLAIN), self.uses("exact:v5:A", "")],
+                                              "affected", "--base", "HEAD")[0].stdout)
+        self.assertEqual((True, ["save"]), (document["complete"], [e["name"] for e in document["changed"]]))
+
+    def test_an_unproven_supers_list_leaves_the_answer_incomplete(self) -> None:
+        self.change(self.BASE)
+        for supers in (self.supers(verdict=QUALIFIED_VERDICT, rows=""),
+                       self.supers(rows="", status=10)):
+            document = json.loads(self.run_recipe([self.listing(self.BASE), supers, self.uses("exact:v5:A", "")],
+                                                  "affected", "--base", "HEAD")[0].stdout)
+            self.assertEqual((False, ["SUPERS_INCOMPLETE:save"]), (document["complete"], document["incomplete"]))
+            self.assertEqual(["save"], [e["name"] for e in document["changed"]])
+
+
 class ImpactScopeTest(KastRecipeCase):
     SEED = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'
     COMPLETE = '{"type":"complete","status":"complete","paths":1,"result":"result:v1:1"}'
