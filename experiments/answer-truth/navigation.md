@@ -312,7 +312,9 @@ system instructions, later searches, reasoning and answers. The numbers describe
 
 [`promptfooconfig-lsp.yaml`](promptfooconfig-lsp.yaml) adds a third retrieval arm, `lsp`, to the same cases.
 The arm starts one stdio language server for the checkout and sends `textDocument/references` from each case's
-declared name. [`navigation_lsp.py`](navigation_lsp.py) holds the client. It sends no model prompt.
+declared name. [`navigation_lsp.py`](navigation_lsp.py) holds the client, and
+[`navigation_lsp_protocol.py`](navigation_lsp_protocol.py) types each message that it sends and reads. It sends no
+model prompt.
 
 ```bash
 export KAST_NAV_LSP_COMMAND="kotlin-lsp --stdio"   # Any stdio language server.

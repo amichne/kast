@@ -5,8 +5,8 @@ declaration. A language server returns references, not call sites, and it never 
 `call_sites` therefore removes the reference kinds that the prompt excludes and that the Kast recipe leaves out:
 imports, comments and documentation, strings, and callable references such as `::name`. The removal lexes the file
 for comments and strings and reads the reference's own line for the rest, so it cannot add a location or separate
-overloads. A request that gets no reply in time gives a typed no-reply result, never an empty list. Every list that this arm presents has evidence
-`lsp`: never `compiler`, because nothing in the protocol proves completion.
+overloads. A request that gets no reply in time gives a typed no-reply result, never an empty list. Every list
+that this arm presents has evidence `lsp`: never `compiler`, because nothing in the protocol proves completion.
 
 Settings, read from the environment:
 
@@ -29,18 +29,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from queue import Empty, Queue
-from typing import IO, Any
+from typing import IO
 from urllib.parse import unquote, urlparse
 
 import answer_truth as truth
+import navigation_lsp_protocol as rpc
+from navigation_lsp_protocol import LspError
 
-Json = dict[str, Any]  # A decoded JSON-RPC message.
 STARTUP_REQUEST_TIMEOUT_S = 900.0
 LANGUAGES = {".kt": "kotlin", ".kts": "kotlin", ".java": "java"}
-
-
-class LspError(RuntimeError):
-    """The server failed, replied with an error or stopped. Never read as an empty list."""
 
 
 class NoReply(LspError):
@@ -88,7 +85,7 @@ class SourceFile:
         return start, self.text[start:end].rstrip("\r")
 
     def is_call_reference(self, line: int, column: int) -> bool:
-        """False for a reference that the prompt excludes: an import, a comment, KDoc, a string or a callable reference."""
+        """False for a reference that the prompt excludes: an import, comment, KDoc, string or callable reference."""
         start, text = self.line(line)
         if text.lstrip().startswith(("import ", "package ")):
             return False
@@ -176,77 +173,86 @@ def source_reader(root: Path) -> Callable[[str], SourceFile]:
 
 
 class Connection:
-    """Content-Length framed JSON-RPC 2.0 over a pair of byte streams, with one reader thread."""
+    """Content-Length framed JSON-RPC 2.0 over a pair of byte streams, with one reader thread.
+
+    It sends only typed `rpc` messages and decodes every frame with `rpc.decode`. An invalid frame stops the reader,
+    so every open request ends as `LspError`.
+    """
 
     def __init__(self, reader: IO[bytes], writer: IO[bytes]) -> None:
         self._writer = writer
         self._lock = threading.Lock()
         self._next = 0
-        self._replies: dict[int, Queue[Json]] = {}
-        self.notifications: Queue[Json] = Queue()
-        self._server_requests: Callable[[Json], object] = lambda message: None
+        self._replies: dict[int, Queue[rpc.Reply | None]] = {}  # None: the stream ended.
+        self.notifications: Queue[rpc.ServerNotification] = Queue()
+        self._server_requests: Callable[[rpc.ServerRequest], rpc.ConfigurationResult | rpc.NullResult] = (
+            lambda message: rpc.NullResult()
+        )
         self._closed = threading.Event()
         threading.Thread(target=self._read, args=(reader,), daemon=True).start()
 
-    def on_request(self, handler: Callable[[Json], object]) -> None:
+    def on_request(self, handler: Callable[[rpc.ServerRequest], rpc.ConfigurationResult | rpc.NullResult]) -> None:
         self._server_requests = handler
 
-    def _send(self, message: Json) -> None:
-        body = json.dumps({"jsonrpc": "2.0", **message}, separators=(",", ":")).encode()
+    def send(self, message: rpc.Outgoing) -> None:
+        body = json.dumps(message.encode(), separators=(",", ":")).encode()
         with self._lock:
             self._writer.write(f"Content-Length: {len(body)}\r\n\r\n".encode() + body)
             self._writer.flush()
 
-    def notify(self, method: str, params: object) -> None:
-        self._send({"method": method, "params": params})
+    def notify(self, method: str, params: rpc.Params | None) -> None:
+        self.send(rpc.Notification(method=method, params=params))
 
-    def request(self, method: str, params: object, timeout: float = STARTUP_REQUEST_TIMEOUT_S) -> object:
+    def request(
+        self, method: str, params: rpc.Params | None, timeout: float = STARTUP_REQUEST_TIMEOUT_S
+    ) -> rpc.JsonValue:
         with self._lock:
             self._next += 1
             ident = self._next
             self._replies[ident] = Queue()
-        self._send({"id": ident, "method": method, "params": params})
+        self.send(rpc.Request(id=ident, method=method, params=params))
         try:
             reply = self._replies[ident].get(timeout=timeout)
         except Empty as missing:
-            self.notify("$/cancelRequest", {"id": ident})  # A late reply has no queue and is dropped.
+            self.notify("$/cancelRequest", rpc.CancelParams(ident))  # A late reply has no queue and is dropped.
             raise NoReply(f"No reply to {method} in {timeout:.0f} s") from missing
         finally:
             del self._replies[ident]
-        if "error" in reply:
-            raise LspError(f"{method} failed: {reply['error']}")
-        if reply.get("closed"):
+        if reply is None:
             raise LspError(f"The server stopped before it answered {method}")
-        return reply.get("result")
+        if reply.error is not None:
+            raise LspError(f"{method} failed: {reply.error.code} {reply.error.message}")
+        return reply.result
+
+    def _answer(self, request: rpc.ServerRequest) -> rpc.Response | rpc.ErrorResponse:
+        try:
+            return rpc.Response(id=request.id, result=self._server_requests(request))
+        except (LspError, ValueError) as failure:  # Still answer, so the server never waits.
+            return rpc.ErrorResponse(id=request.id, message=str(failure))
 
     def _read(self, reader: IO[bytes]) -> None:
         try:
-            while (message := read_message(reader)) is not None:
-                if "method" in message and "id" in message:
-                    try:
-                        self._send({"id": message["id"], "result": self._server_requests(message)})
-                    except (
-                        AttributeError,
-                        KeyError,
-                        TypeError,
-                        ValueError,
-                    ) as failure:  # Still answer, so the server never waits.
-                        self._send({"id": message["id"], "error": {"code": -32603, "message": str(failure)}})
-                elif "method" in message:
-                    self.notifications.put(message)
-                elif isinstance(message.get("id"), int) and message["id"] in self._replies:
-                    self._replies[message["id"]].put(message)
+            while (frame := read_message(reader)) is not None:
+                match rpc.decode(frame):
+                    case rpc.ServerRequest() as request:
+                        self.send(self._answer(request))
+                    case rpc.ServerNotification() as notification:
+                        self.notifications.put(notification)
+                    case rpc.Reply(id=int() as ident) as reply if ident in self._replies:
+                        self._replies[ident].put(reply)
+                    case rpc.Reply():
+                        pass  # A late reply to a cancelled request, or to none of ours.
         finally:
             self._closed.set()
             for queue in list(self._replies.values()):
-                queue.put({"closed": True})
+                queue.put(None)
 
     @property
     def closed(self) -> bool:
         return self._closed.is_set()
 
 
-def read_message(reader: IO[bytes]) -> Json | None:
+def read_message(reader: IO[bytes]) -> object | None:
     """One framed message, or None at the end of the stream. A malformed frame is an error, never a skip."""
     length = None
     while True:
@@ -266,7 +272,7 @@ def read_message(reader: IO[bytes]) -> Json | None:
     message = json.loads(body)
     if not isinstance(message, dict):
         raise LspError("A frame is not a JSON object")
-    return message
+    return message  # Decoded by rpc.decode.
 
 
 @dataclass(frozen=True)
@@ -287,44 +293,37 @@ class Session:
         assert self.process.stdin is not None and self.process.stdout is not None
         self.connection = Connection(self.process.stdout, self.process.stdin)
         self.connection.on_request(self._answer)
-        self._progress: set[object] = set()
+        self._progress: set[rpc.Id] = set()
         self._opened: set[str] = set()
         self.version = ""
         self.ready_ms = 0.0
 
     @staticmethod
-    def _answer(message: Json) -> object:
-        if message["method"] == "workspace/configuration":
-            return [None for _ in message.get("params", {}).get("items", [])]
-        if message["method"] == "workspace/workspaceFolders":
-            return None
-        return None
+    def _answer(request: rpc.ServerRequest) -> rpc.ConfigurationResult | rpc.NullResult:
+        """No settings for each configuration item, and null for any other server request."""
+        if request.method == "workspace/configuration":
+            items = request.params.get("items") if isinstance(request.params, dict) else None
+            if not isinstance(items, list):
+                raise LspError("workspace/configuration has no items")
+            return rpc.ConfigurationResult(len(items))
+        return rpc.NullResult()
 
     def start(self, settle_s: float, timeout_s: float, fallback_version: str | None) -> None:
         began = time.monotonic()
         uri = self.root.as_uri()
         result = self.connection.request(
             "initialize",
-            {
-                "processId": os.getpid(),
-                "rootUri": uri,
-                "workspaceFolders": [{"uri": uri, "name": self.root.name}],
-                "capabilities": {
-                    "window": {"workDoneProgress": True},
-                    "workspace": {"configuration": True, "workspaceFolders": True},
-                    "textDocument": {"references": {}, "synchronization": {}},
-                },
-            },
+            rpc.InitializeParams(process_id=os.getpid(), root_uri=uri, folder_name=self.root.name),
             timeout=timeout_s,
         )
-        info = result.get("serverInfo") if isinstance(result, dict) else None
-        if isinstance(info, dict) and info.get("name"):
-            self.version = f"{info['name']} {info.get('version', '')}".strip()
+        info = rpc.server_info(result)
+        if info is not None and info.version is not None:
+            self.version = f"{info.name} {info.version}"
         elif fallback_version:
-            self.version = fallback_version
+            self.version = fallback_version  # A name alone cannot separate releases.
         else:
             raise LspError("The server names no version. Set KAST_NAV_LSP_VERSION.")
-        self.connection.notify("initialized", {})
+        self.connection.notify("initialized", rpc.EmptyParams())
         self.settle(settle_s, timeout_s - (time.monotonic() - began))
         self.ready_ms = round((time.monotonic() - began) * 1000, 3)
 
@@ -344,13 +343,12 @@ class Session:
                 message = self.connection.notifications.get(timeout=min(1.0, max(0.01, deadline - now)))
             except Empty:
                 continue
-            if message.get("method") == "$/progress":
-                params = message.get("params", {})
-                kind = params.get("value", {}).get("kind")
-                if kind == "begin":
-                    self._progress.add(params.get("token"))
-                elif kind == "end":
-                    self._progress.discard(params.get("token"))
+            if message.method == "$/progress":
+                work = rpc.progress(message.params)
+                if work.kind == "begin":
+                    self._progress.add(work.token)
+                elif work.kind == "end":
+                    self._progress.discard(work.token)
                 quiet_since = time.monotonic()
 
     def _open(self, path: str) -> str:
@@ -361,8 +359,7 @@ class Session:
                 raise ValueError(f"No language for {path}")
             text = (self.root / path).read_text()
             self.connection.notify(
-                "textDocument/didOpen",
-                {"textDocument": {"uri": uri, "languageId": language, "version": 1, "text": text}},
+                "textDocument/didOpen", rpc.DidOpenParams(uri=uri, language_id=language, version=1, text=text)
             )
             self._opened.add(path)
         return uri
@@ -372,32 +369,19 @@ class Session:
         uri = self._open(path)
         result = self.connection.request(
             "textDocument/references",
-            {
-                "textDocument": {"uri": uri},
-                "position": {"line": line - 1, "character": column},
-                "context": {"includeDeclaration": False},
-            },
+            rpc.ReferenceParams(uri=uri, line=line - 1, character=column, include_declaration=False),
             timeout=timeout_s,
         )
-        if result is None:
-            return []
-        if not isinstance(result, list):
-            raise LspError("references returned something other than a list")
-        return [self._reference(location) for location in result]
+        return [self._reference(location) for location in rpc.locations(result)]
 
-    def _reference(self, location: object) -> Reference:
-        if not isinstance(location, dict) or not isinstance(location.get("uri"), str):
-            raise LspError("A reference has no URI")
-        start = location.get("range", {}).get("start", {})
-        if type(start.get("line")) is not int or type(start.get("character")) is not int:
-            raise LspError("A reference has no start position")
-        parsed = urlparse(location["uri"])
+    def _reference(self, location: rpc.Location) -> Reference:
+        parsed = urlparse(location.uri)
         path = Path(unquote(parsed.path)) if parsed.scheme == "file" else None
         try:
-            relative = path.resolve().relative_to(self.root).as_posix() if path is not None else location["uri"]
+            relative = path.resolve().relative_to(self.root).as_posix() if path is not None else location.uri
         except ValueError:
-            relative = location["uri"]  # Outside the checkout: a library or generated source.
-        return Reference(relative, start["line"] + 1, start["character"])
+            relative = location.uri  # Outside the checkout: a library or generated source.
+        return Reference(relative, location.line + 1, location.character)
 
     def close(self) -> None:
         try:

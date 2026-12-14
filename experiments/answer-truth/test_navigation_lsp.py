@@ -12,6 +12,7 @@ from unittest import mock
 import navigation as nav
 import navigation_contract as contract
 import navigation_lsp as lsp
+import navigation_lsp_protocol as rpc
 import navigation_report as report
 from test_navigation import smoke_results
 
@@ -42,7 +43,11 @@ SERVER = textwrap.dedent(
         log.write(json.dumps(message) + "\\n"); log.flush()
         method = message.get("method")
         if method == "initialize":
-            info = {} if reply == "anonymous" else {"serverInfo": {"name": "scripted", "version": "1.2"}}
+            info = {"serverInfo": {"name": "scripted", "version": "1.2"}}
+            if reply == "anonymous":
+                info = {}
+            elif reply == "unversioned":
+                info = {"serverInfo": {"name": "scripted"}}
             send({"id": message["id"], "result": {"capabilities": {"referencesProvider": True}, **info}})
         elif method == "initialized":
             send({"id": "cfg", "method": "workspace/configuration", "params": {"items": [{}, {}]}})
@@ -161,13 +166,24 @@ class SessionTest(unittest.TestCase):
         with self.assertRaisesRegex(lsp.LspError, "KAST_NAV_LSP_VERSION"):
             session.start(settle_s=0.05, timeout_s=30, fallback_version=None)
 
+    def test_a_server_name_without_a_version_takes_the_runner_version(self):
+        command = [sys.executable, "-I", str(self.workspace.server), "unversioned", str(self.workspace.log)]
+        session = lsp.Session(self.workspace.root, command)
+        self.addCleanup(session.close)
+        session.start(settle_s=0.05, timeout_s=30, fallback_version="scripted 1.3")
+        self.assertEqual(session.version, "scripted 1.3")
+        bare = lsp.Session(self.workspace.root, command)
+        self.addCleanup(bare.close)
+        with self.assertRaisesRegex(lsp.LspError, "KAST_NAV_LSP_VERSION"):
+            bare.start(settle_s=0.05, timeout_s=30, fallback_version=None)
+
     def test_startup_waits_until_open_progress_ends(self):
         session = lsp.Session(
             self.workspace.root, [sys.executable, "-I", str(self.workspace.server), "[]", str(self.workspace.log)]
         )
         self.addCleanup(session.close)
         session.connection.notifications.put(
-            {"method": "$/progress", "params": {"token": "index", "value": {"kind": "begin"}}}
+            rpc.ServerNotification(method="$/progress", params={"token": "index", "value": {"kind": "begin"}})
         )
         with self.assertRaisesRegex(lsp.LspError, "still busy"):
             session.settle(quiet_s=0.05, timeout_s=0.5)
@@ -179,6 +195,134 @@ class FramingTest(unittest.TestCase):
             lsp.read_message(io.BytesIO(b"Content-Type: x\r\n\r\n{}"))
         self.assertIsNone(lsp.read_message(io.BytesIO(b"Content-Length: 10\r\n\r\n{}")))
         self.assertEqual(lsp.read_message(io.BytesIO(b"Content-Length: 2\r\n\r\n{}")), {})
+
+
+class ProtocolTest(unittest.TestCase):
+    def test_each_sent_message_has_its_fixed_shape(self):
+        root = "file:///w"
+        expected = {
+            rpc.Request(
+                id=1, method="initialize", params=rpc.InitializeParams(process_id=7, root_uri=root, folder_name="w")
+            ): {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "processId": 7,
+                    "rootUri": root,
+                    "workspaceFolders": [{"uri": root, "name": "w"}],
+                    "capabilities": {
+                        "window": {"workDoneProgress": True},
+                        "workspace": {"configuration": True, "workspaceFolders": True},
+                        "textDocument": {"references": {}, "synchronization": {}},
+                    },
+                },
+            },
+            rpc.Notification(method="initialized", params=rpc.EmptyParams()): {
+                "jsonrpc": "2.0",
+                "method": "initialized",
+                "params": {},
+            },
+            rpc.Notification(
+                method="textDocument/didOpen",
+                params=rpc.DidOpenParams(uri=root + "/a.kt", language_id="kotlin", version=1, text="x"),
+            ): {
+                "jsonrpc": "2.0",
+                "method": "textDocument/didOpen",
+                "params": {"textDocument": {"uri": root + "/a.kt", "languageId": "kotlin", "version": 1, "text": "x"}},
+            },
+            rpc.Request(
+                id=2,
+                method="textDocument/references",
+                params=rpc.ReferenceParams(uri=root + "/a.kt", line=0, character=4, include_declaration=False),
+            ): {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "textDocument/references",
+                "params": {
+                    "textDocument": {"uri": root + "/a.kt"},
+                    "position": {"line": 0, "character": 4},
+                    "context": {"includeDeclaration": False},
+                },
+            },
+            rpc.Notification(method="$/cancelRequest", params=rpc.CancelParams(2)): {
+                "jsonrpc": "2.0",
+                "method": "$/cancelRequest",
+                "params": {"id": 2},
+            },
+            rpc.Request(id=3, method="shutdown", params=None): {"jsonrpc": "2.0", "id": 3, "method": "shutdown"},
+            rpc.Notification(method="exit", params=None): {"jsonrpc": "2.0", "method": "exit"},
+            rpc.Response(id="c", result=rpc.ConfigurationResult(2)): {
+                "jsonrpc": "2.0",
+                "id": "c",
+                "result": [None, None],
+            },
+            rpc.Response(id=4, result=rpc.NullResult()): {"jsonrpc": "2.0", "id": 4, "result": None},
+            rpc.ErrorResponse(id=5, message="bad"): {
+                "jsonrpc": "2.0",
+                "id": 5,
+                "error": {"code": -32603, "message": "bad"},
+            },
+        }
+        for message, shape in expected.items():
+            with self.subTest(message=type(message).__name__):
+                self.assertEqual(json.loads(json.dumps(message.encode())), shape)
+
+    def test_incoming_messages_decode_into_their_variant(self):
+        self.assertEqual(
+            rpc.decode({"jsonrpc": "2.0", "id": "c", "method": "workspace/configuration", "params": {"items": []}}),
+            rpc.ServerRequest(id="c", method="workspace/configuration", params={"items": []}),
+        )
+        self.assertEqual(
+            rpc.decode({"jsonrpc": "2.0", "method": "$/progress", "params": None}),
+            rpc.ServerNotification(method="$/progress", params=None),
+        )
+        self.assertEqual(
+            rpc.decode({"jsonrpc": "2.0", "id": 1, "result": None}), rpc.Reply(id=1, result=None, error=None)
+        )
+        self.assertEqual(
+            rpc.decode({"jsonrpc": "2.0", "id": 1, "error": {"code": -1, "message": "m"}}),
+            rpc.Reply(id=1, result=None, error=rpc.ReplyError(code=-1, message="m")),
+        )
+
+    def test_invalid_incoming_messages_are_rejected(self):
+        invalid = [
+            [],
+            {"id": 1, "result": None},
+            {"jsonrpc": "1.0", "id": 1, "result": None},
+            {"jsonrpc": "2.0", "id": 1},
+            {"jsonrpc": "2.0", "id": 1, "result": None, "error": {"code": 1, "message": "m"}},
+            {"jsonrpc": "2.0", "id": 1, "error": {"message": "m"}},
+            {"jsonrpc": "2.0", "id": 1.5, "result": None},
+            {"jsonrpc": "2.0", "id": True, "method": "m"},
+            {"jsonrpc": "2.0", "method": 3},
+        ]
+        for message in invalid:
+            with self.subTest(message=message), self.assertRaises(rpc.LspError):
+                rpc.decode(message)
+
+    def test_typed_readers_refine_results_and_reject_other_shapes(self):
+        self.assertEqual(
+            rpc.server_info({"serverInfo": {"name": "s", "version": "1"}}), rpc.ServerInfo(name="s", version="1")
+        )
+        self.assertEqual(
+            rpc.server_info({"serverInfo": {"name": "s", "version": ""}}), rpc.ServerInfo(name="s", version=None)
+        )
+        self.assertIsNone(rpc.server_info({"capabilities": {}}))
+        self.assertEqual(rpc.progress({"token": 3, "value": {"kind": "end"}}), rpc.Progress(token=3, kind="end"))
+        self.assertEqual(rpc.locations(None), [])
+        for reader, value in [
+            (rpc.server_info, None),
+            (rpc.server_info, {"serverInfo": {"version": "1"}}),
+            (rpc.server_info, {"serverInfo": {"name": "s", "version": 1}}),
+            (rpc.progress, {"token": 3, "value": {"kind": "done"}}),
+            (rpc.progress, {"value": {"kind": "end"}}),
+            (rpc.locations, {}),
+            (rpc.locations, [{"uri": "file:///a"}]),
+            (rpc.locations, [{"range": {"start": {"line": 0, "character": 0}}}]),
+        ]:
+            with self.subTest(reader=reader.__name__, value=value), self.assertRaises(rpc.LspError):
+                reader(value)
 
 
 class FilterTest(unittest.TestCase):
@@ -202,7 +346,7 @@ class FilterTest(unittest.TestCase):
             ("store.save(1)", 6): True,
             ("save { 1 } // save", 0): True,
             ('get("http://a") { save(1) }', 18): True,
-            ('val c = \'"\'; save(1)', 14): True,
+            ("val c = '\"'; save(1)", 14): True,
             ('val s = "${save(1)}"', 11): True,
             ('val s = "${mapOf("a" to save(1))}"', 25): True,
             ('val s = "$save and ${"x"}" + save(2)', 29): True,
@@ -219,8 +363,8 @@ class FilterTest(unittest.TestCase):
                 "save(1) */ save(2)",
                 'val raw = """',
                 "  save(3) // \\",
-                '  ${save(4)} ""\"\"""; save(5)',
-                "val url = \"http://h\"; save(6)",
+                '  ${save(4)} """"""; save(5)',
+                'val url = "http://h"; save(6)',
             ]
         )
         source = lsp.SourceFile(text, kotlin=True)
