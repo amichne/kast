@@ -106,7 +106,8 @@ def selection(sample: str) -> list[nav.Record]:
 
 def load_evidence(path: Path) -> Pairs:
     document = json.loads(path.read_text())
-    sample = {8: "smoke", 40: "pilot"}.get(len(document["results"]["results"]), "full")
+    cases = {result["vars"]["case_id"] for result in document["results"]["results"]}
+    sample = {4: "smoke", 20: "pilot"}.get(len(cases), "full")  # By case, so a third arm does not change it.
     return read_pairs(document, sample, nav.truth.line_reader(nav.checkout()))
 
 
@@ -345,7 +346,11 @@ def report(document: nav.Record, sample: str, evidence: Pairs | None = None) -> 
 def question_sizes(results: list[nav.Record], encode: Callable[[list[str]], list[int]]) -> nav.Record:
     """Size the exact participant input, never the containing Promptfoo request or grader."""
     questions = [packet(r["prompt"]["raw"], r["response"]["output"]["sites"]) for r in results]
-    sizes: dict[str, dict[str, int]] = {arm: {} for arm in nav.ARMS}
+    labels = {row["provider"]["label"] for row in results}
+    arms = nav.LSP_ARMS if contract.Arm.LSP in labels else nav.ARMS
+    if not labels <= set(arms):
+        raise ValueError(f"Unexpected arms {sorted(labels - set(arms))}")
+    sizes: dict[str, dict[str, int]] = {arm: {} for arm in arms}
     for row, count in zip(results, encode(questions), strict=True):
         sizes[row["provider"]["label"]][row["vars"]["case_id"]] = count
     delta = [sizes["kast"][key] - count for key, count in sizes["source"].items()]

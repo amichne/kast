@@ -532,6 +532,23 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(1, compared["no_reply"])
         self.assertEqual(3, compared["stats"]["exact"])
 
+    def test_input_sizes_measure_each_arm_of_a_three_arm_export(self):
+        sizes = report.question_sizes(with_lsp_arm(2)["results"]["results"], lambda q: list(map(len, q)))
+        self.assertEqual({"source", "kast", "lsp"}, {arm for arm in sizes if arm in contract.Arm})
+        self.assertEqual(4, sum(sizes[key] for key in ("shorter", "same", "longer")))
+
+    def test_a_three_arm_smoke_export_loads_as_smoke_evidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "lsp-smoke.json"
+            path.write_text(json.dumps(with_lsp_arm(2)))
+            with (
+                mock.patch.object(nav, "checkout", lambda: Path(folder)),
+                mock.patch.object(nav.truth, "line_reader", lambda root: lambda *_: ""),
+            ):
+                pairs = report.load_evidence(path)
+        self.assertEqual(4, len(pairs))
+        self.assertTrue(all(set(pair) == set(nav.LSP_ARMS) for pair in pairs.values()))
+
     def test_a_missing_or_mixed_lsp_row_rejects_the_export(self):
         document = with_lsp_arm(2)
         document["results"]["results"].pop()
