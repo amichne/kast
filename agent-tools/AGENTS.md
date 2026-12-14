@@ -4,8 +4,8 @@ title: "Kast agent onboarding"
 description: "Defines the bundled skill, shared brief, session hook, and native MCP composition."
 resource: "repo://agent-tools"
 tags: [kast, agents, plugins]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-14T17:40:00Z"
+source_revision: 42e24b97ec9182e4a5f78b40ea5428a2b5ae44d4
 code_sources:
   - path: agent-tools/README.md
   - path: agent-tools/hooks.json
@@ -19,6 +19,7 @@ code_sources:
   - path: agent-tools/skills/kast/public-cli.md
   - path: agent-tools/skills/kast/recipes.md
   - path: build-logic/src/main/kotlin/support/tasks/control/GenerateAgentToolsTask.kt
+  - path: .github/scripts/ci/checkout_skill.py
   - path: packaging/internal/query/generate-public-query.py
 x-slopsentral-claims: |
   claim pi-extension "The Pi manifest loads `./pi/session-start.ts` and discovers skills under `./skills`."
@@ -48,6 +49,8 @@ Do not publish a separate skill archive.
 `skills/kast/public-cli.md` owns authored guidance for public shell reads.
 The bundled `skills/kast/SKILL.md` links to both.
 Edit that guide directly. Keep query references under their existing generator owner.
+The `checkout-skill` generated artifact copies `skills/kast` byte for byte to `.agents/skills/kast` and `.claude/skills/kast` for agents in this checkout.
+These copies have no product version in its front matter. After a skill change, run `mise run generated --write checkout-skill` and commit both trees.
 
 `hooks/session_start.py` owns context assembly and the Codex envelope.
 Keep its runtime passive, bounded, offline, and free of semantic calls or workspace writes.

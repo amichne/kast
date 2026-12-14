@@ -17,10 +17,12 @@ class Arm(StrEnum):
     KAST = "kast"
     # The decision arm that receives the Kast list and, for a complete compiler reply, the completion statement.
     KAST_VERDICT = "kast-verdict"
+    # A language server's references on the same declaration, such as JetBrains' Kotlin LSP. Retrieval only.
+    LSP = "lsp"
 
     @property
     def uses_kast(self) -> bool:
-        return self is not Arm.SOURCE
+        return self in (Arm.KAST, Arm.KAST_VERDICT)
 
 
 class Evidence(StrEnum):
@@ -31,10 +33,18 @@ class Evidence(StrEnum):
     QUALIFIED = "qualified"
     COMPLETION_UNPROVEN = "kast:COMPLETION_UNPROVEN"
     NO_DECLARATION = "recipe:NO_DECLARATION"
+    # Language-server references with excluded kinds removed. The protocol never states completion.
+    LSP = "lsp"
+    # The server gave no references reply in time. The list is empty and the case is never exact.
+    LSP_NO_REPLY = "lsp:NO_REPLY"
 
     @property
     def fallback(self) -> bool:
-        return self not in (Evidence.SOURCE, Evidence.COMPILER)
+        return self not in (Evidence.SOURCE, Evidence.COMPILER, Evidence.LSP, Evidence.LSP_NO_REPLY)
+
+    @property
+    def answered(self) -> bool:
+        return self is not Evidence.LSP_NO_REPLY
 
 
 class Mode(StrEnum):
@@ -73,11 +83,21 @@ class Retrieval:
     retrieval_ms: float
     # Only an arm that uses Kast records its version; the source arm has no such field.
     kast_version: str | None
+    # Only the language-server arm records the server's name and version.
+    lsp_version: str | None = None
 
     def __post_init__(self) -> None:
         if self.arm.uses_kast != (self.kast_version is not None) or self.kast_version == "":
             raise ValueError(f"The {self.arm} arm needs a Kast version exactly when it uses Kast")
-        if self.arm.uses_kast == (self.evidence is Evidence.SOURCE):
+        if (self.arm is Arm.LSP) != (self.lsp_version is not None) or self.lsp_version == "":
+            raise ValueError(f"The {self.arm} arm needs a server version exactly when it is the lsp arm")
+        if self.arm is Arm.SOURCE:
+            allowed = self.evidence is Evidence.SOURCE
+        elif self.arm is Arm.LSP:
+            allowed = self.evidence in (Evidence.LSP, Evidence.LSP_NO_REPLY)
+        else:
+            allowed = self.evidence not in (Evidence.SOURCE, Evidence.LSP, Evidence.LSP_NO_REPLY)
+        if not allowed:
             raise ValueError(f"Evidence {self.evidence} does not belong to the {self.arm} arm")
         _duration(self.retrieval_ms, "retrieval")
 
@@ -91,6 +111,7 @@ class Retrieval:
             "evidence": self.evidence.value,
             "retrieval_ms": self.retrieval_ms,
             **({} if self.kast_version is None else {"kast_version": self.kast_version}),
+            **({} if self.lsp_version is None else {"lsp_version": self.lsp_version}),
         }
 
 
@@ -153,6 +174,10 @@ class DecisionMeta:
     usage: Usage
     mode: Mode = Mode.AGENT
 
+    def __post_init__(self) -> None:
+        if self.retrieval.arm is Arm.LSP:
+            raise ValueError("The lsp arm exists only in a retrieval run")
+
     def encode(self) -> Json:
         return (
             self.retrieval.encode()
@@ -173,7 +198,7 @@ def decode_metadata(value: object) -> Metadata:
     if not isinstance(value, dict):
         raise ValueError("Metadata is a JSON object")
     mode = Mode(_text(value, "mode"))
-    optional = {"kast_version"}
+    optional = {"kast_version", "lsp_version"}
     record = _exact(value, (_RETRIEVAL if mode is Mode.RETRIEVAL else _DECISION), "metadata", optional)
     retrieval = Retrieval(
         arm=Arm(_text(record, "arm")),
@@ -184,6 +209,7 @@ def decode_metadata(value: object) -> Metadata:
         evidence=Evidence(_text(record, "evidence")),
         retrieval_ms=_number(record, "retrieval_ms"),
         kast_version=_text(record, "kast_version") if "kast_version" in record else None,
+        lsp_version=_text(record, "lsp_version") if "lsp_version" in record else None,
     )
     if mode is Mode.RETRIEVAL:
         return RetrievalMeta(retrieval=retrieval)

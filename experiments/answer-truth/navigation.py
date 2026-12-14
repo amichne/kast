@@ -14,6 +14,7 @@ from typing import Any, cast
 
 import answer_truth as truth
 import navigation_contract as contract
+import navigation_lsp as lsp
 
 Record = dict[str, Any]  # JSON records passed across the Promptfoo and catalog boundaries.
 ReadLine = Callable[[str, int], str]
@@ -27,6 +28,8 @@ OTHER_DIGEST = "36bbc9d9cdbdced9ad00b3aef30fae92dff0fe0d7f49f3a8ce4ef7f0b696e1c8
 SCOPE = "ff2de28c643eb48f69db815c0d21b809bdd29998d97e86d4c4b1be7d6c44fb5d"
 MODULE = "core/core"
 ARMS = (contract.Arm.SOURCE, contract.Arm.KAST)
+# An optional third retrieval arm. promptfooconfig-lsp.yaml adds it to the same cases.
+LSP_ARMS = (*ARMS, contract.Arm.LSP)
 SOURCES = [
     f":(glob){MODULE}/src/{kind}/{language}/**/*.{extension}"
     for kind in truth.SOURCE_SETS
@@ -234,9 +237,35 @@ def retrieve(root: Path, row: Record, arm: contract.Arm) -> tuple[list[str], con
             evidence = contract.Evidence(answer.rejection or contract.Evidence.QUALIFIED)
     elif arm is contract.Arm.SOURCE:
         sites = source_sites(root, row["name"])
+    elif arm is contract.Arm.LSP:
+        sites, evidence = lsp_sites(root, row)
     else:
         raise ValueError(f"Unknown condition {arm}")
     return sorted(sites), evidence, round((time.monotonic() - start) * 1000, 3)
+
+
+def lsp_sites(root: Path, row: Record) -> tuple[frozenset[str], contract.Evidence]:
+    """The language server's references to the case's declaration, as call-site locations in the graded scope.
+
+    The first case also pays for server startup and indexing, as the first Kast case pays for its Host.
+    A references request without a reply in time is a typed no-reply result: an empty list that is never exact.
+    """
+    column = lsp.declaration_column(truth.line_reader(root)(row["file"], row["line"]), row["name"])
+    try:
+        references = lsp.session(root).references(row["file"], row["line"], column, lsp.request_timeout_s())
+    except lsp.NoReply:
+        return frozenset(), contract.Evidence.LSP_NO_REPLY
+    return lsp.call_sites(references, lsp_source(root), valid_site), contract.Evidence.LSP
+
+
+@functools.cache
+def lsp_source(root: Path) -> Callable[[str], lsp.SourceFile]:
+    return lsp.source_reader(root)
+
+
+@functools.cache
+def lsp_version() -> str:
+    return lsp.session(checkout()).version
 
 
 @dataclass(frozen=True)
@@ -244,16 +273,22 @@ class Grade:
     missing: frozenset[str]
     extra: frozenset[str]
     raw_exact: bool
+    # The arm gave no list (a language server without a reply in time). Never exact, even with no expected site.
+    unanswered: bool = False
 
     @property
     def exact(self) -> bool:
-        return not self.missing and not self.extra
+        return not self.missing and not self.extra and not self.unanswered
 
 
-def score(output: object, row: Record, line_text: ReadLine) -> Grade:
+def score(output: object, row: Record, line_text: ReadLine, answered: bool = True) -> Grade:
     if not isinstance(output, dict) or set(output) != {"sites"} or not isinstance(output["sites"], list):
         raise ValueError("Expected one sites array")
     sites = cast(list[str], output["sites"])
+    if not answered:
+        if sites:
+            raise ValueError("A list without a reply must be empty")
+        return Grade(frozenset(row["sites"]), frozenset(), False, unanswered=True)
     if not all(map(valid_site, sites)):
         raise ValueError("Invalid module path or line")
     found, expected = frozenset(sites), frozenset(row["sites"])
@@ -276,11 +311,13 @@ def call_api(prompt: str, options: Record, context: Record) -> Record:
         evidence=evidence,
         retrieval_ms=ms,
         kast_version=kast_version() if arm.uses_kast else None,
+        lsp_version=lsp_version() if arm is contract.Arm.LSP else None,
     )
     return contract.ProviderResponse(contract.Answer(sites), contract.RetrievalMeta(retrieval=retrieval)).encode()
 
 
 def get_assert(output: object, context: Record) -> Record:
     """Grade sites, never prose about how well a method performed."""
-    result = score(output, target(context), truth.line_reader(checkout()))
+    answered = contract.decode_metadata(context["metadata"]).retrieval.evidence.answered
+    result = score(output, target(context), truth.line_reader(checkout()), answered)
     return contract.GradingResult(result.exact, len(result.missing), len(result.extra)).encode()

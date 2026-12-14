@@ -45,6 +45,10 @@ node_modules/
 copilot-session-*.html
 copilot-session-*.md
 .claude/
+# The root `.claude/skills` holds the generated checkout skill; other Claude state stays local.
+!/.claude/
+/.claude/*
+!/.claude/skills/
 skills-lock.json
 # Agent instructions and navigation are checked in; only turn state stays local.
 /OUTDATED.local.md
