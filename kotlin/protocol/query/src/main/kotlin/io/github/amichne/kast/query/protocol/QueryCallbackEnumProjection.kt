@@ -20,6 +20,8 @@ internal fun CallbackDependencyContractProvenance.protocolCallbackDocument():
     when (this) {
         CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT ->
             QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT
+        CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
+            QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER
         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH ->
             QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH
         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->

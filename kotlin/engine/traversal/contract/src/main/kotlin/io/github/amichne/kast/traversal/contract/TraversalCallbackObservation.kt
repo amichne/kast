@@ -36,7 +36,7 @@ private constructor(
                 observation.requestedDomain != plan.expansion ||
                     observation.effectiveDomain != RelationScopeFingerprint.from(entry.node.endpoint, plan.expansion) ->
                     Refinement.Rejected(TraversalCallbackObservationFailure.DOMAIN_MISMATCH)
-                observation.meaning != plan.meaning ->
+                observation.meaning != entry.meaning ->
                     Refinement.Rejected(TraversalCallbackObservationFailure.MEANING_MISMATCH)
                 !plan.admitsEndpoint(entry.node.endpoint) || !plan.budget.extent.permitsExpansion(entry.depth) ->
                     Refinement.Rejected(TraversalCallbackObservationFailure.DEPTH_MISMATCH)

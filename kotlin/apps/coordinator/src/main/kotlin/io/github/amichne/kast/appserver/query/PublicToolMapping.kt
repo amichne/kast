@@ -277,6 +277,11 @@ private fun PublicToolStep.lower(): Refinement<QueryStepDocument, PublicToolInpu
                     expansionScope?.lowerExpansionScope()
                         ?: if (maximumDepth == null) QueryExpansionScopeDocument.Workspace
                         else QueryExpansionScopeDocument.RetainedSeed,
+                    when (dispatch) {
+                        null,
+                        PublicToolWalkDispatch.DECLARED -> QueryWalkDispatchDocument.DECLARED
+                        PublicToolWalkDispatch.THROUGH_SUPERS -> QueryWalkDispatchDocument.THROUGH_SUPERS
+                    },
                 )
             )
         PublicToolDistinctSymbols -> Refinement.Refined(QueryStepDocument.Distinct)

@@ -86,6 +86,7 @@ private fun dependencyContract(
                 occurrence = occurrence,
                 invocationKind = effect.kind,
                 resultEffect = effect.resultEffect,
+                provenance = effect.provenance,
             )
     }
 }
@@ -123,6 +124,7 @@ private fun bindDeclared(
     occurrence: io.github.amichne.kast.relation.contract.RelationOccurrence,
     invocationKind: CallbackDependencyInvocationKind,
     resultEffect: DeclaredCallbackResultEffect,
+    provenance: CallbackDependencyContractProvenance,
 ): CallbackBindingPreparation {
     val owner =
         context.owner(call)
@@ -136,7 +138,7 @@ private fun bindDeclared(
                 target = native.target,
                 position = native.position,
                 classDigest = native.digest,
-                provenance = CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+                provenance = provenance,
                 invocationKind = invocationKind,
             )
     ) {
@@ -196,7 +198,7 @@ private fun org.jetbrains.kotlin.analysis.api.KaSession.loadBinaryContract(
     val effect =
         when (candidate) {
             is NativeDependencyCandidate.CallsInPlace ->
-                NativeDependencyEffect.CallsInPlace(candidate.kind, candidate.resultEffect)
+                NativeDependencyEffect.CallsInPlace(candidate.kind, candidate.resultEffect, candidate.provenance)
             NativeDependencyCandidate.Iteration ->
                 when (
                     val admitted =
@@ -351,6 +353,7 @@ private sealed interface NativeDependencyEffect {
     data class CallsInPlace(
         val kind: CallbackDependencyInvocationKind,
         val resultEffect: DeclaredCallbackResultEffect,
+        val provenance: CallbackDependencyContractProvenance,
     ) : NativeDependencyEffect
 
     data class Iteration(val operation: io.github.amichne.kast.relation.contract.ReviewedIteration) :

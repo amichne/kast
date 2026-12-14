@@ -51,6 +51,26 @@ class NativeNestedCallbackCompositionTest : NativeReferenceFixtureTest() {
     fun testDepthThreeComposesEveryOwner() =
         assertComplete("scope { kotlin.with(Unit) { scope { proof.target() } } }", setOf("consumer.scope"))
 
+    fun testSourceInsideInlineDependencyWithoutContractComposesItsOwner() =
+        assertComplete("listOf(1).map { scope { proof.target() } }", setOf("consumer.scope"))
+
+    // The inner callback binds through a dependency contract, the same route a pack rule for `async` takes.
+    fun testDependencyInsideInlineDependencyWithoutContractComposesItsOwner() =
+        assertComplete("listOf(1).map { Unit.also { proof.target() } }", emptySet())
+
+    fun testSourceInsideNestedInlineDependenciesComposesItsOwner() =
+        assertComplete("listOf(listOf(1)).map { it.map { scope { proof.target() } } }", setOf("consumer.scope"))
+
+    fun testSourceInsideStoringDependencyKeepsItsEffectGap() {
+        val observed = observation(source("sequenceOf(1).map { scope { proof.target() } }.toList()"))
+        val flow = (observed.flow as CallbackInvocationFlowRead.Observed).flow
+        assertTrue(
+            "Expected the storing owner's effect gap, found ${flow.obligations}",
+            flow.obligations.contains(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN),
+        )
+        assertTrue(CompleteStaticCallbackGraph.admit(observed) is Refinement.Rejected)
+    }
+
     fun testForwardingPreservesEverySupplyContext() =
         assertComplete("relay { scope { proof.target() } }", setOf("consumer.scope", "consumer.relay"))
 

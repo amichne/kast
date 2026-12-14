@@ -278,6 +278,10 @@ class PublicQueryGenerationTest(unittest.TestCase):
             if 'openai' in name:
                 definitions['RunAction']['required'].remove('packs')
             del definitions['CallbackEffectPacks']
+            # The opt-in WALK dispatch adds one optional field.
+            definitions['Walk']['properties'].pop('dispatch')
+            if 'openai' in name:
+                definitions['Walk']['required'].remove('dispatch')
             definitions['ReferenceSource']['properties']['symbolRefs']['items']['description'] = (
                 'Opaque exact-symbol reference returned by Kast. Copy the token verbatim; '
                 'do not construct, edit, or substitute a candidate reference.'

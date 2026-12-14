@@ -5,6 +5,7 @@ import io.github.amichne.kast.relation.contract.RelationContinuation
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationEndpointFingerprint
 import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationScopeFingerprint
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import java.nio.charset.StandardCharsets
@@ -99,20 +100,35 @@ data class TraversalNode private constructor(val endpoint: RelationEndpoint) : C
 enum class TraversalFrontierEntryFailure {
     LEASE_MISMATCH,
     SCOPE_MISMATCH,
+    MEANING_MISMATCH,
 }
+
+/** One node read for one meaning: the unit of frontier, cycle and resume state. */
+data class TraversalExpansionKey(val node: RelationEndpointFingerprint, val meaning: RelationMeaning)
 
 @ConsistentCopyVisibility
 data class TraversalFrontierEntry
 private constructor(
     val node: TraversalNode,
     val depth: TraversalDepth,
+    val meaning: RelationMeaning,
 ) : Comparable<TraversalFrontierEntry> {
+    val key: TraversalExpansionKey = TraversalExpansionKey(node.fingerprint, meaning)
+
     override fun compareTo(other: TraversalFrontierEntry): Int =
-        compareValuesBy(this, other, TraversalFrontierEntry::depth, { it.node.fingerprint.value })
+        compareValuesBy(
+            this,
+            other,
+            TraversalFrontierEntry::depth,
+            { it.node.fingerprint.value },
+            { it.meaning.canonicalName() },
+        )
 
     companion object {
-        internal fun initial(plan: TraversalPlan): TraversalFrontierEntry =
-            TraversalFrontierEntry(TraversalNode.start(plan.start), TraversalDepth.Zero)
+        internal fun initial(plan: TraversalPlan): List<TraversalFrontierEntry> =
+            plan.expansionMeanings.map {
+                TraversalFrontierEntry(TraversalNode.start(plan.start), TraversalDepth.Zero, it)
+            }
 
         /**
          * Proof transition: `(TraversalPlan, TraversalNode, TraversalDepth) -> Refinement<TraversalFrontierEntry,
@@ -126,13 +142,32 @@ private constructor(
             plan: TraversalPlan,
             node: TraversalNode,
             depth: TraversalDepth,
+            meaning: RelationMeaning = plan.meaning,
         ): Refinement<TraversalFrontierEntry, TraversalFrontierEntryFailure> =
             when {
                 node.endpoint.lease != plan.start.lease ->
                     Refinement.Rejected(TraversalFrontierEntryFailure.LEASE_MISMATCH)
                 !plan.admitsEndpoint(node.endpoint) -> Refinement.Rejected(TraversalFrontierEntryFailure.SCOPE_MISMATCH)
-                else -> Refinement.Refined(TraversalFrontierEntry(node, depth))
+                meaning !in plan.expansionMeanings ->
+                    Refinement.Rejected(TraversalFrontierEntryFailure.MEANING_MISMATCH)
+                else -> Refinement.Refined(TraversalFrontierEntry(node, depth, meaning))
             }
+
+        /** Every read the plan makes at [node]: one entry for each expansion meaning. */
+        fun allFor(
+            plan: TraversalPlan,
+            node: TraversalNode,
+            depth: TraversalDepth,
+        ): Refinement<List<TraversalFrontierEntry>, TraversalFrontierEntryFailure> {
+            val entries = mutableListOf<TraversalFrontierEntry>()
+            for (meaning in plan.expansionMeanings) {
+                when (val admitted = create(plan, node, depth, meaning)) {
+                    is Refinement.Refined -> entries += admitted.value
+                    is Refinement.Rejected -> return admitted
+                }
+            }
+            return Refinement.Refined(entries)
+        }
     }
 }
 
@@ -169,7 +204,7 @@ private constructor(
                     Refinement.Rejected(TraversalPendingReadFailure.FRONTIER_MISMATCH)
                 continuation.subject != entry.node.fingerprint ->
                     Refinement.Rejected(TraversalPendingReadFailure.SELECTOR_MISMATCH)
-                continuation.meaning != plan.meaning ->
+                continuation.meaning != entry.meaning ->
                     Refinement.Rejected(TraversalPendingReadFailure.MEANING_MISMATCH)
                 continuation.scope != RelationScopeFingerprint.from(entry.node.endpoint, plan.expansion) ->
                     Refinement.Rejected(TraversalPendingReadFailure.SCOPE_MISMATCH)
@@ -207,7 +242,7 @@ class TraversalCheckpoint
 private constructor(
     val identity: TraversalIdentityFingerprint,
     val frontier: List<TraversalFrontierEntry>,
-    val visited: Set<RelationEndpointFingerprint>,
+    val visited: Set<TraversalExpansionKey>,
     val pending: TraversalPendingState,
     val terminalRelationLimitations: Set<RelationLimitation>,
     val progress: TraversalProgress,
@@ -215,7 +250,7 @@ private constructor(
 ) {
     val retainedBytes: Long =
         (frontier.sumOf { it.toString().toByteArray(StandardCharsets.UTF_8).size.toLong() } +
-            visited.sumOf { it.value.length.toLong() } +
+            visited.sumOf { it.node.value.length.toLong() + it.meaning.canonicalName().length } +
             pending.toString().toByteArray(StandardCharsets.UTF_8).size.toLong() +
             retainedOmissions.sumOf { it.toString().toByteArray(StandardCharsets.UTF_8).size.toLong() }) * 4L + 512L
 
@@ -228,7 +263,7 @@ private constructor(
         fun initial(plan: TraversalPlan): TraversalCheckpoint =
             TraversalCheckpoint(
                 identity = plan.identity,
-                frontier = Collections.unmodifiableList(listOf(TraversalFrontierEntry.initial(plan))),
+                frontier = Collections.unmodifiableList(TraversalFrontierEntry.initial(plan).sorted()),
                 visited = emptySet(),
                 pending = TraversalPendingState.None,
                 terminalRelationLimitations = emptySet(),
@@ -247,34 +282,14 @@ private constructor(
         fun create(
             plan: TraversalPlan,
             frontier: List<TraversalFrontierEntry>,
-            visited: Set<RelationEndpointFingerprint>,
+            visited: Set<TraversalExpansionKey>,
             pending: TraversalPendingState,
             terminalRelationLimitations: Set<RelationLimitation> = emptySet(),
             progress: TraversalProgress = TraversalProgress.Initial,
             retainedOmissions: List<TraversalPartialExpansion> = emptyList(),
         ): Refinement<TraversalCheckpoint, TraversalCheckpointFailure> {
-            if (frontier != frontier.sorted()) {
-                return Refinement.Rejected(TraversalCheckpointFailure.NON_DETERMINISTIC_FRONTIER)
-            }
-            if (frontier.map { it.node.fingerprint }.distinct().size != frontier.size) {
-                return Refinement.Rejected(TraversalCheckpointFailure.DUPLICATE_FRONTIER_NODE)
-            }
-            if (
-                frontier.any {
-                    it.node.endpoint.lease != plan.start.lease || !plan.admitsEndpoint(it.node.endpoint)
-                }
-            ) {
-                return Refinement.Rejected(TraversalCheckpointFailure.FRONTIER_NODE_MISMATCH)
-            }
-            val frontierIds = frontier.mapTo(linkedSetOf()) { it.node.fingerprint }
-            if (frontierIds.any(visited::contains)) {
-                return Refinement.Rejected(TraversalCheckpointFailure.VISITED_FRONTIER_OVERLAP)
-            }
-            if (pending is TraversalPendingState.Active && pending.read.entry.node.fingerprint !in visited) {
-                return Refinement.Rejected(TraversalCheckpointFailure.PENDING_NODE_NOT_VISITED)
-            }
-            if (pending is TraversalPendingState.Active && pending.read.entry.node.fingerprint in frontierIds) {
-                return Refinement.Rejected(TraversalCheckpointFailure.PENDING_NODE_IN_FRONTIER)
+            expansionStateFailure(plan, frontier, visited, pending)?.let {
+                return Refinement.Rejected(it)
             }
             when (val admitted = admitRetainedOmissions(plan, retainedOmissions, terminalRelationLimitations)) {
                 is Refinement.Refined -> Unit
@@ -313,4 +328,42 @@ private constructor(
             return Refinement.Refined(Unit)
         }
     }
+}
+
+/** The first rule that a frontier, its visited keys, and a pending read break, or null when they hold. */
+private fun expansionStateFailure(
+    plan: TraversalPlan,
+    frontier: List<TraversalFrontierEntry>,
+    visited: Set<TraversalExpansionKey>,
+    pending: TraversalPendingState,
+): TraversalCheckpointFailure? {
+    if (frontier != frontier.sorted()) {
+        return TraversalCheckpointFailure.NON_DETERMINISTIC_FRONTIER
+    }
+    if (frontier.map { it.key }.distinct().size != frontier.size) {
+        return TraversalCheckpointFailure.DUPLICATE_FRONTIER_NODE
+    }
+    if (
+        frontier.any {
+            it.node.endpoint.lease != plan.start.lease ||
+                !plan.admitsEndpoint(it.node.endpoint) ||
+                it.meaning !in plan.expansionMeanings
+        }
+    ) {
+        return TraversalCheckpointFailure.FRONTIER_NODE_MISMATCH
+    }
+    val frontierIds = frontier.mapTo(linkedSetOf()) { it.key }
+    if (frontierIds.any(visited::contains)) {
+        return TraversalCheckpointFailure.VISITED_FRONTIER_OVERLAP
+    }
+    if (visited.any { it.meaning !in plan.expansionMeanings }) {
+        return TraversalCheckpointFailure.FRONTIER_NODE_MISMATCH
+    }
+    if (pending is TraversalPendingState.Active && pending.read.entry.key !in visited) {
+        return TraversalCheckpointFailure.PENDING_NODE_NOT_VISITED
+    }
+    if (pending is TraversalPendingState.Active && pending.read.entry.key in frontierIds) {
+        return TraversalCheckpointFailure.PENDING_NODE_IN_FRONTIER
+    }
+    return null
 }

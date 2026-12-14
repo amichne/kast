@@ -375,7 +375,7 @@ private constructor(
                 return Refinement.Rejected(TraversalPageFailure.PARTIAL_EXPANSION_MISMATCH)
             if (
                 references.any {
-                    it.reference.authority != plan.start.lease.identity || it.reference.meaning != plan.meaning
+                    it.reference.authority != plan.start.lease.identity || it.reference.meaning != it.entry.meaning
                 }
             )
                 return Refinement.Rejected(TraversalPageFailure.PARTIAL_EXPANSION_MISMATCH)

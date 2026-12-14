@@ -4,6 +4,7 @@ package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
+import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
 import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackResultEffect
@@ -18,8 +19,11 @@ import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
 
 /**
  * What a compiled callable declares for one function-typed parameter, read from the symbol alone: a `callsInPlace`
- * effect, or a reviewed lazy initializer or iteration action. No call is needed, so `kast packs check` reads a library
- * rule's parameter exactly as a query reads the parameter a call maps.
+ * effect, a reviewed lazy initializer or iteration action, or an inline parameter. No call is needed, so `kast packs
+ * check` reads a library rule's parameter exactly as a query reads the parameter a call maps.
+ *
+ * A declared contract and a reviewed model keep precedence, because each states more than an inline parameter: an
+ * inline parameter proves only that the lambda runs before the function returns, any number of times.
  */
 internal fun KaSession.dependencyCandidate(
     symbol: KaNamedFunctionSymbol,
@@ -35,12 +39,24 @@ internal fun KaSession.dependencyCandidate(
     return if (effects.isEmpty()) {
         if (symbol.isLazyInitializer(parameter)) Refinement.Refined(NativeDependencyCandidate.LazyInitializer)
         else if (symbol.isIterationAction(parameter)) Refinement.Refined(NativeDependencyCandidate.Iteration)
+        else if (symbol.isInline && !parameter.isNoinline && !parameter.isCrossinline)
+            Refinement.Refined(
+                NativeDependencyCandidate.CallsInPlace(
+                    CallbackDependencyInvocationKind.UNKNOWN,
+                    DeclaredCallbackResultEffect.UNSPECIFIED,
+                    CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER,
+                )
+            )
         else Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN)
     } else {
         when (val admitted = admitDeclaredCallbackInvocationKind(effects)) {
             is Refinement.Refined ->
                 Refinement.Refined(
-                    NativeDependencyCandidate.CallsInPlace(admitted.value, symbol.resultEffect(parameter))
+                    NativeDependencyCandidate.CallsInPlace(
+                        admitted.value,
+                        symbol.resultEffect(parameter),
+                        CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+                    )
                 )
             is Refinement.Rejected -> admitted
         }
@@ -75,6 +91,7 @@ internal sealed interface NativeDependencyCandidate {
     data class CallsInPlace(
         val kind: CallbackDependencyInvocationKind,
         val resultEffect: DeclaredCallbackResultEffect,
+        val provenance: CallbackDependencyContractProvenance,
     ) : NativeDependencyCandidate
 
     data object Iteration : NativeDependencyCandidate
