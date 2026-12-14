@@ -1,7 +1,6 @@
 package io.github.amichne.kast.traversal.contract
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.RelationEndpointFingerprint
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import java.nio.charset.StandardCharsets
@@ -23,6 +22,7 @@ private constructor(
     val strategy: TraversalStrategy,
     val extent: TraversalExtent,
     val expansion: io.github.amichne.kast.relation.contract.RelationSearchBoundary,
+    val dispatch: TraversalDispatch,
 ) {
     companion object {
         /**
@@ -50,11 +50,10 @@ private constructor(
                 checkpoint.frontier.forEach { entry ->
                     appendTraversalField(entry.depth.value.toString())
                     appendTraversalField(entry.node.fingerprint.value)
+                    appendTraversalField(entry.meaning.canonicalName())
                 }
                 appendTraversalField(checkpoint.visited.size.toString())
-                checkpoint.visited.sortedBy(RelationEndpointFingerprint::value).forEach { visited ->
-                    appendTraversalField(visited.value)
-                }
+                appendVisitedKeys(checkpoint.visited)
                 appendTraversalField(checkpoint.terminalRelationLimitations.size.toString())
                 checkpoint.terminalRelationLimitations
                     .sortedBy { it.ordinal }
@@ -80,6 +79,7 @@ private constructor(
                     plan.strategy,
                     plan.budget.extent,
                     plan.expansion,
+                    plan.dispatch,
                 )
             )
         }
@@ -99,5 +99,13 @@ private constructor(
                         Refinement.Rejected(TraversalContinuationFailure.INTEGRITY_MISMATCH)
                     }
             }
+    }
+}
+
+/** Encodes each visited key, node then meaning, in one deterministic order. */
+private fun StringBuilder.appendVisitedKeys(visited: Set<TraversalExpansionKey>) {
+    visited.sortedWith(compareBy({ it.node.value }, { it.meaning.canonicalName() })).forEach { key ->
+        appendTraversalField(key.node.value)
+        appendTraversalField(key.meaning.canonicalName())
     }
 }

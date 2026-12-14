@@ -39,6 +39,8 @@ Kast gives a `callback-in-place` row without a pack in these cases:
 - `binary-contract`: the dependency binary declares a `callsInPlace` contract for the parameter.
 
 An inline parameter runs its argument in place, so its calls are `lexical`.
+A lambda inside an inline lambda gets the same proof for the outer step. In `ids.map { async { target() } }`, `map` is inline, so its lambda runs in place, and only the `async` lambda needs a proof.
+The callback observation records the outer step with provenance `KOTLIN_INLINE_PARAMETER`. A `noinline` or `crossinline` parameter gets no such proof, and neither does a function that stores its lambda, such as `Sequence.map`.
 Kast also reads some library functions with its own reviewed model. A pack cannot change that model.
 
 When Kast cannot prove who runs a lambda, the call gets no `callers` row.

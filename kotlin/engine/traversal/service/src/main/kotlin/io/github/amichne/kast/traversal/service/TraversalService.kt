@@ -76,7 +76,7 @@ class TraversalService internal constructor(private val reader: OneHopRelationRe
             val request =
                 OneHopRelationRequest(
                     node = entry.node,
-                    meaning = plan.meaning,
+                    meaning = entry.meaning,
                     scope = plan.scope,
                     budget = readBudget,
                     position = work.position,
@@ -181,12 +181,12 @@ class TraversalService internal constructor(private val reader: OneHopRelationRe
                             return TraversalResult.Rejected(TraversalRejection.ReaderContractViolation)
                     }
                 val frontier =
-                    when (val admitted = TraversalFrontierEntry.create(plan, node, nextDepth)) {
+                    when (val admitted = TraversalFrontierEntry.allFor(plan, node, nextDepth)) {
                         is Refinement.Refined -> admitted.value
                         is Refinement.Rejected ->
                             return TraversalResult.Rejected(TraversalRejection.TraversalContractViolation)
                     }
-                state.enqueue(frontier)
+                frontier.forEach(state::enqueue)
             }
 
             when (relationResult) {

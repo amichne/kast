@@ -337,13 +337,17 @@ internal fun QueryCallbackBindingDocument.DependencyContract.validDependencyCont
         return false
     return when (val authority = authority) {
         is QueryCallbackDependencyContractAuthorityDocument.Binary -> {
-            val reviewed =
+            val admitsKind =
                 when (authority.provenance) {
-                    QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT -> false
+                    QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT ->
+                        invocationKind != QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE
+                    QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER ->
+                        invocationKind == QueryCallbackDependencyInvocationKindDocument.UNKNOWN
                     QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
-                    QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> true
+                    QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->
+                        invocationKind == QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE
                 }
-            reviewed == (invocationKind == QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE) &&
+            admitsKind &&
                 target.file.value.startsWith("jar://") &&
                 target.file.value.endsWith(".class") &&
                 authority.classDigest.value.length == SHA256_HEX_LENGTH &&

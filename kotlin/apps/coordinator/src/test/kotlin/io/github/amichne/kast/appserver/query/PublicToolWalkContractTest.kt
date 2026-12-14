@@ -7,6 +7,7 @@ import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
+import io.github.amichne.kast.protocol.contract.QueryWalkDispatchDocument
 import io.github.amichne.kast.protocol.contract.TraversalStrategyDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.json.Json
@@ -117,6 +118,30 @@ class PublicToolWalkContractTest {
             )
             assertEquals(expected, lowered.strategy)
             assertEquals(QueryOutputDocument.TraversalRecords, run.output)
+        }
+    }
+
+    @Test
+    fun `walk dispatch lowers omitted and declared alike and keeps through supers`() {
+        val reference = (ProtocolText.parse("NON_ISSUED_SCHEMA_TEST_ONLY") as Refinement.Refined).value
+        val source =
+            PublicToolReferenceSource((BoundedProtocolList.create(listOf(reference)) as Refinement.Refined).value)
+        for ((provided, expected) in
+            listOf(
+                null to QueryWalkDispatchDocument.DECLARED,
+                PublicToolWalkDispatch.DECLARED to QueryWalkDispatchDocument.DECLARED,
+                PublicToolWalkDispatch.THROUGH_SUPERS to QueryWalkDispatchDocument.THROUGH_SUPERS,
+            )) {
+            val step = PublicToolWalk(PublicToolRelation.CALLERS, dispatch = provided)
+            val steps = (BoundedProtocolList.create(listOf<PublicToolStep>(step)) as Refinement.Refined).value
+            val encoded =
+                Json.encodeToJsonElement(
+                    PublicToolQuerySymbols.serializer(),
+                    PublicToolQuerySymbols(PublicToolRunAction(source, steps, PublicToolEmit())),
+                )
+            val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, encoded) as Refinement.Refined
+            val run = (admitted.value.canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run
+            assertEquals(expected, (run.steps.values.single() as QueryStepDocument.Walk).dispatch)
         }
     }
 }

@@ -32,6 +32,7 @@ import io.github.amichne.kast.traversal.contract.TraversalCheckpoint
 import io.github.amichne.kast.traversal.contract.TraversalContinuation
 import io.github.amichne.kast.traversal.contract.TraversalDepth
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
+import io.github.amichne.kast.traversal.contract.TraversalExpansionKey
 import io.github.amichne.kast.traversal.contract.TraversalFrontierEntry
 import io.github.amichne.kast.traversal.contract.TraversalLimitation
 import io.github.amichne.kast.traversal.contract.TraversalNode
@@ -436,7 +437,7 @@ private fun continuation(plan: TraversalPlan, record: TraversalRecord): Traversa
         TraversalCheckpoint.create(
                 plan,
                 listOf(frontier),
-                setOf(RelationEndpoint.subject(plan.start).fingerprint),
+                setOf(TraversalExpansionKey(RelationEndpoint.subject(plan.start).fingerprint, plan.meaning)),
                 TraversalPendingState.None,
                 progress = progress,
             )

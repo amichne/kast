@@ -70,11 +70,16 @@ class NativeDirectCalleeEvidenceTest : NativeSmartModeFixtureTest() {
             QueryCallbackFlowCauseDocument.EXTERNAL_CALLABLE,
         )
 
+    // `Sequence.map` stores its lambda, so nothing proves that the outer owner runs the supplier.
     fun testUnprovenNestedSupplierKeepsDirectCalleeAndTypedGapInOneResponse() =
         assertIncompleteSupplier(
-            "fun entry() = listOf(1).map { wrapper { \"x\" } }\n",
+            "fun entry() = sequenceOf(1).map { wrapper { \"x\" } }.toList()\n",
             QueryCallbackFlowCauseDocument.NESTED_CALLBACK_EXECUTION,
         )
+
+    // `Iterable.map` declares no contract, but its inline parameter runs the outer lambda in place.
+    fun testInlineNestedSupplierCompletesDirectCalleeQuery() =
+        assertCompleteSupplier("fun entry() = listOf(1).map { wrapper { \"x\" } }\n")
 
     fun testKnownNestedSupplierCompletesDirectCalleeQuery() =
         assertCompleteSupplier("fun entry() = kotlin.run { wrapper { \"x\" } }\n")
