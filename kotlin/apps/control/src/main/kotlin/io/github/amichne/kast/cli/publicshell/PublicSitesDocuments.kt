@@ -1,0 +1,189 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
+import io.github.amichne.kast.protocol.contract.QueryEvidenceWindowDocument
+import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
+import io.github.amichne.kast.protocol.contract.QueryResultCursor
+import io.github.amichne.kast.protocol.contract.QueryResultRetention
+import io.github.amichne.kast.protocol.contract.QueryRowWindowDocument
+import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * The fields of one complete `--output occurrences` page that the sites command reads. The page is a published CLI
+ * document, so other fields are ignored here; each field read decodes as its contract type and fails closed.
+ */
+@Serializable
+internal data class SitesPageDocument(
+    val status: SitesPageStatus,
+    val items: List<SitesRowDocument>,
+    val retention: QueryResultRetention,
+    @SerialName("row_window") val rowWindow: QueryRowWindowDocument? = null,
+    @SerialName("next_cursor") val nextCursor: QueryResultCursor? = null,
+    val coverage: SitesCoverageDocument,
+    @SerialName("original_evidence_summary") val evidenceSummary: QueryOriginalEvidenceSummaryDocument?,
+    val question: SitesQuestionDocument,
+    @SerialName("evidence_window") val evidenceWindow: QueryEvidenceWindowDocument? = null,
+    @SerialName("deferred_evidence") val deferredEvidence: List<SitesDeferredEntryDocument> = emptyList(),
+)
+
+/** A complete query document has exactly this status; any other page is passed through before decoding. */
+@Serializable
+internal enum class SitesPageStatus {
+    @SerialName("complete") COMPLETE
+}
+
+@Serializable internal data class SitesCoverageDocument(val exhaustive: Boolean)
+
+@Serializable internal data class SitesQuestionDocument(val completion: QueryCompletionDocument)
+
+/** A deferred evidence entry counts; its detail stays on the retained result. */
+@Serializable internal class SitesDeferredEntryDocument
+
+/** A row of an occurrences page. Any other row type is outside the sites contract and fails the decode. */
+@Serializable
+internal sealed interface SitesRowDocument {
+    val site: SitesOccurrenceDocument
+    val context: RelationReferenceContextDocument
+
+    @Serializable
+    @SerialName("reference-occurrence")
+    data class Reference(val occurrence: SitesReferenceDocument) : SitesRowDocument {
+        override val site: SitesOccurrenceDocument
+            get() = occurrence.occurrence
+
+        override val context: RelationReferenceContextDocument
+            get() = occurrence.context
+    }
+
+    /** A relation occurrence, such as a caller edge, is a code occurrence. */
+    @Serializable
+    @SerialName("occurrence")
+    data class Relation(val relation: SitesRelationDocument) : SitesRowDocument {
+        override val site: SitesOccurrenceDocument
+            get() = relation.occurrence
+
+        override val context: RelationReferenceContextDocument
+            get() = RelationReferenceContextDocument.CODE
+    }
+}
+
+@Serializable
+internal data class SitesReferenceDocument(
+    val occurrence: SitesOccurrenceDocument,
+    val context: RelationReferenceContextDocument,
+)
+
+@Serializable internal data class SitesRelationDocument(val occurrence: SitesOccurrenceDocument)
+
+@Serializable
+internal data class SitesOccurrenceDocument(
+    val candidateSelector: String,
+    val file: String,
+    val range: SitesRangeDocument,
+)
+
+@Serializable internal data class SitesRangeDocument(val startInclusive: Int)
+
+/** The line span of a `source read` document; only its first line places a site. */
+@Serializable internal data class SitesSourceDocument(val text: SitesSourceTextDocument)
+
+@Serializable internal data class SitesSourceTextDocument(val lines: SitesSourceLinesDocument)
+
+@Serializable internal data class SitesSourceLinesDocument(val startInclusive: Int)
+
+/** The verdict fields in the order the recipe shell matches them. */
+@Serializable
+internal data class SitesVerdict(
+    val type: SitesReplyType,
+    val status: SitesPageStatus,
+    val exhaustive: Boolean,
+    val failures: Int?,
+    val omissions: Int?,
+    val total: Int,
+    @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
+    val completion: QueryCompletionDocument,
+    @SerialName("evidence_complete") val evidenceComplete: Boolean,
+)
+
+/** The reply type of the first page. Only a complete reply reaches the verdict. */
+@Serializable
+internal enum class SitesReplyType {
+    @SerialName("complete") COMPLETE
+}
+
+/** One listed site: where it is, how Kast classified it and its line without leading space. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class SitesSite(
+    val file: String,
+    val line: Int,
+    val context: RelationReferenceContextDocument,
+    /** The UTF-16 column within the line, absent when Kast placed the line from the candidate. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val column: Int? = null,
+    val text: String,
+)
+
+/** A position that Kast resolved, so a text search must not report it. Without a column, the whole line counts. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class SitesAccountedPosition(
+    val file: String,
+    val line: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val column: Int? = null,
+)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class SitesReport(
+    val verdict: SitesVerdict,
+    val sites: List<SitesSite>,
+    @SerialName("documentation_links") val documentationLinks: Int,
+    @SerialName("import_lines") val importLines: Int,
+    @SerialName("callable_references") val callableReferences: Int,
+    val labels: Int,
+    /** Present only when requested with `--accounted`. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val accounted: List<SitesAccountedPosition>? = null,
+)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class SitesRefusal(
+    /** First, as the recipe shell reads a refusal from its opening characters. */
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: SitesRefusalType = SitesRefusalType.RECIPE_REJECTED,
+    val reason: SitesRefusalReason,
+)
+
+@Serializable
+internal enum class SitesRefusalType {
+    @SerialName("recipe_rejected") RECIPE_REJECTED
+}
+
+/** Each reason the sites command cannot state its sites, with the shell status it exits with. */
+@Serializable
+internal enum class SitesRefusalReason(val exit: PublicShellExit) {
+    /** A complete page did not decode as an occurrences page or a source read. */
+    PAGE_UNREADABLE(PublicShellExit.PROTOCOL),
+    /** A row names no candidate that Kast can place. */
+    CANDIDATE_MISSING(PublicShellExit.PROTOCOL),
+    /** Neither the file nor Kast places the row on a line. */
+    LINE_UNAVAILABLE(PublicShellExit.PROTOCOL),
+    /** The file holds no line at the position Kast gave. */
+    SOURCE_LINE_UNREADABLE(PublicShellExit.IO),
+    /** A first page has more rows but no retained result to read them from. */
+    PAGES_NOT_RETAINED(PublicShellExit.PROTOCOL),
+    /** A row page did not advance its cursor. */
+    ROW_CURSOR_STALLED(PublicShellExit.PROTOCOL),
+    /** An evidence page did not advance its cursor. */
+    EVIDENCE_CURSOR_STALLED(PublicShellExit.PROTOCOL),
+}
+
+/** Decodes published pages: unread fields are ignored, every read field keeps its contract. */
+internal val sitesPageJson = Json { ignoreUnknownKeys = true }
+
+/** Encodes reports compactly, with every required field, in declaration order. */
+internal val sitesReportJson = Json { encodeDefaults = true }

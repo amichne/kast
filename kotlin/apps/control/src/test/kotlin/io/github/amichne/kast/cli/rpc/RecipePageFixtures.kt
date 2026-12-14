@@ -156,7 +156,7 @@ internal object RecipePageFixtures {
         put("evidenceFinal", complete(last.presentationSuffix(2).fixtureValue()))
     }
 
-    private fun complete(page: QueryRunResult) = project(OperationOutcome.Complete(envelope(page)))
+    fun complete(page: QueryRunResult) = project(OperationOutcome.Complete(envelope(page)))
 
     private fun delivery(page: QueryRunResult) =
         qualified(
@@ -189,7 +189,7 @@ internal object RecipePageFixtures {
         )
     }
 
-    private fun incomplete(page: QueryRunResult) =
+    fun incomplete(page: QueryRunResult) =
         qualified(
             page,
             QueryLimitationDocument.RELATION_INCOMPLETE,

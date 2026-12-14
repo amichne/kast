@@ -233,6 +233,7 @@ kast recipe verdict --ref "$ref" --relation implementations --relation callers
 Use `kast recipe call-sites --ref "$ref"` for source uses.
 
 Each file lists the lines of its uses, with the context when it is not ordinary code. Kast supplies the line.
+The recipe reads one `kast query sites` report. Use that command when you need each site's column and line text.
 The command omits documentation links and imports, and counts them on its `Left out:` line.
 A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it. The command omits these and counts them as callable references.
 A label such as `this@build` or `return@build` names the function's scope and does not call it. The command omits these and counts them as labels.

@@ -107,6 +107,9 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.POINTER -> null
             PublicCliFlag.PATH,
             PublicCliFlag.MAX_DIAGNOSTICS -> null
+            // Presentation choices of the sites command; no query field carries them.
+            PublicCliFlag.ACCOUNTED,
+            PublicCliFlag.LIST_CALLABLE_REFERENCES -> null
         }
 }
 

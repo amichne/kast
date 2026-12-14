@@ -125,11 +125,30 @@ An expired or foreign reference rejects without a new name search or query produ
 The `result resume` command accepts only an issued output continuation.
 The `--detail` value is an issued deferred-entry selector, passed unchanged.
 
-The CLI emits one page and never drains successors implicitly.
+The CLI emits one page and never drains successors implicitly, except for [reference sites](#list-reference-sites).
 A successor cursor means that more output remains.
 It does not make a complete page unsuccessful.
 Row and evidence cursors advance independently.
 A selected row subset keeps its incomplete-input qualification.
+
+## List reference sites
+
+Use `kast query sites` to answer one references question as a whole:
+
+```sh
+kast query sites --ref "$SYMBOL_REF" --relation-in core/src/main/kotlin --json
+```
+
+The command retains its result, then reads each row and evidence page of that result.
+It places each use on its source line and applies the classification of `kast recipe call-sites`.
+Each listed site has its file, line, context, UTF-16 column and line text.
+Kast omits the column when it places the line from the candidate instead of the file.
+The report counts documentation links, imports, callable references and labels without listing them.
+Add `--list-callable-references` to list callable references as sites.
+Add `--accounted` to report each resolved position, so a text search can skip it.
+The command accepts only the relation scope flags.
+A qualified or rejected page passes through unchanged with its exit status.
+A refusal is `{"type":"recipe_rejected","reason":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.
 
 ## Read output and exit status
 

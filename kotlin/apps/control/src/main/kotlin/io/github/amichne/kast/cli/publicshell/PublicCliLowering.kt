@@ -92,7 +92,8 @@ private fun lowerAction(
         PublicCliCommandId.SOURCE_READ -> lowerReadSource(arguments, budget)
         PublicCliCommandId.DESCRIBE,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
-        PublicCliCommandId.PACKS_CHECK -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+        PublicCliCommandId.PACKS_CHECK,
+        PublicCliCommandId.QUERY_SITES -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
     }
 
 private fun lowerRun(
@@ -152,7 +153,7 @@ private fun parsePacks(
     }
 }
 
-private fun relationDomain(arguments: LexicalArguments): CliSourceDomain? {
+internal fun relationDomain(arguments: LexicalArguments): CliSourceDomain? {
     val sets = arguments.values(PublicCliFlag.RELATION_SOURCE_SET)
     val directory = arguments[PublicCliFlag.RELATION_IN]
     val productionOnly = arguments.has(PublicCliFlag.RELATION_PRODUCTION_ONLY)
@@ -300,7 +301,8 @@ private fun withoutFields(
 ): Refinement<CliOutput?, PublicCliArgumentFailure> =
     if (fields == null) Refinement.Refined(output) else Refinement.Rejected(failure)
 
-private val flagJson = Json {
+/** Encodes lowered request documents; the sites command composes its queries with the same encoding. */
+internal val flagJson = Json {
     encodeDefaults = false
     explicitNulls = false
 }
