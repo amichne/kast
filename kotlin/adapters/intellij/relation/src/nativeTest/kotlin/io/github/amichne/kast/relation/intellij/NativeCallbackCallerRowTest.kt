@@ -115,6 +115,33 @@ class NativeCallbackCallerRowTest : NativeReferenceFixtureTest() {
         )
     }
 
+    fun testSuperCallRunsTheNamedBody() {
+        val batch =
+            callers(
+                "open class Base { open fun run(block: () -> Int): Int = block() }\n" +
+                    "class Child : Base() { override fun run(block: () -> Int): Int = super.run { proof.target() } }"
+            )
+        assertEquals(
+            listOf("run" to RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan)),
+            batch.namedRows(),
+        )
+    }
+
+    fun testLambdaForwardedToASuperCallNamesTheLexicalOwner() {
+        val batch =
+            callers(
+                "open class Base { open fun run(block: () -> Int): Int = block() }\n" +
+                    "class Child : Base() {\n" +
+                    "    fun each(block: () -> Int): Int = super.run(block)\n" +
+                    "    fun caller(): Int = each { proof.target() }\n" +
+                    "}"
+            )
+        assertEquals(
+            listOf("caller" to RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan)),
+            batch.namedRows(),
+        )
+    }
+
     fun testOverrideInAFinalClassStillNamesTheLexicalOwner() {
         val batch =
             callers(
