@@ -97,7 +97,8 @@ The tests cover four things:
 - The power table against an independent log-space recomputation.
 - The episode runner against local Git repositories, a stand-in Pi and a real grade command. They check the checkout, the credential, the patch, the grade and the trace summary.
 
-The oracle reads `javap -c -l -p -s` output and source line counts only:
+The oracle reads `javap -c -l -p -s` output and source lines. The answer-truth inventory also gives it each
+class's Kotlin source map, read from the class file. The command below does not:
 
 ```sh
 python3 callsite_oracle.py sites CHECKOUT CLASSES SOURCE_ROOT MODULE DECLARATIONS.json

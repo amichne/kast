@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
 import answer_truth as at
 import review_placement as rp
+from callsite_oracle import JvmMethod, MethodId
 
 COMPLETE = {"type": "complete", "status": "complete", "exhaustive": True, "failures": 0, "omissions": 0,
             "evidence_complete": True}
@@ -17,6 +20,63 @@ class StratumTest(unittest.TestCase):
         self.assertEqual(
             [at.Stratum.ZERO, at.Stratum.FEW, at.Stratum.FEW, at.Stratum.MANY, at.Stratum.SHARED],
             [at.stratum_of(0, 1), at.stratum_of(1, 2), at.stratum_of(5, 1), at.stratum_of(6, 1), at.stratum_of(0, 3)],
+        )
+
+
+class WholeProgramTest(unittest.TestCase):
+    """Other modules complete the type hierarchy; they add no candidates and no call sites."""
+
+    def test_dependency_classes_are_the_main_class_directories_of_other_modules(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for path in (
+                "core/core/build/classes/kotlin/main",
+                "core/other/build/classes/kotlin/main",
+                "core/other/build/classes/java/main",
+                "core/other/build/classes/kotlin/test",
+                "core/other/build/tmp/build/classes/kotlin/main",
+            ):
+                (root / path).mkdir(parents=True)
+            self.assertEqual(
+                [
+                    (root / "core/other/build/classes/java/main", "core/other/src/main/java"),
+                    (root / "core/other/build/classes/kotlin/main", "core/other/src/main/kotlin"),
+                ],
+                at.dependency_classes(root, "core/core"),
+            )
+
+    def test_a_source_file_is_found_only_inside_the_module_of_its_root(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for path in ("core/core/src/main/kotlin/a/Spec.kt", "core/other/src/main/kotlin/b/Only.kt"):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text("package x\n", encoding="utf-8")
+            find = at._source_index(root, ["core/core/src/main/kotlin", "core/core/src/test/kotlin", "core/other/src/main/kotlin"])
+            self.assertEqual("core/core/src/main/kotlin/a/Spec.kt", find("x", "Spec.kt", "core/core/src/test/kotlin"))
+            self.assertIsNone(find("x", "Only.kt", "core/core/src/test/kotlin"))
+            self.assertEqual("core/other/src/main/kotlin/b/Only.kt", find("x", "Only.kt", "core/other/src/main/kotlin"))
+
+    def test_the_inventory_keeps_only_the_module_candidates_and_sites(self) -> None:
+        source = {
+            "core/core/src/main/kotlin/p/A.kt": ["package p", "class A {", "    fun greet(): Int {", "        return 1", "    }", "}"],
+            "core/core/src/test/kotlin/p/T.kt": ["package p", "class T {", "    fun check() {", "        A().greet()", "    }", "}"],
+            "core/other/src/main/kotlin/q/B.kt": ["package q", "class B {", "    fun wave(): Int {", "        A().greet()", "        return 2", "    }", "}"],
+        }
+        greet = MethodId("p/A", "greet", "()I")
+        methods = [
+            JvmMethod(greet, "core/core/src/main/kotlin/p/A.kt", (3, 4), ()),
+            JvmMethod(MethodId("p/T", "check", "()V"), "core/core/src/test/kotlin/p/T.kt", (4, 5), ((greet, 4),)),
+            JvmMethod(MethodId("q/B", "wave", "()I"), "core/other/src/main/kotlin/q/B.kt", (4, 5), ((greet, 4),)),
+        ]
+
+        def line_text(path: str, line: int) -> str:
+            lines = source.get(path, [])
+            return lines[line - 1] if 0 < line <= len(lines) else ""
+
+        candidates, _, _ = at.inventory(methods, lambda path: source.get(path, []), "m", line_text, "core/core")
+        # `wave` belongs to another module, and its call to `greet` is outside this module.
+        self.assertEqual(
+            {"check": (), "greet": ("core/core/src/test/kotlin/p/T.kt:4",)}, {row.name: row.sites for row in candidates}
         )
 
 

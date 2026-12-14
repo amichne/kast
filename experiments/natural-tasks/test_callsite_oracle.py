@@ -18,9 +18,12 @@ from callsite_oracle import (
     jvm_methods,
     locate,
     oracle_sites,
+    SourceMap,
     parse_javap,
     parse_javap_sets,
+    parse_source_map,
     report_row,
+    source_debug_extension,
 )
 
 SAMPLE = Path(__file__).resolve().parent / "oracle-sample"
@@ -397,6 +400,208 @@ public interface p.User {
         methods = [method(name) for name in ("audit$main", "audit$other", "audit$local", "audit-x1")]
         mapped = jvm_methods(Declaration("audit", "src/p/Owner.kt", 5, 5), methods, "main")
         self.assertEqual({"audit$main", "audit-x1"}, {found.identity.name for found in mapped})
+
+
+def _class_file(attributes: list[tuple[str, bytes]]) -> bytes:
+    """A minimal class file with a Long constant, one field, one method and the given class attributes.
+
+    The Long takes two constant-pool slots, and the field and method each carry one attribute,
+    so a reader that miscounts slots or member attributes cannot reach the class attributes.
+    """
+    pool: list[bytes] = []
+
+    def utf8(text: str) -> int:
+        data = text.encode()
+        pool.append(b"\x01" + len(data).to_bytes(2) + data)
+        return len(pool) + sum(1 for entry in pool[:-1] if entry[0] in (5, 6))
+
+    def index_after(entry: bytes) -> int:
+        pool.append(entry)
+        return len(pool) + sum(1 for item in pool[:-1] if item[0] in (5, 6))
+
+    this_name = utf8("p/A")
+    this_class = index_after(b"\x07" + this_name.to_bytes(2))
+    super_name = utf8("java/lang/Object")
+    super_class = index_after(b"\x07" + super_name.to_bytes(2))
+    index_after(b"\x05" + (7).to_bytes(8))
+    member, code = utf8("x"), utf8("Code")
+    names = {name: utf8(name) for name, _ in attributes}
+    count = len(pool) + sum(1 for entry in pool if entry[0] in (5, 6)) + 1
+    body = b"".join(pool)
+    one_member = (1).to_bytes(2) + b"\x00\x01" + member.to_bytes(2) + member.to_bytes(2)
+    one_member += (1).to_bytes(2) + code.to_bytes(2) + (3).to_bytes(4) + b"abc"
+    class_attributes = len(attributes).to_bytes(2) + b"".join(
+        names[name].to_bytes(2) + len(value).to_bytes(4) + value for name, value in attributes
+    )
+    return (
+        b"\xca\xfe\xba\xbe" + (0).to_bytes(2) + (65).to_bytes(2) + count.to_bytes(2) + body
+        + b"\x00\x21" + this_class.to_bytes(2) + super_class.to_bytes(2) + (0).to_bytes(2)
+        + one_member + one_member + class_attributes
+    )
+
+
+# The map that kotlinc 2.4 wrote for a lambda that a test passes to an inline function in http4k:
+# output lines 1 to 427 are the inline function's own file, and line 428 is the test's line 341.
+HTTP4K_SMAP = """SMAP
+lensSpec.kt
+Kotlin
+*S Kotlin
+*F
++ 1 lensSpec.kt
+org/http4k/lens/LensSpecKt$composite$2
++ 2 BiDiLensSpecTest.kt
+org/http4k/lens/BiDiLensSpecTest
+*L
+1#1,427:1
+341#2:428
+*E
+"""
+
+
+class CorrectionRuleTests(unittest.TestCase):
+    def test_the_last_table_entry_at_a_shared_offset_holds_the_call(self) -> None:
+        # http4k `val LINK = map(...)` then `.defaulted(...)`: the table lists line 80, then line 67, at offset 157.
+        text = """Compiled from "Header.kt"
+public final class p.Header {
+  static {};
+    descriptor: ()V
+    Code:
+       0: invokestatic  #1                  // Method map:()V
+       3: return
+    LineNumberTable:
+      line 80: 0
+      line 67: 0
+  public static final void map();
+    descriptor: ()V
+    Code:
+       0: return
+    LineNumberTable:
+      line 5: 0
+}
+"""
+        methods = parse_javap(text, "src", lambda _: 100)
+        self.assertEqual({Site("src/p/Header.kt", 67)}, oracle_sites(Declaration("map", "src/p/Header.kt", 5, 5), methods, "m"))
+
+    def test_a_source_map_resolves_each_output_line_of_its_kotlin_stratum(self) -> None:
+        source_map = parse_source_map(HTTP4K_SMAP)
+        assert source_map is not None
+        self.assertEqual(("BiDiLensSpecTest.kt", "org/http4k/lens/BiDiLensSpecTest", 341), source_map.resolve(428))
+        self.assertEqual(("lensSpec.kt", "org/http4k/lens/LensSpecKt$composite$2", 427), source_map.resolve(427))
+        self.assertIsNone(source_map.resolve(429))
+
+    def test_a_repeated_range_gives_each_input_line_its_increment_of_output_lines(self) -> None:
+        text = "SMAP\nA.kt\nKotlin\n*S Kotlin\n*F\n+ 1 A.kt\np/A\n+ 2 B.kt\np/B\n*L\n1#1,9:1\n10#2,3:100,2\n20:200\n*E\n"
+        source_map = parse_source_map(text)
+        assert source_map is not None
+        resolved = {line: source_map.resolve(line) for line in (100, 101, 102, 105, 200)}
+        self.assertEqual(
+            {100: ("B.kt", "p/B", 10), 101: ("B.kt", "p/B", 10), 102: ("B.kt", "p/B", 11),
+             105: ("B.kt", "p/B", 12), 200: ("B.kt", "p/B", 20)},
+            resolved,
+        )
+        self.assertIsNone(source_map.resolve(106))
+
+    def test_a_map_without_a_kotlin_stratum_is_no_map(self) -> None:
+        self.assertIsNone(parse_source_map("SMAP\nA.kt\nJava\n*S Java\n*F\n1 A.kt\n*L\n1:1\n*E\n"))
+
+    def test_the_class_file_reader_finds_the_source_debug_extension_after_the_members(self) -> None:
+        data = _class_file([("Deprecated", b""), ("SourceDebugExtension", HTTP4K_SMAP.encode())])
+        self.assertEqual(HTTP4K_SMAP, source_debug_extension(data))
+        self.assertIsNone(source_debug_extension(_class_file([("Deprecated", b"")])))
+        with self.assertRaises(ValueError):
+            source_debug_extension(b"\x00" * 16)
+
+    def test_a_mapped_inlined_line_is_a_call_site_in_the_file_the_map_names(self) -> None:
+        text = """Compiled from "Spec.kt"
+public final class p.Test$$inlined$composite$1 {
+  public final void invoke();
+    descriptor: ()V
+    Code:
+       0: invokestatic  #1                  // Method p/SpecKt.int:()V
+       3: invokestatic  #2                  // Method p/SpecKt.int:()V
+       6: return
+    LineNumberTable:
+      line 30: 0
+      line 31: 3
+      line 2: 6
+}
+Compiled from "Spec.kt"
+public final class p.SpecKt {
+  public static final void int();
+    descriptor: ()V
+    Code:
+       0: return
+    LineNumberTable:
+      line 5: 0
+}
+"""
+        counts = {"src/p/Spec.kt": 20, "src/p/Test.kt": 10}
+        # Line 30 maps into the program's test file; line 31 maps into a file outside the program.
+        smap = SourceMap({1: ("Spec.kt", "p/SpecKt"), 2: ("Test.kt", "p/Test"), 3: ("Strings.kt", "kotlin/text/StringsKt")},
+                         ((1, 1, 20, 1, 1), (7, 2, 1, 30, 1), (40, 3, 1, 31, 1)))
+        methods = parse_javap_sets([(text, "src")], lambda path: counts.get(path, 0), source_map=lambda _owner: smap)
+        declaration = Declaration("int", "src/p/Spec.kt", 5, 5)
+        self.assertEqual({Site("src/p/Test.kt", 7)}, oracle_sites(declaration, methods, "m"))
+        # Without a map, a line past the end of the file is still never a call site.
+        self.assertEqual(set(), oracle_sites(declaration, parse_javap_sets([(text, "src")], lambda path: counts.get(path, 0)), "m"))
+
+    def test_a_call_through_an_inheriting_class_reaches_the_declaration_through_its_forwarders(self) -> None:
+        declared = MethodId("p/Injector", "inject", "(Ljava/lang/Object;)Ljava/lang/Object;")
+        specialized = MethodId("p/BodyLens", "inject", "(Ljava/lang/String;)Ljava/lang/String;")
+        bridge = MethodId("p/BodyLens", "inject", "(Ljava/lang/Object;)Ljava/lang/Object;")
+        lines = {
+            ("src/p/Injector.kt", 3): "    fun inject(value: Any): Any = invoke(value)",
+            ("src/p/BodyLens.kt", 4): ") : Injector, Lens(metas) {",
+            ("src/p/BodyTest.kt", 9): "        body.inject(\"hello\")",
+        }
+        methods = [
+            JvmMethod(declared, "src/p/Injector.kt", (3,), ()),
+            # The specialized override calls the inherited default; the bridge calls the override.
+            JvmMethod(specialized, "src/p/BodyLens.kt", (4,), ((declared, 4),), supertypes=frozenset({"p/Injector", "p/Lens"})),
+            JvmMethod(bridge, "src/p/BodyLens.kt", (4,), ((specialized, 4),), supertypes=frozenset({"p/Injector", "p/Lens"})),
+            JvmMethod(MethodId("p/BodyTest", "roundTrip", "()V"), "src/p/BodyTest.kt", (9, 10), ((bridge, 9),)),
+        ]
+        read = lambda path, line: lines.get((path, line), "")  # noqa: E731
+        declaration = Declaration("inject", "src/p/Injector.kt", 3, 3)
+        self.assertEqual({Site("src/p/BodyTest.kt", 9)}, oracle_sites(declaration, methods, "m", read))
+
+    def test_a_one_line_function_that_calls_an_unrelated_class_is_a_caller_not_a_forwarder(self) -> None:
+        # http4k `PrintRequestAndResponse.invoke` calls `PrintRequest(...)` on its body line, which never spells `invoke`.
+        declared = MethodId("p/PrintRequest", "invoke", "()Lp/Filter;")
+        both = MethodId("p/PrintBoth", "invoke", "()Lp/Filter;")
+        lines = {
+            ("src/p/Debug.kt", 3): "        operator fun invoke(): Filter = Tap { }",
+            ("src/p/Debug.kt", 8): "            PrintRequest().then(PrintResponse())",
+            ("src/p/Debug.kt", 12): "    PrintBoth().then(this)",
+        }
+        methods = [
+            JvmMethod(declared, "src/p/Debug.kt", (3,), ()),
+            JvmMethod(both, "src/p/Debug.kt", (8,), ((declared, 8),), supertypes=frozenset({"java/lang/Object"})),
+            JvmMethod(MethodId("p/DebugKt", "debug", "()Lp/Handler;"), "src/p/Debug.kt", (12,), ((both, 12),)),
+        ]
+        read = lambda path, line: lines.get((path, line), "")  # noqa: E731
+        declaration = Declaration("invoke", "src/p/Debug.kt", 3, 3)
+        self.assertEqual({Site("src/p/Debug.kt", 8)}, oracle_sites(declaration, methods, "m", read))
+
+    def test_parsed_methods_carry_every_declared_type_above_their_owner(self) -> None:
+        text = """Compiled from "A.kt"
+public interface p.Top {
+}
+Compiled from "A.kt"
+public interface p.Middle extends p.Top {
+}
+Compiled from "A.kt"
+public final class p.Leaf implements p.Middle {
+  public void run();
+    descriptor: ()V
+    Code:
+       0: return
+    LineNumberTable:
+      line 3: 0
+}
+"""
+        leaf = next(method for method in parse_javap(text, "src", lambda _: 5) if method.identity.name == "run")
+        self.assertEqual(frozenset({"p/Middle", "p/Top"}), leaf.supertypes)
 
 
 if __name__ == "__main__":
