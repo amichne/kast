@@ -63,6 +63,7 @@ internal class QueryWalkStage(
                             budget,
                             task.stage.strategy,
                             task.stage.expansion,
+                            task.stage.dispatch,
                         )
                 ) {
                     is Refinement.Refined -> admitted.value
@@ -78,6 +79,7 @@ internal class QueryWalkStage(
                             task.cursor,
                             task.stage.strategy,
                             task.stage.expansion,
+                            task.stage.dispatch,
                         )
                 ) {
                     is Refinement.Refined -> admitted.value
@@ -165,6 +167,7 @@ private fun TraversalPlan.matches(requested: TraversalPlan): Boolean =
         meaning == requested.meaning &&
         budget == requested.budget &&
         strategy == requested.strategy &&
+        dispatch == requested.dispatch &&
         identity == requested.identity &&
         position.matches(requested.position)
 

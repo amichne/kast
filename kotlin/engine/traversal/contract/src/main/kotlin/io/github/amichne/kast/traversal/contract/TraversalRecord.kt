@@ -52,7 +52,7 @@ private constructor(
             if (fact.subject.fingerprint.value != origin.value) {
                 return Refinement.Rejected(TraversalRecordFailure.SUBJECT_MISMATCH)
             }
-            if (fact.meaning != plan.meaning) {
+            if (fact.meaning !in plan.expansionMeanings) {
                 return Refinement.Rejected(TraversalRecordFailure.MEANING_MISMATCH)
             }
             if (fact.authority != plan.start.lease.identity) {
@@ -65,7 +65,7 @@ private constructor(
                 return Refinement.Rejected(TraversalRecordFailure.DEPTH_EXCEEDS_PLAN)
             }
             val related =
-                when (plan.meaning) {
+                when (fact.meaning) {
                     RelationMeaning.Callees -> fact.target
                     RelationMeaning.References,
                     RelationMeaning.Callers,

@@ -5,6 +5,7 @@ import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.source.contract.DeclarationVisibility
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
+import io.github.amichne.kast.traversal.contract.TraversalDispatch
 import io.github.amichne.kast.traversal.contract.TraversalExtent
 import io.github.amichne.kast.traversal.contract.TraversalStrategy
 
@@ -84,6 +85,7 @@ sealed interface QueryStepSyntax {
         val extent: TraversalExtent = TraversalExtent.Exhaustive,
         val strategy: TraversalStrategy,
         val expansion: RelationSearchBoundary = extent.defaultExpansion(),
+        val dispatch: TraversalDispatch = TraversalDispatch.DECLARED,
     ) : QueryStepSyntax {
         constructor(
             meaning: RelationMeaning,

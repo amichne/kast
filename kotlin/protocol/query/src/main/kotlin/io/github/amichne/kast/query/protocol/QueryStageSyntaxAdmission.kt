@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
+import io.github.amichne.kast.protocol.contract.QueryWalkDispatchDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.TraversalStrategyDocument
 import io.github.amichne.kast.query.contract.QueryOutputSyntax
@@ -18,6 +19,7 @@ import io.github.amichne.kast.query.contract.QueryVisibilitySelection
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.source.contract.DeclarationVisibility
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
+import io.github.amichne.kast.traversal.contract.TraversalDispatch
 import io.github.amichne.kast.traversal.contract.TraversalStrategy
 
 internal fun QueryStepDocument.syntax(): QueryStepSyntax? =
@@ -78,6 +80,11 @@ private fun QueryStepDocument.Walk.walkSyntax(): QueryStepSyntax.Walk? =
                 )
         },
         expansionScope.stageBoundary().refinedOrNull() ?: return null,
+        when (dispatch) {
+            QueryWalkDispatchDocument.DECLARED -> TraversalDispatch.DECLARED
+            QueryWalkDispatchDocument.THROUGH_SUPERS ->
+                if (relation == RelationKindDocument.CALLERS) TraversalDispatch.THROUGH_SUPERS else return null
+        },
     )
 
 internal fun QueryOutputDocument.syntax(): QueryOutputSyntax? =

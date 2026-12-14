@@ -47,6 +47,16 @@ enum class QueryPrimitiveOperatorDocument {
     @SerialName("ends_with") ENDS_WITH,
 }
 
+/**
+ * Which calls a CALLERS walk follows at each node. `THROUGH_SUPERS` also walks the node's supers, so a call that binds
+ * to an interface or open member that the node overrides joins the walk through one `supers` record.
+ */
+@Serializable
+enum class QueryWalkDispatchDocument {
+    @SerialName("DECLARED") DECLARED,
+    @SerialName("THROUGH_SUPERS") THROUGH_SUPERS,
+}
+
 @Serializable
 sealed interface QueryStepDocument {
     @Serializable
@@ -77,13 +87,16 @@ sealed interface QueryStepDocument {
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         @SerialName("expansion_scope")
         val expansionScope: QueryExpansionScopeDocument = extent.defaultExpansion(),
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val dispatch: QueryWalkDispatchDocument = QueryWalkDispatchDocument.DECLARED,
     ) : QueryStepDocument {
         constructor(
             relation: RelationKindDocument,
             maximumDepth: ProtocolCount,
             strategy: TraversalStrategyDocument = TraversalStrategyDocument.BreadthFirst,
             expansionScope: QueryExpansionScopeDocument = QueryExpansionScopeDocument.RetainedSeed,
-        ) : this(relation, TraversalExtentDocument.ThroughDepth(maximumDepth), strategy, expansionScope)
+            dispatch: QueryWalkDispatchDocument = QueryWalkDispatchDocument.DECLARED,
+        ) : this(relation, TraversalExtentDocument.ThroughDepth(maximumDepth), strategy, expansionScope, dispatch)
     }
 
     @Serializable @SerialName("distinct") data object Distinct : QueryStepDocument

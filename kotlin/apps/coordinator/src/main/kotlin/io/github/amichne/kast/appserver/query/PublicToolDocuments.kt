@@ -73,6 +73,12 @@ internal enum class PublicToolRelation {
 }
 
 @Serializable
+internal enum class PublicToolWalkDispatch {
+    @SerialName("DECLARED") DECLARED,
+    @SerialName("THROUGH_SUPERS") THROUGH_SUPERS,
+}
+
+@Serializable
 internal enum class PublicToolRetention {
     @SerialName("DISCARD") DISCARD,
     @SerialName("RETAIN") RETAIN,
@@ -191,6 +197,7 @@ internal data class PublicToolWalk(
     val maximumDepth: ProtocolCount? = null,
     val strategy: PublicToolWalkStrategy? = null,
     val expansionScope: PublicToolExpansionScope? = null,
+    val dispatch: PublicToolWalkDispatch? = null,
 ) : PublicToolStep
 
 @Serializable
