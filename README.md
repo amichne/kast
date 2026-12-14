@@ -51,6 +51,7 @@ Queries use installed runtime bytes without contacting release servers. Your Gra
 ## Learn more
 
 - [Use Kast](https://kast.michne.com/use): the questions you can ask and what each answer proves
+- [Callbacks and packs](https://kast.michne.com/callbacks): who runs a call inside a lambda, and how to declare it
 - [Reference](https://kast.michne.com/reference): commands, settings, and troubleshooting
 - [Contribute to Kast](docs/development.md)
 

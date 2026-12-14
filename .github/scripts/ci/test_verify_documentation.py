@@ -16,14 +16,14 @@ class DocumentationProofTest(unittest.TestCase):
         )
         self.assertEqual([], [command for command in commands(()) if "gradlew" in command[0]])
 
-    def test_navigation_lists_exactly_the_three_public_pages(self):
+    def test_navigation_lists_exactly_the_four_public_pages(self):
         config = json.loads(Path("docs/public/docs.json").read_text())
         pages = [page for group in config["navigation"]["groups"] for page in group["pages"]]
-        self.assertEqual(["index", "use", "reference"], pages)
+        self.assertEqual(["index", "use", "callbacks", "reference"], pages)
         for page in pages:
             self.assertTrue(Path("docs/public", f"{page}.mdx").is_file(), page)
         for redirect in config["redirects"]:
-            self.assertIn(redirect["destination"], {"/", "/use", "/reference"}, redirect["source"])
+            self.assertIn(redirect["destination"], {"/", "/use", "/callbacks", "/reference"}, redirect["source"])
 
     def test_glossary_proof_retains_all_consumed_prose_and_projection_checks(self):
         self.assertEqual(
