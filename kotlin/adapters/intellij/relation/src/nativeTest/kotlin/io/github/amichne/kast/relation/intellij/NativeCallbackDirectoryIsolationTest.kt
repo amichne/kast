@@ -89,17 +89,28 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
     }
 
     fun testStandaloneApplyUsesDeclaredContract() =
-        assertDependency("Unit.apply { proof.target() }", "kotlin.apply", true)
+        assertDependency("Unit.apply { proof.target() }", "kotlin.apply", LibraryEffect.DECLARED)
 
     fun testSafeLetUsesDeclaredContract() =
-        assertDependency("val value: Int? = 1; value?.let { proof.target() }", "kotlin.let", true)
+        assertDependency("val value: Int? = 1; value?.let { proof.target() }", "kotlin.let", LibraryEffect.DECLARED)
 
-    fun testStandaloneMapKeepsMissingEffectUnproven() =
-        assertDependency("listOf(1).map { proof.target() }", "kotlin.collections.map", false)
+    // `map` declares no contract; its inline parameter alone proves that the lambda runs before `map` returns.
+    fun testStandaloneMapIsInPlaceByItsInlineParameter() =
+        assertDependency("listOf(1).map { proof.target() }", "kotlin.collections.map", LibraryEffect.INLINE_PARAMETER)
 
-    private fun assertDependency(expression: String, callable: String, declared: Boolean) {
+    // `compareBy` keeps its crossinline selector in a comparator, so nothing proves when it runs.
+    fun testCrossinlineSelectorKeepsMissingEffectUnproven() =
+        assertDependency("compareBy<Int> { proof.target() }", "kotlin.comparisons.compareBy", LibraryEffect.NONE)
+
+    private enum class LibraryEffect {
+        DECLARED,
+        INLINE_PARAMETER,
+        NONE,
+    }
+
+    private fun assertDependency(expression: String, callable: String, effect: LibraryEffect) {
         val fixture = fixture(expression)
-        assertCompilerEffect(fixture, callable, declared)
+        assertCompilerEffect(fixture, callable, effect)
         val compilation = runBlocking { fixture.read(RelationMeaning.Callers) }
         assertTrue(
             "Expected exhausted relation read, received $compilation",
@@ -107,11 +118,14 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
         )
         val callback = (compilation as RelationCompilation.Complete).batch.callbackObservations.single()
         val flow = (callback.flow as CallbackInvocationFlowRead.Observed).flow
-        if (declared) {
+        if (effect != LibraryEffect.NONE) {
             assertEquals(emptySet<CallbackInvocationFlowCause>(), flow.obligations)
             val binding = flow.binding as CallbackBindingEvidence.DependencyContract
-            assertEquals("EXACTLY_ONCE", binding.binding.invocationKind.name)
-            assertEquals("KOTLIN_BINARY_CONTRACT", binding.binding.binary.provenance.name)
+            val (kind, provenance) =
+                if (effect == LibraryEffect.DECLARED) "EXACTLY_ONCE" to "KOTLIN_BINARY_CONTRACT"
+                else "ZERO_OR_MORE" to "KOTLIN_INLINE_PARAMETER"
+            assertEquals(kind, binding.binding.invocationKind.name)
+            assertEquals(provenance, binding.binding.binary.provenance.name)
             assertTrue(CompleteStaticCallbackGraph.admit(callback) is Refinement.Refined)
         } else {
             assertEquals(setOf(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN), flow.obligations)
@@ -120,7 +134,7 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
         }
     }
 
-    private fun assertCompilerEffect(fixture: NativeReferenceFixture, callable: String, declared: Boolean) =
+    private fun assertCompilerEffect(fixture: NativeReferenceFixture, callable: String, effect: LibraryEffect) =
         runBlocking {
             readAction {
                 val file = psiManager.findFile(fixture.callerFile) as KtFile
@@ -134,13 +148,13 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
                     assertTrue(function.isInline)
                     val parameter = checkNotNull(resolved.valueArgumentMapping[lambda]?.symbol)
                     assertFalse(parameter.isNoinline)
-                    assertFalse(parameter.isCrossinline)
+                    assertEquals(effect == LibraryEffect.NONE, parameter.isCrossinline)
                     val effects =
                         function.contractEffects
                             .filterIsInstance<KaContractCallsInPlaceContractEffectDeclaration>()
                             .filter { it.valueParameterReference.symbol == parameter }
                     assertEquals(
-                        if (declared) listOf("EXACTLY_ONCE") else emptyList<String>(),
+                        if (effect == LibraryEffect.DECLARED) listOf("EXACTLY_ONCE") else emptyList<String>(),
                         effects.map { it.invocationKind.name },
                     )
                 }
