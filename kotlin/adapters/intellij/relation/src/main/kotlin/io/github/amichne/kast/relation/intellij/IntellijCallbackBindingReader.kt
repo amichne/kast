@@ -166,14 +166,17 @@ internal class IntellijCallbackBindingReader(
         if (mapped.origin == org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin.LIBRARY)
             return readCallbackDependencyContract(context, call, argument.expression)
         val target =
-            when (val result = target(mapped)) {
+            when (val result = target(mapped, call)) {
                 is Refinement.Refined -> result.value
                 is Refinement.Rejected -> return unavailable(result.failure)
             }
         return bind(call, target, mapped.position)
     }
 
-    private fun target(mapped: NativeArgument): Refinement<MappedCallbackTarget, CallbackInvocationFlowCause> {
+    private fun target(
+        mapped: NativeArgument,
+        call: KtCallElement,
+    ): Refinement<MappedCallbackTarget, CallbackInvocationFlowCause> {
         val function =
             mapped.declaration as? KtNamedFunction
                 ?: return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
@@ -182,7 +185,7 @@ internal class IntellijCallbackBindingReader(
                 ?: return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
         if (!context.scope.nativeScope.contains(file))
             return Refinement.Rejected(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
-        when (val body = context.calleeBodyProof(function)) {
+        when (val body = context.calleeBodyProof(function, call)) {
             is Refinement.Refined -> Unit
             is Refinement.Rejected -> return body
         }
