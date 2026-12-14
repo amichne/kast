@@ -61,7 +61,7 @@ internal fun IntellijCallbackFlowContext.declaredSupply(
         val rule = declaredRule(context, symbol, parameter, effects) ?: return@observedAnalyze null
         val declaration = symbol.psi as? PsiNamedElement ?: return@observedAnalyze null
         val target = supplyTarget(context, symbol, declaration) ?: return@observedAnalyze null
-        val inline = symbol.inlines(parameter)
+        val inline = symbol.isInline && !parameter.isNoinline && !parameter.isCrossinline
         DeclaredCallbackSupply(call, declaration, target, rule, inline)
     }
 }

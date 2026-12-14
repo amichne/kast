@@ -605,6 +605,19 @@
             }
           ],
           "description": "Native relation expansion domain. Omission or null selects WORKSPACE for exhaustive traversal and RETAINED_SEED for an explicit depth bound. Explicit SOURCE_DOMAIN applies before native enumeration."
+        },
+        "dispatch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "DECLARED",
+            "THROUGH_SUPERS",
+            null
+          ],
+          "x-kotlin-enum": "WalkDispatch",
+          "description": "Which calls a CALLERS walk follows. Omission, null or DECLARED follows only calls that bind to each node. THROUGH_SUPERS also reads the supers of each node, so a call through an interface or open member that the node overrides joins the walk. Each supers step is its own SUPERS record and counts as one hop toward maximumDepth. A call through a super can dispatch to another override. Only relation CALLERS accepts THROUGH_SUPERS."
         }
       },
       "required": [

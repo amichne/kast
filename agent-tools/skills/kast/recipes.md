@@ -567,6 +567,15 @@ kast describe query --section examples --jq '[.content[].value | select(.request
 kast recipe verdict --request walk.json
 ```
 
+### Details — Walk callers through interfaces
+
+A `CALLERS` walk follows only calls that bind to each node.
+A call through an interface binds to the interface member, so a walk from an implementation stops there and can still be complete.
+Add `"dispatch": "THROUGH_SUPERS"` to the `WALK` step to also read the supers of each node.
+Each supers step is its own `SUPERS` record and counts as one hop toward `maximumDepth`.
+A call through a super can run another implementation. Check each caller that the walk finds through a super.
+Only a `CALLERS` walk accepts `THROUGH_SUPERS`.
+
 ## Follow value flow from one invocation
 #topic/impact/values
 

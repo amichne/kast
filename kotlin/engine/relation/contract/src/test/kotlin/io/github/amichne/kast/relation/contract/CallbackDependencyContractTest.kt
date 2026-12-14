@@ -47,6 +47,30 @@ class CallbackDependencyContractTest {
     }
 
     @Test
+    fun `inline parameter states only an in-place run of unknown count`(): Unit =
+        with(fixture) {
+            val inline = CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER
+            val contract = create(external(), kind = CallbackDependencyInvocationKind.UNKNOWN, provenance = inline)
+            val authority = contract.value().authority as CallbackDependencyContractAuthority.Binary
+            assertEquals(inline, authority.provenance)
+            assertTrue(flow(contract.value()).value().obligations.isEmpty())
+            for (kind in
+                CallbackDependencyInvocationKind.entries - CallbackDependencyInvocationKind.UNKNOWN) assertEquals(
+                CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
+                create(external(), kind = kind, provenance = inline).failure(),
+            )
+            for (reviewed in
+                listOf(
+                    CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
+                    CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH,
+                )) assertEquals(
+                CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
+                create(external(), kind = CallbackDependencyInvocationKind.ZERO_OR_MORE, provenance = reviewed)
+                    .failure(),
+            )
+        }
+
+    @Test
     fun `contract rejects authored targets invalid formal position and invalid class digest`(): Unit =
         with(fixture) {
             assertEquals(
@@ -67,44 +91,6 @@ class CallbackDependencyContractTest {
                 create(external(), occurrence = occurrence(200, 201)).failure(),
             )
         }
-
-    /** The inline modifier is the binary's own proof; it states no count and keeps the binary target and digest. */
-    @Test
-    fun `an inline parameter binds a library target as zero or more without a body invocation`(): Unit =
-        with(fixture) {
-            val contract = inline(external()).value()
-            val authority = contract.authority as CallbackDependencyContractAuthority.Binary
-            assertEquals(CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER, authority.provenance)
-            assertEquals(CallbackDependencyInvocationKind.ZERO_OR_MORE, contract.invocationKind)
-            val flow = flow(contract).value()
-            assertTrue(flow.invocations.isEmpty())
-            assertTrue(flow.obligations.isEmpty())
-            assertEquals(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT, inline(target.evidence).failure())
-            assertEquals(
-                CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
-                CallbackDependencyContract.fromCompiler(
-                        lease.identity,
-                        occurrence(20, 80),
-                        supplyingOwner,
-                        external(),
-                        ValueArgumentPosition.parse(1).value(),
-                        DependencyClassDigest.parse("ab".repeat(32)).value(),
-                        CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER,
-                        CallbackDependencyInvocationKind.EXACTLY_ONCE,
-                    )
-                    .failure(),
-            )
-        }
-
-    private fun CallbackInvocationFlowFixture.inline(target: CompilerGroundedSymbolEvidence) =
-        CallbackDependencyContract.fromInlineParameter(
-            lease.identity,
-            occurrence(20, 80),
-            supplyingOwner,
-            target,
-            ValueArgumentPosition.parse(1).value(),
-            DependencyClassDigest.parse("ab".repeat(32)).value(),
-        )
 
     @Test
     fun `contract cannot erase source containment scan or nested activation obligations`(): Unit =
@@ -158,6 +144,7 @@ class CallbackDependencyContractTest {
         occurrence: RelationOccurrence = occurrence(20, 80),
         owner: RelationCallableBody = supplyingOwner,
         kind: CallbackDependencyInvocationKind = CallbackDependencyInvocationKind.EXACTLY_ONCE,
+        provenance: CallbackDependencyContractProvenance = CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
     ) =
         CallbackDependencyContract.fromCompiler(
             lease.identity,
@@ -166,7 +153,7 @@ class CallbackDependencyContractTest {
             target,
             ValueArgumentPosition.parse(position).value(),
             DependencyClassDigest.parse("ab".repeat(32)).value(),
-            CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+            provenance,
             kind,
         )
 

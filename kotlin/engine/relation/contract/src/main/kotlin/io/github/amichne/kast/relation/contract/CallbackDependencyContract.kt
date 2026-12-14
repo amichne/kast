@@ -21,8 +21,8 @@ value class DependencyClassDigest private constructor(val value: String) {
 enum class CallbackDependencyContractProvenance {
     KOTLIN_BINARY_CONTRACT,
     /**
-     * The compiled callable is `inline` and the parameter is neither `noinline` nor `crossinline`. The language then
-     * forbids the callable to store the lambda, so every invocation runs before the call returns, any number of times.
+     * The binary declares the function `inline` and the parameter neither `noinline` nor `crossinline`. The compiler
+     * then copies the lambda into each call site: it can run only before the function returns, any number of times.
      */
     KOTLIN_INLINE_PARAMETER,
     REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
@@ -90,10 +90,7 @@ private constructor(
             provenance: CallbackDependencyContractProvenance,
             invocationKind: CallbackDependencyInvocationKind,
         ): Refinement<CallbackDependencyContract, CallbackInvocationFlowFailure> {
-            if (
-                provenance != CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT ||
-                    invocationKind == CallbackDependencyInvocationKind.ZERO_OR_MORE
-            )
+            if (!provenance.admitsCompilerInvocation(invocationKind))
                 return Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
             return CallbackDependencyContract(
                     basis = basis,
@@ -135,30 +132,6 @@ private constructor(
             }
         }
 
-        /** An inline parameter without a `callsInPlace` contract: in place, with no count the binary declares. */
-        fun fromInlineParameter(
-            basis: SemanticReadIdentity,
-            occurrence: RelationOccurrence,
-            owner: RelationCallableBody,
-            target: CompilerGroundedSymbolEvidence,
-            position: ValueArgumentPosition,
-            classDigest: DependencyClassDigest,
-        ): Refinement<CallbackDependencyContract, CallbackInvocationFlowFailure> =
-            CallbackDependencyContract(
-                    basis = basis,
-                    occurrence = occurrence,
-                    owner = owner,
-                    target = target,
-                    position = position,
-                    authority =
-                        CallbackDependencyContractAuthority.Binary(
-                            classDigest,
-                            CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER,
-                        ),
-                    invocationKind = CallbackDependencyInvocationKind.ZERO_OR_MORE,
-                )
-                .admit()
-
         fun fromReviewedIteration(
             basis: SemanticReadIdentity,
             occurrence: RelationOccurrence,
@@ -177,6 +150,19 @@ private constructor(
                 .admit()
     }
 }
+
+/** A declared contract states one exact count; an inline parameter states only that the lambda runs in place. */
+private fun CallbackDependencyContractProvenance.admitsCompilerInvocation(
+    invocationKind: CallbackDependencyInvocationKind
+): Boolean =
+    when (this) {
+        CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT ->
+            invocationKind != CallbackDependencyInvocationKind.ZERO_OR_MORE
+        CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
+            invocationKind == CallbackDependencyInvocationKind.UNKNOWN
+        CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
+        CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> false
+    }
 
 internal fun CallbackDependencyContractAuthority.isKotlinBinaryContract(): Boolean =
     when (this) {

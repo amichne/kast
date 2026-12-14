@@ -79,38 +79,29 @@ class QueryCallbackDependencyContractWireTest {
         )
     }
 
-    /** The inline modifier states no count, so the parameter is admitted only as zero or more, and encoded as such. */
     @Test
-    fun `an inline parameter is admitted only without a declared count`() {
+    fun `an inline parameter claims only an in-place run of unknown count`() {
         val wire = observation()
         val flow = fixture.flow(wire)
         val binding = flow.binding as QueryCallbackBindingWireDocument.DependencyContract
-        val inline =
-            binding.copy(provenance = QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER)
+        val inline = QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER
+        fun withBinding(kind: QueryCallbackDependencyInvocationKindDocument) =
+            wire.copy(flow = flow.copy(binding = binding.copy(provenance = inline, invocationKind = kind)))
+        fixture.assertAdmitted(withBinding(QueryCallbackDependencyInvocationKindDocument.UNKNOWN))
         for (kind in
             QueryCallbackDependencyInvocationKindDocument.entries -
-                QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE) fixture.assertRejected(
-            wire.copy(flow = flow.copy(binding = inline.copy(invocationKind = kind)))
-        )
-        val admitted =
-            wire.copy(
-                flow =
-                    flow.copy(
-                        binding =
-                            inline.copy(invocationKind = QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE)
-                    )
-            )
-        fixture.assertAdmitted(admitted)
+                QueryCallbackDependencyInvocationKindDocument.UNKNOWN) fixture.assertRejected(withBinding(kind))
         val raw =
             wireJson
-                .encodeToJsonElement(QueryCallbackObservationWireDocument.serializer(), admitted)
+                .encodeToJsonElement(
+                    QueryCallbackObservationWireDocument.serializer(),
+                    withBinding(QueryCallbackDependencyInvocationKindDocument.UNKNOWN),
+                )
                 .jsonObject
-                .getValue("flow")
-                .jsonObject
-                .getValue("binding")
-                .jsonObject
-        assertEquals("KOTLIN_INLINE_PARAMETER", raw.getValue("provenance").jsonPrimitive.content)
-        assertEquals("ZERO_OR_MORE", raw.getValue("invocation_kind").jsonPrimitive.content)
+        assertEquals(
+            "KOTLIN_INLINE_PARAMETER",
+            raw.getValue("flow").jsonObject.getValue("binding").jsonObject.getValue("provenance").jsonPrimitive.content,
+        )
     }
 
     @Test

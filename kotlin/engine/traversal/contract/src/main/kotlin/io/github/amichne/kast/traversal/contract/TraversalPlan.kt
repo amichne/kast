@@ -152,6 +152,7 @@ sealed interface TraversalBudget {
 }
 
 enum class TraversalPlanFailure {
+    DISPATCH_REQUIRES_CALLERS,
     ONE_HOP_RECORD_LIMIT_EXCEEDS_TRAVERSAL,
     ONE_HOP_BYTE_LIMIT_EXCEEDS_TRAVERSAL,
     ONE_HOP_WORK_LIMIT_EXCEEDS_TRAVERSAL,
@@ -193,8 +194,12 @@ private constructor(
     val identity: TraversalIdentityFingerprint,
     val strategy: TraversalStrategy,
     val expansion: RelationSearchBoundary,
+    val dispatch: TraversalDispatch,
 ) {
     val scope: SymbolSearchScope = expansion.effectiveScope(RelationEndpoint.subject(start))
+
+    /** The relation meanings read at each node, in deterministic read order. */
+    val expansionMeanings: List<RelationMeaning> = dispatch.expansionMeanings(meaning)
 
     fun admitsEndpoint(endpoint: RelationEndpoint): Boolean =
         endpoint.lease == start.lease &&
@@ -219,6 +224,7 @@ private constructor(
             budget: TraversalBudget,
             strategy: TraversalStrategy = TraversalStrategy.BreadthFirst,
             expansion: RelationSearchBoundary = RelationSearchBoundary.RETAINED_SUBJECT,
+            dispatch: TraversalDispatch = TraversalDispatch.DECLARED,
         ): Refinement<TraversalPlan, TraversalPlanFailure> =
             admit(
                 selector,
@@ -227,6 +233,7 @@ private constructor(
                 TraversalPosition.Start,
                 strategy,
                 expansion,
+                dispatch,
             )
 
         /**
@@ -244,8 +251,9 @@ private constructor(
             continuation: TraversalContinuation,
             strategy: TraversalStrategy = continuation.strategy,
             expansion: RelationSearchBoundary = continuation.expansion,
+            dispatch: TraversalDispatch = continuation.dispatch,
         ): Refinement<TraversalPlan, TraversalPlanResumeFailure> {
-            val identity = traversalIdentity(selector, meaning, budget, strategy, expansion)
+            val identity = traversalIdentity(selector, meaning, budget, strategy, expansion, dispatch)
             val resumeFailure =
                 when {
                     selector.lease != continuation.start.lease -> TraversalResumeFailure.GENERATION_MISMATCH
@@ -269,6 +277,7 @@ private constructor(
                         TraversalPosition.Resume(continuation),
                         strategy,
                         expansion,
+                        dispatch,
                     )
             ) {
                 is Refinement.Refined -> Refinement.Refined(admitted.value)
@@ -290,8 +299,11 @@ private constructor(
             position: TraversalPosition,
             strategy: TraversalStrategy,
             expansion: RelationSearchBoundary,
+            dispatch: TraversalDispatch,
         ): Refinement<TraversalPlan, TraversalPlanFailure> =
             when {
+                dispatch == TraversalDispatch.THROUGH_SUPERS && meaning != RelationMeaning.Callers ->
+                    Refinement.Rejected(TraversalPlanFailure.DISPATCH_REQUIRES_CALLERS)
                 budget.oneHop.outputResults.value > budget.records.value ||
                     !budget.oneHop.resources.resultsFitWithin(budget.resources) ->
                     Refinement.Rejected(TraversalPlanFailure.ONE_HOP_RECORD_LIMIT_EXCEEDS_TRAVERSAL)
@@ -308,9 +320,10 @@ private constructor(
                             meaning,
                             budget,
                             position,
-                            traversalIdentity(selector, meaning, budget, strategy, expansion),
+                            traversalIdentity(selector, meaning, budget, strategy, expansion, dispatch),
                             strategy,
                             expansion,
+                            dispatch,
                         )
                     )
             }
@@ -329,6 +342,7 @@ private fun traversalIdentity(
     budget: TraversalBudget,
     strategy: TraversalStrategy,
     expansion: RelationSearchBoundary,
+    dispatch: TraversalDispatch,
 ): TraversalIdentityFingerprint {
     val canonical = buildString {
         appendTraversalField(selector.fingerprint.value)
@@ -347,6 +361,11 @@ private fun traversalIdentity(
                 appendTraversalField("bounded-fan-out")
                 appendTraversalField(strategy.maximumEdgesPerNode.value.toString())
             }
+        }
+        // A declared walk keeps the identity it had before dispatch existed.
+        when (dispatch) {
+            TraversalDispatch.DECLARED -> Unit
+            TraversalDispatch.THROUGH_SUPERS -> appendTraversalField("through-supers")
         }
     }
     val digest = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(StandardCharsets.UTF_8))

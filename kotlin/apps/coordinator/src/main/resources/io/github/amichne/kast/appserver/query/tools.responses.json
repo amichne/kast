@@ -632,6 +632,18 @@
                 }
               ],
               "description": "Native relation expansion domain. Omission or null selects WORKSPACE for exhaustive traversal and RETAINED_SEED for an explicit depth bound. Explicit SOURCE_DOMAIN applies before native enumeration."
+            },
+            "dispatch": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "DECLARED",
+                "THROUGH_SUPERS",
+                null
+              ],
+              "description": "Which calls a CALLERS walk follows. Omission, null or DECLARED follows only calls that bind to each node. THROUGH_SUPERS also reads the supers of each node, so a call through an interface or open member that the node overrides joins the walk. Each supers step is its own SUPERS record and counts as one hop toward maximumDepth. A call through a super can dispatch to another override. Only relation CALLERS accepts THROUGH_SUPERS."
             }
           },
           "required": [
@@ -639,7 +651,8 @@
             "relation",
             "maximumDepth",
             "strategy",
-            "expansionScope"
+            "expansionScope",
+            "dispatch"
           ],
           "additionalProperties": false,
           "description": "Traverse the reachable compiler-confirmed relation graph to exhaustion by default. Omitted or null maximumDepth with omitted or null expansionScope traverses the workspace, even when seed discovery was narrow. Explicit maximumDepth selects a bounded question. Apply destination scope before enumeration; later output filters do not reduce native search work. Resource grants do not shorten the requested question; incomplete proof rejects the fixed COMPLETE_ONLY verdict."

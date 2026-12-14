@@ -94,7 +94,7 @@ internal class NativeInlineLibraryCallbackTest : NativeCallbackEffectPackFixture
             "kotlin.runCatching",
             (binding.target.compilerEvidence.signature as CompilerSignatureDocument.Function).qualifiedIdentity.value,
         )
-        assertEquals(QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE, binding.invocationKind)
+        assertEquals(QueryCallbackDependencyInvocationKindDocument.UNKNOWN, binding.invocationKind)
         val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.Binary
         assertEquals(QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER, authority.provenance)
     }
