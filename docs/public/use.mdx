@@ -5,6 +5,7 @@ description: "The questions you can ask Kast about your Kotlin and Java code, th
 keywords:
   - "find"
   - "callers"
+  - "callbacks"
   - "impact"
   - "diagnostics"
 icon: "search"
@@ -95,6 +96,8 @@ kast recipe verdict --ref "$ref" --relation implementations
   ```
 
 A `callers` row names the calling declaration, not the call site. A call inside a lambda that runs later makes a row only when Kast proves which declaration runs the lambda. The verdict counts the other calls separately.
+Each row says why it is a caller: the call text, a lambda that runs in place, the member that runs a stored lambda, or a `by lazy` property.
+IntelliJ IDEA names the function that contains the lambda instead. [Callbacks and packs](/callbacks) explains the difference, how to recover when Kast cannot prove a caller, and how to declare one with a pack.
 
 ## Review a change
 

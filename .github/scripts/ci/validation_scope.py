@@ -21,6 +21,7 @@ DOCUMENTATION_PATHS = frozenset(
     {
         "docs/public/index.mdx",
         "docs/public/use.mdx",
+        "docs/public/callbacks.mdx",
         "docs/public/reference.mdx",
     }
 )

@@ -53,8 +53,8 @@ class PublicSkillCommandDriftTest {
         assertTrue("kast query --ref \"\$ref\" --relation callers $selection --json" in section)
         val example = "kast query --name target --relation callers $selection"
         assertTrue(example in publicCliHelp(PublicCliCommandId.PACKS_CHECK))
-        val reference = Files.readString(Path.of("../../../docs/public/reference.mdx"))
-        val referenceSection = reference.substringAfter("## Callback effect packs").substringBefore("\n## ")
+        val page = Files.readString(Path.of("../../../docs/public/callbacks.mdx"))
+        val referenceSection = page.substringAfter("\n## Write a pack\n").substringBefore("\n## ")
         val publicPack = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(referenceSection).last()
         assertEquals(pack, Json.decodeFromString<CallbackEffectPackDocument>(publicPack.groupValues[1]))
         assertTrue(example in referenceSection)

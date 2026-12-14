@@ -97,11 +97,28 @@ Kast supplies its own Java and IntelliJ runtime. You do not need desktop IDEA, P
 - **Network.** Queries use the installed runtime and never contact release servers. Gradle can still need network access and build credentials.
 - **Resources.** Each project has its own Host. A Host stops itself after 30 minutes without work and starts again on the next query.
 
+## What you can do with Kast
+
+| Task | Start with | Page |
+| --- | --- | --- |
+| Find a declaration and its uses | `kast find` | [Use Kast](/use#find-a-declaration-and-its-uses) |
+| Find callers and implementations | `kast recipe verdict`, `dispatch-sites` | [Use Kast](/use#find-callers-and-implementations) |
+| Review a change | `kast recipe affected` | [Use Kast](/use#review-a-change) |
+| Follow a value | `kast recipe impact` | [Use Kast](/use#follow-a-value) |
+| Check compiler diagnostics | `kast diagnostic check` | [Use Kast](/use#check-compiler-diagnostics) |
+| Make a supported edit | MCP `add_declaration`, `replace_body` | [Use Kast](/use#make-a-supported-edit) |
+| Attribute calls inside lambdas, and declare callback effects | `kast packs check`, `--packs` | [Callbacks and packs](/callbacks) |
+| Compose your own query | `kast query`, `kast describe` | [Use Kast](/use#write-a-query-directly) |
+| Install, configure, and share an index | `kast agent`, `kast config`, `kast index` | [Reference](/reference) |
+
 ## Next
 
 <Columns cols={2}>
   <Card title="Use Kast" icon="search" href="/use">
     The questions you can ask, and what each answer proves.
+  </Card>
+  <Card title="Callbacks and packs" icon="workflow" href="/callbacks">
+    Who runs a call inside a lambda, and how to declare it.
   </Card>
   <Card title="Reference" icon="book-open" href="/reference">
     Commands, agent setup, settings, and troubleshooting.
