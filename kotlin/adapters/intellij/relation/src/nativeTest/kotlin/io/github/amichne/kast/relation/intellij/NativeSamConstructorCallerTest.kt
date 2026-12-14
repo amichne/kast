@@ -14,7 +14,10 @@ import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import kotlinx.coroutines.runBlocking
 
-/** SAM and class constructors are never inline, so their lambdas are callbacks like any non-inline argument. */
+/**
+ * SAM and class constructors are never inline, and neither is a SAM conversion at a Java call, so their lambdas are
+ * callbacks like any non-inline argument.
+ */
 class NativeSamConstructorCallerTest : NativeReferenceFixtureTest() {
     override val fixtureSdkName = "sam-constructor-caller-jdk"
 
@@ -31,7 +34,7 @@ class NativeSamConstructorCallerTest : NativeReferenceFixtureTest() {
         assertEquals("Neither enclosing function executes the stored body", emptyList<Any>(), batch.facts)
         val callbacks = batch.callbackObservations.associateBy { it.occurrence.range.startInclusive }
         assertEquals(
-            listOf("samCaller", "constructorCaller", "nonInlineCaller")
+            listOf("samCaller", "constructorCaller", "nonInlineCaller", "javaSamCaller")
                 .map { caller -> SAM_SOURCE.indexOf("target()", SAM_SOURCE.indexOf("fun $caller")) }
                 .toSet(),
             callbacks.keys,
@@ -50,6 +53,10 @@ class NativeSamConstructorCallerTest : NativeReferenceFixtureTest() {
         val sam = callbacks.getValue(SAM_SOURCE.indexOf("target()", SAM_SOURCE.indexOf("fun samCaller")))
         val flow = (sam.flow as CallbackInvocationFlowRead.Observed).flow
         assertEquals(setOf(CallbackInvocationFlowCause.EXTERNAL_CALLABLE), flow.obligations)
+        // No Java method declares when it runs a `Supplier`, so only a pack rule can close this lambda.
+        val java = callbacks.getValue(SAM_SOURCE.indexOf("target()", SAM_SOURCE.indexOf("fun javaSamCaller")))
+        val javaFlow = (java.flow as CallbackInvocationFlowRead.Observed).flow
+        assertEquals(setOf(CallbackInvocationFlowCause.EXTERNAL_CALLABLE), javaFlow.obligations)
     }
 
     private fun fixture(): NativeReferenceFixture {
@@ -75,5 +82,6 @@ private val SAM_SOURCE =
     fun samCaller(): Gateway = Gateway { proof.target() }
     fun constructorCaller(): Holder = Holder { proof.target() }
     fun nonInlineCaller(): () -> Int = stored { proof.target() }
+    fun javaSamCaller(): Int = java.util.Objects.requireNonNullElseGet(null) { proof.target() }
     """
         .trimIndent()

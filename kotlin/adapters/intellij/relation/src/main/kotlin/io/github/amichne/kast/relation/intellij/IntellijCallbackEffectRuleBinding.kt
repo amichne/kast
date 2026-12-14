@@ -1,3 +1,8 @@
+@file:OptIn(
+    org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class,
+    org.jetbrains.kotlin.analysis.api.KaIdeApi::class,
+)
+
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.application.readAction
@@ -5,6 +10,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
+import com.intellij.psi.PsiMethod
 import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPack
@@ -25,9 +31,11 @@ import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
+import org.jetbrains.kotlin.analysis.api.types.KaFlexibleType
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 import org.jetbrains.kotlin.idea.stubindex.KotlinFullClassNameIndex
@@ -58,7 +66,8 @@ enum class CallbackEffectRuleOrigin {
 
 /**
  * Binds every rule of the admitted packs through K2: owner, name, and erased parameter types select exactly one Kotlin
- * function. The first unbound rule rejects the whole selection, so a query never runs with part of a pack.
+ * function or compiled Java method. The first unbound rule rejects the whole selection, so a query never runs with part
+ * of a pack.
  */
 object IntellijCallbackEffectRuleBinder {
     suspend fun bind(
@@ -259,6 +268,15 @@ object IntellijCallbackEffectRuleBinder {
             }
         }
         if (!membersComplete) return search.finish(reference, exhausted = false)
+        val javaComplete =
+            javaClasses(read.project, owner, scope).all { type ->
+                analyze(type.kaModule(null)) {
+                    javaMethods(type, Name.identifier(name)).all { member ->
+                        search.inspect(member.valueParameters.size) { boundCallable(read, member, search.signature) }
+                    }
+                }
+            }
+        if (!javaComplete) return search.finish(reference, exhausted = false)
 
         val functions =
             RuleFunctionCandidates.topLevel(
@@ -285,8 +303,9 @@ object IntellijCallbackEffectRuleBinder {
 
     /**
      * The workspace root decides between workspace and library, as it does for the rule's use in the basis: K2 reports
-     * a decompiled declaration, and a library declaration read from attached sources, as source. Java and synthesized
-     * origins cannot carry a rule.
+     * a decompiled declaration, and a library declaration read from attached sources, as source. K2 reads a compiled
+     * Java method as Java source too, so a Java method binds only from a library file: no Kotlin body can prove its
+     * rule. Synthesized origins cannot carry a rule.
      */
     private fun KaNamedFunctionSymbol.ruleKey(
         compiler: CompilerSymbolIdentity,
@@ -295,9 +314,10 @@ object IntellijCallbackEffectRuleBinder {
         when (origin) {
             KaSymbolOrigin.SOURCE,
             KaSymbolOrigin.LIBRARY -> psi?.let { ruleDeclarationKey(compiler, it, workspaceRoot) }
-            KaSymbolOrigin.SOURCE_MEMBER_GENERATED,
             KaSymbolOrigin.JAVA_SOURCE,
-            KaSymbolOrigin.JAVA_LIBRARY,
+            KaSymbolOrigin.JAVA_LIBRARY ->
+                psi?.let { ruleDeclarationKey(compiler, it, workspaceRoot) as? RuleDeclarationKey.Library }
+            KaSymbolOrigin.SOURCE_MEMBER_GENERATED,
             KaSymbolOrigin.SAM_CONSTRUCTOR,
             KaSymbolOrigin.TYPEALIASED_CONSTRUCTOR,
             KaSymbolOrigin.INTERSECTION_OVERRIDE,
@@ -333,17 +353,23 @@ object IntellijCallbackEffectRuleBinder {
         return BoundCallable(
             key,
             projection.signature as? CanonicalCompilerSignature.Function ?: return null,
-            function.psi as? KtNamedFunction,
+            when (val declaration = function.psi) {
+                is KtNamedFunction -> RuleCallable.Kotlin(declaration)
+                is PsiMethod -> RuleCallable.Java(declaration)
+                else -> null
+            },
         )
     }
 
     /**
-     * A class type erases to its qualified name, so `() -> T` is `kotlin.Function0`; a type parameter keeps its name.
+     * A class type erases to its qualified name, so `() -> T` is `kotlin.Function0`; a type parameter keeps its name. A
+     * Java type erases as its lower bound, the name Kotlin reads: `java.lang.String` is `kotlin.String`.
      */
     private fun erasedName(type: KaType): String? =
         when (type) {
             is KaClassType -> type.classId.asSingleFqName().asString()
             is KaTypeParameterType -> type.name.asString()
+            is KaFlexibleType -> erasedName(type.lowerBound)
             else -> null
         }
 }
@@ -383,11 +409,18 @@ private class RuleCandidateSearch(val signature: RuleSignature) {
 private data class BoundCallable(
     val key: RuleDeclarationKey,
     val signature: CanonicalCompilerSignature.Function,
-    val declaration: KtNamedFunction?,
+    val declaration: RuleCallable?,
 )
 
+/** The live declaration a rule bound, which `kast packs check` reads inside the binder's read action. */
+internal sealed interface RuleCallable {
+    data class Kotlin(val function: KtNamedFunction) : RuleCallable
+
+    data class Java(val method: PsiMethod) : RuleCallable
+}
+
 /** One rule's binding and, when it bound, its live declaration; neither leaves the binder's read action. */
-private class InspectedRule(val binding: CallbackEffectRuleBinding, val function: KtNamedFunction?)
+private class InspectedRule(val binding: CallbackEffectRuleBinding, val function: RuleCallable?)
 
 /** The project the rules are bound in and the workspace root that separates workspace from library declarations. */
 private class RuleBindingRead(val project: Project, val workspaceRoot: CanonicalWorkspaceRoot)
