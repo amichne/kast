@@ -1457,6 +1457,7 @@ cmd_impact() {
     ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1 packs=""
     shift 2
     # Kept flags rotate to the end of "$@": the relation scope and the pack selection go to the callers query.
+    # The same pack selection goes to the impact run.
     remaining=$#
     while [ "$remaining" -gt 0 ]; do
         remaining=$((remaining - 1))
@@ -1472,11 +1473,11 @@ cmd_impact() {
                 remaining=$((remaining - 1))
                 ;;
             --relation-production-only|--relation-exclude-generated) set -- "$@" "$1" ;;
-            --packs) packs='{"type":"ALL"}'; set -- "$@" "$1" ;;
+            --packs) packs=$1; set -- "$@" "$1" ;;
             --packs=*)
                 ids=${1#--packs=}
                 case ",$ids," in *,,*|*[!A-Za-z0-9._,-]*) refuse PACKS_INVALID ;; esac
-                packs=$(printf '{"type":"NAMED","ids":["%s"]}' "$(printf '%s' "$ids" | sed 's/,/","/g')")
+                packs=$1
                 set -- "$@" "$1"
                 ;;
             *) usage ;;
@@ -1513,10 +1514,9 @@ cmd_impact() {
             ;;
     esac
     [ "$seed" != "null" ] || refuse PRODUCER_SEED_UNAVAILABLE
-    packs_field=""
-    [ -z "$packs" ] || packs_field=",\"packs\":$packs"
-    request=$(printf '{"request":{"type":"RUN","source":{"type":"IMPACT","seeds":[%s],"declarations":[],"domain":{"type":"WORKSPACE"},"flow":"%s","models":[]},"steps":[],"terminalStep":{"type":"EMIT","output":{"type":"VALUE_PATHS"}},"retention":"RETAIN","executionBudget":{"maxReturnedBytes":%s}%s}}' "$seed" "$flow" "$BUDGET" "$packs_field")
-    if output=$(printf '%s' "$request" | kast_json query --request - \
+    # Kast decodes the issued seed and lowers these flags into its typed impact run; no request text is built here.
+    if output=$(kast_json query --impact-seed "$seed" --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" \
+        --output value-paths --retain ${packs:+"$packs"} --max-returned-bytes "$BUDGET" \
         --jq '{type, status: .document.status, paths: (.document.items | length), result: .document.retention.reference}'); then
         printf '%s\n' "$output"
         return 0

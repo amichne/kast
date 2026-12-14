@@ -588,6 +588,7 @@ Relation scope flags, such as `--relation-production-only`, select the `callers`
 A complete run reports its path count and `Result:`.
 A qualified run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
+The recipe gives the seed unchanged to `kast query --impact-seed SEED --output value-paths --retain`. Kast decodes the seed as its contract type.
 
 ### Example — Investigate the first invocation
 

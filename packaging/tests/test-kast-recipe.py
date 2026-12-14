@@ -1845,15 +1845,12 @@ class ImpactTest(KastRecipeCase):
         plan = [
             {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers", "--output", "occurrences",
                         "--max-returned-bytes", BUDGET, "--jq"], "stdout": seed},
-            {"prefix": ["query", "--request", "-", "--jq"], "stdout": qualified, "status": 10},
+            {"prefix": ["query", "--impact-seed", seed, "--flow", "kotlin-forward-v1", "--output", "value-paths",
+                        "--retain", "--max-returned-bytes", BUDGET, "--jq"], "stdout": qualified, "status": 10},
             {"prefix": ["query", "--request", "-", "--json"], "stdout": findings, "status": 10},
         ]
         result, calls = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
         self.assertEqual(10, result.returncode, result.stderr)
-        request = json.loads(calls[1]["stdin"])["request"]
-        self.assertEqual([json.loads(seed)], request["source"]["seeds"])
-        self.assertEqual("KOTLIN_FORWARD_V1", request["source"]["flow"])
-        self.assertEqual("RETAIN", request["retention"])
         self.assertEqual("result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b", json.loads(calls[2]["stdin"])["request"]["result"])
         self.assertEqual(
             {"type": "qualified", "result": "result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b", "frontiers": [
@@ -2071,7 +2068,7 @@ class TextReplyTest(KastRecipeCase):
         qualified = f'{{"type":"qualified","document":{{"retention":{{"kind":"retained","reference":"{retained}"}}}}}}'
         findings = '{"terminal":{"type":"UNRESOLVED_FLOW","cause":"EXTERNAL_CALL"}}'
         plan = [{"prefix": ["query", "--ref", "exact:v5:A"], "stdout": seed},
-                {"prefix": ["query", "--request", "-", "--jq"], "stdout": qualified, "status": 10},
+                {"prefix": ["query", "--impact-seed", seed], "stdout": qualified, "status": 10},
                 {"prefix": ["query", "--request", "-", "--json"], "stdout": findings, "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
@@ -2154,7 +2151,7 @@ class ImpactScopeTest(KastRecipeCase):
 
     def plan(self) -> list[dict]:
         return [{"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers"], "stdout": self.SEED},
-                {"prefix": ["query", "--request", "-", "--jq"], "stdout": self.COMPLETE}]
+                {"prefix": ["query", "--impact-seed", self.SEED], "stdout": self.COMPLETE}]
 
     def test_the_relation_scope_and_named_packs_reach_the_seed_query_and_the_run(self) -> None:
         result, calls = self.run_recipe(
@@ -2165,16 +2162,22 @@ class ImpactScopeTest(KastRecipeCase):
         self.assertEqual(
             ["--relation-production-only", "--relation-in", "src/main", "--packs=acme-steps,acme-mocking"],
             seed[seed.index("occurrences") + 1:seed.index("--max-returned-bytes")])
-        request = json.loads(calls[1]["stdin"])["request"]
-        self.assertEqual({"type": "NAMED", "ids": ["acme-steps", "acme-mocking"]}, request["packs"])
-        self.assertEqual(json.loads(self.SEED), request["source"]["seeds"][0])
+        run = calls[1]["argv"]
+        self.assertEqual(
+            ["--retain", "--packs=acme-steps,acme-mocking", "--max-returned-bytes"],
+            run[run.index("value-paths") + 1:run.index(BUDGET)])
 
     def test_every_pack_reaches_the_run_and_no_selection_sends_none(self) -> None:
         _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--packs")
         self.assertIn("--packs", calls[0]["argv"])
-        self.assertEqual({"type": "ALL"}, json.loads(calls[1]["stdin"])["request"]["packs"])
+        self.assertIn("--packs", calls[1]["argv"])
         _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A")
-        self.assertNotIn("packs", json.loads(calls[1]["stdin"])["request"])
+        self.assertFalse([word for word in calls[1]["argv"] if word.startswith("--packs")])
+
+    def test_the_flow_reaches_the_run_in_the_cli_spelling(self) -> None:
+        _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--flow", "KOTLIN_JAVA_FORWARD_V2")
+        run = calls[1]["argv"]
+        self.assertEqual("kotlin-java-forward-v2", run[run.index("--flow") + 1])
 
     def test_a_malformed_selection_or_flag_runs_no_query(self) -> None:
         for arguments in (["--packs=a,,b"], ["--packs=a\"b"], ["--packs="], ["--relation-in"], ["--tests-only"]):
