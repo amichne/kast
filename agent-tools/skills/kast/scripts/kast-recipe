@@ -51,13 +51,16 @@ usage() {
 Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
   Every command prints its answer as text. --json, anywhere in the arguments, prints one compact JSON
   document per answer instead.
-  kast-recipe find NAME [NAME...] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
+  kast-recipe find NAME [NAME...] [--preview] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
                    [--fields lines,tests,ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
       Find every declaration named NAME with its file and line span, and count its compiler-resolved uses in
       each file. Then count per file the ripgrep word matches of NAME that no declaration or resolved use
       accounts for, such as comments, strings and reflection; with no declaration, list their lines. Each list
       shows its first --max-sites files or lines (default 10) and counts all of them. A rejection marks the
       answer or one declaration incomplete and names its reason. Several names print one answer each.
+      --preview shows up to three word matches per name while the compiler starts, then the first confirmed
+      declaration while uses are pending. Both go to stderr, automatically for interactive text. Only
+      --relation-in scopes the text search. Word matches alone cannot establish a declaration or use.
       --fields adds the lines of uses and text matches as "line: text" (a file under src/test*/ or src/*Test/
       keeps its count unless tests is also named), each declaration's ref, its full verdict, or its counts of
       documentation links, imports and callable references. --in and --kind select the declarations;
@@ -1096,7 +1099,7 @@ cmd_dispatch_sites() {
 }
 
 # Word matches of NAME $1 below path $2, written to file $3, and the search's exit status to $3.status. Runs beside
-# the Kast calls; find reads it only after they finish.
+# the Kast calls. Only the final answer compares these matches with the compiler result.
 text_search() {
     # A background subshell owns these names, so find's own variables stay untouched.
     searched=$1 below=$2 output=$3
@@ -1109,6 +1112,20 @@ text_search() {
     status=0
     "$@" "$below" > "$output" 2> /dev/null < /dev/null || status=$?
     printf '%s' "$status" > "$output.status"
+    if "$preview" && [ "${#searched}" -le 100 ] && [ "$status" -eq 0 ] && [ ! -f "$work/selected" ]; then
+        # Reuse the same scan. Never send source lines, control characters or unbounded paths to the terminal.
+        # A preview cannot prove absence or stand in for the declaration and reference queries.
+        LC_ALL=C awk -F : -v name="$searched" -v limit="$max_sites" '
+            NR > 100 { exit }
+            $1 ~ /^[[:print:]]+\.(kt|kts|java)$/ && length($1) <= 200 && $2 ~ /^[1-9][0-9]*$/ && length($2) <= 10 {
+                file = $1
+                sub(/^\.\//, "", file)
+                hits = hits (count ? ", " : "") file ":" $2
+                if (++count >= limit || count == 3) exit
+            }
+            END { if (count && name ~ /^[A-Za-z_][A-Za-z0-9_]*$/) print name ": text matches only (compiler pending) — " hits }
+        ' "$output" >&2 || :
+    fi
 }
 
 # A Java constructor declares the class name at a separate token. The exact-name index selects the class only.
@@ -1141,6 +1158,16 @@ constructor_rejection() {
     rejection_reason "$1"
 }
 
+# Selection has a complete verdict and the row has an exact reference. Show just one safe location per name.
+preview_declaration() {
+    [ "${#1}" -le 100 ] && [ "${#2}" -le 200 ] && [ "${#3}" -le 21 ] || return 0
+    case "$1$2" in *[![:print:]]*) return 0 ;; esac
+    case "$2" in
+        *.kt|*.kts|*.java)
+            printf '%s: compiler found a declaration at %s:%s (uses pending)\n' "$1" "$2" "$3" >&2 || : ;;
+    esac
+}
+
 # Compiler answer first, text second. Kast selects every declaration named NAME and lists each one's resolved uses.
 # ripgrep then lists the word matches that no declaration or resolved use accounts for. The text search never narrows
 # the compiler search: an implicit use, such as a Java getter of a Kotlin property, need not contain the name.
@@ -1149,6 +1176,7 @@ find_one() {
     shift
     # An identifier, so the text search receives a literal word and no pattern syntax.
     case "$name" in ''|[0-9]*|*[!A-Za-z0-9_]*) refuse NAME_INVALID ;; esac
+    preview=$interactive_preview
     declaration_in="" kind="" max=10 text_in="" fields="" max_sites=10 locals=exclude remaining=$#
     while [ "$remaining" -gt 0 ]; do
         flag=$1
@@ -1157,6 +1185,7 @@ find_one() {
         case "$flag" in
             # Local declarations sit in function bodies, which no name index covers; reading them costs a source walk.
             --locals) locals=include ;;
+            --preview) preview=true ;;
             --in|--kind|--max-declarations|--relation-in|--fields|--max-sites)
                 [ "$remaining" -gt 0 ] && [ -n "$1" ] || usage
                 case "$1" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
@@ -1206,11 +1235,13 @@ find_one() {
     rejected="" rows=""
     locals_flag=""
     if [ "$locals" = include ]; then locals_flag=--locals; fi
-    if found=$(SYMBOL=$row cmd_verdict --name "$name" ${locals_flag:+"$locals_flag"} \
-        ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location); then
+    status=0
+    found=$(SYMBOL=$row cmd_verdict --name "$name" ${locals_flag:+"$locals_flag"} \
+        ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location) || status=$?
+    if "$preview"; then : > "$work/selected"; fi
+    if [ "$status" -eq 0 ]; then
         if is_complete "$(verdict_of "$found")"; then rows=$(items_of "$found"); else rejected=SELECTION_INCOMPLETE; fi
     else
-        status=$?
         rejected=$(rejection_reason "$found") || pass_through "$found" "$status"
     fi
     count=0 probe=$rows
@@ -1247,6 +1278,7 @@ find_one() {
         else
             span=$(declaration_span "$file" "$start" "$end" "$ref") || pass_through "$span" $?
         fi
+        if "$preview" && [ -z "$declarations" ]; then LC_ALL=C preview_declaration "$name" "$file" "$span"; fi
         # A declaration accounts for its identifier only. Missing identifiers never stand for a whole line.
         if [ -n "$name_offset" ]; then printf '%s|||%s\n' "$file" "$name_offset" >> "$work/names"; fi
         case "$declaration_kind:$file" in
@@ -1381,28 +1413,35 @@ cmd_find() {
         shift
     done
     [ -n "$names" ] || usage
-    first_status=0
-    answers=$(mktemp -d "${TMPDIR:-/tmp}/kast-find-names.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
-    trap 'rm -rf "$answers"' EXIT
-    # Names split on spaces only; a name such as * stays literal and find_one refuses it. Each name runs beside the
-    # others, and its answer prints in the order given.
+    # The usual single lookup needs no ordered spool or extra shell invocation.
     set -f
-    count=0
+    if [ "${names#* }" = "$names" ]; then
+        if [ "$form" = json ]; then
+            find_one "$names" "$@"
+        else
+            status=0
+            output=$(find_one "$names" "$@") || status=$?
+            if [ -n "$output" ]; then printf '%s\n' "$output" | render_text; fi
+            return "$status"
+        fi
+        return
+    fi
+
+    answers=$(mktemp -d "${TMPDIR:-/tmp}/kast-find-names.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
+    trap 'wait; rm -rf "$answers"' EXIT
+    # Start together, then wait in argument order. Each child owns its search and its exit status.
+    count=0 workers=""
     for name in $names; do
         count=$((count + 1))
-        (
-            status=0
-            ( find_one "$name" "$@" ) > "$answers/$count" || status=$?
-            printf '%s' "$status" > "$answers/$count.status"
-        ) &
+        find_one "$name" "$@" > "$answers/$count" &
+        workers="$workers $!"
     done
-    set +f
-    wait
-    index=0
-    while [ "$index" -lt "$count" ]; do
+    index=0 first_status=0
+    for worker in $workers; do
         index=$((index + 1))
-        cat "$answers/$index"
-        status=$(cat "$answers/$index.status")
+        status=0
+        wait "$worker" || status=$?
+        if [ "$form" = json ]; then cat "$answers/$index"; else render_text < "$answers/$index"; fi
         if [ "$first_status" -eq 0 ]; then first_status=$status; fi
     done
     return "$first_status"
@@ -2186,10 +2225,21 @@ while [ "$remaining" -gt 0 ]; do
     if [ "$argument" = --json ]; then form=json; else set -- "$@" "$argument"; fi
 done
 [ "$#" -gt 0 ] || usage
+render_text() {
+    awk -v affected_request="$AFFECTED_TEXT_REQUEST" "$TEXT_FORM"
+}
+
+if [ "$1" = find ]; then
+    shift
+    interactive_preview=false
+    if [ "$form" = text ] && [ -t 1 ] && [ -t 2 ]; then interactive_preview=true; fi
+    cmd_find "$@"
+    exit
+fi
 if [ "$form" = text ]; then
     status=0
     output=$(sh "$0" "$@" --json) || status=$?
-    if [ -n "$output" ]; then printf '%s\n' "$output" | awk -v affected_request="$AFFECTED_TEXT_REQUEST" "$TEXT_FORM"; fi
+    if [ -n "$output" ]; then printf '%s\n' "$output" | render_text; fi
     exit "$status"
 fi
 command=$1
@@ -2213,7 +2263,6 @@ case "$command" in
     call-sites) cmd_call_sites "$@" ;;
     dispatch-sites) cmd_dispatch_sites "$@" ;;
     impact) cmd_impact "$@" ;;
-    find) cmd_find "$@" ;;
     affected) cmd_affected "$@" ;;
     *) usage ;;
 esac

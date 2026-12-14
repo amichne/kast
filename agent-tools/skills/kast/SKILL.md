@@ -15,6 +15,7 @@ Inspect text-only matches in source before attributing a use.
 #topic/declarations
 
 Run `kast find NAME...` from the workspace root in place of `grep` or `rg` for a class, function, or property name.
+Add `--preview` to see text matches and then the first confirmed declaration on stderr. Wait for the final answer before claiming a use or absence.
 Its answer names each declaration with its line span, such as `src/A.kt lines 12-40`, so you can read just those lines.
 Below it, each file counts the compiler-resolved uses there. The text matches that Kast did not resolve follow, counted per file.
 Add `--fields lines` for the use lines as `line: text`. Test files stay counts unless you add `tests`.

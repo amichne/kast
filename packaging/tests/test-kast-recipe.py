@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import select
 import shlex
 import shutil
 import subprocess
@@ -15,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import TextIO
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,6 +61,9 @@ if chosen is None:
 # Keep the small expected projections separate from the production-serialized CLI replies.
 # A portable host without jq replays the projections. With jq the shipped filter must match each one.
 entry = plan[chosen]
+if "gate" in entry:
+    with open(entry["gate"], "rb") as gate:
+        assert gate.read(1) == b"+"
 if "fixture" in entry:
     name = entry["fixture"]
     fixtures = os.environ["FAKE_KAST_FIXTURES"]
@@ -100,20 +105,24 @@ class KastRecipeCase(unittest.TestCase):
         self.log = self.directory / "calls.jsonl"
         self.log.write_text("")
 
-    def run_recipe(
-        self, plan: list[dict], *arguments: str, text: bool = False, stdin: str | None = None
-    ) -> tuple[subprocess.CompletedProcess[str], list[dict]]:
-        """Run the recipe with the scripted kast. JSON is the default here; text=True reads the text reply."""
+    def environment(self, plan: list[dict]) -> dict[str, str]:
         plan_path = self.directory / "plan.json"
         plan_path.write_text(json.dumps(plan))
         self.log.write_text("")
-        environment = {
+        return {
             "PATH": os.environ["PATH"],
+            "TMPDIR": str(self.directory),
             "KAST_RECIPE_KAST": str(self.fake),
             "FAKE_KAST_PLAN": str(plan_path),
             "FAKE_KAST_FIXTURES": str(FIXTURES),
             "FAKE_KAST_LOG": str(self.log),
         }
+
+    def run_recipe(
+        self, plan: list[dict], *arguments: str, text: bool = False, stdin: str | None = None
+    ) -> tuple[subprocess.CompletedProcess[str], list[dict]]:
+        """Run the recipe with the scripted kast. JSON is the default here; text=True reads the text reply."""
+        environment = self.environment(plan)
         result = subprocess.run(
             ["sh", str(RECIPE), *arguments, *([] if text else ["--json"])], cwd=self.directory, env=environment, capture_output=True, text=True,
             input=stdin, stdin=subprocess.DEVNULL if stdin is None else None, timeout=60,
@@ -963,6 +972,137 @@ class FindTest(KastRecipeCase):
     def declarations(self, *rows: str) -> dict:
         items = ",".join(f'"{row}"' for row in rows)
         return {"prefix": ["query", "--name", "value", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[{items}]]'}
+
+    def while_query_blocked(
+        self,
+        plan: list[dict],
+        *args: str,
+        preview: bool = False,
+        terminal: tuple[TextIO, TextIO] | None = None,
+    ) -> tuple[str, str]:
+        """Release the last query only after reading the first line. Timeout is a deadlock guard."""
+        gate = self.directory / "gate"
+        os.mkfifo(gate)
+        plan[-1]["gate"] = str(gate)
+        output = terminal[1] if terminal else subprocess.PIPE
+        with open(gate, "r+b", buffering=0) as release, subprocess.Popen(
+            ["sh", str(RECIPE), "find", *args], cwd=self.directory, env=self.environment(plan),
+            stdin=subprocess.DEVNULL, stdout=output, stderr=output, text=True,
+        ) as process:
+            stream = terminal[0] if terminal else (process.stderr if preview else process.stdout)
+            try:
+                ready, _, _ = select.select([stream], [], [], 5)
+                first = stream.readline() if ready else ""
+            finally:
+                release.write(b"+")
+                stdout, stderr = process.communicate(timeout=10)
+        gate.unlink()
+        calls = [json.loads(line) for line in self.log.read_text().splitlines()]
+        self.assertEqual(list(range(len(plan))), sorted(call["index"] for call in calls), stderr)
+        self.assertEqual(0, process.returncode, stderr)
+        self.assertEqual([], list(self.directory.glob("kast-find*")))
+        self.assertTrue(first, "No result before the last compiler query was released")
+        if terminal:
+            self.assertTrue(
+                select.select([stream], [], [], 5)[0], "Missing final answer on the terminal"
+            )
+            return first, stream.readline()
+        self.assertEqual("", stderr)
+        return first, stdout
+
+    def test_interactive_text_previews_automatically_while_a_pipe_stays_quiet(self) -> None:
+        (self.directory / "a.kt").write_text("// value in a comment\n")
+        piped, _ = self.run_recipe([self.declarations()], "find", "value", text=True)
+        self.assertEqual(0, piped.returncode, piped.stderr)
+        self.assertEqual("", piped.stderr)
+        master, slave = os.openpty()
+        with os.fdopen(master, "r", encoding="utf-8") as reader, os.fdopen(slave, "w") as terminal:
+            first, answer = self.while_query_blocked(
+                [self.declarations()], "value", terminal=(reader, terminal)
+            )
+        self.assertEqual("value: text matches only (compiler pending) — a.kt:1\n", first)
+        self.assertEqual(piped.stdout.splitlines(keepends=True)[0], answer)
+
+    def test_preview_gives_scoped_text_locations_before_the_compiler_answers(self) -> None:
+        (self.directory / "other.kt").write_text("val value = 0")
+        (self.directory / "src").mkdir()
+        (self.directory / "src/a.kt").write_text("// value private text\n// value\n")
+        first, answer = self.while_query_blocked(
+            [self.declarations()], "value", "--preview", "--relation-in", "src",
+            "--max-sites", "1", "--json",
+            preview=True,
+        )
+        self.assertEqual("value: text matches only (compiler pending) — src/a.kt:1\n", first)
+        document = json.loads(answer)
+        self.assertFalse(document["complete"])
+        self.assertEqual(2, document["text_only_total"])
+
+    def test_preview_shows_the_first_exact_declaration_before_resolving_its_uses(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        (self.directory / "client").mkdir()
+        first, answer = self.while_query_blocked(
+            [self.declarations(VALUE_ROW), self.uses_at("")],
+            "value", "--preview", "--relation-in", "client", "--json", preview=True,
+        )
+        self.assertEqual("value: compiler found a declaration at a.kt:1 (uses pending)\n", first)
+        self.assertEqual("a.kt:1", json.loads(answer)["declarations"][0]["at"])
+
+    def test_incomplete_selection_emits_no_declaration_preview(self) -> None:
+        incomplete = self.declarations(VALUE_ROW)
+        incomplete["stdout"] = incomplete["stdout"].replace(
+            '"exhaustive":true', '"exhaustive":false'
+        )
+        result, _ = self.run_recipe([incomplete], "find", "value", "--preview")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("SELECTION_INCOMPLETE", json.loads(result.stdout)["rejected"])
+        self.assertEqual("", result.stderr)
+
+    def test_preview_limits_locations_and_leaves_the_final_answer_unchanged(self) -> None:
+        (self.directory / "hits.kt").write_text("// value in a comment\n" * 5)
+        (self.directory / "unsafe\x1b.kt").write_text("// value\n")
+        plain, _ = self.run_recipe([self.declarations()], "find", "value", "--max-sites", "all")
+        self.assertEqual(0, plain.returncode, plain.stderr)
+        self.assertEqual("", plain.stderr)
+        first, answer = self.while_query_blocked(
+            [self.declarations()], "value", "--preview", "--max-sites", "all", "--json",
+            preview=True,
+        )
+        self.assertEqual(
+            "value: text matches only (compiler pending) — hits.kt:1, hits.kt:2, hits.kt:3\n", first
+        )
+        # Parallel search may visit the two files in either order.
+        self.assertEqual(json.loads(plain.stdout), json.loads(answer))
+
+    def test_preview_never_announces_absence_or_hides_search_failure(self) -> None:
+        empty, _ = self.run_recipe([self.declarations()], "find", "value", "--preview")
+        self.assertEqual(0, empty.returncode, empty.stderr)
+        self.assertEqual("", empty.stderr)
+        failed, _ = self.run_recipe(
+            [self.declarations()], "find", "value", "--preview", "--relation-in", "missing"
+        )
+        self.assertEqual(64, failed.returncode)
+        self.assertEqual("TEXT_SEARCH_FAILED", json.loads(failed.stdout)["reason"])
+        self.assertEqual("", failed.stderr)
+        self.assertEqual([], list(self.directory.glob("kast-find*")))
+
+    def test_prints_the_first_answer_while_the_second_query_is_pending(self) -> None:
+        other = {
+            "prefix": ["query", "--name", "other", *FIND_FIELDS],
+            "stdout": f'["null {RESULT}",{VERDICT},[]]',
+        }
+        for json_output in (False, True):
+            with self.subTest(json=json_output):
+                plan = [{**entry, "unordered": True} for entry in [self.declarations(), other]]
+                first, rest = self.while_query_blocked(
+                    plan, "value", "other", *(["--json"] if json_output else [])
+                )
+                if json_output:
+                    self.assertEqual(
+                        ["value", "other"], [json.loads(line)["name"] for line in (first, rest)]
+                    )
+                else:
+                    self.assertTrue(first.startswith("value: complete."))
+                    self.assertTrue(rest.startswith("other: complete."))
 
     def test_a_documented_declaration_accounts_for_its_identifier_only(self) -> None:
         prefix = '/** value \U0001f600 */\n@Suppress("value")\nfun '

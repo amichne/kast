@@ -12,6 +12,13 @@ Use `kast find NAME` for the [default lookup](SKILL.md#find-declarations-and-use
 An answer is complete only when the declaration search and every use list are complete.
 A name with text matches and no declaration is never complete. It can be a local or a library symbol.
 
+While the first compiler query is pending, `kast find NAME --preview` can show up to three word matches per name on stderr.
+Use the file and line numbers to start reading. A match can be a comment or string. Silence proves nothing about absence.
+Once the compiler completes selection, the preview can show the first confirmed declaration while Kast resolves its uses.
+Interactive text output enables previews automatically when stdout and stderr are terminals.
+For pipes or `--json`, request it explicitly. Only `--relation-in DIR` narrows the text search.
+The final answer on stdout keeps the same scope and completeness checks.
+
 ### Example — Read find output
 
 `kast find deleteByPrefix` prints:
@@ -27,7 +34,8 @@ Text matches that no declaration or use accounts for, 1:
 
 ### Details — Interpret declaration and use counts
 
-- Name several symbols in one call, such as `kast find save load`. Each name prints its own answer.
+- Name several symbols in one call, such as `kast find save load`. The searches run together.
+  Answers print in name order, so you can read the first answer while later searches finish.
 - The span after `at` is the declaration's file and lines. Read only those lines when that is all you need.
 - Each file below a declaration counts its compiler-resolved uses there.
   The count leaves out imports, documentation links, callable references such as `::deleteByPrefix`, and labels such as `this@save`.
