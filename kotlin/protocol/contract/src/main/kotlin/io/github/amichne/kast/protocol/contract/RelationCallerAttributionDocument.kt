@@ -20,7 +20,10 @@ sealed interface CallbackInPlaceProofDocument {
     /** An exhaustive compiler scan of the callee body found every invocation of the parameter. */
     data object CompilerScan : CallbackInPlaceProofDocument
 
-    /** The dependency binary declares an in-place contract for the parameter. */
+    /**
+     * The dependency binary declares the parameter in place: a `callsInPlace` contract, a reviewed model, or an inline
+     * parameter. The binding's provenance names which one.
+     */
     data object BinaryContract : CallbackInPlaceProofDocument
 
     /** The pack rule [rule] declares that the callee runs the parameter in place. */

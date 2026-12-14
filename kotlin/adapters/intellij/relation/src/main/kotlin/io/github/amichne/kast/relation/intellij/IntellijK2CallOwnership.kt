@@ -17,7 +17,8 @@ import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
 
 /**
  * Refines lexical ownership without changing the occurrence or resolving its target. Every crossed literal lambda must
- * map through a successful K2 call to a function parameter of an inline callable, excluding noinline/crossinline. Found
+ * map through a successful K2 call to a function parameter of an inline callable, excluding noinline/crossinline. A
+ * lambda that SAM-converts to a functional interface parameter is an excluded callback, as a non-inline one is. Found
  * retains the first named owner; unsupported outer boundaries and local named functions are never skipped. All PSI and
  * compiler values remain inside the authorized read. Exact ownership makes no runtime execution claim.
  */
@@ -111,7 +112,15 @@ private fun KaSession.inlineArgumentOwner(
     val parameter =
         resolved.valueArgumentMapping[argument.expression]?.symbol
             ?: return Refinement.Rejected(CallOwnershipFailure.UnresolvedArgumentMapping)
-    if (parameter.returnType !is KaFunctionType) return Refinement.Rejected(CallOwnershipFailure.UnsupportedBoundary)
+    if (parameter.returnType !is KaFunctionType) {
+        // A SAM conversion builds an interface instance, which no callable inlines, so the call never owns the body.
+        return if (parameter.returnType.isFunctionalInterface)
+            excludedCallback(
+                owner,
+                io.github.amichne.kast.relation.contract.CallbackExclusionReason.NON_INLINE_ARGUMENT,
+            )
+        else Refinement.Rejected(CallOwnershipFailure.UnsupportedBoundary)
+    }
     val function =
         when (val callee = resolved.signature.symbol) {
             is KaNamedFunctionSymbol -> callee

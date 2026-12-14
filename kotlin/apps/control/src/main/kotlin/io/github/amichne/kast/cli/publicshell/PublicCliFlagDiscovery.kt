@@ -19,7 +19,7 @@ internal fun flagDescriptor(
         when (flag) {
             PublicCliFlag.CATALOG -> PublicToolCatalog.entries.map { it.name.lowercase() }
             PublicCliFlag.TERMINAL -> listOf("emit", "trace")
-            PublicCliFlag.OUTPUT -> listOf("symbols", "occurrences")
+            PublicCliFlag.OUTPUT -> listOf("symbols", "occurrences", "value-paths")
             PublicCliFlag.TEXT -> listOf("complete", "none")
             PublicCliFlag.SECTION -> listOf("input", "output", "examples")
             else -> enumSpellings(schema)
@@ -78,6 +78,9 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.VERBOSE -> input.getValue("properties").jsonObject["verbose"] as? JsonObject
             PublicCliFlag.ALL -> definitions["AllSource"] as? JsonObject
             PublicCliFlag.FROM -> property("ResultSource", "ResultSource", "result")
+            // One flag carries one seed, and only the complete catalog declares an impact source.
+            PublicCliFlag.IMPACT_SEED -> definitions["ImpactProducer"] as? JsonObject
+            PublicCliFlag.FLOW -> definitions["ImpactFlow"] as? JsonObject
             PublicCliFlag.VISIBILITY -> property("VisibilityPredicate", "VisibilityPredicate", "values")
             PublicCliFlag.INTERSECT -> definitions["Intersect"] as? JsonObject
             PublicCliFlag.UNION -> definitions["Union"] as? JsonObject

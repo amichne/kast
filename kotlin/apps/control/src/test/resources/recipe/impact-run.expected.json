@@ -1,0 +1,41 @@
+{
+    "request": {
+        "type": "RUN",
+        "source": {
+            "type": "IMPACT",
+            "seeds": [
+                {
+                    "enclosing": "exact:v5:AAAAAAAAAAAAAAAAAAAAAA",
+                    "callable": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
+                    "anchor": {
+                        "start": 10,
+                        "end": 25
+                    }
+                }
+            ],
+            "domain": {
+                "type": "WORKSPACE"
+            },
+            "flow": "KOTLIN_JAVA_FORWARD_V2",
+            "declarations": [],
+            "models": []
+        },
+        "terminalStep": {
+            "type": "EMIT",
+            "output": {
+                "type": "VALUE_PATHS"
+            }
+        },
+        "retention": "RETAIN",
+        "executionBudget": {
+            "maxReturnedBytes": 4096
+        },
+        "packs": {
+            "type": "NAMED",
+            "ids": [
+                "acme-mocking",
+                "acme-steps"
+            ]
+        }
+    }
+}

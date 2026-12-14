@@ -125,7 +125,7 @@ enum class PacksCheckRuleProofDocument {
 /** Why a rule cannot close what the compiler leaves open. */
 @Serializable
 enum class PacksCheckRuleUnprovenDocument {
-    /** The rule's parameter has no function type, so no callback can bind to it. */
+    /** The rule's parameter has no function type and no functional interface type, so no lambda can bind to it. */
     NOT_A_FUNCTION_PARAMETER,
 
     /** The compiler could not ground the rule's function, or the member an `INVOKED_BY` rule names. */

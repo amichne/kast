@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "pack": { "id": "acme-jdk", "version": 1 },
+  "callbacks": [
+    {
+      "id": "jdk.requireNonNullElseGet",
+      "callable": {
+        "owner": "java.util.Objects",
+        "name": "requireNonNullElseGet",
+        "parameters": ["T", "java.util.function.Supplier"]
+      },
+      "parameter": 1,
+      "effect": { "type": "IN_PLACE", "invocation": "AT_MOST_ONCE" }
+    },
+    {
+      "id": "jdk.orElseGet",
+      "callable": {
+        "owner": "java.util.Optional",
+        "name": "orElseGet",
+        "parameters": ["java.util.function.Supplier"]
+      },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "AT_MOST_ONCE" }
+    }
+  ]
+}

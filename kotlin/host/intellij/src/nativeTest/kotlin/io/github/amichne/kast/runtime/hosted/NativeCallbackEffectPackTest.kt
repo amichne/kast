@@ -202,9 +202,24 @@ internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTes
         assertEquals("acme-mocking", unresolved.rule.pack.value)
     }
 
-    fun testTwoDeclarationsMatchingOneRuleRejectAsAmbiguous(): Unit = runBlocking {
+    /** Owner, name and parameters name no extension: a rule without a receiver binds neither overload. */
+    fun testARuleWithoutAReceiverBindsNoExtensionOverload(): Unit = runBlocking {
         val failure = bindingFailure(prepare(PackCase.EVERY_EXTENSIONS, "mocking-ambiguous.json"))
-        assertEquals("mocking.every", (failure as QueryCallbackEffectPackFailureDocument.RuleAmbiguous).rule.rule.value)
+        assertEquals(
+            "mocking.every",
+            (failure as QueryCallbackEffectPackFailureDocument.RuleUnresolved).rule.rule.value,
+        )
+    }
+
+    /** The receiver selects the `String` overload, and its rule closes the call that the body scan cannot. */
+    fun testAReceiverSelectsOneOfTwoExtensionOverloads(): Unit = runBlocking {
+        val fixture = prepare(PackCase.EVERY_EXTENSIONS, "mocking-string-receiver.json")
+        assertCallbackGraphUnproven(fixture, request())
+        val result = complete(fixture)
+        assertEquals(
+            listOf("acme-mocking" to listOf("mocking.every")),
+            result.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+        )
     }
 
     fun testAParameterTheDeclarationLacksRejectsAsOutOfRange(): Unit = runBlocking {
@@ -301,7 +316,7 @@ object Mocking {
         )
     ),
 
-    /** Two extensions share the rule's owner, name and parameters; only the receiver differs. */
+    /** Two extensions share the rule's owner, name and parameters; only the receiver tells them apart. */
     EVERY_EXTENSIONS(
         listOf(
             "Targets.kt" to TARGETS,
