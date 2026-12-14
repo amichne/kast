@@ -83,7 +83,58 @@ class IdeLifecycleReadinessTest {
                 .await()
         assertEquals(IdeLifecycleResult.Opened(target), result)
         assertEquals(1, reloads)
-        assertEquals(600, testScheduler.currentTime)
+        assertEquals(500, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `a completed reload cannot admit a project after the parent deadline`() = runTest {
+        var now = 0L
+        val operation = (NativeWorkspacePreparation.admit("parent", 500, { now }) as Refinement.Refined).value
+        var observations = 0
+        val result =
+            IdeLifecycleReadiness(
+                    { false },
+                    target,
+                    { if (++observations == 1) missing() else facts.ready() },
+                    {
+                        now = 500 * NANOS_PER_MILLI
+                        IdeLifecycleResult.Synced(target)
+                    },
+                    operation,
+                )
+                .await()
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED), result)
+        assertEquals(1, observations)
+    }
+
+    @Test
+    fun `indexing observed after a reload waits for new readiness evidence`() = runTest {
+        val operation =
+            (NativeWorkspacePreparation.admit("parent", 1000, { testScheduler.currentTime * NANOS_PER_MILLI })
+                    as Refinement.Refined)
+                .value
+        val indexing =
+            WorkspaceCapabilityReadiness.Pending(
+                facts.identity,
+                WorkspaceReadinessReason.INDEXING,
+                WorkspaceReadinessNextAction.OBSERVE_AGAIN,
+            )
+        val evidence = listOf(missing(), indexing, facts.ready()).iterator()
+        val observedAt = mutableListOf<Long>()
+        val result =
+            IdeLifecycleReadiness(
+                    { false },
+                    target,
+                    {
+                        observedAt.add(testScheduler.currentTime)
+                        evidence.next()
+                    },
+                    { IdeLifecycleResult.Synced(target) },
+                    operation,
+                )
+                .await()
+        assertEquals(IdeLifecycleResult.Opened(target), result)
+        assertEquals(listOf(0L, 0L, 100L), observedAt)
     }
 
     @Test

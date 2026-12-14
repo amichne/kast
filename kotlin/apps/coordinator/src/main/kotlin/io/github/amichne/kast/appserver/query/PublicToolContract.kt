@@ -186,86 +186,29 @@ object PublicToolContract {
             encodeDefaults = false
         }
 
-    private val parametersByIdentity by lazy {
-        PublicToolIdentity.entries.associateWith { identity ->
-            requireNotNull(javaClass.getResourceAsStream(identity.toolName + ".parameters.json"))
-                .bufferedReader(Charsets.UTF_8)
-                .use { Json.parseToJsonElement(it.readText()).jsonObject }
+    private val resources by lazy {
+        PublicToolResources { path ->
+            requireNotNull(javaClass.getResourceAsStream(path)).bufferedReader(Charsets.UTF_8).use { it.readText() }
         }
-    }
-    private val generationByIdentity by lazy {
-        PublicToolIdentity.entries.associateWith { identity ->
-            requireNotNull(javaClass.getResourceAsStream(identity.toolName + ".openai-parameters.json"))
-                .bufferedReader(Charsets.UTF_8)
-                .use { Json.parseToJsonElement(it.readText()).jsonObject }
-        }
-    }
-
-    private val commonParameters by lazy { readQuerySchema("query_symbols.common.parameters.json") }
-    private val commonGenerationParameters by lazy { readQuerySchema("query_symbols.common.openai-parameters.json") }
-    private val commonSchema by lazy {
-        when (val compiled = NetworkntJsonSchemaCompiler.compile(commonParameters)) {
-            is Refinement.Refined -> compiled.value
-            is Refinement.Rejected -> error("Invalid packaged common query schema")
-        }
-    }
-
-    private fun readQuerySchema(resource: String): JsonObject =
-        requireNotNull(javaClass.getResourceAsStream(resource)).bufferedReader(Charsets.UTF_8).use {
-            Json.parseToJsonElement(it.readText()).jsonObject
-        }
-
-    private val examplesByIdentity by lazy {
-        PublicToolIdentity.entries.associateWith { identity ->
-            requireNotNull(javaClass.getResourceAsStream(identity.toolName + ".examples.json"))
-                .bufferedReader(Charsets.UTF_8)
-                .use { json.decodeFromString(PublicToolExamples.serializer(), it.readText()) }
-        }
-    }
-
-    private val commonExamples by lazy {
-        requireNotNull(javaClass.getResourceAsStream("query_symbols.common.examples.json"))
-            .bufferedReader(Charsets.UTF_8)
-            .use { json.decodeFromString(PublicToolExamples.serializer(), it.readText()) }
     }
 
     fun examples(
         identity: PublicToolIdentity,
         catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
-    ): PublicToolExamples =
-        if (identity == PublicToolIdentity.QUERY_SYMBOLS && catalog == PublicToolCatalog.COMMON) commonExamples
-        else examplesByIdentity.getValue(identity)
+    ): PublicToolExamples = resources[identity, catalog].examples
 
     fun generationParameters(
         identity: PublicToolIdentity,
         catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
-    ): JsonObject =
-        if (identity == PublicToolIdentity.QUERY_SYMBOLS && catalog == PublicToolCatalog.COMMON)
-            commonGenerationParameters
-        else generationByIdentity.getValue(identity)
+    ): JsonObject = resources[identity, catalog].generationParameters
 
-    private val schemas by lazy {
-        parametersByIdentity.mapValues { (_, parameters) ->
-            when (val compiled = NetworkntJsonSchemaCompiler.compile(parameters)) {
-                is Refinement.Refined -> compiled.value
-                is Refinement.Rejected -> error("Invalid packaged public tool schema")
-            }
-        }
-    }
-
-    fun parameters(
-        identity: PublicToolIdentity,
-        catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
-    ): JsonObject =
-        if (identity == PublicToolIdentity.QUERY_SYMBOLS && catalog == PublicToolCatalog.COMMON) commonParameters
-        else parametersByIdentity.getValue(identity)
+    fun parameters(identity: PublicToolIdentity, catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE): JsonObject =
+        resources[identity, catalog].parameters
 
     internal fun schema(
         identity: PublicToolIdentity,
         catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
-    ): CompiledJsonSchema =
-        if (identity == PublicToolIdentity.QUERY_SYMBOLS && catalog == PublicToolCatalog.COMMON) commonSchema
-        else schemas.getValue(identity)
+    ): CompiledJsonSchema = resources[identity, catalog].schema
 
     fun admit(
         identity: PublicToolIdentity,
@@ -329,5 +272,29 @@ class PublicToolRequestSerializer(private val identity: PublicToolIdentity) : KS
         if (value.identity != identity) throw SerializationException("Tool identity mismatch")
         val output = encoder as? JsonEncoder ?: throw SerializationException("Tool requests require JSON")
         output.encodeJsonElement(PublicToolContract.encode(value))
+    }
+}
+
+/** Each tool and grammar owns separate, thread-safe discovery documents and an admission validator. */
+internal class PublicToolResources(read: (String) -> String) {
+    private val full = PublicToolIdentity.entries.associateWith { Tool(it.toolName, read) }
+    private val commonQuery = Tool("query_symbols.common", read)
+
+    operator fun get(identity: PublicToolIdentity, catalog: PublicToolCatalog): Tool =
+        if (identity == PublicToolIdentity.QUERY_SYMBOLS && catalog == PublicToolCatalog.COMMON) commonQuery
+        else full.getValue(identity)
+
+    class Tool(prefix: String, read: (String) -> String) {
+        val parameters by lazy { Json.parseToJsonElement(read("$prefix.parameters.json")).jsonObject }
+        val generationParameters by lazy { Json.parseToJsonElement(read("$prefix.openai-parameters.json")).jsonObject }
+        val examples by lazy {
+            PublicToolContract.json.decodeFromString(PublicToolExamples.serializer(), read("$prefix.examples.json"))
+        }
+        val schema by lazy {
+            when (val compiled = NetworkntJsonSchemaCompiler.compile(parameters)) {
+                is Refinement.Refined -> compiled.value
+                is Refinement.Rejected -> error("Invalid packaged public tool schema: $prefix")
+            }
+        }
     }
 }

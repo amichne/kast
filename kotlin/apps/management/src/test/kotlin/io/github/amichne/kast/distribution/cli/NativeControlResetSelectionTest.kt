@@ -45,6 +45,7 @@ class NativeControlResetSelectionTest {
                 snapshot(listOf("uninstall", "--force")),
                 snapshot(listOf("--internal-entrypoint=management", "reinstall", "--force")),
                 snapshot(listOf("--internal-entrypoint=installer", "--version")),
+                snapshot(listOf("--internal-entrypoint=archive-training")),
                 snapshot(listOf("uninstall", "--force", "--internal-entrypoint=mcp")),
                 snapshot(listOf("-Xnot-a-runtime-option", "--internal-entrypoint=mcp")),
                 snapshot(listOf("-DnotAProperty", "--internal-entrypoint=mcp")),
@@ -68,6 +69,14 @@ class NativeControlResetSelectionTest {
         assertEquals(
             ResetProcessSelection.Rejected,
             ResetScopedProcess.select(snapshot(listOf("--internal-entrypoint=unknown")), root),
+        )
+    }
+
+    @Test
+    fun `archive training admits no extra arguments`() {
+        assertEquals(
+            ResetProcessSelection.Rejected,
+            ResetScopedProcess.select(snapshot(listOf("--internal-entrypoint=archive-training", "--help")), root),
         )
     }
 

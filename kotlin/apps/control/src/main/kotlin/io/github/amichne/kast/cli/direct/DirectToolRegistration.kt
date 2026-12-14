@@ -5,7 +5,7 @@ import io.github.amichne.kast.protocol.registry.AgentToolName
 
 /** Compiled registration authority and its deferred discovery projection belong to one owner. */
 internal class DirectToolRegistration(names: Set<AgentToolName>, project: () -> List<DirectToolDocument>) {
-    private val names = names.toSet()
+    val names = names.toSet()
 
     val catalog: List<DirectToolDocument> by lazy {
         project().also { documents ->

@@ -66,7 +66,7 @@ dependencies {
     implementation(project(":app-server"))
     implementation(libs.clikt.core)
     implementation(libs.coroutines.core)
-    runtimeOnly(libs.logback.classic)
+    implementation(libs.logback.classic)
     implementation(project(":distribution:contract"))
     implementation(project(":distribution:managed"))
     implementation(project(":platform:process"))

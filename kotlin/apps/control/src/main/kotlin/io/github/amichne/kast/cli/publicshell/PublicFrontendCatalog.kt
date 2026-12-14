@@ -4,8 +4,10 @@ import io.github.amichne.kast.appserver.BrokerOperationalLimits
 import io.github.amichne.kast.appserver.PublicInvocationProtocol
 import io.github.amichne.kast.cli.KastControlMain
 import io.github.amichne.kast.distribution.cli.controlJavaHomes
+import io.github.amichne.kast.distribution.cli.managementRootHelp
 import io.github.amichne.kast.distribution.cli.publicQueryNamespaceNames
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.contract.NativeControlEntry
 import io.github.amichne.kast.distribution.managed.endpoint.InstalledEndpointAliases
 import io.github.amichne.kast.distribution.managed.endpoint.MAXIMUM_UNIX_SOCKET_PATH_BYTES
 import io.github.amichne.kast.kernel.Refinement
@@ -52,6 +54,7 @@ object PublicFrontendCatalog {
                     controlJavaHomes(),
                     CONTROL_SHARED_ARCHIVE,
                     CONTROL_ARCHIVE_TRAINING,
+                    managementRootHelp(),
                 ),
             exits = PublicShellExit.entries.associate { it.name to it.code },
             help = helpCandidates().mapNotNull(::helpEntry),
@@ -91,13 +94,15 @@ internal data class PublicFrontendControl(
     val javaHomes: Map<String, String>,
     val sharedArchive: String,
     val archiveTraining: List<String>,
+    /** Bare management flags, separate from the public query entry's help. */
+    val rootHelp: Map<String, String>,
 )
 
 /** Installation-relative class-data archive for the JVM entry. */
 internal const val CONTROL_SHARED_ARCHIVE = "lib/control.jsa"
 
-/** Help reads no installation state and loads the command tree that management commands share. */
-internal val CONTROL_ARCHIVE_TRAINING = listOf("--internal-entrypoint=management", "--help")
+/** The installer trains both management and query classes without a workspace or a running coordinator. */
+internal val CONTROL_ARCHIVE_TRAINING = listOf("--internal-entrypoint=${NativeControlEntry.ARCHIVE_TRAINING.selector}")
 
 /**
  * A socket path longer than [maximumPathBytes] is reached through the coordinator's alias: a link named [prefix] plus

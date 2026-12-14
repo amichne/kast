@@ -100,8 +100,10 @@ class CoordinatorPublicInvocationsTest {
         assertTrue(catalog.help.none { it.arguments.first() in setOf("hook", "workspace") })
         assertEquals(10_000L, catalog.handshakeMilliseconds)
         assertEquals("lib/control.jsa", catalog.control.sharedArchive)
-        // Training must be help: it reads no installation state, so the installer can run it in staging.
-        assertEquals(listOf("--internal-entrypoint=management", "--help"), catalog.control.archiveTraining)
+        assertEquals(setOf("--help", "-h"), catalog.control.rootHelp.keys)
+        assertEquals(catalog.control.rootHelp.getValue("--help"), catalog.control.rootHelp.getValue("-h"))
+        // Staging can use only a fixed workload that accepts no user input.
+        assertEquals(listOf("--internal-entrypoint=archive-training"), catalog.control.archiveTraining)
     }
 
     /** The authored schema's first query example, as the public shell's own describe command serves it. */

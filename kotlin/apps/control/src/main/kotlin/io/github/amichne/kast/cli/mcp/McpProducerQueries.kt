@@ -1,6 +1,7 @@
 package io.github.amichne.kast.cli.mcp
 
-import io.github.amichne.kast.cli.direct.DirectToolDocument
+import io.github.amichne.kast.cli.direct.DirectToolRegistration
+import io.github.amichne.kast.cli.direct.directToolName
 import io.github.amichne.kast.cli.generatedRequestSchema
 import io.github.amichne.kast.cli.publicshell.CliAction
 import io.github.amichne.kast.cli.publicshell.CliBudget
@@ -25,22 +26,27 @@ private const val IMPACT = "impact"
 private const val QUERY = "query_symbols"
 private val producerJson = Json { explicitNulls = false }
 
-internal fun producerTools(catalog: List<DirectToolDocument>, selected: PublicToolCatalog): List<DirectToolDocument> {
-    if (selected != PublicToolCatalog.COMPLETE) return emptyList()
-    val query = catalog.singleOrNull { it.name == QUERY } ?: return emptyList()
-    return listOf(
-        query.copy(
-            name = DISCOVER,
-            description =
-                "Find Kotlin calls to an issued callable. Pass its output row’s producerSeed unchanged to impact.",
-            inputSchema = generatedRequestSchema(ProducerDiscovery.serializer()),
-        ),
-        query.copy(
-            name = IMPACT,
-            description = "Trace an issued producerSeed in this workspace. Return findings with their qualifications.",
-            inputSchema = generatedRequestSchema(ImpactSelection.serializer()),
-        ),
-    )
+internal fun DirectToolRegistration.withProducerTools(selected: PublicToolCatalog): DirectToolRegistration {
+    if (selected != PublicToolCatalog.COMPLETE || !supports(QUERY)) return this
+    return DirectToolRegistration(names + directToolName(DISCOVER) + directToolName(IMPACT)) {
+        val query = catalog.single { it.name == QUERY }
+        catalog +
+            listOf(
+                query.copy(
+                    name = DISCOVER,
+                    description =
+                        "Find Kotlin calls to an issued callable. " +
+                            "Pass its output row’s producerSeed unchanged to impact.",
+                    inputSchema = generatedRequestSchema(ProducerDiscovery.serializer()),
+                ),
+                query.copy(
+                    name = IMPACT,
+                    description =
+                        "Trace an issued producerSeed in this workspace. Return findings with their qualifications.",
+                    inputSchema = generatedRequestSchema(ImpactSelection.serializer()),
+                ),
+            )
+    }
 }
 
 internal fun McpToolCall.asProducerQuery(): McpToolCall {

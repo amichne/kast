@@ -48,7 +48,7 @@ internal object McpResultSchemas {
                         "Incompatible packaged MCP result schema: $name"
                     }
                     check(document.name == name) { "Mismatched packaged MCP result schema: $name" }
-                    document.schema
+                    checkedResultSchema(document.schema)
                 }
             }
         }

@@ -143,6 +143,7 @@ internal class ResetScopedProcess private constructor(val snapshot: LifecyclePro
                         NativeControlEntry.DAEMON,
                         NativeControlEntry.CODEX -> admitSnapshot(snapshot, root)
                         NativeControlEntry.MANAGEMENT,
+                        NativeControlEntry.ARCHIVE_TRAINING,
                         NativeControlEntry.INSTALLER -> ResetProcessSelection.Unrelated
                     }
             }

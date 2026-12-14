@@ -1,9 +1,15 @@
 package io.github.amichne.kast.cli
 
+import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.mcp.KastMcpMain
 import io.github.amichne.kast.cli.publicshell.KastPublicCliMain
+import io.github.amichne.kast.cli.publicshell.PublicCliCommand
+import io.github.amichne.kast.cli.publicshell.PublicCliInput
 import io.github.amichne.kast.cli.publicshell.PublicJqWorker
+import io.github.amichne.kast.cli.publicshell.PublicShellExit
 import io.github.amichne.kast.cli.publicshell.nativeControlEnvironment
+import io.github.amichne.kast.cli.publicshell.parsePublicCliArguments
+import io.github.amichne.kast.cli.publicshell.preparePlan
 import io.github.amichne.kast.distribution.cli.ControlStage
 import io.github.amichne.kast.distribution.cli.ControlStageOutcome
 import io.github.amichne.kast.distribution.cli.ControlStageTrace
@@ -11,6 +17,8 @@ import io.github.amichne.kast.distribution.cli.main as runManagement
 import io.github.amichne.kast.distribution.contract.NativeControlEntry
 import io.github.amichne.kast.distribution.contract.admitNativeControlInvocation
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import java.nio.file.Path
 import kotlin.system.exitProcess
 
 /**
@@ -45,16 +53,32 @@ object KastControlMain {
                     NativeControlEntry.DAEMON -> KastDaemonMain.main(args)
                     NativeControlEntry.CODEX -> KastCodexMain.main(args)
                     NativeControlEntry.INSTALLER -> io.github.amichne.kast.cli.main(args)
+                    NativeControlEntry.ARCHIVE_TRAINING -> trainControlArchive()
                 }
             }
         }
     }
 }
 
+/** Load command parsing, query planning and MCP initialization once during installation. Only help reaches stdout. */
+private fun trainControlArchive() {
+    runManagement(arrayOf("--help"))
+    val parsed = parsePublicCliArguments(listOf("query", "plan", "--name", "Kast", "--json"))
+    check(parsed is Refinement.Refined)
+    val command = parsed.value
+    check(command is PublicCliCommand.Plan)
+    val input = command.input
+    check(input is PublicCliInput.Lowered)
+    val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input.arguments, command.catalog)
+    check(admitted is Refinement.Refined)
+    check(preparePlan(admitted.value).exit == PublicShellExit.COMPLETE)
+    KastMcpMain.trainArchive()
+}
+
 private fun coordinatedQueryInstallation(
     args: List<String>,
     environment: Map<String, String>,
-): java.nio.file.Path? {
+): Path? {
     val namespace = args.firstOrNull()
     if (namespace != "workspace" && !io.github.amichne.kast.distribution.cli.isPublicQueryNamespace(namespace))
         return null
