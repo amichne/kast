@@ -51,6 +51,10 @@ internal enum class PublicCliFlag(
     RELATION_SOURCE_SET("--relation-source-set", repeated = true),
     RELATION_PRODUCTION_ONLY("--relation-production-only", false),
     RELATION_EXCLUDE_GENERATED("--relation-exclude-generated", false),
+    /** `query sites` also reports each resolved position, so a text search can leave it out. */
+    ACCOUNTED("--accounted", false),
+    /** `query sites` lists a callable reference such as `::f` as a site instead of only counting it. */
+    LIST_CALLABLE_REFERENCES("--list-callable-references", false),
     MAX_RESULTS("--max-results"),
     MAX_BYTES("--max-returned-bytes"),
     MAX_ELAPSED("--max-elapsed-ms"),
@@ -119,6 +123,18 @@ private val diagnosticFlags =
         PublicCliFlag.VERBOSE,
     )
 
+/** `query sites` takes one reference, the relation scope and the two report selections. */
+private val sitesFlags =
+    setOf(
+        PublicCliFlag.REF,
+        PublicCliFlag.RELATION_IN,
+        PublicCliFlag.RELATION_SOURCE_SET,
+        PublicCliFlag.RELATION_PRODUCTION_ONLY,
+        PublicCliFlag.RELATION_EXCLUDE_GENERATED,
+        PublicCliFlag.ACCOUNTED,
+        PublicCliFlag.LIST_CALLABLE_REFERENCES,
+    )
+
 internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
     when (command) {
         PublicCliCommandId.QUERY,
@@ -155,6 +171,7 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
                 )
         PublicCliCommandId.DIAGNOSTIC_CHECK -> processFlags + diagnosticFlags
         PublicCliCommandId.PACKS_CHECK -> processFlags
+        PublicCliCommandId.QUERY_SITES -> processFlags + sitesFlags
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(

@@ -172,7 +172,9 @@ private fun inputSchema(command: PublicCliCommandId, catalog: PublicToolCatalog)
     when (command) {
         PublicCliCommandId.DESCRIBE -> generatedRequestSchema(DescribeInput.serializer())
         PublicCliCommandId.QUERY -> PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS, catalog)
-        PublicCliCommandId.QUERY_PLAN -> actionInputSchema("RUN", catalog)
+        PublicCliCommandId.QUERY_PLAN,
+        // The flags lower to one references RUN; later reads follow its retained result.
+        PublicCliCommandId.QUERY_SITES -> actionInputSchema("RUN", catalog)
         PublicCliCommandId.RESULT_READ -> actionInputSchema("READ_RESULT", catalog)
         PublicCliCommandId.RESULT_RESUME -> actionInputSchema("RESUME", catalog)
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE", catalog)
@@ -219,6 +221,21 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
                     io.github.amichne.kast.protocol.contract.CanonicalOperation.PACKS_CHECK
                 )
             )
+        // A report, a refusal, or a query reply that was not complete, unchanged.
+        PublicCliCommandId.QUERY_SITES ->
+            discoveryJson
+                .encodeToJsonElement(
+                    SchemaUnion(
+                        listOf(
+                            generatedRequestSchema(SitesReport.serializer()),
+                            generatedRequestSchema(SitesRefusal.serializer()),
+                            semanticReplySchema(
+                                McpStructuredResults.semanticSchemaFor(command.toolIdentity().toolName)
+                            ),
+                        )
+                    )
+                )
+                .jsonObject
         else -> semanticReplySchema(McpStructuredResults.semanticSchemaFor(command.toolIdentity().toolName))
     }
 
@@ -268,7 +285,8 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
                     .examples
                     .values
                     .toList()
-            PublicCliCommandId.DESCRIBE -> return emptyList()
+            PublicCliCommandId.DESCRIBE,
+            PublicCliCommandId.QUERY_SITES -> return emptyList()
             PublicCliCommandId.PACKS_CHECK ->
                 // This command has no request body. Its inputs are workspace files.
                 return CallbackEffectPackSchemas.Published.entries.map { file ->
@@ -371,6 +389,10 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
             "List each callback effect pack the workspace manifest declares, with each rule's binding on the " +
                 "current read. Runs no query and applies no rule; a pack or rule that a --packs run would reject " +
                 "qualifies the answer. The examples section contains the two workspace file schemas."
+        PublicCliCommandId.QUERY_SITES ->
+            "List the reference sites of one declaration: every page of one retained references query, each " +
+                "occurrence on its source line, and a verdict settled on all of its evidence. Imports, labels and " +
+                "callable references only count; a comment line counts as a documentation link."
         PublicCliCommandId.DESCRIBE ->
             "Read the installed command purposes, schemas and examples offline. No workspace preparation " +
                 "or semantic execution. Choose the operation from its purpose before inspecting its syntax."

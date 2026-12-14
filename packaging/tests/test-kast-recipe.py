@@ -2,6 +2,10 @@
 
 The fake replays only the expected calls in order; a run of entries marked unordered may arrive in any order,
 as concurrent calls do. An unexpected call, an extra call, or an unconsumed expectation fails the case. The recipe itself, its paging, parsing and refusals, run unchanged.
+
+A scripted `kast query sites` report replays its projection from sites-projections.expected.json, so a host without
+jq still runs every case. Where jq is installed, the shipped program must produce each record. After a change to a
+projection or a report, run this file once with KAST_RECIPE_RECORD=1 and review the diff.
 """
 
 from __future__ import annotations
@@ -79,6 +83,36 @@ if "fixture" in entry:
         if json.loads(actual) != expected:
             sys.exit("%s expected %s, projected %s" % (name, stdout, actual))
         stdout = actual
+elif "report" in entry:
+    # A scripted `kast query sites` report. Its projection by the shipped program is recorded under a digest of
+    # both; a host without jq replays the record, and with jq the program must still produce it.
+    import hashlib
+    program = argv[argv.index("--jq") + 1]
+    report = json.dumps(entry["report"], separators=(",", ":"), ensure_ascii=False)
+    key = hashlib.sha256((program + "\\0" + report).encode()).hexdigest()[:24]
+    record_path = os.path.join(os.environ["FAKE_KAST_FIXTURES"], "sites-projections.expected.json")
+    # Only recording writes; a checkout can be read-only. Concurrent recorders take turns under the lock.
+    recording = bool(os.environ.get("KAST_RECIPE_RECORD"))
+    with open(record_path, "a+" if recording else "r") as record:
+        if recording:
+            fcntl.flock(record, fcntl.LOCK_EX)
+        record.seek(0)
+        text = record.read()
+        recorded = json.loads(text) if text.strip() else {{}}
+        if shutil.which("jq"):
+            stdout = subprocess.run(["jq", "-c", program], input=report, text=True,
+                                    stdout=subprocess.PIPE, check=True).stdout
+            if recording:
+                recorded[key] = json.loads(stdout)
+                record.seek(0)
+                record.truncate()
+                record.write(json.dumps(dict(sorted(recorded.items())), indent=2, ensure_ascii=False) + "\\n")
+            elif recorded.get(key) != json.loads(stdout):
+                sys.exit("sites projection %s is not recorded as jq projects it; run with KAST_RECIPE_RECORD=1" % key)
+        elif key in recorded:
+            stdout = json.dumps(recorded[key], separators=(",", ":"), ensure_ascii=False)
+        else:
+            sys.exit("sites projection %s is not recorded; run with KAST_RECIPE_RECORD=1 where jq is installed" % key)
 else:
     stdout = entry["stdout"]
 sys.stdout.write(stdout)
@@ -93,6 +127,14 @@ def fixture(name: str, *prefix: str, status: int = 0) -> dict:
 
 def canonical(name: str) -> dict:
     return json.loads((FIXTURES / "answers.json").read_text())[name]["document"]
+
+
+def setUpModule() -> None:
+    """KAST_RECIPE_RECORD=1 records each sites projection afresh, so the record holds only what the cases use."""
+    if os.environ.get("KAST_RECIPE_RECORD"):
+        if not shutil.which("jq"):
+            raise RuntimeError("recording sites projections needs jq")
+        (FIXTURES / "sites-projections.expected.json").write_text("{}\n")
 
 
 class KastRecipeCase(unittest.TestCase):
@@ -116,6 +158,7 @@ class KastRecipeCase(unittest.TestCase):
             "FAKE_KAST_PLAN": str(plan_path),
             "FAKE_KAST_FIXTURES": str(FIXTURES),
             "FAKE_KAST_LOG": str(self.log),
+            **({"KAST_RECIPE_RECORD": "1"} if os.environ.get("KAST_RECIPE_RECORD") else {}),
         }
 
     def run_recipe(
@@ -139,6 +182,36 @@ VERDICT = (
     '"total":2,"excluded_callback_calls":4,"evidence_complete":true}'
 )
 RESULT = "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e"
+
+
+def site(file: str, line: int, text: str, column: int | None = None, context: str = "CODE") -> dict:
+    """One listed site of a `kast query sites` report; Kast omits the column of a line it placed itself."""
+    listed: dict = {"file": file, "line": line, "context": context}
+    if column is not None:
+        listed["column"] = column
+    return {**listed, "text": text}
+
+
+def at(file: str, line: int, column: int | None = None) -> dict:
+    """One accounted position of a `kast query sites --accounted` report."""
+    return {"file": file, "line": line} if column is None else {"file": file, "line": line, "column": column}
+
+
+def sites_reply(ref: str, *flags: str, sites: tuple | list = (), accounted: list | None = None,
+                counts: tuple[int, int, int, int] = (0, 0, 0, 0), verdict: str = VERDICT,
+                unordered: bool = False) -> dict:
+    """Script one `kast query sites` call. Kast pages, places and classifies the sites; this is its report.
+
+    COUNTS are the documentation links, import lines, callable references and labels it counted, not listed.
+    """
+    report = {"verdict": json.loads(verdict), "sites": list(sites),
+              **dict(zip(("documentation_links", "import_lines", "callable_references", "labels"), counts))}
+    if accounted is not None:
+        report["accounted"] = accounted
+    entry = {"prefix": ["query", "sites", "--ref", ref, *flags], "report": report}
+    if unordered:
+        entry["unordered"] = True
+    return entry
 
 
 class VerdictTest(KastRecipeCase):
@@ -513,82 +586,37 @@ class CallerVerdictTest(KastRecipeCase):
 
 
 class CallSitesTest(KastRecipeCase):
-    def test_lines_come_from_kast_and_documentation_links_are_counted_not_listed(self) -> None:
-        (self.directory / "a.kt").write_text("fun a() = Unit\ncall()\n * See [call].\n")
-        rows = "a.kt|candidate:v5:x|CODE;a.kt|candidate:v5:y|CODE"
-        plan = [
-            {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences",
-                        "--relation-in", "src", "--retain", "--max-returned-bytes", BUDGET, "--max-results", ROWS,
-                        "--jq"],
-             "stdout": f'["null result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",{VERDICT},"{rows}"]'},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:x", "--jq"], "stdout": "2"},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:y", "--jq"], "stdout": "3"},
-        ]
-        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A", "--relation-in", "src")
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(
-            {"verdict": json.loads(VERDICT), "sites": [{"file": "a.kt", "line": 2, "context": "CODE"}],
-             "documentation_links": 1, "import_lines": 0, "callable_references": 0, "labels": 0},
-            json.loads(result.stdout),
-        )
-
-    def test_callable_references_are_counted_not_listed_and_an_outer_call_on_the_line_remains(self) -> None:
-        # Line 1 passes ::build to an outer call; only the CODE occurrence of the outer call is a call site.
-        (self.directory / "a.kt").write_text("register(::build)\nbuild()\n")
-        rows = "a.kt|candidate:v5:ref|CALLABLE_REFERENCE;a.kt|candidate:v5:outer|CODE;a.kt|candidate:v5:call|CODE"
-        plan = [
-            {"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:outer"], "stdout": "1"},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:call"], "stdout": "2"},
-        ]
-        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
+    def test_the_relation_scope_reaches_kast_and_each_site_keeps_its_file_line_and_context(self) -> None:
+        reply = sites_reply("exact:v5:A", "--relation-in", "src", "--jq",
+                            sites=[site("a.kt", 2, "call()", 0), site("b.kt", 1, "class B : A", 10, "TYPE")],
+                            counts=(1, 2, 3, 4))
+        result, _ = self.run_recipe([reply], "call-sites", "--ref", "exact:v5:A", "--relation-in", "src")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             {"verdict": json.loads(VERDICT),
-             "sites": [{"file": "a.kt", "line": 1, "context": "CODE"}, {"file": "a.kt", "line": 2, "context": "CODE"}],
-             "documentation_links": 0, "import_lines": 0, "callable_references": 1, "labels": 0},
+             "sites": [{"file": "a.kt", "line": 2, "context": "CODE"}, {"file": "b.kt", "line": 1, "context": "TYPE"}],
+             "documentation_links": 1, "import_lines": 2, "callable_references": 3, "labels": 4},
             json.loads(result.stdout),
         )
 
-    def test_labels_are_counted_not_listed(self) -> None:
-        # Kast resolves this@asResult to the function, but the label names a receiver; it does not call it.
-        (self.directory / "a.kt").write_text("this@asResult.invoke(t)\nasResult()\n")
-        rows = "a.kt|candidate:v5:label|LABEL;a.kt|candidate:v5:call|CODE"
-        plan = [
-            {"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:call"], "stdout": "2"},
-        ]
+    def test_a_refusal_from_kast_exits_as_a_recipe_refusal(self) -> None:
+        refusal = '{"type":"recipe_rejected","reason":"LINE_UNAVAILABLE"}'
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--jq"], "stdout": refusal, "status": 6}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(
-            {"verdict": json.loads(VERDICT), "sites": [{"file": "a.kt", "line": 2, "context": "CODE"}],
-             "documentation_links": 0, "import_lines": 0, "callable_references": 0, "labels": 1},
-            json.loads(result.stdout),
-        )
+        self.assertEqual((64, refusal), (result.returncode, result.stdout.strip()))
 
-    def test_counts_imports_across_pages_and_preserves_other_contexts(self) -> None:
-        (self.directory / "a.kt").write_text("val c: C\ncall()\n")
-        first = "a.kt|candidate:v5:import1|IMPORT"
-        rest = ("a.kt|candidate:v5:t|TYPE;a.kt|candidate:v5:import2|IMPORT;"
-                "a.kt|candidate:v5:alias|ALIASED_IMPORT;a.kt|candidate:v5:c|CODE")
-        plan = [
-            {"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["1 {RESULT}",{VERDICT},"{first}"]'},
-            {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1"],
-             "stdout": f'["null {RESULT}","{rest}"]'},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:t"], "stdout": "1"},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:c"], "stdout": "2"},
-        ]
+    def test_a_qualified_answer_passes_unchanged_with_its_status(self) -> None:
+        qualified = {"type": "qualified", "document": {"status": "qualified", "items": []}}
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--jq"], "report": qualified, "status": 10}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
-        self.assertEqual(0, result.returncode)
-        self.assertEqual({"verdict": json.loads(VERDICT), "documentation_links": 0, "import_lines": 3,
-                          "callable_references": 0, "labels": 0,
-                          "sites": [{"file": "a.kt", "line": 1, "context": "TYPE"},
-                                    {"file": "a.kt", "line": 2, "context": "CODE"}]}, json.loads(result.stdout))
+        self.assertEqual((10, qualified), (result.returncode, json.loads(result.stdout)))
 
     def test_flags_outside_the_relation_scope_are_refused(self) -> None:
-        result, _ = self.run_recipe([], "call-sites", "--ref", "exact:v5:A", "--in", "src")
-        self.assertEqual(64, result.returncode)
-        self.assertEqual("FLAG_NOT_A_RELATION_SCOPE", json.loads(result.stdout)["reason"])
+        for flag in ("--in", "--accounted", "--list-callable-references"):
+            with self.subTest(flag=flag):
+                result, _ = self.run_recipe([], "call-sites", "--ref", "exact:v5:A", flag, "src")
+                self.assertEqual(64, result.returncode)
+                self.assertEqual("FLAG_NOT_A_RELATION_SCOPE", json.loads(result.stdout)["reason"])
 
 
 EMPTY_VERDICT = (
@@ -862,8 +890,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         ]
 
     def test_line_selects_second_ref_and_preserves_relation_scope(self) -> None:
-        sites = {"prefix": ["query", "--ref", "exact:v5:B", "--relation", "references", "--output", "occurrences",
-                            "--relation-in", "src"], "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        sites = sites_reply("exact:v5:B", "--relation-in", "src", "--jq")
         result, _ = self.run_recipe([self.discovery, *self.lines, sites], "call-sites", "--relation-in", "src",
                                     "--file", "A File.kt", "--line", "44", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -873,8 +900,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         # Kast 0.0.5209 issues `exact:v3:PAYLOAD:DIGEST`; the selector once refused the second colon.
         ref = "exact:v3:eyJyb290Ijoi-_x:3fb545b5e546"
         self.discovery["stdout"] = f'["null {RESULT}",{VERDICT},["{ref}"]]'
-        sites = {"prefix": ["query", "--ref", ref, "--relation", "references"],
-                 "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        sites = sites_reply(ref)
         result, _ = self.run_recipe([self.discovery, sites], "call-sites", "--file", "A File.kt", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stdout)
         self.assertEqual([], json.loads(result.stdout)["sites"])
@@ -895,8 +921,7 @@ class DeclarationSelectorTest(KastRecipeCase):
     def test_offset_copies_the_single_ref_and_empty_selection_stops(self) -> None:
         discovery = {"prefix": ["query", "--file", "A File.kt", "--offset", "0"],
                      "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A"]]'}
-        sites = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
-                 "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        sites = sites_reply("exact:v5:A")
         result, _ = self.run_recipe([discovery, sites], "call-sites", "--file", "A File.kt", "--offset", "0")
         self.assertEqual(0, result.returncode)
         selected = {"prefix": ["query", "--ref", "exact:v5:A", "--fields", "name,signature,location"],
@@ -941,31 +966,6 @@ class DeclarationSelectorTest(KastRecipeCase):
 
 FIND_FIELDS = ["--fields", "name,signature,location", "--retain"]
 VALUE_ROW = "exact:v5:A|demo.value|a.kt|0|15|4|function"
-
-
-class SiteLineTest(KastRecipeCase):
-    def test_an_ascii_prefix_maps_the_offset_without_a_kast_call(self) -> None:
-        (self.directory / "a.kt").write_text("fun a() = Unit\n\ncall()\n")
-        rows = "a.kt|candidate:v5:x|CODE|16"
-        plan = [{"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}]
-        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual([{"file": "a.kt", "line": 3, "context": "CODE"}], json.loads(result.stdout)["sites"])
-
-    def test_a_non_ascii_prefix_maps_by_utf16_units_and_a_short_file_asks_kast(self) -> None:
-        # "é" is two UTF-8 bytes and one UTF-16 unit, and "😀" four bytes and two units: offset 15 starts line 2.
-        (self.directory / "a.kt").write_text("val s = \"é😀\"\ncall()\n")
-        rows = "a.kt|candidate:v5:x|CODE|15;a.kt|candidate:v5:y|CODE|400"
-        plan = [
-            {"prefix": ["query", "--ref", "exact:v5:A"], "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:y"], "stdout": "1"},
-        ]
-        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(
-            [{"file": "a.kt", "line": 1, "context": "CODE"}, {"file": "a.kt", "line": 2, "context": "CODE"}],
-            json.loads(result.stdout)["sites"],
-        )
 
 
 class FindTest(KastRecipeCase):
@@ -1257,8 +1257,7 @@ class FindTest(KastRecipeCase):
 
     def test_locals_are_searched_only_on_request_and_the_answer_says_which(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        uses = sites_reply("exact:v5:A", "--accounted", accounted=[])
         declared = VALUE_ROW
         result, _ = self.run_recipe([self.declarations(declared), uses], "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1271,9 +1270,10 @@ class FindTest(KastRecipeCase):
 
     def test_listed_lines_keep_quotes_backslashes_and_tabs_and_drop_control_characters(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
-        (self.directory / "b.kt").write_text('\tval x = value() + "a\\b"\t\x01\nval s = "value\\"\tok\n')
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:c|CODE|9"]'}
+        (self.directory / "b.kt").write_text('\tval x = value() + "a\\b"\t\x01\nval s = "value\\"\tok\x01\n')
+        # Kast drops the control character from a site's text; the text search drops it from its own lines.
+        uses = sites_reply("exact:v5:A", "--accounted", sites=[site("b.kt", 1, 'val x = value() + "a\\b"\t', 9)],
+                           accounted=[at("b.kt", 1, 9)])
         result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                     "find", "value", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1283,14 +1283,17 @@ class FindTest(KastRecipeCase):
 
     def uses_at(self, source: str, *markers: str) -> dict:
         """References of exact:v5:A in b.kt, one at the name inside the single occurrence of each marker."""
-        rows = []
+        sites = []
         for marker in markers:
             self.assertEqual(1, source.count(marker), marker)
             before = source[:source.index(marker) + marker.index("value")]
-            # Kast reports offsets in UTF-16 units.
-            rows.append(f"b.kt|candidate:v5:c|CODE|{len(before.encode('utf-16-le')) // 2}")
-        return {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},"{";".join(rows)}"]'}
+            line = before.count("\n") + 1
+            text = source.splitlines()[line - 1].lstrip(" \t")
+            # Kast reports columns in UTF-16 units.
+            column = len(before[before.rfind("\n") + 1:].encode("utf-16-le")) // 2
+            sites.append(site("b.kt", line, text, column))
+        return sites_reply("exact:v5:A", "--accounted", sites=sites,
+                           accounted=[at(entry["file"], entry["line"], entry["column"]) for entry in sites])
 
     def text_only(self, source: str, *markers: str) -> dict:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
@@ -1300,40 +1303,36 @@ class FindTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         return json.loads(result.stdout)["text_only"]
 
-    def find_lines(self, rows: list[str], *arguments: str) -> dict:
-        """The first declaration of find for uses of exact:v5:A that Kast returns as ROWS, in that order."""
+    def find_lines(self, sites: list[dict], *arguments: str) -> dict:
+        """The first declaration of find for uses of exact:v5:A that Kast reports as SITES, in that order."""
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         lines = "".join(f"val v{number} = value()\n" for number in range(1, 13))
         (self.directory / "b.kt").write_text(lines)
         (self.directory / "c.kt").write_text(lines)
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},"{";".join(rows)}"]'}
+        uses = sites_reply("exact:v5:A", "--accounted", sites=sites,
+                           accounted=[at(entry["file"], entry["line"], entry["column"]) for entry in sites])
         result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                     "find", "value", "--fields", "lines", *arguments)
         self.assertEqual(0, result.returncode, result.stderr)
         return json.loads(result.stdout)["declarations"][0]
 
     @staticmethod
-    def use_on(file: str, line: int) -> str:
-        """A use of value() on LINE of FILE; lines 1 to 9 are 17 characters and later lines 18."""
-        start = sum(17 if number < 10 else 18 for number in range(1, line))
-        return f"{file}|candidate:v5:c|CODE|{start + (9 if line < 10 else 10)}"
+    def use_on(file: str, line: int) -> dict:
+        """The use of value() on LINE of FILE."""
+        return site(file, line, f"val v{line} = value()", 9 if line < 10 else 10)
 
-    def test_lines_of_a_file_are_ascending_whatever_order_kast_returns(self) -> None:
-        rows = [self.use_on("c.kt", 3), self.use_on("b.kt", 11), self.use_on("b.kt", 2), self.use_on("c.kt", 1),
-                self.use_on("b.kt", 7)]
+    # Kast orders a report by file, line and column.
+    SORTED = [("b.kt", 2), ("b.kt", 7), ("b.kt", 11), ("c.kt", 1), ("c.kt", 3)]
+
+    def test_each_file_lists_its_lines_in_report_order(self) -> None:
         expected = {"b.kt": ["2: val v2 = value()", "7: val v7 = value()", "11: val v11 = value()"],
                     "c.kt": ["1: val v1 = value()", "3: val v3 = value()"]}
-        self.assertEqual(expected, self.find_lines(rows)["sites"])
-        # The same uses on other page boundaries arrive in another order and list the same.
-        declaration = self.find_lines(list(reversed(rows)))
+        declaration = self.find_lines([self.use_on(file, line) for file, line in self.SORTED])
         self.assertEqual(expected, declaration["sites"])
         self.assertEqual(list(expected), list(declaration["sites"]))
 
     def test_max_sites_keeps_the_first_entries_of_the_listed_order(self) -> None:
-        rows = [self.use_on("c.kt", 3), self.use_on("b.kt", 11), self.use_on("b.kt", 2), self.use_on("c.kt", 1),
-                self.use_on("b.kt", 7)]
-        declaration = self.find_lines(rows, "--max-sites", "2")
+        declaration = self.find_lines([self.use_on(file, line) for file, line in self.SORTED], "--max-sites", "2")
         self.assertEqual({"b.kt": ["2: val v2 = value()", "7: val v7 = value()"]}, declaration["sites"])
         self.assertEqual(5, declaration["sites_total"])
 
@@ -1362,8 +1361,8 @@ class FindTest(KastRecipeCase):
         (self.directory / "a.kt").write_text("package demo\nfun value() =\n    1\n")
         (self.directory / "b.kt").write_text('val x = value()\n// value is documented here\nval s = "value"\n')
         (self.directory / "notes.md").write_text("value\n")
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:c|CODE|8"]'}
+        uses = sites_reply("exact:v5:A", "--accounted", sites=[site("b.kt", 1, "val x = value()", 8)],
+                           accounted=[at("b.kt", 1, 8)])
         # The declaration spans offsets 13 to 32: "fun value() =" on line 2 through "1" on line 3.
         plan = [self.declarations("exact:v5:A|demo.value|a.kt|13|32|17|function"), uses]
         result, _ = self.run_recipe(plan, "find", "value")
@@ -1387,8 +1386,7 @@ class FindTest(KastRecipeCase):
     def test_several_names_print_one_line_each_and_a_refusal_leaves_the_others(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         empty = {"prefix": ["query", "--name", "other", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[]]'}
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        uses = sites_reply("exact:v5:A", "--accounted", accounted=[])
         # The names run concurrently, so their calls may interleave; the answers still print in the order given.
         plan = [{**entry, "unordered": True} for entry in [self.declarations(VALUE_ROW), uses, empty]]
         result, _ = self.run_recipe(plan, "find", "value", "a.b", "other")
@@ -1401,8 +1399,7 @@ class FindTest(KastRecipeCase):
     def test_a_non_ascii_declaration_asks_kast_for_its_last_line(self) -> None:
         # "é" is two UTF-8 bytes and one UTF-16 unit, so byte arithmetic would misplace the end.
         (self.directory / "a.kt").write_text('fun value() =\n    "é"\n')
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
-                "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        uses = sites_reply("exact:v5:A", "--accounted", accounted=[])
         last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[1,2]"}
         result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|21|4|function"), last, uses],
                                     "find", "value")
@@ -1412,8 +1409,8 @@ class FindTest(KastRecipeCase):
     def test_requested_fields_add_ref_verdict_counts_and_lines(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text("import demo.value\nval x = value()\n// value here\n")
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:i|IMPORT|12;b.kt|candidate:v5:c|CODE|26"]'}
+        uses = sites_reply("exact:v5:A", "--accounted", sites=[site("b.kt", 2, "val x = value()", 8)],
+                           counts=(0, 1, 0, 0), accounted=[at("b.kt", 1, 12), at("b.kt", 2, 8)])
         result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                     "find", "value", "--fields", "ref,verdict,counts,lines")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1430,9 +1427,8 @@ class FindTest(KastRecipeCase):
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text("value()\nvalue()\nvalue()\n")
         (self.directory / "c.kt").write_text("// value\n// value\n")
-        rows = ";".join(f"b.kt|candidate:v5:{index}|CODE|{index * 8}" for index in range(3))
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}
+        uses = sites_reply("exact:v5:A", "--accounted", sites=[site("b.kt", line, "value()", 0) for line in (1, 2, 3)],
+                           accounted=[at("b.kt", line, 0) for line in (1, 2, 3)])
         result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                     "find", "value", "--max-sites", "1", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1451,9 +1447,9 @@ class FindTest(KastRecipeCase):
         (self.directory / "test").mkdir()
         (self.directory / "test" / "c.kt").write_text("// value\n")
         test_file = "m/src/integrationTest/kotlin/T.kt"
-        rows = f"{test_file}|candidate:v5:0|CODE|0;b.kt|candidate:v5:1|CODE|0;{test_file}|candidate:v5:2|CODE|8"
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}
+        listed = [site("b.kt", 1, "value()", 0), site(test_file, 1, "value()", 0), site(test_file, 2, "value()", 0)]
+        uses = sites_reply("exact:v5:A", "--accounted", sites=listed,
+                           accounted=[at(entry["file"], entry["line"], 0) for entry in listed])
         plan = [self.declarations(VALUE_ROW), uses]
         result, _ = self.run_recipe(plan, "find", "value", "--max-sites", "2", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1476,8 +1472,7 @@ class FindTest(KastRecipeCase):
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "src" / "b.kt").write_text("val x = value\n")
         (self.directory / "c.kt").write_text("val y = value\n")
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences",
-                           "--relation-in", "src"], "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        uses = sites_reply("exact:v5:A", "--accounted", "--relation-in", "src", accounted=[])
         result, calls = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                         "find", "value", "--relation-in", "src")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1526,8 +1521,7 @@ class FindTest(KastRecipeCase):
                 json.loads(result.stdout),
             )
         # A rejected use list marks its declaration and leaves the text lines of that use unresolved.
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"], "stdout": kast_rejection,
-                "status": 1}
+        uses = {"prefix": ["query", "sites", "--ref", "exact:v5:A"], "stdout": kast_rejection, "status": 1}
         result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses], "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
@@ -1542,20 +1536,18 @@ class FindTest(KastRecipeCase):
 
     def test_unrecognized_reference_failures_keep_the_child_status_and_output(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
-        reference = self.uses_at("")
-        for status, output in ((3, '{"type":"other"}'), (4, ""), (10, reference["stdout"])):
+        qualified = '{"type":"qualified","document":{"status":"qualified"}}'
+        for status, output in ((3, '{"type":"other"}'), (4, ""), (10, qualified)):
             with self.subTest(status=status):
-                failed = {**reference, "stdout": output, "status": status}
+                failed = {"prefix": ["query", "sites", "--ref", "exact:v5:A"], "stdout": output, "status": status}
                 result, _ = self.run_recipe([self.declarations(VALUE_ROW), failed], "find", "value")
                 self.assertEqual((status, output), (result.returncode, result.stdout.rstrip("\n")), result.stderr)
 
-    def test_reference_continuation_failure_survives_a_successful_second_name(self) -> None:
+    def test_reference_failure_survives_a_successful_second_name(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
-        first = {**self.uses_at(""), "stdout": f'["1 {RESULT}",{VERDICT},"a.kt|candidate:v5:c|IMPORT"]'}
-        failed = {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "1"],
-                  "stdout": '{"type":"unavailable"}', "status": 4}
+        failed = {"prefix": ["query", "sites", "--ref", "exact:v5:A"], "stdout": '{"type":"unavailable"}', "status": 4}
         other = {"prefix": ["query", "--name", "other", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[]]'}
-        plan = [{**step, "unordered": True} for step in [self.declarations(VALUE_ROW), first, failed, other]]
+        plan = [{**step, "unordered": True} for step in [self.declarations(VALUE_ROW), failed, other]]
         result, _ = self.run_recipe(plan, "find", "value", "other")
         self.assertEqual(4, result.returncode, result.stderr)
         failure, success = result.stdout.splitlines()
@@ -1610,9 +1602,8 @@ class AffectedTest(KastRecipeCase):
         (self.directory / "src/main/a.kt").write_text(self.CHANGED)
 
     def uses(self) -> dict:
-        rows = "src/main/Use.kt|candidate:v5:u|CODE|0;src/test/UseTest.kt|candidate:v5:t|CODE|1"
-        return {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
-                "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'}
+        return sites_reply("exact:v5:A", "--list-callable-references",
+                           sites=[site("src/main/Use.kt", 1, "a()", 0), site("src/test/UseTest.kt", 2, "a()", 0)])
 
     maxDiff = None
 
@@ -1642,11 +1633,12 @@ class AffectedTest(KastRecipeCase):
         # items.any(helper::a) passes a as a value; a changed signature of a breaks it like a call.
         self.commit_and_change()
         listed = self.LISTED.replace("RESULT", RESULT).replace("VERDICT", VERDICT)
-        rows = "src/main/Use.kt|candidate:v5:u|CALLABLE_REFERENCE|0;src/test/UseTest.kt|candidate:v5:t|CODE|1"
+        # Kast lists the callable reference as a site because affected asks it to.
+        uses = sites_reply("exact:v5:A", "--list-callable-references",
+                           sites=[site("src/main/Use.kt", 1, "items.any(::a)", 10, "CALLABLE_REFERENCE"),
+                                  site("src/test/UseTest.kt", 2, "a()", 0)])
         document = self.run_affected([
-            {"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": listed},
-            {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
-             "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]'},
+            {"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": listed}, uses,
         ])
         [entry] = document["changed"]
         self.assertEqual((True, ["src/main/Use.kt:1"], ["src/test/UseTest.kt:2"]),
@@ -1673,9 +1665,8 @@ class AffectedTest(KastRecipeCase):
                 "stdout": f'["null {RESULT}",{VERDICT},[' + ",".join(f'"{row}"' for row in rows) + "]]"}
 
     @staticmethod
-    def references(ref: str, rows: str = "") -> dict:
-        return {"prefix": ["query", "--ref", ref, "--relation", "references"],
-                "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]', "unordered": True}
+    def references(ref: str, *sites: dict) -> dict:
+        return sites_reply(ref, "--list-callable-references", sites=sites, unordered=True)
 
     def test_a_new_constructor_property_also_lists_the_calls_of_its_constructor(self) -> None:
         # A positional Java call breaks when a parameter is added, even one with a default.
@@ -1688,7 +1679,7 @@ class AffectedTest(KastRecipeCase):
                          self.row("exact:v5:A", "property", changed, "val a: Int", "a"),
                          self.row("exact:v5:B", "property", changed, "val b: Boolean = false", "b")),
             self.references("exact:v5:B"),
-            self.references("exact:v5:K", "src/main/Use.kt|candidate:v5:u|CODE|0"),
+            self.references("exact:v5:K", site("src/main/Use.kt", 1, "use()", 0)),
         ])
         self.assertEqual(
             [("b", "property", 3, 3, []), ("P", "constructor", 1, 4, ["src/main/Use.kt:1"])],
@@ -1905,8 +1896,8 @@ class TextReplyTest(KastRecipeCase):
         (self.directory / "b.kt").write_text('val x = value()\n// value is documented here\nval s = "value"\n')
         declarations = {"prefix": ["query", "--name", "value", *FIND_FIELDS],
                         "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A|demo.value|a.kt|13|32|17|function"]]'}
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},"b.kt|candidate:v5:c|CODE|8"]'}
+        uses = sites_reply("exact:v5:A", "--accounted", sites=[site("b.kt", 1, "val x = value()", 8)],
+                           accounted=[at("b.kt", 1, 8)])
         result, _ = self.run_recipe([declarations, uses], "find", "value", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
@@ -1950,8 +1941,7 @@ class TextReplyTest(KastRecipeCase):
         (self.directory / "b.kt").write_text("value\nvalue\nvalue\n")
         declarations = {"prefix": ["query", "--name", "value", *FIND_FIELDS],
                         "stdout": f'["null {RESULT}",{VERDICT},["{VALUE_ROW}"]]'}
-        uses = {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references", "--output", "occurrences"],
-                "stdout": f'["null {RESULT}",{VERDICT},""]'}
+        uses = sites_reply("exact:v5:A", "--accounted", accounted=[])
         result, _ = self.run_recipe([declarations, uses], "find", "value", "--fields", "lines", "--max-sites", "1",
                                     text=True)
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1976,14 +1966,8 @@ class TextReplyTest(KastRecipeCase):
             "- first in a.kt, ref exact:v5:F\n",
             result.stdout,
         )
-        (self.directory / "a.kt").write_text("fun a() = Unit\ncall()\n * See [call].\n")
-        rows = "a.kt|candidate:v5:x|CODE;a.kt|candidate:v5:y|CODE"
-        plan = [
-            {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "references"],
-             "stdout": f'["null {RESULT}",{QUALIFIED_VERDICT},"{rows}"]'},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:x"], "stdout": "2"},
-            {"prefix": ["source", "read", "--ref", "candidate:v5:y"], "stdout": "3"},
-        ]
+        plan = [sites_reply("exact:v5:A", sites=[site("a.kt", 2, "call()")], counts=(1, 0, 0, 0),
+                            verdict=QUALIFIED_VERDICT)]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
@@ -2102,14 +2086,13 @@ class AffectedSupersTest(KastRecipeCase):
                 "stdout": f'["null {RESULT}",{verdict},[{rows}]]', "status": status}
 
     @staticmethod
-    def uses(ref: str, rows: str) -> dict:
-        return {"prefix": ["query", "--ref", ref, "--relation", "references"],
-                "stdout": f'["null {RESULT}",{VERDICT},"{rows}"]', "unordered": True}
+    def uses(ref: str, *sites: dict) -> dict:
+        return sites_reply(ref, "--list-callable-references", sites=sites, unordered=True)
 
     def test_an_override_lists_the_uses_of_the_member_it_overrides(self) -> None:
         self.change(self.BASE)
-        plan = [self.listing(self.BASE), self.supers(), self.uses("exact:v5:A", ""),
-                self.uses("exact:v5:T", "src/main/Use.kt|candidate:v5:u|CODE|0")]
+        plan = [self.listing(self.BASE), self.supers(), self.uses("exact:v5:A"),
+                self.uses("exact:v5:T", site("src/main/Use.kt", 1, "use()", 0))]
         result, _ = self.run_recipe(plan, "affected", "--base", "HEAD")
         self.assertEqual(0, result.returncode, result.stderr)
         document = json.loads(result.stdout)
@@ -2131,7 +2114,7 @@ class AffectedSupersTest(KastRecipeCase):
 
     def test_a_kotlin_declaration_without_override_reads_no_supers(self) -> None:
         self.change(self.PLAIN)
-        document = json.loads(self.run_recipe([self.listing(self.PLAIN), self.uses("exact:v5:A", "")],
+        document = json.loads(self.run_recipe([self.listing(self.PLAIN), self.uses("exact:v5:A")],
                                               "affected", "--base", "HEAD")[0].stdout)
         self.assertEqual((True, ["save"]), (document["complete"], [e["name"] for e in document["changed"]]))
 
@@ -2139,7 +2122,7 @@ class AffectedSupersTest(KastRecipeCase):
         self.change(self.BASE)
         for supers in (self.supers(verdict=QUALIFIED_VERDICT, rows=""),
                        self.supers(rows="", status=10)):
-            document = json.loads(self.run_recipe([self.listing(self.BASE), supers, self.uses("exact:v5:A", "")],
+            document = json.loads(self.run_recipe([self.listing(self.BASE), supers, self.uses("exact:v5:A")],
                                                   "affected", "--base", "HEAD")[0].stdout)
             self.assertEqual((False, ["SUPERS_INCOMPLETE:save"]), (document["complete"], document["incomplete"]))
             self.assertEqual(["save"], [e["name"] for e in document["changed"]])

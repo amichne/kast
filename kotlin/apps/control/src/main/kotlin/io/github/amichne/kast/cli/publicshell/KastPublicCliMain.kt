@@ -125,6 +125,7 @@ internal fun preparePublicCli(
                             )
                         is PublicCliCommand.Describe -> preparePublicDescriptor(command)
                         is PublicCliCommand.PacksCheck -> preparePacksCheck(command, directory, session)
+                        is PublicCliCommand.Sites -> prepareSites(command, directory, session)
                         is PublicCliCommand.Query ->
                             prepareQuery(
                                 command.input,
@@ -344,7 +345,7 @@ internal fun PublicPreparedOutput.withRuntimeExit(exit: io.github.amichne.kast.c
         is io.github.amichne.kast.cli.CliExit.Delegated -> this
     }
 
-private fun elapsedGrant(admitted: AdmittedPublicTool): PublicElapsedGrant =
+internal fun elapsedGrant(admitted: AdmittedPublicTool): PublicElapsedGrant =
     when (val canonical = admitted.canonical) {
         is PublicToolCanonical.Query ->
             if (canonical.request.executionBudget?.maxElapsedMillis != null) PublicElapsedGrant.EXPLICIT

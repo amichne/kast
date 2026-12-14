@@ -92,6 +92,7 @@ class PublicCliDiscoveryTest {
             listOf(
                 "query",
                 "query.plan",
+                "query.sites",
                 "result.read",
                 "result.resume",
                 "source.read",
