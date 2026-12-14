@@ -46,6 +46,7 @@ class Artifact(StrEnum):
     VERIFICATION_GRAPH = "verification-graph"
     PLATFORM_LINES = "platform-lines"
     CALLBACK_EFFECT_SCHEMAS = "callback-effect-schemas"
+    CHECKOUT_SKILL = "checkout-skill"
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +96,9 @@ def generator(artifact: Artifact) -> Generator:
                 ("kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
                  "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/packs/CallbackEffectPackSchemas.kt"),
                 (), (("./gradlew", "--console=plain", ":cli:generateCallbackEffectPackSchemas"),))
+        case Artifact.CHECKOUT_SKILL:
+            # The checkout copy of the shipped skill, which agents find under `.agents/skills`.
+            return Generator(("agent-tools/skills/kast/",), (), (("python3", ".github/scripts/ci/checkout_skill.py"),))
 
 
 class Executor(Protocol):
