@@ -783,6 +783,8 @@ def stage_control_archive(
     command = [
         str(runtime_root / entry.java_home / "bin/java"),
         f"-XX:ArchiveClassesAtExit={archive}",
+        # Match the Go installer. Only the short training JVM skips higher compilation tiers.
+        "-XX:TieredStopAtLevel=1",
         "-cp",
         ":".join(str(stage / path) for path in entry.class_path),
         entry.main_class,

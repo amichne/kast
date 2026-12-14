@@ -249,6 +249,42 @@ func TestAnswersHelpLocallyWithoutAConnection(t *testing.T) {
 	}
 }
 
+func TestRootHelpUsesOnlyAnExactPublishedVectorWithoutARuntime(t *testing.T) {
+	f := newFixture(t)
+	touchFrontend(t, f)
+	doc := validCatalog()
+	doc["control"].(map[string]any)["rootHelp"] = map[string]string{
+		"--help": "Usage: kast", "-h": "Usage: kast", "status": "not help",
+	}
+	writeCatalog(t, f.root, doc)
+	for _, flag := range []string{"--help", "-h"} {
+		got := f.run(t, "", nil, flag)
+		if got.status != 0 || got.stdout != "Usage: kast\n" || got.stderr != "" || len(f.executed) != 0 {
+			t.Fatalf("%q with no runtime should need only an admitted catalog: %+v", flag, got)
+		}
+	}
+	f.receipt(t, "/runtimes/abc")
+	for _, argv := range [][]string{
+		{"status"}, {"--help", "--json"}, {"-Duser.home=/home/caller", "-h"},
+		{"--internal-entrypoint=mcp", "--help"}, {"--internal-entrypoint=query", "--help"},
+	} {
+		f.executed = nil
+		if got := f.run(t, "", nil, argv...); got.status != 9 || len(f.executed) != 1 || got.stdout != "" {
+			t.Fatalf("forward %v to its original owner: %+v", argv, got)
+		}
+	}
+	f.executed = nil
+	f.runProcess(strings.NewReader(""), io.Discard, io.Discard, nil, []string{"KAST_DEBUG=1"}, "--help")
+	if len(f.executed) != 1 {
+		t.Fatal("debug kept no JVM startup trace")
+	}
+	writeCatalog(t, f.root, validCatalog())
+	f.executed = nil
+	if got := f.run(t, "", nil, "--help"); got.status != 9 || len(f.executed) != 1 {
+		t.Fatalf("missing help in an older catalog did not reach the JVM: %+v", got)
+	}
+}
+
 func TestReadsStdinOnlyWhenRequestedAndWithinTheStatedBound(t *testing.T) {
 	f := newFixture(t)
 	touchFrontend(t, f)

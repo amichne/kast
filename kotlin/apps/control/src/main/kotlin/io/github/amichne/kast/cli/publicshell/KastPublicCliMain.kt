@@ -257,7 +257,7 @@ private fun prepareInstalledQuery(
     return invoke(installed, admitted)
 }
 
-private fun preparePlan(admitted: AdmittedPublicTool): PublicPreparedOutput {
+internal fun preparePlan(admitted: AdmittedPublicTool): PublicPreparedOutput {
     val canonical = admitted.canonical
     val request = (canonical as? PublicToolCanonical.Query)?.request
     val planned =

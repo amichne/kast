@@ -130,6 +130,9 @@ func (a *activation) upgrader() *Upgrade {
 				}
 				return a.retire(command, environment)
 			case len(command) > 1 && strings.HasPrefix(command[1], "-XX:ArchiveClassesAtExit="):
+				if len(command) < 4 || command[2] != "-XX:TieredStopAtLevel=1" || command[3] != "-cp" {
+					a.t.Errorf("unexpected archive training options %v", command)
+				}
 				a.children = append(a.children, "train "+command[0])
 				status, err := a.train(strings.TrimPrefix(command[1], "-XX:ArchiveClassesAtExit="))
 				return childEnd{status: status}, err
