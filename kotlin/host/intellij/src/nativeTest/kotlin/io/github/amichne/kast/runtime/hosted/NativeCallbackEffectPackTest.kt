@@ -155,6 +155,19 @@ internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTes
         )
     }
 
+    /** Each owner in a deeper chain names its rule, so the outermost rule stays in the basis it closed. */
+    fun testAThreeLevelNestingNamesEveryOwnerRule(): Unit = runBlocking {
+        val fixture = prepare(PackCase.NESTED_THREE, "nested-three.json")
+        assertCallbackGraphUnproven(fixture, request())
+        val complete = complete(fixture)
+        val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
+        assertEquals(
+            setOf("nested.outer", "nested.async", "nested.emitCatching"),
+            complete.question.completion.packs.values.single().rules.values.map { it.id.value }.toSet(),
+        )
+    }
+
     fun testARuleTheBodyContradictsRejectsAndNamesTheRule(): Unit = runBlocking {
         val fixture = prepare(PackCase.EVERY_STORING, "mocking.json")
         val (protocol, admitted) = admit(fixture)
@@ -373,6 +386,44 @@ import nested.Sse
 
 fun stubTarget() {
     Launch.async { Sse.emitCatching { proof.target() } }
+}
+""",
+        )
+    ),
+
+    /** `outer`, `async`, and `emitCatching` each run the next lambda; no body is visible to the compiler. */
+    NESTED_THREE(
+        listOf(
+            "Targets.kt" to TARGETS,
+            "Nested.kt" to
+                """
+package nested
+
+object Launch {
+    fun outer(block: () -> Unit) {
+        java.util.Optional.empty<Unit>().orElseGet(block)
+    }
+
+    fun async(block: () -> Unit) {
+        java.util.Optional.empty<Unit>().orElseGet(block)
+    }
+}
+
+object Sse {
+    fun emitCatching(block: () -> Unit) {
+        java.util.Optional.empty<Unit>().orElseGet(block)
+    }
+}
+""",
+            "Caller.kt" to
+                """
+package consumer
+
+import nested.Launch
+import nested.Sse
+
+fun stubTarget() {
+    Launch.outer { Launch.async { Sse.emitCatching { proof.target() } } }
 }
 """,
         )

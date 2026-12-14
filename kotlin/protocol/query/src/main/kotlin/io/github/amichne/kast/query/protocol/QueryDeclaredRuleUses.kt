@@ -9,9 +9,11 @@ import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QueryRetainedResult
 import io.github.amichne.kast.query.contract.QueryWalkObservation
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
+import io.github.amichne.kast.relation.contract.CallbackBodyBinding
 import io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
+import io.github.amichne.kast.relation.contract.CallbackOwnerExecution
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
@@ -34,11 +36,20 @@ private fun declaredRuleUses(
         .flatMap { it.declaredRuleUses() }
         .distinct()
 
-/** The rule that bound the callback, then each rule that bound an owner lambda that runs it. */
+/** The rule that bound the callback, then each rule that bound an owner lambda that runs it, at any depth. */
 private fun RelationCallbackObservation.declaredRuleUses(): List<QueryCallbackEffectRuleUseDocument> {
     val flow = (flow as? CallbackInvocationFlowRead.Observed)?.flow ?: return emptyList()
-    return listOfNotNull(declaredRuleUse(flow.binding, flow.obligations)) +
-        flow.ownerBindings.mapNotNull { declaredRuleUse(it.binding, it.obligations) }
+    return listOfNotNull(declaredRuleUse(flow.binding, flow.obligations)) + flow.ownerBindings.ownerRuleUses()
+}
+
+/** An owner's execution keeps the owners that run it in turn, so each rule in the chain is a use. */
+private fun List<CallbackBodyBinding>.ownerRuleUses(): List<QueryCallbackEffectRuleUseDocument> = flatMap { owner ->
+    listOfNotNull(declaredRuleUse(owner.binding, owner.obligations)) +
+        when (val execution = owner.execution) {
+            CallbackOwnerExecution.Unproven -> emptyList()
+            is CallbackOwnerExecution.Observed -> execution.flow.ownerBindings.ownerRuleUses()
+            is CallbackOwnerExecution.Immutable -> execution.flow.ownerBindings.ownerRuleUses()
+        }
 }
 
 private fun declaredRuleUse(
