@@ -49,8 +49,8 @@ Do not publish a separate skill archive.
 `skills/kast/public-cli.md` owns authored guidance for public shell reads.
 The bundled `skills/kast/SKILL.md` links to both.
 Edit that guide directly. Keep query references under their existing generator owner.
-The `checkout-skill` generated artifact copies `skills/kast` byte for byte to `.agents/skills/kast` for agents in this checkout.
-That copy has no product version in its front matter. After a skill change, run `mise run generated --write checkout-skill` and commit both trees.
+The `checkout-skill` generated artifact copies `skills/kast` byte for byte to `.agents/skills/kast` and `.claude/skills/kast` for agents in this checkout.
+These copies have no product version in its front matter. After a skill change, run `mise run generated --write checkout-skill` and commit both trees.
 
 `hooks/session_start.py` owns context assembly and the Codex envelope.
 Keep its runtime passive, bounded, offline, and free of semantic calls or workspace writes.
