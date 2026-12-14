@@ -1,5 +1,5 @@
 {
- "schema": "kast.answer-truth.compiler-oracle.v1",
+ "schema": "kast.answer-truth.compiler-oracle.v2",
  "workspace": {
   "repository": "https://github.com/http4k/http4k",
   "revision": "3200e87303028fd098792f49eca11711aa678037",
@@ -35,7 +35,7 @@
   "core/testing/hamkrest/src/main/",
   "core/web/datastar/src/main/"
  ],
- "scope_sha256": "df3245a37230247234751d3d9f69c5b6fb39ed8f9168c76bba84b4a445784e29",
+ "sources_sha256": "710909b825b2802ccafddbe9df5dcc412e60cdec7b931b6d37bbd7be7036d003",
  "probes": [
   {
    "id": "core/core/src/main/kotlin/org/http4k/KotlinExtensions.kt:10:base64Encode",

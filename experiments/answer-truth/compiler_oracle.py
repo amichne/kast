@@ -9,9 +9,10 @@ name the function. The probe then writes the original file back and checks its b
 
 The Gradle build compiles the module and every module that its compile tasks depend on. The
 compiled scope is that set of source roots, as `--scope` names them. `freeze` keeps the probes, the
-tasks and the scope in one case file with a digest, so that `report` can grade a later Kast build
-without compiling again. A use outside the scope is not
-seen by the compiler, so grading is done only inside the scope.
+tasks, the scope and a digest of the scope's source contents in one case file with a digest, so that
+`report` can grade a later Kast build without compiling again. `report` refuses a checkout at another
+revision, with tracked changes, or whose scope sources differ in any byte. A use outside the scope is
+not seen by the compiler, so grading is done only inside the scope.
 
 Usage:
   python compiler_oracle.py probe --inventory INVENTORY.json --checkout DIR --task TASK [--task ...] \\
@@ -32,6 +33,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import signal
@@ -44,13 +46,15 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, ClassVar, cast
 
 import answer_truth as truth
 import navigation
 
-Record = dict[str, Any]  # Ledger rows and inventory rows at the JSON boundary.
+Record = dict[str, Any]  # Inventory rows, report rows and a JSON object before `decode` admits it.
 MARK = "kast-compiler-oracle"
+SCHEMA = "kast.answer-truth.compiler-oracle.v2"
+TAIL = 2000  # The most characters of compiler output that a failed probe keeps.
 _KOTLIN_WARNING = re.compile(r"^w: file://(?P<path>/[^:]+):(?P<line>[1-9]\d*):(?P<column>[1-9]\d*) (?P<message>.*)$")
 _JAVA_WARNING = re.compile(r"^(?P<path>/[^:]+\.java):(?P<line>[1-9]\d*): warning: \[deprecation\] (?P<message>.*)$")
 _IMPORT = re.compile(r"\s*import\b")
@@ -83,6 +87,257 @@ class Use:
     @property
     def site(self) -> str:
         return f"{self.path}:{self.line}"
+
+    def encode(self) -> list[object]:
+        return [self.path, self.line, self.column, self.kind.value]
+
+    @staticmethod
+    def decode(value: object) -> Use:
+        if not isinstance(value, list) or len(value) != 4:
+            raise ValueError("A use is [path, line, column, kind]")
+        path, line, column, kind = value
+        if not isinstance(path, str) or not path or not _positive(line) or not (column is None or _positive(column)):
+            raise ValueError(f"Malformed use {value}")
+        return Use(path, line, column, UseKind(kind))
+
+
+@dataclass(frozen=True)
+class Compiled:
+    """The build compiled with the mark. The uses are every marked warning."""
+
+    outcome: ClassVar[ProbeOutcome] = ProbeOutcome.COMPILED
+    id: str
+    uses: frozenset[Use]
+
+    def encode(self) -> Record:
+        return {"id": self.id, "outcome": self.outcome.value, "uses": [u.encode() for u in sorted(self.uses)]}
+
+
+@dataclass(frozen=True)
+class CompileFailed:
+    """The mark broke the build, as on a function that already has @Deprecated. reason is the first error."""
+
+    outcome: ClassVar[ProbeOutcome] = ProbeOutcome.COMPILE_FAILED
+    id: str
+    reason: str
+
+    def encode(self) -> Record:
+        return {"id": self.id, "outcome": self.outcome.value, "reason": self.reason}
+
+
+@dataclass(frozen=True)
+class NotAnnotatable:
+    """The header line does not declare the name exactly once, so no compiler ran."""
+
+    outcome: ClassVar[ProbeOutcome] = ProbeOutcome.NOT_ANNOTATABLE
+    id: str
+
+    def encode(self) -> Record:
+        return {"id": self.id, "outcome": self.outcome.value}
+
+
+Probe = Compiled | CompileFailed | NotAnnotatable
+
+
+def decode_probe(value: object) -> Probe:
+    record = _object(value, "probe")
+    outcome = ProbeOutcome(record.get("outcome"))
+    if outcome is ProbeOutcome.COMPILED:
+        _exact(record, {"id", "outcome", "uses"}, "compiled probe")
+        if not isinstance(record["uses"], list):
+            raise ValueError("A compiled probe holds an array of uses")
+        uses = [Use.decode(use) for use in record["uses"]]
+        if len(set(uses)) != len(uses):
+            raise ValueError(f"The probe {record['id']} repeats a use")
+        return Compiled(_text(record, "id"), frozenset(uses))
+    if outcome is ProbeOutcome.COMPILE_FAILED:
+        _exact(record, {"id", "outcome", "reason"}, "failed probe")
+        return CompileFailed(_text(record, "id"), _text(record, "reason"))
+    _exact(record, {"id", "outcome"}, "unannotatable probe")
+    return NotAnnotatable(_text(record, "id"))
+
+
+@dataclass(frozen=True)
+class ProbeRun:
+    """One row of the probe ledger: the probe, the seconds of a compile, and the end of a failed compile's output."""
+
+    probe: Probe
+    seconds: float | None
+    tail: str | None = None
+
+    def __post_init__(self) -> None:
+        if isinstance(self.probe, NotAnnotatable) != (self.seconds is None):
+            raise ValueError("A probe has seconds exactly when it ran the compiler")
+        if self.seconds is not None:
+            _seconds(self.seconds)
+        if isinstance(self.probe, CompileFailed) != (self.tail is not None) or len(self.tail or "") > TAIL:
+            raise ValueError(f"Only a failed compile keeps its output, at most {TAIL} characters")
+
+    def encode(self) -> Record:
+        return (self.probe.encode() | ({} if self.seconds is None else {"seconds": self.seconds})
+                | ({} if self.tail is None else {"tail": self.tail}))
+
+    @staticmethod
+    def decode(value: object) -> ProbeRun:
+        record = _object(value, "ledger row")
+        seconds = _number(record, "seconds") if "seconds" in record else None
+        tail = _text(record, "tail") if "tail" in record else None
+        return ProbeRun(decode_probe({k: v for k, v in record.items() if k not in ("seconds", "tail")}), seconds, tail)
+
+
+@dataclass(frozen=True)
+class KastAnswer:
+    """One call-site recipe answer. A declined answer has a rejection and no sites; a qualified one is not complete."""
+
+    complete: bool
+    sites: frozenset[str] | None
+    rejection: str | None
+    seconds: float
+
+    def __post_init__(self) -> None:
+        if (self.sites is None) == (self.rejection is None) or (self.complete and self.sites is None):
+            raise ValueError("An answer has sites or a rejection, and a complete answer has sites")
+        if self.rejection == "" or not all(_SITE.fullmatch(site) for site in self.sites or ()):
+            raise ValueError("Malformed call site or empty rejection")
+        _seconds(self.seconds)
+
+    def encode(self) -> Record:
+        return {"complete": self.complete, "rejection": self.rejection,
+                "sites": None if self.sites is None else sorted(self.sites), "seconds": self.seconds}
+
+    @staticmethod
+    def decode(value: object) -> KastAnswer:
+        record = _exact(_object(value, "answer"), {"complete", "rejection", "sites", "seconds"}, "answer")
+        complete, sites, rejection = record["complete"], record["sites"], record["rejection"]
+        if not isinstance(complete, bool) or not (rejection is None or isinstance(rejection, str)):
+            raise ValueError("complete is a boolean and rejection a string or null")
+        if sites is not None and not (isinstance(sites, list) and all(isinstance(site, str) for site in sites)):
+            raise ValueError("sites is an array of strings or null")
+        if sites is not None and len(set(sites)) != len(sites):
+            raise ValueError("An answer repeats a site")
+        return KastAnswer(complete, None if sites is None else frozenset(sites), rejection, _number(record, "seconds"))
+
+
+@dataclass(frozen=True)
+class KastRow:
+    """One row of the Kast ledger: the answer scoped to the module, and the unscoped answer."""
+
+    id: str
+    module: KastAnswer
+    workspace: KastAnswer
+
+    def encode(self) -> Record:
+        return {"id": self.id, "module": self.module.encode(), "workspace": self.workspace.encode()}
+
+    @staticmethod
+    def decode(value: object) -> KastRow:
+        record = _exact(_object(value, "Kast row"), {"id", "module", "workspace"}, "Kast row")
+        return KastRow(_text(record, "id"), KastAnswer.decode(record["module"]), KastAnswer.decode(record["workspace"]))
+
+
+@dataclass(frozen=True)
+class Workspace:
+    """The checkout that the probes compiled, as the inventory names it."""
+
+    repository: str
+    revision: str
+    module_dir: str
+    kotlin_module: str
+    source_sets: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"[0-9a-f]{40}", self.revision):
+            raise ValueError("The workspace revision is a full commit id")
+
+    def encode(self) -> Record:
+        return {"repository": self.repository, "revision": self.revision, "module_dir": self.module_dir,
+                "kotlin_module": self.kotlin_module, "source_sets": list(self.source_sets)}
+
+    @staticmethod
+    def decode(value: object) -> Workspace:
+        record = _exact(_object(value, "workspace"),
+                        {"repository", "revision", "module_dir", "kotlin_module", "source_sets"}, "workspace")
+        sets = record["source_sets"]
+        if not isinstance(sets, list) or not all(isinstance(name, str) for name in sets):
+            raise ValueError("source_sets is an array of strings")
+        return Workspace(_text(record, "repository"), _text(record, "revision"), _text(record, "module_dir"),
+                         _text(record, "kotlin_module"), tuple(sets))
+
+
+@dataclass(frozen=True)
+class FrozenOracle:
+    """The case file: one probe for each case, and what the probes depend on."""
+
+    workspace: Workspace
+    tasks: tuple[str, ...]
+    scope: tuple[str, ...]
+    sources_sha256: str
+    probes: tuple[Probe, ...]
+
+    def __post_init__(self) -> None:
+        ids = [probe.id for probe in self.probes]
+        if len(set(ids)) != len(ids) or list(self.scope) != sorted(set(self.scope)):
+            raise ValueError("The case file repeats a case or a scope root, or its scope is not sorted")
+
+    def probes_digest(self) -> str:
+        return hashlib.sha256(json.dumps([p.encode() for p in self.probes], sort_keys=True).encode()).hexdigest()
+
+    def encode(self) -> Record:
+        return {"schema": SCHEMA, "workspace": self.workspace.encode(), "tasks": list(self.tasks),
+                "scope": list(self.scope), "sources_sha256": self.sources_sha256,
+                "probes": [p.encode() for p in self.probes], "digest": self.probes_digest()}
+
+    @staticmethod
+    def decode(value: object) -> FrozenOracle:
+        record = _exact(_object(value, "case file"),
+                        {"schema", "workspace", "tasks", "scope", "sources_sha256", "probes", "digest"}, "case file")
+        if record["schema"] != SCHEMA:
+            raise ValueError(f"The case file schema is not {SCHEMA}")
+        tasks, scope, probes = record["tasks"], record["scope"], record["probes"]
+        if not all(isinstance(v, list) for v in (tasks, scope, probes)):
+            raise ValueError("tasks, scope and probes are arrays")
+        if not all(isinstance(v, str) for v in [*tasks, *scope]):
+            raise ValueError("tasks and scope hold strings")
+        document = FrozenOracle(Workspace.decode(record["workspace"]), tuple(tasks), tuple(scope),
+                                _text(record, "sources_sha256"), tuple(decode_probe(p) for p in probes))
+        if document.probes_digest() != record["digest"]:
+            raise ValueError("CASES_CHANGED: the probes no longer match their recorded digest")
+        return document
+
+
+def _object(value: object, shape: str) -> Record:
+    if not isinstance(value, dict):
+        raise ValueError(f"The {shape} is a JSON object")
+    return cast(Record, value)
+
+
+def _exact(record: Record, keys: set[str], shape: str) -> Record:
+    if set(record) != keys:
+        raise ValueError(f"The {shape} must hold exactly {sorted(keys)}, not {sorted(record)}")
+    return record
+
+
+def _text(record: Record, key: str) -> str:
+    value = record[key]
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"{key} is a non-empty string")
+    return value
+
+
+def _number(record: Record, key: str) -> float:
+    value = record[key]
+    if type(value) not in (int, float):
+        raise ValueError(f"{key} is a number")
+    return float(value)
+
+
+def _positive(value: object) -> bool:
+    return type(value) is int and cast(int, value) >= 1
+
+
+def _seconds(value: float) -> None:
+    if not math.isfinite(value) or value < 0:
+        raise ValueError("A duration is a finite, non-negative number of seconds")
 
 
 def annotate(text: str, name: str) -> str | None:
@@ -142,7 +397,22 @@ def _require_clean(checkout: Path) -> None:
         raise SystemExit(f"The checkout has tracked changes:\n{status}")
 
 
-def probe(case: Mapping[str, object], checkout: Path, command: Sequence[str]) -> Record:
+def first_error(output: str, checkout: Path) -> str:
+    """The first compiler error, with paths relative to the checkout."""
+    errors = [line for line in output.splitlines() if line.startswith("e: ")]
+    return errors[0].replace(f"file://{checkout.resolve()}/", "") if errors else "no compiler error in the output"
+
+
+def _require_revision(checkout: Path, revision: str) -> None:
+    """The checkout is clean and its HEAD is the recorded revision."""
+    _require_clean(checkout)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=checkout, capture_output=True, text=True,
+                          check=True).stdout.strip()
+    if head != revision:
+        raise SystemExit(f"REVISION_CHANGED: the checkout is at {head}, not the recorded {revision}")
+
+
+def probe(case: Mapping[str, object], checkout: Path, command: Sequence[str]) -> ProbeRun:
     """Mark one declaration, compile, read the marked warnings, and put the file back."""
     path = checkout / str(case["file"])
     original = path.read_bytes()
@@ -150,7 +420,7 @@ def probe(case: Mapping[str, object], checkout: Path, command: Sequence[str]) ->
     line = int(cast(int, case["line"]))
     marked = annotate(lines[line - 1], str(case["name"]))
     if marked is None:
-        return {"id": case["id"], "outcome": ProbeOutcome.NOT_ANNOTATABLE.value}
+        return ProbeRun(NotAnnotatable(str(case["id"])), None)
     lines[line - 1] = marked
     digest = hashlib.sha256(original).hexdigest()
     started = time.monotonic()
@@ -162,18 +432,17 @@ def probe(case: Mapping[str, object], checkout: Path, command: Sequence[str]) ->
     seconds = time.monotonic() - started
     if _sha256(path) != digest:
         raise SystemExit(f"Could not restore {path}")
+    output = completed.stdout + completed.stderr
     if completed.returncode != 0:
-        return {"id": case["id"], "outcome": ProbeOutcome.COMPILE_FAILED.value, "seconds": round(seconds, 1),
-                "tail": (completed.stdout + completed.stderr)[-2000:]}
+        return ProbeRun(CompileFailed(str(case["id"]), first_error(output, checkout)), round(seconds, 1),
+                        output[-TAIL:])
     original_line = truth.line_reader(checkout)
 
     def read(source: str, number: int) -> str:
         # Columns on the header line count the mark, so classify that line as the compiler saw it.
         return marked if (source, number) == (str(case["file"]), line) else original_line(source, number)
 
-    uses = parse_uses(completed.stdout + completed.stderr, checkout, str(case["name"]), read)
-    return {"id": case["id"], "outcome": ProbeOutcome.COMPILED.value, "seconds": round(seconds, 1),
-            "uses": [[u.path, u.line, u.column, u.kind.value] for u in sorted(uses)]}
+    return ProbeRun(Compiled(str(case["id"]), parse_uses(output, checkout, str(case["name"]), read)), round(seconds, 1))
 
 
 def gradle_command(tasks: Sequence[str], init_script: Path | None, incremental: bool) -> list[str]:
@@ -202,18 +471,15 @@ def command_probe(arguments: argparse.Namespace) -> None:
     with out.open("a", encoding="utf-8") as ledger:
         for row in selected:
             if row["id"] not in done:
-                ledger.write(json.dumps(probe(row, checkout, command)) + "\n")
+                ledger.write(json.dumps(probe(row, checkout, command).encode()) + "\n")
                 ledger.flush()
     _require_clean(checkout)
 
 
-def kast_answer(status: int, stdout: str) -> Record:
+def kast_answer(status: int, stdout: str, seconds: float) -> KastAnswer:
     """One recipe answer as a ledger field. A site outside the workspace shape is an error."""
     answer = truth.read_answer(status, stdout)
-    if answer.sites is not None and not all(_SITE.fullmatch(site) for site in answer.sites):
-        raise ValueError("Malformed call site")
-    return {"complete": answer.complete, "rejection": answer.rejection,
-            "sites": sorted(answer.sites) if answer.sites is not None else None}
+    return KastAnswer(answer.complete, answer.sites, answer.rejection, seconds)
 
 
 def run_recipe(recipe: Path, checkout: Path, arguments: Sequence[str], timeout: float) -> tuple[int, str, float] | None:
@@ -244,22 +510,20 @@ def command_ask(arguments: argparse.Namespace) -> None:
     out = Path(arguments.out)
     done = _done(out)
 
-    def ask(row: Record) -> Record:
-        result: Record = {"id": row["id"]}
+    def answer(base: list[str], scope: list[str]) -> KastAnswer:
+        finished = run_recipe(recipe, checkout, [*base, *scope], arguments.timeout)
+        if finished is None:
+            return KastAnswer(False, None, "harness:TIMEOUT", arguments.timeout)
+        status, stdout, seconds = finished
+        return kast_answer(status, stdout, round(seconds, 3))
+
+    def ask(row: Record) -> KastRow:
         base = ["call-sites", "--name", str(row["name"]), "--file", str(row["file"]), "--line", str(row["line"])]
-        for label, scope in (("module", ["--relation-in", navigation.MODULE]), ("workspace", [])):
-            finished = run_recipe(recipe, checkout, [*base, *scope], arguments.timeout)
-            if finished is None:
-                result[label] = {"complete": False, "rejection": "harness:TIMEOUT", "sites": None,
-                                 "seconds": arguments.timeout}
-                continue
-            status, stdout, seconds = finished
-            result[label] = kast_answer(status, stdout) | {"seconds": round(seconds, 3)}
-        return result
+        return KastRow(str(row["id"]), answer(base, ["--relation-in", navigation.MODULE]), answer(base, []))
 
     with ThreadPoolExecutor(arguments.jobs) as pool, out.open("a", encoding="utf-8") as ledger:
         for result in pool.map(ask, [row for row in selected if row["id"] not in done]):
-            ledger.write(json.dumps(result) + "\n")
+            ledger.write(json.dumps(result.encode()) + "\n")
             ledger.flush()
 
 
@@ -274,11 +538,11 @@ def expected_sites(uses: Iterable[Use], inside: Callable[[str], bool]) -> frozen
     return frozenset(u.site for u in uses if u.kind is UseKind.USE and inside(u.site))
 
 
-def grade(answer: Mapping[str, object], expected: frozenset[str], inside: Callable[[str], bool]) -> Grade:
-    sites = answer.get("sites")
-    if answer.get("complete") is not True or not isinstance(sites, list):
+def grade(answer: KastAnswer, expected: frozenset[str], inside: Callable[[str], bool]) -> Grade:
+    found = _found(answer, inside)
+    if found is None:
         return Grade.NOT_COMPLETE
-    return Grade.EXACT_COMPLETE if frozenset(s for s in sites if inside(s)) == expected else Grade.WRONG_COMPLETE
+    return Grade.EXACT_COMPLETE if found == expected else Grade.WRONG_COMPLETE
 
 
 def text_sites(name: str, declaration: str, files: Mapping[str, Sequence[str]]) -> frozenset[str]:
@@ -292,14 +556,10 @@ def text_sites(name: str, declaration: str, files: Mapping[str, Sequence[str]]) 
     )
 
 
-def _uses(row: Mapping[str, object]) -> frozenset[Use]:
-    return frozenset(Use(p, line, column, UseKind(kind)) for p, line, column, kind in cast(list[list[Any]], row["uses"]))
-
-
 def report(
     selected: Sequence[Mapping[str, object]],
-    compiler: Mapping[str, Mapping[str, object]],
-    kast: Mapping[str, Mapping[str, object]],
+    compiler: Mapping[str, Probe],
+    kast: Mapping[str, KastRow],
     files: Mapping[str, Sequence[str]],
     module: str,
 ) -> list[Record]:
@@ -308,10 +568,10 @@ def report(
     in_scope = lambda site: site.rsplit(":", 1)[0] in files  # noqa: E731
     rows = []
     for case in selected:
-        probe_row = compiler[str(case["id"])]
-        row: Record = {"id": case["id"], "stratum": case["stratum"], "outcome": probe_row["outcome"]}
-        if probe_row["outcome"] == ProbeOutcome.COMPILED.value:
-            uses = _uses(probe_row)
+        probed = compiler[str(case["id"])]
+        row: Record = {"id": case["id"], "stratum": case["stratum"], "outcome": probed.outcome.value}
+        if isinstance(probed, Compiled):
+            uses = probed.uses
             module_expected = expected_sites(uses, in_module)
             scope_expected = expected_sites(uses, in_scope)
             answers = kast[str(case["id"])]
@@ -321,10 +581,10 @@ def report(
                 "compiler_module": len(module_expected),
                 "compiler_scope": len(scope_expected),
                 "set_aside": len([u for u in uses if u.kind is not UseKind.USE]),
-                "kast_module": grade(cast(Record, answers["module"]), module_expected, in_module).value,
-                "kast_workspace": grade(cast(Record, answers["workspace"]), scope_expected, in_scope).value,
-                "kast_module_rejection": cast(Record, answers["module"]).get("rejection"),
-                "kast_workspace_rejection": cast(Record, answers["workspace"]).get("rejection"),
+                "kast_module": grade(answers.module, module_expected, in_module).value,
+                "kast_workspace": grade(answers.workspace, scope_expected, in_scope).value,
+                "kast_module_rejection": answers.module.rejection,
+                "kast_workspace_rejection": answers.workspace.rejection,
                 "bytecode_exact": bytecode == module_expected,
                 "text_module_exact": frozenset(s for s in text if in_module(s)) == module_expected,
                 "text_scope_exact": text == scope_expected,
@@ -334,8 +594,8 @@ def report(
                     label: [sorted(expected - found), sorted(found - expected)]
                     for label, expected, found in (
                         ("bytecode", module_expected, bytecode),
-                        ("kast_module", module_expected, _found(answers["module"], in_module)),
-                        ("kast_workspace", scope_expected, _found(answers["workspace"], in_scope)),
+                        ("kast_module", module_expected, _found(answers.module, in_module)),
+                        ("kast_workspace", scope_expected, _found(answers.workspace, in_scope)),
                     )
                     if found is not None and found != expected
                 },
@@ -344,12 +604,11 @@ def report(
     return rows
 
 
-def _found(answer: object, inside: Callable[[str], bool]) -> frozenset[str] | None:
-    fields = cast(Mapping[str, object], answer)
-    sites = fields.get("sites")
-    if fields.get("complete") is not True or not isinstance(sites, list):
+def _found(answer: KastAnswer, inside: Callable[[str], bool]) -> frozenset[str] | None:
+    """The answer's sites inside the scope, when the answer is complete."""
+    if not answer.complete or answer.sites is None:
         return None
-    return frozenset(s for s in cast(list[str], sites) if inside(s))
+    return frozenset(s for s in answer.sites if inside(s))
 
 
 def scope_files(checkout: Path, roots: Sequence[str]) -> dict[str, list[str]]:
@@ -364,9 +623,8 @@ def scope_files(checkout: Path, roots: Sequence[str]) -> dict[str, list[str]]:
     return files
 
 
-def summary(rows: Sequence[Mapping[str, object]], files: Iterable[str]) -> Record:
+def summary(rows: Sequence[Mapping[str, object]], files: Mapping[str, Sequence[str]]) -> Record:
     compiled = [row for row in rows if row["outcome"] == ProbeOutcome.COMPILED.value]
-    files = list(files)
     strata: Record = {}
     for stratum in sorted({str(row["stratum"]) for row in compiled}):
         group = [row for row in compiled if row["stratum"] == stratum]
@@ -382,7 +640,7 @@ def summary(rows: Sequence[Mapping[str, object]], files: Iterable[str]) -> Recor
         "cases": len(rows),
         "outcomes": dict(Counter(row["outcome"] for row in rows)),
         "scope_files": len(files),
-        "scope_sha256": scope_digest(files),
+        "sources_sha256": sources_digest(files),
         "kast_module": dict(Counter(row["kast_module"] for row in compiled)),
         "kast_workspace": dict(Counter(row["kast_workspace"] for row in compiled)),
         "bytecode_exact": sum(row["bytecode_exact"] for row in compiled),
@@ -394,73 +652,64 @@ def summary(rows: Sequence[Mapping[str, object]], files: Iterable[str]) -> Recor
     }
 
 
-def _ledger(path: Path) -> dict[str, Record]:
-    rows = [json.loads(line) for line in path.read_text().splitlines()]
-    index = {str(row["id"]): row for row in rows}
+def _ledger[T](path: Path, decode: Callable[[object], T], identify: Callable[[T], str]) -> dict[str, T]:
+    rows = [decode(json.loads(line)) for line in path.read_text().splitlines()]
+    index = {identify(row): row for row in rows}
     if len(index) != len(rows):
         raise SystemExit(f"{path} repeats a case")
     return index
 
 
-def scope_digest(files: Iterable[str]) -> str:
-    """SHA-256 of the sorted, newline-terminated list of the compiled scope's source paths."""
-    return hashlib.sha256("".join(f"{path}\n" for path in sorted(files)).encode()).hexdigest()
-
-
-def _probe_record(row: Mapping[str, object], checkout: Path) -> Record:
-    """A ledger row as the frozen file keeps it: a failed compile keeps only its first compiler error."""
-    if row["outcome"] != ProbeOutcome.COMPILE_FAILED.value:
-        return {key: row[key] for key in ("id", "outcome", "uses") if key in row}
-    errors = [line for line in str(row.get("tail", "")).splitlines() if line.startswith("e: ")]
-    reason = errors[0].replace(f"file://{checkout}/", "") if errors else "no compiler error in the output"
-    return {"id": row["id"], "outcome": row["outcome"], "reason": reason}
+def sources_digest(files: Mapping[str, Sequence[str]]) -> str:
+    """SHA-256 of one sorted line per source of the scope: its path, a tab, and the SHA-256 of its bytes."""
+    lines = (f"{path}\t{hashlib.sha256(chr(10).join(files[path]).encode()).hexdigest()}\n" for path in sorted(files))
+    return hashlib.sha256("".join(lines).encode()).hexdigest()
 
 
 def freeze(
-    selected: Sequence[Mapping[str, object]], ledger: Mapping[str, Mapping[str, object]], workspace: object,
-    tasks: Sequence[str], scope: Sequence[str], files: Iterable[str], checkout: Path,
-) -> Record:
+    selected: Sequence[Mapping[str, object]], ledger: Mapping[str, ProbeRun], workspace: Workspace,
+    tasks: Sequence[str], scope: Sequence[str], files: Mapping[str, Sequence[str]],
+) -> FrozenOracle:
     missing = [row["id"] for row in selected if row["id"] not in ledger]
     if missing or len(ledger) != len(selected):
         raise SystemExit(f"The ledger does not hold exactly the {len(selected)} cases")
-    probes = [_probe_record(ledger[str(row["id"])], checkout) for row in selected]
-    return {
-        "schema": "kast.answer-truth.compiler-oracle.v1",
-        "workspace": workspace,
-        "tasks": list(tasks),
-        "scope": sorted(scope),
-        "scope_sha256": scope_digest(files),
-        "probes": probes,
-        "digest": hashlib.sha256(json.dumps(probes, sort_keys=True).encode()).hexdigest(),
-    }
+    return FrozenOracle(workspace, tuple(tasks), tuple(sorted(set(scope))), sources_digest(files),
+                        tuple(ledger[str(row["id"])].probe for row in selected))
 
 
-def frozen_probes(path: Path, checkout: Path) -> tuple[dict[str, Record], dict[str, list[str]]]:
-    """The frozen probes and the scope's sources, after the digest and the checkout's scope are checked."""
-    document = truth._load(path)
-    probes = cast(list[Record], document["probes"])
-    if hashlib.sha256(json.dumps(probes, sort_keys=True).encode()).hexdigest() != document["digest"]:
-        raise SystemExit(f"CASES_CHANGED: {path} no longer matches its recorded digest")
-    files = scope_files(checkout, cast(list[str], document["scope"]))
-    if scope_digest(files) != document["scope_sha256"]:
-        raise SystemExit("The checkout's compiled scope differs from the frozen one")
-    return {str(row["id"]): row for row in probes}, files
+def frozen_probes(document: FrozenOracle, checkout: Path) -> tuple[dict[str, Probe], dict[str, list[str]]]:
+    """The frozen probes and the scope's sources, after the scope's source contents are checked."""
+    files = scope_files(checkout, document.scope)
+    if sources_digest(files) != document.sources_sha256:
+        raise SystemExit("SOURCES_CHANGED: the scope's sources in the checkout differ from the frozen ones")
+    return {probe.id: probe for probe in document.probes}, files
+
+
+def load_frozen(path: Path) -> FrozenOracle:
+    try:
+        return FrozenOracle.decode(truth._load(path))
+    except ValueError as error:
+        raise SystemExit(f"{path}: {error}") from error
 
 
 def command_freeze(arguments: argparse.Namespace) -> None:
     checkout = Path(arguments.checkout).resolve()
     inventory = truth._load(Path(arguments.inventory))
+    workspace = Workspace.decode(inventory["workspace"])
+    _require_revision(checkout, workspace.revision)
     files = scope_files(checkout, arguments.scope)
-    document = freeze(cases(inventory), _ledger(Path(arguments.compiler)), inventory["workspace"], arguments.task,
-                      arguments.scope, files, checkout)
-    truth._write(Path(arguments.out), document)
+    ledger = _ledger(Path(arguments.compiler), ProbeRun.decode, lambda run: run.probe.id)
+    document = freeze(cases(inventory), ledger, workspace, arguments.task, arguments.scope, files)
+    truth._write(Path(arguments.out), document.encode())
 
 
 def command_report(arguments: argparse.Namespace) -> None:
     checkout = Path(arguments.checkout).resolve()
     selected = cases(truth._load(Path(arguments.inventory)))
-    compiler, files = frozen_probes(Path(arguments.frozen), checkout)
-    kast = _ledger(Path(arguments.kast))
+    document = load_frozen(Path(arguments.frozen))
+    _require_revision(checkout, document.workspace.revision)
+    compiler, files = frozen_probes(document, checkout)
+    kast = _ledger(Path(arguments.kast), KastRow.decode, lambda row: row.id)
     missing = [row["id"] for row in selected if row["id"] not in compiler or row["id"] not in kast]
     if missing:
         raise SystemExit(f"{len(missing)} cases have no answer, such as {missing[0]}")

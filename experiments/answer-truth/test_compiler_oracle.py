@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import subprocess
 import sys
 import tempfile
 import time
@@ -76,21 +78,55 @@ class GradeTest(unittest.TestCase):
     def test_complete_answers_are_compared_inside_the_scope_and_others_are_not_complete(self) -> None:
         expected = frozenset({"core/core/src/main/kotlin/A.kt:3"})
         outside = "core/other/src/main/kotlin/B.kt:6"
+        answer = lambda complete, sites, rejection=None: co.KastAnswer(complete, sites, rejection, 1.0)  # noqa: E731
         self.assertEqual(co.Grade.EXACT_COMPLETE, co.grade(
-            {"complete": True, "sites": ["core/core/src/main/kotlin/A.kt:3", outside]}, expected, self.inside))
-        self.assertEqual(co.Grade.WRONG_COMPLETE, co.grade({"complete": True, "sites": []}, expected, self.inside))
+            answer(True, frozenset({"core/core/src/main/kotlin/A.kt:3", outside})), expected, self.inside))
+        self.assertEqual(co.Grade.WRONG_COMPLETE, co.grade(answer(True, frozenset()), expected, self.inside))
         self.assertEqual(co.Grade.NOT_COMPLETE, co.grade(
-            {"complete": False, "sites": ["core/core/src/main/kotlin/A.kt:3"]}, expected, self.inside))
-        self.assertEqual(co.Grade.NOT_COMPLETE, co.grade({"complete": False, "sites": None}, expected, self.inside))
+            answer(False, frozenset({"core/core/src/main/kotlin/A.kt:3"})), expected, self.inside))
+        self.assertEqual(co.Grade.NOT_COMPLETE, co.grade(answer(False, None, "COMPLETION_UNPROVEN"), expected,
+                                                         self.inside))
 
     def test_a_kast_site_outside_the_workspace_shape_is_malformed(self) -> None:
         verdict = {"type": "complete", "status": "complete", "exhaustive": True, "failures": 0, "omissions": 0,
                    "evidence_complete": True}
         good = {"verdict": verdict, "sites": [{"file": "core/x/src/main/kotlin/A.kt", "line": 3}]}
-        self.assertEqual(["core/x/src/main/kotlin/A.kt:3"], co.kast_answer(0, json.dumps(good))["sites"])
+        self.assertEqual(frozenset({"core/x/src/main/kotlin/A.kt:3"}), co.kast_answer(0, json.dumps(good), 1.0).sites)
         bad = {"verdict": verdict, "sites": [{"file": "../A.kt", "line": 3}]}
         with self.assertRaises(ValueError):
-            co.kast_answer(0, json.dumps(bad))
+            co.kast_answer(0, json.dumps(bad), 1.0)
+
+
+class KastLedgerTest(unittest.TestCase):
+    site = "core/core/src/main/kotlin/A.kt:3"
+
+    def test_rows_encode_to_the_ledger_shape(self) -> None:
+        row = co.KastRow("i", co.KastAnswer(True, frozenset({self.site}), None, 0.5),
+                         co.KastAnswer(False, None, "harness:TIMEOUT", 600.0))
+        expected = {"id": "i",
+                    "module": {"complete": True, "rejection": None, "sites": [self.site], "seconds": 0.5},
+                    "workspace": {"complete": False, "rejection": "harness:TIMEOUT", "sites": None, "seconds": 600.0}}
+        self.assertEqual(expected, row.encode())
+        self.assertEqual(row, co.KastRow.decode(json.loads(json.dumps(expected))))
+
+    def test_a_qualified_answer_keeps_its_sites_and_is_not_complete(self) -> None:
+        answer = co.KastAnswer.decode({"complete": False, "rejection": None, "sites": [self.site], "seconds": 1})
+        self.assertFalse(answer.complete)
+        self.assertEqual(frozenset({self.site}), answer.sites)
+
+    def test_answers_that_cannot_exist_are_refused(self) -> None:
+        for answer in (
+            {"complete": True, "rejection": None, "sites": None, "seconds": 1},
+            {"complete": False, "rejection": "X", "sites": [self.site], "seconds": 1},
+            {"complete": False, "rejection": None, "sites": None, "seconds": 1},
+            {"complete": True, "rejection": None, "sites": [self.site, self.site], "seconds": 1},
+            {"complete": True, "rejection": None, "sites": ["../A.kt:3"], "seconds": 1},
+            {"complete": True, "rejection": None, "sites": [], "seconds": -1},
+            {"complete": True, "rejection": None, "sites": []},
+            {"complete": True, "rejection": None, "sites": [], "seconds": 1, "extra": 0},
+        ):
+            with self.subTest(answer=answer), self.assertRaises(ValueError):
+                co.KastAnswer.decode(answer)
 
 
 class TextSitesTest(unittest.TestCase):
@@ -130,8 +166,9 @@ class ProbeTest(unittest.TestCase):
             case = {"id": "m/src/main/kotlin/A.kt:1:greet", "name": "greet", "file": "m/src/main/kotlin/A.kt", "line": 1}
             row = co.probe(case, root, [sys.executable, "compiler.py", "ok"])
             self.assertEqual(before, source.read_bytes())
-            self.assertEqual("COMPILED", row["outcome"])
-            self.assertEqual([["m/src/main/kotlin/A.kt", 3, 9, "USE"]], row["uses"])
+            self.assertEqual(co.Compiled(case["id"], frozenset({co.Use("m/src/main/kotlin/A.kt", 3, 9, co.UseKind.USE)})),
+                             row.probe)
+            self.assertIsNotNone(row.seconds)
 
     def test_failed_compile_is_its_own_outcome_and_restores_the_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -141,8 +178,8 @@ class ProbeTest(unittest.TestCase):
             case = {"id": "m/src/main/kotlin/A.kt:1:greet", "name": "greet", "file": "m/src/main/kotlin/A.kt", "line": 1}
             row = co.probe(case, root, [sys.executable, "compiler.py", "fail"])
             self.assertEqual(before, source.read_bytes())
-            self.assertEqual("COMPILE_FAILED", row["outcome"])
-            self.assertNotIn("uses", row)
+            self.assertEqual(co.CompileFailed(case["id"], "no compiler error in the output"), row.probe)
+            self.assertEqual("", row.tail)
 
     def test_an_unmarkable_case_runs_no_compiler(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -150,7 +187,7 @@ class ProbeTest(unittest.TestCase):
             self._checkout(root)
             case = {"id": "m/src/main/kotlin/A.kt:3:a", "name": "a", "file": "m/src/main/kotlin/A.kt", "line": 3}
             row = co.probe(case, root, ["false-command-that-must-not-run"])
-            self.assertEqual({"id": case["id"], "outcome": "NOT_ANNOTATABLE"}, row)
+            self.assertEqual(co.ProbeRun(co.NotAnnotatable(case["id"]), None), row)
 
 
 class RunRecipeTest(unittest.TestCase):
@@ -173,65 +210,149 @@ class RunRecipeTest(unittest.TestCase):
             self.assertEqual((3, "call-sites --json\n"), (status, stdout))
 
 
+class ProbeLedgerTest(unittest.TestCase):
+    def test_each_outcome_encodes_to_its_ledger_shape(self) -> None:
+        use = co.Use("m/src/main/kotlin/A.kt", 3, None, co.UseKind.USE)
+        cases = (
+            (co.ProbeRun(co.Compiled("a", frozenset({use})), 5.0),
+             {"id": "a", "outcome": "COMPILED", "uses": [["m/src/main/kotlin/A.kt", 3, None, "USE"]], "seconds": 5.0}),
+            (co.ProbeRun(co.CompileFailed("b", "e: A.kt:2:5 not repeatable"), 4.0, "out"),
+             {"id": "b", "outcome": "COMPILE_FAILED", "reason": "e: A.kt:2:5 not repeatable", "seconds": 4.0,
+              "tail": "out"}),
+            (co.ProbeRun(co.NotAnnotatable("c"), None), {"id": "c", "outcome": "NOT_ANNOTATABLE"}),
+        )
+        for run, expected in cases:
+            with self.subTest(outcome=expected["outcome"]):
+                self.assertEqual(expected, run.encode())
+                self.assertEqual(run, co.ProbeRun.decode(json.loads(json.dumps(expected))))
+
+    def test_rows_that_break_the_outcome_shape_are_refused(self) -> None:
+        for row in (
+            {"id": "a", "outcome": "COMPILED", "seconds": 5.0},
+            {"id": "a", "outcome": "COMPILED", "uses": [], "reason": "x", "seconds": 5.0},
+            {"id": "a", "outcome": "COMPILED", "uses": [["A.kt", 0, 1, "USE"]], "seconds": 5.0},
+            {"id": "a", "outcome": "COMPILED", "uses": [["A.kt", 3, 1, "CALL"]], "seconds": 5.0},
+            {"id": "a", "outcome": "COMPILED", "uses": [["A.kt", 3, 1, "USE"], ["A.kt", 3, 1, "USE"]], "seconds": 5.0},
+            {"id": "a", "outcome": "COMPILED", "uses": []},
+            {"id": "b", "outcome": "COMPILE_FAILED", "reason": "x", "seconds": 4.0},
+            {"id": "b", "outcome": "COMPILE_FAILED", "reason": "x", "seconds": 4.0, "tail": "y" * (co.TAIL + 1)},
+            {"id": "c", "outcome": "NOT_ANNOTATABLE", "seconds": 1.0},
+            {"id": "c", "outcome": "TIMED_OUT"},
+        ):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                co.ProbeRun.decode(row)
+
+    def test_the_first_compiler_error_is_kept_relative_to_the_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            output = f"> Task :m:compileKotlin\ne: file://{root}/m/A.kt:2:5 not repeatable\ne: file://{root}/m/B.kt:1:1 x\n"
+            self.assertEqual("e: m/A.kt:2:5 not repeatable", co.first_error(output, root))
+
+
 class FreezeTest(unittest.TestCase):
     case = {"id": "m/src/main/kotlin/A.kt:1:greet", "name": "greet", "file": "m/src/main/kotlin/A.kt", "line": 1}
     failed = {"id": "m/src/main/kotlin/A.kt:2:old", "name": "old", "file": "m/src/main/kotlin/A.kt", "line": 2}
+    workspace = co.Workspace("https://example.com/r", "a" * 40, "m", "m", ("main",))
+    use = co.Use("m/src/main/kotlin/A.kt", 3, 9, co.UseKind.USE)
 
-    def _checkout(self, root: Path) -> None:
+    def _checkout(self, root: Path) -> dict[str, list[str]]:
         source = root / "m/src/main/kotlin/A.kt"
         source.parent.mkdir(parents=True)
         source.write_text("fun greet() = 1\n", encoding="utf-8")
+        return co.scope_files(root, ["m/src/main/"])
 
-    def _ledger(self, root: Path) -> dict[str, dict[str, object]]:
-        tail = f"> Task :m:compileKotlin\ne: file://{root}/m/src/main/kotlin/A.kt:2:5 This annotation is not repeatable.\n"
+    def _ledger(self) -> dict[str, co.ProbeRun]:
         return {
-            self.case["id"]: {"id": self.case["id"], "outcome": "COMPILED", "seconds": 5.0,
-                              "uses": [["m/src/main/kotlin/A.kt", 3, 9, "USE"]]},
-            self.failed["id"]: {"id": self.failed["id"], "outcome": "COMPILE_FAILED", "seconds": 4.0, "tail": tail},
+            self.case["id"]: co.ProbeRun(co.Compiled(self.case["id"], frozenset({self.use})), 5.0),
+            self.failed["id"]: co.ProbeRun(co.CompileFailed(self.failed["id"], "e: m/A.kt:2:5 x"), 4.0, "e: ..."),
         }
 
-    def test_frozen_probes_drop_timing_and_keep_the_first_error_relative_to_the_checkout(self) -> None:
+    def test_the_case_file_keeps_probes_without_timing_and_digests_the_source_contents(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            self._checkout(root)
-            files = co.scope_files(root, ["m/src/main/"])
-            document = co.freeze([self.case, self.failed], self._ledger(root), {"revision": "r"}, [":m:compileKotlin"],
-                                 ["m/src/main/"], files, root)
-            self.assertEqual(
-                [{"id": self.case["id"], "outcome": "COMPILED", "uses": [["m/src/main/kotlin/A.kt", 3, 9, "USE"]]},
-                 {"id": self.failed["id"], "outcome": "COMPILE_FAILED",
-                  "reason": "e: m/src/main/kotlin/A.kt:2:5 This annotation is not repeatable."}],
-                document["probes"],
-            )
-            self.assertEqual(co.scope_digest(["m/src/main/kotlin/A.kt"]), document["scope_sha256"])
+            files = self._checkout(root)
+            document = co.freeze([self.case, self.failed], self._ledger(), self.workspace, [":m:compileKotlin"],
+                                 ["m/src/main/"], files).encode()
+            probes = [{"id": self.case["id"], "outcome": "COMPILED", "uses": [["m/src/main/kotlin/A.kt", 3, 9, "USE"]]},
+                      {"id": self.failed["id"], "outcome": "COMPILE_FAILED", "reason": "e: m/A.kt:2:5 x"}]
+            source = hashlib.sha256(b"fun greet() = 1\n").hexdigest()
+            self.assertEqual({
+                "schema": "kast.answer-truth.compiler-oracle.v2",
+                "workspace": {"repository": "https://example.com/r", "revision": "a" * 40, "module_dir": "m",
+                              "kotlin_module": "m", "source_sets": ["main"]},
+                "tasks": [":m:compileKotlin"],
+                "scope": ["m/src/main/"],
+                "sources_sha256": hashlib.sha256(
+                    f"m/src/main/kotlin/A.kt\t{source}\n".encode()).hexdigest(),
+                "probes": probes,
+                "digest": hashlib.sha256(json.dumps(probes, sort_keys=True).encode()).hexdigest(),
+            }, document)
 
     def test_a_ledger_without_every_case_cannot_be_frozen(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory).resolve()
-            self._checkout(root)
-            ledger = self._ledger(root)
+            files = self._checkout(Path(directory).resolve())
+            ledger = self._ledger()
             del ledger[self.failed["id"]]
             with self.assertRaises(SystemExit):
-                co.freeze([self.case, self.failed], ledger, {}, [], ["m/src/main/"], [], root)
+                co.freeze([self.case, self.failed], ledger, self.workspace, [], ["m/src/main/"], files)
 
-    def test_a_changed_probe_or_a_changed_scope_is_refused(self) -> None:
+    def test_a_changed_probe_a_new_source_or_a_changed_source_is_refused(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            self._checkout(root)
-            files = co.scope_files(root, ["m/src/main/"])
-            document = co.freeze([self.case, self.failed], self._ledger(root), {}, [], ["m/src/main/"], files, root)
+            files = self._checkout(root)
+            frozen = co.freeze([self.case, self.failed], self._ledger(), self.workspace, [], ["m/src/main/"], files)
             path = root / "frozen.json"
-            path.write_text(json.dumps(document), encoding="utf-8")
-            probes, _ = co.frozen_probes(path, root)
+            path.write_text(json.dumps(frozen.encode()), encoding="utf-8")
+            probes, _ = co.frozen_probes(co.load_frozen(path), root)
             self.assertEqual({self.case["id"], self.failed["id"]}, set(probes))
-            (root / "m/src/main/kotlin/B.kt").write_text("fun other() = 2\n", encoding="utf-8")
+            source = root / "m/src/main/kotlin/A.kt"
+            for change in (lambda: (root / "m/src/main/kotlin/B.kt").write_text("fun other() = 2\n"),
+                           lambda: source.write_text("fun greeting() = 1\n")):
+                change()
+                with self.assertRaises(SystemExit):
+                    co.frozen_probes(co.load_frozen(path), root)
+                (root / "m/src/main/kotlin/B.kt").unlink(missing_ok=True)
+                source.write_text("fun greet() = 1\n", encoding="utf-8")
+            co.frozen_probes(co.load_frozen(path), root)
+            edited = frozen.encode()
+            edited["probes"][0]["uses"] = []
+            path.write_text(json.dumps(edited), encoding="utf-8")
             with self.assertRaises(SystemExit):
-                co.frozen_probes(path, root)
-            (root / "m/src/main/kotlin/B.kt").unlink()
-            document["probes"][0]["uses"] = []
-            path.write_text(json.dumps(document), encoding="utf-8")
+                co.load_frozen(path)
+
+    def test_a_case_file_with_an_unknown_field_or_schema_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            files = self._checkout(root)
+            encoded = co.freeze([self.case, self.failed], self._ledger(), self.workspace, [], ["m/src/main/"],
+                                files).encode()
+            path = root / "frozen.json"
+            for edited in (encoded | {"scope_sha256": "x"}, encoded | {"schema": "kast.answer-truth.compiler-oracle.v1"}):
+                path.write_text(json.dumps(edited), encoding="utf-8")
+                with self.subTest(keys=sorted(edited)), self.assertRaises(SystemExit):
+                    co.load_frozen(path)
+
+
+class RevisionTest(unittest.TestCase):
+    def _git(self, root: Path, *arguments: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *arguments], cwd=root,
+                              capture_output=True, text=True, check=True).stdout.strip()
+
+    def test_only_a_clean_checkout_at_the_recorded_revision_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._git(root, "init", "-q")
+            (root / "A.kt").write_text("fun greet() = 1\n", encoding="utf-8")
+            self._git(root, "add", "A.kt")
+            self._git(root, "commit", "-q", "-m", "one")
+            first = self._git(root, "rev-parse", "HEAD")
+            co._require_revision(root, first)
+            (root / "A.kt").write_text("fun greet() = 2\n", encoding="utf-8")
             with self.assertRaises(SystemExit):
-                co.frozen_probes(path, root)
+                co._require_revision(root, first)
+            self._git(root, "commit", "-q", "-am", "two")
+            with self.assertRaises(SystemExit):
+                co._require_revision(root, first)
 
 
 if __name__ == "__main__":

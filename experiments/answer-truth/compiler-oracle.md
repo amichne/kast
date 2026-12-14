@@ -66,8 +66,9 @@ counts. No case is removed.
 
 Kast 0.0.5419 (`ed66eda527`), recipe `kast-recipe` SHA-256 `fac59f31…`, the same file as in this commit.
 The frozen probes are in [`cases/compiler-http4k-core.json`](cases/compiler-http4k-core.json), digest
-`8aefa1c1…`, compiled scope of 355 files with SHA-256 `df3245a3…`. `report` grades any later Kast ledger
-against that file without compiling again.
+`8aefa1c1…`, compiled scope of 355 files whose contents have SHA-256 `710909b8…`. `report` grades any
+later Kast ledger against that file without compiling again. It refuses a checkout at another revision,
+with tracked changes, or with any other byte in the scope's sources.
 
 ### Both primary bars pass
 
@@ -148,6 +149,11 @@ depends on `core/core`.
   timeout killed the shell and not the `kast` child. `ask` now kills the whole process group and records
   `harness:TIMEOUT`.
 - `freeze`, and `report --frozen`, were added after the probes. They change no rule or measure.
+- After review, the case file moved from schema v1 to v2. v1 hashed only the paths of the scope's sources,
+  so a changed line in an existing file was not detected. v2 hashes each source's contents, and `report`
+  also checks the revision and refuses tracked changes. The ledgers and the case file are now decoded into
+  typed records that refuse unknown or missing fields. The probes, their digest and every report row are
+  byte-identical to the v1 run.
 
 ### What this shows, and what it does not
 
