@@ -19,8 +19,8 @@ import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
 
 /**
  * What a compiled callable declares for one function-typed parameter, read from the symbol alone: a `callsInPlace`
- * effect, a reviewed lazy initializer or iteration action, or an inline parameter. No call is needed, so
- * `kast packs check` reads a library rule's parameter exactly as a query reads the parameter a call maps.
+ * effect, a reviewed lazy initializer or iteration action, or an inline parameter. No call is needed, so `kast packs
+ * check` reads a library rule's parameter exactly as a query reads the parameter a call maps.
  *
  * A declared contract and a reviewed model keep precedence, because each states more than an inline parameter: an
  * inline parameter proves only that the lambda runs before the function returns, any number of times.

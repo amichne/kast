@@ -54,21 +54,20 @@ class CallbackDependencyContractTest {
             val authority = contract.value().authority as CallbackDependencyContractAuthority.Binary
             assertEquals(inline, authority.provenance)
             assertTrue(flow(contract.value()).value().obligations.isEmpty())
-            for (kind in CallbackDependencyInvocationKind.entries - CallbackDependencyInvocationKind.UNKNOWN)
-                assertEquals(
-                    CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
-                    create(external(), kind = kind, provenance = inline).failure(),
-                )
+            for (kind in
+                CallbackDependencyInvocationKind.entries - CallbackDependencyInvocationKind.UNKNOWN) assertEquals(
+                CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
+                create(external(), kind = kind, provenance = inline).failure(),
+            )
             for (reviewed in
                 listOf(
                     CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
                     CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH,
-                ))
-                assertEquals(
-                    CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
-                    create(external(), kind = CallbackDependencyInvocationKind.ZERO_OR_MORE, provenance = reviewed)
-                        .failure(),
-                )
+                )) assertEquals(
+                CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
+                create(external(), kind = CallbackDependencyInvocationKind.ZERO_OR_MORE, provenance = reviewed)
+                    .failure(),
+            )
         }
 
     @Test
