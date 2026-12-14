@@ -5,6 +5,7 @@ The retrieval checks run without a model. [The value plan](../../docs/value-plan
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.
 It also stages a separate, opt-in comparison of agent answers given each shortlist.
+An optional third arm asks a language server, such as JetBrains' Kotlin LSP, for references on the same declarations.
 
 The expected values come from [`callsite_oracle.py`](../natural-tasks/callsite_oracle.py), which reads `javap` output of one build.
 The case lists come from the same bytecode, with seed `20261207`, and are frozen with a SHA-256 digest.
