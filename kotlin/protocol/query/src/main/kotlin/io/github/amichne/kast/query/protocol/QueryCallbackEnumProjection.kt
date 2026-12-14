@@ -94,6 +94,8 @@ internal fun CallbackInvocationFlowCause.protocolCallbackDocument(): QueryCallba
         CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION ->
             QueryCallbackFlowCauseDocument.NESTED_CALLBACK_EXECUTION
         CallbackInvocationFlowCause.NO_INVOCATION_PROVEN -> QueryCallbackFlowCauseDocument.NO_INVOCATION_PROVEN
+        CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE -> QueryCallbackFlowCauseDocument.UNIMPLEMENTED_CALLEE
+        CallbackInvocationFlowCause.OVERRIDABLE_CALLEE -> QueryCallbackFlowCauseDocument.OVERRIDABLE_CALLEE
         CallbackInvocationFlowCause.WORK_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.WORK_LIMIT_REACHED
         CallbackInvocationFlowCause.TIME_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.TIME_LIMIT_REACHED
         CallbackInvocationFlowCause.RESULT_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.RESULT_LIMIT_REACHED

@@ -58,6 +58,9 @@ A Kast caller is a declaration that runs the call.
 
 `TRACE` includes these calls as source relationships.
 An explicit `CALLERS` query can reject with `CALLBACK_GRAPH_UNPROVEN` when Kast cannot prove who runs a stored lambda.
+A lambda passed to an interface, abstract or open member is a stored lambda for this rule. Kast reads only the body of the declared member, and an implementation or override can run or keep the lambda.
+The rejection cause names the member kind: `UNIMPLEMENTED_CALLEE` for a member with no body, and `OVERRIDABLE_CALLEE` for a member that an override can replace.
+Pass the lambda to a final member, or add a pack rule for the member, to get a caller row.
 Do not report the enclosing function as a caller from that evidence. A pack rule whose invoker is a library member does not close the answer.
 
 ### Details — Interpret caller attribution

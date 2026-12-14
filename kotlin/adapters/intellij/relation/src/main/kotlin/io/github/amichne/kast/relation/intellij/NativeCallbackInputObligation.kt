@@ -91,6 +91,8 @@ private fun CallbackInvocationFlowCause.nativeCallbackInputCause(): ValueFlowUns
         CallbackInvocationFlowCause.CALLBACK_CYCLE,
         CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION,
         CallbackInvocationFlowCause.NO_INVOCATION_PROVEN,
+        CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE,
+        CallbackInvocationFlowCause.OVERRIDABLE_CALLEE,
         CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED -> ValueFlowUnsupportedCause.NESTED_EXECUTION
     }
 

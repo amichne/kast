@@ -109,6 +109,12 @@ internal class IntellijCallbackForwardingReader(
                 ?: return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
         if (!context.scope.nativeScope.contains(file))
             return Refinement.Rejected(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
+        // A selected frame names the concrete callee that runs, so only an unselected call reads the declared body.
+        if (selectedFrames.isEmpty())
+            when (val body = context.calleeBodyProof(function)) {
+                is Refinement.Refined -> Unit
+                is Refinement.Rejected -> return body
+            }
         val target =
             when (val admitted = context.target(function)) {
                 is Refinement.Refined -> admitted.value
