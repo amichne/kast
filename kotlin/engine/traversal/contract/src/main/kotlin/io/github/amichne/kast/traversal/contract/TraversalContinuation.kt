@@ -53,11 +53,7 @@ private constructor(
                     appendTraversalField(entry.meaning.canonicalName())
                 }
                 appendTraversalField(checkpoint.visited.size.toString())
-                checkpoint.visited.sortedWith(compareBy({ it.node.value }, { it.meaning.canonicalName() })).forEach {
-                    visited ->
-                    appendTraversalField(visited.node.value)
-                    appendTraversalField(visited.meaning.canonicalName())
-                }
+                appendVisitedKeys(checkpoint.visited)
                 appendTraversalField(checkpoint.terminalRelationLimitations.size.toString())
                 checkpoint.terminalRelationLimitations
                     .sortedBy { it.ordinal }
@@ -103,5 +99,13 @@ private constructor(
                         Refinement.Rejected(TraversalContinuationFailure.INTEGRITY_MISMATCH)
                     }
             }
+    }
+}
+
+/** Encodes each visited key, node then meaning, in one deterministic order. */
+private fun StringBuilder.appendVisitedKeys(visited: Set<TraversalExpansionKey>) {
+    visited.sortedWith(compareBy({ it.node.value }, { it.meaning.canonicalName() })).forEach { key ->
+        appendTraversalField(key.node.value)
+        appendTraversalField(key.meaning.canonicalName())
     }
 }

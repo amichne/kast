@@ -288,33 +288,8 @@ private constructor(
             progress: TraversalProgress = TraversalProgress.Initial,
             retainedOmissions: List<TraversalPartialExpansion> = emptyList(),
         ): Refinement<TraversalCheckpoint, TraversalCheckpointFailure> {
-            if (frontier != frontier.sorted()) {
-                return Refinement.Rejected(TraversalCheckpointFailure.NON_DETERMINISTIC_FRONTIER)
-            }
-            if (frontier.map { it.key }.distinct().size != frontier.size) {
-                return Refinement.Rejected(TraversalCheckpointFailure.DUPLICATE_FRONTIER_NODE)
-            }
-            if (
-                frontier.any {
-                    it.node.endpoint.lease != plan.start.lease ||
-                        !plan.admitsEndpoint(it.node.endpoint) ||
-                        it.meaning !in plan.expansionMeanings
-                }
-            ) {
-                return Refinement.Rejected(TraversalCheckpointFailure.FRONTIER_NODE_MISMATCH)
-            }
-            val frontierIds = frontier.mapTo(linkedSetOf()) { it.key }
-            if (frontierIds.any(visited::contains)) {
-                return Refinement.Rejected(TraversalCheckpointFailure.VISITED_FRONTIER_OVERLAP)
-            }
-            if (visited.any { it.meaning !in plan.expansionMeanings }) {
-                return Refinement.Rejected(TraversalCheckpointFailure.FRONTIER_NODE_MISMATCH)
-            }
-            if (pending is TraversalPendingState.Active && pending.read.entry.key !in visited) {
-                return Refinement.Rejected(TraversalCheckpointFailure.PENDING_NODE_NOT_VISITED)
-            }
-            if (pending is TraversalPendingState.Active && pending.read.entry.key in frontierIds) {
-                return Refinement.Rejected(TraversalCheckpointFailure.PENDING_NODE_IN_FRONTIER)
+            expansionStateFailure(plan, frontier, visited, pending)?.let {
+                return Refinement.Rejected(it)
             }
             when (val admitted = admitRetainedOmissions(plan, retainedOmissions, terminalRelationLimitations)) {
                 is Refinement.Refined -> Unit
@@ -353,4 +328,42 @@ private constructor(
             return Refinement.Refined(Unit)
         }
     }
+}
+
+/** The first rule that a frontier, its visited keys, and a pending read break, or null when they hold. */
+private fun expansionStateFailure(
+    plan: TraversalPlan,
+    frontier: List<TraversalFrontierEntry>,
+    visited: Set<TraversalExpansionKey>,
+    pending: TraversalPendingState,
+): TraversalCheckpointFailure? {
+    if (frontier != frontier.sorted()) {
+        return TraversalCheckpointFailure.NON_DETERMINISTIC_FRONTIER
+    }
+    if (frontier.map { it.key }.distinct().size != frontier.size) {
+        return TraversalCheckpointFailure.DUPLICATE_FRONTIER_NODE
+    }
+    if (
+        frontier.any {
+            it.node.endpoint.lease != plan.start.lease ||
+                !plan.admitsEndpoint(it.node.endpoint) ||
+                it.meaning !in plan.expansionMeanings
+        }
+    ) {
+        return TraversalCheckpointFailure.FRONTIER_NODE_MISMATCH
+    }
+    val frontierIds = frontier.mapTo(linkedSetOf()) { it.key }
+    if (frontierIds.any(visited::contains)) {
+        return TraversalCheckpointFailure.VISITED_FRONTIER_OVERLAP
+    }
+    if (visited.any { it.meaning !in plan.expansionMeanings }) {
+        return TraversalCheckpointFailure.FRONTIER_NODE_MISMATCH
+    }
+    if (pending is TraversalPendingState.Active && pending.read.entry.key !in visited) {
+        return TraversalCheckpointFailure.PENDING_NODE_NOT_VISITED
+    }
+    if (pending is TraversalPendingState.Active && pending.read.entry.key in frontierIds) {
+        return TraversalCheckpointFailure.PENDING_NODE_IN_FRONTIER
+    }
+    return null
 }

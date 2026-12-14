@@ -27,6 +27,7 @@ import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import java.nio.file.Path
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -172,32 +173,35 @@ private fun KaSession.formal(
         )
     return when (bound.origin) {
         CallbackEffectRuleOrigin.WORKSPACE -> RuleFormal.Workspace
-        CallbackEffectRuleOrigin.LIBRARY ->
-            when (val candidate = dependencyCandidate(symbol, parameter)) {
-                is Refinement.Rejected ->
-                    RuleFormal.Library(DeclaredCallbackEffectEvidence.Unavailable(candidate.failure))
-                is Refinement.Refined ->
-                    when (val value = candidate.value) {
-                        is NativeDependencyCandidate.CallsInPlace ->
-                            when (value.provenance) {
-                                CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
-                                    RuleFormal.Decided(
-                                        CallbackEffectRuleVerdict.CompilerProven(
-                                            PacksCheckRuleProofDocument.INLINE_PARAMETER
-                                        )
-                                    )
-                                CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
-                                CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
-                                CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->
-                                    RuleFormal.Library(DeclaredCallbackEffectEvidence.BinaryContract(value.kind))
-                            }
-                        NativeDependencyCandidate.Iteration,
-                        NativeDependencyCandidate.LazyInitializer ->
-                            RuleFormal.Decided(unproven(PacksCheckRuleUnprovenDocument.REVIEWED_MODEL))
-                    }
-            }
+        CallbackEffectRuleOrigin.LIBRARY -> libraryFormal(symbol, parameter)
     }
 }
+
+/** A library rule takes the dependency binding that a query reads for the same parameter. */
+private fun KaSession.libraryFormal(
+    symbol: KaNamedFunctionSymbol,
+    parameter: KaValueParameterSymbol,
+): RuleFormal =
+    when (val candidate = dependencyCandidate(symbol, parameter)) {
+        is Refinement.Rejected -> RuleFormal.Library(DeclaredCallbackEffectEvidence.Unavailable(candidate.failure))
+        is Refinement.Refined ->
+            when (val value = candidate.value) {
+                is NativeDependencyCandidate.CallsInPlace ->
+                    when (value.provenance) {
+                        CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
+                            RuleFormal.Decided(
+                                CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.INLINE_PARAMETER)
+                            )
+                        CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+                        CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
+                        CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->
+                            RuleFormal.Library(DeclaredCallbackEffectEvidence.BinaryContract(value.kind))
+                    }
+                NativeDependencyCandidate.Iteration,
+                NativeDependencyCandidate.LazyInitializer ->
+                    RuleFormal.Decided(unproven(PacksCheckRuleUnprovenDocument.REVIEWED_MODEL))
+            }
+    }
 
 /**
  * Scans the workspace function's body for its formal parameter, in a scope whose subject is that function, with the
