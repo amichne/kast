@@ -44,6 +44,21 @@ def catalog_digest() -> str:
     return OTHER_DIGEST if "KAST_NAV_INVENTORY" in os.environ else DIGEST
 
 
+def other_catalog(inventory: Record) -> list[Record]:
+    """The pinned rows whose names no frozen case file uses, from an inventory of the same workspace."""
+    cases = ROOT / "cases"
+    document, rows = truth._frozen_cases(cases / "http4k-core.json")
+    if inventory["workspace"] != document["workspace"]:
+        raise ValueError("Inventories are for different workspaces")
+    excluded = {str(row["name"]) for row in rows}
+    for name in ("review-http4k-core.json", "review-http4k-core-d3.json"):
+        excluded.update(row["name"] for row in json.loads((cases / name).read_text())["cases"])
+    other = other_names(inventory["candidates"], excluded)
+    if hashlib.sha256(json.dumps(other, sort_keys=True).encode()).hexdigest() != OTHER_DIGEST:
+        raise ValueError("The comparison on different names does not match its pinned digest")
+    return other
+
+
 @functools.cache
 def catalog() -> dict[str, Record]:
     cases = ROOT / "cases"
@@ -51,15 +66,7 @@ def catalog() -> dict[str, Record]:
     if document["digest"] != DIGEST:
         raise ValueError("Original cases changed")
     if "KAST_NAV_INVENTORY" in os.environ:
-        inventory = json.loads(Path(os.environ["KAST_NAV_INVENTORY"]).read_text())
-        if inventory["workspace"] != document["workspace"]:
-            raise ValueError("Inventories are for different workspaces")
-        excluded = {str(row["name"]) for row in rows}
-        for name in ("review-http4k-core.json", "review-http4k-core-d3.json"):
-            excluded.update(row["name"] for row in json.loads((cases / name).read_text())["cases"])
-        rows = other_names(inventory["candidates"], excluded)
-        if hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest() != OTHER_DIGEST:
-            raise ValueError("The comparison on different names does not match its pinned digest")
+        rows = other_catalog(json.loads(Path(os.environ["KAST_NAV_INVENTORY"]).read_text()))
     workspace = cast(Record, document["workspace"])
     if (
         workspace["revision"] != REVISION

@@ -32,6 +32,17 @@ python3 review_placement.py run --cases cases/review-http4k-core.json --checkout
 python3 review_placement.py report --ledger LEDGER.jsonl --cases cases/review-http4k-core.json
 ```
 
+[The compiler oracle](compiler-oracle.md) grades the same call-site answers by the Kotlin compiler's own warnings:
+
+```sh
+T=:http4k-core:compile; S="--task ${T}Kotlin --task ${T}TestFixturesKotlin --task ${T}TestKotlin --task ${T}TestJava"
+python3 compiler_oracle.py ask --inventory INVENTORY.json --checkout CHECKOUT --out KAST.jsonl
+python3 compiler_oracle.py probe --inventory INVENTORY.json --checkout CHECKOUT $S \
+    --init-script compiler-oracle-javac-lint.gradle --out COMPILER.jsonl
+python3 compiler_oracle.py report --inventory INVENTORY.json --checkout CHECKOUT --compiler COMPILER.jsonl \
+    --kast KAST.jsonl --scope core/core/src/main/ ... --out ROWS.json
+```
+
 `KAST_RECIPE_KAST` selects the `kast` executable the recipe calls; the default is `kast` on `PATH`.
 The `affected` and `build` commands edit the checkout and restore it with `git checkout`. They refuse a dirty checkout.
 
