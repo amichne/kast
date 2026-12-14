@@ -5,6 +5,7 @@ import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
+import io.github.amichne.kast.traversal.contract.TraversalDispatch
 import io.github.amichne.kast.traversal.contract.TraversalExtent
 import io.github.amichne.kast.traversal.contract.TraversalStrategy
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
@@ -83,6 +84,7 @@ sealed interface ExactQueryStage {
         val strategy: TraversalStrategy,
         val next: ExactQueryStage,
         val expansion: RelationSearchBoundary = extent.defaultExpansion(),
+        val dispatch: TraversalDispatch = TraversalDispatch.DECLARED,
     ) : ExactQueryStage {
         constructor(
             meaning: RelationMeaning,
@@ -213,7 +215,14 @@ object QueryPlanCompiler {
                     is QueryStepSyntax.Where -> ExactQueryStage.Where(step.predicate, stage)
                     is QueryStepSyntax.Related -> ExactQueryStage.Related(step.meaning, stage, step.expansion)
                     is QueryStepSyntax.Walk ->
-                        ExactQueryStage.Walk(step.meaning, step.extent, step.strategy, stage, step.expansion)
+                        ExactQueryStage.Walk(
+                            step.meaning,
+                            step.extent,
+                            step.strategy,
+                            stage,
+                            step.expansion,
+                            step.dispatch,
+                        )
                     is QueryStepSyntax.Concat -> ExactQueryStage.Concat(step.input, stage)
                     is QueryStepSyntax.Intersect ->
                         ExactQueryStage.Set(QuerySetOperator.INTERSECTION, step.right, stage)

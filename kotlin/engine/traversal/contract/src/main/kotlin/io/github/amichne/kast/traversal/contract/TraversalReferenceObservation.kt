@@ -31,7 +31,7 @@ private constructor(
                     Refinement.Rejected(TraversalReferenceObservationFailure.AUTHORITY_MISMATCH)
                 reference.target.fingerprint != entry.node.fingerprint ->
                     Refinement.Rejected(TraversalReferenceObservationFailure.SUBJECT_MISMATCH)
-                reference.meaning != plan.meaning ->
+                reference.meaning != entry.meaning ->
                     Refinement.Rejected(TraversalReferenceObservationFailure.MEANING_MISMATCH)
                 !plan.budget.extent.permitsExpansion(entry.depth) ->
                     Refinement.Rejected(TraversalReferenceObservationFailure.DEPTH_MISMATCH)

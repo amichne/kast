@@ -3,14 +3,13 @@ package io.github.amichne.kast.traversal.service
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationBudget
-import io.github.amichne.kast.relation.contract.RelationEndpointFingerprint
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
 import io.github.amichne.kast.traversal.contract.TraversalCallableObservation
 import io.github.amichne.kast.traversal.contract.TraversalCheckpoint
+import io.github.amichne.kast.traversal.contract.TraversalExpansionKey
 import io.github.amichne.kast.traversal.contract.TraversalFrontierEntry
 import io.github.amichne.kast.traversal.contract.TraversalLimitation
-import io.github.amichne.kast.traversal.contract.TraversalNode
 import io.github.amichne.kast.traversal.contract.TraversalPage
 import io.github.amichne.kast.traversal.contract.TraversalPageFailure
 import io.github.amichne.kast.traversal.contract.TraversalPartialExpansion
@@ -25,23 +24,23 @@ import java.util.PriorityQueue
 internal class MutableTraversalState
 private constructor(
     frontier: List<TraversalFrontierEntry>,
-    val visited: MutableSet<RelationEndpointFingerprint>,
+    val visited: MutableSet<TraversalExpansionKey>,
     var pending: TraversalPendingState,
     val terminalRelationLimitations: MutableSet<RelationLimitation>,
     val retainedOmissions: MutableList<io.github.amichne.kast.traversal.contract.TraversalPartialExpansion>,
 ) {
     private val frontier = PriorityQueue(frontier)
-    private val queued = frontier.mapTo(hashSetOf()) { it.node.fingerprint }
+    private val queued = frontier.mapTo(hashSetOf()) { it.key }
 
     fun frontierSnapshot(): List<TraversalFrontierEntry> = frontier.sorted()
 
     /** Admits each exact node once while retaining deterministic depth/fingerprint expansion order. */
     fun enqueue(entry: TraversalFrontierEntry) {
-        when (frontierAdmission(entry.node)) {
+        when (frontierAdmission(entry.key)) {
             FrontierAdmission.Skip -> Unit
             FrontierAdmission.Admit -> {
                 frontier += entry
-                queued += entry.node.fingerprint
+                queued += entry.key
             }
         }
     }
@@ -78,20 +77,19 @@ private constructor(
             is OneHopRelationPosition.Resume -> work.entry
             OneHopRelationPosition.Start ->
                 frontier.remove().also { entry ->
-                    queued -= entry.node.fingerprint
-                    visited += entry.node.fingerprint
+                    queued -= entry.key
+                    visited += entry.key
                 }
         }
 
     /**
-     * Proof transition: `(MutableTraversalState, TraversalNode) -> FrontierAdmission`.
+     * Proof transition: `(MutableTraversalState, TraversalExpansionKey) -> FrontierAdmission`.
      *
-     * Establishes that only an exact node absent from both visited and queued identities may enter the frontier.
-     * [FrontierAdmission.Skip] is the closed duplicate/cycle outcome.
+     * Establishes that only an exact node read for one meaning, absent from both visited and queued identities, may
+     * enter the frontier. [FrontierAdmission.Skip] is the closed duplicate/cycle outcome.
      */
-    private fun frontierAdmission(node: TraversalNode): FrontierAdmission =
-        if (node.fingerprint in visited || node.fingerprint in queued) FrontierAdmission.Skip
-        else FrontierAdmission.Admit
+    private fun frontierAdmission(key: TraversalExpansionKey): FrontierAdmission =
+        if (key in visited || key in queued) FrontierAdmission.Skip else FrontierAdmission.Admit
 
     /** Repeated inherited qualifications carry no new measurement; observed page evidence remains distinct. */
     fun retainOmissions(partial: TraversalPartialExpansion) {

@@ -78,9 +78,9 @@ class TraversalFixedPointTest {
                     assertEquals(checkpoint.frontier.sorted(), checkpoint.frontier)
                     assertEquals(
                         checkpoint.frontier.size,
-                        checkpoint.frontier.map { it.node.fingerprint }.distinct().size,
+                        checkpoint.frontier.map { it.key }.distinct().size,
                     )
-                    assertTrue(checkpoint.frontier.none { it.node.fingerprint in checkpoint.visited })
+                    assertTrue(checkpoint.frontier.none { it.key in checkpoint.visited })
                     plan = TraversalPlan.resume(initial.start, initial.meaning, initial.budget, continuation).refined()
                 }
             }

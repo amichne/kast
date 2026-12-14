@@ -90,6 +90,7 @@ kast recipe verdict --ref "$ref" --relation implementations
 - `verdict` follows one or more relations and prints every row with one verdict line.
   Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`.
 - `dispatch-sites` lists uses through an interface and its implementations. A call through `Store` binds to `Store.save`, so `callers` of `DiskStore.save` alone misses it.
+  A `WALK` step with `"dispatch": "THROUGH_SUPERS"` also follows the supers of each node, so a callers walk from `DiskStore.save` reaches the calls through `Store.save`.
 
   ```shell
   kast recipe dispatch-sites --ref "$ref" --impl-production-only

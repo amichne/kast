@@ -80,6 +80,31 @@ class QueryCallbackDependencyContractWireTest {
     }
 
     @Test
+    fun `an inline parameter claims only an in-place run of unknown count`() {
+        val wire = observation()
+        val flow = fixture.flow(wire)
+        val binding = flow.binding as QueryCallbackBindingWireDocument.DependencyContract
+        val inline = QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER
+        fun withBinding(kind: QueryCallbackDependencyInvocationKindDocument) =
+            wire.copy(flow = flow.copy(binding = binding.copy(provenance = inline, invocationKind = kind)))
+        fixture.assertAdmitted(withBinding(QueryCallbackDependencyInvocationKindDocument.UNKNOWN))
+        for (kind in
+            QueryCallbackDependencyInvocationKindDocument.entries -
+                QueryCallbackDependencyInvocationKindDocument.UNKNOWN) fixture.assertRejected(withBinding(kind))
+        val raw =
+            wireJson
+                .encodeToJsonElement(
+                    QueryCallbackObservationWireDocument.serializer(),
+                    withBinding(QueryCallbackDependencyInvocationKindDocument.UNKNOWN),
+                )
+                .jsonObject
+        assertEquals(
+            "KOTLIN_INLINE_PARAMETER",
+            raw.getValue("flow").jsonObject.getValue("binding").jsonObject.getValue("provenance").jsonPrimitive.content,
+        )
+    }
+
+    @Test
     fun `declared contract encodes exact provenance class digest and formal position`() {
         val wire = observation()
         fixture.assertAdmitted(wire)

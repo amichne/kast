@@ -94,8 +94,22 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
     fun testSafeLetUsesDeclaredContract() =
         assertDependency("val value: Int? = 1; value?.let { proof.target() }", "kotlin.let", true)
 
-    fun testStandaloneMapKeepsMissingEffectUnproven() =
-        assertDependency("listOf(1).map { proof.target() }", "kotlin.collections.map", false)
+    // `map` declares no effect, but it is inline: the binding states only an in-place run, never a binary contract.
+    fun testStandaloneMapUsesItsInlineParameterWithoutAContract() {
+        val fixture = fixture("listOf(1).map { proof.target() }")
+        assertCompilerEffect(fixture, "kotlin.collections.map", false)
+        val compilation = runBlocking { fixture.read(RelationMeaning.Callers) }
+        assertTrue(
+            "Expected exhausted relation read, received $compilation",
+            compilation is RelationCompilation.Complete,
+        )
+        val callback = (compilation as RelationCompilation.Complete).batch.callbackObservations.single()
+        val flow = (callback.flow as CallbackInvocationFlowRead.Observed).flow
+        assertEquals(emptySet<CallbackInvocationFlowCause>(), flow.obligations)
+        val binding = flow.binding as CallbackBindingEvidence.DependencyContract
+        assertEquals("UNKNOWN", binding.binding.invocationKind.name)
+        assertEquals("KOTLIN_INLINE_PARAMETER", binding.binding.binary.provenance.name)
+    }
 
     private fun assertDependency(expression: String, callable: String, declared: Boolean) {
         val fixture = fixture(expression)
