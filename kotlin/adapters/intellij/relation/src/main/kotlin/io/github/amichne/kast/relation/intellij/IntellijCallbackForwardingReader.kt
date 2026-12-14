@@ -104,17 +104,10 @@ internal class IntellijCallbackForwardingReader(
             }
         if (selectedFrames.isNotEmpty() && function.bodyExpression == null)
             return Refinement.Rejected(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN)
-        val file =
-            function.containingFile.virtualFile
-                ?: return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
-        if (!context.scope.nativeScope.contains(file))
-            return Refinement.Rejected(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
-        // A selected frame names the concrete callee that runs, so only an unselected call reads the declared body.
-        if (selectedFrames.isEmpty())
-            when (val body = context.calleeBodyProof(function)) {
-                is Refinement.Refined -> Unit
-                is Refinement.Rejected -> return body
-            }
+        when (val body = declaredBodyProof(function)) {
+            is Refinement.Refined -> Unit
+            is Refinement.Rejected -> return body
+        }
         val target =
             when (val admitted = context.target(function)) {
                 is Refinement.Refined -> admitted.value
@@ -139,6 +132,19 @@ internal class IntellijCallbackForwardingReader(
                 parameterOccurrence = targetParameter,
             )
         )
+    }
+
+    /**
+     * The callee must lie in the query domain. A selected frame names the concrete callee that runs, so only an
+     * unselected call also proves that the declared body is the code that runs.
+     */
+    private fun declaredBodyProof(function: KtNamedFunction): Refinement<Unit, CallbackInvocationFlowCause> {
+        val file =
+            function.containingFile.virtualFile
+                ?: return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
+        if (!context.scope.nativeScope.contains(file))
+            return Refinement.Rejected(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
+        return if (selectedFrames.isEmpty()) context.calleeBodyProof(function) else Refinement.Refined(Unit)
     }
 
     private fun selectedFunction(

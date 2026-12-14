@@ -4,6 +4,7 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
 
 /** Finite native supplier rejection vocabulary; no source payload or guessed success. */
+@Suppress("LongMethod") // One exhaustive branch for each cause, so no cause can share another's termination.
 internal fun CallbackInvocationFlowCause.supplierTermination(): IntellijReadTermination =
     when (this) {
         CallbackInvocationFlowCause.FINALLY_UNSUPPORTED -> IntellijReadTermination.CALLBACK_SUPPLIER_FINALLY_UNSUPPORTED
