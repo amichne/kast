@@ -18,8 +18,9 @@ import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
 
 /**
  * What a compiled callable declares for one function-typed parameter, read from the symbol alone: a `callsInPlace`
- * effect, or a reviewed lazy initializer or iteration action. No call is needed, so `kast packs check` reads a library
- * rule's parameter exactly as a query reads the parameter a call maps.
+ * effect, a reviewed lazy initializer or iteration action, or else an inline parameter. No call is needed, so `kast
+ * packs check` reads a library rule's parameter exactly as a query reads the parameter a call maps. A declared count
+ * and a reviewed model are stronger than the inline modifier, so they keep precedence.
  */
 internal fun KaSession.dependencyCandidate(
     symbol: KaNamedFunctionSymbol,
@@ -35,6 +36,7 @@ internal fun KaSession.dependencyCandidate(
     return if (effects.isEmpty()) {
         if (symbol.isLazyInitializer(parameter)) Refinement.Refined(NativeDependencyCandidate.LazyInitializer)
         else if (symbol.isIterationAction(parameter)) Refinement.Refined(NativeDependencyCandidate.Iteration)
+        else if (symbol.inlines(parameter)) Refinement.Refined(NativeDependencyCandidate.InlineParameter)
         else Refinement.Rejected(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN)
     } else {
         when (val admitted = admitDeclaredCallbackInvocationKind(effects)) {
@@ -46,6 +48,15 @@ internal fun KaSession.dependencyCandidate(
         }
     }
 }
+
+/** The language forbids an inline callable to store this lambda: it runs only before the call returns. */
+internal fun KaNamedFunctionSymbol.inlines(parameter: KaValueParameterSymbol): Boolean =
+    classifyInlineCallback(
+        isInline,
+        parameter.isNoinline,
+        parameter.isCrossinline,
+        parameter.returnType is KaFunctionType,
+    ) == InlineCallbackClassification.INLINE
 
 private fun KaNamedFunctionSymbol.resultEffect(parameter: KaValueParameterSymbol): DeclaredCallbackResultEffect =
     if (
@@ -80,4 +91,7 @@ internal sealed interface NativeDependencyCandidate {
     data object Iteration : NativeDependencyCandidate
 
     data object LazyInitializer : NativeDependencyCandidate
+
+    /** In place by the language rule for inline parameters; the binary states no count. */
+    data object InlineParameter : NativeDependencyCandidate
 }

@@ -337,13 +337,15 @@ internal fun QueryCallbackBindingDocument.DependencyContract.validDependencyCont
         return false
     return when (val authority = authority) {
         is QueryCallbackDependencyContractAuthorityDocument.Binary -> {
-            val reviewed =
+            // A binary contract states a count; an inline parameter or a reviewed model states none.
+            val uncounted =
                 when (authority.provenance) {
                     QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT -> false
+                    QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER,
                     QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
                     QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> true
                 }
-            reviewed == (invocationKind == QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE) &&
+            uncounted == (invocationKind == QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE) &&
                 target.file.value.startsWith("jar://") &&
                 target.file.value.endsWith(".class") &&
                 authority.classDigest.value.length == SHA256_HEX_LENGTH &&

@@ -165,10 +165,7 @@ private fun KaSession.formal(
     supplyTarget(target, symbol, function) ?: return null
     if (parameter.returnType !is KaFunctionType)
         return RuleFormal.Decided(unproven(PacksCheckRuleUnprovenDocument.NOT_A_FUNCTION_PARAMETER))
-    if (symbol.isInline && !parameter.isNoinline && !parameter.isCrossinline)
-        return RuleFormal.Decided(
-            CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.INLINE_PARAMETER)
-        )
+    if (symbol.inlines(parameter)) return RuleFormal.Decided(inlineParameter)
     return when (bound.origin) {
         CallbackEffectRuleOrigin.WORKSPACE -> RuleFormal.Workspace
         CallbackEffectRuleOrigin.LIBRARY ->
@@ -182,6 +179,7 @@ private fun KaSession.formal(
                         NativeDependencyCandidate.Iteration,
                         NativeDependencyCandidate.LazyInitializer ->
                             RuleFormal.Decided(unproven(PacksCheckRuleUnprovenDocument.REVIEWED_MODEL))
+                        NativeDependencyCandidate.InlineParameter -> RuleFormal.Decided(inlineParameter)
                     }
             }
     }
@@ -293,3 +291,5 @@ private val RULE_SCOPE =
         SymbolGeneratedSourcePolicy.INCLUDE,
         SymbolLibraryPolicy.EXCLUDE,
     )
+
+private val inlineParameter = CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.INLINE_PARAMETER)

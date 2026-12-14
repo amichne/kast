@@ -79,6 +79,40 @@ class QueryCallbackDependencyContractWireTest {
         )
     }
 
+    /** The inline modifier states no count, so the parameter is admitted only as zero or more, and encoded as such. */
+    @Test
+    fun `an inline parameter is admitted only without a declared count`() {
+        val wire = observation()
+        val flow = fixture.flow(wire)
+        val binding = flow.binding as QueryCallbackBindingWireDocument.DependencyContract
+        val inline =
+            binding.copy(provenance = QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER)
+        for (kind in
+            QueryCallbackDependencyInvocationKindDocument.entries -
+                QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE) fixture.assertRejected(
+            wire.copy(flow = flow.copy(binding = inline.copy(invocationKind = kind)))
+        )
+        val admitted =
+            wire.copy(
+                flow =
+                    flow.copy(
+                        binding =
+                            inline.copy(invocationKind = QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE)
+                    )
+            )
+        fixture.assertAdmitted(admitted)
+        val raw =
+            wireJson
+                .encodeToJsonElement(QueryCallbackObservationWireDocument.serializer(), admitted)
+                .jsonObject
+                .getValue("flow")
+                .jsonObject
+                .getValue("binding")
+                .jsonObject
+        assertEquals("KOTLIN_INLINE_PARAMETER", raw.getValue("provenance").jsonPrimitive.content)
+        assertEquals("ZERO_OR_MORE", raw.getValue("invocation_kind").jsonPrimitive.content)
+    }
+
     @Test
     fun `declared contract encodes exact provenance class digest and formal position`() {
         val wire = observation()

@@ -78,6 +78,7 @@ private fun dependencyContract(
                 occurrence = occurrence,
                 binary = effect.binary,
             )
+        NativeDependencyEffect.InlineParameter -> bindInline(context, call, native, occurrence)
         is NativeDependencyEffect.CallsInPlace ->
             bindDeclared(
                 context = context,
@@ -112,6 +113,32 @@ private fun bindDeferred(
             )
     ) {
         is Refinement.Refined -> CallbackBindingPreparation.DeferredDependency(result.value)
+        is Refinement.Rejected -> CallbackBindingPreparation.ContractRejected(result.failure)
+    }
+}
+
+private fun bindInline(
+    context: IntellijCallbackFlowContext,
+    call: KtCallElement,
+    native: NativeDependencyContract,
+    occurrence: io.github.amichne.kast.relation.contract.RelationOccurrence,
+): CallbackBindingPreparation {
+    val owner =
+        context.owner(call)
+            ?: return CallbackBindingPreparation.Unavailable(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE)
+    return when (
+        val result =
+            CallbackDependencyContract.fromInlineParameter(
+                basis = context.scope.request.subject.lease.identity,
+                occurrence = occurrence,
+                owner = owner,
+                target = native.target,
+                position = native.position,
+                classDigest = native.digest,
+            )
+    ) {
+        is Refinement.Refined ->
+            CallbackBindingPreparation.DependencyContract(result.value, DeclaredCallbackResultEffect.UNSPECIFIED)
         is Refinement.Rejected -> CallbackBindingPreparation.ContractRejected(result.failure)
     }
 }
@@ -211,6 +238,7 @@ private fun org.jetbrains.kotlin.analysis.api.KaSession.loadBinaryContract(
                     is Refinement.Refined -> NativeDependencyEffect.Iteration(admitted.value)
                     is Refinement.Rejected -> return admitted
                 }
+            NativeDependencyCandidate.InlineParameter -> NativeDependencyEffect.InlineParameter
             NativeDependencyCandidate.LazyInitializer ->
                 when (val read = readKotlinLazyBinaryEvidence(context, file, digest)) {
                     is Refinement.Refined -> NativeDependencyEffect.DeferredLazy(read.value)
@@ -357,6 +385,8 @@ private sealed interface NativeDependencyEffect {
         NativeDependencyEffect
 
     data class DeferredLazy(val binary: KotlinLazyBinaryEvidence) : NativeDependencyEffect
+
+    data object InlineParameter : NativeDependencyEffect
 }
 
 private const val MAX_CONTRACT_CLASS_BYTES = 1_048_576L

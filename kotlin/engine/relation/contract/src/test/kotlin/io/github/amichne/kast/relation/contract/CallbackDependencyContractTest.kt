@@ -68,6 +68,44 @@ class CallbackDependencyContractTest {
             )
         }
 
+    /** The inline modifier is the binary's own proof; it states no count and keeps the binary target and digest. */
+    @Test
+    fun `an inline parameter binds a library target as zero or more without a body invocation`(): Unit =
+        with(fixture) {
+            val contract = inline(external()).value()
+            val authority = contract.authority as CallbackDependencyContractAuthority.Binary
+            assertEquals(CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER, authority.provenance)
+            assertEquals(CallbackDependencyInvocationKind.ZERO_OR_MORE, contract.invocationKind)
+            val flow = flow(contract).value()
+            assertTrue(flow.invocations.isEmpty())
+            assertTrue(flow.obligations.isEmpty())
+            assertEquals(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT, inline(target.evidence).failure())
+            assertEquals(
+                CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
+                CallbackDependencyContract.fromCompiler(
+                        lease.identity,
+                        occurrence(20, 80),
+                        supplyingOwner,
+                        external(),
+                        ValueArgumentPosition.parse(1).value(),
+                        DependencyClassDigest.parse("ab".repeat(32)).value(),
+                        CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER,
+                        CallbackDependencyInvocationKind.EXACTLY_ONCE,
+                    )
+                    .failure(),
+            )
+        }
+
+    private fun CallbackInvocationFlowFixture.inline(target: CompilerGroundedSymbolEvidence) =
+        CallbackDependencyContract.fromInlineParameter(
+            lease.identity,
+            occurrence(20, 80),
+            supplyingOwner,
+            target,
+            ValueArgumentPosition.parse(1).value(),
+            DependencyClassDigest.parse("ab".repeat(32)).value(),
+        )
+
     @Test
     fun `contract cannot erase source containment scan or nested activation obligations`(): Unit =
         with(fixture) {
