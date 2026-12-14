@@ -2,6 +2,10 @@
 
 The fake replays only the expected calls in order; a run of entries marked unordered may arrive in any order,
 as concurrent calls do. An unexpected call, an extra call, or an unconsumed expectation fails the case. The recipe itself, its paging, parsing and refusals, run unchanged.
+
+A scripted `kast query sites` report replays its projection from sites-projections.expected.json, so a host without
+jq still runs every case. Where jq is installed, the shipped program must produce each record. After a change to a
+projection or a report, run this file once with KAST_RECIPE_RECORD=1 and review the diff.
 """
 
 from __future__ import annotations
@@ -80,12 +84,32 @@ if "fixture" in entry:
             sys.exit("%s expected %s, projected %s" % (name, stdout, actual))
         stdout = actual
 elif "report" in entry:
-    # A scripted `kast query sites` report. The recipe's own projection must hold on it, so jq applies it here.
+    # A scripted `kast query sites` report. Its projection by the shipped program is recorded under a digest of
+    # both; a host without jq replays the record, and with jq the program must still produce it.
+    import hashlib
     program = argv[argv.index("--jq") + 1]
-    if not shutil.which("jq"):
-        sys.exit("jq is required to project a scripted sites report")
-    stdout = subprocess.run(["jq", "-c", program], input=json.dumps(entry["report"]), text=True,
-                            stdout=subprocess.PIPE, check=True).stdout
+    report = json.dumps(entry["report"], separators=(",", ":"), ensure_ascii=False)
+    key = hashlib.sha256((program + "\\0" + report).encode()).hexdigest()[:24]
+    record_path = os.path.join(os.environ["FAKE_KAST_FIXTURES"], "sites-projections.expected.json")
+    with open(record_path, "a+") as record:
+        fcntl.flock(record, fcntl.LOCK_EX)
+        record.seek(0)
+        text = record.read()
+        recorded = json.loads(text) if text.strip() else {{}}
+        if shutil.which("jq"):
+            stdout = subprocess.run(["jq", "-c", program], input=report, text=True,
+                                    stdout=subprocess.PIPE, check=True).stdout
+            if os.environ.get("KAST_RECIPE_RECORD"):
+                recorded[key] = json.loads(stdout)
+                record.seek(0)
+                record.truncate()
+                record.write(json.dumps(dict(sorted(recorded.items())), indent=2, ensure_ascii=False) + "\\n")
+            elif recorded.get(key) != json.loads(stdout):
+                sys.exit("sites projection %s is not recorded as jq projects it; run with KAST_RECIPE_RECORD=1" % key)
+        elif key in recorded:
+            stdout = json.dumps(recorded[key], separators=(",", ":"), ensure_ascii=False)
+        else:
+            sys.exit("sites projection %s is not recorded; run with KAST_RECIPE_RECORD=1 where jq is installed" % key)
 else:
     stdout = entry["stdout"]
 sys.stdout.write(stdout)
@@ -100,6 +124,14 @@ def fixture(name: str, *prefix: str, status: int = 0) -> dict:
 
 def canonical(name: str) -> dict:
     return json.loads((FIXTURES / "answers.json").read_text())[name]["document"]
+
+
+def setUpModule() -> None:
+    """KAST_RECIPE_RECORD=1 records each sites projection afresh, so the record holds only what the cases use."""
+    if os.environ.get("KAST_RECIPE_RECORD"):
+        if not shutil.which("jq"):
+            raise RuntimeError("recording sites projections needs jq")
+        (FIXTURES / "sites-projections.expected.json").write_text("{}\n")
 
 
 class KastRecipeCase(unittest.TestCase):
@@ -123,6 +155,7 @@ class KastRecipeCase(unittest.TestCase):
             "FAKE_KAST_PLAN": str(plan_path),
             "FAKE_KAST_FIXTURES": str(FIXTURES),
             "FAKE_KAST_LOG": str(self.log),
+            **({"KAST_RECIPE_RECORD": "1"} if os.environ.get("KAST_RECIPE_RECORD") else {}),
         }
 
     def run_recipe(
