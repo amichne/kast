@@ -5,7 +5,6 @@ import com.intellij.openapi.project.Project
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
-import io.github.amichne.kast.protocol.contract.IdeProjectTarget
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshCommand
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure
@@ -70,14 +69,18 @@ internal suspend fun awaitInitialWorkspaceImport(
     }
 }
 
+/**
+ * A completed initial import still settles readiness, because the import's own completion can start another dumb cycle.
+ * That wait allows no further model reload, since this open already ran one. A remaining model obligation waits with
+ * its one reload allowed.
+ */
 internal suspend fun openedAfterImport(
     imported: IdeLifecycleResult,
-    target: IdeProjectTarget,
-    awaitReady: suspend () -> IdeLifecycleResult,
+    awaitReady: suspend (reloadAllowed: Boolean) -> IdeLifecycleResult,
 ): IdeLifecycleResult =
     when (imported) {
-        is IdeLifecycleResult.Synced -> IdeLifecycleResult.Opened(target)
+        is IdeLifecycleResult.Synced -> awaitReady(false)
         is IdeLifecycleResult.Blocked ->
-            if (imported.reason == IdeLifecycleFailure.MODEL_RELOAD_REQUIRED) awaitReady() else imported
+            if (imported.reason == IdeLifecycleFailure.MODEL_RELOAD_REQUIRED) awaitReady(true) else imported
         else -> imported
     }

@@ -34,7 +34,6 @@ import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadR
 import java.nio.file.Path
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /** Native IDEA effects preserve trust and normal project closure. */
@@ -179,7 +178,7 @@ internal class IdeLifecycleNative(
                     awaitInitialWorkspaceImport(project, endpoint, root, operation, emptyList()) { initial, resume ->
                         awaitRefresh(endpoint, target, operation, initial, resume)
                     }
-                openedAfterImport(imported, target) { awaitReady(project, target, operation) }
+                openedAfterImport(imported) { awaitReady(project, target, operation, it) }
             }
         }
     }
@@ -235,17 +234,18 @@ internal class IdeLifecycleNative(
                 ImportedModelRestore.DISPOSED -> return blocked(IdeLifecycleFailure.DISPOSED)
                 ImportedModelRestore.DEADLINE_EXCEEDED -> return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
             }
-            if (admitManagedImportReuse(project, root, endpoint) == ManagedImportReuse.CURRENT) {
-                importScopes.forEach(InitialImportScope::resumeScanning)
+            if (admitManagedImportReuse(project, root, endpoint, operation) == ManagedImportReuse.CURRENT) {
+                closeInitialImportScopes(importScopes)
                 return awaitReady(project, target, operation)
             }
             val imported =
                 awaitInitialWorkspaceImport(project, endpoint, root, operation, importScopes) { initial, resume ->
                     awaitRefresh(endpoint, target, operation, initial, resume)
                 }
-            return openedAfterImport(imported, target) { awaitReady(project, target, operation) }
+            closeInitialImportScopes(importScopes)
+            return openedAfterImport(imported) { awaitReady(project, target, operation, it) }
         } finally {
-            withContext(NonCancellable + Dispatchers.EDT) { importScopes.forEach(InitialImportScope::close) }
+            closeInitialImportScopes(importScopes)
         }
     }
 
@@ -253,6 +253,7 @@ internal class IdeLifecycleNative(
         project: Project,
         target: IdeProjectTarget,
         operation: NativeWorkspacePreparation,
+        reloadAllowed: Boolean = true,
     ): IdeLifecycleResult {
         if (!TrustedProjects.isProjectTrusted(project)) return blocked(IdeLifecycleFailure.TRUST_REQUIRED)
         val root =
@@ -269,13 +270,16 @@ internal class IdeLifecycleNative(
                         ?: project.getService(HostedQueryService::class.java).workspaceReadiness(root)
                 },
                 reloadModel = {
-                    sync(
-                        project,
-                        target,
-                        operation,
-                        WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
-                        UUID.randomUUID().toString(),
-                    )
+                    // This open already ran its one Kast-owned import; another obligation ends preparation.
+                    if (!reloadAllowed) blocked(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED)
+                    else
+                        sync(
+                            project,
+                            target,
+                            operation,
+                            WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
+                            UUID.randomUUID().toString(),
+                        )
                 },
                 operation = operation,
             )

@@ -9,7 +9,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 
-/** One bounded existing-project readiness sequence, with at most one Kast-owned model reload. */
+/**
+ * One bounded existing-project readiness sequence, with at most one Kast-owned model reload.
+ *
+ * Ready must hold on every observation for [SETTLE_NANOS] before preparation completes. One Ready sample can fall
+ * between two native dumb cycles, and a query admitted there is rejected after evaluation.
+ */
 internal class IdeLifecycleReadiness(
     private val isDisposed: () -> Boolean,
     private val target: IdeProjectTarget,
@@ -18,6 +23,7 @@ internal class IdeLifecycleReadiness(
     private val operation: NativeWorkspacePreparation,
 ) {
     private val preparation = WorkspaceReadinessPreparation()
+    private var readySinceNanos: Long? = null
 
     suspend fun await(): IdeLifecycleResult {
         val remaining =
@@ -41,10 +47,17 @@ internal class IdeLifecycleReadiness(
         when (val action = preparation.observe(observe())) {
             WorkspacePreparationAction.Ready -> {
                 operation.enter(io.github.amichne.kast.protocol.contract.IdeLifecycleStage.ADMISSION)
-                ReadinessStep.Finished(IdeLifecycleResult.Opened(target))
+                val now = operation.nanoTime()
+                val since = readySinceNanos ?: now.also { readySinceNanos = it }
+                if (now - since >= SETTLE_NANOS) ReadinessStep.Finished(IdeLifecycleResult.Opened(target))
+                else ReadinessStep.Wait
             }
-            WorkspacePreparationAction.Wait -> ReadinessStep.Wait
+            WorkspacePreparationAction.Wait -> {
+                readySinceNanos = null
+                ReadinessStep.Wait
+            }
             is WorkspacePreparationAction.ReloadModel -> {
+                readySinceNanos = null
                 com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleReadiness::class.java)
                     .info(
                         "kast_model_reload_requested " +
@@ -68,5 +81,8 @@ internal class IdeLifecycleReadiness(
 
     private companion object {
         const val POLL_MILLIS = 100L
+
+        /** Three consecutive Ready observations at [POLL_MILLIS]. */
+        const val SETTLE_NANOS = 2 * POLL_MILLIS * 1_000_000L
     }
 }

@@ -83,7 +83,52 @@ class IdeLifecycleReadinessTest {
                 .await()
         assertEquals(IdeLifecycleResult.Opened(target), result)
         assertEquals(1, reloads)
-        assertEquals(600, testScheduler.currentTime)
+        // Ready first holds at 600 and must persist through the settle window.
+        assertEquals(800, testScheduler.currentTime)
+    }
+
+    private fun indexing() =
+        WorkspaceCapabilityReadiness.Pending(
+            facts.identity,
+            WorkspaceReadinessReason.INDEXING,
+            WorkspaceReadinessNextAction.OBSERVE_AGAIN,
+        )
+
+    private fun kotlinx.coroutines.test.TestScope.operation(limitMillis: Long?) =
+        (NativeWorkspacePreparation.admit("parent", limitMillis, { testScheduler.currentTime * NANOS_PER_MILLI })
+                as Refinement.Refined)
+            .value
+
+    private suspend fun kotlinx.coroutines.test.TestScope.await(
+        operation: NativeWorkspacePreparation,
+        observe: () -> WorkspaceCapabilityReadiness,
+    ) =
+        IdeLifecycleReadiness({ false }, target, observe, { error("Readiness cannot select a reload") }, operation)
+            .await()
+
+    @Test
+    fun `steady Ready completes preparation after the settle window`() = runTest {
+        val result = await(operation(1000)) { facts.ready() }
+        assertEquals(IdeLifecycleResult.Opened(target), result)
+        assertEquals(200, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `a Ready sample between two indexing cycles does not complete preparation`() = runTest {
+        val result =
+            await(operation(1000)) {
+                if (testScheduler.currentTime == 100L) indexing() else facts.ready()
+            }
+        assertEquals(IdeLifecycleResult.Opened(target), result)
+        // Ready at 0 is discarded by indexing at 100; Ready from 200 settles at 400.
+        assertEquals(400, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `an allowance that ends inside the settle window rejects without manufactured Ready`() = runTest {
+        val result = await(operation(150)) { facts.ready() } as IdeLifecycleResult.Blocked
+        assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, result.reason)
+        assertEquals(150, testScheduler.currentTime)
     }
 
     @Test
