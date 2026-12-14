@@ -145,9 +145,8 @@ internal constructor(
         )
 
     /**
-     * [launchDeployment] is a deployment that this client selected for the launch it is waiting on. Reusing it
-     * keeps the product-record parse and bootstrap digest out of each 100 ms launch poll; any other caller selects
-     * again.
+     * [launchDeployment] is a deployment that this client selected for the launch it is waiting on. Reusing it keeps
+     * the product-record parse and bootstrap digest out of each 100 ms launch poll; any other caller selects again.
      */
     private fun execute(
         command: IdeLifecycleCommand,
