@@ -24,3 +24,8 @@ The natural-task protocol compares paired token use per task and uses verified c
 
 Start with the [natural-task design](natural-tasks/README.md) and [protocol](natural-tasks/protocol.json). Check the episode runner against its [tests](natural-tasks/test_episode_runner.py).
 Keep smoke results separate from analysis data. Treat retired task-access procedures as historical evidence.
+
+## Run on the latest main
+
+Before every evaluation run, update to the latest `main` and install Kast from it. A result from an older
+build is stale: do not report it as current. Record the `main` commit and `kast --version` with each result.

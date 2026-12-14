@@ -260,7 +260,8 @@ different sizes, and it checks how much name overlap matters. Neither inventory 
 ## Run the comparison
 
 Work in this directory with Python 3.12, Git, Node 24.21.0 and a managed Kast installation on
-`PATH`. Set `KAST_NAV_CHECKOUT` to a clean checkout of the pinned [http4k revision][http4k].
+`PATH`. Update to the latest `main` and install Kast from it before each run, as
+[the evaluation guide](../AGENTS.md#run-on-the-latest-main) requires. Record the `main` commit with the summary. Set `KAST_NAV_CHECKOUT` to a clean checkout of the pinned [http4k revision][http4k].
 Keep all outputs outside both checkouts. The sequence below uses Bash and a temporary tool directory.
 The retrieval providers do not run a model or send prompts to a service. Preparing the workspace
 may download Gradle dependencies.
@@ -306,6 +307,43 @@ python3 navigation_report.py --input-sizes "$run_dir/retrieval.json"
 
 This encodes the complete user question with its JSON candidate list using `o200k_base`. It excludes
 system instructions, later searches, reasoning and answers. The numbers describe input size only.
+
+### Add a language-server arm
+
+[`promptfooconfig-lsp.yaml`](promptfooconfig-lsp.yaml) adds a third retrieval arm, `lsp`, to the same cases.
+The arm starts one stdio language server for the checkout and sends `textDocument/references` from each case's
+declared name. [`navigation_lsp.py`](navigation_lsp.py) holds the client, and
+[`navigation_lsp_protocol.py`](navigation_lsp_protocol.py) types each message that it sends and reads. It sends no
+model prompt.
+
+```bash
+export KAST_NAV_LSP_COMMAND="kotlin-lsp --stdio"   # Any stdio language server.
+run_navigation --config promptfooconfig-lsp.yaml --output "$run_dir/lsp.json" &&
+    python3 navigation_report.py "$run_dir/lsp.json" > "$run_dir/lsp-summary.json"
+```
+
+- **Readiness.** The first case starts the server and waits until no work-done progress is open for
+  `KAST_NAV_LSP_SETTLE_S` seconds (default 15), at most `KAST_NAV_LSP_READY_TIMEOUT_S` (default 1800).
+  That case pays for import and indexing, as the first Kast case pays for its Host. A server that reports
+  no progress can answer before it finishes indexing. Run the smoke cases first and check the first answers.
+- **Filtering.** A server returns references, not call sites. The arm lexes each file for comments, strings
+  and character literals, as Kotlin and Java define them. It removes references in a comment, KDoc or string,
+  on import and package lines, and callable references after `::`. A `//` inside a string such as
+  `"http://h"` is not a comment, and a call inside a `${...}` template stays a call. The filter cannot add a
+  location or separate overloads.
+- **No reply.** A references request that gets no reply in `KAST_NAV_LSP_REQUEST_TIMEOUT_S` seconds (default
+  120) is cancelled. The case gets evidence `lsp:NO_REPLY` and an empty list, which is never exact, also when
+  the case expects no call. The server keeps running for the next case. The summary counts these cases in
+  `lsp.no_reply`. The LSP provider timeout in the config (2100 s) must stay above the readiness timeout plus
+  the request timeout. Otherwise Promptfoo restarts the worker, and the next case starts a second server.
+- **Evidence.** Every list has evidence `lsp`. The protocol never states completion, so the report counts no
+  wrong complete reply for this arm. The summary's `lsp` object compares it with Kast on the same cases, with
+  an exact McNemar test, and names the server version from `serverInfo` or `KAST_NAV_LSP_VERSION`.
+- **One server.** Keep `--max-concurrency 1`. Each Promptfoo worker starts its own server.
+
+No official language-server run is recorded yet. On macOS, if the Homebrew `kotlin-lsp` launcher does not
+start, set `KAST_NAV_LSP_COMMAND` to the server's Java command line. Run `python3 -m unittest test_navigation_lsp` for the client's local
+controls, which use a scripted server.
 
 ### Rebuild the expected answers and select different names
 

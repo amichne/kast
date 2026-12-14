@@ -133,7 +133,12 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
     versions: set[str] = set()
     models: set[tuple[str, str, str]] = set()
     mode = contract.Mode.AGENT if evidence is not None else contract.Mode.RETRIEVAL
-    arms = AGENT_ARMS if evidence is not None else nav.ARMS
+    labels = {result["provider"]["label"] for result in document["results"]["results"]}
+    if evidence is not None:
+        arms: tuple[str, ...] = AGENT_ARMS
+    else:
+        # A retrieval export holds the two original arms, or those two and the language-server arm.
+        arms = nav.LSP_ARMS if contract.Arm.LSP in labels else nav.ARMS
     passes = 0
     for result in document["results"]["results"]:
         row = nav.target(result)
@@ -166,7 +171,7 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
             models.add((meta.usage.cli, meta.usage.model, meta.usage.effort))
         if given.kast_version is not None:
             versions.add(given.kast_version)
-        grade = nav.score(response["output"], row, line_text)
+        grade = nav.score(response["output"], row, line_text, given.evidence.answered)
         if (
             result["success"] is not grade.exact
             or result["gradingResult"]["pass"] is not grade.exact
@@ -179,6 +184,9 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
         raise ValueError("Incomplete pairs. Check the smoke, pilot or full selection.")
     if len(versions) != 1 or not all(versions):
         raise ValueError("Missing or mixed Kast versions")
+    servers = {p[contract.Arm.LSP].retrieval.lsp_version for p in pairs.values() if contract.Arm.LSP in p}
+    if contract.Arm.LSP in arms and len(servers) != 1:
+        raise ValueError("Mixed language-server versions")
     if (stats["successes"], stats["failures"]) != (passes, len(arms) * len(expected) - passes):
         raise ValueError("Promptfoo totals do not match regraded results")
     if evidence is not None:
@@ -244,6 +252,24 @@ def verdict_effect(pairs: Pairs, evidence: Pairs) -> nav.Record:
     }
 
 
+def lsp_comparison(pairs: Pairs) -> nav.Record:
+    """The language-server arm against Kast. A server list is never complete, so it has no wrong-complete count."""
+    outcomes = Counter((p["kast"].grade.exact, p[contract.Arm.LSP].grade.exact) for p in pairs.values())
+    gained, lost = outcomes[True, False], outcomes[False, True]
+    lsp = [p[contract.Arm.LSP] for p in pairs.values()]
+    return {
+        "lsp_version": lsp[0].retrieval.lsp_version,
+        "both": outcomes[True, True],
+        "neither": outcomes[False, False],
+        "kast_only": gained,
+        "lsp_only": lost,
+        "delta_pp": 100 * (gained - lost) / len(pairs),
+        "mcnemar_two_sided": exact_mcnemar(gained, lost),
+        "no_reply": sum(not row.retrieval.evidence.answered for row in lsp),
+        "stats": arm_stats(lsp),
+    }
+
+
 def summarize(pairs: Pairs, evidence: Pairs | None = None) -> nav.Record:
     outcomes = {k: (p["source"].grade.exact, p["kast"].grade.exact) for k, p in pairs.items()}
     decisions = Counter(outcomes.values())
@@ -269,6 +295,8 @@ def summarize(pairs: Pairs, evidence: Pairs | None = None) -> nav.Record:
         result["wrong_complete"] = sum(
             o.retrieval.evidence is contract.Evidence.COMPILER and not o.grade.exact for o in kast
         )
+        if all(contract.Arm.LSP in p for p in pairs.values()):
+            result[contract.Arm.LSP] = lsp_comparison(pairs)
     elif evidence is not None:
         result[VERDICT_ARM] = arm_stats([p[VERDICT_ARM] for p in pairs.values()])
         result["verdict_effect"] = verdict_effect(pairs, evidence)
