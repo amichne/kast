@@ -561,198 +561,66 @@ remaining_rows() {
     printf '%s' "$joined"
 }
 
-cmd_call_sites() {
-    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
-    ref=$2
-    shift 2
+# The projection of a `kast query sites` report that call-sites prints: each listed site as its file, line and context.
+# A qualified or rejected Kast document has no verdict field here and passes unchanged.
+SITES='if .verdict then {verdict, sites: [.sites[] | {file, line, context}], documentation_links, import_lines,
+  callable_references, labels} else . end'
+
+# find's view of one declaration's sites. Each file maps to its "line: text" entries, or to the count of its lines
+# when lines are off or it is a test file without tests; site_limit caps the entries in report order, and sites_total
+# counts every listed site. accounted joins each position Kast resolved as "file:line:column", or as "file:line:*" for
+# a line Kast placed itself, so the text search lists only what Kast did not resolve. A path that cannot be a key
+# refuses. The Gradle test source set convention is the one of is_test_path.
+FIND_SITES='if .verdict then . as $report
+| (reduce $report.sites[] as $site ({order: [], body: {}, count: {}, shown: 0};
+    $site.file as $file
+    | if (site_lines | not) or ((site_tests | not) and (("/" + $file) | test("/src/(test/|test[A-Z].*/|.*Tests?/)")))
+      then
+        if .count[$file] then .count[$file] += 1
+        elif .shown >= site_limit then .
+        else .order += [$file] | .count[$file] = 1 | .shown += 1 end
+      elif .shown >= site_limit then .
+      else (if .body[$file] then . else .order += [$file] | .body[$file] = [] end)
+        | .body[$file] += [($site.line | tostring) + ": " + $site.text] | .shown += 1 end)) as $grouped
+| [($report.accounted // [])[] | .file + ":" + (.line | tostring) + ":"
+    + (if .column == null then "*" else (.column | tostring) end)] as $keys
+| if any(($report.sites[], ($report.accounted // [])[]) | .file; test("[\"\\\\[:cntrl:]]"))
+  then {type: "recipe_rejected", reason: "PATH_NOT_REPRESENTABLE"}
+  else {verdict: $report.verdict,
+    sites: (reduce $grouped.order[] as $file ({}; .[$file] = ($grouped.count[$file] // $grouped.body[$file]))),
+    documentation_links: $report.documentation_links, import_lines: $report.import_lines,
+    callable_references: $report.callable_references, labels: $report.labels,
+    sites_total: ($report.sites | length), accounted: ($keys | join("\n"))} end
+else . end'
+
+# The reference sites of one declaration from `kast query sites`, which reads every page, settles the evidence, places
+# each site on its line and classifies it. $@ is the query sites argv after the command; the last argument is the jq
+# projection. A refusal from Kast exits 64, as the recipe's own refusals do.
+reference_sites() {
+    sites=$(kast_json query sites "$@") || {
+        status=$?
+        case "$sites" in '{"type":"recipe_rejected",'*) status=64 ;; esac
+        pass_through "$sites" "$status"
+    }
+    printf '%s\n' "$sites"
+}
+
+# The use lists of call-sites, find and affected accept only these flags of `kast query sites`.
+require_relation_scope() {
     for argument in "$@"; do
         case "$argument" in
             --relation-in|--relation-source-set|--relation-production-only|--relation-exclude-generated) ;;
             --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
         esac
     done
-    first=$(kast_json query --ref "$ref" --relation references --output occurrences "$@" --retain \
-        --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, $VERDICT, ([.document.items[]? | $OCCURRENCE] | join(\";\"))]") ||
-        pass_through "$first" $?
-    first_page "$first"
-    rows=$(printf '%s' "$payload" | sed -e 's/^"//' -e 's/"\]$//')
-    cursor=${meta%% *} retained=${meta#* }
-    if [ "$cursor" != "null" ]; then
-        [ "$retained" != "none" ] || refuse PAGES_NOT_RETAINED
-        more=$(remaining_rows "$retained" "$cursor") || pass_through "$more" $?
-        if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
-    fi
-    verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
-    # find sets SITE_LIMIT to list only the first N entries; every site still counts in sites_total.
-    located=$(printf '%s' "$rows" | tr ';' '\n' | awk 'NF' | locate_rows) || refuse LINE_UNAVAILABLE
-    # Kast places the few rows awk cannot; one awk pass then counts every row, so the cost stays linear in the sites.
-    fills=$(printf '%s\n' "$located" | awk -F '|' 'NF && $5 == "" { print NR "|" $0 }' | fill_rows) ||
-        pass_through "$fills" $?
-    counted=$(printf '%s\n' "$located" | count_sites "$fills") || pass_through "$counted" $?
-    printf '{"verdict":%s,%s}\n' "$verdict" "$counted"
 }
 
-# Rows "index|file|candidate|context|start|..." that locate_rows could not place, as "index|line|text": the line from
-# Kast and, for a counted site, its text as JSON string content. A row is checked before Kast is asked, as in
-# count_sites; an import-like row needs a line only for SITE_KEYS.
-fill_rows() {
-    while IFS= read -r row; do
-        [ -n "$row" ] || continue
-        index=${row%%|*}
-        tail=${row#*|}
-        file=${tail%%|*}
-        tail=${tail#*|}
-        candidate=${tail%%|*}
-        tail=${tail#*|}
-        context=${tail%%|*}
-        tail=${tail#*|}
-        start=${tail%%|*}
-        counted_only=false
-        case "$context" in
-            IMPORT|ALIASED_IMPORT|LABEL) counted_only=true ;;
-            CALLABLE_REFERENCE) [ "${SITE_REFERENCES:-}" = list ] || counted_only=true ;;
-        esac
-        if "$counted_only"; then
-            [ -n "${SITE_KEYS:-}" ] || continue
-            line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
-            case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-            printf '%s|%s|\n' "$index" "$line"
-            continue
-        fi
-        case "$file" in *'"'*|*'\'*|'') refuse PATH_NOT_REPRESENTABLE ;; esac
-        case "$candidate" in candidate:*) ;; *) refuse CANDIDATE_MISSING ;; esac
-        case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
-        line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
-        case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-        text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
-        printf '%s|%s|%s\n' "$index" "$line" "$(json_text "$(printf '%s' "$text" | sed 's/^[[:space:]]*//')")"
-    done
-}
-
-# The sites fields of call-sites from the located rows "file|candidate|context|start|line|column|text" on stdin, ordered
-# by file, line and column, with $1 holding fill_rows output for the rows locate_rows left without a line. Import-like
-# rows only count; a line whose text opens a comment counts as a documentation link; every other row is a listed site.
-# With SITE_REFERENCES=list, a callable reference is a listed site too. Each accounted occurrence goes to SITE_KEYS as
-# "file:line:column"; a row that Kast placed has no column and accounts for its whole line as "file:line:*".
-# SITE_FORMAT=grouped maps each file to its lines, or to its count when SITE_LINES is unset or the file is a test file
-# without SITE_TESTS; SITE_LIMIT caps listed entries while sites_total counts them all.
-count_sites() {
-    # The environment carries values unchanged; awk -v would read the backslashes of escaped text as escapes.
-    # Rows arrive in Host order, which differs between pages. Each row gets "file<TAB>line<TAB>column<TAB>index<TAB>"
-    # in front and the rows are sorted by it, so a file lists its lines in ascending order and SITE_LIMIT keeps the
-    # first entries of that order. The index is the row number that fill_rows used. Paths and escaped text hold no tab.
-    SITE_FILLS=$1 LC_ALL=C awk -F '|' '
-        BEGIN {
-            n = split(ENVIRON["SITE_FILLS"], fill, "\n")
-            for (i = 1; i <= n; i++) {
-                if (fill[i] == "") continue
-                split(fill[i], part, "|"); fill_line[part[1]] = part[2]
-            }
-        }
-        NF == 0 { next }
-        {
-            line = (NR in fill_line) ? fill_line[NR] : $5
-            printf "%s\t%s\t%s\t%d\t%s\n", $1, line, $6, NR, $0
-        }' | LC_ALL=C sort -t "$TAB" -k 1,1 -k 2,2n -k 3,3n -k 4,4n |
-    SITE_FILLS=$1 SITE_KEYS=${SITE_KEYS:-} SITE_FORMAT=${SITE_FORMAT:-} SITE_LIMIT=${SITE_LIMIT:-} \
-        SITE_LINES=${SITE_LINES:-} SITE_TESTS=${SITE_TESTS:-} SITE_REFERENCES=${SITE_REFERENCES:-} LC_ALL=C awk -F '|' '
-        function refuse(reason) {
-            printf "{\"type\":\"recipe_rejected\",\"reason\":\"%s\"}\n", reason
-            failed = 1
-            exit 64
-        }
-        # The Gradle test source set convention of is_test_path; a shell * also matches a slash.
-        function is_test(path,   p) {
-            p = "/" path
-            return p ~ /\/src\/test\// || p ~ /\/src\/test[A-Z].*\// || p ~ /\/src\/.*Test\// || p ~ /\/src\/.*Tests\//
-        }
-        function note(f) { if (!(f in seen)) { seen[f] = 1; order[++file_count] = f } }
-        function add(f, entry, count_only) {
-            if (count_only) {
-                if (f in counted_file) { line_count[f]++; return }
-                if (shown >= cap) return
-                counted_file[f] = 1; note(f); line_count[f]++
-            } else {
-                if (shown >= cap) return
-                note(f); entry_count[f]++; listed_line[f, entry_count[f]] = entry
-            }
-            shown++
-        }
-        BEGIN {
-            fills = ENVIRON["SITE_FILLS"]; keys = ENVIRON["SITE_KEYS"]; format = ENVIRON["SITE_FORMAT"]
-            limit = ENVIRON["SITE_LIMIT"]; with_lines = ENVIRON["SITE_LINES"]; with_tests = ENVIRON["SITE_TESTS"]
-            list_references = ENVIRON["SITE_REFERENCES"] == "list"
-            cap = (limit == "") ? 999999999 : limit + 0
-            n = split(fills, fill, "\n")
-            for (i = 1; i <= n; i++) {
-                if (fill[i] == "") continue
-                row = fill[i]; at = row; sub(/\|.*/, "", at)
-                rest = substr(row, length(at) + 2); found = rest; sub(/\|.*/, "", found)
-                fill_line[at] = found; fill_text[at] = substr(rest, length(found) + 2); filled[at] = 1
-            }
-        }
-        {
-            split($0, sort_key, "\t"); row = sort_key[4] + 0
-            sub(/^[^\t]*\t[^\t]*\t[^\t]*\t[^\t]*\t/, "")
-            file = $1; candidate = $2; context = $3; line = $5; column = $6
-            text = $0
-            for (k = 1; k <= 6; k++) sub(/^[^|]*\|/, "", text)
-            if (row in filled) { line = fill_line[row]; column = ""; text = fill_text[row] }
-            if (column !~ /^[0-9]+$/) column = "*"
-            if (context == "IMPORT" || context == "ALIASED_IMPORT" || context == "LABEL" ||
-                (context == "CALLABLE_REFERENCE" && !list_references)) {
-                # Kast resolved these too, so find'"'"'s text search must not list their lines as unresolved.
-                if (keys != "") {
-                    if (line !~ /^[0-9]+$/) refuse("LINE_UNAVAILABLE")
-                    print file ":" line ":" column >> keys
-                }
-                # A callable reference such as ::f names f as a value, and a label such as this@f names its scope;
-                # neither is a call of f.
-                if (context == "CALLABLE_REFERENCE") references++
-                else if (context == "LABEL") labels++
-                else imports++
-                next
-            }
-            if (file == "" || file ~ /["\\]/) refuse("PATH_NOT_REPRESENTABLE")
-            if (candidate !~ /^candidate:/) refuse("CANDIDATE_MISSING")
-            if (context !~ /^[A-Z_]+$/) refuse("CONTEXT_UNRECOGNIZED")
-            if (line !~ /^[0-9]+$/) refuse("LINE_UNAVAILABLE")
-            # find records each accounted occurrence, so its text search can list only what Kast did not resolve.
-            if (keys != "") print file ":" line ":" column >> keys
-            if (text ~ /^\*/ || text ~ /^\/\*/ || text ~ /^\/\//) { documentation++; next }
-            listed++
-            if (format == "grouped") {
-                if (with_lines == "" || (with_tests == "" && is_test(file))) add(file, "", 1)
-                else add(file, line ": " text, 0)
-            } else if (limit == "" || listed <= limit + 0) {
-                site[++kept] = sprintf("{\"file\":\"%s\",\"line\":%s,\"context\":\"%s\"}", file, line, context)
-            }
-        }
-        END {
-            if (failed) exit 64
-            if (format == "grouped") {
-                printf "\"sites\":{"
-                for (i = 1; i <= file_count; i++) {
-                    f = order[i]
-                    printf "%s\"%s\":", (i > 1 ? "," : ""), f
-                    if (line_count[f] > 0) printf "%d", line_count[f]
-                    else {
-                        printf "["
-                        for (j = 1; j <= entry_count[f]; j++) printf "%s\"%s\"", (j > 1 ? "," : ""), listed_line[f, j]
-                        printf "]"
-                    }
-                }
-                printf "}"
-            } else {
-                printf "\"sites\":["
-                for (i = 1; i <= kept; i++) printf "%s%s", (i > 1 ? "," : ""), site[i]
-                printf "]"
-            }
-            printf ",\"documentation_links\":%d,\"import_lines\":%d,\"callable_references\":%d,\"labels\":%d",
-                documentation, imports, references, labels
-            if (limit != "") printf ",\"sites_total\":%d", listed
-            printf "\n"
-        }'
+cmd_call_sites() {
+    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
+    ref=$2
+    shift 2
+    require_relation_scope "$@"
+    reference_sites --ref "$ref" "$@" --jq "$SITES"
 }
 
 NEWLINE='
@@ -1212,15 +1080,15 @@ find_one() {
     case "$max_sites" in all) max_sites=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_SITES_INVALID ;; esac
     # The default answer is short: declaration spans and per-file counts, capped. --fields adds the rest. Cost is
     # mostly the text an agent reads once, so a lookup that wants only the declaration pays for nothing else.
-    with_ref=false with_verdict=false with_counts=false tests="" lines=""
+    with_ref=false with_verdict=false with_counts=false tests="" lines="" with_lines=false with_tests=false
     for field in $(printf '%s' "$fields" | tr ',' ' '); do
         case "$field" in
             ref) with_ref=true ;;
             verdict) with_verdict=true ;;
             counts) with_counts=true ;;
-            lines) lines=list ;;
+            lines) lines=list with_lines=true ;;
             # Test lines are lines too.
-            tests) tests=list lines=list ;;
+            tests) tests=list lines=list with_tests=true with_lines=true ;;
             *) refuse FIELD_UNKNOWN ;;
         esac
     done
@@ -1231,7 +1099,6 @@ find_one() {
     # The text search never narrows the compiler search, so it runs while Kast answers.
     text_search "$name" "${text_in:-.}" "$work/hits" &
     searching=$!
-    site_format=grouped
 
     row='(.ref + "|" + (.signature.qualifiedIdentity // "") + "|" + .location.file + "|"
       + ((.location.range.startInclusive // "") | tostring) + "|" + ((.location.range.endExclusive // "") | tostring) + "|"
@@ -1300,23 +1167,29 @@ find_one() {
         extra=""
         if "$with_ref"; then extra="$extra,\"ref\":\"$ref\""; fi
         # A rejected use list names its reason; the other declarations still answer.
-        uses=$(SITE_FORMAT=$site_format SITE_LIMIT=$max_sites SITE_LINES=$lines SITE_TESTS=$tests \
-            SITE_KEYS=$keys cmd_call_sites --ref "$ref" "$@") || {
+        status=0
+        uses=$(require_relation_scope "$@" && reference_sites --ref "$ref" --accounted "$@" \
+            --jq "def site_limit: $max_sites; def site_lines: $with_lines; def site_tests: $with_tests; $FIND_SITES") ||
             status=$?
+        case "$uses" in '{"type":"recipe_rejected",'*) [ "$status" -ne 0 ] || status=64 ;; esac
+        if [ "$status" -ne 0 ]; then
             reason=$(rejection_reason "$uses") || pass_through "$uses" "$status"
             complete=false
             declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":false,"rejected":"%s"%s}' \
                 "$qualified" "$file" "$span" "$reason" "$extra")
             continue
-        }
+        fi
         verdict=$(verdict_of "$uses")
         if is_complete "$verdict"; then listed_complete=true; else listed_complete=false complete=false; fi
         # Escaped source text cannot contain an unescaped quote, so the last },"documentation_links" ends the sites.
         sites=$(printf '%s' "$uses" | sed 's/^.*,"sites":\({.*}\),"documentation_links".*$/\1/')
         counts=$(printf '%s' "$uses" | sed -n \
-            's/^.*},\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*,"labels":[0-9]*\)\(,"sites_total":[0-9]*\)\{0,1\}}$/\1/p')
-        sites_total=$(printf '%s' "$uses" | sed -n 's/^.*"labels":[0-9]*,"sites_total":\([0-9]*\)}$/\1/p')
+            's/^.*},\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*,"labels":[0-9]*\),"sites_total":[0-9]*,"accounted":"[^"]*"}$/\1/p')
+        sites_total=$(printf '%s' "$uses" | sed -n 's/^.*"labels":[0-9]*,"sites_total":\([0-9]*\),"accounted":"[^"]*"}$/\1/p')
         [ -n "$counts" ] && [ -n "$sites_total" ] || refuse PAGE_UNREADABLE
+        # Accounted paths hold no quote, backslash or control character, so each key ends at an escaped newline.
+        printf '%s' "$uses" | sed -n 's/^.*,"accounted":"\([^"]*\)"}$/\1/p' |
+            awk '{ n = split($0, key, /\\n/); for (i = 1; i <= n; i++) if (key[i] != "") print key[i] }' >> "$keys"
         if "$with_verdict"; then extra="$extra,\"verdict\":$verdict"; fi
         if "$with_counts"; then extra="$extra,$counts"; fi
         declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":%s,"sites_total":%s,"sites":%s%s}' \
@@ -1818,7 +1691,8 @@ cmd_affected() {
             # A refusal exits its own subshell, so the status file is always written. A callable reference such as
             # ::f passes f as a value, and a changed signature breaks it as surely as a call, so it is a listed use.
             status=0
-            ( SITE_REFERENCES=list cmd_call_sites --ref "$ref" "$@" ) > "$work/$count.out" || status=$?
+            ( require_relation_scope "$@" && reference_sites --ref "$ref" --list-callable-references "$@" --jq "$SITES" ) \
+                > "$work/$count.out" || status=$?
             echo "$status" > "$work/$count.status"
         ) &
         [ $((count % 8)) -ne 0 ] || wait

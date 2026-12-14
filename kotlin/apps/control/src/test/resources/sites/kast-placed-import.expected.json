@@ -1,0 +1,19 @@
+{
+  "verdict": {
+    "type": "complete",
+    "status": "complete",
+    "exhaustive": true,
+    "failures": 0,
+    "omissions": 0,
+    "total": 1,
+    "excluded_callback_calls": 0,
+    "completion": { "type": "COMPLETE_ONLY", "model": "COMPILER_RESOLVED_STATIC_V1" },
+    "evidence_complete": true
+  },
+  "sites": [],
+  "documentation_links": 0,
+  "import_lines": 1,
+  "callable_references": 0,
+  "labels": 0,
+  "accounted": [{ "file": "Gone.kt", "line": 4 }]
+}
