@@ -91,8 +91,11 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
       split into production and test files. Callable references are listed uses. It is complete only when every declaration listing and every use
       list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
       by asking the reader to check each listed use against the diff. Run it from the workspace root.
-  kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2]
-      Follow the value produced by the Nth Kotlin call to REF.
+  kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2] [--packs[=ID,...]]
+          [RELATION_SCOPE_FLAGS...]
+      Follow the value produced by the Nth Kotlin call to REF. RELATION_SCOPE_FLAGS select the callers that
+      supply a seed, and N counts only those. --packs applies the callback packs to both the callers and the impact
+      query.
 
 QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
@@ -1449,22 +1452,40 @@ cmd_find() {
 
 cmd_impact() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
-    ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1
+    ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1 packs=""
     shift 2
-    while [ "$#" -gt 0 ]; do
-        [ "$#" -ge 2 ] || usage
+    # Kept flags rotate to the end of "$@": the relation scope and the pack selection go to the callers query.
+    remaining=$#
+    while [ "$remaining" -gt 0 ]; do
+        remaining=$((remaining - 1))
         case "$1" in
-            --seed) seed_index=$2 ;;
-            --flow) flow=$2 ;;
+            --seed|--flow|--relation-in|--relation-source-set)
+                [ "$remaining" -ge 1 ] || usage
+                case "$1" in
+                    --seed) seed_index=$2 ;;
+                    --flow) flow=$2 ;;
+                    *) set -- "$@" "$1" "$2" ;;
+                esac
+                shift
+                remaining=$((remaining - 1))
+                ;;
+            --relation-production-only|--relation-exclude-generated) set -- "$@" "$1" ;;
+            --packs) packs='{"type":"ALL"}'; set -- "$@" "$1" ;;
+            --packs=*)
+                ids=${1#--packs=}
+                case ",$ids," in *,,*|*[!A-Za-z0-9._,-]*) refuse PACKS_INVALID ;; esac
+                packs=$(printf '{"type":"NAMED","ids":["%s"]}' "$(printf '%s' "$ids" | sed 's/,/","/g')")
+                set -- "$@" "$1"
+                ;;
             *) usage ;;
         esac
-        shift 2
+        shift
     done
     case "$seed_index" in ''|*[!0-9]*|0*) refuse SEED_INDEX_INVALID ;; esac
     case "$flow" in KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2) ;; *) refuse FLOW_INVALID ;; esac
     # The seed is copied from Kast's own callers row; no offset or range is computed here.
     # Without one, the reply is "unseeded SEEDS CAUSE:COUNT,..." from the reasons Kast gives per row.
-    seed=$(kast_json query --ref "$ref" --relation callers --output occurrences --max-returned-bytes "$BUDGET" \
+    seed=$(kast_json query --ref "$ref" --relation callers --output occurrences "$@" --max-returned-bytes "$BUDGET" \
         --jq "[.document.items[]? | select(.producerSeed) | .producerSeed] as \$seeds | (\$seeds | .[$seed_index - 1]) //
             (\"unseeded \" + (\$seeds | length | tostring) + \" \" + ([.document.items[]? |
             .producerSeedUnavailable // empty] | group_by(.) | map(.[0] + \":\" + (length | tostring)) | join(\",\")))") ||
@@ -1490,7 +1511,9 @@ cmd_impact() {
             ;;
     esac
     [ "$seed" != "null" ] || refuse PRODUCER_SEED_UNAVAILABLE
-    request=$(printf '{"request":{"type":"RUN","source":{"type":"IMPACT","seeds":[%s],"declarations":[],"domain":{"type":"WORKSPACE"},"flow":"%s","models":[]},"steps":[],"terminalStep":{"type":"EMIT","output":{"type":"VALUE_PATHS"}},"retention":"RETAIN","executionBudget":{"maxReturnedBytes":%s}}}' "$seed" "$flow" "$BUDGET")
+    packs_field=""
+    [ -z "$packs" ] || packs_field=",\"packs\":$packs"
+    request=$(printf '{"request":{"type":"RUN","source":{"type":"IMPACT","seeds":[%s],"declarations":[],"domain":{"type":"WORKSPACE"},"flow":"%s","models":[]},"steps":[],"terminalStep":{"type":"EMIT","output":{"type":"VALUE_PATHS"}},"retention":"RETAIN","executionBudget":{"maxReturnedBytes":%s}%s}}' "$seed" "$flow" "$BUDGET" "$packs_field")
     if output=$(printf '%s' "$request" | kast_json query --request - \
         --jq '{type, status: .document.status, paths: (.document.items | length), result: .document.retention.reference}'); then
         printf '%s\n' "$output"

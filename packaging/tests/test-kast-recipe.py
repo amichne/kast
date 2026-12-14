@@ -2082,5 +2082,39 @@ class TextReplyTest(KastRecipeCase):
             result.stdout,
         )
 
+class ImpactScopeTest(KastRecipeCase):
+    SEED = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'
+    COMPLETE = '{"type":"complete","status":"complete","paths":1,"result":"result:v1:1"}'
+
+    def plan(self) -> list[dict]:
+        return [{"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers"], "stdout": self.SEED},
+                {"prefix": ["query", "--request", "-", "--jq"], "stdout": self.COMPLETE}]
+
+    def test_the_relation_scope_and_named_packs_reach_the_seed_query_and_the_run(self) -> None:
+        result, calls = self.run_recipe(
+            self.plan(), "impact", "--ref", "exact:v5:A", "--relation-production-only", "--seed", "1",
+            "--relation-in", "src/main", "--packs=acme-steps,acme-mocking")
+        self.assertEqual(0, result.returncode, result.stderr)
+        seed = calls[0]["argv"]
+        self.assertEqual(
+            ["--relation-production-only", "--relation-in", "src/main", "--packs=acme-steps,acme-mocking"],
+            seed[seed.index("occurrences") + 1:seed.index("--max-returned-bytes")])
+        request = json.loads(calls[1]["stdin"])["request"]
+        self.assertEqual({"type": "NAMED", "ids": ["acme-steps", "acme-mocking"]}, request["packs"])
+        self.assertEqual(json.loads(self.SEED), request["source"]["seeds"][0])
+
+    def test_every_pack_reaches_the_run_and_no_selection_sends_none(self) -> None:
+        _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--packs")
+        self.assertIn("--packs", calls[0]["argv"])
+        self.assertEqual({"type": "ALL"}, json.loads(calls[1]["stdin"])["request"]["packs"])
+        _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A")
+        self.assertNotIn("packs", json.loads(calls[1]["stdin"])["request"])
+
+    def test_a_malformed_selection_or_flag_runs_no_query(self) -> None:
+        for arguments in (["--packs=a,,b"], ["--packs=a\"b"], ["--packs="], ["--relation-in"], ["--tests-only"]):
+            result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
+            self.assertEqual(64, result.returncode, arguments)
+
+
 if __name__ == "__main__":
     unittest.main()
