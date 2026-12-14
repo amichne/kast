@@ -239,6 +239,16 @@ object IntellijCallbackEffectRuleBinder {
                 }
         }
 
+    /** Methods of compiled Java classes named [owner]; `false` when the search stopped before it saw them all. */
+    private fun javaMembers(read: RuleBindingRead, owner: String, name: String, search: RuleCandidateSearch): Boolean =
+        javaClasses(read.project, owner, ProjectScope.getAllScope(read.project)).all { type ->
+            analyze(type.kaModule(null)) {
+                javaMethods(type, Name.identifier(name)).all { member ->
+                    search.inspect(member.valueParameters.size) { boundCallable(read, member, search.signature) }
+                }
+            }
+        }
+
     /** A second declaration proves ambiguity even if a candidate limit prevents exhausting the search. */
     private fun uniqueCallable(
         read: RuleBindingRead,
@@ -267,16 +277,8 @@ object IntellijCallbackEffectRuleBinder {
                     }
             }
         }
-        if (!membersComplete) return search.finish(reference, exhausted = false)
-        val javaComplete =
-            javaClasses(read.project, owner, scope).all { type ->
-                analyze(type.kaModule(null)) {
-                    javaMethods(type, Name.identifier(name)).all { member ->
-                        search.inspect(member.valueParameters.size) { boundCallable(read, member, search.signature) }
-                    }
-                }
-            }
-        if (!javaComplete) return search.finish(reference, exhausted = false)
+        if (!membersComplete || !javaMembers(read, owner, name, search))
+            return search.finish(reference, exhausted = false)
 
         val functions =
             RuleFunctionCandidates.topLevel(
@@ -372,51 +374,6 @@ object IntellijCallbackEffectRuleBinder {
             is KaFlexibleType -> erasedName(type.lowerBound)
             else -> null
         }
-}
-
-/** The erased value-parameter classifiers a rule names, and its extension receiver's classifier when it has one. */
-private data class RuleSignature(val parameters: List<String>, val receiver: String?)
-
-/** Member and top-level declarations share one bounded search. Only K2 can establish a match. */
-private class RuleCandidateSearch(val signature: RuleSignature) {
-    private val matches = mutableMapOf<RuleDeclarationKey, BoundCallable>()
-    var remaining = RuleFunctionCandidates.LIMIT
-        private set
-
-    fun inspect(arity: Int, candidate: () -> BoundCallable?): Boolean {
-        ProgressManager.checkCanceled()
-        if (arity != signature.parameters.size) return true
-        // Overflow can refute a singleton. It can never prove uniqueness or absence.
-        if (remaining > 0 || matches.size == 1) candidate()?.let { matches.putIfAbsent(it.key, it) }
-        if (remaining == 0) return false
-        remaining--
-        return matches.size < 2
-    }
-
-    fun finish(
-        reference: QueryCallbackEffectRuleReferenceDocument,
-        exhausted: Boolean,
-    ): Refinement<BoundCallable, QueryCallbackEffectPackFailureDocument> =
-        when {
-            matches.size > 1 -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleAmbiguous(reference))
-            !exhausted -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(reference))
-            matches.isEmpty() -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
-            else -> Refinement.Refined(matches.values.single())
-        }
-}
-
-/** [declaration] is live PSI and stays inside the binder's read action. */
-private data class BoundCallable(
-    val key: RuleDeclarationKey,
-    val signature: CanonicalCompilerSignature.Function,
-    val declaration: RuleCallable?,
-)
-
-/** The live declaration a rule bound, which `kast packs check` reads inside the binder's read action. */
-internal sealed interface RuleCallable {
-    data class Kotlin(val function: KtNamedFunction) : RuleCallable
-
-    data class Java(val method: PsiMethod) : RuleCallable
 }
 
 /** One rule's binding and, when it bound, its live declaration; neither leaves the binder's read action. */
