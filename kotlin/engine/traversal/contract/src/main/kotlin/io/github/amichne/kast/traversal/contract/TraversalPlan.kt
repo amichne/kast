@@ -68,16 +68,6 @@ value class TraversalFrontierLimit private constructor(val value: Int) {
     }
 }
 
-/**
- * Which declarations a CALLERS walk asks for at each node. [DECLARED] asks only for calls that bind to the node.
- * [THROUGH_SUPERS] also expands the node's supers, so a call that binds to an overridden declaration joins the walk as
- * one more hop. A call through a super can dispatch to another override, so each such row keeps its supers hop.
- */
-enum class TraversalDispatch {
-    DECLARED,
-    THROUGH_SUPERS,
-}
-
 /** Explicit exploration policy. A fan-out cap preserves representative deeper paths with qualified coverage. */
 sealed interface TraversalStrategy {
     data object BreadthFirst : TraversalStrategy
@@ -385,12 +375,6 @@ private fun traversalIdentity(
         }
     )
 }
-
-internal fun TraversalDispatch.expansionMeanings(meaning: RelationMeaning): List<RelationMeaning> =
-    when (this) {
-        TraversalDispatch.DECLARED -> listOf(meaning)
-        TraversalDispatch.THROUGH_SUPERS -> listOf(meaning, RelationMeaning.Supers)
-    }
 
 internal fun RelationMeaning.canonicalName(): String =
     when (this) {
