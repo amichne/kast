@@ -1,10 +1,16 @@
 package io.github.amichne.kast.cli.mcp
 
 import com.networknt.schema.InputFormat
+import com.networknt.schema.Schema
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.generatedRequestSchema
+import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executor
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -17,7 +23,10 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** Semantic validation remains separate from MCP's finite transport rejection contract. */
 internal object McpStructuredResults {
-    private val registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
+    private val registry by lazy { SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12) }
+    private val validators = SemanticResultValidators { name -> registry.getSchema(semanticSchemaFor(name).toString()) }
+
+    fun prepare(identity: PublicToolIdentity) = validators.prepare(identity)
 
     fun semanticSchemaFor(name: String): JsonObject = McpResultSchemas.schemaFor(name)
 
@@ -46,7 +55,7 @@ internal object McpStructuredResults {
             .isEmpty()
 
     fun validatesSemantic(name: String, content: JsonObject): Boolean =
-        registry.getSchema(semanticSchemaFor(name).toString()).validate(content.toString(), InputFormat.JSON).isEmpty()
+        validators[name].validate(content.toString(), InputFormat.JSON).isEmpty()
 
     /** Schema admission precedes this check; an emitted exit must preserve its semantic success or failure. */
     fun matchesExit(exit: CliExit, document: JsonObject): Boolean =
@@ -73,11 +82,7 @@ internal object McpStructuredResults {
     fun failure(name: String, content: JsonObject?): McpResultSchemaEvidence? {
         if (content == null)
             return McpResultSchemaEvidence(McpResultSchemaFailure.UNPARSEABLE_DOCUMENT, McpResultSchemaField.UNKNOWN)
-        val violation =
-            registry
-                .getSchema(semanticSchemaFor(name).toString())
-                .validate(content.toString(), InputFormat.JSON)
-                .firstOrNull() ?: return null
+        val violation = validators[name].validate(content.toString(), InputFormat.JSON).firstOrNull() ?: return null
         val field =
             when (violation.property ?: violation.instanceLocation.getName(-1)) {
                 "status" -> McpResultSchemaField.STATUS
@@ -113,6 +118,34 @@ internal object McpStructuredResults {
         ((content?.get("error") as? JsonObject)?.get("code"))?.jsonPrimitive?.content ?: "unknown"
 }
 
+/**
+ * Only installed tool names can resolve a packaged schema. A read may start that immutable work while it waits for the
+ * Host. The compiler never captures a request, and each reply still waits for its own validator.
+ */
+internal class SemanticResultValidators(
+    private val executor: Executor = Executor { work ->
+        Thread.ofVirtual().inheritInheritableThreadLocals(false).name("kast-result-schema").start(work)
+    },
+    private val compile: (String) -> Schema,
+) {
+    private val validators = ConcurrentHashMap<String, CompletableFuture<Schema>>()
+
+    fun prepare(identity: PublicToolIdentity) {
+        validators.computeIfAbsent(identity.toolName) { name ->
+            CompletableFuture.supplyAsync({ compile(name) }, executor)
+        }
+    }
+
+    operator fun get(name: String): Schema {
+        val result = validators.computeIfAbsent(name) { CompletableFuture.completedFuture(compile(it)) }
+        return try {
+            result.join()
+        } catch (failure: CompletionException) {
+            throw failure.cause ?: failure
+        }
+    }
+}
+
 @Serializable
 private data class McpObjectUnionSchema(
     val type: String,
@@ -124,6 +157,13 @@ private data class McpObjectUnionSchema(
 @Serializable private data class McpSchemaDiscriminator(val propertyName: String)
 
 private val resultSchemaJson = Json { explicitNulls = false }
+
+/** Preserve the result envelope check that precedes a tool's first effect, independently of discovery. */
+internal fun checkedResultSchema(schema: JsonObject): JsonObject {
+    val root = resultSchemaJson.decodeFromJsonElement(McpObjectUnionSchema.serializer(), schema)
+    check(root.type == "object" && root.anyOf.isNotEmpty())
+    return schema
+}
 
 /** Branch schemas and definitions remain dynamic JSON Schema; discriminator metadata has one closed typed shape. */
 internal fun rootedResultSchema(schema: JsonObject): JsonObject {

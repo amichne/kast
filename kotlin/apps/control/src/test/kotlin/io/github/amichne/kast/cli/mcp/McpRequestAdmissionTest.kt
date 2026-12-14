@@ -40,6 +40,29 @@ class McpRequestAdmissionTest {
     }
 
     @Test
+    fun `strict syntax rejects duplicate keys nested duplicates bad escapes and trailing tokens`() {
+        val nested = admissionFixtureJson.encodeToJsonElement(AdmissionEnvelope(id = JsonPrimitive(2)))
+        val frame = admissionFixtureJson.encodeToString(AdmissionEnvelope(id = JsonPrimitive(1), params = nested))
+        val malformed =
+            listOf(
+                frame.replace("\"id\":1", "\"id\":1,\"id\":2"),
+                frame.replace("\"id\":2", "\"id\":2,\"\\u0069d\":3"),
+                frame.replace("\"id\":2", "\"id\":unquoted"),
+                frame.replace("\"id\":2", "\"id\":\"\\q\""),
+                frame.dropLast(1),
+                "$frame $frame",
+                "$frame false",
+            )
+        for (input in malformed) {
+            val rejected = assertInstanceOf(McpRequestAdmission.Rejected::class.java, admitMcpRequest(input))
+            assertEquals(McpRequestFailure.PARSE_ERROR, rejected.failure)
+            assertEquals(JsonNull, rejected.id)
+        }
+        val call = assertInstanceOf(McpRequestAdmission.Call::class.java, admitMcpRequest(" $frame  "))
+        assertEquals(JsonPrimitive(1), call.id)
+    }
+
+    @Test
     fun `invalid envelopes preserve an independently admitted identifier`() {
         val inputs =
             listOf(

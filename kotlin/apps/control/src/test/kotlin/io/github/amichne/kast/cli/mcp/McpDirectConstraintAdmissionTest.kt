@@ -49,7 +49,6 @@ class McpDirectConstraintAdmissionTest {
                     "query_symbols",
                     "Query symbols",
                     PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS),
-                    McpStructuredResults.schemaFor("query_symbols"),
                     OperationEffect.INTELLIJ_READ,
                 )
             val session =
