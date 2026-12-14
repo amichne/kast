@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -150,6 +151,87 @@ class ProbeTest(unittest.TestCase):
             case = {"id": "m/src/main/kotlin/A.kt:3:a", "name": "a", "file": "m/src/main/kotlin/A.kt", "line": 3}
             row = co.probe(case, root, ["false-command-that-must-not-run"])
             self.assertEqual({"id": case["id"], "outcome": "NOT_ANNOTATABLE"}, row)
+
+
+class RunRecipeTest(unittest.TestCase):
+    def test_a_timeout_kills_the_child_that_holds_the_pipe_and_returns_none(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = root / "recipe"
+            # The shell starts a child that keeps stdout open, as `kast` does under the recipe script.
+            recipe.write_text("sleep 30 &\nwait\n", encoding="utf-8")
+            started = time.monotonic()
+            self.assertIsNone(co.run_recipe(recipe, root, [], 0.5))
+            self.assertLess(time.monotonic() - started, 10)
+
+    def test_a_finished_recipe_gives_its_status_and_stdout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = root / "recipe"
+            recipe.write_text('echo "$@"\nexit 3\n', encoding="utf-8")
+            status, stdout, _ = co.run_recipe(recipe, root, ["call-sites"], 10)
+            self.assertEqual((3, "call-sites --json\n"), (status, stdout))
+
+
+class FreezeTest(unittest.TestCase):
+    case = {"id": "m/src/main/kotlin/A.kt:1:greet", "name": "greet", "file": "m/src/main/kotlin/A.kt", "line": 1}
+    failed = {"id": "m/src/main/kotlin/A.kt:2:old", "name": "old", "file": "m/src/main/kotlin/A.kt", "line": 2}
+
+    def _checkout(self, root: Path) -> None:
+        source = root / "m/src/main/kotlin/A.kt"
+        source.parent.mkdir(parents=True)
+        source.write_text("fun greet() = 1\n", encoding="utf-8")
+
+    def _ledger(self, root: Path) -> dict[str, dict[str, object]]:
+        tail = f"> Task :m:compileKotlin\ne: file://{root}/m/src/main/kotlin/A.kt:2:5 This annotation is not repeatable.\n"
+        return {
+            self.case["id"]: {"id": self.case["id"], "outcome": "COMPILED", "seconds": 5.0,
+                              "uses": [["m/src/main/kotlin/A.kt", 3, 9, "USE"]]},
+            self.failed["id"]: {"id": self.failed["id"], "outcome": "COMPILE_FAILED", "seconds": 4.0, "tail": tail},
+        }
+
+    def test_frozen_probes_drop_timing_and_keep_the_first_error_relative_to_the_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            self._checkout(root)
+            files = co.scope_files(root, ["m/src/main/"])
+            document = co.freeze([self.case, self.failed], self._ledger(root), {"revision": "r"}, [":m:compileKotlin"],
+                                 ["m/src/main/"], files, root)
+            self.assertEqual(
+                [{"id": self.case["id"], "outcome": "COMPILED", "uses": [["m/src/main/kotlin/A.kt", 3, 9, "USE"]]},
+                 {"id": self.failed["id"], "outcome": "COMPILE_FAILED",
+                  "reason": "e: m/src/main/kotlin/A.kt:2:5 This annotation is not repeatable."}],
+                document["probes"],
+            )
+            self.assertEqual(co.scope_digest(["m/src/main/kotlin/A.kt"]), document["scope_sha256"])
+
+    def test_a_ledger_without_every_case_cannot_be_frozen(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            self._checkout(root)
+            ledger = self._ledger(root)
+            del ledger[self.failed["id"]]
+            with self.assertRaises(SystemExit):
+                co.freeze([self.case, self.failed], ledger, {}, [], ["m/src/main/"], [], root)
+
+    def test_a_changed_probe_or_a_changed_scope_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            self._checkout(root)
+            files = co.scope_files(root, ["m/src/main/"])
+            document = co.freeze([self.case, self.failed], self._ledger(root), {}, [], ["m/src/main/"], files, root)
+            path = root / "frozen.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            probes, _ = co.frozen_probes(path, root)
+            self.assertEqual({self.case["id"], self.failed["id"]}, set(probes))
+            (root / "m/src/main/kotlin/B.kt").write_text("fun other() = 2\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                co.frozen_probes(path, root)
+            (root / "m/src/main/kotlin/B.kt").unlink()
+            document["probes"][0]["uses"] = []
+            path.write_text(json.dumps(document), encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                co.frozen_probes(path, root)
 
 
 if __name__ == "__main__":

@@ -8,16 +8,20 @@ calls, callable references and imports. javac does not print the message, so a J
 name the function. The probe then writes the original file back and checks its bytes.
 
 The Gradle build compiles the module and every module that its compile tasks depend on. The
-compiled scope is that set of source roots, as `--scope` names them. A use outside the scope is not
+compiled scope is that set of source roots, as `--scope` names them. `freeze` keeps the probes, the
+tasks and the scope in one case file with a digest, so that `report` can grade a later Kast build
+without compiling again. A use outside the scope is not
 seen by the compiler, so grading is done only inside the scope.
 
 Usage:
   python compiler_oracle.py probe --inventory INVENTORY.json --checkout DIR --task TASK [--task ...] \\
       [--init-script FILE] [--no-incremental] [--ids IDS.json] --out COMPILER.jsonl
   python compiler_oracle.py ask --inventory INVENTORY.json --checkout DIR [--recipe PATH] [--jobs N] \\
-      --out KAST.jsonl
-  python compiler_oracle.py report --inventory INVENTORY.json --checkout DIR --compiler COMPILER.jsonl \\
-      --kast KAST.jsonl --scope ROOT [--scope ...] [--out ROWS.json]
+      [--timeout SECONDS] --out KAST.jsonl
+  python compiler_oracle.py freeze --inventory INVENTORY.json --checkout DIR --compiler COMPILER.jsonl \\
+      --task TASK [--task ...] --scope ROOT [--scope ...] --out cases/compiler-http4k-core.json
+  python compiler_oracle.py report --inventory INVENTORY.json --checkout DIR \\
+      --frozen cases/compiler-http4k-core.json --kast KAST.jsonl [--out ROWS.json]
 
 The cases are the 200 frozen cases of cases/http4k-core.json and the 476 pinned other-name rows of
 the navigation comparison. Run `probe` and `ask` on an unchanged checkout, never at the same time.
@@ -30,6 +34,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -211,6 +216,26 @@ def kast_answer(status: int, stdout: str) -> Record:
             "sites": sorted(answer.sites) if answer.sites is not None else None}
 
 
+def run_recipe(recipe: Path, checkout: Path, arguments: Sequence[str], timeout: float) -> tuple[int, str, float] | None:
+    """The recipe's exit status, stdout and seconds, or None after its whole process group is killed at timeout.
+
+    Killing only the shell would leave the `kast` child holding the output pipe open.
+    """
+    started = time.monotonic()
+    process = subprocess.Popen(
+        truth._recipe_command(recipe, *arguments), cwd=checkout, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, start_new_session=True,
+        env={**os.environ, "KAST_RECIPE_KAST": os.environ.get("KAST_RECIPE_KAST", "kast")},
+    )
+    try:
+        stdout, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.communicate()
+        return None
+    return process.returncode, stdout, time.monotonic() - started
+
+
 def command_ask(arguments: argparse.Namespace) -> None:
     checkout = Path(arguments.checkout).resolve()
     _require_clean(checkout)
@@ -223,7 +248,12 @@ def command_ask(arguments: argparse.Namespace) -> None:
         result: Record = {"id": row["id"]}
         base = ["call-sites", "--name", str(row["name"]), "--file", str(row["file"]), "--line", str(row["line"])]
         for label, scope in (("module", ["--relation-in", navigation.MODULE]), ("workspace", [])):
-            status, stdout, seconds = truth._run_recipe(recipe, checkout, [*base, *scope])
+            finished = run_recipe(recipe, checkout, [*base, *scope], arguments.timeout)
+            if finished is None:
+                result[label] = {"complete": False, "rejection": "harness:TIMEOUT", "sites": None,
+                                 "seconds": arguments.timeout}
+                continue
+            status, stdout, seconds = finished
             result[label] = kast_answer(status, stdout) | {"seconds": round(seconds, 3)}
         return result
 
@@ -336,7 +366,7 @@ def scope_files(checkout: Path, roots: Sequence[str]) -> dict[str, list[str]]:
 
 def summary(rows: Sequence[Mapping[str, object]], files: Iterable[str]) -> Record:
     compiled = [row for row in rows if row["outcome"] == ProbeOutcome.COMPILED.value]
-    listing = "".join(f"{path}\n" for path in sorted(files))
+    files = list(files)
     strata: Record = {}
     for stratum in sorted({str(row["stratum"]) for row in compiled}):
         group = [row for row in compiled if row["stratum"] == stratum]
@@ -351,8 +381,8 @@ def summary(rows: Sequence[Mapping[str, object]], files: Iterable[str]) -> Recor
     return {
         "cases": len(rows),
         "outcomes": dict(Counter(row["outcome"] for row in rows)),
-        "scope_files": len(listing.splitlines()),
-        "scope_sha256": hashlib.sha256(listing.encode()).hexdigest(),
+        "scope_files": len(files),
+        "scope_sha256": scope_digest(files),
         "kast_module": dict(Counter(row["kast_module"] for row in compiled)),
         "kast_workspace": dict(Counter(row["kast_workspace"] for row in compiled)),
         "bytecode_exact": sum(row["bytecode_exact"] for row in compiled),
@@ -372,14 +402,68 @@ def _ledger(path: Path) -> dict[str, Record]:
     return index
 
 
+def scope_digest(files: Iterable[str]) -> str:
+    """SHA-256 of the sorted, newline-terminated list of the compiled scope's source paths."""
+    return hashlib.sha256("".join(f"{path}\n" for path in sorted(files)).encode()).hexdigest()
+
+
+def _probe_record(row: Mapping[str, object], checkout: Path) -> Record:
+    """A ledger row as the frozen file keeps it: a failed compile keeps only its first compiler error."""
+    if row["outcome"] != ProbeOutcome.COMPILE_FAILED.value:
+        return {key: row[key] for key in ("id", "outcome", "uses") if key in row}
+    errors = [line for line in str(row.get("tail", "")).splitlines() if line.startswith("e: ")]
+    reason = errors[0].replace(f"file://{checkout}/", "") if errors else "no compiler error in the output"
+    return {"id": row["id"], "outcome": row["outcome"], "reason": reason}
+
+
+def freeze(
+    selected: Sequence[Mapping[str, object]], ledger: Mapping[str, Mapping[str, object]], workspace: object,
+    tasks: Sequence[str], scope: Sequence[str], files: Iterable[str], checkout: Path,
+) -> Record:
+    missing = [row["id"] for row in selected if row["id"] not in ledger]
+    if missing or len(ledger) != len(selected):
+        raise SystemExit(f"The ledger does not hold exactly the {len(selected)} cases")
+    probes = [_probe_record(ledger[str(row["id"])], checkout) for row in selected]
+    return {
+        "schema": "kast.answer-truth.compiler-oracle.v1",
+        "workspace": workspace,
+        "tasks": list(tasks),
+        "scope": sorted(scope),
+        "scope_sha256": scope_digest(files),
+        "probes": probes,
+        "digest": hashlib.sha256(json.dumps(probes, sort_keys=True).encode()).hexdigest(),
+    }
+
+
+def frozen_probes(path: Path, checkout: Path) -> tuple[dict[str, Record], dict[str, list[str]]]:
+    """The frozen probes and the scope's sources, after the digest and the checkout's scope are checked."""
+    document = truth._load(path)
+    probes = cast(list[Record], document["probes"])
+    if hashlib.sha256(json.dumps(probes, sort_keys=True).encode()).hexdigest() != document["digest"]:
+        raise SystemExit(f"CASES_CHANGED: {path} no longer matches its recorded digest")
+    files = scope_files(checkout, cast(list[str], document["scope"]))
+    if scope_digest(files) != document["scope_sha256"]:
+        raise SystemExit("The checkout's compiled scope differs from the frozen one")
+    return {str(row["id"]): row for row in probes}, files
+
+
+def command_freeze(arguments: argparse.Namespace) -> None:
+    checkout = Path(arguments.checkout).resolve()
+    inventory = truth._load(Path(arguments.inventory))
+    files = scope_files(checkout, arguments.scope)
+    document = freeze(cases(inventory), _ledger(Path(arguments.compiler)), inventory["workspace"], arguments.task,
+                      arguments.scope, files, checkout)
+    truth._write(Path(arguments.out), document)
+
+
 def command_report(arguments: argparse.Namespace) -> None:
     checkout = Path(arguments.checkout).resolve()
     selected = cases(truth._load(Path(arguments.inventory)))
-    compiler, kast = _ledger(Path(arguments.compiler)), _ledger(Path(arguments.kast))
+    compiler, files = frozen_probes(Path(arguments.frozen), checkout)
+    kast = _ledger(Path(arguments.kast))
     missing = [row["id"] for row in selected if row["id"] not in compiler or row["id"] not in kast]
     if missing:
         raise SystemExit(f"{len(missing)} cases have no answer, such as {missing[0]}")
-    files = scope_files(checkout, arguments.scope)
     rows = report(selected, compiler, kast, files, navigation.MODULE)
     if arguments.out:
         truth._write(Path(arguments.out), rows)
@@ -402,16 +486,23 @@ def main(argv: Sequence[str]) -> None:
     ask.add_argument("--checkout", required=True)
     ask.add_argument("--recipe", default=str(truth.RECIPE))
     ask.add_argument("--jobs", type=int, default=2)
+    ask.add_argument("--timeout", type=float, default=600.0)
     ask.add_argument("--out", required=True)
+    frozen = commands.add_parser("freeze")
+    frozen.add_argument("--inventory", required=True)
+    frozen.add_argument("--checkout", required=True)
+    frozen.add_argument("--compiler", required=True)
+    frozen.add_argument("--task", action="append", required=True)
+    frozen.add_argument("--scope", action="append", required=True)
+    frozen.add_argument("--out", required=True)
     grade_parser = commands.add_parser("report")
     grade_parser.add_argument("--inventory", required=True)
     grade_parser.add_argument("--checkout", required=True)
-    grade_parser.add_argument("--compiler", required=True)
+    grade_parser.add_argument("--frozen", required=True)
     grade_parser.add_argument("--kast", required=True)
-    grade_parser.add_argument("--scope", action="append", required=True)
     grade_parser.add_argument("--out")
     arguments = parser.parse_args(argv)
-    {"probe": command_probe, "ask": command_ask, "report": command_report}[arguments.command](arguments)
+    {"probe": command_probe, "ask": command_ask, "freeze": command_freeze, "report": command_report}[arguments.command](arguments)
 
 
 if __name__ == "__main__":

@@ -39,8 +39,10 @@ T=:http4k-core:compile; S="--task ${T}Kotlin --task ${T}TestFixturesKotlin --tas
 python3 compiler_oracle.py ask --inventory INVENTORY.json --checkout CHECKOUT --out KAST.jsonl
 python3 compiler_oracle.py probe --inventory INVENTORY.json --checkout CHECKOUT $S \
     --init-script compiler-oracle-javac-lint.gradle --out COMPILER.jsonl
-python3 compiler_oracle.py report --inventory INVENTORY.json --checkout CHECKOUT --compiler COMPILER.jsonl \
-    --kast KAST.jsonl --scope core/core/src/main/ ... --out ROWS.json
+python3 compiler_oracle.py freeze --inventory INVENTORY.json --checkout CHECKOUT --compiler COMPILER.jsonl $S \
+    --scope core/core/src/main/ ... --out cases/compiler-http4k-core.json
+python3 compiler_oracle.py report --inventory INVENTORY.json --checkout CHECKOUT \
+    --frozen cases/compiler-http4k-core.json --kast KAST.jsonl --out ROWS.json
 ```
 
 `KAST_RECIPE_KAST` selects the `kast` executable the recipe calls; the default is `kast` on `PATH`.
@@ -107,6 +109,11 @@ release-qualified.
 | B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 | `b4` |
 | B timing | at most 10 s for 20 declarations | 6.0 s and 5.6 s, with 30 of 30 exact each time | `b5`, `b6` |
 | D | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass | `d4`, repeated in `d5` |
+
+[The compiler oracle](compiler-oracle.md#results-14-december-2026) graded Kast 0.0.5419 on all 676 navigation
+declarations against kotlinc's own resolved uses: 0 wrong of 659 complete answers in `core/core`, and 0 wrong of
+651 complete unscoped answers in the 14 compiled modules (upper bounds 0.454% and 0.459%). Whole-word text search was exact
+on 227 of 673.
 
 Gate A's 7 rejections are all `COMPLETION_UNPROVEN`: `iterator` operators (2), a qualified declaration listing
 from an unselectable enum entry (1), `ZipkinTraces.invoke` on a companion (1), `equals` (1), a refinement limit (1)
