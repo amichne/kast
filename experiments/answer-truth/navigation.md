@@ -33,6 +33,8 @@ Four of 457 complete Kast replies on other names disagreed with the reference. T
 errors. A follow-up `javap` check found concrete receivers and inherited methods for `inject` and
 `extract`, two different line numbers at one bytecode offset for `map`, and a Kotlin source map
 pointing from generated line 428 to line 341 for the inlined `int` call. The answers stayed frozen.
+[The adjudication on 14 December](#adjudication-of-the-wrong-complete-replies-on-14-december-2026) found the
+reference wrong on all four.
 
 Promptfoo 0.127.0 ran both providers serially with caching disabled on Linux x86-64. The table uses
 [Kast 0.0.5412][build] from commit `5bc583a4b`. The first `maxAge` request with a new index and
@@ -166,6 +168,51 @@ every list, so final accuracy differed by at most three cases. Kast lists cost l
 - **Limits.** Each arm ran once per case. This inventory has been used for development, and the p-values are
   descriptive. The run does not reach a cost ratio of 0.8, and it does not estimate performance on another
   repository.
+
+## Adjudication of the wrong complete replies on 14 December 2026
+
+The four wrong complete replies on other names were oracle errors. Kast was right on each one.
+With [the corrected oracle](README.md#oracle-corrections), all 662 complete Kast replies on both inventories
+are exact. Zero wrong of 662 gives a one-sided 95% upper bound of 0.45% on the wrong complete rate.
+That bound covers this module only, and it does not cover an oracle error that Kast shares.
+
+| Declaration | Oracle error | Call that the oracle missed or misplaced |
+| --- | --- | --- |
+| `LensInjector.inject` | Resolution stopped at forwarders in inheriting classes, such as `BiDiBodyLens.inject` at `body.kt:35` | `BodyTest.kt:120`, `RequestContextsTest.kt:16`, `coreHelpers.kt:33` |
+| `LensExtractor.extract` | The same, and a receiver class in `core/realtime-core` that the oracle did not read | 8 calls, including `WsMessageLensTest.kt:34` and `:40` |
+| `BiDiLensSpec.map` | Two line-table entries at offset 157, lines 80 then 67, and the parser kept 80 | `header.kt:67`, `val LINK = map(` |
+| `int` in `lensSpec.kt` | Line 428 lies past the end of `lensSpec.kt`, so the oracle dropped it. The source map gives `341#2:428` | `BiDiLensSpecTest.kt:341`, in a lambda passed to the inline `composite` |
+
+Each finding comes from `javap` output, the class's `SourceDebugExtension` and the source text. The table's
+missed calls are exactly the extra sites that Kast reported.
+
+| Inventory, Kast 0.0.5419 | Complete | Exact, old oracle | Wrong, old oracle | Exact, corrected | Wrong, corrected | Not complete |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original 200 | 195 | 195 | 0 | 195 | 0 | 5 |
+| Other names 476 | 467 | 463 | 4 | 467 | 0 | 9 |
+
+- **Reproduction.** Under the old oracle, both rows reproduce the 0.0.5419 counts above. The not-complete
+  replies are 13 `COMPLETION_UNPROVEN` and 1 `NO_DECLARATION`.
+- **Other changes.** The corrections change 17 of 941 inventory declarations. Kast replied completely on 14 of
+  them and matched the corrected oracle on all 14. The old oracle was wrong on 9 of those 14. Five of the 9
+  are outside both inventories: four `invoke` operators in the filters and `LensInjector.of`, where the old
+  oracle missed all 76 calls.
+  `COMPLETION_UNPROVEN` rejected the other 3. Two of the original 200 cases move by one line each, and
+  `reconcile` already paired both.
+- **Selection.** The 476 other names are the same declarations. Their rows now have digest
+  `36bbc9d9cdbdced9ad00b3aef30fae92dff0fe0d7f49f3a8ce4ef7f0b696e1c8`. Earlier runs read
+  `dbcf98b8a46bbfb0b18817ad719bd6083da7dcc9ef53572d7d8cbf5ae18e9ca4`.
+- **Bias.** The search for oracle errors started from disagreements with Kast. Each correction follows JVM or
+  Kotlin compiler rules that do not depend on Kast. The search still finds only errors where the two sides
+  disagree. A blind audit of a random sample of agreements is the next check.
+- **Host.** Linux x86-64, 4 cores, JDK 21 for the http4k build. Kast came from commit `ed66eda527`. Maven
+  Central answered HTTP 429 to the Host's Gradle import. The run copied the build's dependency cache into the
+  isolated Kast Gradle home and added an init script there that tries Google's Maven Central mirror first.
+  The first query took 313 seconds.
+- **Latency.** Two queries ran at a time, with the same `kast recipe call-sites` command as the Kast provider,
+  outside Promptfoo. The median was 0.585 s on the original cases and 0.573 s on other names; p95 was
+  1.87 s and 1.42 s. `Uri.compareTo` took 486 seconds next to another query and 22.5 seconds alone.
+  Kast rejected it both times. The cause of the difference is not established.
 
 ## Question and scoring plan
 
