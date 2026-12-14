@@ -214,6 +214,36 @@ missed calls are exactly the extra sites that Kast reported.
   1.87 s and 1.42 s. `Uri.compareTo` took 486 seconds next to another query and 22.5 seconds alone.
   Kast rejected it both times. The cause of the difference is not established.
 
+## Language-server arm on 14 December 2026
+
+On the original 200, the Kotlin LSP was exact on 198 lists and Kast on 195. The difference is not significant
+(exact McNemar p = 0.375). Both were exact on 194, only Kast on 1, only the LSP on 4 and neither on 1. These are
+lists **before agent review**, as in the first table.
+
+| Arm | Exact | Precision | Recall | Median | No reply |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Source | 113/200 | 0.289 | 0.954 | 27 ms | 0 |
+| With Kast | 195/200 | 0.959 | 0.994 | 1,019 ms | 0 |
+| Kotlin LSP | 198/200 | 0.993 | 1.000 | 172 ms | 1 |
+
+- **LSP misses.** `iterator` at `lens/lens.kt:10` got no reply in 120 s, so the case has evidence
+  `lsp:NO_REPLY` and is not exact. For `retrieve` at `filter/cookie/clientCookies.kt:24`, the server also
+  returned 9 calls through implementing classes, in `DefaultCookieStorageTest` and `ClientCookiesTest`.
+  A reference filter cannot remove them.
+- **Kast misses.** All five used the source fallback, so no Kast reply was wrong and complete. `iterator`
+  at `lens/lens.kt:10` and `testing/RecordingEvents.kt:13`, `invoke` at `filter/ZipkinTraces.kt:69` and
+  `equals` at `routing/messages.kt:85` were `kast:COMPLETION_UNPROVEN`. `remove` at
+  `RequestContextsTest.kt:37` was `recipe:NO_DECLARATION`. The last four are the LSP-only exact cases.
+- **Completion.** A language server never states that a list is complete. Kast stated completion on 195
+  lists, and all 195 were exact. The LSP gave a list of the same kind for exact and wrong answers.
+
+The run used `main` at `d2093361`, Kast 0.0.5450 (commit `1d9d6168`, the newest main build), JetBrains
+Kotlin LSP 271.3588.0 ("IntelliJ Language Server by JetBrains ILS-271.3588.0") and Promptfoo 0.127.0 on
+macOS. The server started from its Java command line, because the Homebrew launcher did not start. Its
+caches were warm from earlier runs: the first case waited 39 s for readiness, and a cold start took 238 s.
+The 600 calls took 1,026 s, with no execution errors. Kast 0.0.5339 gave the same exact cases on all 200
+declarations.
+
 ## Question and scoring plan
 
 Can compiler resolution reduce the number of irrelevant call sites an agent has to inspect without hiding real calls?
@@ -341,8 +371,8 @@ run_navigation --config promptfooconfig-lsp.yaml --output "$run_dir/lsp.json" &&
   an exact McNemar test, and names the server version from `serverInfo` or `KAST_NAV_LSP_VERSION`.
 - **One server.** Keep `--max-concurrency 1`. Each Promptfoo worker starts its own server.
 
-No official language-server run is recorded yet. On macOS, if the Homebrew `kotlin-lsp` launcher does not
-start, set `KAST_NAV_LSP_COMMAND` to the server's Java command line. Run `python3 -m unittest test_navigation_lsp` for the client's local
+[The run on 14 December](#language-server-arm-on-14-december-2026) is the first recorded result. On macOS, if
+the Homebrew `kotlin-lsp` launcher does not start, set `KAST_NAV_LSP_COMMAND` to the server's Java command line. Run `python3 -m unittest test_navigation_lsp` for the client's local
 controls, which use a scripted server.
 
 ### Rebuild the expected answers and select different names
