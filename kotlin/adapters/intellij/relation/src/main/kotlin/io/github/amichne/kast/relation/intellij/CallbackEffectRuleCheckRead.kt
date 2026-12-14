@@ -8,6 +8,7 @@ import com.intellij.psi.PsiManager
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
+import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 import io.github.amichne.kast.relation.contract.RelationBudget
@@ -178,7 +179,18 @@ private fun KaSession.formal(
                 is Refinement.Refined ->
                     when (val value = candidate.value) {
                         is NativeDependencyCandidate.CallsInPlace ->
-                            RuleFormal.Library(DeclaredCallbackEffectEvidence.BinaryContract(value.kind))
+                            when (value.provenance) {
+                                CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
+                                    RuleFormal.Decided(
+                                        CallbackEffectRuleVerdict.CompilerProven(
+                                            PacksCheckRuleProofDocument.INLINE_PARAMETER
+                                        )
+                                    )
+                                CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+                                CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
+                                CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->
+                                    RuleFormal.Library(DeclaredCallbackEffectEvidence.BinaryContract(value.kind))
+                            }
                         NativeDependencyCandidate.Iteration,
                         NativeDependencyCandidate.LazyInitializer ->
                             RuleFormal.Decided(unproven(PacksCheckRuleUnprovenDocument.REVIEWED_MODEL))

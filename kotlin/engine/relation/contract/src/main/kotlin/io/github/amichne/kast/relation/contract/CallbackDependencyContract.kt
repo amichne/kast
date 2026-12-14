@@ -20,6 +20,11 @@ value class DependencyClassDigest private constructor(val value: String) {
 
 enum class CallbackDependencyContractProvenance {
     KOTLIN_BINARY_CONTRACT,
+    /**
+     * The binary declares the function `inline` and the parameter neither `noinline` nor `crossinline`. The compiler
+     * then copies the lambda into each call site: it can run only before the function returns, any number of times.
+     */
+    KOTLIN_INLINE_PARAMETER,
     REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
     REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH,
 }
@@ -85,10 +90,7 @@ private constructor(
             provenance: CallbackDependencyContractProvenance,
             invocationKind: CallbackDependencyInvocationKind,
         ): Refinement<CallbackDependencyContract, CallbackInvocationFlowFailure> {
-            if (
-                provenance != CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT ||
-                    invocationKind == CallbackDependencyInvocationKind.ZERO_OR_MORE
-            )
+            if (!provenance.admitsCompilerInvocation(invocationKind))
                 return Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
             return CallbackDependencyContract(
                     basis = basis,
@@ -148,6 +150,19 @@ private constructor(
                 .admit()
     }
 }
+
+/** A declared contract states one exact count; an inline parameter states only that the lambda runs in place. */
+private fun CallbackDependencyContractProvenance.admitsCompilerInvocation(
+    invocationKind: CallbackDependencyInvocationKind
+): Boolean =
+    when (this) {
+        CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT ->
+            invocationKind != CallbackDependencyInvocationKind.ZERO_OR_MORE
+        CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
+            invocationKind == CallbackDependencyInvocationKind.UNKNOWN
+        CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
+        CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> false
+    }
 
 internal fun CallbackDependencyContractAuthority.isKotlinBinaryContract(): Boolean =
     when (this) {
