@@ -14,8 +14,8 @@ pluginManagement {
 plugins {
     id("kast.project-layout") // gradle/projects.tsv maps logical paths to directories.
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-    id("com.gradle.develocity") version "4.6.1"
-    id("com.github.burrunan.s3-build-cache") version "1.9.5"
+    id("com.gradle.develocity") version "4.6.2"
+    id("com.github.burrunan.s3-build-cache") version "1.9.12"
 }
 
 // The remote build cache is a Cloudflare R2 bucket, reached through the S3 API. The GitHub Actions

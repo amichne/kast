@@ -15,7 +15,7 @@ logback = "1.6.8"
 idea-platform-build = "263.8311.190"
 # The bundled Kotlin plugin compiler of idea-platform-build; 263 no longer ships its K1 frontend jar.
 idea-kotlin-compiler = "2.5.0-ij263-59"
-sqlite-jdbc = "3.54.1.0"
+sqlite-jdbc = "3.55.0.0"
 json-schema-validator = "3.0.9"
 ktor = "3.6.1"
 mcp-kotlin = "0.16.0"
