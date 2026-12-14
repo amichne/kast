@@ -307,6 +307,33 @@ python3 navigation_report.py --input-sizes "$run_dir/retrieval.json"
 This encodes the complete user question with its JSON candidate list using `o200k_base`. It excludes
 system instructions, later searches, reasoning and answers. The numbers describe input size only.
 
+### Add a language-server arm
+
+[`promptfooconfig-lsp.yaml`](promptfooconfig-lsp.yaml) adds a third retrieval arm, `lsp`, to the same cases.
+The arm starts one stdio language server for the checkout and sends `textDocument/references` from each case's
+declared name. [`navigation_lsp.py`](navigation_lsp.py) holds the client. It sends no model prompt.
+
+```bash
+export KAST_NAV_LSP_COMMAND="kotlin-lsp --stdio"   # Any stdio language server.
+run_navigation --config promptfooconfig-lsp.yaml --output "$run_dir/lsp.json" &&
+    python3 navigation_report.py "$run_dir/lsp.json" > "$run_dir/lsp-summary.json"
+```
+
+- **Readiness.** The first case starts the server and waits until no work-done progress is open for
+  `KAST_NAV_LSP_SETTLE_S` seconds (default 15), at most `KAST_NAV_LSP_READY_TIMEOUT_S` (default 1800).
+  That case pays for import and indexing, as the first Kast case pays for its Host. A server that reports
+  no progress can answer before it finishes indexing. Run the smoke cases first and check the first answers.
+- **Filtering.** A server returns references, not call sites. The arm removes references on import, package
+  and comment lines, references after `//`, and callable references after `::`. The removal reads only the
+  reference's own line. It cannot add a location or separate overloads.
+- **Evidence.** Every list has evidence `lsp`. The protocol never states completion, so the report counts no
+  wrong complete reply for this arm. The summary's `lsp` object compares it with Kast on the same cases, with
+  an exact McNemar test, and names the server version from `serverInfo` or `KAST_NAV_LSP_VERSION`.
+- **One server.** Keep `--max-concurrency 1`. Each Promptfoo worker starts its own server.
+
+No language-server run is recorded yet. Run `python3 -m unittest test_navigation_lsp` for the client's local
+controls, which use a scripted server.
+
 ### Rebuild the expected answers and select different names
 
 Use JDK 21 to build the compiled classes for the bytecode inventory. The original

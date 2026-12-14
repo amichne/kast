@@ -14,6 +14,7 @@ from typing import Any, cast
 
 import answer_truth as truth
 import navigation_contract as contract
+import navigation_lsp as lsp
 
 Record = dict[str, Any]  # JSON records passed across the Promptfoo and catalog boundaries.
 ReadLine = Callable[[str, int], str]
@@ -27,6 +28,8 @@ OTHER_DIGEST = "36bbc9d9cdbdced9ad00b3aef30fae92dff0fe0d7f49f3a8ce4ef7f0b696e1c8
 SCOPE = "ff2de28c643eb48f69db815c0d21b809bdd29998d97e86d4c4b1be7d6c44fb5d"
 MODULE = "core/core"
 ARMS = (contract.Arm.SOURCE, contract.Arm.KAST)
+# An optional third retrieval arm. promptfooconfig-lsp.yaml adds it to the same cases.
+LSP_ARMS = (*ARMS, contract.Arm.LSP)
 SOURCES = [
     f":(glob){MODULE}/src/{kind}/{language}/**/*.{extension}"
     for kind in truth.SOURCE_SETS
@@ -234,9 +237,28 @@ def retrieve(root: Path, row: Record, arm: contract.Arm) -> tuple[list[str], con
             evidence = contract.Evidence(answer.rejection or contract.Evidence.QUALIFIED)
     elif arm is contract.Arm.SOURCE:
         sites = source_sites(root, row["name"])
+    elif arm is contract.Arm.LSP:
+        sites = lsp_sites(root, row)
+        evidence = contract.Evidence.LSP
     else:
         raise ValueError(f"Unknown condition {arm}")
     return sorted(sites), evidence, round((time.monotonic() - start) * 1000, 3)
+
+
+def lsp_sites(root: Path, row: Record) -> frozenset[str]:
+    """The language server's references to the case's declaration, as call-site locations in the graded scope.
+
+    The first case also pays for server startup and indexing, as the first Kast case pays for its Host.
+    """
+    read = truth.line_reader(root)
+    column = lsp.declaration_column(read(row["file"], row["line"]), row["name"])
+    references = lsp.session(root).references(row["file"], row["line"], column)
+    return lsp.call_sites(references, row["name"], read, valid_site)
+
+
+@functools.cache
+def lsp_version() -> str:
+    return lsp.session(checkout()).version
 
 
 @dataclass(frozen=True)
@@ -276,6 +298,7 @@ def call_api(prompt: str, options: Record, context: Record) -> Record:
         evidence=evidence,
         retrieval_ms=ms,
         kast_version=kast_version() if arm.uses_kast else None,
+        lsp_version=lsp_version() if arm is contract.Arm.LSP else None,
     )
     return contract.ProviderResponse(contract.Answer(sites), contract.RetrievalMeta(retrieval=retrieval)).encode()
 

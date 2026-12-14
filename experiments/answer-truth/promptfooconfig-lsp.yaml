@@ -1,0 +1,28 @@
+description: Compare source, language-server and compiler-assisted navigation on pinned http4k declarations
+sharing: false
+prompts:
+  - |
+    Find every direct call to the declaration of {{name}} at {{file}}:{{line}}.
+    Search Kotlin and Java in core/core, including main, test and testFixtures.
+    Check each candidate against the declaration. Include any missed calls and exclude
+    overloads, imports, declarations, documentation, labels and callable references.
+    Return the distinct repository-relative file:line locations as a JSON sites array.
+providers:
+  - id: file://navigation.py
+    label: source
+    config:
+      arm: source
+  - id: file://navigation.py
+    label: kast
+    config:
+      arm: kast
+  - id: file://navigation.py
+    label: lsp
+    config:
+      arm: lsp
+tests: file://navigation.py:generate_tests
+defaultTest:
+  assert:
+    - type: python
+      value: file://navigation.py:get_assert
+      metric: exactSet
