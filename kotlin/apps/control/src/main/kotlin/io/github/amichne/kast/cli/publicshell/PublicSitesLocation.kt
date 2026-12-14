@@ -69,5 +69,4 @@ internal class SitesSourceLines private constructor(private val lines: List<Stri
 private val leadingSpace = charArrayOf(' ', '\t', '\n', '\u000B', '\u000C', '\r')
 
 /** A site's text: the line without leading space, and without control characters other than tab. */
-private fun sitesLineText(line: String): String =
-    line.trimStart(*leadingSpace).filterNot { it < ' ' && it != '\t' }
+private fun sitesLineText(line: String): String = line.trimStart(*leadingSpace).filterNot { it < ' ' && it != '\t' }

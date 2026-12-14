@@ -123,6 +123,18 @@ private val diagnosticFlags =
         PublicCliFlag.VERBOSE,
     )
 
+/** `query sites` takes one reference, the relation scope and the two report selections. */
+private val sitesFlags =
+    setOf(
+        PublicCliFlag.REF,
+        PublicCliFlag.RELATION_IN,
+        PublicCliFlag.RELATION_SOURCE_SET,
+        PublicCliFlag.RELATION_PRODUCTION_ONLY,
+        PublicCliFlag.RELATION_EXCLUDE_GENERATED,
+        PublicCliFlag.ACCOUNTED,
+        PublicCliFlag.LIST_CALLABLE_REFERENCES,
+    )
+
 internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
     when (command) {
         PublicCliCommandId.QUERY,
@@ -159,17 +171,7 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
                 )
         PublicCliCommandId.DIAGNOSTIC_CHECK -> processFlags + diagnosticFlags
         PublicCliCommandId.PACKS_CHECK -> processFlags
-        PublicCliCommandId.QUERY_SITES ->
-            processFlags +
-                setOf(
-                    PublicCliFlag.REF,
-                    PublicCliFlag.RELATION_IN,
-                    PublicCliFlag.RELATION_SOURCE_SET,
-                    PublicCliFlag.RELATION_PRODUCTION_ONLY,
-                    PublicCliFlag.RELATION_EXCLUDE_GENERATED,
-                    PublicCliFlag.ACCOUNTED,
-                    PublicCliFlag.LIST_CALLABLE_REFERENCES,
-                )
+        PublicCliCommandId.QUERY_SITES -> processFlags + sitesFlags
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(

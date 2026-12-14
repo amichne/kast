@@ -42,6 +42,21 @@ internal enum class ReplayAdmissionType {
     FIXTURE_FILE_REJECTED,
 }
 
+/** A command that opens its own session is admitted with no query input to replay. */
+private fun replaySession(
+    argv: List<String>,
+    stdin: String,
+    operation: ReplayOperation,
+    workspace: PublicCliWorkspace,
+    directory: Path,
+): ReplayAdmissionReceipt =
+    ReplayAdmissionReceipt(
+        ReplayAdmissionType.ADMITTED,
+        argv,
+        stdin,
+        invocation = ReplayInvocation(operation, replayWorkspace(workspace, directory)),
+    )
+
 internal fun replayAdmission(
     argv: List<String>,
     stdin: String = "",
@@ -79,24 +94,9 @@ internal fun replayAdmission(
                             ReplayInvocation(ReplayOperation.PLAN, replayWorkspace(command.workspace, directory)),
                         )
                     is PublicCliCommand.PacksCheck ->
-                        ReplayAdmissionReceipt(
-                            ReplayAdmissionType.ADMITTED,
-                            argv,
-                            stdin,
-                            invocation =
-                                ReplayInvocation(
-                                    ReplayOperation.PACKS_CHECK,
-                                    replayWorkspace(command.workspace, directory),
-                                ),
-                        )
+                        replaySession(argv, stdin, ReplayOperation.PACKS_CHECK, command.workspace, directory)
                     is PublicCliCommand.Sites ->
-                        ReplayAdmissionReceipt(
-                            ReplayAdmissionType.ADMITTED,
-                            argv,
-                            stdin,
-                            invocation =
-                                ReplayInvocation(ReplayOperation.SITES, replayWorkspace(command.workspace, directory)),
-                        )
+                        replaySession(argv, stdin, ReplayOperation.SITES, command.workspace, directory)
                     is PublicCliCommand.Help,
                     is PublicCliCommand.NamespaceHelp,
                     is PublicCliCommand.Describe -> replayMetadata(argv, stdin, directory)
