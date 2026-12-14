@@ -908,7 +908,7 @@ failure leaves the installation available and reports failure.
 
 ## Validate documentation
 
-Kast uses one Mintlify site of three pages: overview and setup, use, and reference. The README presents product value and the default installation path.
+Kast uses one Mintlify site of four pages: overview and setup, use, callbacks and packs, and reference. The README presents product value and the default installation path.
 
 From the repository root, run:
 
@@ -919,7 +919,7 @@ mise run docs:mintlify-links
 mise run docs-preview --port 3000
 ```
 
-Open `http://localhost:3000` and examine the three pages and their links. Edit the MDX pages and `docs.json` together. Use the [documentation policy](internal/documentation-structure.md) for page purposes and source owners.
+Open `http://localhost:3000` and examine the four pages and their links. Edit the MDX pages and `docs.json` together. Use the [documentation policy](internal/documentation-structure.md) for page purposes and source owners.
 
 For an interrupted installation, rerun the installer: it resumes the recorded replacement journal or reports `RECOVERY_REQUIRED`.
 
