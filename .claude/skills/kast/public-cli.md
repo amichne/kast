@@ -212,7 +212,16 @@ Run the check and the named query again. For the example, look for `run` with `c
 
 Use the declaring class, object or top-level package as `owner`. List all value parameter classifiers in order.
 For `step(label: String, block: () -> Unit)`, use `["kotlin.String", "kotlin.Function0"]` and zero-based
-`parameter` 1. The invoker must share the owner. Check overloads explicitly, including extension receivers.
+`parameter` 1. The invoker must share the owner. Check overloads explicitly. For an extension function, add
+`"receiver"` with its receiver classifier, such as `"kotlin.collections.Iterable"`. A rule without `receiver`
+binds only a function without an extension receiver.
+
+A rule can also name a method of a compiled Java class in a dependency or the JDK, static or not, with an
+`IN_PLACE` effect. Use the declaring Java class as `owner`. Write each classifier as Kotlin reads it: a type
+parameter by its name, and `java.lang.String` as `kotlin.String`. For JUnit
+`Assertions.assertThrows(Class<T> expectedType, Executable executable)`, use owner
+`org.junit.jupiter.api.Assertions`, `["java.lang.Class", "org.junit.jupiter.api.function.Executable"]` and
+`parameter` 1. A Java method in the workspace cannot carry a rule.
 
 Count the callback's inputs separately from its position in the parameter list. For ordinary function types,
 `(Item) -> Unit` and `Item.() -> Unit` both use `kotlin.Function1`. Destructuring one item still counts as

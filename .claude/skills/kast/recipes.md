@@ -399,7 +399,8 @@ to nothing.
 
 For each affected declaration, the report lists the uses outside the diff as `file:line`, each marked production or test, and counts the uses that the diff itself
 edits. A callable reference such as `items.any(helper::isEligible)` is a listed use, because a changed signature
-breaks it as it breaks a call. Check every listed use against the diff, as the report's last line asks, and report each use that the diff
+breaks it as it breaks a call. A changed override also lists the uses of each member it overrides, such as calls through
+an interface, because a call bound to that member can run the change. Check every listed use against the diff, as the report's last line asks, and report each use that the diff
 breaks at that use's own file and line. A review that did this found the omitted call in every measured case.
 A review that only read the lists found it in three cases of four.
 
@@ -582,6 +583,8 @@ Let Kast issue the seed. Never compute an offset or a range.
 
 With `kast recipe impact`, `--seed 1` takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.
 Choose another call with `--seed N`. Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
+Relation scope flags, such as `--relation-production-only`, select the `callers` rows that supply a seed, so `N` counts only those.
+`--packs` or `--packs=ID,ID` applies callback packs to the `callers` query and to `IMPACT`.
 A complete run reports its path count and `Result:`.
 A qualified run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
