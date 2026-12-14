@@ -15,6 +15,7 @@ class HostedCallbackSummaryDiagnosticsTest {
             IntellijReadCounter.CALLBACK_BODY_SCANS,
             IntellijReadCounter.CALLBACK_BODY_SCANS_COMPLETED,
             IntellijReadCounter.CALLBACK_BODY_SCANS_INCOMPLETE,
+            IntellijReadCounter.CALLBACK_BODY_SCANS_BODILESS,
             IntellijReadCounter.CALLBACK_SUMMARY_HITS,
             IntellijReadCounter.CALLBACK_SUMMARY_MISSES,
             IntellijReadCounter.CALLBACK_SUMMARY_REJECTIONS,
@@ -40,6 +41,7 @@ class HostedCallbackSummaryDiagnosticsTest {
         diagnostics.count(IntellijReadCounter.CALLBACK_BODY_SCANS, amount = 2)
         diagnostics.count(IntellijReadCounter.CALLBACK_BODY_SCANS_COMPLETED)
         diagnostics.count(IntellijReadCounter.CALLBACK_BODY_SCANS_INCOMPLETE)
+        diagnostics.count(IntellijReadCounter.CALLBACK_BODY_SCANS_BODILESS)
         diagnostics.count(IntellijReadCounter.CALLBACK_SUMMARY_HITS)
         diagnostics.count(IntellijReadCounter.CALLBACK_FORWARDING_FORMALS, amount = 3)
         diagnostics.count(IntellijReadCounter.CALLBACK_FORWARDING_EDGES, amount = 4)
@@ -49,7 +51,7 @@ class HostedCallbackSummaryDiagnosticsTest {
         diagnostics.finish(outcome)
         diagnostics.count(IntellijReadCounter.CALLBACK_BODY_SCANS_COMPLETED)
         assertEquals(outcome, receipts.single().outcome)
-        assertCounts(receipts.single(), listOf(2L, 1L, 1L, 1L, 0L, 0L, 0L, 0L, 3L, 4L, 1L, 1L))
+        assertCounts(receipts.single(), listOf(2L, 1L, 1L, 1L, 1L, 0L, 0L, 0L, 0L, 3L, 4L, 1L, 1L))
     }
 
     private fun assertCounts(receipt: HostedReadDiagnosticReceipt, expected: List<Long>) {

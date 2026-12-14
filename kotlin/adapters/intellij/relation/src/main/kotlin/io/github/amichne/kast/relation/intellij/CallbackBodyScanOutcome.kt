@@ -9,6 +9,29 @@ internal enum class CallbackBodyScanOutcome {
     STOPPED,
 }
 
+/**
+ * A formal scan of a declared callable. An abstract, `expect`, or `external` callable declares no body, so its
+ * implementation decides whether the parameter runs; a scan finds nothing to drain and cannot prove absence.
+ */
+internal sealed interface CallbackFormalBodyScan {
+    data class Entered(val outcome: CallbackBodyScanOutcome) : CallbackFormalBodyScan
+
+    data object Bodiless : CallbackFormalBodyScan
+}
+
+/** Enters the native traversal only for a declared [body]; a missing body is observed and never entered. */
+internal fun <B : Any> observeCallbackFormalBodyScan(
+    observation: IntellijReadObservation,
+    body: B?,
+    processBody: (B) -> Boolean,
+): CallbackFormalBodyScan {
+    if (body == null) {
+        observation.count(IntellijReadCounter.CALLBACK_BODY_SCANS_BODILESS)
+        return CallbackFormalBodyScan.Bodiless
+    }
+    return CallbackFormalBodyScan.Entered(observeCallbackBodyScan(observation) { processBody(body) })
+}
+
 /** The native traversal reports a Boolean at this boundary; observations never replace its outcome. */
 internal fun observeCallbackBodyScan(
     observation: IntellijReadObservation,
