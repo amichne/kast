@@ -10,6 +10,7 @@ import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.relation.contract.CallbackCallerRow
 import io.github.amichne.kast.relation.contract.CallbackCallerRowAbsence
 import io.github.amichne.kast.relation.contract.CallbackInPlaceProof
+import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackNamedCallPolicy
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCallerAttribution
@@ -60,6 +61,71 @@ class NativeCallbackCallerRowTest : NativeReferenceFixtureTest() {
         val batch = callers("fun interface Gateway { fun open(): Int }\nfun build() = Gateway { proof.target() }")
         assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
         assertTrue(batch.callbackObservations.single().callerRow() is CallbackCallerRow.None)
+    }
+
+    fun testLambdaPassedToAMemberWithoutABodyNamesNoCaller() {
+        val batch =
+            callers(
+                "interface Recorder { fun record(block: () -> Int) }\n" +
+                    "fun caller(r: Recorder) { r.record { proof.target() } }"
+            )
+        assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
+        assertEquals(
+            CallbackCallerRow.None(CallbackCallerRowAbsence.Flow(CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE)),
+            batch.callbackObservations.single().callerRow(),
+        )
+    }
+
+    fun testLambdaForwardedToAMemberWithoutABodyNamesNoCaller() {
+        val batch =
+            callers(
+                "interface Recorder { fun record(block: () -> Int) }\n" +
+                    "fun every(r: Recorder, block: () -> Int) = r.record(block)\n" +
+                    "fun caller(r: Recorder) { every(r) { proof.target() } }"
+            )
+        assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
+        assertTrue(batch.callbackObservations.single().callerRow() is CallbackCallerRow.None)
+    }
+
+    fun testLambdaPassedThroughAnInterfaceThatAnImplementationRunsNamesNoCaller() {
+        val batch =
+            callers(
+                "interface Runner { fun run(block: () -> Int): Int }\n" +
+                    "class Immediate : Runner { override fun run(block: () -> Int) = block() }\n" +
+                    "fun caller(r: Runner) { r.run { proof.target() } }"
+            )
+        // The call resolves to the interface member, which has no body, although an implementation runs the lambda.
+        assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
+        assertEquals(
+            CallbackCallerRow.None(CallbackCallerRowAbsence.Flow(CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE)),
+            batch.callbackObservations.single().callerRow(),
+        )
+    }
+
+    fun testOpenMemberBodyIsNotTheCodeThatRuns() {
+        val batch =
+            callers(
+                "open class Base { open fun run(block: () -> Int): Int = block() }\n" +
+                    "fun caller(b: Base) { b.run { proof.target() } }"
+            )
+        assertEquals(emptyList<Pair<String, RelationCallerAttribution>>(), batch.namedRows())
+        assertEquals(
+            CallbackCallerRow.None(CallbackCallerRowAbsence.Flow(CallbackInvocationFlowCause.OVERRIDABLE_CALLEE)),
+            batch.callbackObservations.single().callerRow(),
+        )
+    }
+
+    fun testOverrideInAFinalClassStillNamesTheLexicalOwner() {
+        val batch =
+            callers(
+                "interface Runner { fun run(block: () -> Int): Int }\n" +
+                    "class Immediate : Runner { override fun run(block: () -> Int) = block() }\n" +
+                    "fun caller() { Immediate().run { proof.target() } }"
+            )
+        assertEquals(
+            listOf("caller" to RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan)),
+            batch.namedRows(),
+        )
     }
 
     private fun RelationBatch.namedRows(): List<Pair<String, RelationCallerAttribution>> = facts.map { fact ->
