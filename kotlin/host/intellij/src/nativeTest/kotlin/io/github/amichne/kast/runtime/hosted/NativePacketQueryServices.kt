@@ -22,6 +22,7 @@ import io.github.amichne.kast.query.protocol.QueryResultRetentionObservation
 import io.github.amichne.kast.query.protocol.QueryStateStore
 import io.github.amichne.kast.query.service.QueryNanoClock
 import io.github.amichne.kast.query.service.QueryService
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationByteLimit
 import io.github.amichne.kast.relation.contract.ValueFlowCompilerPort
@@ -57,12 +58,16 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijSemanticSourceFile
 import java.nio.file.Path
 import java.security.MessageDigest
 
-/** One case owns production ports and the existing retained-query store. */
+/**
+ * One case owns production ports and the existing retained-query store. As in the Host, [effects] reach only the
+ * relation port; the value-flow adapter has no input for them.
+ */
 internal class NativePacketQueryServices(
     private val project: Project,
     root: CanonicalWorkspaceRoot,
     private val model: WorkspaceSearchScopeModel,
     private val files: List<VirtualFile>,
+    private val effects: DeclaredCallbackEffects = DeclaredCallbackEffects.None,
 ) {
     constructor(
         project: Project,
@@ -174,6 +179,7 @@ internal class NativePacketQueryServices(
                 fileAdmission = admission,
                 observation = observation,
                 limits = ReadLimits.Default,
+                effects = effects,
             ),
         )
     private val source =

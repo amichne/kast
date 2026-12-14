@@ -117,8 +117,14 @@ internal class NativeScopedTraceFixture(
             RelationBudget(resources, RelationByteLimit.parse(RETURNED_BYTES).traceRefined()),
         )
 
-    fun valueServices() =
-        NativePacketQueryServices(project = project, root = lease.workspaceRoot, model = model, files = files)
+    fun valueServices(effects: DeclaredCallbackEffects = DeclaredCallbackEffects.None) =
+        NativePacketQueryServices(
+            project = project,
+            root = lease.workspaceRoot,
+            model = model,
+            files = files,
+            effects = effects,
+        )
 
     fun protocol(
         branchObservation: QueryBranchObservation = QueryBranchObservation.None,
