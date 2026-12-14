@@ -5,6 +5,7 @@ import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowFailure
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
+import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -73,6 +74,34 @@ class DeclaredCallbackEffectVerdictTest {
             DeclaredCallbackEffectVerdict.StillFailing,
             CallbackInvocationFlowRead.ContractRejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
                 .invokedByVerdict(),
+        )
+    }
+
+    /**
+     * `kast packs check` reads a bodiless callable as missing proof. A query scan of the same callable must reach the
+     * same verdict for each rule kind; an exhaustive empty scan would refute every rule that requires an invocation.
+     */
+    @Test
+    fun `a bodiless scan gets the verdict of the pack check for every rule kind`() {
+        val bodiless =
+            DeclaredCallbackEffectEvidence.Scanned(
+                invoked = false,
+                obligations = setOf(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN),
+                scan = CallbackInvocationScan.INCOMPLETE,
+            )
+        val check = DeclaredCallbackEffectEvidence.Unavailable(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN)
+        // ZERO_OR_MORE is no admissible in-place rule, so only the admitted kinds have a verdict.
+        for (kind in CallbackDependencyInvocationKind.entries) {
+            val effect = (DeclaredCallbackEffect.InPlace.of(kind) as? Refinement.Refined)?.value ?: continue
+            assertEquals(DeclaredCallbackEffectVerdict.Closable, bodiless.inPlaceVerdict(effect), kind.name)
+            assertEquals(check.inPlaceVerdict(effect), bodiless.inPlaceVerdict(effect), kind.name)
+        }
+        assertEquals(DeclaredCallbackEffectVerdict.Closable, bodiless.invokedByVerdict())
+        assertEquals(check.invokedByVerdict(), bodiless.invokedByVerdict())
+        assertEquals(
+            DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN)),
+            DeclaredCallbackEffectEvidence.Scanned(false, emptySet(), CallbackInvocationScan.EXHAUSTIVE)
+                .inPlaceVerdict(exactlyOnce),
         )
     }
 

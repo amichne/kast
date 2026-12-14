@@ -120,16 +120,26 @@ internal class IntellijCallbackFlowScan(
         else CallbackInvocationScan.INCOMPLETE
 
     private fun scan(frame: CallbackScanFrame, worklist: CallbackFormalWorklist<CallbackScanFrame>) {
+        val function = frame.prepared.function
+        // The walk covers the whole declaration, so parameter defaults stay in scope; the body only witnesses that
+        // the callable has an execution to drain.
         when (
-            observeCallbackBodyScan(summaries.observation) {
-                PsiTreeUtil.processElements(
-                    frame.prepared.function,
-                    PsiElementProcessor<PsiElement> { visit(it, frame, worklist) },
-                )
-            }
+            val scanned =
+                observeCallbackFormalBodyScan(summaries.observation, function.bodyExpression) {
+                    PsiTreeUtil.processElements(
+                        function,
+                        PsiElementProcessor<PsiElement> { visit(it, frame, worklist) },
+                    )
+                }
         ) {
-            CallbackBodyScanOutcome.EXHAUSTED -> Unit
-            CallbackBodyScanOutcome.STOPPED -> scanExhausted = false
+            // An empty walk of an abstract member is no proof that the parameter never runs: an implementation
+            // decides that. The cause matches `kast packs check`, so a rule closes the same gap in both.
+            CallbackFormalBodyScan.Bodiless -> obligations += CallbackInvocationFlowCause.NO_INVOCATION_PROVEN
+            is CallbackFormalBodyScan.Entered ->
+                when (scanned.outcome) {
+                    CallbackBodyScanOutcome.EXHAUSTED -> Unit
+                    CallbackBodyScanOutcome.STOPPED -> scanExhausted = false
+                }
         }
     }
 

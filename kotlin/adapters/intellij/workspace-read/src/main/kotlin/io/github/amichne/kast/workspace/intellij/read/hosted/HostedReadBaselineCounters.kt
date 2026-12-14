@@ -60,6 +60,7 @@ private fun callbackAndSemanticCounters(): List<IntellijReadCounter> =
         IntellijReadCounter.CALLBACK_BODY_SCANS,
         IntellijReadCounter.CALLBACK_BODY_SCANS_COMPLETED,
         IntellijReadCounter.CALLBACK_BODY_SCANS_INCOMPLETE,
+        IntellijReadCounter.CALLBACK_BODY_SCANS_BODILESS,
         IntellijReadCounter.CALLBACK_FORMAL_COVERAGE_COMPLETE,
         IntellijReadCounter.CALLBACK_FORMAL_COVERAGE_INCOMPLETE,
         IntellijReadCounter.CALLBACK_SUPPLIER_COVERAGE_COMPLETE,

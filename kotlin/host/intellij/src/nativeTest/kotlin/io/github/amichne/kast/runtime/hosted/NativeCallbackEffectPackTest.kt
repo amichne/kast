@@ -4,6 +4,8 @@ import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
@@ -89,6 +91,35 @@ internal class NativeCallbackEffectPackTest : NativeCallbackEffectPackFixtureTes
         assertEquals(first.question, complete(fixture, summaries).question)
         val counters = fixture.observation.snapshot()
         println("PACK-ISOLATION counters=$counters")
+    }
+
+    /**
+     * An interface member has no body, so its implementation decides whether the lambda runs. The empty walk is no
+     * proof of absence: without packs the graph stays unproven, and the rule that `kast packs check` binds closes it.
+     */
+    fun testAnAbstractMemberRejectsWithoutPacksAndCompletesWithItsRule(): Unit = runBlocking {
+        val fixture = prepare(PackCase.EVERY_ABSTRACT, "mocking.json")
+        assertEquals(
+            listOf("mocking.every" to PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.WORKSPACE)),
+            checkedRules(fixture),
+        )
+        assertCallbackGraphUnproven(fixture, request())
+        val complete = complete(fixture)
+        val row = complete.items.values.single() as QueryResultItemDocument.ExactSymbol
+        assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
+        val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
+        val flow = callback.flow as QueryCallbackFlowDocument.Observed
+        assertTrue(flow.obligations.values.isEmpty())
+        assertEquals(QueryCallbackInvocationScanDocument.EXHAUSTIVE, flow.scan)
+        val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
+        assertEquals("mocking.Mocking.every", declaredIdentity(binding.target.compilerEvidence.signature))
+        assertEquals("EXACTLY_ONCE", binding.invocationKind.name)
+        val applied = binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack
+        assertEquals("mocking.every", applied.rule.rule.value)
+        assertEquals(
+            listOf("acme-mocking" to listOf("mocking.every")),
+            complete.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+        )
     }
 
     fun testARuleTheBodyContradictsRejectsAndNamesTheRule(): Unit = runBlocking {
@@ -248,6 +279,33 @@ import mocking.every
 
 fun stubTarget() {
     "a".every { proof.target() }
+}
+""",
+        )
+    ),
+
+    /** `every` is an interface member with no body; an implementation decides whether its lambda runs. */
+    EVERY_ABSTRACT(
+        listOf(
+            "Targets.kt" to TARGETS,
+            "Mocking.kt" to
+                """
+package mocking
+
+class Stubbing<T>(val value: T)
+
+interface Mocking {
+    fun <T> every(block: () -> T): Stubbing<T>
+}
+""",
+            "Caller.kt" to
+                """
+package consumer
+
+import mocking.Mocking
+
+fun stubTarget(mocking: Mocking) {
+    mocking.every { proof.target() }
 }
 """,
         )
