@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Project the shipped Kast skill into the checkout at `.agents/skills/kast`.
+"""Project the shipped Kast skill into the checkout at `.agents/skills/kast` and `.claude/skills/kast`.
 
 `agent-tools/skills/kast` stays the only authored copy. This projection copies each of its regular
-files byte for byte and keeps the executable bit, so an agent that reads `.agents/skills` in this
-checkout loads the skill that the plugin ships from the same revision. The plugin build adds the
+files byte for byte into each target and keeps the executable bit, so an agent that reads
+`.agents/skills` (Codex) or `.claude/skills` (Claude Code) in this checkout loads the skill that the
+plugin ships from the same revision. The plugin build adds the
 product version to the shipped front matter; the checkout copy has no product version and keeps the
 authored front matter. Run it through `mise run generated --write checkout-skill`.
 """
@@ -20,7 +21,8 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[3]
 SOURCE = PurePosixPath("agent-tools/skills/kast")
-TARGET = PurePosixPath(".agents/skills/kast")
+# Each agent reads its own directory; every target receives the same bytes.
+TARGETS = (PurePosixPath(".agents/skills/kast"), PurePosixPath(".claude/skills/kast"))
 # The shipped skill is a few files; a larger tree means the source is not the skill.
 MAXIMUM_FILES = 32
 EXECUTABLE = 0o755
@@ -71,27 +73,33 @@ def members(source: Path) -> tuple[Member, ...] | Refused:
 
 
 def project(root: Path) -> Projected | Refused:
-    source, target = root / SOURCE, root / TARGET
+    source = root / SOURCE
     selected = members(source)
     if isinstance(selected, Refused):
         return selected
-    if target.is_symlink() or (target.exists() and not target.is_dir()):
-        return Refused(Refusal.TARGET_NOT_DIRECTORY, str(TARGET))
-    # Replace the whole target so a file removed from the source leaves the projection too.
-    if target.exists():
-        shutil.rmtree(target)
-    for member in selected:
-        destination = target / member.path
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        _ = destination.write_bytes((source / member.path).read_bytes())
-        destination.chmod(EXECUTABLE if member.executable else REGULAR)
+    # Admit every target before writing any, so a refusal leaves all of them as they were.
+    for target in TARGETS:
+        path = root / target
+        if path.is_symlink() or (path.exists() and not path.is_dir()):
+            return Refused(Refusal.TARGET_NOT_DIRECTORY, str(target))
+    for target in TARGETS:
+        path = root / target
+        # Replace the whole target so a file removed from the source leaves the projection too.
+        if path.exists():
+            shutil.rmtree(path)
+        for member in selected:
+            destination = path / member.path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            _ = destination.write_bytes((source / member.path).read_bytes())
+            destination.chmod(EXECUTABLE if member.executable else REGULAR)
     return Projected(selected)
 
 
 def describe(outcome: Projected | Refused) -> str:
     match outcome:
         case Projected(projected):
-            return f"checkout-skill: wrote {len(projected)} files from {SOURCE} to {TARGET}"
+            return (f"checkout-skill: wrote {len(projected)} files from {SOURCE} to "
+                    f"{', '.join(map(str, TARGETS))}")
         case Refused(refusal, path):
             return f"checkout-skill: refused {refusal.value} {path}"
 

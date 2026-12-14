@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path, PurePosixPath
 
-from checkout_skill import SOURCE, TARGET, Member, Projected, Refusal, Refused, main, project
+from checkout_skill import SOURCE, TARGETS, Member, Projected, Refusal, Refused, main, project
 
 
 class CheckoutSkillTest(unittest.TestCase):
@@ -20,7 +20,8 @@ class CheckoutSkillTest(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.source = self.root / SOURCE
-        self.target = self.root / TARGET
+        self.targets = tuple(self.root / target for target in TARGETS)
+        self.target = self.targets[0]
         (self.source / "scripts").mkdir(parents=True)
         _ = (self.source / "SKILL.md").write_bytes(b"---\nname: kast\n---\n\n# Kast\n")
         _ = (self.source / "recipes.md").write_bytes(b"# Recipes\n")
@@ -28,8 +29,11 @@ class CheckoutSkillTest(unittest.TestCase):
         (self.source / "scripts/kast-recipe").chmod(0o755)
         (self.source / "recipes.md").chmod(0o600)
 
-    def mode(self, path: str) -> int:
-        return stat.S_IMODE((self.target / path).stat().st_mode)
+    def mode(self, path: str, target: Path | None = None) -> int:
+        return stat.S_IMODE(((target or self.target) / path).stat().st_mode)
+
+    def files(self, target: Path) -> dict[str, bytes]:
+        return {path.relative_to(target).as_posix(): path.read_bytes() for path in target.rglob("*") if path.is_file()}
 
     def test_each_file_is_copied_byte_for_byte_with_its_executable_bit(self) -> None:
         outcome = project(self.root)
@@ -38,18 +42,24 @@ class CheckoutSkillTest(unittest.TestCase):
             Member(PurePosixPath("recipes.md"), False),
             Member(PurePosixPath("scripts/kast-recipe"), True),
         )), outcome)
-        self.assertEqual(b"---\nname: kast\n---\n\n# Kast\n", (self.target / "SKILL.md").read_bytes())
-        self.assertEqual(b"#!/bin/sh\n", (self.target / "scripts/kast-recipe").read_bytes())
-        self.assertEqual(0o755, self.mode("scripts/kast-recipe"))
-        # Git records only 644 and 755, so a private source mode becomes 644.
-        self.assertEqual(0o644, self.mode("recipes.md"))
+        self.assertEqual([".agents/skills/kast", ".claude/skills/kast"], [str(target) for target in TARGETS])
+        expected = {"SKILL.md": b"---\nname: kast\n---\n\n# Kast\n", "recipes.md": b"# Recipes\n",
+                    "scripts/kast-recipe": b"#!/bin/sh\n"}
+        for target in self.targets:
+            with self.subTest(target=target):
+                self.assertEqual(expected, self.files(target))
+                self.assertEqual(0o755, self.mode("scripts/kast-recipe", target))
+                # Git records only 644 and 755, so a private source mode becomes 644.
+                self.assertEqual(0o644, self.mode("recipes.md", target))
 
     def test_a_file_removed_from_the_source_leaves_the_projection(self) -> None:
-        self.target.mkdir(parents=True)
-        _ = (self.target / "retired.md").write_bytes(b"old\n")
+        for target in self.targets:
+            target.mkdir(parents=True)
+            _ = (target / "retired.md").write_bytes(b"old\n")
         self.assertIsInstance(project(self.root), Projected)
-        self.assertEqual({"SKILL.md", "recipes.md", "scripts/kast-recipe"},
-                         {path.relative_to(self.target).as_posix() for path in self.target.rglob("*") if path.is_file()})
+        for target in self.targets:
+            with self.subTest(target=target):
+                self.assertEqual({"SKILL.md", "recipes.md", "scripts/kast-recipe"}, set(self.files(target)))
 
     def test_a_symbolic_link_in_the_source_is_refused_before_any_write(self) -> None:
         os.symlink("recipes.md", self.source / "linked.md")
@@ -61,7 +71,7 @@ class CheckoutSkillTest(unittest.TestCase):
     def test_a_source_without_a_skill_is_refused(self) -> None:
         (self.source / "SKILL.md").unlink()
         self.assertEqual(Refused(Refusal.NO_SKILL, f"{SOURCE}/SKILL.md"), project(self.root))
-        self.assertFalse(self.target.exists())
+        self.assertFalse(any(target.exists() for target in self.targets))
 
     def test_an_absent_source_is_refused(self) -> None:
         for path in sorted(self.source.rglob("*"), reverse=True):
@@ -69,11 +79,15 @@ class CheckoutSkillTest(unittest.TestCase):
         self.source.rmdir()
         self.assertEqual(Refused(Refusal.SOURCE_ABSENT, str(SOURCE)), project(self.root))
 
-    def test_a_target_that_is_not_a_directory_is_refused_and_kept(self) -> None:
-        self.target.parent.mkdir(parents=True)
-        _ = self.target.write_bytes(b"not a directory\n")
-        self.assertEqual(Refused(Refusal.TARGET_NOT_DIRECTORY, str(TARGET)), project(self.root))
-        self.assertEqual(b"not a directory\n", self.target.read_bytes())
+    def test_a_target_that_is_not_a_directory_is_refused_before_any_target_is_written(self) -> None:
+        first, last = self.targets
+        first.mkdir(parents=True)
+        _ = (first / "SKILL.md").write_bytes(b"kept\n")
+        last.parent.mkdir(parents=True)
+        _ = last.write_bytes(b"not a directory\n")
+        self.assertEqual(Refused(Refusal.TARGET_NOT_DIRECTORY, str(TARGETS[1])), project(self.root))
+        self.assertEqual({"SKILL.md": b"kept\n"}, self.files(first))
+        self.assertEqual(b"not a directory\n", last.read_bytes())
 
     def test_a_refusal_exits_nonzero_and_an_argument_is_rejected(self) -> None:
         (self.source / "SKILL.md").unlink()

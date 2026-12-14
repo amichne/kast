@@ -6,6 +6,7 @@
 
 # checkout-skill
 /.agents/skills/kast/** linguist-generated generator=checkout-skill
+/.claude/skills/kast/** linguist-generated generator=checkout-skill
 
 # glossary
 /docs/GLOSSARY.md linguist-generated generator=glossary
