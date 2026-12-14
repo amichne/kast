@@ -1,6 +1,7 @@
 """Compute the exact call sites of Kotlin declarations from compiled bytecode.
 
-The oracle reads only `javap -c -l -p -s` output and source line counts. It never asks Kast,
+The oracle reads `javap -c -l -p -s` output and source lines. A caller may also supply each class's
+Kotlin source map, read from the class file, to place calls in inlined ranges. It never asks Kast,
 so its call sites are independent evidence for checking Kast `references` and agent answers.
 
 Usage:
@@ -94,12 +95,132 @@ class Site:
 
 @dataclass(frozen=True)
 class JvmMethod:
-    """A method with code, its source file, its source lines, and the methods it invokes by line."""
+    """A method with code, its source file, its source lines, and the methods it invokes by line.
+
+    `inlined` holds invokes whose line lies past the end of `path` and that the class's Kotlin source
+    map places in a source file of the program, such as a lambda passed to an inline function, as
+    `(target, path, line)`.
+    """
 
     identity: MethodId
     path: str
     lines: tuple[int, ...]
     calls: tuple[tuple[MethodId, int], ...]
+    inlined: tuple[tuple[MethodId, str, int], ...] = ()
+    # Every type above the owner that the program declares; for `X$DefaultImpls`, those above `X`.
+    supertypes: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True)
+class SourceMap:
+    """The Kotlin stratum of a class's JSR-45 source map (`SourceDebugExtension`).
+
+    `files` maps a file id to its file name and the internal name of a class compiled from it.
+    `ranges` holds `(first input line, file id, repeat, first output line, increment)`: input line
+    `first + k` covers the `increment` output lines from `output + k * increment`.
+    """
+
+    files: Mapping[int, tuple[str, str]]
+    ranges: tuple[tuple[int, int, int, int, int], ...]
+
+    def resolve(self, line: int) -> tuple[str, str, int] | None:
+        """The file name, class internal name and input line of one output line, if the map holds it."""
+        for input_first, file_id, repeat, output_first, increment in self.ranges:
+            if output_first <= line < output_first + repeat * increment and file_id in self.files:
+                name, owner = self.files[file_id]
+                return name, owner, input_first + (line - output_first) // increment
+        return None
+
+
+_SMAP_RANGE = re.compile(r"^(\d+)(?:#(\d+))?(?:,(\d+))?:(\d+)(?:,(\d+))?$")
+
+
+def parse_source_map(text: str) -> SourceMap | None:
+    """Read the `Kotlin` stratum of an SMAP. None when the text holds no such stratum.
+
+    A line-section entry is `input[#file][,repeat]:output[,increment]`. An omitted file id repeats
+    the previous one. Each of the `repeat` input lines covers `increment` output lines.
+    """
+    lines = [line.strip() for line in text.splitlines()]
+    try:
+        start = lines.index("*S Kotlin")
+    except ValueError:
+        return None
+    files: dict[int, tuple[str, str]] = {}
+    ranges: list[tuple[int, int, int, int, int]] = []
+    section, file_id, pending = "", 0, None
+    for line in lines[start + 1 :]:
+        if line.startswith("*S") or line == "*E":
+            break
+        if line.startswith("*"):
+            section = line
+            continue
+        if section == "*F":
+            if line.startswith("+ "):
+                number, name = line[2:].split(" ", 1)
+                pending = (int(number), name)
+            elif pending is not None:
+                files[pending[0]] = (pending[1], line)
+                pending = None
+        elif section == "*L" and (entry := _SMAP_RANGE.match(line)):
+            file_id = int(entry.group(2)) if entry.group(2) else file_id
+            ranges.append(
+                (int(entry.group(1)), file_id, int(entry.group(3) or 1), int(entry.group(4)), int(entry.group(5) or 1))
+            )
+    return SourceMap(files, tuple(ranges))
+
+
+# Constant-pool entry sizes after the tag byte (JVMS 4.4). Long and Double also take two slots.
+_POOL_SIZES = {3: 4, 4: 4, 5: 8, 6: 8, 7: 2, 8: 2, 9: 4, 10: 4, 11: 4, 12: 4, 15: 3, 16: 2, 17: 4, 18: 4, 19: 2, 20: 2}
+
+
+def source_debug_extension(data: bytes) -> str | None:
+    """The class file's `SourceDebugExtension` attribute (JVMS 4.7.11), or None when it has none.
+
+    This reads the class file directly, because one `javap -v` process for each class with an
+    inlined range costs minutes on a module.
+    """
+    if data[:4] != b"\xca\xfe\xba\xbe":
+        raise ValueError("Not a class file")
+    position, utf8 = 10, {}
+    count, index = int.from_bytes(data[8:10]), 1
+    while index < count:
+        tag = data[position]
+        if tag == 1:
+            length = int.from_bytes(data[position + 1 : position + 3])
+            utf8[index] = data[position + 3 : position + 3 + length]
+            position += 3 + length
+        elif tag in _POOL_SIZES:
+            position += 1 + _POOL_SIZES[tag]
+            index += 1 if tag in (5, 6) else 0
+        else:
+            raise ValueError(f"Unknown constant-pool tag {tag}")
+        index += 1
+    position += 6  # access flags, this class, super class
+    position += 2 + 2 * int.from_bytes(data[position : position + 2])  # interfaces
+
+    def skip_members(at: int) -> int:
+        members, at = int.from_bytes(data[at : at + 2]), at + 2
+        for _ in range(members):
+            attributes, at = int.from_bytes(data[at + 6 : at + 8]), at + 8
+            for _ in range(attributes):
+                at += 6 + int.from_bytes(data[at + 2 : at + 6])
+        return at
+
+    position = skip_members(skip_members(position))  # fields, then methods
+    attributes, position = int.from_bytes(data[position : position + 2]), position + 2
+    for _ in range(attributes):
+        name, length = int.from_bytes(data[position : position + 2]), int.from_bytes(data[position + 2 : position + 6])
+        if utf8.get(name) == b"SourceDebugExtension":
+            return data[position + 6 : position + 6 + length].decode("utf-8", errors="replace")
+        position += 6 + length
+    return None
+
+
+def class_source_map(class_file: Path) -> SourceMap | None:
+    """The Kotlin source map of one class file, or None when it has none."""
+    text = source_debug_extension(class_file.read_bytes())
+    return parse_source_map(text) if text is not None else None
 
 
 @dataclass(frozen=True)
@@ -236,14 +357,21 @@ def parse_javap(output: str, source_root: str, line_count: Callable[[str], int])
 def parse_javap_sets(
     outputs: Sequence[tuple[str, str]],
     line_count: Callable[[str], int],
-    find_source: Callable[[str, str], str | None] | None = None,
+    find_source: Callable[[str, str, str], str | None] | None = None,
+    source_map: Callable[[str], SourceMap | None] | None = None,
 ) -> list[JvmMethod]:
     """Parse the javap output of several source sets, each with its own source root, as one program.
 
     A call from one set to a member that another set declares, or inherits there, resolves across
     the sets, as a test calling production code does. A class's source is `root/package/file`.
-    When no such file exists, `find_source(package, file)` may name the one source file that holds
-    it, because Kotlin does not require a file's directory to match its package.
+    When no such file exists, `find_source(package, file, root)` may name the one source file that
+    holds it, because Kotlin does not require a file's directory to match its package.
+
+    Several line-table entries can share one offset. The compiler writes them in the order it
+    visits the source, so the last one in table order holds the instruction at that offset.
+    A line past the end of its file is an inlined range. With `source_map(owner)`, an invoke there
+    whose mapped line lies inside a source file of the program, such as a lambda passed to an inline
+    function, is kept in `JvmMethod.inlined`. Any other such invoke is not a call site.
     """
     rooted: list[tuple[_Draft, str]] = []
     parents: dict[str, list[str]] = {}
@@ -257,6 +385,20 @@ def parse_javap_sets(
         if draft.descriptor is not None
     }
     resolve = _resolver(declared, parents)
+    above: dict[str, frozenset[str]] = {}
+
+    def supertypes(owner: str) -> frozenset[str]:
+        base = owner.removesuffix("$DefaultImpls")
+        if base not in above:
+            found, pending = set[str](), list(parents.get(base, []))
+            while pending:
+                parent = pending.pop()
+                if parent not in found:
+                    found.add(parent)
+                    pending.extend(parents.get(parent, []))
+            above[base] = frozenset(found)
+        return above[base]
+
     counts: dict[str, int] = {}
     methods: list[JvmMethod] = []
     for draft, source_root in rooted:
@@ -267,26 +409,55 @@ def parse_javap_sets(
         if path not in counts:
             counts[path] = line_count(path)
         if counts[path] == 0 and find_source is not None:
-            found_path = find_source(package, draft.source)
+            found_path = find_source(package, draft.source, source_root)
             if found_path is not None:
                 path = found_path
                 if path not in counts:
                     counts[path] = line_count(path)
-        table = sorted(draft.table)
+        # A stable sort on the offset alone keeps table order among entries that share an offset.
+        table = sorted(draft.table, key=lambda entry: entry[0])
         calls: list[tuple[MethodId, int]] = []
+        inlined: list[tuple[MethodId, str, int]] = []
         for offset, target in draft.invokes:
             mapped = [line for code, line in table if code <= offset]
-            if mapped and mapped[-1] <= counts[path]:
+            if not mapped:
+                continue
+            if mapped[-1] <= counts[path]:
                 calls.append((resolve(target), mapped[-1]))
+            elif source_map is not None and (
+                site := _inlined_site(source_map(draft.owner), mapped[-1], source_root, line_count, find_source)
+            ):
+                inlined.append((resolve(target), *site))
         methods.append(
             JvmMethod(
                 MethodId(draft.owner, draft.name, draft.descriptor),
                 path,
                 tuple(line for _, line in table),
                 tuple(calls),
+                tuple(inlined),
+                supertypes(draft.owner),
             )
         )
     return methods
+
+
+def _inlined_site(
+    source_map: SourceMap | None,
+    line: int,
+    source_root: str,
+    line_count: Callable[[str], int],
+    find_source: Callable[[str, str, str], str | None] | None,
+) -> tuple[str, int] | None:
+    """The program source file and line that a source map gives an output line, or None."""
+    resolved = source_map.resolve(line) if source_map is not None else None
+    if resolved is None:
+        return None
+    name, owner, input_line = resolved
+    package = owner.rsplit("/", 1)[0] if "/" in owner else ""
+    path = "/".join(part for part in (source_root, package, name) if part)
+    if line_count(path) == 0 and find_source is not None:
+        path = find_source(package, name, source_root) or path
+    return (path, input_line) if 0 < input_line <= line_count(path) else None
 
 
 def jvm_methods(
@@ -359,6 +530,31 @@ def locate(
     return (LOCATED, bodiless) if bodiless else (NOT_LOCATED, [])
 
 
+_CALLERS: list[tuple[Sequence[JvmMethod], dict[MethodId, list[tuple[JvmMethod, int]]]]] = []
+
+
+def _callers(methods: Sequence[JvmMethod]) -> Mapping[MethodId, list[tuple[JvmMethod, int]]]:
+    """Each invoked method's callers with the call line, built once for the latest method list."""
+    if not _CALLERS or _CALLERS[0][0] is not methods:
+        index: dict[MethodId, list[tuple[JvmMethod, int]]] = {}
+        for method in methods:
+            for target, line in method.calls:
+                index.setdefault(target, []).append((method, line))
+        _CALLERS[:] = [(methods, index)]
+    return _CALLERS[0][1]
+
+
+def _delegates(caller: JvmMethod, target: MethodId) -> bool:
+    """Whether a call passes on to the caller's own class or a type above it, as a forwarder's does.
+
+    A bridge calls its own class, a specialized override or `DefaultImpls` forwarder calls a
+    supertype or its `DefaultImpls`, and a `@JvmStatic` wrapper calls its nested object.
+    """
+    owner = caller.identity.owner.removesuffix("$DefaultImpls")
+    callee = target.owner.removesuffix("$DefaultImpls")
+    return callee == owner or callee in caller.supertypes or callee.startswith(owner + "$")
+
+
 def _base_name(name: str) -> str:
     """`pad$default`, `audit$main` and `wrap-x1` -> the source name the JVM name was made from."""
     return name.split("$", 1)[0].split("-", 1)[0]
@@ -381,7 +577,11 @@ def oracle_sites(
     or a `@JvmStatic` wrapper, whose one-line body carries a line inside the declaration or a line that does
     not name it, such as a class header; a one-line `@JvmOverloads` overload of the declaration
     that calls another of its methods; and a line that names the declaration only as a callable
-    reference, `::name`, which is a value rather than a call.
+    reference, `::name`, which is a value rather than a call. A forwarder in another class or with
+    another signature also stands for the declaration, as an accessor does: the compiler adds one
+    to a class that inherits the declaration, and a call through that class's type invokes it.
+
+    An invoke in `JvmMethod.inlined` is a call site at the file and line its source map gives.
     """
     targets = jvm_methods(declaration, methods, module)
     identities = {method.identity for method in targets}
@@ -426,15 +626,55 @@ def oracle_sites(
         # names the declaration.
         if len(set(caller.lines)) > 1 and not caller.identity.owner.endswith("$DefaultImpls"):
             return False
+        # A one-line source function, such as an `invoke` whose body calls another object's `invoke`
+        # implicitly, can also skip the name; it calls an unrelated class.
+        if not _delegates(caller, target):
+            return False
         inside = caller.path == declaration.file and declaration.first <= line <= declaration.last
         return inside or not word.search(text)
 
-    return {
+    def forwarder(caller: JvmMethod, target: MethodId, line: int) -> bool:
+        """A compiler-made method of another class or signature that only passes the call on."""
+        return (
+            line_text is not None
+            and caller.identity not in identities
+            and not reference.search(line_text(caller.path, line))
+            and forwards(caller, target, line)
+        )
+
+    # A forwarder that the compiler adds to a class that inherits the declaration, such as a
+    # specialized or generic bridge, stands for it: JVM resolution of a call through that class's
+    # type stops at the forwarder, while the source call resolves to the declaration.
+    stand_ins: set[MethodId] = set()
+    callers = _callers(methods)
+    pending = list(identities | accessors) if line_text is not None else []
+    while pending:
+        target = pending.pop()
+        for caller, line in callers.get(target, ()):
+            if (
+                caller.identity not in stand_ins
+                and not caller.identity.name.startswith("access$")
+                and forwarder(caller, target, line)
+            ):
+                stand_ins.add(caller.identity)
+                pending.append(caller.identity)
+    reached = identities | accessors | stand_ins
+    inlined = {
+        Site(path, line)
+        for method in methods
+        if method.identity not in bridges and method.identity not in stand_ins
+        for target, path, line in method.inlined
+        # A callable reference is a value, not a call, wherever its line comes from.
+        if target in reached and not (line_text is not None and reference.search(line_text(path, line)))
+    }
+    return inlined | {
         Site(method.path, line)
         for method in methods
-        if method.identity not in bridges and not method.identity.name.startswith("access$")
+        if method.identity not in bridges
+        and method.identity not in stand_ins
+        and not method.identity.name.startswith("access$")
         for target, line in method.calls
-        if (target in identities or target in accessors) and not forwards(method, target, line)
+        if target in reached and not forwards(method, target, line)
     }
 
 

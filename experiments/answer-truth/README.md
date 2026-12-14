@@ -64,6 +64,23 @@ An oracle error that Kast happens to share stays invisible to this suite.
   to two frozen cases after run `a5`; the case selection did not change.
 - `reconcile` undoes line attribution drift: a missing bytecode line that does not name the function,
   paired with a Kast line within three lines that does, is one call seen from two sides. Each report counts these pairs.
+- On 14 December 2026, four corrections followed the four wrong complete replies in
+  [the navigation rerun](navigation.md#adjudication-of-the-wrong-complete-replies-on-14-december-2026):
+  - A compiler forwarder stands for the declaration that it inherits. Examples are a specialized override and a
+    generic bridge. A call through `BiDiBodyLens` stops at its forwarder `inject`, at the class header
+    `body.kt:35`, but the source call `body.inject(...)` resolves to `LensInjector.inject`. A forwarder must pass
+    the call to its own class, a supertype or that type's `DefaultImpls`. A one-line `invoke` whose body calls an
+    unrelated object is a caller. The rule now also credits the call that such a body makes.
+  - The inventory reads the main classes of the checkout's other built modules. They complete the type hierarchy,
+    such as `BiDiWsMessageLens` in `core/realtime-core`. They add no candidate and no call site.
+  - When two line-table entries share an offset, the last entry in table order holds the call. The compiler
+    writes entries in the order it visits the source. `val LINK = map(` is `header.kt:67`, not `:80`.
+  - A line past the end of its file is placed through the class's Kotlin source map when the map names a source
+    file of the program. A lambda that a test passes to the inline function `composite` is `BiDiLensSpecTest.kt:341`.
+    Other inlined ranges are still not call sites.
+
+  The corrections change 17 of 941 inventory declarations: 105 sites added and 8 removed. Two of the original
+  200 cases change by one line each, and `reconcile` already paired both. The frozen case file is unchanged.
 
 Runs `a1` to `a5` came before some of these corrections. They are development evidence, not a baseline.
 

@@ -20,7 +20,9 @@ ReadLine = Callable[[str, int], str]
 ROOT = Path(__file__).resolve().parent
 REVISION = "3200e87303028fd098792f49eca11711aa678037"
 DIGEST = "de6f5cf1188775cba67224339071f5cc5e25267ce1c5e9182ddf43a72ccb17bb"
-OTHER_DIGEST = "dbcf98b8a46bbfb0b18817ad719bd6083da7dcc9ef53572d7d8cbf5ae18e9ca4"
+# The 476 rows under the oracle corrected on 14 December 2026. Runs recorded before that date read
+# the same declarations with the earlier expected sites, digest dbcf98b8a46bbfb0b18817ad719bd6083da7dcc9ef53572d7d8cbf5ae18e9ca4.
+OTHER_DIGEST = "36bbc9d9cdbdced9ad00b3aef30fae92dff0fe0d7f49f3a8ce4ef7f0b696e1c8"
 # SHA-256 of the sorted, newline-terminated list of all 234 Kotlin and Java paths.
 SCOPE = "ff2de28c643eb48f69db815c0d21b809bdd29998d97e86d4c4b1be7d6c44fb5d"
 MODULE = "core/core"
