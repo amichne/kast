@@ -75,7 +75,7 @@ internal class IntellijCallbackForwardingReader(
         if (selected.size > 1) return unavailable(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING)
         val frame = selected.singleOrNull()
         val target =
-            when (val admitted = mappedTarget(mapped, frame)) {
+            when (val admitted = mappedTarget(mapped, frame, call)) {
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return unavailable(admitted.failure)
             }
@@ -96,6 +96,7 @@ internal class IntellijCallbackForwardingReader(
     private fun mappedTarget(
         mapped: NativeArgument,
         frame: ValueCallFrame?,
+        call: KtCallElement,
     ): Refinement<NativeForwardingTarget, CallbackInvocationFlowCause> {
         val function =
             when (val selected = selectedFunction(mapped, frame)) {
@@ -104,7 +105,7 @@ internal class IntellijCallbackForwardingReader(
             }
         if (selectedFrames.isNotEmpty() && function.bodyExpression == null)
             return Refinement.Rejected(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN)
-        when (val body = declaredBodyProof(function)) {
+        when (val body = declaredBodyProof(function, call)) {
             is Refinement.Refined -> Unit
             is Refinement.Rejected -> return body
         }
@@ -138,13 +139,16 @@ internal class IntellijCallbackForwardingReader(
      * The callee must lie in the query domain. A selected frame names the concrete callee that runs, so only an
      * unselected call also proves that the declared body is the code that runs.
      */
-    private fun declaredBodyProof(function: KtNamedFunction): Refinement<Unit, CallbackInvocationFlowCause> {
+    private fun declaredBodyProof(
+        function: KtNamedFunction,
+        call: KtCallElement,
+    ): Refinement<Unit, CallbackInvocationFlowCause> {
         val file =
             function.containingFile.virtualFile
                 ?: return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
         if (!context.scope.nativeScope.contains(file))
             return Refinement.Rejected(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
-        return if (selectedFrames.isEmpty()) context.calleeBodyProof(function) else Refinement.Refined(Unit)
+        return if (selectedFrames.isEmpty()) context.calleeBodyProof(function, call) else Refinement.Refined(Unit)
     }
 
     private fun selectedFunction(
