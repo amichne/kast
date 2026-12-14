@@ -35,7 +35,7 @@ import kotlinx.serialization.json.JsonObject
 
 /** Shared native tool composition. The client protocol is chosen by the caller. */
 internal class KastDirectToolSession(
-    private val registration: DirectToolRegistration,
+    val registration: DirectToolRegistration,
     val root: () -> CanonicalRootDiscovery,
     val invokePublic: (AdmittedPublicTool) -> CliExit,
     val invokeSupport: (SupportToolIdentity, JsonObject) -> CliExit = { _, _ ->
@@ -121,9 +121,15 @@ internal class KastDirectToolSession(
                 )
             val changes = McpSingleChangeTool.installed(root = directory, capabilities = capabilities)
             val invokePublic: (AdmittedPublicTool) -> CliExit = { request ->
-                if (request.identity in setOf(PublicToolIdentity.ADD_DECLARATION, PublicToolIdentity.REPLACE_BODY))
-                    changes.invoke(request)
-                else executeAdmittedPublicTool(request, directory, capabilities)
+                when (request.identity) {
+                    PublicToolIdentity.ADD_DECLARATION,
+                    PublicToolIdentity.REPLACE_BODY -> changes.invoke(request)
+                    PublicToolIdentity.QUERY_SYMBOLS,
+                    PublicToolIdentity.CHECK_DIAGNOSTICS -> {
+                        McpStructuredResults.prepare(request.identity)
+                        executeAdmittedPublicTool(request, directory, capabilities)
+                    }
+                }
             }
             val expectedOperations =
                 selected
@@ -183,7 +189,6 @@ private fun installedToolRegistration(selected: List<AgentToolDefinition>, query
                     name = definition.name.value,
                     description = identity.descriptionFor(queryCatalog),
                     inputSchema = PublicToolContract.parameters(identity, queryCatalog),
-                    outputSchema = McpStructuredResults.schemaFor(definition.name.value),
                     effect = definition.operation.effect,
                 )
             } + directSupportTools()

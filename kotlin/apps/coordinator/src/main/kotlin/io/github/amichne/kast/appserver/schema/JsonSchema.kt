@@ -15,16 +15,21 @@ import java.util.HexFormat
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
+/** Both the validator and the digest must consume exactly this rendering of the schema. */
+internal class CanonicalSchema(document: JsonObject) {
+    val text = canonicalJson(document)
+}
+
 @JvmInline
 internal value class JsonSchemaDigest private constructor(val value: String) {
     companion object {
-        internal fun derive(document: JsonObject): JsonSchemaDigest =
+        internal fun derive(canonical: CanonicalSchema): JsonSchemaDigest =
             JsonSchemaDigest(
                 "sha256:" +
                     HexFormat.of()
                         .formatHex(
                             MessageDigest.getInstance("SHA-256")
-                                .digest(canonicalJson(document).toByteArray(StandardCharsets.UTF_8))
+                                .digest(canonical.text.toByteArray(StandardCharsets.UTF_8))
                         )
             )
     }
@@ -120,12 +125,12 @@ private constructor(
 
         internal fun compile(document: JsonObject): Refinement<CompiledJsonSchema, JsonSchemaCompilationFailure> =
             try {
-                val canonical = canonicalJson(document)
+                val canonical = CanonicalSchema(document)
                 Refinement.Refined(
                     CompiledJsonSchema(
                         document = document,
-                        digest = JsonSchemaDigest.derive(document),
-                        validator = registry.getSchema(canonical),
+                        digest = JsonSchemaDigest.derive(canonical),
+                        validator = registry.getSchema(canonical.text),
                     )
                 )
             } catch (_: RuntimeException) {

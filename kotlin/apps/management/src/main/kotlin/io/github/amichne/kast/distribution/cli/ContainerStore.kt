@@ -84,16 +84,12 @@ internal class ContainerStore(
             )
         try {
             val staged =
-                when (val prepared = stageCreation(creation, runtime, staging)) {
-                    is Refinement.Rejected -> return@containerFiles prepared
-                    is Refinement.Refined -> prepared.value
+                withGradleHome(creation, staging, dependencyCacheSeed) {
+                    stageCreation(creation, runtime, staging)
                 }
-            val complete = StagedContainerCreation(creation, staged, staging)
-            when (
-                val seeded = seedWorkspace(this, complete, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))
-            ) {
-                is Refinement.Rejected -> seeded
-                is Refinement.Refined -> publish(complete)
+            when (staged) {
+                is Refinement.Rejected -> staged
+                is Refinement.Refined -> publish(staged.value)
             }
         } finally {
             discardStaging(staging)
@@ -111,16 +107,7 @@ internal class ContainerStore(
         creation: AdmittedContainerCreation,
         runtime: AdmittedContainerRuntime,
         staging: Path,
-    ): Refinement<AdmittedContainer, ContainerFailure> {
-        if (creation.gradleHome == sharedGradleHome) {
-            for (path in listOf(root.resolve("shared"), sharedGradleHome)) {
-                when (val private = privateContainerDirectory(path)) {
-                    is Refinement.Rejected -> return private
-                    is Refinement.Refined -> Unit
-                }
-            }
-            prepareSharedDependencyCache(sharedGradleHome, staging, dependencyCacheSeed)
-        }
+    ): Refinement<StagedContainerCreation, ContainerFailure> {
         for (child in listOf("state/home/.gradle", "state/system", "state/log", "state/tmp", "config")) Files
             .createDirectories(staging.resolve(child), PosixFilePermissions.asFileAttribute(containerDirectoryMode))
         val admitted =
@@ -149,7 +136,13 @@ internal class ContainerStore(
             StandardOpenOption.CREATE_NEW,
         )
         writeContainerRecord(staging.resolve("container.json"), admitted.record())
-        return Refinement.Refined(admitted)
+        val complete = StagedContainerCreation(creation, admitted, staging)
+        return when (
+            val seeded = seedWorkspace(this, complete, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))
+        ) {
+            is Refinement.Rejected -> seeded
+            is Refinement.Refined -> Refinement.Refined(complete)
+        }
     }
 
     fun publishCreation(staged: StagedContainerCreation): Refinement<AdmittedContainer, ContainerFailure> =

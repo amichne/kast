@@ -11,6 +11,7 @@ enum class NativeControlEntry(val selector: String) {
     DAEMON("daemon"),
     CODEX("codex"),
     INSTALLER("installer"),
+    ARCHIVE_TRAINING("archive-training"),
 }
 
 data class NativeControlInvocation(val entry: NativeControlEntry, val arguments: List<String>)
@@ -33,15 +34,14 @@ fun admitNativeControlProcessInvocation(
         }
     )
 
-fun admitNativeControlInvocation(arguments: List<String>): Refinement<NativeControlInvocation, NativeControlFailure> =
-    when (val first = arguments.firstOrNull()) {
-        null -> Refinement.Refined(NativeControlInvocation(NativeControlEntry.MANAGEMENT, arguments))
-        else ->
-            if (first.startsWith("--internal-entrypoint=")) {
-                val selector = first.removePrefix("--internal-entrypoint=")
-                when (val entry = NativeControlEntry.entries.find { it.selector == selector }) {
-                    null -> Refinement.Rejected(NativeControlFailure.ENTRYPOINT_REJECTED)
-                    else -> Refinement.Refined(NativeControlInvocation(entry, arguments.drop(1)))
-                }
-            } else Refinement.Refined(NativeControlInvocation(NativeControlEntry.MANAGEMENT, arguments))
-    }
+fun admitNativeControlInvocation(arguments: List<String>): Refinement<NativeControlInvocation, NativeControlFailure> {
+    val first = arguments.firstOrNull()
+    if (first == null || !first.startsWith("--internal-entrypoint="))
+        return Refinement.Refined(NativeControlInvocation(NativeControlEntry.MANAGEMENT, arguments))
+
+    val selector = first.removePrefix("--internal-entrypoint=")
+    val entry = NativeControlEntry.entries.find { it.selector == selector }
+    if (entry == null || (entry == NativeControlEntry.ARCHIVE_TRAINING && arguments.size != 1))
+        return Refinement.Rejected(NativeControlFailure.ENTRYPOINT_REJECTED)
+    return Refinement.Refined(NativeControlInvocation(entry, arguments.drop(1)))
+}

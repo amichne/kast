@@ -5,7 +5,6 @@ import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.appserver.query.PublicToolParameter
 import io.github.amichne.kast.appserver.query.PublicToolRule
 import io.github.amichne.kast.cli.CliExit
-import io.github.amichne.kast.cli.mcp.McpStructuredResults
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.OperationEffect
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
@@ -49,7 +48,6 @@ class DirectCatalogArgumentsTest {
                 identity.toolName,
                 "Query",
                 PublicToolContract.parameters(identity, PublicToolCatalog.COMMON),
-                McpStructuredResults.schemaFor(identity.toolName),
                 OperationEffect.INTELLIJ_READ,
             )
         val session =

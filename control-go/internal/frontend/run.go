@@ -408,7 +408,15 @@ func captured(ctx context.Context, catalog *Catalog, installation string, parsed
 }
 
 // execute replaces this process with the JVM entry so lifecycle owners observe the same PID and streams.
+// A bare root help flag needs only the parser's published text. Keep JVM options, explicit entries,
+// debug traces and older installations on their original path.
 func execute(catalog *Catalog, installation string, parsed invocation, process Process) int {
+	if parsed.entry == "management" && len(process.Arguments) == 1 && !slices.Contains(process.Environment, "KAST_DEBUG=1") {
+		flag := process.Arguments[0]
+		if text := catalog.control.RootHelp[flag]; (flag == "--help" || flag == "-h") && text != "" {
+			return deliver(process.Stdout, text, catalog.status("COMPLETE"), catalog)
+		}
+	}
 	javaHome, err := catalog.runtimeHome(installation)
 	if err != nil {
 		diagnose(process.Stderr, "the Kast runtime is unavailable. Reinstall Kast.")

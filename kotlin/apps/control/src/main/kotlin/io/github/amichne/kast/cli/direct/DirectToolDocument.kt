@@ -1,7 +1,6 @@
 package io.github.amichne.kast.cli.direct
 
 import io.github.amichne.kast.cli.InstalledHostedToolDocument
-import io.github.amichne.kast.cli.mcp.McpStructuredResults
 import io.github.amichne.kast.cli.mcp.healthInputSchema
 import io.github.amichne.kast.protocol.registry.OperationEffect
 import io.github.amichne.kast.protocol.registry.SupportToolHost
@@ -9,12 +8,11 @@ import io.github.amichne.kast.protocol.registry.SupportToolIdentity
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** One direct registration projected by both RPC and MCP. */
+/** Discovery metadata only. Each invocation uses its own packaged result contract. */
 internal data class DirectToolDocument(
     val name: String,
     val description: String,
     val inputSchema: JsonObject,
-    val outputSchema: JsonObject,
     val effect: OperationEffect,
 ) {
     /** Semantic effect, independent of MCP preparation's editor-save and model-refresh effects. */
@@ -40,7 +38,6 @@ internal fun InstalledHostedToolDocument.directToolDocument(): DirectToolDocumen
         name,
         description,
         input,
-        McpStructuredResults.schemaFor(name),
         effect,
     )
 }
@@ -60,7 +57,6 @@ internal fun directSupportTools(): List<DirectToolDocument> =
                 identity.toolName,
                 identity.description,
                 objectInput,
-                McpStructuredResults.schemaFor(identity.toolName),
                 effect = OperationEffect.NONE,
             )
         }

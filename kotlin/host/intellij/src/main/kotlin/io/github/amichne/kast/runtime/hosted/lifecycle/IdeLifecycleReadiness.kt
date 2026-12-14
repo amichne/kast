@@ -5,7 +5,9 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 
@@ -25,16 +27,23 @@ internal class IdeLifecycleReadiness(
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
             }
-        return withTimeoutOrNull(remaining.duration) {
-            while (true) {
-                if (isDisposed()) return@withTimeoutOrNull blocked(IdeLifecycleFailure.DISPOSED)
-                when (val step = step()) {
-                    ReadinessStep.Wait -> delay(POLL_MILLIS)
-                    is ReadinessStep.Finished -> return@withTimeoutOrNull step.result
+        return withTimeoutOrNull(remaining.duration) { observeUntilSettled() }
+            ?: blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
+    }
+
+    private suspend fun observeUntilSettled(): IdeLifecycleResult {
+        while (true) {
+            if (isDisposed()) return blocked(IdeLifecycleFailure.DISPOSED)
+            when (val step = step()) {
+                ReadinessStep.Wait -> delay(POLL_MILLIS)
+                ReadinessStep.Recheck -> {
+                    currentCoroutineContext().ensureActive()
+                    if (operation.remaining() is Refinement.Rejected)
+                        return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
                 }
+                is ReadinessStep.Finished -> return step.result
             }
-            @Suppress("UNREACHABLE_CODE") blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
-        } ?: blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
+        }
     }
 
     private suspend fun step(): ReadinessStep =
@@ -51,7 +60,8 @@ internal class IdeLifecycleReadiness(
                             Json.encodeToString(ModelReloadEvidence.serializer(), action.evidence)
                     )
                 when (val result = reloadModel()) {
-                    is IdeLifecycleResult.Synced -> ReadinessStep.Wait
+                    // A completed reload warrants an immediate observation. Only a pending observation needs a poll.
+                    is IdeLifecycleResult.Synced -> ReadinessStep.Recheck
                     else -> ReadinessStep.Finished(result)
                 }
             }
@@ -62,6 +72,8 @@ internal class IdeLifecycleReadiness(
 
     private sealed interface ReadinessStep {
         data object Wait : ReadinessStep
+
+        data object Recheck : ReadinessStep
 
         data class Finished(val result: IdeLifecycleResult) : ReadinessStep
     }

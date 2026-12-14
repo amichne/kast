@@ -2,10 +2,15 @@ package io.github.amichne.kast.cli.mcp
 
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.direct.DirectToolDocument
+import io.github.amichne.kast.cli.direct.DirectToolRegistration
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
+import io.github.amichne.kast.protocol.registry.PublicToolCatalog
+import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import io.github.amichne.kast.protocol.registry.SupportToolIdentity
 import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import java.io.BufferedInputStream
+import java.io.IOException
 import java.io.PrintStream
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
@@ -17,16 +22,23 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 
 internal class KastMcpServer(
-    catalog: List<DirectToolDocument>,
+    registration: DirectToolRegistration,
     private val invoke: (String, JsonObject) -> CliExit,
     private val root: () -> CanonicalRootDiscovery,
     private val diagnostic: PrintStream = System.err,
-    queryCatalog: io.github.amichne.kast.protocol.registry.PublicToolCatalog =
-        io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE,
+    queryCatalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
 ) {
+    constructor(
+        catalog: List<DirectToolDocument>,
+        invoke: (String, JsonObject) -> CliExit,
+        root: () -> CanonicalRootDiscovery,
+        diagnostic: PrintStream = System.err,
+        queryCatalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
+    ) : this(DirectToolRegistration.fromDocuments(catalog), invoke, root, diagnostic, queryCatalog)
+
     private val selectedQueryCatalog = queryCatalog
-    private val catalog = catalog + producerTools(catalog, queryCatalog)
-    private val tools = this.catalog.associateBy { it.name }
+    private val tools = registration.withProducerTools(queryCatalog)
+    private val toolCatalog by lazy { tools.advertiseTools() }
     private val report = McpCallReporter(diagnostic)
     private var era: McpProtocolEra? = null
 
@@ -72,14 +84,16 @@ internal class KastMcpServer(
         runner: McpRunnerInvocationOwner,
         publish: (McpResponse) -> Unit,
     ) {
+        // Keep tool effects in order, including root admission. Discovery and ping need no workspace.
+        if (admission.request.method == "tools/call") runner.awaitBoundedRead()
         when (val selected = dispatch(admission.id, admission.request)) {
             is McpDispatch.Response -> publish(selected.response)
             is McpDispatch.Invocation ->
                 when {
                     runner.active ->
                         publish(rejected(selected.id, McpCallFailure.INVOCATION_IN_PROGRESS, selected.modern))
-                    selected.policy == QueryExecutionModeDocument.RUNNER_CONTROLLED ->
-                        runner.start(selected.id, selected.call.name) { invokeCall(selected) }
+                    selected.call.isWorkspaceRead() ->
+                        runner.start(selected.id, selected.call.name, selected.policy) { invokeCall(selected) }
                     else -> publish(invokeCall(selected))
                 }
         }
@@ -123,7 +137,7 @@ internal class KastMcpServer(
                 "ping" -> respond(id, McpEmptyResult(resultType = "complete"))
                 "server/discover" -> respond(id, McpDiscoverResult())
                 "tools/list" ->
-                    respond(id, McpToolList(toolCatalog(), resultType = "complete", ttlMs = 0, cacheScope = "private"))
+                    respond(id, McpToolList(toolCatalog, resultType = "complete", ttlMs = 0, cacheScope = "private"))
                 "tools/call" -> admitCall(id, request.params, modern = true)
                 else -> response(id, error = McpError(-32601, "method-not-found"))
             }
@@ -131,42 +145,11 @@ internal class KastMcpServer(
         if (era == null) return response(id, error = McpError(-32602, "missing-request-meta"))
         return when (request.method) {
             "ping" -> respond(id, McpEmptyResult())
-            "tools/list" -> respond(id, McpToolList(toolCatalog()))
+            "tools/list" -> respond(id, McpToolList(toolCatalog))
             "tools/call" -> admitCall(id, request.params, modern = false)
             else -> response(id, error = McpError(-32601, "method-not-found"))
         }
     }
-
-    private fun toolCatalog(): List<McpTool> =
-        catalog
-            .map {
-                McpTool(
-                    it.name,
-                    advertisedDescription(it),
-                    requireObjectInputSchema(it.inputSchema),
-                    McpResultSchemas.advertisedSchema(),
-                    annotations =
-                        ToolAnnotations(
-                            // Every call can save editor buffers and refresh the project during preparation.
-                            readOnlyHint = false,
-                            destructiveHint = true,
-                            idempotentHint = it.readOnly,
-                            openWorldHint = false,
-                        ),
-                )
-            }
-            .sortedBy(McpTool::name)
-
-    private fun requireObjectInputSchema(schema: JsonElement): JsonObject {
-        val source = schema as? JsonObject ?: error("MCP tool input schema must be an object")
-        require(source["type"] == JsonPrimitive("object")) { "MCP tool input schema must have an object root" }
-        return source
-    }
-
-    private fun advertisedDescription(tool: DirectToolDocument): String =
-        if (tool.name == "query_symbols")
-            tool.description + "\n\nMinimal discovery example: " + McpArgumentExample.querySymbols().descriptionValue()
-        else tool.description
 
     private fun hasModernMeta(params: JsonElement?): Boolean {
         val meta = (params as? JsonObject)?.get("_meta") as? JsonObject ?: return false
@@ -184,7 +167,7 @@ internal class KastMcpServer(
             } catch (_: SerializationException) {
                 return responseRejected(id, McpCallFailure.INVALID_ARGUMENTS, modern)
             }
-        if (call.name !in tools) return responseRejected(id, McpCallFailure.UNKNOWN_TOOL, modern)
+        if (!tools.supports(call.name)) return responseRejected(id, McpCallFailure.UNKNOWN_TOOL, modern)
         report(call.name, McpCallStage.ADMISSION, McpCallOutcome.STARTED)
         if (root() !is CanonicalRootDiscovery.Discovered) {
             report(call.name, McpCallStage.ADMISSION, McpCallOutcome.REJECTED)
@@ -204,7 +187,16 @@ internal class KastMcpServer(
         val id = invocation.id
         val call = invocation.call
         val modern = invocation.modern
-        // The existing CLI owns the schema, IDE identity, and semantic outcome.
+        // A missing or incompatible packaged contract must still prevent execution, including changes.
+        try {
+            McpResultSchemas.schemaFor(call.name)
+        } catch (_: IllegalStateException) {
+            return rejectContract(invocation)
+        } catch (_: SerializationException) {
+            return rejectContract(invocation)
+        } catch (_: IOException) {
+            return rejectContract(invocation)
+        }
         report(call.name, McpCallStage.EXECUTION, McpCallOutcome.STARTED)
         val exit =
             try {
@@ -282,6 +274,11 @@ internal class KastMcpServer(
         )
     }
 
+    private fun rejectContract(invocation: McpDispatch.Invocation): McpResponse {
+        report(invocation.call.name, McpCallStage.ADMISSION, McpCallOutcome.REJECTED)
+        return rejected(invocation.id, McpCallFailure.INVALID_RESULT_SCHEMA, invocation.modern)
+    }
+
     private inline fun <reified T> respond(id: JsonElement, result: T): McpDispatch =
         McpDispatch.Response(success(id, result))
 
@@ -326,6 +323,36 @@ internal class KastMcpServer(
     }
 }
 
+private fun DirectToolRegistration.advertiseTools(): List<McpTool> {
+    val outputSchema = McpResultSchemas.advertisedSchema()
+    return catalog
+        .map {
+            require(it.inputSchema["type"] == JsonPrimitive("object")) {
+                "MCP tool input schema must have an object root"
+            }
+            McpTool(
+                it.name,
+                advertisedDescription(it),
+                it.inputSchema,
+                outputSchema,
+                annotations =
+                    ToolAnnotations(
+                        // Every call can save editor buffers and refresh the project during preparation.
+                        readOnlyHint = false,
+                        destructiveHint = true,
+                        idempotentHint = it.readOnly,
+                        openWorldHint = false,
+                    ),
+            )
+        }
+        .sortedBy(McpTool::name)
+}
+
+private fun advertisedDescription(tool: DirectToolDocument): String =
+    if (tool.name == "query_symbols")
+        tool.description + "\n\nMinimal discovery example: " + McpArgumentExample.querySymbols().descriptionValue()
+    else tool.description
+
 private sealed interface McpDispatch {
     data class Response(val response: McpResponse) : McpDispatch
 
@@ -337,9 +364,15 @@ private sealed interface McpDispatch {
     ) : McpDispatch
 }
 
+// Health checks can also wait for a cold workspace. Changes stay on the input owner.
+private fun McpToolCall.isWorkspaceRead(): Boolean =
+    name == PublicToolIdentity.QUERY_SYMBOLS.toolName ||
+        name == PublicToolIdentity.CHECK_DIAGNOSTICS.toolName ||
+        name == SupportToolIdentity.HEALTH_CHECK.toolName
+
 /** Scheduling does not admit semantic input. The direct session owns its complete schema. */
 private fun McpToolCall.executionPolicy(): QueryExecutionModeDocument =
-    if (name == "query_symbols") {
+    if (name == PublicToolIdentity.QUERY_SYMBOLS.toolName) {
         val request = arguments?.get("request") as? JsonObject
         if (
             request?.get("type") == JsonPrimitive("RUN") &&

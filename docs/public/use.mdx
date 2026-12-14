@@ -52,14 +52,21 @@ Each declaration shows its file and line span, so you can read only those lines.
 Below it, each file counts the uses that the compiler resolves there. Imports, documentation links, and callable references such as `::deleteByPrefix` are left out of the counts.
 The text matches count word matches that no declaration or resolved use explains, such as comments, strings, and reflection.
 
+While the compiler starts, `kast find` can show up to three matching file and line locations per name on stderr.
+Use them to start reading. A word match alone cannot establish a declaration or use, and silence cannot prove absence.
+Once the compiler confirms the declarations, the preview shows the first location while Kast resolves uses.
+Previews appear automatically for interactive text when stdout and stderr are terminals.
+With pipes or `--json`, add `--preview` to see them. The final answer stays on stdout.
+
 | Option | Effect |
 | --- | --- |
-| `kast find save load` | Answer for several names, one answer each. |
+| `kast find save load` | Search in parallel and print each answer in name order. |
+| `--preview` | Show early text matches and the first confirmed declaration on stderr. |
 | `--fields lines` | List each use as `line: text`. Test files stay counts unless you add `tests`. |
 | `--fields ref` | Print each declaration's exact reference, for the commands below. |
 | `--in DIR`, `--kind KIND` | Select among declarations with the same name. |
 | `--locals` | Also search declarations inside function bodies. Without it, the answer says locals were not searched. |
-| `--relation-in DIR` | Count only uses in that directory. |
+| `--relation-in DIR` | Restrict uses and the text search to that directory. |
 | `--max-sites N` or `--max-sites all` | Show more than the first 10 files or lines. Totals always count every entry. |
 
 ## Find callers and implementations

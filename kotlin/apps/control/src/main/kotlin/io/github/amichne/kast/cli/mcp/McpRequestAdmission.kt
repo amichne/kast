@@ -8,9 +8,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 import tools.jackson.core.JacksonException
+import tools.jackson.core.ObjectReadContext
 import tools.jackson.core.StreamReadFeature
-import tools.jackson.databind.DeserializationFeature
-import tools.jackson.databind.json.JsonMapper
+import tools.jackson.core.json.JsonFactory
 
 /** Request identifiers are JSON-RPC-defined opaque scalar values, preserved verbatim at this boundary. */
 internal sealed interface McpRequestAdmission {
@@ -36,8 +36,8 @@ private const val JSON_RPC_INVALID_REQUEST_CODE = -32600
 internal fun admitMcpRequest(line: String): McpRequestAdmission {
     val parsed =
         try {
-            // JsonElement parsing alone permits unquoted primitive tokens; strict syntax admission comes first.
-            requestSyntaxMapper.readTree(line)
+            // JsonElement accepts unquoted tokens. Validate one complete value without building a second tree.
+            if (!hasSingleJsonValue(line)) return McpRequestAdmission.Rejected(JsonNull, McpRequestFailure.PARSE_ERROR)
             mcpWire.parseToJsonElement(line)
         } catch (_: JacksonException) {
             return McpRequestAdmission.Rejected(JsonNull, McpRequestFailure.PARSE_ERROR)
@@ -78,8 +78,11 @@ private fun validRequestId(id: JsonElement): Boolean =
 
 private val JSON_RPC_NUMBER = Regex("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?")
 
-private val requestSyntaxMapper =
-    JsonMapper.builder()
-        .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
-        .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-        .build()
+private val requestSyntax = JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build()
+
+private fun hasSingleJsonValue(line: String): Boolean =
+    requestSyntax.createParser(ObjectReadContext.empty(), line).use { parser ->
+        if (parser.nextToken() == null) return false
+        parser.skipChildren()
+        parser.nextToken() == null
+    }

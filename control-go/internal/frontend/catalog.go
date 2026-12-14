@@ -70,6 +70,7 @@ type control struct {
 	JavaHomes       map[string]string `json:"javaHomes"`
 	SharedArchive   string            `json:"sharedArchive"`
 	ArchiveTraining []string          `json:"archiveTraining"`
+	RootHelp        map[string]string `json:"rootHelp"`
 }
 
 type helpEntry struct {

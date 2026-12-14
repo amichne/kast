@@ -5,7 +5,6 @@ import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.boundaryExit
 import io.github.amichne.kast.cli.direct.DirectToolDocument
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
-import io.github.amichne.kast.cli.mcp.McpStructuredResults
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.OperationEffect
@@ -39,7 +38,6 @@ class PublicAuthorityReadTest {
                             identity.toolName,
                             "Query",
                             PublicToolContract.parameters(identity),
-                            McpStructuredResults.schemaFor(identity.toolName),
                             OperationEffect.INTELLIJ_READ,
                         )
                     ),
