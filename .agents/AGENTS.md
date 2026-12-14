@@ -24,9 +24,11 @@ Keep checkout setup, public discovery paths and the local marketplace catalog he
 
 The local marketplace resolves the `kast` plugin from `./agent-tools`.
 
-`.agents/skills/kast` holds a generated copy of the shipped skill, so agents that read `.agents/skills` load it from this checkout without a plugin.
-Edit `agent-tools/skills/kast` and run `mise run generated --write checkout-skill`. Never edit the copy.
+`.agents/skills/kast` and `.claude/skills/kast` hold generated copies of the shipped skill.
+Codex reads `.agents/skills` and Claude Code reads `.claude/skills`, so both load the skill from this checkout without a plugin.
+Edit `agent-tools/skills/kast` and run `mise run generated --write checkout-skill`. Never edit a copy.
 `mise run generated`, which `mise run ship` runs before it pushes to main, rejects a copy that differs from its source.
+`.gitignore` tracks only `.claude/skills` under the root `.claude`. Other Claude state stays local.
 
 For shipped content, follow [agent tools](../agent-tools/AGENTS.md). For external tools, see [marketplace setup and ledger checks](marketplaces.md).
 
