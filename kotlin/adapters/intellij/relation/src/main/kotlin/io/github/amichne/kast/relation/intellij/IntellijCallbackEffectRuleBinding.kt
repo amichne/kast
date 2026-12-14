@@ -9,10 +9,8 @@ import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPack
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPacks
-import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackLoad
-import io.github.amichne.kast.protocol.contract.CallbackEffectQualifiedNameDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
@@ -166,7 +164,14 @@ object IntellijCallbackEffectRuleBinder {
         val owner = rule.callable.owner.value
         val match =
             when (
-                val bound = uniqueCallable(read, reference, owner, rule.callable.name.value, rule.callable.parameters)
+                val bound =
+                    uniqueCallable(
+                        read,
+                        reference,
+                        owner,
+                        rule.callable.name.value,
+                        RuleSignature(rule.callable.parameters.values.map { it.value }, rule.callable.receiver?.value),
+                    )
             ) {
                 is Refinement.Refined -> bound.value
                 is Refinement.Rejected -> return rejected(bound.failure)
@@ -215,7 +220,7 @@ object IntellijCallbackEffectRuleBinder {
                                     reference,
                                     owner,
                                     effect.member.name.value,
-                                    effect.member.parameters,
+                                    RuleSignature(effect.member.parameters.values.map { it.value }, receiver = null),
                                 )
                         ) {
                             is Refinement.Refined ->
@@ -231,10 +236,10 @@ object IntellijCallbackEffectRuleBinder {
         reference: QueryCallbackEffectRuleReferenceDocument,
         owner: String,
         name: String,
-        parameters: BoundedProtocolList<CallbackEffectQualifiedNameDocument>,
+        signature: RuleSignature,
     ): Refinement<BoundCallable, QueryCallbackEffectPackFailureDocument> {
         val scope = ProjectScope.getAllScope(read.project)
-        val search = RuleCandidateSearch(parameters.values.map { it.value })
+        val search = RuleCandidateSearch(signature)
         val classes = mutableListOf<KtClassOrObject>()
         val ownersComplete =
             KotlinFullClassNameIndex.processElements(owner, read.project, scope) { declaration ->
@@ -249,7 +254,7 @@ object IntellijCallbackEffectRuleBinder {
                     ?.filterIsInstance<KaNamedFunctionSymbol>()
                     .orEmpty()
                     .all { member ->
-                        search.inspect(member.valueParameters.size) { boundCallable(read, member, search.parameters) }
+                        search.inspect(member.valueParameters.size) { boundCallable(read, member, search.signature) }
                     }
             }
         }
@@ -259,7 +264,7 @@ object IntellijCallbackEffectRuleBinder {
             RuleFunctionCandidates.topLevel(
                 project = read.project,
                 fqName = "$owner.$name",
-                arity = search.parameters.size,
+                arity = search.signature.parameters.size,
                 capacity = search.remaining,
             )
         val refined =
@@ -267,7 +272,7 @@ object IntellijCallbackEffectRuleBinder {
                 search.inspect(declaration.valueParameters.size) {
                     analyze(declaration) {
                         (declaration.symbol as? KaNamedFunctionSymbol)?.let {
-                            boundCallable(read, it, search.parameters)
+                            boundCallable(read, it, search.signature)
                         }
                     }
                 }
@@ -305,14 +310,19 @@ object IntellijCallbackEffectRuleBinder {
             KaSymbolOrigin.NATIVE_FORWARD_DECLARATION -> null
         }
 
-    /** A function matches when its erased value-parameter types equal the rule's, in order. */
+    /**
+     * A function matches when its erased value-parameter types equal the rule's, in order, and its erased extension
+     * receiver equals the rule's receiver. A rule without a receiver matches only a function without one.
+     */
     private fun KaSession.boundCallable(
         read: RuleBindingRead,
         function: KaNamedFunctionSymbol,
-        parameters: List<String>,
+        signature: RuleSignature,
     ): BoundCallable? {
         val erased = function.valueParameters.map { erasedName(it.returnType) ?: return null }
-        if (erased != parameters) return null
+        if (erased != signature.parameters) return null
+        val receiver = function.receiverParameter?.let { erasedName(it.returnType) ?: return null }
+        if (receiver != signature.receiver) return null
         val projection =
             when (val projected = function.compilerProjection(this)) {
                 is IntellijCompilerProjectionResult.Projected -> projected.projection
@@ -338,15 +348,18 @@ object IntellijCallbackEffectRuleBinder {
         }
 }
 
+/** The erased value-parameter classifiers a rule names, and its extension receiver's classifier when it has one. */
+private data class RuleSignature(val parameters: List<String>, val receiver: String?)
+
 /** Member and top-level declarations share one bounded search. Only K2 can establish a match. */
-private class RuleCandidateSearch(val parameters: List<String>) {
+private class RuleCandidateSearch(val signature: RuleSignature) {
     private val matches = mutableMapOf<RuleDeclarationKey, BoundCallable>()
     var remaining = RuleFunctionCandidates.LIMIT
         private set
 
     fun inspect(arity: Int, candidate: () -> BoundCallable?): Boolean {
         ProgressManager.checkCanceled()
-        if (arity != parameters.size) return true
+        if (arity != signature.parameters.size) return true
         // Overflow can refute a singleton. It can never prove uniqueness or absence.
         if (remaining > 0 || matches.size == 1) candidate()?.let { matches.putIfAbsent(it.key, it) }
         if (remaining == 0) return false

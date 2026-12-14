@@ -122,6 +122,8 @@ After checking the implementation, put this pack in `kast/packs/steps.json`. Eac
 
 - `callable.owner` is the declaring class, object, or package. `callable.parameters` lists every value parameter classifier in order. `parameter` is the zero-based position of the lambda.
   For `step(label: String, block: () -> Unit)`, use `["kotlin.String", "kotlin.Function0"]` and `parameter` `1`.
+- An extension function also needs `callable.receiver`, the classifier of its extension receiver. A rule without `receiver` binds only a function that has no extension receiver.
+  For `fun <K, V> Iterable<K>.associateWith(valueSelector: (K) -> V)`, use `"receiver": "kotlin.collections.Iterable"`, which excludes the `Array` overload.
 - An `IN_PLACE` effect says the function runs the parameter before it returns. Its `invocation` is `EXACTLY_ONCE`, `AT_MOST_ONCE`, `AT_LEAST_ONCE`, or `UNKNOWN`.
 - An `INVOKED_BY` effect says the function stores the parameter, and only the named member of the same owner runs it. `CALLERS` then names that member.
 
