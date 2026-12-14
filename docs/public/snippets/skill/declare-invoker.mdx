@@ -1,0 +1,22 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Example — Declare an invoker". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+Use this rule only if `demo.Steps.step` stores its block and only `Steps.run` invokes it.
+Register the file in the manifest of the previous example.
+
+In `kast/packs/steps.json` use a unique pack ID and a stable rule ID.
+
+```json
+{
+  "format": 1,
+  "pack": { "id": "acme-steps", "version": 1 },
+  "callbacks": [{
+    "id": "steps.step",
+    "callable": { "owner": "demo.Steps", "name": "step", "parameters": ["kotlin.Function0"] },
+    "parameter": 0,
+    "effect": { "type": "INVOKED_BY", "member": { "name": "run", "parameters": [] } }
+  }]
+}
+```
+
+Run the check and the named query again. For the example, look for `run` with `callback-invoker` and
+`acme-steps` rule `steps.step`. Preserve any rejection or incomplete result.

@@ -1,0 +1,8 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Verify callback attribution". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+Use the full query for attribution and callback observations.
+Read `.document.question.completion.model` and `.document.question.completion.packs[].rules[]`.
+Under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`, cite the pack and applied rule. An empty rule list means
+no rule from that pack was applied. For each `.document.items[].connections[].attribution`, distinguish
+`lexical` from `callback-invoker` and check the proof of `callback-in-place`. A `pack-rule` is a workspace claim.
+Use `--fields name,signature,location` to tell overloaded callers apart.

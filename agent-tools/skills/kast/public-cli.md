@@ -74,6 +74,16 @@ A Kast caller is a declaration that runs the call. Each caller row has an `attri
 | `"callback-invoker"` | The member that a pack rule names as the code that later runs the stored lambda. | `rule` names the pack rule. |
 | `"callback-deferred"` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |
 
+### Details — Read in-place proof without a pack
+
+Kast gives a `callback-in-place` row without a pack in these cases:
+
+- `compiler-scan`: Kast reads the callee body and finds every invocation of the parameter before it returns.
+- `binary-contract`: the dependency binary declares a `callsInPlace` contract for the parameter.
+
+An inline parameter runs its argument in place, so its calls are `lexical`.
+Kast also reads some library functions with its own reviewed model. A pack cannot change that model.
+
 ### Example — Distinguish registration from invocation
 
 A non-inline parameter can run a lambda before returning or store it for later. Check how the callee uses the parameter.
@@ -121,8 +131,7 @@ Keep the requested scope on both queries.
 Start without packs. If you only need source uses, follow the [`seedQuery` recovery](#recover-callers-after-callback-rejection).
 
 Review the workspace's claims against source before opting in. Replace `acme-steps` with the reviewed ID.
-Use `--packs=ID,ID` for several packs, with no spaces. Bare `--packs` selects all packs for that query.
-A file with an unknown identity can block even a named selection.
+[Select the packs](#details--select-packs-for-a-query) for each query.
 If the user asks you to write a pack, [define a rule](#define-a-rule-when-asked).
 
 ### Example — Compare callers with a reviewed pack
@@ -133,15 +142,46 @@ kast packs check --json
 kast query --ref "$ref" --relation callers --packs=acme-steps --json
 ```
 
+### Details — Select packs for a query
+
+A query applies packs only when you pass `--packs`. Bare `--packs` applies every declared pack.
+`--packs=ID,ID` applies the named packs. Do not put spaces in the list.
+A query rejects if a selected pack fails to load or one of its rules does not bind to exactly one function.
+A pack file that fails before Kast reads its pack ID rejects every `--packs` query, because that file can declare any pack.
+A broken pack that `--packs=ID,ID` does not name does not reject the query.
+`kast recipe verdict` passes `--packs` to its query and prints the pack basis with its verdict.
+
 ### Details — Check rule bindings
 
-`kast packs check` reads **all** packs. Inspect `.document.packs[].rules[].binding` and file failures. Exit `0`
-means all rules are `BOUND`. Exit `10` can mean a missing manifest, a rejected file or any of these other outcomes.
+`kast packs check` reads **all** declared packs. It reads each rule's parameter with the compiler alone.
+Each binding says what a `--packs` query does with the rule on the current read:
 
-- `BOUND` means the rule can supply missing evidence. A member that only clears a queue can still bind.
-- `COMPILER_PROVEN` means the compiler already answers the caller question. Verify invocation counts separately.
-- `CONTRADICTED`, `UNPROVEN` and `REJECTED` mean the claim conflicts with evidence, cannot close the gap
-  or failed to bind. Read the reason and leave the unresolved part open.
+| Binding | Meaning |
+| --- | --- |
+| `BOUND` | The compiler leaves the rule's question open, and the rule closes it. |
+| `COMPILER_PROVEN` | The compiler already proves the answer, so the rule changes nothing. `proof` is `SCAN`, `BINARY_CONTRACT`, or `INLINE_PARAMETER`. |
+| `CONTRADICTED` | Compiler evidence refutes the rule. A query keeps the rule in its evidence and fails. |
+| `UNPROVEN` | The rule cannot close what the compiler leaves open. `reason` names the cause. |
+| `REJECTED` | The rule does not bind to exactly one function, or another rule binds the same parameter. |
+
+### Details — Read the pack check status
+
+Inspect `.document.packs[].rules[].binding` and file failures.
+A member that only clears a queue can still bind. For `COMPILER_PROVEN`, verify invocation counts separately.
+For `CONTRADICTED`, `UNPROVEN` and `REJECTED`, read the reason and leave the unresolved part open.
+An `UNPROVEN` reason is `NOT_A_FUNCTION_PARAMETER`, `TARGET_UNGROUNDED`, `REVIEWED_MODEL`, `CAUSE_NOT_CLOSED`, or `LIMIT_REACHED`.
+
+Exit `0` means that every rule is `BOUND`. Exit `10` names each cause in all other cases.
+The qualification is `RULES_COMPILER_PROVEN` when every rule binds and the compiler proves at least one.
+It is `PACKS_REJECTED` when a pack or rule is rejected, contradicted, or unproven.
+The check also exits `10` when the manifest is missing or invalid.
+
+### Details — Run the pack check in CI
+
+Run `kast packs check` in CI after a dependency or pack change, so that a rule that no longer binds fails before a query uses it.
+
+The check reads each rule's parameter one time, with the budget of a query. A query reads each call site.
+At a call that the parameter read cannot see, a query can give a different answer.
 
 ### Details — Verify callback attribution
 #topic/callbacks/attribution
@@ -152,6 +192,14 @@ Under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`, cite the pack and applied rule. A
 no rule from that pack was applied. For each `.document.items[].connections[].attribution`, distinguish
 `lexical` from `callback-invoker` and check the proof of `callback-in-place`. A `pack-rule` is a workspace claim.
 Use `--fields name,signature,location` to tell overloaded callers apart.
+
+### Details — Know what a pack changes
+
+A rule supplies only proof that the compiler lacks. Compiler evidence that contradicts a rule refutes it.
+A compiled `callsInPlace` contract outranks a rule.
+
+- Packs change `CALLERS` answers. Value impact uses binary contracts only, so a pack does not change a `kast recipe impact` answer.
+- The MCP `query_symbols` tool can apply packs, as `kast query` does. No MCP tool checks a pack. Run `kast packs check` from the CLI.
 
 ### Details — Check callback proof and scope
 
@@ -169,12 +217,16 @@ Keep the original scope in your answer.
 
 Only edit packs when the user asks. Read both workspace file schemas offline with
 `kast describe packs.check --section examples --json`. The check command itself takes no request document.
+[Trace the parameter](#details--trace-the-parameter-before-you-declare-a-rule) before you declare a rule.
+
+After editing, [check the pack and compare callers](#callback-effect-packs). Preserve any rejection or incomplete result.
+
+### Details — Trace the parameter before you declare a rule
+
 Trace the parameter through storage and every invocation first.
 Follow local aliases in source, including implicit calls such as `val saved = block; saved()`.
 If two members invoke the callback directly, leave the invoker unresolved.
 An overload that only delegates to `drain()` adds no second invoker. A pack declares behavior and runs no code.
-
-After editing, [check the pack and compare callers](#callback-effect-packs). Preserve any rejection or incomplete result.
 
 ### Example — Register a callback pack
 
@@ -188,7 +240,8 @@ Preserve other entries and check whether a glob already covers the file.
 
 ### Example — Declare an invoker
 
-Use this rule only if `demo.Steps.step` stores its block and only `Steps.run` invokes it. Register the file in [the manifest](#example--register-a-callback-pack).
+Use this rule only if `demo.Steps.step` stores its block and only `Steps.run` invokes it.
+Register the file in the manifest of the previous example.
 
 In `kast/packs/steps.json` use a unique pack ID and a stable rule ID.
 
@@ -210,6 +263,7 @@ Run the check and the named query again. For the example, look for `run` with `c
 
 ### Details — Select the owner and count callback inputs
 
+A rule can name a Kotlin function in the workspace or in a Kotlin library dependency. A Java function cannot carry a rule.
 Use the declaring class, object or top-level package as `owner`. List all value parameter classifiers in order.
 For `step(label: String, block: () -> Unit)`, use `["kotlin.String", "kotlin.Function0"]` and zero-based
 `parameter` 1. The invoker must share the owner. Check overloads explicitly, including extension receivers.
@@ -229,6 +283,12 @@ For example, if a wrapper calls `result.peek { init(it) }`, check the exact `pee
 or run `javap -classpath "$jar" -c -p "$class"` on the resolved JAR. A success branch that invokes the
 consumer once before returning and a failure branch that skips it support `AT_MOST_ONCE` if neither
 path stores or forwards the consumer elsewhere. Leave the claim open if you cannot verify those paths.
+
+### Details — Declare a rule for each lambda in a chain
+
+A call inside nested lambdas, such as `outer { async { emitCatching { target() } } }`, runs only when each enclosing lambda also runs.
+A rule for the innermost callable alone leaves the enclosing lambdas unproven, and `CALLERS` still rejects with `CALLBACK_GRAPH_UNPROVEN`.
+Declare a rule for each callable in the chain. The complete answer names every rule that it depends on in `.document.question.completion.packs[].rules[]`.
 
 ## Compose retained results
 #topic/retained/sets

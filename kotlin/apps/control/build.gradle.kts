@@ -87,6 +87,7 @@ tasks.named<Test>("test") {
             File(repositoryRoot.asFile, "agent-tools/skills/kast/recipes.md"),
             File(repositoryRoot.asFile, "agent-tools/skills/kast/public-cli.md"),
             File(repositoryRoot.asFile, "docs/public/callbacks.mdx"),
+            File(repositoryRoot.asFile, "docs/public/snippets/skill/declare-invoker.mdx"),
         )
         .withPathSensitivity(PathSensitivity.RELATIVE)
     useJUnitPlatform {

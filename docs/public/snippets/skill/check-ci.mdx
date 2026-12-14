@@ -1,0 +1,6 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Run the pack check in CI". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+Run `kast packs check` in CI after a dependency or pack change, so that a rule that no longer binds fails before a query uses it.
+
+The check reads each rule's parameter one time, with the budget of a query. A query reads each call site.
+At a call that the parameter read cannot see, a query can give a different answer.

@@ -5,12 +5,14 @@ import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackManifestDocument
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
+import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.ReadRecoveryAction
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -55,7 +57,11 @@ class PublicSkillCommandDriftTest {
         assertTrue(example in publicCliHelp(PublicCliCommandId.PACKS_CHECK))
         val page = Files.readString(Path.of("../../../docs/public/callbacks.mdx"))
         val referenceSection = page.substringAfter("\n## Write a pack\n").substringBefore("\n## ")
-        val publicPack = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(referenceSection).last()
+        // The page imports the skill's invoker example as a generated snippet; the page itself holds no pack.
+        assertTrue("import DeclareInvoker from \"/snippets/skill/declare-invoker.mdx\";" in page)
+        assertTrue("<DeclareInvoker />" in referenceSection)
+        val snippet = Files.readString(Path.of("../../../docs/public/snippets/skill/declare-invoker.mdx"))
+        val publicPack = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(snippet).single()
         assertEquals(pack, Json.decodeFromString<CallbackEffectPackDocument>(publicPack.groupValues[1]))
         assertTrue(example in referenceSection)
         val rule = pack.callbacks.values.single()
@@ -109,7 +115,9 @@ class PublicSkillCommandDriftTest {
                 QueryCompletionUnprovenReason.entries.map { it.name } +
                 serializer<ReadRecoveryAction>().descriptor.let { descriptor ->
                     (0 until descriptor.elementsCount).map(descriptor::getElementName)
-                }
+                } +
+                // A sealed serializer lists its variants' serial names under its second element.
+                serializer<PacksCheckRuleBindingDocument>().descriptor.getElementDescriptor(1).elementNames
         val documented =
             guidance.values.flatMap { text ->
                 Regex("""(?m)^\| `([A-Za-z_]+)` \|""").findAll(text).map { it.groupValues[1] }.toList()

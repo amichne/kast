@@ -1,0 +1,10 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Interpret caller attribution". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+A Kast caller is a declaration that runs the call. Each caller row has an `attribution`:
+
+| `attribution.kind` | The row names | Proof |
+| --- | --- | --- |
+| `"lexical"` | The function that contains the call and runs it in its body, also through an inline lambda. | The compiler. |
+| `"callback-in-place"` | The function that contains a lambda that runs before its callee returns. | `proof.kind` is `compiler-scan`, `binary-contract`, or `pack-rule`. |
+| `"callback-invoker"` | The member that a pack rule names as the code that later runs the stored lambda. | `rule` names the pack rule. |
+| `"callback-deferred"` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |

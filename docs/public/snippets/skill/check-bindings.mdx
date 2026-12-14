@@ -1,0 +1,12 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Check rule bindings". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+`kast packs check` reads **all** declared packs. It reads each rule's parameter with the compiler alone.
+Each binding says what a `--packs` query does with the rule on the current read:
+
+| Binding | Meaning |
+| --- | --- |
+| `BOUND` | The compiler leaves the rule's question open, and the rule closes it. |
+| `COMPILER_PROVEN` | The compiler already proves the answer, so the rule changes nothing. `proof` is `SCAN`, `BINARY_CONTRACT`, or `INLINE_PARAMETER`. |
+| `CONTRADICTED` | Compiler evidence refutes the rule. A query keeps the rule in its evidence and fails. |
+| `UNPROVEN` | The rule cannot close what the compiler leaves open. `reason` names the cause. |
+| `REJECTED` | The rule does not bind to exactly one function, or another rule binds the same parameter. |

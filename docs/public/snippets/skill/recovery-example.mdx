@@ -1,0 +1,11 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Example — Read retained callers". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+Save the rejection as `answer.json`. With external `jq`, extract the issued request unchanged and pass it
+through standard input. Shell process substitution can produce an invalid request path.
+
+```sh
+request=$(jq -ec '.document.rejection.detail.evidence.nextQuery' answer.json) &&
+  printf '%s\n' "$request" | kast query --request - --json
+```
+
+For source uses, substitute `seedQuery` for `nextQuery` when present. Check the returned verdict on each read.

@@ -20,7 +20,12 @@ Check each command and claim against its owner before you change a page:
 - `agent-tools/skills/kast/` owns `kast find` and `kast recipe`. The pages follow the skill's wording and limits.
 - `kast COMMAND --help` and `kast describe` own command forms. The Go Control executable in `control-go/` owns `kast agent`.
 - `kotlin/protocol/registry` owns the MCP tool names and descriptions.
-- `agent-tools/skills/kast/public-cli.md` owns caller attribution, callback recovery, and pack authoring. `kotlin/protocol/contract` owns the pack documents, attribution kinds, and `packs check` outcomes. `PublicSkillCommandDriftTest` compares the pack example in `callbacks.mdx` with the skill.
+- `agent-tools/skills/kast/public-cli.md` owns caller attribution, callback recovery, and pack authoring. `kotlin/protocol/contract` owns the pack documents, attribution kinds, and `packs check` outcomes.
+
+`callbacks.mdx` imports the skill's callback sections as generated snippets from `docs/public/snippets/skill/`.
+`docs/internal/tooling/skill_snippets.py` names each section by its heading. It rejects a missing or repeated heading, a link that is not absolute, and MDX syntax outside code.
+To change that text, edit the skill and run `mise run generated --write skill-snippets`. Write only the page's own task text in `callbacks.mdx`.
+`PublicSkillCommandDriftTest` decodes the pack example in the generated snippet and compares it with the skill.
 
 The pages describe current behavior only. Do not add a claim that the source or an installed command cannot show.
 Past review reports under `docs/reviews` keep their recorded source version.

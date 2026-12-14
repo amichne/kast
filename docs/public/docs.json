@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "maple",
   "name": "Kast",
-  "description": "Give your coding agent compiler understanding of your Kotlin and Java code in Gradle projects.",
+  "description": "Give your coding agent compiler understanding of the Kotlin and Java code in your Kotlin Gradle project.",
   "colors": {
     "primary": "#3154C7",
     "light": "#8FA7FF",

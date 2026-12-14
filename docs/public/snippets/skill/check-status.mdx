@@ -1,0 +1,11 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Read the pack check status". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+Inspect `.document.packs[].rules[].binding` and file failures.
+A member that only clears a queue can still bind. For `COMPILER_PROVEN`, verify invocation counts separately.
+For `CONTRADICTED`, `UNPROVEN` and `REJECTED`, read the reason and leave the unresolved part open.
+An `UNPROVEN` reason is `NOT_A_FUNCTION_PARAMETER`, `TARGET_UNGROUNDED`, `REVIEWED_MODEL`, `CAUSE_NOT_CLOSED`, or `LIMIT_REACHED`.
+
+Exit `0` means that every rule is `BOUND`. Exit `10` names each cause in all other cases.
+The qualification is `RULES_COMPILER_PROVEN` when every rule binds and the compiler proves at least one.
+It is `PACKS_REJECTED` when a pack or rule is rejected, contradicted, or unproven.
+The check also exits `10` when the manifest is missing or invalid.

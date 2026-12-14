@@ -4,7 +4,7 @@
 
 **Compiler understanding for your coding agent.**
 
-Kast gives your coding agent a private IntelliJ analysis runtime for your Kotlin Gradle project.
+Kast gives your coding agent a private IntelliJ analysis runtime for the Kotlin and Java code in your Kotlin Gradle project.
 The agent gets resolved declarations, callers, and IDEA diagnostics instead of text matches.
 Each answer says whether the search finished, so the agent can tell "none found" from "not fully searched".
 

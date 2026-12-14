@@ -19,6 +19,7 @@ code_sources:
   - path: agent-tools/skills/kast/public-cli.md
   - path: agent-tools/skills/kast/recipes.md
   - path: build-logic/src/main/kotlin/support/tasks/control/GenerateAgentToolsTask.kt
+  - path: docs/internal/tooling/skill_snippets.py
   - path: packaging/internal/query/generate-public-query.py
 x-slopsentral-claims: |
   claim pi-extension "The Pi manifest loads `./pi/session-start.ts` and discovers skills under `./skills`."
@@ -48,6 +49,8 @@ Do not publish a separate skill archive.
 `skills/kast/public-cli.md` owns authored guidance for public shell reads.
 The bundled `skills/kast/SKILL.md` links to both.
 Edit that guide directly. Keep query references under their existing generator owner.
+The public callbacks page imports the `public-cli.md` sections that `docs/internal/tooling/skill_snippets.py` names by heading.
+Keep those sections free of relative links and MDX syntax outside code. After you change one, run `mise run generated --write skill-snippets`.
 
 `hooks/session_start.py` owns context assembly and the Codex envelope.
 Keep its runtime passive, bounded, offline, and free of semantic calls or workspace writes.

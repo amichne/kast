@@ -26,7 +26,7 @@ default = true
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 extraPaths = [".."]
-include = ["../navigation.py", "../tests/test_navigation.py", "../../../bin/kast-repo", "glossary_json.py", "check_glossary.py", "markdown_parser.py", "test_glossary.py", "test_markdown_parser.py"]
+include = ["../navigation.py", "../tests/test_navigation.py", "../../../bin/kast-repo", "glossary_json.py", "check_glossary.py", "markdown_parser.py", "test_glossary.py", "test_markdown_parser.py", "skill_snippets.py", "test_skill_snippets.py"]
 reportMatchNotExhaustive = "error"
 reportUnnecessaryTypeIgnoreComment = "error"
 
@@ -43,7 +43,7 @@ ignore = ["E501", "S603"]
 "test_*.py" = ["S101"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["navigation", "glossary_json", "markdown_parser"]
+known-first-party = ["navigation", "glossary_json", "markdown_parser", "skill_snippets"]
 
 [tool.pytest.ini_options]
 addopts = "--strict-config --strict-markers -ra"

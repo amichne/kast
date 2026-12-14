@@ -1,0 +1,11 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Declare in place execution". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+For a callback that runs before return and never escapes, an effect can be
+`{"type":"IN_PLACE","invocation":"EXACTLY_ONCE"}`. Choose `EXACTLY_ONCE`, `AT_MOST_ONCE`, `AT_LEAST_ONCE`
+or `UNKNOWN` according to the invocation count. `UNKNOWN` still claims in-place execution.
+
+When a dependency controls execution, inspect its resolved version before declaring the rule.
+For example, if a wrapper calls `result.peek { init(it) }`, check the exact `peek` implementation in source
+or run `javap -classpath "$jar" -c -p "$class"` on the resolved JAR. A success branch that invokes the
+consumer once before returning and a failure branch that skips it support `AT_MOST_ONCE` if neither
+path stores or forwards the consumer elsewhere. Leave the claim open if you cannot verify those paths.

@@ -46,6 +46,7 @@ class Artifact(StrEnum):
     VERIFICATION_GRAPH = "verification-graph"
     PLATFORM_LINES = "platform-lines"
     CALLBACK_EFFECT_SCHEMAS = "callback-effect-schemas"
+    SKILL_SNIPPETS = "skill-snippets"
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +96,10 @@ def generator(artifact: Artifact) -> Generator:
                 ("kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
                  "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/packs/CallbackEffectPackSchemas.kt"),
                 (), (("./gradlew", "--console=plain", ":cli:generateCallbackEffectPackSchemas"),))
+        case Artifact.SKILL_SNIPPETS:
+            # The callback page imports these sections of the skill, which owns their wording.
+            return Generator(("agent-tools/skills/kast/public-cli.md", "docs/internal/tooling/skill_snippets.py"), (),
+                             ((*DOCS_PYTHON, "docs/internal/tooling/skill_snippets.py"),))
 
 
 class Executor(Protocol):

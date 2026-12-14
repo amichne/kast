@@ -7,6 +7,9 @@
 # glossary
 /docs/GLOSSARY.md linguist-generated generator=glossary
 
+# skill-snippets
+/docs/public/snippets/skill/*.mdx linguist-generated generator=skill-snippets
+
 # installer
 /install.sh linguist-generated generator=installer
 

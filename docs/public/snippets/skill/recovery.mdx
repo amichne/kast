@@ -1,0 +1,10 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Recover callers after callback rejection". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+Inspect `.document.rejection.detail.cause.type` and the requests under `.document.rejection.detail.evidence`.
+Use only requests present in the answer. Preserve the original expansion scope.
+
+- `nextQuery` reads retained evidence. A qualified answer (exit 10) can contain proven callers and omissions.
+  Zero retained rows leaves the caller question open.
+- `seedQuery` asks for source uses of the same symbols. It can identify the enclosing declaration even when
+  Kast cannot establish who executes a callback. An `INCOMPLETE_EXECUTION` rejection can omit this request.
+  In that case use `kast recipe call-sites --ref "$ref"` with the same relation scope for each exact ref.

@@ -1,0 +1,8 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Select packs for a query". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+A query applies packs only when you pass `--packs`. Bare `--packs` applies every declared pack.
+`--packs=ID,ID` applies the named packs. Do not put spaces in the list.
+A query rejects if a selected pack fails to load or one of its rules does not bind to exactly one function.
+A pack file that fails before Kast reads its pack ID rejects every `--packs` query, because that file can declare any pack.
+A broken pack that `--packs=ID,ID` does not name does not reject the query.
+`kast recipe verdict` passes `--packs` to its query and prints the pack basis with its verdict.

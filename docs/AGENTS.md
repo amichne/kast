@@ -14,6 +14,7 @@ code_sources:
   - path: docs/internal/documentation-structure.md
   - path: docs/internal/tooling/check_glossary.py
   - path: docs/internal/tooling/glossary_json.py
+  - path: docs/internal/tooling/skill_snippets.py
   - path: docs/public/docs.json
   - path: docs/public/callbacks.mdx
   - path: docs/public/index.mdx
@@ -44,6 +45,7 @@ This directory owns the four-page Mintlify site, contributor guides, and glossar
 
 - [docs.json](public/docs.json) - site navigation and redirects from earlier routes.
 - [index.mdx](public/index.mdx), [use.mdx](public/use.mdx), [callbacks.mdx](public/callbacks.mdx), [reference.mdx](public/reference.mdx) - the four public pages.
+- [snippets/skill/](public/snippets/skill/) - skill sections that `callbacks.mdx` imports. `mise run generated --write skill-snippets` writes them from the skill.
 - [documentation-structure.md](internal/documentation-structure.md) - page purposes, source owners, and acceptance steps.
 - [glossary.json](glossary.json) - terms, their source evidence, and the pages they govern.
 - [GLOSSARY.md](GLOSSARY.md) - generated view of the terms.
@@ -64,7 +66,7 @@ This directory owns the four-page Mintlify site, contributor guides, and glossar
 - Keep the site at four pages. Add a section to the page whose reader action it serves before you add a page.
 - Public setup starts with the remote installer, which selects the latest stable build. Use `kast upgrade` for updates.
 - Use `kast agent install` to connect Claude Code, Codex, GitHub Copilot, or Pi, and `kast install skill` to export the skill for another one. `kast agent` runs the agent's own commands. Kast writes no agent configuration.
-- Describe query commands with the wording and limits of the Kast skill in `agent-tools/skills/kast`.
+- Describe query commands with the wording and limits of the Kast skill in `agent-tools/skills/kast`. For callback facts, import the generated skill snippet. Do not copy the text.
 - `sidebar-toggle.js` owns the desktop sidebar toggle for Maple.
 - Run `mise run gradle verifyDocumentationGlossary` to examine terms and generated files.
 

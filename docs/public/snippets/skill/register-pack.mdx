@@ -1,0 +1,9 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Example — Register a callback pack". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+Suppose `demo.Steps.step(block: () -> Unit)` stores `block` and only `Steps.run()` invokes it.
+Create `kast-packs.json` at the workspace root or add the path to its existing `packs` list.
+Preserve other entries and check whether a glob already covers the file.
+
+```json
+{ "format": 1, "packs": ["kast/packs/steps.json"] }
+```

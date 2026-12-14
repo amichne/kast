@@ -1,0 +1,9 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Read in-place proof without a pack". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+Kast gives a `callback-in-place` row without a pack in these cases:
+
+- `compiler-scan`: Kast reads the callee body and finds every invocation of the parameter before it returns.
+- `binary-contract`: the dependency binary declares a `callsInPlace` contract for the parameter.
+
+An inline parameter runs its argument in place, so its calls are `lexical`.
+Kast also reads some library functions with its own reviewed model. A pack cannot change that model.

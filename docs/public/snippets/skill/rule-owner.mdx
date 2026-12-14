@@ -1,0 +1,10 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Select the owner and count callback inputs". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+A rule can name a Kotlin function in the workspace or in a Kotlin library dependency. A Java function cannot carry a rule.
+Use the declaring class, object or top-level package as `owner`. List all value parameter classifiers in order.
+For `step(label: String, block: () -> Unit)`, use `["kotlin.String", "kotlin.Function0"]` and zero-based
+`parameter` 1. The invoker must share the owner. Check overloads explicitly, including extension receivers.
+
+Count the callback's inputs separately from its position in the parameter list. For ordinary function types,
+`(Item) -> Unit` and `Item.() -> Unit` both use `kotlin.Function1`. Destructuring one item still counts as
+one input. A callback taking two arguments uses `kotlin.Function2`.

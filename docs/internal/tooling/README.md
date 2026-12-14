@@ -49,6 +49,14 @@ Parser failures stop the scan with a finite `MARKDOWN_*` code. No lexical fallba
 `MARKDOWN_RESPONSE` rejects the response contract or source identity.
 `MARKDOWN_EXIT` reports a child exit without a response. `MARKDOWN_TIMEOUT` reports the process time limit.
 
+## Skill snippets
+
+`skill_snippets.py` writes the callback sections of `agent-tools/skills/kast/public-cli.md` to `docs/public/snippets/skill/`, one `.mdx` file per section.
+`callbacks.mdx` imports those files, so the site and the skill use the same words for each callback fact.
+A snippet holds the lines under its heading, up to the next heading. Topic tag lines stay in the skill.
+The projection rejects the run, and writes no file, for a missing or repeated heading, an empty section, an unclosed code fence, a link that is not absolute, or `<`, `>`, `{` or `}` outside code.
+It exits `0` after it writes, and `2` with a `REJECTED` code otherwise. `mise run generated skill-snippets` proves that the committed snippets are current.
+
 ## Development
 
 Node 24.21.0 is a direct runtime dependency in the root `mise.toml`.

@@ -1,0 +1,5 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Declare a rule for each lambda in a chain". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+A call inside nested lambdas, such as `outer { async { emitCatching { target() } } }`, runs only when each enclosing lambda also runs.
+A rule for the innermost callable alone leaves the enclosing lambdas unproven, and `CALLERS` still rejects with `CALLBACK_GRAPH_UNPROVEN`.
+Declare a rule for each callable in the chain. The complete answer names every rule that it depends on in `.document.question.completion.packs[].rules[]`.

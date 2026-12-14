@@ -1,0 +1,6 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Details — Trace the parameter before you declare a rule". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+Trace the parameter through storage and every invocation first.
+Follow local aliases in source, including implicit calls such as `val saved = block; saved()`.
+If two members invoke the callback directly, leave the invoker unresolved.
+An overload that only delegates to `drain()` adds no second invoker. A pack declares behavior and runs no code.

@@ -1,0 +1,7 @@
+{/* Generated from agent-tools/skills/kast/public-cli.md, section "Example — Distinguish registration from invocation". Edit the skill, then run `mise run generated --write skill-snippets`. */}
+
+A non-inline parameter can run a lambda before returning or store it for later. Check how the callee uses the parameter.
+For `fun build() = Gateway { target() }`, IntelliJ reports `build` as a caller of `target`. Kast does not.
+Kast records the call in `relation_observations[].callback_observations`, and `excluded_callback_calls` counts it.
+Its `named_policy` has type `EXCLUDED` and reason `NON_INLINE_ARGUMENT`.
+The actual caller is the code that later invokes the interface method.
