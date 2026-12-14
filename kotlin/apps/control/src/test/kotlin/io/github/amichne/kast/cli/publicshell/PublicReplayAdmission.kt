@@ -89,6 +89,14 @@ internal fun replayAdmission(
                                     replayWorkspace(command.workspace, directory),
                                 ),
                         )
+                    is PublicCliCommand.Sites ->
+                        ReplayAdmissionReceipt(
+                            ReplayAdmissionType.ADMITTED,
+                            argv,
+                            stdin,
+                            invocation =
+                                ReplayInvocation(ReplayOperation.SITES, replayWorkspace(command.workspace, directory)),
+                        )
                     is PublicCliCommand.Help,
                     is PublicCliCommand.NamespaceHelp,
                     is PublicCliCommand.Describe -> replayMetadata(argv, stdin, directory)

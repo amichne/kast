@@ -12,6 +12,7 @@ internal enum class ReplayOperation {
     EXECUTE,
     PLAN,
     PACKS_CHECK,
+    SITES,
 }
 
 @Serializable
