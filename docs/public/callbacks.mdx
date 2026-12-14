@@ -80,8 +80,9 @@ If two members run the stored lambda directly, a pack cannot name one invoker. L
 
 ## Write a pack
 
-A callback effect pack is a workspace file whose rules say how a named Kotlin function uses one function-typed parameter.
-A rule can name a Kotlin function in your workspace or in a Kotlin library dependency. A Java function cannot carry a rule.
+A callback effect pack is a workspace file whose rules say how a named function uses one parameter that takes a lambda.
+A rule can name a Kotlin function in your workspace or in a library dependency. It can also name a method of a compiled Java class in a dependency or in the JDK, with an `IN_PLACE` effect.
+A Java method in your workspace cannot carry a rule.
 A query applies packs only when you pass `--packs`.
 
 `kast-packs.json` at the workspace root lists the pack files as workspace-relative paths or glob patterns (`*`, `?`, `**`):
@@ -124,6 +125,11 @@ After checking the implementation, put this pack in `kast/packs/steps.json`. Eac
 
 - `callable.owner` is the declaring class, object, or package. `callable.parameters` lists every value parameter classifier in order. `parameter` is the zero-based position of the lambda.
   For `step(label: String, block: () -> Unit)`, use `["kotlin.String", "kotlin.Function0"]` and `parameter` `1`.
+- An extension function also needs `callable.receiver`, the classifier of its extension receiver. A rule without `receiver` binds only a function that has no extension receiver.
+  For `fun <K, V> Iterable<K>.associateWith(valueSelector: (K) -> V)`, use `"receiver": "kotlin.collections.Iterable"`, which excludes the `Array` overload.
+- For a Java method, static or not, `callable.owner` is the declaring Java class. Write each classifier as Kotlin reads it: a type parameter by its name, and `java.lang.String` as `kotlin.String`.
+  For `Objects.requireNonNullElseGet(T obj, Supplier<? extends T> supplier)`, use owner `java.util.Objects`, `["T", "java.util.function.Supplier"]` and `parameter` `1`.
+  The lambda converts to the Java interface, and Java declares no contract, so without a rule nothing proves when the method runs it.
 - An `IN_PLACE` effect says the function runs the parameter before it returns. Its `invocation` is `EXACTLY_ONCE`, `AT_MOST_ONCE`, `AT_LEAST_ONCE`, or `UNKNOWN`.
 - An `INVOKED_BY` effect says the function stores the parameter, and only the named member of the same owner runs it. `CALLERS` then names that member.
 

@@ -51,13 +51,19 @@ data class CallbackEffectRuleDocument(
     val effect: CallbackEffectDocument,
 )
 
-/** A callable named by its declaring class, object, or package, its name, and its value parameter classifiers. */
+/**
+ * A callable named by its declaring class, object, or package, its name, and its value parameter classifiers. An
+ * extension function also names the classifier of its extension [receiver]; a rule without one binds only a function
+ * that has no extension receiver, so overloads that differ only by receiver stay distinct. A method of a compiled Java
+ * class names its classifiers as Kotlin reads them, such as `kotlin.String` for `java.lang.String`.
+ */
 @Serializable
 data class CallbackEffectCallableDocument(
     val owner: CallbackEffectQualifiedNameDocument,
     val name: CallbackEffectSimpleNameDocument,
     @ProtocolCollectionConstraint(maximumItems = MAX_CALLBACK_EFFECT_PARAMETERS)
     val parameters: BoundedProtocolList<CallbackEffectQualifiedNameDocument>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val receiver: CallbackEffectQualifiedNameDocument? = null,
 )
 
 /** A member of the rule's owner, named by its name and value parameter classifiers. */

@@ -142,6 +142,26 @@ class PublicCliDiscoveryTest {
     }
 
     @Test
+    fun `the complete catalog shows the impact seed schema, the flows and the value paths output`() {
+        for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN)) {
+            val summary = document(command, PublicCliDescribeSection.SUMMARY).getValue("content").jsonObject
+            val flags =
+                summary.getValue("flags").jsonArray.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
+            val seed = flags.getValue("--impact-seed").jsonObject.getValue("schema").jsonObject
+            assertEquals(
+                setOf("enclosing", "callable", "anchor", "candidateRef"),
+                seed.getValue("properties").jsonObject.keys,
+            )
+            assertEquals(listOf("kotlin-forward-v1", "kotlin-java-forward-v2"), flags.spellings("--flow"))
+            assertTrue("value-paths" in flags.spellings("--output"))
+            assertTrue("--impact-seed SEED" in publicCliHelp(command))
+        }
+    }
+
+    private fun Map<String, JsonElement>.spellings(flag: String) =
+        getValue(flag).jsonObject.getValue("value_spellings").jsonArray.map { it.jsonPrimitive.content }
+
+    @Test
     fun `packaged examples admit with the same catalog and misspelled examples reject`() {
         for (catalog in PublicToolCatalog.entries) for (command in
             PublicCliCommandId.entries.filter { it != PublicCliCommandId.DESCRIBE }) {

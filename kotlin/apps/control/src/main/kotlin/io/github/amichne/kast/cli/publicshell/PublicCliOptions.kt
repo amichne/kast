@@ -38,6 +38,9 @@ internal enum class PublicCliFlag(
     PACKS("--packs", false, inlineValue = PublicCliInlineValue.COMMA_SEPARATED_PACK_IDS),
     ALL("--all", false),
     FROM("--from"),
+    /** An issued `producerSeed` of a callers occurrence row, copied unchanged and decoded as its contract type. */
+    IMPACT_SEED("--impact-seed"),
+    FLOW("--flow"),
     VISIBILITY("--visibility", repeated = true),
     INTERSECT("--intersect", repeated = true),
     UNION("--union", repeated = true),
@@ -83,6 +86,8 @@ private val queryFlags =
         PublicCliFlag.TERMINAL,
         PublicCliFlag.ALL,
         PublicCliFlag.FROM,
+        PublicCliFlag.IMPACT_SEED,
+        PublicCliFlag.FLOW,
         PublicCliFlag.VISIBILITY,
         PublicCliFlag.INTERSECT,
         PublicCliFlag.UNION,

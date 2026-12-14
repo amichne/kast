@@ -1,3 +1,8 @@
+@file:OptIn(
+    org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class,
+    org.jetbrains.kotlin.analysis.api.KaIdeApi::class,
+)
+
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.progress.ProgressManager
@@ -5,6 +10,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiMethod
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
@@ -26,9 +32,11 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import java.nio.file.Path
 import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaFunctionType
+import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
@@ -44,14 +52,24 @@ class CallbackEffectRuleCheckRead(
 /**
  * Reads one bound rule's parameter as a query reads the parameter a call maps, with the formal checks a query makes
  * first: the rule's function and an `INVOKED_BY` member must ground, an inline parameter keeps the compiler's answer,
- * and the parameter must have a function type. Runs inside the binder's read action.
+ * and the parameter must take a lambda. Runs inside the binder's read action.
  */
 internal fun CallbackEffectRuleCheckRead.ruleVerdict(
     project: Project,
-    function: KtNamedFunction?,
+    declaration: RuleCallable?,
+    bound: CallbackEffectRuleBinding.Bound,
+): CallbackEffectRuleVerdict =
+    when (declaration) {
+        null -> unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+        is RuleCallable.Kotlin -> kotlinVerdict(project, declaration.function, bound)
+        is RuleCallable.Java -> javaVerdict(declaration.method, bound)
+    }
+
+private fun CallbackEffectRuleCheckRead.kotlinVerdict(
+    project: Project,
+    function: KtNamedFunction,
     bound: CallbackEffectRuleBinding.Bound,
 ): CallbackEffectRuleVerdict {
-    if (function == null) return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
     val target = CallbackTargetRead(authority.workspaceRoot, observation, budget.resources.workAllowance)
     val formal =
         when (bound.origin) {
@@ -76,6 +94,51 @@ internal fun CallbackEffectRuleCheckRead.ruleVerdict(
         is DeclaredCallbackEffect.InvokedBy -> evidence.invokerVerdict(function, effect, target)
     }
 }
+
+/**
+ * A compiled Java method declares no contract and no inline parameter, so a query reads the SAM-converted lambda it
+ * takes as an external callable, which an in-place rule closes. A query grounds no invoker from a Java declaration.
+ */
+private fun CallbackEffectRuleCheckRead.javaVerdict(
+    method: PsiMethod,
+    bound: CallbackEffectRuleBinding.Bound,
+): CallbackEffectRuleVerdict {
+    val target = CallbackTargetRead(authority.workspaceRoot, observation, budget.resources.workAllowance)
+    val type = method.containingClass ?: return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    val takesLambda =
+        observation.observedAnalyze(type.kaModule(null)) {
+            val symbol =
+                javaMethods(type, Name.identifier(method.name)).singleOrNull { identifies(it, bound) }
+                    ?: return@observedAnalyze null
+            val parameter =
+                symbol.valueParameters.getOrNull(bound.declared.position.value) ?: return@observedAnalyze null
+            supplyTarget(target, symbol, method) ?: return@observedAnalyze null
+            takesLambda(parameter)
+        } ?: return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    if (!takesLambda) return unproven(PacksCheckRuleUnprovenDocument.NOT_A_FUNCTION_PARAMETER)
+    return when (val effect = bound.declared.effect) {
+        is DeclaredCallbackEffect.InPlace ->
+            DeclaredCallbackEffectEvidence.Unavailable(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
+                .ruleVerdict(effect)
+        is DeclaredCallbackEffect.InvokedBy -> unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    }
+}
+
+/**
+ * Whether the compiler inlines a lambda supplied to [parameter]. A SAM-converted lambda is an interface instance, so an
+ * inline function inlines only a function-typed parameter.
+ */
+internal fun inlinesCallback(symbol: KaNamedFunctionSymbol, parameter: KaValueParameterSymbol): Boolean =
+    classifyInlineCallback(
+        symbol.isInline,
+        parameter.isNoinline,
+        parameter.isCrossinline,
+        parameter.returnType is KaFunctionType,
+    ) == InlineCallbackClassification.INLINE
+
+/** A lambda binds to a function-typed parameter, or SAM-converts to a functional interface one. */
+private fun KaSession.takesLambda(parameter: KaValueParameterSymbol): Boolean =
+    parameter.returnType is KaFunctionType || parameter.returnType.isFunctionalInterface
 
 /** A library invoker names no workspace caller, so a query keeps the compiler's cause. */
 private fun DeclaredCallbackEffectEvidence.invokerVerdict(
@@ -142,19 +205,16 @@ private fun KaSession.compiledSymbol(
     val callables =
         if (owner == null) findTopLevelCallables(function.containingKtFile.packageFqName, name)
         else findClass(owner.getClassId() ?: return null)?.declaredMemberScope?.callables(name) ?: return null
-    return callables
-        .filterIsInstance<KaNamedFunctionSymbol>()
-        .filter {
-            when (val projected = it.compilerProjection(this)) {
-                is IntellijCompilerProjectionResult.Projected ->
-                    projected.projection.identity == bound.declared.callable
-                is IntellijCompilerProjectionResult.LocalRejected,
-                IntellijCompilerProjectionResult.Unsupported -> false
-            }
-        }
-        .toList()
-        .singleOrNull()
+    return callables.filterIsInstance<KaNamedFunctionSymbol>().filter { identifies(it, bound) }.toList().singleOrNull()
 }
+
+/** Whether [symbol] is the callable the rule bound, by compiler identity. */
+private fun KaSession.identifies(symbol: KaNamedFunctionSymbol, bound: CallbackEffectRuleBinding.Bound): Boolean =
+    when (val projected = symbol.compilerProjection(this)) {
+        is IntellijCompilerProjectionResult.Projected -> projected.projection.identity == bound.declared.callable
+        is IntellijCompilerProjectionResult.LocalRejected,
+        IntellijCompilerProjectionResult.Unsupported -> false
+    }
 
 /** A query ignores a rule whose function it cannot ground, so the check reads that rule as unproven. */
 private fun KaSession.formal(
@@ -165,9 +225,9 @@ private fun KaSession.formal(
 ): RuleFormal? {
     val parameter = symbol.valueParameters.getOrNull(bound.declared.position.value) ?: return null
     supplyTarget(target, symbol, function) ?: return null
-    if (parameter.returnType !is KaFunctionType)
+    if (!takesLambda(parameter))
         return RuleFormal.Decided(unproven(PacksCheckRuleUnprovenDocument.NOT_A_FUNCTION_PARAMETER))
-    if (symbol.isInline && !parameter.isNoinline && !parameter.isCrossinline)
+    if (inlinesCallback(symbol, parameter))
         return RuleFormal.Decided(
             CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.INLINE_PARAMETER)
         )

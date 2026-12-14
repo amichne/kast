@@ -210,7 +210,8 @@ private fun parseTerminal(
                 is CliOutput.Symbols,
                 null -> Refinement.Refined(CliTerminal.Trace(output, domain))
                 is CliOutput.Witness,
-                CliOutput.Occurrences -> Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+                CliOutput.Occurrences,
+                CliOutput.ValuePaths -> Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
             }
         else -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
     }
@@ -264,103 +265,6 @@ private fun lowerReadSource(
     return Refinement.Refined(CliAction.ReadSource(reference, region, text, budget))
 }
 
-private fun parseSource(arguments: LexicalArguments): Refinement<CliSource, PublicCliArgumentFailure> {
-    val name = arguments[PublicCliFlag.NAME]
-    val refs = arguments.values(PublicCliFlag.REF)
-    val file = arguments[PublicCliFlag.FILE]
-    val offset = arguments[PublicCliFlag.OFFSET]
-    val all = arguments.has(PublicCliFlag.ALL)
-    val retained = arguments[PublicCliFlag.FROM]
-    if (
-        listOf(name != null, refs.isNotEmpty(), file != null || offset != null, all, retained != null).count { it } != 1
-    )
-        return Refinement.Rejected(PublicCliArgumentFailure.INVALID_SOURCE)
-    val library = arguments[PublicCliFlag.LIBRARY]
-    if (library != null) return parseLibrarySource(arguments, name, library)
-    if (name != null) return parseSearchSource(arguments, name)
-    if (all) return parseAllSource(arguments)
-    if (
-        setOf(
-                PublicCliFlag.DIRECTORY,
-                PublicCliFlag.SOURCE_SET,
-                PublicCliFlag.KIND,
-                PublicCliFlag.NAME_MATCH,
-                PublicCliFlag.LOCALS,
-            )
-            .any(arguments::has)
-    )
-        return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
-    return if (retained != null) Refinement.Refined(CliSource.Result(retained))
-    else if (refs.isNotEmpty()) Refinement.Refined(CliSource.References(refs))
-    else if (file != null && offset != null) Refinement.Refined(CliSource.Location(file, offset.toLong()))
-    else Refinement.Rejected(PublicCliArgumentFailure.INVALID_SOURCE)
-}
-
-/** A library search needs an exact name, and it rejects source scopes instead of ignoring them. */
-private fun parseLibrarySource(
-    arguments: LexicalArguments,
-    name: String?,
-    library: String,
-): Refinement<CliSource, PublicCliArgumentFailure> {
-    if (
-        name == null ||
-            setOf(
-                    PublicCliFlag.DIRECTORY,
-                    PublicCliFlag.SOURCE_SET,
-                    PublicCliFlag.KIND,
-                    PublicCliFlag.NAME_MATCH,
-                    PublicCliFlag.LOCALS,
-                )
-                .any(arguments::has)
-    )
-        return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
-    return Refinement.Refined(CliSource.Library(name, library))
-}
-
-private fun parseSearchSource(
-    arguments: LexicalArguments,
-    name: String,
-): Refinement<CliSource, PublicCliArgumentFailure> {
-    val match =
-        when (arguments[PublicCliFlag.NAME_MATCH]) {
-            null -> null
-            "exact" -> CliNameMatch.EXACT
-            "fuzzy" -> CliNameMatch.FUZZY
-            else -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
-        }
-    val kinds =
-        parseKinds(arguments, CliKind.entries, CliKind::spelling)
-            ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
-    return Refinement.Refined(
-        CliSource.Search(
-            name,
-            match,
-            if (arguments.has(PublicCliFlag.LOCALS)) CliLocalDeclarations.INCLUDE else null,
-            kinds.takeIf { it.isNotEmpty() },
-            directoryScope(arguments),
-        )
-    )
-}
-
-private fun parseAllSource(arguments: LexicalArguments): Refinement<CliSource, PublicCliArgumentFailure> {
-    if (arguments.has(PublicCliFlag.NAME_MATCH) || arguments.has(PublicCliFlag.LOCALS))
-        return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
-    val kinds =
-        parseKinds(arguments, CliAllKind.entries, CliAllKind::spelling)
-            ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
-    return Refinement.Refined(CliSource.All(kinds.takeIf { it.isNotEmpty() }, directoryScope(arguments)))
-}
-
-private fun <K> parseKinds(arguments: LexicalArguments, kinds: List<K>, spelling: (K) -> String): List<K>? =
-    arguments.values(PublicCliFlag.KIND).map { raw -> kinds.singleOrNull { spelling(it) == raw } ?: return null }
-
-private fun directoryScope(arguments: LexicalArguments): CliDirectory? {
-    val sets = arguments.values(PublicCliFlag.SOURCE_SET)
-    val directory = arguments[PublicCliFlag.DIRECTORY]
-    return if (directory != null || sets.isNotEmpty()) CliDirectory(directory ?: ".", sets.takeIf { it.isNotEmpty() })
-    else null
-}
-
 private fun parseOutput(arguments: LexicalArguments): Refinement<CliOutput?, PublicCliArgumentFailure> {
     val raw = arguments[PublicCliFlag.FIELDS]
     val fields = if (raw == null) null else if (raw.isEmpty()) emptyList() else raw.split(',')
@@ -371,9 +275,8 @@ private fun parseOutput(arguments: LexicalArguments): Refinement<CliOutput?, Pub
     )
         return Refinement.Rejected(PublicCliArgumentFailure.INVALID_FIELDS)
     return when (arguments[PublicCliFlag.OUTPUT]) {
-        "occurrences" ->
-            if (fields == null) Refinement.Refined(CliOutput.Occurrences)
-            else Refinement.Rejected(PublicCliArgumentFailure.FIELDS_WITH_OCCURRENCES)
+        "occurrences" -> withoutFields(fields, CliOutput.Occurrences, PublicCliArgumentFailure.FIELDS_WITH_OCCURRENCES)
+        "value-paths" -> withoutFields(fields, CliOutput.ValuePaths, PublicCliArgumentFailure.IRRELEVANT_OPTION)
         null ->
             Refinement.Refined(
                 fields?.let { CliOutput.Symbols(it.map { name -> CliField.entries.single { it.spelling == name } }) }
@@ -388,6 +291,14 @@ private fun parseOutput(arguments: LexicalArguments): Refinement<CliOutput?, Pub
         else -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
     }
 }
+
+/** Occurrence and value path outputs have no symbol fields, so `--fields` with either rejects. */
+private fun withoutFields(
+    fields: List<String>?,
+    output: CliOutput,
+    failure: PublicCliArgumentFailure,
+): Refinement<CliOutput?, PublicCliArgumentFailure> =
+    if (fields == null) Refinement.Refined(output) else Refinement.Rejected(failure)
 
 private val flagJson = Json {
     encodeDefaults = false

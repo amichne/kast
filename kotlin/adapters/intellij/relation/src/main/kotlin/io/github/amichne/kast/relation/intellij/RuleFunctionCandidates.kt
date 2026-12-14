@@ -7,7 +7,18 @@ import org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelFunctionFqnNameIndex
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
-/** Binding and grounding apply the same cheap arity test before retention. K2 runs outside the index callback. */
+/**
+ * The cheap syntactic shape a rule's callable must have: its value-parameter count and whether it declares an extension
+ * receiver. Binding and grounding test it before retention, so a function of another shape never uses capacity.
+ */
+internal data class RuleCandidateShape(val arity: Int, val extension: Boolean) {
+    companion object {
+        fun of(function: KtNamedFunction) =
+            RuleCandidateShape(function.valueParameters.size, function.receiverTypeReference != null)
+    }
+}
+
+/** Binding and grounding apply the same cheap shape test before retention. K2 runs outside the index callback. */
 internal class RuleFunctionCandidates
 private constructor(
     val declarations: List<KtNamedFunction>,
@@ -16,8 +27,8 @@ private constructor(
     companion object {
         const val LIMIT = 64
 
-        fun topLevel(project: Project, fqName: String, arity: Int, capacity: Int = LIMIT) =
-            collect(arity, capacity) { accept ->
+        fun topLevel(project: Project, fqName: String, shape: RuleCandidateShape, capacity: Int = LIMIT) =
+            collect(shape, capacity) { accept ->
                 KotlinTopLevelFunctionFqnNameIndex.processElements(
                     fqName,
                     project,
@@ -27,8 +38,8 @@ private constructor(
                 }
             }
 
-        fun members(owner: KtClassOrObject, name: String, arity: Int) =
-            collect(arity, LIMIT) { accept ->
+        fun members(owner: KtClassOrObject, name: String, shape: RuleCandidateShape) =
+            collect(shape, LIMIT) { accept ->
                 owner.declarations
                     .asSequence()
                     .filterIsInstance<KtNamedFunction>()
@@ -37,14 +48,14 @@ private constructor(
             }
 
         private fun collect(
-            arity: Int,
+            shape: RuleCandidateShape,
             capacity: Int,
             enumerate: ((KtNamedFunction) -> Boolean) -> Boolean,
         ): RuleFunctionCandidates {
             val declarations = mutableListOf<KtNamedFunction>()
             val exhausted = enumerate { declaration ->
                 ProgressManager.checkCanceled()
-                if (declaration.valueParameters.size != arity) true
+                if (RuleCandidateShape.of(declaration) != shape) true
                 else {
                     // Only the binder can use the stopping declaration, and only as a second witness to ambiguity.
                     declarations += declaration

@@ -26,6 +26,23 @@ class CallbackEffectPackIngressTest {
         assertEquals(expected("/callback-effect-pack.expected.json"), encoded)
     }
 
+    /** A rule without a receiver omits the key, as the expected pack above shows; one with a receiver names it. */
+    @Test
+    fun `an extension rule encodes its receiver classifier beside the callable`() {
+        val rule =
+            inPlace("each").let {
+                it.copy(
+                    callable =
+                        it.callable.copy(
+                            receiver = refined(CallbackEffectQualifiedNameDocument.parse("kotlin.collections.Iterable"))
+                        )
+                )
+            }
+        val encoded = Json.encodeToJsonElement(CallbackEffectRuleDocument.serializer(), rule)
+        assertEquals(expected("/callback-effect-rule-receiver.expected.json"), encoded)
+        assertEquals(rule, Json.decodeFromJsonElement(CallbackEffectRuleDocument.serializer(), encoded))
+    }
+
     @Test
     fun `the manifest encodes without an absent schema reference`() {
         val encoded = Json.encodeToJsonElement(CallbackEffectPackManifestDocument.serializer(), manifest())
