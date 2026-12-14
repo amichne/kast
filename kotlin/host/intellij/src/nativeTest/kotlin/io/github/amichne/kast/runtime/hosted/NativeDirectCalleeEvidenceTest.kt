@@ -70,11 +70,16 @@ class NativeDirectCalleeEvidenceTest : NativeSmartModeFixtureTest() {
             QueryCallbackFlowCauseDocument.EXTERNAL_CALLABLE,
         )
 
+    // `compareBy` keeps its crossinline selector in a comparator, so nothing proves when the outer owner runs.
     fun testUnprovenNestedSupplierKeepsDirectCalleeAndTypedGapInOneResponse() =
         assertIncompleteSupplier(
-            "fun entry() = listOf(1).map { wrapper { \"x\" } }\n",
+            "fun entry() = compareBy<Int> { wrapper { \"x\" } }\n",
             QueryCallbackFlowCauseDocument.NESTED_CALLBACK_EXECUTION,
         )
+
+    // `map` declares no contract, but its inline parameter proves that the outer owner runs in place.
+    fun testAnInlineLibraryOwnerCompletesDirectCalleeQuery() =
+        assertCompleteSupplier("fun entry() = listOf(1).map { wrapper { \"x\" } }\n", NESTED_PROOF_BYTES)
 
     fun testKnownNestedSupplierCompletesDirectCalleeQuery() =
         assertCompleteSupplier("fun entry() = kotlin.run { wrapper { \"x\" } }\n")
