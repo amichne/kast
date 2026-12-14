@@ -91,15 +91,18 @@ elif "report" in entry:
     report = json.dumps(entry["report"], separators=(",", ":"), ensure_ascii=False)
     key = hashlib.sha256((program + "\\0" + report).encode()).hexdigest()[:24]
     record_path = os.path.join(os.environ["FAKE_KAST_FIXTURES"], "sites-projections.expected.json")
-    with open(record_path, "a+") as record:
-        fcntl.flock(record, fcntl.LOCK_EX)
+    # Only recording writes; a checkout can be read-only. Concurrent recorders take turns under the lock.
+    recording = bool(os.environ.get("KAST_RECIPE_RECORD"))
+    with open(record_path, "a+" if recording else "r") as record:
+        if recording:
+            fcntl.flock(record, fcntl.LOCK_EX)
         record.seek(0)
         text = record.read()
         recorded = json.loads(text) if text.strip() else {{}}
         if shutil.which("jq"):
             stdout = subprocess.run(["jq", "-c", program], input=report, text=True,
                                     stdout=subprocess.PIPE, check=True).stdout
-            if os.environ.get("KAST_RECIPE_RECORD"):
+            if recording:
                 recorded[key] = json.loads(stdout)
                 record.seek(0)
                 record.truncate()
