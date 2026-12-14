@@ -69,6 +69,31 @@ class CallbackBodyScanObservationTest {
         assertIncomplete(counts)
     }
 
+    @Test
+    fun `a callable without a body is observed as bodiless and never enters the native traversal`() {
+        val counts = BodyScanCounts()
+        val outcome =
+            observeCallbackFormalBodyScan<String>(counts, body = null) {
+                error("A bodiless callable must not enter the traversal")
+            }
+        assertEquals(CallbackFormalBodyScan.Bodiless, outcome)
+        assertEquals(listOf(IntellijReadCounter.CALLBACK_BODY_SCANS_BODILESS), counts.values)
+    }
+
+    @Test
+    fun `a declared body enters the native traversal with the observed outcome`() {
+        val counts = BodyScanCounts()
+        val entered = mutableListOf<String>()
+        val outcome =
+            observeCallbackFormalBodyScan(counts, body = "body") {
+                entered += it
+                false
+            }
+        assertEquals(CallbackFormalBodyScan.Entered(CallbackBodyScanOutcome.STOPPED), outcome)
+        assertEquals(listOf("body"), entered)
+        assertIncomplete(counts)
+    }
+
     private fun assertIncomplete(counts: BodyScanCounts) {
         assertEquals(
             listOf(IntellijReadCounter.CALLBACK_BODY_SCANS, IntellijReadCounter.CALLBACK_BODY_SCANS_INCOMPLETE),

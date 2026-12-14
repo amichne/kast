@@ -9,9 +9,11 @@ import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QueryRetainedResult
 import io.github.amichne.kast.query.contract.QueryWalkObservation
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
+import io.github.amichne.kast.relation.contract.CallbackBodyBinding
 import io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
+import io.github.amichne.kast.relation.contract.CallbackOwnerExecution
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
@@ -31,14 +33,32 @@ private fun declaredRuleUses(
 ): List<QueryCallbackEffectRuleUseDocument> =
     (relations.flatMap { it.callbackObservations } +
             walks.flatMap { walk -> walk.callbackObservations.map { it.observation } })
-        .mapNotNull { it.declaredRuleUse() }
+        .flatMap { it.declaredRuleUses() }
         .distinct()
 
-private fun RelationCallbackObservation.declaredRuleUse(): QueryCallbackEffectRuleUseDocument? {
-    val flow = (flow as? CallbackInvocationFlowRead.Observed)?.flow ?: return null
+/** The rule that bound the callback, then each rule that bound an owner lambda that runs it, at any depth. */
+private fun RelationCallbackObservation.declaredRuleUses(): List<QueryCallbackEffectRuleUseDocument> {
+    val flow = (flow as? CallbackInvocationFlowRead.Observed)?.flow ?: return emptyList()
+    return listOfNotNull(declaredRuleUse(flow.binding, flow.obligations)) + flow.ownerBindings.ownerRuleUses()
+}
+
+/** An owner's execution keeps the owners that run it in turn, so each rule in the chain is a use. */
+private fun List<CallbackBodyBinding>.ownerRuleUses(): List<QueryCallbackEffectRuleUseDocument> = flatMap { owner ->
+    listOfNotNull(declaredRuleUse(owner.binding, owner.obligations)) +
+        when (val execution = owner.execution) {
+            CallbackOwnerExecution.Unproven -> emptyList()
+            is CallbackOwnerExecution.Observed -> execution.flow.ownerBindings.ownerRuleUses()
+            is CallbackOwnerExecution.Immutable -> execution.flow.ownerBindings.ownerRuleUses()
+        }
+}
+
+private fun declaredRuleUse(
+    binding: CallbackBindingEvidence,
+    obligations: Set<CallbackInvocationFlowCause>,
+): QueryCallbackEffectRuleUseDocument? {
     // A refuted rule stays in the evidence that refuted it; it did not supply the answer, so it is not a use.
-    if (CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in flow.obligations) return null
-    val (identity, target) = flow.binding.declaredRule() ?: return null
+    if (CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in obligations) return null
+    val (identity, target) = binding.declaredRule() ?: return null
     // Dropping a use would erase the pack basis of an answer that depends on it, so a rejection is a defect.
     val rule = identity.protocolRuleReference() ?: error("Admitted pack rule $identity has no protocol form")
     val declaration = ProtocolText.parse(target.declarationText()).refinedOrDefect()

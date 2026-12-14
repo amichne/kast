@@ -5,6 +5,7 @@ import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 
@@ -36,7 +37,11 @@ internal fun readDirectCallbackFlow(
         context.endpoint(lexicalOwner)
             ?: return observed(setOf(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE))
     val binding =
-        when (val read = IntellijCallbackOwnerBindingReader(context, summaries).read(literal, owner, enclosing)) {
+        when (
+            val read =
+                IntellijCallbackOwnerBindingReader(context, summaries, DeclaredCallbackEffects.None)
+                    .read(literal, owner, enclosing)
+        ) {
             is Refinement.Refined -> read.value
             is Refinement.Rejected -> return CallbackInvocationFlowRead.ContractRejected(read.failure)
         }

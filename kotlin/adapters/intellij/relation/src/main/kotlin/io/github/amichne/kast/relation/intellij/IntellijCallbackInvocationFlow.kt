@@ -214,7 +214,9 @@ internal class NativeCallbackInvocationFlow(
                 )
         val ownerBinding =
             when (
-                val read = IntellijCallbackOwnerBindingReader(context, summaries).read(ownerLiteral, owner, enclosing)
+                // The owner runs this lambda, so the rule that closes the owner's own callable applies here too.
+                val read =
+                    IntellijCallbackOwnerBindingReader(context, summaries, effects).read(ownerLiteral, owner, enclosing)
             ) {
                 is Refinement.Refined -> read.value
                 is Refinement.Rejected -> return CallbackInvocationFlowRead.ContractRejected(read.failure)

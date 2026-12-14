@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import org.jetbrains.kotlin.psi.KtFunction
@@ -27,7 +28,11 @@ internal fun IntellijCallbackFlowContext.unavailableCallbackSupply(
         return unbound
     if (endpoint(lexicalOwner) == null) return unbound
     val owner =
-        when (val read = IntellijCallbackOwnerBindingReader(this, summaries).readUnavailable(literal, body, cause)) {
+        when (
+            val read =
+                IntellijCallbackOwnerBindingReader(this, summaries, DeclaredCallbackEffects.None)
+                    .readUnavailable(literal, body, cause)
+        ) {
             is Refinement.Refined -> read.value
             is Refinement.Rejected -> return CallbackInvocationFlowRead.ContractRejected(read.failure)
         }

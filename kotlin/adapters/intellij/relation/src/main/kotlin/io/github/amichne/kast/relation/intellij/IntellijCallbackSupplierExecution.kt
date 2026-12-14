@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowFailure
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 
 /** Supplier activation remains one operation for ordinary and implementation-selected source flow. */
@@ -47,7 +48,7 @@ internal class IntellijCallbackSupplierExecution(
                 )
         return when (
             val read =
-                IntellijCallbackOwnerBindingReader(context, summaries)
+                IntellijCallbackOwnerBindingReader(context, summaries, DeclaredCallbackEffects.None)
                     .read(literal, owner, origin.binding.invocation.enclosing)
         ) {
             is Refinement.Rejected -> read
