@@ -260,7 +260,8 @@ different sizes, and it checks how much name overlap matters. Neither inventory 
 ## Run the comparison
 
 Work in this directory with Python 3.12, Git, Node 24.21.0 and a managed Kast installation on
-`PATH`. Set `KAST_NAV_CHECKOUT` to a clean checkout of the pinned [http4k revision][http4k].
+`PATH`. Update to the latest `main` and install Kast from it before each run, as
+[the evaluation guide](../AGENTS.md#run-on-the-latest-main) requires. Record the `main` commit with the summary. Set `KAST_NAV_CHECKOUT` to a clean checkout of the pinned [http4k revision][http4k].
 Keep all outputs outside both checkouts. The sequence below uses Bash and a temporary tool directory.
 The retrieval providers do not run a model or send prompts to a service. Preparing the workspace
 may download Gradle dependencies.
