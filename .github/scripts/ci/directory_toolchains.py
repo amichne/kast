@@ -42,6 +42,7 @@ class Violation:
 
 DIRECTORIES: Mapping[str, Toolchain] = {
     ".agents": Toolchain.SUPPORT,
+    ".claude": Toolchain.SUPPORT,
     ".githooks": Toolchain.SUPPORT,
     ".github": Toolchain.SUPPORT,
     "agent-tools": Toolchain.SUPPORT,
