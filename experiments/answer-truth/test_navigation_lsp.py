@@ -7,6 +7,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import navigation as nav
 import navigation_contract as contract
@@ -52,6 +53,8 @@ SERVER = textwrap.dedent(
                 send({"id": message["id"], "error": {"code": -32603, "message": "not indexed"}})
             elif reply == "crash":
                 sys.exit(3)
+            elif reply == "silent":
+                pass
             else:
                 send({"id": message["id"], "result": json.loads(reply)})
         elif method == "shutdown":
@@ -103,7 +106,7 @@ class SessionTest(unittest.TestCase):
         )
         self.addCleanup(session.close)
         self.assertEqual(session.version, "scripted 1.2")
-        found = session.references(self.workspace.file, 2, 4)
+        found = session.references(self.workspace.file, 2, 4, 30)
         self.assertEqual(found, [lsp.Reference(other, 4, 8), lsp.Reference("jar:file:///lib.jar!/A.class", 1, 0)])
         sent = {m.get("method"): m for m in self.workspace.messages() if "method" in m}
         self.assertEqual(sent["textDocument/didOpen"]["params"]["textDocument"]["languageId"], "kotlin")
@@ -119,7 +122,35 @@ class SessionTest(unittest.TestCase):
                 session = self.workspace.start(reply)
                 self.addCleanup(session.close)
                 with self.assertRaises(lsp.LspError):
-                    session.references(self.workspace.file, 2, 4)
+                    session.references(self.workspace.file, 2, 4, 30)
+
+    def test_a_request_without_a_reply_is_cancelled_and_the_server_keeps_running(self):
+        session = self.workspace.start("silent")
+        self.addCleanup(session.close)
+        with self.assertRaisesRegex(lsp.NoReply, "No reply to textDocument/references"):
+            session.references(self.workspace.file, 2, 4, 0.3)
+        self.assertFalse(session.connection.closed)
+        session.connection.request("shutdown", None, timeout=30)
+        (request,) = [m for m in self.workspace.messages() if m.get("method") == "textDocument/references"]
+        cancels = [m for m in self.workspace.messages() if m.get("method") == "$/cancelRequest"]
+        self.assertEqual([c["params"] for c in cancels], [{"id": request["id"]}])
+
+    def test_a_failed_start_stops_the_server(self):
+        started: list[lsp.Session] = []
+
+        class Recorded(lsp.Session):
+            def __init__(self, *args: object) -> None:
+                super().__init__(*args)
+                started.append(self)
+
+        command = f"{sys.executable} -I {self.workspace.server} anonymous {self.workspace.log}"
+        with (
+            mock.patch.object(lsp, "Session", Recorded),
+            mock.patch.dict("os.environ", {"KAST_NAV_LSP_COMMAND": command, "KAST_NAV_LSP_SETTLE_S": "0.05"}),
+            self.assertRaisesRegex(lsp.LspError, "KAST_NAV_LSP_VERSION"),
+        ):
+            lsp.session(self.workspace.root)
+        self.assertIsNotNone(started[0].process.wait(timeout=10))
 
     def test_a_server_without_a_version_needs_one_from_the_runner(self):
         session = lsp.Session(
@@ -162,27 +193,74 @@ class FilterTest(unittest.TestCase):
         cases = {
             ("import demo.save", 12): False,
             ("    // save(1)", 7): False,
-            (" * [save] keeps it", 4): False,
+            ("/** [save] keeps it */", 5): False,
             ("val f = ::save", 10): False,
             ("val f = Store::`save`", 16): False,
             ("run(1) // then save", 15): False,
+            ('@MethodSource("save")', 15): False,
+            ('val c = "save(1)"', 9): False,
             ("store.save(1)", 6): True,
             ("save { 1 } // save", 0): True,
+            ('get("http://a") { save(1) }', 18): True,
+            ('val c = \'"\'; save(1)', 14): True,
+            ('val s = "${save(1)}"', 11): True,
+            ('val s = "${mapOf("a" to save(1))}"', 25): True,
+            ('val s = "$save and ${"x"}" + save(2)', 29): True,
+            ('val s = "a\\"" + save(1)', 17): True,
         }
         for (text, column), expected in cases.items():
             with self.subTest(text=text):
-                self.assertIs(lsp.is_call_reference(text, column, "save"), expected)
+                self.assertIs(lsp.SourceFile(text, kotlin=True).is_call_reference(1, column), expected)
+
+    def test_comments_and_strings_across_lines_are_not_calls(self):
+        text = "\n".join(
+            [
+                "/* outer /* inner */",  # Kotlin block comments nest.
+                "save(1) */ save(2)",
+                'val raw = """',
+                "  save(3) // \\",
+                '  ${save(4)} ""\"\"""; save(5)',
+                "val url = \"http://h\"; save(6)",
+            ]
+        )
+        source = lsp.SourceFile(text, kotlin=True)
+        found = {
+            (line, column): source.is_call_reference(line, column)
+            for line, column in [(2, 0), (2, 11), (4, 2), (5, 4), (5, 22), (6, 24)]
+        }
+        self.assertEqual(
+            found,
+            {(2, 0): False, (2, 11): True, (4, 2): False, (5, 4): True, (5, 22): True, (6, 24): True},
+        )
+
+    def test_java_block_comments_do_not_nest_and_text_blocks_escape(self):
+        text = '/* a /* b */ save(1);\nString t = """\n  \\""" save(2)\n  """; save(3);'
+        source = lsp.SourceFile(text, kotlin=False)
+        self.assertTrue(source.is_call_reference(1, 13))
+        self.assertFalse(source.is_call_reference(3, 9))
+        self.assertTrue(source.is_call_reference(4, 7))
 
     def test_sites_are_distinct_lines_inside_the_scope(self):
-        lines = {("a.kt", 1): "save(1); save(2)", ("a.kt", 2): "import x.save", ("b.kt", 1): "save(3)"}
+        files = {
+            "a.kt": lsp.SourceFile("save(1); save(2)\nimport x.save", kotlin=True),
+            "b.kt": lsp.SourceFile("save(3)", kotlin=True),
+        }
         references = [
             lsp.Reference("a.kt", 1, 0),
             lsp.Reference("a.kt", 1, 9),
             lsp.Reference("a.kt", 2, 9),
             lsp.Reference("b.kt", 1, 0),
         ]
-        found = lsp.call_sites(references, "save", lambda f, n: lines[f, n], lambda site: site.startswith("a.kt"))
+        found = lsp.call_sites(references, files.__getitem__, lambda site: site.startswith("a.kt"))
         self.assertEqual(found, {"a.kt:1"})
+
+    def test_a_list_without_a_reply_is_never_exact(self):
+        row = {"name": "save", "sites": []}
+        grade = nav.score({"sites": []}, row, lambda *_: "", answered=False)
+        self.assertFalse(grade.exact)
+        self.assertTrue(grade.unanswered)
+        with self.assertRaisesRegex(ValueError, "must be empty"):
+            nav.score({"sites": ["core/core/a.kt:1"]}, row, lambda *_: "", answered=False)
 
 
 class ContractTest(unittest.TestCase):
@@ -249,15 +327,20 @@ class ContractTest(unittest.TestCase):
             contract.DecisionMeta(retrieval=self.retrieval(), evidence_run="e", input_sha256="h", usage=usage)
 
 
-def with_lsp_arm(exact_cases: int) -> dict:
-    """The smoke matrix with a language-server arm that is exact on its first `exact_cases` cases, empty after."""
+def with_lsp_arm(exact_cases: int, no_reply: int = 0) -> dict:
+    """The smoke matrix with a language-server arm that is exact on its first `exact_cases` cases, empty after.
+
+    The last `no_reply` cases have no reply from the server.
+    """
     document = smoke_results()
     results = document["results"]["results"]
     added, passes = [], 0
-    for index, source in enumerate(r for r in results if r["provider"]["label"] == "source"):
+    sources = [r for r in results if r["provider"]["label"] == "source"]
+    for index, source in enumerate(sources):
         case = nav.target(source["testCase"])
-        sites = case["sites"] if index < exact_cases else []
-        exact = sites == case["sites"]
+        answered = index < len(sources) - no_reply
+        sites = case["sites"] if answered and index < exact_cases else []
+        exact = answered and sites == case["sites"]
         passes += exact
         meta = contract.RetrievalMeta(
             retrieval=contract.Retrieval(
@@ -266,7 +349,7 @@ def with_lsp_arm(exact_cases: int) -> dict:
                 revision=nav.REVISION,
                 scope=nav.SCOPE,
                 catalog=nav.DIGEST,
-                evidence=contract.Evidence.LSP,
+                evidence=contract.Evidence.LSP if answered else contract.Evidence.LSP_NO_REPLY,
                 retrieval_ms=7,
                 kast_version=None,
                 lsp_version="scripted 1.2",
@@ -299,6 +382,11 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(0, compared["lsp_only"])
         self.assertEqual(4, compared["both"] + compared["kast_only"])
         self.assertEqual(7, compared["stats"]["retrieval_ms"]["max"])
+
+    def test_a_case_without_a_reply_counts_as_a_miss_for_the_server(self):
+        compared = report.summarize(report.read_pairs(with_lsp_arm(4, no_reply=1), "smoke", lambda *_: ""))["lsp"]
+        self.assertEqual(1, compared["no_reply"])
+        self.assertEqual(3, compared["stats"]["exact"])
 
     def test_a_missing_or_mixed_lsp_row_rejects_the_export(self):
         document = with_lsp_arm(2)

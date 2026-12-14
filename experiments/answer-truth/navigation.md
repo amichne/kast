@@ -323,15 +323,23 @@ run_navigation --config promptfooconfig-lsp.yaml --output "$run_dir/lsp.json" &&
   `KAST_NAV_LSP_SETTLE_S` seconds (default 15), at most `KAST_NAV_LSP_READY_TIMEOUT_S` (default 1800).
   That case pays for import and indexing, as the first Kast case pays for its Host. A server that reports
   no progress can answer before it finishes indexing. Run the smoke cases first and check the first answers.
-- **Filtering.** A server returns references, not call sites. The arm removes references on import, package
-  and comment lines, references after `//`, and callable references after `::`. The removal reads only the
-  reference's own line. It cannot add a location or separate overloads.
+- **Filtering.** A server returns references, not call sites. The arm lexes each file for comments, strings
+  and character literals, as Kotlin and Java define them. It removes references in a comment, KDoc or string,
+  on import and package lines, and callable references after `::`. A `//` inside a string such as
+  `"http://h"` is not a comment, and a call inside a `${...}` template stays a call. The filter cannot add a
+  location or separate overloads.
+- **No reply.** A references request that gets no reply in `KAST_NAV_LSP_REQUEST_TIMEOUT_S` seconds (default
+  120) is cancelled. The case gets evidence `lsp:NO_REPLY` and an empty list, which is never exact, also when
+  the case expects no call. The server keeps running for the next case. The summary counts these cases in
+  `lsp.no_reply`. The LSP provider timeout in the config (2100 s) must stay above the readiness timeout plus
+  the request timeout. Otherwise Promptfoo restarts the worker, and the next case starts a second server.
 - **Evidence.** Every list has evidence `lsp`. The protocol never states completion, so the report counts no
   wrong complete reply for this arm. The summary's `lsp` object compares it with Kast on the same cases, with
   an exact McNemar test, and names the server version from `serverInfo` or `KAST_NAV_LSP_VERSION`.
 - **One server.** Keep `--max-concurrency 1`. Each Promptfoo worker starts its own server.
 
-No language-server run is recorded yet. Run `python3 -m unittest test_navigation_lsp` for the client's local
+No official language-server run is recorded yet. On macOS, if the Homebrew `kotlin-lsp` launcher does not
+start, set `KAST_NAV_LSP_COMMAND` to the server's Java command line. Run `python3 -m unittest test_navigation_lsp` for the client's local
 controls, which use a scripted server.
 
 ### Rebuild the expected answers and select different names

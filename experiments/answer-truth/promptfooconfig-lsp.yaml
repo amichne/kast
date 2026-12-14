@@ -20,6 +20,9 @@ providers:
     label: lsp
     config:
       arm: lsp
+      # Above KAST_NAV_LSP_READY_TIMEOUT_S plus KAST_NAV_LSP_REQUEST_TIMEOUT_S (defaults 1800 + 120 s), so that the
+      # first case can index and a slow reply ends as a typed no-reply, not a worker restart with a second server.
+      timeout: 2100000
 tests: file://navigation.py:generate_tests
 defaultTest:
   assert:

@@ -35,10 +35,16 @@ class Evidence(StrEnum):
     NO_DECLARATION = "recipe:NO_DECLARATION"
     # Language-server references with excluded kinds removed. The protocol never states completion.
     LSP = "lsp"
+    # The server gave no references reply in time. The list is empty and the case is never exact.
+    LSP_NO_REPLY = "lsp:NO_REPLY"
 
     @property
     def fallback(self) -> bool:
-        return self not in (Evidence.SOURCE, Evidence.COMPILER, Evidence.LSP)
+        return self not in (Evidence.SOURCE, Evidence.COMPILER, Evidence.LSP, Evidence.LSP_NO_REPLY)
+
+    @property
+    def answered(self) -> bool:
+        return self is not Evidence.LSP_NO_REPLY
 
 
 class Mode(StrEnum):
@@ -88,9 +94,9 @@ class Retrieval:
         if self.arm is Arm.SOURCE:
             allowed = self.evidence is Evidence.SOURCE
         elif self.arm is Arm.LSP:
-            allowed = self.evidence is Evidence.LSP
+            allowed = self.evidence in (Evidence.LSP, Evidence.LSP_NO_REPLY)
         else:
-            allowed = self.evidence not in (Evidence.SOURCE, Evidence.LSP)
+            allowed = self.evidence not in (Evidence.SOURCE, Evidence.LSP, Evidence.LSP_NO_REPLY)
         if not allowed:
             raise ValueError(f"Evidence {self.evidence} does not belong to the {self.arm} arm")
         _duration(self.retrieval_ms, "retrieval")

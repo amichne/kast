@@ -171,7 +171,7 @@ def read_pairs(document: nav.Record, sample: str, line_text: nav.ReadLine, evide
             models.add((meta.usage.cli, meta.usage.model, meta.usage.effort))
         if given.kast_version is not None:
             versions.add(given.kast_version)
-        grade = nav.score(response["output"], row, line_text)
+        grade = nav.score(response["output"], row, line_text, given.evidence.answered)
         if (
             result["success"] is not grade.exact
             or result["gradingResult"]["pass"] is not grade.exact
@@ -265,6 +265,7 @@ def lsp_comparison(pairs: Pairs) -> nav.Record:
         "lsp_only": lost,
         "delta_pp": 100 * (gained - lost) / len(pairs),
         "mcnemar_two_sided": exact_mcnemar(gained, lost),
+        "no_reply": sum(not row.retrieval.evidence.answered for row in lsp),
         "stats": arm_stats(lsp),
     }
 

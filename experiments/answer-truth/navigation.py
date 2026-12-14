@@ -238,22 +238,29 @@ def retrieve(root: Path, row: Record, arm: contract.Arm) -> tuple[list[str], con
     elif arm is contract.Arm.SOURCE:
         sites = source_sites(root, row["name"])
     elif arm is contract.Arm.LSP:
-        sites = lsp_sites(root, row)
-        evidence = contract.Evidence.LSP
+        sites, evidence = lsp_sites(root, row)
     else:
         raise ValueError(f"Unknown condition {arm}")
     return sorted(sites), evidence, round((time.monotonic() - start) * 1000, 3)
 
 
-def lsp_sites(root: Path, row: Record) -> frozenset[str]:
+def lsp_sites(root: Path, row: Record) -> tuple[frozenset[str], contract.Evidence]:
     """The language server's references to the case's declaration, as call-site locations in the graded scope.
 
     The first case also pays for server startup and indexing, as the first Kast case pays for its Host.
+    A references request without a reply in time is a typed no-reply result: an empty list that is never exact.
     """
-    read = truth.line_reader(root)
-    column = lsp.declaration_column(read(row["file"], row["line"]), row["name"])
-    references = lsp.session(root).references(row["file"], row["line"], column)
-    return lsp.call_sites(references, row["name"], read, valid_site)
+    column = lsp.declaration_column(truth.line_reader(root)(row["file"], row["line"]), row["name"])
+    try:
+        references = lsp.session(root).references(row["file"], row["line"], column, lsp.request_timeout_s())
+    except lsp.NoReply:
+        return frozenset(), contract.Evidence.LSP_NO_REPLY
+    return lsp.call_sites(references, lsp_source(root), valid_site), contract.Evidence.LSP
+
+
+@functools.cache
+def lsp_source(root: Path) -> Callable[[str], lsp.SourceFile]:
+    return lsp.source_reader(root)
 
 
 @functools.cache
@@ -266,16 +273,22 @@ class Grade:
     missing: frozenset[str]
     extra: frozenset[str]
     raw_exact: bool
+    # The arm gave no list (a language server without a reply in time). Never exact, even with no expected site.
+    unanswered: bool = False
 
     @property
     def exact(self) -> bool:
-        return not self.missing and not self.extra
+        return not self.missing and not self.extra and not self.unanswered
 
 
-def score(output: object, row: Record, line_text: ReadLine) -> Grade:
+def score(output: object, row: Record, line_text: ReadLine, answered: bool = True) -> Grade:
     if not isinstance(output, dict) or set(output) != {"sites"} or not isinstance(output["sites"], list):
         raise ValueError("Expected one sites array")
     sites = cast(list[str], output["sites"])
+    if not answered:
+        if sites:
+            raise ValueError("A list without a reply must be empty")
+        return Grade(frozenset(row["sites"]), frozenset(), False, unanswered=True)
     if not all(map(valid_site, sites)):
         raise ValueError("Invalid module path or line")
     found, expected = frozenset(sites), frozenset(row["sites"])
@@ -305,5 +318,6 @@ def call_api(prompt: str, options: Record, context: Record) -> Record:
 
 def get_assert(output: object, context: Record) -> Record:
     """Grade sites, never prose about how well a method performed."""
-    result = score(output, target(context), truth.line_reader(checkout()))
+    answered = contract.decode_metadata(context["metadata"]).retrieval.evidence.answered
+    result = score(output, target(context), truth.line_reader(checkout()), answered)
     return contract.GradingResult(result.exact, len(result.missing), len(result.extra)).encode()

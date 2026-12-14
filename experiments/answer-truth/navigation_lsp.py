@@ -3,8 +3,9 @@
 The arm asks any stdio language server, such as JetBrains' Kotlin LSP, for the references of each case's
 declaration. A language server returns references, not call sites, and it never states that a list is complete.
 `call_sites` therefore removes the reference kinds that the prompt excludes and that the Kast recipe leaves out:
-imports, comments and documentation, and callable references such as `::name`. The removal reads only the reference's
-own line text, so it cannot add a location or separate overloads. Every list that this arm presents has evidence
+imports, comments and documentation, strings, and callable references such as `::name`. The removal lexes the file
+for comments and strings and reads the reference's own line for the rest, so it cannot add a location or separate
+overloads. A request that gets no reply in time gives a typed no-reply result, never an empty list. Every list that this arm presents has evidence
 `lsp`: never `compiler`, because nothing in the protocol proves completion.
 
 Settings, read from the environment:
@@ -12,6 +13,7 @@ Settings, read from the environment:
 - `KAST_NAV_LSP_COMMAND`: the server command line, split by shell rules, for example `kotlin-lsp --stdio`.
 - `KAST_NAV_LSP_SETTLE_S`: seconds without open work-done progress before the first request. Default 15.
 - `KAST_NAV_LSP_READY_TIMEOUT_S`: the most seconds to wait for that quiet period. Default 1800.
+- `KAST_NAV_LSP_REQUEST_TIMEOUT_S`: the most seconds to wait for one references reply. Default 120.
 - `KAST_NAV_LSP_VERSION`: the server version, required only when the server's `initialize` reply has no `serverInfo`.
 """
 
@@ -33,14 +35,16 @@ from urllib.parse import unquote, urlparse
 import answer_truth as truth
 
 Json = dict[str, Any]  # A decoded JSON-RPC message.
-ReadLine = Callable[[str, int], str]
-
-REQUEST_TIMEOUT_S = 900.0
+STARTUP_REQUEST_TIMEOUT_S = 900.0
 LANGUAGES = {".kt": "kotlin", ".kts": "kotlin", ".java": "java"}
 
 
 class LspError(RuntimeError):
     """The server failed, replied with an error or stopped. Never read as an empty list."""
+
+
+class NoReply(LspError):
+    """The server did not answer one request in time. The request is cancelled and the server keeps running."""
 
 
 def declaration_column(text: str, name: str) -> int:
@@ -64,17 +68,111 @@ def _utf16_to_index(text: str, column: int) -> int:
     return len(text)
 
 
-def is_call_reference(text: str, column: int, name: str) -> bool:
-    """False for a reference that the prompt excludes: an import, a comment or KDoc, or a callable reference."""
-    stripped = text.lstrip()
-    if stripped.startswith(("import ", "package ", "//", "/*", "*")):
-        return False
-    index = _utf16_to_index(text, column)
-    before = text[:index].rstrip("`").rstrip()
-    if before.endswith("::"):
-        return False
-    comment = text.find("//")
-    return comment < 0 or index < comment
+class SourceFile:
+    """One file's text with a mask of the characters that are code: not a comment, a string or a character literal.
+
+    The lexer follows Kotlin and Java: line comments, block comments (nested in Kotlin), escaped strings, raw strings
+    and Java text blocks, and character literals. Code inside a Kotlin `${...}` template is code again, so a call in a
+    template stays a call. A `//` inside a string is not a comment.
+    """
+
+    def __init__(self, text: str, kotlin: bool) -> None:
+        self.text = text
+        self.code = _code_mask(text, kotlin)
+        self._starts = [0] + [index + 1 for index, char in enumerate(text) if char == "\n"]
+
+    def line(self, number: int) -> tuple[int, str]:
+        """The offset and text of a 1-based line, without its line break."""
+        start = self._starts[number - 1]
+        end = self._starts[number] - 1 if number < len(self._starts) else len(self.text)
+        return start, self.text[start:end].rstrip("\r")
+
+    def is_call_reference(self, line: int, column: int) -> bool:
+        """False for a reference that the prompt excludes: an import, a comment, KDoc, a string or a callable reference."""
+        start, text = self.line(line)
+        if text.lstrip().startswith(("import ", "package ")):
+            return False
+        index = _utf16_to_index(text, column)
+        if index >= len(text) or not self.code[start + index]:
+            return False
+        before = text[:index].rstrip("`").rstrip()
+        return not before.endswith("::")
+
+
+def _skip_block_comment(text: str, index: int, nested: bool) -> int:
+    depth, index = 1, index + 2
+    while index < len(text) and depth:
+        if nested and text.startswith("/*", index):
+            depth, index = depth + 1, index + 2
+        elif text.startswith("*/", index):
+            depth, index = depth - 1, index + 2
+        else:
+            index += 1
+    return index
+
+
+def _skip_char_literal(text: str, index: int) -> int:
+    index += 2 if text.startswith("\\", index + 1) else 1
+    while index < len(text) and text[index] not in "'\n":
+        index += 1
+    return index + 1
+
+
+def _code_mask(text: str, kotlin: bool) -> bytearray:
+    """1 for each character that is code. A frame is code (`{` depth of a template, or -1 for the file) or a string."""
+    mask = bytearray(len(text))
+    frames: list[str | int] = [-1]
+    index = 0
+    while index < len(text):
+        frame, char = frames[-1], text[index]
+        if isinstance(frame, int):
+            if text.startswith("//", index):
+                end = text.find("\n", index)
+                index = len(text) if end < 0 else end
+            elif text.startswith("/*", index):
+                index = _skip_block_comment(text, index, nested=kotlin)
+            elif text.startswith('"""', index):
+                frames.append('"""')
+                index += 3
+            elif char == '"':
+                frames.append('"')
+                index += 1
+            elif char == "'":
+                index = _skip_char_literal(text, index)
+            elif frame >= 0 and char == "}" and frame == 0:
+                frames.pop()
+                index += 1
+            else:
+                if frame >= 0 and char in "{}":
+                    frames[-1] = frame + (1 if char == "{" else -1)
+                mask[index] = 1
+                index += 1
+        elif char == "\\" and (frame == '"' or not kotlin):
+            index += 2  # Kotlin raw strings have no escapes. Java text blocks do.
+        elif kotlin and text.startswith("${", index):
+            frames.append(0)
+            index += 2
+        elif frame == '"""' and text.startswith('"""', index):
+            index += 3
+            while index < len(text) and text[index] == '"':
+                index += 1  # The last three quotes of a run close a raw string.
+            frames.pop()
+        elif frame == '"' and char in '"\n':
+            frames.pop()
+            index += 1
+        else:
+            index += 1
+    return mask
+
+
+def source_reader(root: Path) -> Callable[[str], SourceFile]:
+    """Read and lex each checkout file once."""
+
+    @functools.cache
+    def read(path: str) -> SourceFile:
+        return SourceFile((root / path).read_text(), kotlin=Path(path).suffix != ".java")
+
+    return read
 
 
 class Connection:
@@ -102,7 +200,7 @@ class Connection:
     def notify(self, method: str, params: object) -> None:
         self._send({"method": method, "params": params})
 
-    def request(self, method: str, params: object, timeout: float = REQUEST_TIMEOUT_S) -> object:
+    def request(self, method: str, params: object, timeout: float = STARTUP_REQUEST_TIMEOUT_S) -> object:
         with self._lock:
             self._next += 1
             ident = self._next
@@ -111,7 +209,8 @@ class Connection:
         try:
             reply = self._replies[ident].get(timeout=timeout)
         except Empty as missing:
-            raise LspError(f"No reply to {method} in {timeout:.0f} s") from missing
+            self.notify("$/cancelRequest", {"id": ident})  # A late reply has no queue and is dropped.
+            raise NoReply(f"No reply to {method} in {timeout:.0f} s") from missing
         finally:
             del self._replies[ident]
         if "error" in reply:
@@ -268,7 +367,8 @@ class Session:
             self._opened.add(path)
         return uri
 
-    def references(self, path: str, line: int, column: int) -> list[Reference]:
+    def references(self, path: str, line: int, column: int, timeout_s: float) -> list[Reference]:
+        """The references, or `NoReply` when the server does not answer within `timeout_s`."""
         uri = self._open(path)
         result = self.connection.request(
             "textDocument/references",
@@ -277,6 +377,7 @@ class Session:
                 "position": {"line": line - 1, "character": column},
                 "context": {"includeDeclaration": False},
             },
+            timeout=timeout_s,
         )
         if result is None:
             return []
@@ -312,13 +413,13 @@ class Session:
 
 
 def call_sites(
-    references: list[Reference], name: str, line_text: ReadLine, in_scope: Callable[[str], bool]
+    references: list[Reference], source: Callable[[str], SourceFile], in_scope: Callable[[str], bool]
 ) -> frozenset[str]:
     """Distinct `file:line` locations of the references that can be calls, inside the graded scope."""
     sites: set[str] = set()
     for reference in references:
         site = f"{reference.file}:{reference.line}"
-        if in_scope(site) and is_call_reference(line_text(reference.file, reference.line), reference.column, name):
+        if in_scope(site) and source(reference.file).is_call_reference(reference.line, reference.column):
             sites.add(site)
     return frozenset(sites)
 
@@ -328,9 +429,18 @@ def session(root: Path) -> Session:
     """One server per Promptfoo worker process. Run the suite with one worker, so that one server runs."""
     command = shlex.split(os.environ["KAST_NAV_LSP_COMMAND"])
     started = Session(root, command)
-    started.start(
-        float(os.environ.get("KAST_NAV_LSP_SETTLE_S", "15")),
-        float(os.environ.get("KAST_NAV_LSP_READY_TIMEOUT_S", "1800")),
-        os.environ.get("KAST_NAV_LSP_VERSION"),
-    )
+    try:
+        started.start(
+            float(os.environ.get("KAST_NAV_LSP_SETTLE_S", "15")),
+            float(os.environ.get("KAST_NAV_LSP_READY_TIMEOUT_S", "1800")),
+            os.environ.get("KAST_NAV_LSP_VERSION"),
+        )
+    except BaseException:
+        started.process.kill()  # A failed start must not leave a server behind.
+        raise
     return started
+
+
+def request_timeout_s() -> float:
+    """Seconds to wait for one references reply. Keep it below the Promptfoo provider timeout."""
+    return float(os.environ.get("KAST_NAV_LSP_REQUEST_TIMEOUT_S", "120"))
