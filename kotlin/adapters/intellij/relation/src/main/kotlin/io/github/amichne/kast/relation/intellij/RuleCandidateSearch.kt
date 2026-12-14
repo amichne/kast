@@ -9,7 +9,10 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /** The erased value-parameter classifiers a rule names, and its extension receiver's classifier when it has one. */
-internal data class RuleSignature(val parameters: List<String>, val receiver: String?)
+internal data class RuleSignature(val parameters: List<String>, val receiver: String?) {
+    val shape: RuleCandidateShape
+        get() = RuleCandidateShape(parameters.size, receiver != null)
+}
 
 /** Member and top-level declarations share one bounded search. Only K2 can establish a match. */
 internal class RuleCandidateSearch(val signature: RuleSignature) {
@@ -17,9 +20,10 @@ internal class RuleCandidateSearch(val signature: RuleSignature) {
     var remaining = RuleFunctionCandidates.LIMIT
         private set
 
-    fun inspect(arity: Int, candidate: () -> BoundCallable?): Boolean {
+    /** A candidate of another [shape] is skipped before it uses capacity; only K2 compares the classifiers. */
+    fun inspect(shape: RuleCandidateShape, candidate: () -> BoundCallable?): Boolean {
         ProgressManager.checkCanceled()
-        if (arity != signature.parameters.size) return true
+        if (shape != signature.shape) return true
         // Overflow can refute a singleton. It can never prove uniqueness or absence.
         if (remaining > 0 || matches.size == 1) candidate()?.let { matches.putIfAbsent(it.key, it) }
         if (remaining == 0) return false

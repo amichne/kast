@@ -244,7 +244,10 @@ object IntellijCallbackEffectRuleBinder {
         javaClasses(read.project, owner, ProjectScope.getAllScope(read.project)).all { type ->
             analyze(type.kaModule(null)) {
                 javaMethods(type, Name.identifier(name)).all { member ->
-                    search.inspect(member.valueParameters.size) { boundCallable(read, member, search.signature) }
+                    // A Java method never declares an extension receiver.
+                    search.inspect(RuleCandidateShape(member.valueParameters.size, extension = false)) {
+                        boundCallable(read, member, search.signature)
+                    }
                 }
             }
         }
@@ -273,7 +276,8 @@ object IntellijCallbackEffectRuleBinder {
                     ?.filterIsInstance<KaNamedFunctionSymbol>()
                     .orEmpty()
                     .all { member ->
-                        search.inspect(member.valueParameters.size) { boundCallable(read, member, search.signature) }
+                        val shape = RuleCandidateShape(member.valueParameters.size, member.receiverParameter != null)
+                        search.inspect(shape) { boundCallable(read, member, search.signature) }
                     }
             }
         }
@@ -284,12 +288,12 @@ object IntellijCallbackEffectRuleBinder {
             RuleFunctionCandidates.topLevel(
                 project = read.project,
                 fqName = "$owner.$name",
-                arity = search.signature.parameters.size,
+                shape = search.signature.shape,
                 capacity = search.remaining,
             )
         val refined =
             functions.declarations.all { declaration ->
-                search.inspect(declaration.valueParameters.size) {
+                search.inspect(RuleCandidateShape.of(declaration)) {
                     analyze(declaration) {
                         (declaration.symbol as? KaNamedFunctionSymbol)?.let {
                             boundCallable(read, it, search.signature)
