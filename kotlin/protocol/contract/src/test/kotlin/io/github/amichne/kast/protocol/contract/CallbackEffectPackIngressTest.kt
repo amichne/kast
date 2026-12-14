@@ -39,18 +39,7 @@ class CallbackEffectPackIngressTest {
                 )
             }
         val encoded = Json.encodeToJsonElement(CallbackEffectRuleDocument.serializer(), rule)
-        assertEquals(
-            Json.parseToJsonElement(
-                """
-                {"id": "each",
-                 "callable": {"owner": "com.acme.test", "name": "every", "parameters": ["kotlin.Function1"],
-                              "receiver": "kotlin.collections.Iterable"},
-                 "parameter": 0,
-                 "effect": {"type": "IN_PLACE", "invocation": "EXACTLY_ONCE"}}
-                """
-            ),
-            encoded,
-        )
+        assertEquals(expected("/callback-effect-rule-receiver.expected.json"), encoded)
         assertEquals(rule, Json.decodeFromJsonElement(CallbackEffectRuleDocument.serializer(), encoded))
     }
 
