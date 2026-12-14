@@ -180,6 +180,7 @@ class ProbeTest(unittest.TestCase):
             self.assertEqual(before, source.read_bytes())
             self.assertEqual(co.CompileFailed(case["id"], "no compiler error in the output"), row.probe)
             self.assertEqual("", row.tail)
+            self.assertEqual(row, co.ProbeRun.decode(json.loads(json.dumps(row.encode()))))
 
     def test_an_unmarkable_case_runs_no_compiler(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -219,6 +220,9 @@ class ProbeLedgerTest(unittest.TestCase):
             (co.ProbeRun(co.CompileFailed("b", "e: A.kt:2:5 not repeatable"), 4.0, "out"),
              {"id": "b", "outcome": "COMPILE_FAILED", "reason": "e: A.kt:2:5 not repeatable", "seconds": 4.0,
               "tail": "out"}),
+            (co.ProbeRun(co.CompileFailed("d", "no compiler error in the output"), 1.0, ""),
+             {"id": "d", "outcome": "COMPILE_FAILED", "reason": "no compiler error in the output", "seconds": 1.0,
+              "tail": ""}),
             (co.ProbeRun(co.NotAnnotatable("c"), None), {"id": "c", "outcome": "NOT_ANNOTATABLE"}),
         )
         for run, expected in cases:
@@ -236,6 +240,7 @@ class ProbeLedgerTest(unittest.TestCase):
             {"id": "a", "outcome": "COMPILED", "uses": []},
             {"id": "b", "outcome": "COMPILE_FAILED", "reason": "x", "seconds": 4.0},
             {"id": "b", "outcome": "COMPILE_FAILED", "reason": "x", "seconds": 4.0, "tail": "y" * (co.TAIL + 1)},
+            {"id": "b", "outcome": "COMPILE_FAILED", "reason": "x", "seconds": 4.0, "tail": None},
             {"id": "c", "outcome": "NOT_ANNOTATABLE", "seconds": 1.0},
             {"id": "c", "outcome": "TIMED_OUT"},
         ):

@@ -181,7 +181,9 @@ class ProbeRun:
     def decode(value: object) -> ProbeRun:
         record = _object(value, "ledger row")
         seconds = _number(record, "seconds") if "seconds" in record else None
-        tail = _text(record, "tail") if "tail" in record else None
+        tail = record["tail"] if "tail" in record else None
+        if tail is not None and not isinstance(tail, str):
+            raise ValueError("tail is a string; a compile with no output keeps an empty one")
         return ProbeRun(decode_probe({k: v for k, v in record.items() if k not in ("seconds", "tail")}), seconds, tail)
 
 
