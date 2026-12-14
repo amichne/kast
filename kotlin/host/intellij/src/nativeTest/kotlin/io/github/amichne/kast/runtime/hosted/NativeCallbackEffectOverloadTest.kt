@@ -14,7 +14,10 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReference
 import io.github.amichne.kast.runtime.hosted.NativePackQuery.resourceBytes
 import kotlinx.coroutines.runBlocking
 
-/** A pack selects erased value parameters. It cannot distinguish extension receivers. */
+/**
+ * A pack selects erased value parameters and the extension receiver. Callbacks that differ only by a type argument,
+ * such as `() -> Unit` and `() -> Int`, erase to the same classifier.
+ */
 internal class NativeCallbackEffectOverloadTest : NativeCallbackEffectPackFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
 
@@ -124,8 +127,7 @@ internal class NativeCallbackEffectOverloadTest : NativeCallbackEffectPackFixtur
             listOf(
                 "Targets.kt" to "package proof\nfun target() = Unit",
                 "Mocking.kt" to "package mocking\n$declarations",
-                "Caller.kt" to
-                    "package consumer\nimport mocking.every\nfun stubTarget() { \"a\".every { proof.target() } }",
+                "Caller.kt" to "package consumer\nimport mocking.every\nfun stubTarget() { every { proof.target() } }",
             ),
             TOP_LEVEL_PACK,
         )
@@ -133,8 +135,9 @@ internal class NativeCallbackEffectOverloadTest : NativeCallbackEffectPackFixtur
 
 private const val CANDIDATE_LIMIT = 64
 private const val TOP_LEVEL_PACK = "mocking-ambiguous.json"
-private const val TEXT = "fun String.every(block: () -> Unit) { java.util.Optional.empty<Unit>().orElseGet(block) }\n"
-private const val NUMBER = "fun Int.every(block: () -> Unit) { java.util.Optional.empty<Unit>().orElseGet(block) }\n"
+private const val TEXT = "fun every(block: () -> Unit) { java.util.Optional.empty<Unit>().orElseGet(block) }\n"
+private const val NUMBER =
+    "@JvmName(\"everyNumber\") fun every(block: () -> Int) { java.util.Optional.empty<Int>().orElseGet(block) }\n"
 
 private fun overloads(count: Int, extraParameter: String = "") = buildString {
     repeat(count) { index ->

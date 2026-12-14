@@ -1,3 +1,8 @@
+@file:OptIn(
+    org.jetbrains.kotlin.analysis.api.KaExperimentalApi::class,
+    org.jetbrains.kotlin.analysis.api.KaIdeApi::class,
+)
+
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.application.readAction
@@ -5,14 +10,13 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
+import com.intellij.psi.PsiMethod
 import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPack
 import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPacks
-import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectPackLoad
-import io.github.amichne.kast.protocol.contract.CallbackEffectQualifiedNameDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
@@ -27,9 +31,11 @@ import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
+import org.jetbrains.kotlin.analysis.api.types.KaFlexibleType
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 import org.jetbrains.kotlin.idea.stubindex.KotlinFullClassNameIndex
@@ -60,7 +66,8 @@ enum class CallbackEffectRuleOrigin {
 
 /**
  * Binds every rule of the admitted packs through K2: owner, name, and erased parameter types select exactly one Kotlin
- * function. The first unbound rule rejects the whole selection, so a query never runs with part of a pack.
+ * function or compiled Java method. The first unbound rule rejects the whole selection, so a query never runs with part
+ * of a pack.
  */
 object IntellijCallbackEffectRuleBinder {
     suspend fun bind(
@@ -166,7 +173,14 @@ object IntellijCallbackEffectRuleBinder {
         val owner = rule.callable.owner.value
         val match =
             when (
-                val bound = uniqueCallable(read, reference, owner, rule.callable.name.value, rule.callable.parameters)
+                val bound =
+                    uniqueCallable(
+                        read,
+                        reference,
+                        owner,
+                        rule.callable.name.value,
+                        RuleSignature(rule.callable.parameters.values.map { it.value }, rule.callable.receiver?.value),
+                    )
             ) {
                 is Refinement.Refined -> bound.value
                 is Refinement.Rejected -> return rejected(bound.failure)
@@ -215,7 +229,7 @@ object IntellijCallbackEffectRuleBinder {
                                     reference,
                                     owner,
                                     effect.member.name.value,
-                                    effect.member.parameters,
+                                    RuleSignature(effect.member.parameters.values.map { it.value }, receiver = null),
                                 )
                         ) {
                             is Refinement.Refined ->
@@ -225,16 +239,29 @@ object IntellijCallbackEffectRuleBinder {
                 }
         }
 
+    /** Methods of compiled Java classes named [owner]; `false` when the search stopped before it saw them all. */
+    private fun javaMembers(read: RuleBindingRead, owner: String, name: String, search: RuleCandidateSearch): Boolean =
+        javaClasses(read.project, owner, ProjectScope.getAllScope(read.project)).all { type ->
+            analyze(type.kaModule(null)) {
+                javaMethods(type, Name.identifier(name)).all { member ->
+                    // A Java method never declares an extension receiver.
+                    search.inspect(RuleCandidateShape(member.valueParameters.size, extension = false)) {
+                        boundCallable(read, member, search.signature)
+                    }
+                }
+            }
+        }
+
     /** A second declaration proves ambiguity even if a candidate limit prevents exhausting the search. */
     private fun uniqueCallable(
         read: RuleBindingRead,
         reference: QueryCallbackEffectRuleReferenceDocument,
         owner: String,
         name: String,
-        parameters: BoundedProtocolList<CallbackEffectQualifiedNameDocument>,
+        signature: RuleSignature,
     ): Refinement<BoundCallable, QueryCallbackEffectPackFailureDocument> {
         val scope = ProjectScope.getAllScope(read.project)
-        val search = RuleCandidateSearch(parameters.values.map { it.value })
+        val search = RuleCandidateSearch(signature)
         val classes = mutableListOf<KtClassOrObject>()
         val ownersComplete =
             KotlinFullClassNameIndex.processElements(owner, read.project, scope) { declaration ->
@@ -249,25 +276,27 @@ object IntellijCallbackEffectRuleBinder {
                     ?.filterIsInstance<KaNamedFunctionSymbol>()
                     .orEmpty()
                     .all { member ->
-                        search.inspect(member.valueParameters.size) { boundCallable(read, member, search.parameters) }
+                        val shape = RuleCandidateShape(member.valueParameters.size, member.receiverParameter != null)
+                        search.inspect(shape) { boundCallable(read, member, search.signature) }
                     }
             }
         }
-        if (!membersComplete) return search.finish(reference, exhausted = false)
+        if (!membersComplete || !javaMembers(read, owner, name, search))
+            return search.finish(reference, exhausted = false)
 
         val functions =
             RuleFunctionCandidates.topLevel(
                 project = read.project,
                 fqName = "$owner.$name",
-                arity = search.parameters.size,
+                shape = search.signature.shape,
                 capacity = search.remaining,
             )
         val refined =
             functions.declarations.all { declaration ->
-                search.inspect(declaration.valueParameters.size) {
+                search.inspect(RuleCandidateShape.of(declaration)) {
                     analyze(declaration) {
                         (declaration.symbol as? KaNamedFunctionSymbol)?.let {
-                            boundCallable(read, it, search.parameters)
+                            boundCallable(read, it, search.signature)
                         }
                     }
                 }
@@ -280,8 +309,9 @@ object IntellijCallbackEffectRuleBinder {
 
     /**
      * The workspace root decides between workspace and library, as it does for the rule's use in the basis: K2 reports
-     * a decompiled declaration, and a library declaration read from attached sources, as source. Java and synthesized
-     * origins cannot carry a rule.
+     * a decompiled declaration, and a library declaration read from attached sources, as source. K2 reads a compiled
+     * Java method as Java source too, so a Java method binds only from a library file: no Kotlin body can prove its
+     * rule. Synthesized origins cannot carry a rule.
      */
     private fun KaNamedFunctionSymbol.ruleKey(
         compiler: CompilerSymbolIdentity,
@@ -290,9 +320,10 @@ object IntellijCallbackEffectRuleBinder {
         when (origin) {
             KaSymbolOrigin.SOURCE,
             KaSymbolOrigin.LIBRARY -> psi?.let { ruleDeclarationKey(compiler, it, workspaceRoot) }
-            KaSymbolOrigin.SOURCE_MEMBER_GENERATED,
             KaSymbolOrigin.JAVA_SOURCE,
-            KaSymbolOrigin.JAVA_LIBRARY,
+            KaSymbolOrigin.JAVA_LIBRARY ->
+                psi?.let { ruleDeclarationKey(compiler, it, workspaceRoot) as? RuleDeclarationKey.Library }
+            KaSymbolOrigin.SOURCE_MEMBER_GENERATED,
             KaSymbolOrigin.SAM_CONSTRUCTOR,
             KaSymbolOrigin.TYPEALIASED_CONSTRUCTOR,
             KaSymbolOrigin.INTERSECTION_OVERRIDE,
@@ -305,14 +336,19 @@ object IntellijCallbackEffectRuleBinder {
             KaSymbolOrigin.NATIVE_FORWARD_DECLARATION -> null
         }
 
-    /** A function matches when its erased value-parameter types equal the rule's, in order. */
+    /**
+     * A function matches when its erased value-parameter types equal the rule's, in order, and its erased extension
+     * receiver equals the rule's receiver. A rule without a receiver matches only a function without one.
+     */
     private fun KaSession.boundCallable(
         read: RuleBindingRead,
         function: KaNamedFunctionSymbol,
-        parameters: List<String>,
+        signature: RuleSignature,
     ): BoundCallable? {
         val erased = function.valueParameters.map { erasedName(it.returnType) ?: return null }
-        if (erased != parameters) return null
+        if (erased != signature.parameters) return null
+        val receiver = function.receiverParameter?.let { erasedName(it.returnType) ?: return null }
+        if (receiver != signature.receiver) return null
         val projection =
             when (val projected = function.compilerProjection(this)) {
                 is IntellijCompilerProjectionResult.Projected -> projected.projection
@@ -323,58 +359,29 @@ object IntellijCallbackEffectRuleBinder {
         return BoundCallable(
             key,
             projection.signature as? CanonicalCompilerSignature.Function ?: return null,
-            function.psi as? KtNamedFunction,
+            when (val declaration = function.psi) {
+                is KtNamedFunction -> RuleCallable.Kotlin(declaration)
+                is PsiMethod -> RuleCallable.Java(declaration)
+                else -> null
+            },
         )
     }
 
     /**
-     * A class type erases to its qualified name, so `() -> T` is `kotlin.Function0`; a type parameter keeps its name.
+     * A class type erases to its qualified name, so `() -> T` is `kotlin.Function0`; a type parameter keeps its name. A
+     * Java type erases as its lower bound, the name Kotlin reads: `java.lang.String` is `kotlin.String`.
      */
     private fun erasedName(type: KaType): String? =
         when (type) {
             is KaClassType -> type.classId.asSingleFqName().asString()
             is KaTypeParameterType -> type.name.asString()
+            is KaFlexibleType -> erasedName(type.lowerBound)
             else -> null
         }
 }
 
-/** Member and top-level declarations share one bounded search. Only K2 can establish a match. */
-private class RuleCandidateSearch(val parameters: List<String>) {
-    private val matches = mutableMapOf<RuleDeclarationKey, BoundCallable>()
-    var remaining = RuleFunctionCandidates.LIMIT
-        private set
-
-    fun inspect(arity: Int, candidate: () -> BoundCallable?): Boolean {
-        ProgressManager.checkCanceled()
-        if (arity != parameters.size) return true
-        // Overflow can refute a singleton. It can never prove uniqueness or absence.
-        if (remaining > 0 || matches.size == 1) candidate()?.let { matches.putIfAbsent(it.key, it) }
-        if (remaining == 0) return false
-        remaining--
-        return matches.size < 2
-    }
-
-    fun finish(
-        reference: QueryCallbackEffectRuleReferenceDocument,
-        exhausted: Boolean,
-    ): Refinement<BoundCallable, QueryCallbackEffectPackFailureDocument> =
-        when {
-            matches.size > 1 -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleAmbiguous(reference))
-            !exhausted -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(reference))
-            matches.isEmpty() -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
-            else -> Refinement.Refined(matches.values.single())
-        }
-}
-
-/** [declaration] is live PSI and stays inside the binder's read action. */
-private data class BoundCallable(
-    val key: RuleDeclarationKey,
-    val signature: CanonicalCompilerSignature.Function,
-    val declaration: KtNamedFunction?,
-)
-
 /** One rule's binding and, when it bound, its live declaration; neither leaves the binder's read action. */
-private class InspectedRule(val binding: CallbackEffectRuleBinding, val function: KtNamedFunction?)
+private class InspectedRule(val binding: CallbackEffectRuleBinding, val function: RuleCallable?)
 
 /** The project the rules are bound in and the workspace root that separates workspace from library declarations. */
 private class RuleBindingRead(val project: Project, val workspaceRoot: CanonicalWorkspaceRoot)

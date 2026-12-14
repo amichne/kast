@@ -197,6 +197,8 @@ internal sealed interface CliOutput {
     data class Witness(val section: io.github.amichne.kast.protocol.contract.ImpactWitnessSectionDocument) : CliOutput
 
     @Serializable @SerialName("OCCURRENCES") data object Occurrences : CliOutput
+
+    @Serializable @SerialName("VALUE_PATHS") data object ValuePaths : CliOutput
 }
 
 @Serializable

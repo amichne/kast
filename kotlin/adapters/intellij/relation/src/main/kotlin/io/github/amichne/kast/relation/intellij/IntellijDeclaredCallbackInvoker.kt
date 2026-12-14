@@ -5,6 +5,7 @@ import io.github.amichne.kast.relation.contract.CallbackDeclaredInvoker
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 import io.github.amichne.kast.relation.contract.RelationCallableBody
+import io.github.amichne.kast.symbol.contract.CanonicalCompilerReceiver
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
@@ -65,13 +66,17 @@ internal fun groundedInvoker(
     read: CallbackTargetRead,
 ): Refinement<CompilerGroundedSymbolEvidence, CallbackInvocationFlowCause> {
     val name = effect.name.value
-    val arity = effect.signature.valueParameters.size
+    val shape =
+        RuleCandidateShape(
+            effect.signature.valueParameters.size,
+            extension = effect.signature.receiver is CanonicalCompilerReceiver.Present,
+        )
     val owner = function.containingClassOrObject
     val candidates =
-        if (owner != null) RuleFunctionCandidates.members(owner, name, arity)
+        if (owner != null) RuleFunctionCandidates.members(owner, name, shape)
         else {
             val fqName = function.containingKtFile.packageFqName.child(org.jetbrains.kotlin.name.Name.identifier(name))
-            RuleFunctionCandidates.topLevel(function.project, fqName.asString(), arity)
+            RuleFunctionCandidates.topLevel(function.project, fqName.asString(), shape)
         }
     if (candidates.termination == ProviderTermination.HALTED)
         return Refinement.Rejected(CallbackInvocationFlowCause.WORK_LIMIT_REACHED)

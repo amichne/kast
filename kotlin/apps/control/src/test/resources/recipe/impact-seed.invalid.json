@@ -1,0 +1,26 @@
+[
+    {},
+    [
+        {
+            "enclosing": "exact:v5:AAAAAAAAAAAAAAAAAAAAAA",
+            "callable": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
+            "anchor": {
+                "start": 10,
+                "end": 25
+            }
+        }
+    ],
+    {
+        "enclosing": "exact:v5:AAAAAAAAAAAAAAAAAAAAAA",
+        "callable": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ"
+    },
+    {
+        "enclosing": "",
+        "callable": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
+        "anchor": {
+            "start": 10,
+            "end": 25
+        }
+    },
+    "not a seed"
+]

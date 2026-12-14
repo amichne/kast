@@ -270,7 +270,7 @@ Source evidence:
 
 ### callback effect pack
 
-A workspace JSON file, declared by `kast-packs.json`, whose rules state how a named Kotlin function uses one function-typed parameter. A query applies packs only under `--packs`; each rule must bind to exactly one function on the current read.
+A workspace JSON file, declared by `kast-packs.json`, whose rules state how a named Kotlin function or compiled Java method uses one parameter that takes a lambda. A query applies packs only under `--packs`; each rule must bind to exactly one function on the current read.
 
 Example: A rule says `Steps.step` stores its lambda and only `Steps.run` invokes it, so CALLERS can name `run` as the invoker under `--packs`.
 Keep distinct: A pack rule supplies only missing effect proof. Compiler evidence that contradicts the rule refutes it, and a binary `callsInPlace` contract outranks it. `kast packs check` lists every pack and rule binding without running a query.

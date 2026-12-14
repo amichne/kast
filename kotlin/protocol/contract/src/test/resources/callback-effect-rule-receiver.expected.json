@@ -1,0 +1,11 @@
+{
+  "id": "each",
+  "callable": {
+    "owner": "com.acme.test",
+    "name": "every",
+    "parameters": ["kotlin.Function1"],
+    "receiver": "kotlin.collections.Iterable"
+  },
+  "parameter": 0,
+  "effect": { "type": "IN_PLACE", "invocation": "EXACTLY_ONCE" }
+}

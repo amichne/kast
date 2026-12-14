@@ -47,7 +47,9 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
                 "use with --output symbols.\n" +
                 "Bound presentation with --max-results and --max-returned-bytes; preserve qualifications.\n" +
                 "Sources: --name, --ref, --file/--offset, --all (with --kind, --in, --source-set), " +
-                "--library PACKAGE with --name, or --from RESULT for a retained result.\n" +
+                "--library PACKAGE with --name, --from RESULT for a retained result, or --impact-seed SEED.\n" +
+                "--impact-seed copies one producerSeed of a callers row unchanged; add --flow " +
+                "kotlin-forward-v1 or kotlin-java-forward-v2, and --output value-paths --retain.\n" +
                 "Pipeline stages apply in argv order: --relation, --visibility LIST, and set stages " +
                 "--intersect, --union, --minus, --with (semi join), --without (anti join), each naming a " +
                 "retained RESULT from --retain. --minus and --without prove absence only from " +
