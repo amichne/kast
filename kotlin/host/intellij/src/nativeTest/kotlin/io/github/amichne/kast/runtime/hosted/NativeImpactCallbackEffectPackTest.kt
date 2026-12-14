@@ -30,7 +30,13 @@ internal class NativeImpactCallbackEffectPackTest : NativeCallbackEffectPackFixt
         val fixture = prepare(IMPACT_PACK_FILES, "mocking.json")
         val seed = rulePlacedSeed(fixture)
         val capture = NativePacketQueryCapture(fixture.valueServices())
-        val unpacked = capture.request(seed, emptyList(), emptyList(), packetQueryDomain())
+        val unpacked =
+            capture.request(
+                producer = seed,
+                targets = emptyList(),
+                declarations = emptyList(),
+                domain = packetQueryDomain(),
+            )
         val (packed, effects) = admitPacks(fixture, unpacked)
         assertEquals(listOf("mocking.every"), effects.bound.map { it.identity.rule.value })
         val packedCapture = NativePacketQueryCapture(fixture.valueServices(effects))
