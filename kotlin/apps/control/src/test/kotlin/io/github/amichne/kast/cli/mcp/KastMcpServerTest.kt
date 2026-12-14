@@ -4,12 +4,15 @@ import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.CliTextDocument
 import io.github.amichne.kast.cli.CliTextDocumentAdmission
 import io.github.amichne.kast.cli.LiveReadOutputSchemaTest
+import io.github.amichne.kast.cli.direct.DirectToolRegistration
 import io.github.amichne.kast.cli.direct.directSupportTools
 import io.github.amichne.kast.cli.direct.directToolDocument
+import io.github.amichne.kast.cli.direct.directToolName
 import io.github.amichne.kast.cli.installedHostedBootstrap
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
+import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
@@ -41,7 +44,7 @@ class KastMcpServerTest {
     fun `initialize leaves workspace preparation untouched`() {
         val output = ByteArrayOutputStream()
         KastMcpServer(
-                catalog = emptyList(),
+                registration = DirectToolRegistration(emptySet()) { error("Initialization must not project tools") },
                 invoke = { _, _ -> error("semantic invocation was not requested") },
                 root = { error("initialization must not discover a workspace") },
                 diagnostic = PrintStream(ByteArrayOutputStream()),
@@ -81,6 +84,103 @@ class KastMcpServerTest {
             )
         assertEquals(1, output.toString(Charsets.UTF_8).lineSequence().count(String::isNotBlank))
         assertEquals("", diagnostics.toString(Charsets.UTF_8))
+    }
+
+    @Test
+    fun `discovery metadata ping and call admission use registrations without listing schemas`() {
+        for (profile in PublicToolCatalog.entries) {
+            val requests = discoveryAndCalls()
+            var rootChecks = 0
+            val output = ByteArrayOutputStream()
+            KastMcpServer(
+                    registration =
+                        DirectToolRegistration(setOf(directToolName("query_symbols"))) {
+                            error("No tools/list request")
+                        },
+                    invoke = { _, _ -> error("No admitted workspace") },
+                    root = {
+                        rootChecks++
+                        CanonicalRootDiscovery.Rejected(CanonicalRootFailure.ROOT_MARKER_NOT_FOUND)
+                    },
+                    diagnostic = PrintStream(ByteArrayOutputStream()),
+                    queryCatalog = profile,
+                )
+                .run(BufferedInputStream(requests.byteInputStream()), PrintStream(output))
+            val results =
+                output
+                    .toString(Charsets.UTF_8)
+                    .lineSequence()
+                    .filter(String::isNotBlank)
+                    .map {
+                        Json.parseToJsonElement(it).jsonObject.getValue("result").jsonObject
+                    }
+                    .toList()
+            assertEquals(6, results.size)
+            val producerError =
+                when (profile) {
+                    PublicToolCatalog.COMMON -> "UNKNOWN_TOOL"
+                    PublicToolCatalog.COMPLETE -> "NOT_GRADLE_WORKSPACE"
+                }
+            assertEquals(
+                listOf("UNKNOWN_TOOL", "NOT_GRADLE_WORKSPACE", producerError, producerError),
+                results.drop(2).map {
+                    it.getValue("structuredContent")
+                        .jsonObject
+                        .getValue("error")
+                        .jsonObject
+                        .getValue("code")
+                        .jsonPrimitive
+                        .content
+                },
+            )
+            assertEquals(if (profile == PublicToolCatalog.COMPLETE) 3 else 1, rootChecks)
+        }
+    }
+
+    private fun discoveryAndCalls() =
+        listOf(
+                TestModernRequest(1, "server/discover"),
+                TestModernRequest(2, "ping"),
+                TestModernRequest(3, "tools/call", TestModernParams(name = "unknown")),
+                TestModernRequest(4, "tools/call", TestModernParams(name = "query_symbols")),
+                TestModernRequest(5, "tools/call", TestModernParams(name = "impact")),
+                TestModernRequest(6, "tools/call", TestModernParams(name = "producer_invocations")),
+            )
+            .joinToString("\n", postfix = "\n") { testMcpJson.encodeToString(it) }
+
+    @Test
+    fun `an unbound result contract rejects before the tool can run`() {
+        val registration =
+            DirectToolRegistration(setOf(directToolName("unbound_tool"))) {
+                error("Invocation must not list tools")
+            }
+        val request = TestModernRequest(1, "tools/call", TestModernParams(name = "unbound_tool"))
+        val output = ByteArrayOutputStream()
+        val diagnostics = ByteArrayOutputStream()
+        var invocations = 0
+        KastMcpServer(
+                registration,
+                invoke = { _, _ ->
+                    invocations++
+                    error("A tool must have a result contract")
+                },
+                root = ::admittedRoot,
+                diagnostic = PrintStream(diagnostics),
+            )
+            .run(BufferedInputStream(testMcpJson.encodeToString(request).byteInputStream()), PrintStream(output))
+        val result = Json.parseToJsonElement(output.toString(Charsets.UTF_8)).jsonObject.getValue("result").jsonObject
+        val error = result.getValue("structuredContent").jsonObject.getValue("error").jsonObject
+        assertEquals("INVALID_RESULT_SCHEMA", error.getValue("code").jsonPrimitive.content)
+        assertEquals(0, invocations)
+        val events =
+            diagnostics.toString(Charsets.UTF_8).lineSequence().filter(String::isNotEmpty).map {
+                mcpWire.decodeFromString(McpCallEvent.serializer(), it)
+            }
+        assertEquals(
+            listOf(McpCallOutcome.STARTED, McpCallOutcome.REJECTED),
+            events.map { it.outcome }.toList(),
+        )
+        assertTrue(events.all { it.stage == McpCallStage.ADMISSION && it.tool == "unbound_tool" })
     }
 
     @Test

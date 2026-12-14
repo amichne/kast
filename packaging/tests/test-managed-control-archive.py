@@ -72,6 +72,7 @@ class ControlArchiveTest(unittest.TestCase):
             [
                 str(runtime / "host/Kast.app/Contents/jbr/Contents/Home/bin/java"),
                 f"-XX:ArchiveClassesAtExit={stage / 'lib/control.jsa'}",
+                "-XX:TieredStopAtLevel=1",
                 "-cp",
                 f"{stage / 'lib/kast-cli.jar'}:{stage / 'lib/kotlin-stdlib.jar'}",
                 "io.github.amichne.kast.cli.KastControlMain",

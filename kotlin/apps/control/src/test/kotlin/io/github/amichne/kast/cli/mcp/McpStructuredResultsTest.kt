@@ -1,5 +1,7 @@
 package io.github.amichne.kast.cli.mcp
 
+import com.networknt.schema.SchemaRegistry
+import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.cli.generatedRequestSchema
@@ -17,6 +19,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -111,6 +114,33 @@ class McpStructuredResultsTest {
     }
 
     @Test
+    fun `admitted reads share a single queued compilation of their own validator`() {
+        val queued = mutableListOf<Runnable>()
+        val compiled = mutableListOf<String>()
+        val validators =
+            SemanticResultValidators(executor = { queued.add(it) }) { name ->
+                compiled.add(name)
+                SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
+                    .getSchema(McpResultSchemas.schemaFor(name).toString())
+            }
+        val query = PublicToolIdentity.QUERY_SYMBOLS
+        validators.prepare(query)
+        validators.prepare(query)
+        assertTrue(compiled.isEmpty())
+        queued.single().run()
+        assertSame(validators[query.toolName], validators[query.toolName])
+        assertEquals(listOf("query_symbols"), compiled)
+    }
+
+    @Test
+    fun `result validation preserves a failed compilation instead of accepting an unchecked reply`() {
+        val failure = IllegalStateException("Incompatible fixture schema")
+        val validators = SemanticResultValidators(executor = { it.run() }) { throw failure }
+        validators.prepare(PublicToolIdentity.QUERY_SYMBOLS)
+        assertSame(failure, assertThrows(IllegalStateException::class.java) { validators["query_symbols"] })
+    }
+
+    @Test
     fun `result lookup loads only its own schema and retains it for repeated requests`() {
         val available =
             mutableMapOf(
@@ -157,6 +187,10 @@ class McpStructuredResultsTest {
         }
         val malformed = McpResultSchemas.Resources { path -> if (path == indexPath) index else "{" }
         assertThrows(SerializationException::class.java) { malformed.schemaFor("replace_body") }
+        val invalidRoot = McpResultSchemas.Resources { path ->
+            if (path == indexPath) index else schema.replaceFirst("\"anyOf\"", "\"unexpected\"")
+        }
+        assertThrows(SerializationException::class.java) { invalidRoot.schemaFor("replace_body") }
         for (available in listOf(emptyMap(), mapOf(indexPath to index))) {
             val resources = McpResultSchemas.Resources { path -> available.getValue(path) }
             assertThrows(NoSuchElementException::class.java) { resources.schemaFor("replace_body") }

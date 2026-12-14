@@ -330,8 +330,10 @@ func trainArchive(ctx context.Context, run runner, stage, runtime, target, tempo
 	for _, path := range entry.ClassPath {
 		classPath = append(classPath, filepath.Join(stage, filepath.FromSlash(path)))
 	}
+	// Only this short training JVM skips higher compilation tiers. Normal commands use the runtime defaults.
 	command := append([]string{filepath.Join(runtime, filepath.FromSlash(home), "bin", "java"),
-		"-XX:ArchiveClassesAtExit=" + archive, "-cp", strings.Join(classPath, ":"), entry.MainClass},
+		"-XX:ArchiveClassesAtExit=" + archive, "-XX:TieredStopAtLevel=1",
+		"-cp", strings.Join(classPath, ":"), entry.MainClass},
 		entry.ArchiveTraining...)
 	// Training reads no installation state; an empty HOME keeps it from reaching any.
 	empty, err := os.MkdirTemp(temporary, "kast-control-archive-")

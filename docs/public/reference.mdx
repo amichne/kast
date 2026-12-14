@@ -107,6 +107,9 @@ Agents that support the Kast plugin can use `kast agent install` instead. Instal
 | `health_check` | Report the workspace binding and whether it is indexed. It does not check answers. |
 
 The server's `tools/list` carries the input and output schema of each tool.
+While one query, diagnostic, or health check waits for the workspace, the server can still answer `ping` and `tools/list`.
+Match each reply to its request ID. Tool calls run one at a time, so send the next `tools/call` after the current one finishes.
+A ping confirms that the server can respond. Use `health_check` to check workspace readiness.
 
 ## Workspace settings
 

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.mcp
 
+import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -7,7 +8,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 
-/** The input owner selects cancellation. The worker owns one interruptible semantic exchange. */
+/**
+ * A single read worker leaves the input owner free to serve passive requests. Only runner-controlled reads accept
+ * cancellation. Bounded reads drain before another tool or the end of the session, as they do when run inline.
+ */
 internal class McpRunnerInvocationOwner(
     private val publish: (McpResponse) -> Unit,
     private val cancelled: (String) -> Unit,
@@ -28,10 +32,15 @@ internal class McpRunnerInvocationOwner(
                 is State.Owned -> current.invocation.active
             }
 
-    fun start(id: JsonElement, tool: String, operation: () -> McpResponse) {
+    fun awaitBoundedRead() {
+        val current = state as? State.Owned ?: return
+        if (current.invocation.mode == QueryExecutionModeDocument.BOUNDED) stop()
+    }
+
+    fun start(id: JsonElement, tool: String, mode: QueryExecutionModeDocument, operation: () -> McpResponse) {
         stopCompleted()
         check(state == State.Idle)
-        val invocation = Invocation(id, tool, operation, this)
+        val invocation = Invocation(id, tool, mode, operation, this)
         state = State.Owned(invocation)
         invocation.start()
     }
@@ -47,10 +56,11 @@ internal class McpRunnerInvocationOwner(
             when (val current = state) {
                 State.Idle -> Unit
                 is State.Owned ->
-                    if (cancellation?.requestId == current.invocation.id) {
-                        current.invocation.cancel()
-                        current.invocation.join()
-                    }
+                    if (
+                        current.invocation.mode == QueryExecutionModeDocument.RUNNER_CONTROLLED &&
+                            cancellation?.requestId == current.invocation.id
+                    )
+                        stop()
             }
         }
     }
@@ -59,7 +69,7 @@ internal class McpRunnerInvocationOwner(
         when (val current = state) {
             State.Idle -> Unit
             is State.Owned -> {
-                current.invocation.cancel()
+                if (current.invocation.mode == QueryExecutionModeDocument.RUNNER_CONTROLLED) current.invocation.cancel()
                 current.invocation.join()
                 state = State.Idle
             }
@@ -80,6 +90,7 @@ internal class McpRunnerInvocationOwner(
     private class Invocation(
         val id: JsonElement,
         private val tool: String,
+        val mode: QueryExecutionModeDocument,
         private val operation: () -> McpResponse,
         private val owner: McpRunnerInvocationOwner,
     ) {

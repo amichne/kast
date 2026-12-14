@@ -40,6 +40,14 @@ internal sealed interface ManagementParsing {
     data class Print(val text: String, val error: Boolean) : ManagementParsing
 }
 
+/** Publish only the exact, successful help vectors that need no installation or workspace. */
+fun managementRootHelp(): Map<String, String> =
+    listOf("--help", "-h").associateWith { flag ->
+        val help = parseManagementCommand(listOf(flag))
+        check(help is ManagementParsing.Print && !help.error && help.text.isNotBlank())
+        help.text
+    }
+
 internal fun parseManagementCommand(arguments: List<String>): ManagementParsing {
     if (arguments.firstOrNull() in publicQueryNamespaces)
         return ManagementParsing.Selected(ManagementCommand.PublicQuery(arguments.toList()))
