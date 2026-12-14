@@ -15,16 +15,21 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ImportedModelRestoreTest {
-    private fun TestScope.operation(limitMillis: Long) =
-        (NativeWorkspacePreparation.admit("open", limitMillis, { currentTime * NANOS_PER_MILLI }) as Refinement.Refined)
-            .value
+    private suspend fun TestScope.restore(
+        limitMillis: Long,
+        isDisposed: () -> Boolean = { false },
+        projectModelApplied: () -> Boolean = { true },
+        whenRestored: (() -> Unit) -> Unit,
+    ): ImportedModelRestore {
+        val admitted = NativeWorkspacePreparation.admit("open", limitMillis, { currentTime * NANOS_PER_MILLI })
+        val operation = (admitted as Refinement.Refined).value
+        return awaitImportedModelRestore(operation, isDisposed, projectModelApplied, whenRestored)
+    }
 
     @Test
     fun `reuse waits for the stored model that IntelliJ restores after project open`() = runTest {
         lateinit var restored: () -> Unit
-        val waiter = async {
-            awaitImportedModelRestore(operation(10_000), isDisposed = { false }) { restored = it }
-        }
+        val waiter = async { restore(10_000) { restored = it } }
         runCurrent()
         advanceTimeBy(860)
         runCurrent()
@@ -34,29 +39,46 @@ class ImportedModelRestoreTest {
     }
 
     @Test
+    fun `a restored Gradle store waits for the cached project model before reuse`() = runTest {
+        var applied = false
+        val waiter = async { restore(1_000, projectModelApplied = { applied }) { it() } }
+        runCurrent()
+        assertFalse(waiter.isCompleted, "Applying the cached project model would invalidate an immediate read")
+        applied = true
+        assertEquals(ImportedModelRestore.RESTORED, waiter.await())
+    }
+
+    @Test
+    fun `project model application shares the existing restore deadline`() = runTest {
+        val outcome = restore(1_000, projectModelApplied = { false }) { it() }
+        assertEquals(ImportedModelRestore.DEADLINE_EXCEEDED, outcome)
+        assertEquals(1_000, currentTime)
+    }
+
+    @Test
     fun `a store restored before subscription does not delay reuse`() = runTest {
-        val outcome = awaitImportedModelRestore(operation(1_000), isDisposed = { false }) { it() }
+        val outcome = restore(1_000) { it() }
         assertEquals(ImportedModelRestore.RESTORED, outcome)
         assertEquals(0, currentTime)
     }
 
     @Test
     fun `a restore that never completes ends at the parent deadline`() = runTest {
-        val outcome = awaitImportedModelRestore(operation(1_000), isDisposed = { false }) {}
+        val outcome = restore(1_000) {}
         assertEquals(ImportedModelRestore.DEADLINE_EXCEEDED, outcome)
         assertEquals(1_000, currentTime)
     }
 
     @Test
     fun `project disposal ends the wait without a restored result`() = runTest {
-        val outcome = awaitImportedModelRestore(operation(10_000), isDisposed = { currentTime >= 300 }) {}
+        val outcome = restore(10_000, isDisposed = { currentTime >= 300 }) {}
         assertEquals(ImportedModelRestore.DISPOSED, outcome)
         assertTrue(currentTime < 10_000)
     }
 
     @Test
     fun `disposal wins over a restore signal from the disposed project`() = runTest {
-        val outcome = awaitImportedModelRestore(operation(1_000), isDisposed = { true }) { it() }
+        val outcome = restore(1_000, isDisposed = { true }) { it() }
         assertEquals(ImportedModelRestore.DISPOSED, outcome)
     }
 }

@@ -10,13 +10,16 @@ import com.intellij.openapi.externalSystem.util.ExternalSystemUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.newvfs.RefreshQueue
+import com.intellij.openapi.vfs.newvfs.VfsImplUtil
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure as PublicFailure
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshResult
 import io.github.amichne.kast.runtime.hosted.ProjectDocumentPreparation
 import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessHost
+import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.prepareProjectJbr
 import io.github.amichne.kast.runtime.hosted.prepareProjectDocuments
 import io.github.amichne.kast.runtime.hosted.saveProjectDocuments
@@ -354,6 +357,18 @@ internal class IntellijWorkspaceRefreshPort(
 
     companion object {
         val GRADLE = ProjectSystemId("GRADLE")
+
+        /**
+         * Invalidate just the configured Gradle user file, outside a read action. A timestamp-based refresh misses
+         * same-size edits with a restored timestamp. The native checksum and a later import must see the same file.
+         */
+        fun refreshGradleUserProperties(path: Path): Refinement<VirtualFile, ManagedImportReuse> {
+            val file = LocalFileSystem.getInstance().findFileByNioFile(path)
+            if (file == null || !file.isValid || file.isDirectory)
+                return Refinement.Rejected(ManagedImportReuse.USER_PROPERTIES_UNAVAILABLE)
+            VfsImplUtil.forceSyncRefresh(file)
+            return Refinement.Refined(file)
+        }
     }
 }
 

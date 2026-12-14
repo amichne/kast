@@ -230,7 +230,7 @@ internal class IdeLifecycleNative(
                 return blocked(it)
             }
             state.progress(LifecycleRequest(operation.requestId), operation.enter(IdeLifecycleStage.IMPORTING))
-            when (awaitImportedModelRestore(project, operation)) {
+            when (awaitImportedModelRestore(project, operation, importScopes)) {
                 ImportedModelRestore.RESTORED -> Unit
                 ImportedModelRestore.DISPOSED -> return blocked(IdeLifecycleFailure.DISPOSED)
                 ImportedModelRestore.DEADLINE_EXCEEDED -> return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)

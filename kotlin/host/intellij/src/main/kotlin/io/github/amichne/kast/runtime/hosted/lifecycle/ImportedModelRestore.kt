@@ -10,23 +10,35 @@ internal enum class ImportedModelRestore {
     DEADLINE_EXCEEDED,
 }
 
-/** IntelliJ loads the stored Gradle model after project open; an earlier read observes no imported model. */
+/**
+ * IntelliJ restores Gradle data and applies the cached project model independently. The latter can invalidate an
+ * immediate read or replace a new import, so both must settle before choosing whether to reuse the model.
+ */
 internal suspend fun awaitImportedModelRestore(
     project: Project,
     operation: NativeWorkspacePreparation,
+    scopes: List<InitialImportScope>,
 ): ImportedModelRestore =
-    awaitImportedModelRestore(operation, project::isDisposed) { restored ->
+    awaitImportedModelRestore(
+        operation = operation,
+        isDisposed = project::isDisposed,
+        projectModelApplied = { scopes.all(InitialImportScope::canImportModel) },
+    ) { restored ->
         ExternalProjectsManager.getInstance(project).runWhenInitializedInBackground(restored)
     }
 
 internal suspend fun awaitImportedModelRestore(
     operation: NativeWorkspacePreparation,
     isDisposed: () -> Boolean,
+    projectModelApplied: () -> Boolean,
     whenRestored: (() -> Unit) -> Unit,
 ): ImportedModelRestore {
     val restored = AtomicBoolean(false)
     whenRestored { restored.set(true) }
-    val settled = awaitLifecycleCondition(operation.deadline, operation.nanoTime) { isDisposed() || restored.get() }
+    val settled =
+        awaitLifecycleCondition(operation.deadline, operation.nanoTime) {
+            isDisposed() || (restored.get() && projectModelApplied())
+        }
     return when {
         isDisposed() -> ImportedModelRestore.DISPOSED
         settled -> ImportedModelRestore.RESTORED
