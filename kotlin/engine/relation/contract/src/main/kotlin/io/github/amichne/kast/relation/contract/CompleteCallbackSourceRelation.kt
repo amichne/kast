@@ -80,7 +80,9 @@ internal fun CallbackInvocationFlowCause.sourceAdmission(): Refinement<Unit, Sta
         CallbackInvocationFlowCause.PARAMETER_ESCAPES,
         CallbackInvocationFlowCause.CALLBACK_CYCLE,
         CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION,
-        CallbackInvocationFlowCause.NO_INVOCATION_PROVEN -> Refinement.Refined(Unit)
+        CallbackInvocationFlowCause.NO_INVOCATION_PROVEN,
+        CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE,
+        CallbackInvocationFlowCause.OVERRIDABLE_CALLEE -> Refinement.Refined(Unit)
         CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE,
         CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING,
         CallbackInvocationFlowCause.SUPPLIER_TARGET_MISMATCH,

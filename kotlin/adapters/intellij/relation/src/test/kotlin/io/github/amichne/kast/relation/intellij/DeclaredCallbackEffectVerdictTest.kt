@@ -20,6 +20,9 @@ class DeclaredCallbackEffectVerdictTest {
             CallbackInvocationFlowCause.EXTERNAL_CALLABLE,
             CallbackInvocationFlowCause.OUTSIDE_DOMAIN,
             CallbackInvocationFlowCause.NO_INVOCATION_PROVEN,
+            // The scan cannot read the member that runs the lambda; a rule for that member supplies the effect.
+            CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE,
+            CallbackInvocationFlowCause.OVERRIDABLE_CALLEE,
             CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN,
         )
 

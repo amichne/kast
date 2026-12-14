@@ -182,6 +182,10 @@ internal class IntellijCallbackBindingReader(
                 ?: return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
         if (!context.scope.nativeScope.contains(file))
             return Refinement.Rejected(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
+        when (val body = context.calleeBodyProof(function)) {
+            is Refinement.Refined -> Unit
+            is Refinement.Rejected -> return body
+        }
         val endpoint =
             when (val result = context.target(function)) {
                 is Refinement.Refined -> result.value

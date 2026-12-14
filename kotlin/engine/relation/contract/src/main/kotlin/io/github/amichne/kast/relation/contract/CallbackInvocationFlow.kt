@@ -29,6 +29,12 @@ enum class CallbackInvocationFlowCause {
     CALLBACK_CYCLE,
     NESTED_CALLBACK_EXECUTION,
     NO_INVOCATION_PROVEN,
+
+    /** The lambda goes to a member with no body, such as an interface or abstract member. No read code runs it. */
+    UNIMPLEMENTED_CALLEE,
+
+    /** The lambda goes to an open or interface member. An override that the scan does not read can run or store it. */
+    OVERRIDABLE_CALLEE,
     WORK_LIMIT_REACHED,
     TIME_LIMIT_REACHED,
     RESULT_LIMIT_REACHED,
