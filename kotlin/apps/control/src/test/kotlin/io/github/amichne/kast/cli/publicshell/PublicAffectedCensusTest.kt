@@ -142,6 +142,7 @@ class PublicAffectedCensusTest {
             public class Store<T> extends Base implements Api {
                 private static final int LIMIT = 10, SPARE = 2;
                 private final Map<String, T> items = new HashMap<>();
+                int gone[], kept[][];
                 public Store() { this(LIMIT); }
                 @Override public T get(int index) { if (index > 0) { int local = 1; } return null; }
                 public <R> List<R> map(Function<T, R> mapper) throws IOException { return List.of(); }
@@ -160,6 +161,8 @@ class PublicAffectedCensusTest {
                 member("LIMIT", PROPERTY),
                 member("SPARE", PROPERTY),
                 member("items", PROPERTY),
+                member("gone", PROPERTY),
+                member("kept", PROPERTY),
                 member("Store", CONSTRUCTOR),
                 member("get", FUNCTION, OVERRIDE, OPERATOR),
                 member("map", FUNCTION),

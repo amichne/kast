@@ -67,9 +67,16 @@ internal class AffectedJavaCensus(tokens: List<AffectedToken>) : CensusReader(to
                 if (token.text in kotlinOperators) traits += AffectedCensusTrait.OPERATOR
                 declare(index, AffectedKind.FUNCTION, traits.toSet())
             }
-            next in fieldEnds && (typed(previous) || previous?.text == ",") ->
+            text(afterDimensions(index + 1)) in fieldEnds && (typed(previous) || previous?.text == ",") ->
                 declare(index, AffectedKind.PROPERTY, traits.toSet())
         }
+    }
+
+    /** The index after the array dimensions that a field name can carry, as `int gone[][];` does. */
+    private fun afterDimensions(start: Int): Int {
+        var at = start
+        while (text(at) == "[" && text(at + 1) == "]") at += 2
+        return at
     }
 
     /** A record component is a field that its accessor method reads. */
