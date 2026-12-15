@@ -318,22 +318,6 @@ internal class IntellijRelationLocators(
                 }
         }
 
-    private data class DetachedSite(
-        val file: SymbolDiscoveryFileIdentity,
-        val range: ExactDeclarationTextRange,
-        val descriptor: RelationProviderItemDescriptor,
-    )
-
-    private fun PsiElement.detachedClass(): Refinement<RelationProviderElementClass, RelationLimitation> =
-        when (val parsed = RelationProviderElementClass.parse(javaClass.name)) {
-            is Refinement.Refined -> parsed
-            is Refinement.Rejected -> unavailable()
-        }
-
-    private fun PsiElement.relativeWholeRange(): TextRange = textRange.shiftLeft(textRange.startOffset)
-
-    private fun unavailable() = Refinement.Rejected(RelationLimitation.PROVIDER_INCOMPLETE)
-
     private fun detachedFile(element: PsiElement): Refinement<SymbolDiscoveryFileIdentity, RelationLimitation> {
         val file = element.containingFile?.virtualFile ?: return unavailable()
         return when (val detached = projection.detach(file)) {
@@ -341,23 +325,41 @@ internal class IntellijRelationLocators(
             IntellijDetachedRelationFile.Unsupported -> unavailable()
         }
     }
-
-    private fun <Value, Result> Refinement<Value, RelationLimitation>.map(
-        transform: (Value) -> Result
-    ): Refinement<Result, RelationLimitation> =
-        when (this) {
-            is Refinement.Refined -> Refinement.Refined(transform(value))
-            is Refinement.Rejected -> this
-        }
-
-    private fun <Value, Result> Refinement<Value, RelationLimitation>.flatMap(
-        transform: (Value) -> Refinement<Result, RelationLimitation>
-    ): Refinement<Result, RelationLimitation> =
-        when (this) {
-            is Refinement.Refined -> transform(value)
-            is Refinement.Rejected -> this
-        }
 }
+
+/* Pure values of a detached locator site; they hold no read state. */
+
+private data class DetachedSite(
+    val file: SymbolDiscoveryFileIdentity,
+    val range: ExactDeclarationTextRange,
+    val descriptor: RelationProviderItemDescriptor,
+)
+
+private fun PsiElement.detachedClass(): Refinement<RelationProviderElementClass, RelationLimitation> =
+    when (val parsed = RelationProviderElementClass.parse(javaClass.name)) {
+        is Refinement.Refined -> parsed
+        is Refinement.Rejected -> unavailable()
+    }
+
+private fun PsiElement.relativeWholeRange(): TextRange = textRange.shiftLeft(textRange.startOffset)
+
+private fun unavailable() = Refinement.Rejected(RelationLimitation.PROVIDER_INCOMPLETE)
+
+private fun <Value, Result> Refinement<Value, RelationLimitation>.map(
+    transform: (Value) -> Result
+): Refinement<Result, RelationLimitation> =
+    when (this) {
+        is Refinement.Refined -> Refinement.Refined(transform(value))
+        is Refinement.Rejected -> this
+    }
+
+private fun <Value, Result> Refinement<Value, RelationLimitation>.flatMap(
+    transform: (Value) -> Refinement<Result, RelationLimitation>
+): Refinement<Result, RelationLimitation> =
+    when (this) {
+        is Refinement.Refined -> transform(value)
+        is Refinement.Rejected -> this
+    }
 
 internal sealed interface IntellijRestoredDefinition {
     val element: PsiElement
