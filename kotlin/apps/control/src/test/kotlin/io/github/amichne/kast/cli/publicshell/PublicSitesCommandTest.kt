@@ -52,7 +52,7 @@ class PublicSitesCommandTest {
         val parsed =
             parsePublicCliArguments(
                 listOf("query", "sites", "--ref", "exact:v5:T", "--relation-in", "src") +
-                    listOf("--accounted", "--list-callable-references", "--workspace", "w")
+                    listOf("--accounted", "--list-callable-references", "--omit-line-text", "--workspace", "w")
             )
         val command = assertRefined(parsed) as PublicCliCommand.Sites
         assertEquals(PublicToolCatalog.COMPLETE, command.catalog)
@@ -63,6 +63,7 @@ class PublicSitesCommandTest {
                 CliSourceDomain(null, "src", CliSourcePolicy.PRODUCTION_AND_TEST, CliGeneratedSources.INCLUDE),
                 SitesCallableReferences.LISTED,
                 SitesAccounting.REPORTED,
+                SitesLineText.OMITTED,
             ),
             command.request,
         )

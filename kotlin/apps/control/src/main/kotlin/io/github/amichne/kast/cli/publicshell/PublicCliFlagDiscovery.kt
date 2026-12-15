@@ -109,7 +109,8 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.MAX_DIAGNOSTICS -> null
             // Presentation choices of the sites command; no query field carries them.
             PublicCliFlag.ACCOUNTED,
-            PublicCliFlag.LIST_CALLABLE_REFERENCES -> null
+            PublicCliFlag.LIST_CALLABLE_REFERENCES,
+            PublicCliFlag.OMIT_LINE_TEXT -> null
             // The affected command reads its base revision with git; no query field carries it.
             PublicCliFlag.BASE -> null
         }

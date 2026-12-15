@@ -23,34 +23,6 @@
     "sites_total": 2,
     "accounted": "b.kt:1:8\nb.kt:1:24"
   },
-  "0ddd37272ed86f125ea5866e": {
-    "verdict": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": [
-      {
-        "file": "a.kt",
-        "line": 2,
-        "context": "CODE"
-      },
-      {
-        "file": "b.kt",
-        "line": 1,
-        "context": "TYPE"
-      }
-    ],
-    "documentation_links": 1,
-    "import_lines": 2,
-    "callable_references": 3,
-    "labels": 4
-  },
   "1582f2bf4cbd980dda579a5d": {
     "verdict": {
       "type": "complete",
@@ -141,6 +113,34 @@
     "sites_total": 0,
     "accounted": ""
   },
+  "6342d49f1fb9b5d47e92e21c": {
+    "verdict": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": [
+      {
+        "file": "a.kt",
+        "line": 2,
+        "context": "CODE"
+      },
+      {
+        "file": "b.kt",
+        "line": 1,
+        "context": "TYPE"
+      }
+    ],
+    "documentation_links": 1,
+    "import_lines": 2,
+    "callable_references": 3,
+    "labels": 4
+  },
   "67fa208ccd151bf42414b403": {
     "verdict": {
       "type": "complete",
@@ -159,6 +159,29 @@
     "labels": 0,
     "sites_total": 0,
     "accounted": ""
+  },
+  "7bb96ff04fa192dc221054e7": {
+    "verdict": {
+      "type": "qualified",
+      "status": "qualified",
+      "exhaustive": false,
+      "failures": 1,
+      "omissions": 0,
+      "total": 0,
+      "excluded_callback_calls": 0,
+      "evidence_complete": true
+    },
+    "sites": [
+      {
+        "file": "a.kt",
+        "line": 2,
+        "context": "CODE"
+      }
+    ],
+    "documentation_links": 1,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0
   },
   "a6b6d15983be010592d08156": {
     "verdict": {
@@ -391,29 +414,6 @@
     "labels": 0,
     "sites_total": 1,
     "accounted": "b.kt:1:9"
-  },
-  "d6fd61709f82d73a248edafe": {
-    "verdict": {
-      "type": "qualified",
-      "status": "qualified",
-      "exhaustive": false,
-      "failures": 1,
-      "omissions": 0,
-      "total": 0,
-      "excluded_callback_calls": 0,
-      "evidence_complete": true
-    },
-    "sites": [
-      {
-        "file": "a.kt",
-        "line": 2,
-        "context": "CODE"
-      }
-    ],
-    "documentation_links": 1,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0
   },
   "ec4467360a0b49dd58c8ffa1": {
     "verdict": {

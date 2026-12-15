@@ -142,7 +142,7 @@ internal class SitesClassification(
                                 occurrence.line,
                                 occurrence.context,
                                 occurrence.column,
-                                occurrence.text,
+                                occurrence.text.takeIf { request.lineText == SitesLineText.LISTED },
                             )
             }
         }

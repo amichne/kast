@@ -620,7 +620,8 @@ cmd_call_sites() {
     ref=$2
     shift 2
     require_relation_scope "$@"
-    reference_sites --ref "$ref" "$@" --jq "$SITES"
+    # The projection keeps no line text, so the report leaves it out and grows only with the number of sites.
+    reference_sites --ref "$ref" --omit-line-text "$@" --jq "$SITES"
 }
 
 NEWLINE='
@@ -1179,7 +1180,10 @@ find_one() {
         if "$with_ref"; then extra="$extra,\"ref\":\"$ref\""; fi
         # A rejected use list names its reason; the other declarations still answer.
         status=0
-        uses=$(require_relation_scope "$@" && reference_sites --ref "$ref" --accounted "$@" \
+        # Only a listed line shows its text; without lines the report leaves it out.
+        text_flag=--omit-line-text
+        if "$with_lines"; then text_flag=""; fi
+        uses=$(require_relation_scope "$@" && reference_sites --ref "$ref" --accounted ${text_flag:+"$text_flag"} "$@" \
             --jq "def site_limit: $max_sites; def site_lines: $with_lines; def site_tests: $with_tests; $FIND_SITES") ||
             status=$?
         case "$uses" in '{"type":"recipe_rejected",'*) [ "$status" -ne 0 ] || status=64 ;; esac
