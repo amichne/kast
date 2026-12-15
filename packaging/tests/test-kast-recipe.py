@@ -1886,7 +1886,7 @@ class ImpactScopeTest(KastRecipeCase):
         return [{"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers"], "stdout": self.SEED},
                 {"prefix": ["query", "--impact-seed", self.SEED], "stdout": self.COMPLETE}]
 
-    def test_the_relation_scope_and_named_packs_reach_the_seed_query_and_the_run(self) -> None:
+    def test_the_relation_scope_and_named_packs_reach_only_the_seed_query(self) -> None:
         result, calls = self.run_recipe(
             self.plan(), "impact", "--ref", "exact:v5:A", "--relation-production-only", "--seed", "1",
             "--relation-in", "src/main", "--packs=acme-steps,acme-mocking")
@@ -1896,16 +1896,14 @@ class ImpactScopeTest(KastRecipeCase):
             ["--relation-production-only", "--relation-in", "src/main", "--packs=acme-steps,acme-mocking"],
             seed[seed.index("occurrences") + 1:seed.index("--max-returned-bytes")])
         run = calls[1]["argv"]
-        self.assertEqual(
-            ["--retain", "--packs=acme-steps,acme-mocking", "--max-returned-bytes"],
-            run[run.index("value-paths") + 1:run.index(BUDGET)])
+        self.assertEqual(["--retain", "--max-returned-bytes"], run[run.index("value-paths") + 1:run.index(BUDGET)])
 
-    def test_every_pack_reaches_the_run_and_no_selection_sends_none(self) -> None:
-        _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--packs")
-        self.assertIn("--packs", calls[0]["argv"])
-        self.assertIn("--packs", calls[1]["argv"])
-        _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A")
-        self.assertFalse([word for word in calls[1]["argv"] if word.startswith("--packs")])
+    def test_a_pack_selection_never_reaches_the_impact_run(self) -> None:
+        for selection in (["--packs"], ["--packs=acme-steps"], []):
+            result, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", *selection)
+            self.assertEqual(0, result.returncode, (selection, result.stderr))
+            self.assertEqual(selection, [word for word in calls[0]["argv"] if word.startswith("--packs")])
+            self.assertFalse([word for word in calls[1]["argv"] if word.startswith("--packs")], selection)
 
     def test_the_flow_reaches_the_run_in_the_cli_spelling(self) -> None:
         _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--flow", "KOTLIN_JAVA_FORWARD_V2")
