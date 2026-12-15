@@ -80,6 +80,34 @@ class PublicAffectedCensusTest {
     }
 
     @Test
+    fun `a parenthesized receiver is a receiver, not a destructuring or an anonymous function`() {
+        val text =
+            """
+            fun (String).gone() = 1
+            fun ((Int) -> Unit)?.called() = Unit
+            val (String).doubled: Int get() = length * 2
+            fun outer() {
+                val (left, right) = 1 to 2
+                val handler = fun (value: Int) = value
+            }
+            """
+                .trimIndent()
+
+        assertEquals(
+            listOf(
+                member("gone", FUNCTION),
+                member("called", FUNCTION),
+                member("doubled", PROPERTY),
+                member("outer", FUNCTION),
+                local("left", PROPERTY),
+                local("right", PROPERTY),
+                local("handler", PROPERTY),
+            ),
+            census(text),
+        )
+    }
+
+    @Test
     fun `comments, strings and templates declare nothing`() {
         val text =
             """

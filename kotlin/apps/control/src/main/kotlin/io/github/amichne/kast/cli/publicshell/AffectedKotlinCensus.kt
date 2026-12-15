@@ -65,7 +65,7 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
     private fun property() {
         val inParameters = frames.lastOrNull() is CensusFrame.Parameters
         if (!inParameters) endPending()
-        if (text(index + 1) == "(") return destructuring(index + 1)
+        if (text(index + 1) == "(" && !receiverGroup(index + 1)) return destructuring(index + 1)
         val name = receiverName(index + 1) ?: return
         val parameters = frames.lastOrNull() as? CensusFrame.Parameters
         if (parameters?.data == true) traits += AffectedCensusTrait.DATA_COMPONENT
@@ -83,18 +83,20 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
         boundary()
     }
 
+    /** Whether the group at [open] is a receiver type, as in `val (String).name`, and not a destructuring. */
+    private fun receiverGroup(open: Int): Boolean {
+        val after = afterGroup(open)
+        return text(after) == "." || text(after) == "?" && text(after + 1) == "."
+    }
+
     /**
      * The index of the declared name after `fun` or `val`: type parameters, then an optional receiver type such as
-     * `List<T>?.`, then the name. Null where no name follows, as in `fun (` or `val (`.
+     * `List<T>?.` or `(String).`, then the name. Null where no name follows, as in `fun (` or `val (`.
      */
     private fun receiverName(start: Int): Int? {
         var at = start
         if (text(at) == "<") at = afterAngles(at)
-        if (text(at) == "(") {
-            // A function type receiver: `(A) -> B.name`.
-            at = afterGroup(at)
-            if (text(at) == "->") at++ else return null
-        }
+        if (text(at) == "(") at = afterReceiverGroup(at) ?: return null
         var name: Int? = null
         while (tokens.getOrNull(at)?.word == true) {
             name = at
@@ -105,6 +107,22 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
             at++
         }
         return name
+    }
+
+    /**
+     * The index after the receiver group at [open] and the token that ends it, or null where the group is no receiver,
+     * as the parameters of an anonymous function are not.
+     */
+    private fun afterReceiverGroup(open: Int): Int? {
+        var at = afterGroup(open)
+        if (text(at) == "?") at++
+        return when (text(at)) {
+            // A function type receiver: `(A) -> B.name`.
+            "->" -> at + 1
+            // A parenthesized receiver: `(String).name` or `((A) -> B)?.name`.
+            "." -> at + 1
+            else -> null
+        }
     }
 
     private fun type(at: Int) {
