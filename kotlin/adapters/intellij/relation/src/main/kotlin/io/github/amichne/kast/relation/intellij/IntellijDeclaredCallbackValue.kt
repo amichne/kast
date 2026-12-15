@@ -2,11 +2,15 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.CallbackDependencyContract
+import io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority
+import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackValueBinding
 import io.github.amichne.kast.relation.contract.DeclaredCallbackValueFailure
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.ValueFlowUnsupportedCause
+import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
 import io.github.amichne.kast.workspace.intellij.read.call
@@ -58,6 +62,7 @@ private fun declaredBinding(
             is CallbackBindingPreparation.ContractRejected ->
                 return Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
         }
+    if (selected.binding.yieldsToReviewedModel()) return Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
     val body = context.anonymous(literal) ?: return Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
     return when (
         val binding =
@@ -83,4 +88,12 @@ private fun declaredBinding(
             Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
         }
     }
+}
+
+/** A callable with a reviewed model reads through that model; an inline-parameter proof alone would erase it. */
+private fun CallbackDependencyContract.yieldsToReviewedModel(): Boolean {
+    val binary = authority as? CallbackDependencyContractAuthority.Binary ?: return false
+    if (binary.provenance != CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER) return false
+    val signature = target.signature as? CanonicalCompilerSignature.Function ?: return false
+    return signature.qualifiedIdentity.value in REVIEWED_CALLBACK_VALUE_CALLABLES
 }

@@ -28,3 +28,11 @@ fun <T> discard(fallback: T, selected: () -> T): T {
     selected()
     return fallback
 }
+
+inline fun runInline(block: () -> Unit) {
+    block()
+}
+
+inline fun <T> inlineResult(block: () -> T): T = block()
+
+inline fun deferInline(crossinline block: () -> Unit): () -> Unit = { block() }

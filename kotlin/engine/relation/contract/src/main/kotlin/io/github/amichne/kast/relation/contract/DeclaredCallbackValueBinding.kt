@@ -15,7 +15,10 @@ enum class DeclaredCallbackValueFailure {
     OWNER_MISMATCH,
 }
 
-/** Exact binary contract and selected source supplier; no dependency-body invocation is asserted. */
+/**
+ * Exact binary in-place proof and selected source supplier; no dependency-body invocation is asserted. The proof is a
+ * declared `callsInPlace` contract or an inline parameter that is neither `noinline` nor `crossinline`.
+ */
 class DeclaredCallbackValueBinding
 private constructor(
     val enclosing: RelationEndpoint,
@@ -93,7 +96,7 @@ private constructor(
             resultEffect: DeclaredCallbackResultEffect,
         ): Refinement<DeclaredCallbackValueBinding, DeclaredCallbackValueFailure> =
             when {
-                !contract.authority.isKotlinBinaryContract() ->
+                !contract.authority.admitsValueExecution(resultEffect) ->
                     Refinement.Rejected(DeclaredCallbackValueFailure.DECLARED_CONTRACT_UNAVAILABLE)
                 contract.basis != enclosing.lease.identity ->
                     Refinement.Rejected(DeclaredCallbackValueFailure.BASIS_MISMATCH)

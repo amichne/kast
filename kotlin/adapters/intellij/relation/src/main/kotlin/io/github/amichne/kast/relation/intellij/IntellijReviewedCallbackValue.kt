@@ -145,21 +145,7 @@ private fun org.jetbrains.kotlin.analysis.api.KaSession.reviewedTarget(
             ?: return Refinement.Rejected(ReviewedCallbackValueFailure.CALLABLE_MISMATCH)
     if (
         symbol.origin != KaSymbolOrigin.LIBRARY ||
-            symbol.callableId?.asSingleFqName()?.asString() !in
-                setOf(
-                    "kotlin.collections.map",
-                    "kotlin.collections.mapValues",
-                    "kotlin.collections.filter",
-                    "kotlin.collections.mapNotNull",
-                    "kotlin.collections.sortedBy",
-                    "kotlin.collections.associate",
-                    "kotlin.collections.groupBy",
-                    "kotlin.let",
-                    "kotlin.also",
-                    "kotlin.run",
-                    "kotlin.with",
-                    "kotlin.apply",
-                )
+            symbol.callableId?.asSingleFqName()?.asString() !in REVIEWED_CALLBACK_VALUE_CALLABLES
     )
         return Refinement.Rejected(ReviewedCallbackValueFailure.CALLABLE_MISMATCH)
     val formal =
@@ -185,6 +171,26 @@ private fun org.jetbrains.kotlin.analysis.api.KaSession.reviewedTarget(
         is Refinement.Rejected -> admitted
     }
 }
+
+/**
+ * The library callables whose callback value flow a reviewed model states. A reviewed model states more than an inline
+ * parameter, so an inline-parameter proof never binds one of these callables.
+ */
+internal val REVIEWED_CALLBACK_VALUE_CALLABLES: Set<String> =
+    setOf(
+        "kotlin.collections.map",
+        "kotlin.collections.mapValues",
+        "kotlin.collections.filter",
+        "kotlin.collections.mapNotNull",
+        "kotlin.collections.sortedBy",
+        "kotlin.collections.associate",
+        "kotlin.collections.groupBy",
+        "kotlin.let",
+        "kotlin.also",
+        "kotlin.run",
+        "kotlin.with",
+        "kotlin.apply",
+    )
 
 private fun KaNamedFunctionSymbol.reviewedFormalName(position: Int): String? =
     when (callableId?.asSingleFqName()?.asString()) {

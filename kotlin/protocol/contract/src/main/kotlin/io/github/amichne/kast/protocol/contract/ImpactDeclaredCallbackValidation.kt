@@ -4,8 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 
 /** Structural transport admission retains the compiler claim, without upgrading it to runtime evidence. */
 internal fun ImpactDeclaredCallbackValueBindingDocument.admits(host: ImpactDeclarationReferenceDocument): Boolean =
-    contract.provenance == QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT &&
-        contract.invocationKind != QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE &&
+    admitsInPlaceProof() &&
         matchesHost(host) &&
         host.range.containsExecutionRange(contract.occurrenceRange) &&
         contract.occurrenceRange.containsExecutionRange(body.range) &&
@@ -17,6 +16,20 @@ internal fun ImpactDeclaredCallbackValueBindingDocument.admits(host: ImpactDecla
         contract.position.value in contract.target.valueParameters.values.indices &&
         contract.classDigest.value.length == DEPENDENCY_CLASS_SHA256_LENGTH &&
         contract.classDigest.value.all { it in '0'..'9' || it in 'a'..'f' }
+
+/**
+ * A declared contract states a bounded count; an inline parameter states only an in-place run, with no result effect.
+ */
+private fun ImpactDeclaredCallbackValueBindingDocument.admitsInPlaceProof(): Boolean =
+    when (contract.provenance) {
+        QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT ->
+            contract.invocationKind != QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE
+        QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER ->
+            contract.invocationKind == QueryCallbackDependencyInvocationKindDocument.UNKNOWN &&
+                resultEffect == ImpactDeclaredCallbackResultEffectDocument.UNSPECIFIED
+        QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
+        QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> false
+    }
 
 private fun ImpactDeclaredCallbackValueBindingDocument.matchesHost(host: ImpactDeclarationReferenceDocument): Boolean =
     enclosing == host &&
