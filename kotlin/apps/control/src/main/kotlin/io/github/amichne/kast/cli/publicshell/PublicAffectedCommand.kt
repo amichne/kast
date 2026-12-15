@@ -60,12 +60,11 @@ internal class AffectedProcessGit(
     fun at(root: Path): AffectedGit = AffectedGit { arguments -> run(root, arguments) }
 
     private fun run(root: Path, arguments: List<String>): AffectedGitRun {
-        val executable = executable() ?: return AffectedGitRun.Unavailable
+        val executable = executable(root) ?: return AffectedGitRun.Unavailable
         val process =
             try {
                 ProcessBuilder(listOf(executable.toString()) + arguments)
                     .directory(root.toFile())
-                    .redirectInput(ProcessBuilder.Redirect.from(File(NULL_DEVICE)))
                     .redirectError(ProcessBuilder.Redirect.DISCARD)
                     .apply {
                         environment().clear()
@@ -80,6 +79,8 @@ internal class AffectedProcessGit(
                 return AffectedGitRun.Unavailable
             }
         try {
+            // git reads no input: its standard input ends at once.
+            process.outputStream.close()
             val output = process.inputStream.use { bounded(it) } ?: return AffectedGitRun.OverLimit
             return AffectedGitRun.Exited(process.waitFor(), output)
         } catch (_: IOException) {
@@ -94,10 +95,11 @@ internal class AffectedProcessGit(
         return output.takeIf { it.size <= limit }
     }
 
-    private fun executable(): Path? =
+    /** The first git executable on an absolute PATH entry, read in the file system of [root]. */
+    private fun executable(root: Path): Path? =
         environment["PATH"].orEmpty().split(File.pathSeparatorChar).firstNotNullOfOrNull { entry ->
             try {
-                val directory = Path.of(entry)
+                val directory = root.fileSystem.getPath(entry)
                 if (!directory.isAbsolute) return@firstNotNullOfOrNull null
                 executableNames.map(directory::resolve).firstOrNull {
                     Files.isRegularFile(it) && Files.isExecutable(it)
@@ -108,10 +110,8 @@ internal class AffectedProcessGit(
         }
 
     private companion object {
-        val executableNames =
-            if (System.getProperty("os.name").orEmpty().startsWith("Windows")) listOf("git.exe") else listOf("git")
-        val NULL_DEVICE: String =
-            if (System.getProperty("os.name").orEmpty().startsWith("Windows")) "NUL" else "/dev/null"
+        /** Windows names the executable git.exe; no other system has a file of that name on its PATH. */
+        val executableNames = listOf("git", "git.exe")
     }
 }
 

@@ -102,7 +102,7 @@ internal fun preparePublicCli(
     diagnostic: (String) -> Unit = {},
     jqExecutor: PublicJqExecutor = PublicJqWorkers.process,
     /** git in a workspace root, with the caller's environment. */
-    git: (Path) -> AffectedGit = AffectedProcessGit(System.getenv())::at,
+    git: (Path) -> AffectedGit = AffectedProcessGit(nativeControlEnvironment())::at,
 ): PublicPreparedOutput =
     if (argv.firstOrNull() in setOf("hook", "workspace")) preparePublicHook(argv, input, diagnostic)
     else
