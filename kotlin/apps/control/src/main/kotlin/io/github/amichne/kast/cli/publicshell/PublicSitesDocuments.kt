@@ -18,9 +18,9 @@ import kotlinx.serialization.json.Json
  * document, so other fields are ignored here; each field read decodes as its contract type and fails closed.
  */
 @Serializable
-internal data class SitesPageDocument(
+internal data class SitesPageDocument<Row>(
     val status: SitesPageStatus,
-    val items: List<SitesRowDocument>,
+    val items: List<Row>,
     val retention: QueryResultRetention,
     @SerialName("row_window") val rowWindow: QueryRowWindowDocument? = null,
     @SerialName("next_cursor") val nextCursor: QueryResultCursor? = null,
@@ -31,10 +31,13 @@ internal data class SitesPageDocument(
     @SerialName("deferred_evidence") val deferredEvidence: List<SitesDeferredEntryDocument> = emptyList(),
 )
 
-/** A complete query document has exactly this status; any other page is passed through before decoding. */
+/**
+ * The status of a page, which must agree with its reply: a qualified page holds proven rows of an incomplete answer.
+ */
 @Serializable
 internal enum class SitesPageStatus {
-    @SerialName("complete") COMPLETE
+    @SerialName("complete") COMPLETE,
+    @SerialName("qualified") QUALIFIED,
 }
 
 @Serializable internal data class SitesCoverageDocument(val exhaustive: Boolean)
@@ -100,7 +103,8 @@ internal data class SitesOccurrenceDocument(
 @Serializable
 internal data class SitesVerdict(
     val type: SitesReplyType,
-    val status: SitesPageStatus,
+    /** The first page's status, which is complete: a complete read admits no other. */
+    val status: SitesReplyType,
     val exhaustive: Boolean,
     val failures: Int?,
     val omissions: Int?,
@@ -110,7 +114,7 @@ internal data class SitesVerdict(
     @SerialName("evidence_complete") val evidenceComplete: Boolean,
 )
 
-/** The reply type of the first page. Only a complete reply reaches the verdict. */
+/** The reply type and status of the first page. Only a complete reply reaches the verdict. */
 @Serializable
 internal enum class SitesReplyType {
     @SerialName("complete") COMPLETE

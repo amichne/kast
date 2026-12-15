@@ -1,0 +1,36 @@
+{
+  "type": "affected",
+  "base": "main",
+  "complete": true,
+  "incomplete": [],
+  "changed": [
+    {
+      "name": "a",
+      "kind": "function",
+      "file": "src/main/a.kt",
+      "first": 1,
+      "last": 3,
+      "complete": true,
+      "production": ["src/main/Use.kt:1"],
+      "tests": ["src/test/UseTest.kt:2"],
+      "uses_in_diff": 0,
+      "verdict": {
+        "type": "complete",
+        "status": "complete",
+        "exhaustive": true,
+        "failures": 0,
+        "omissions": 0,
+        "total": 2,
+        "excluded_callback_calls": 0,
+        "completion": { "type": "COMPLETE_ONLY", "model": "COMPILER_RESOLVED_STATIC_V1" },
+        "evidence_complete": true
+      },
+      "rejection": null
+    }
+  ],
+  "unmapped_lines": 0,
+  "deleted_files": [],
+  "untracked_sources": [],
+  "scripts_outside_source_roots": [],
+  "request": "Check every use listed in changed against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
+}

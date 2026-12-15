@@ -700,6 +700,7 @@ val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
         "agent-tools/skills/kast/scripts/kast-recipe",
         "packaging/tests/test-kast-recipe.py",
         "kotlin/apps/control/src/test/resources/recipe/*.json",
+        "kotlin/apps/control/src/test/resources/affected/*.expected.json",
         "kotlin/protocol/wire/src/test/resources/caller-attribution/*.expected.json",
     )
     executableFile.set(validationExecutable("python3"))

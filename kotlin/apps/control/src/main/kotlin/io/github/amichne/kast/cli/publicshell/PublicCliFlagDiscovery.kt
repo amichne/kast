@@ -110,6 +110,8 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             // Presentation choices of the sites command; no query field carries them.
             PublicCliFlag.ACCOUNTED,
             PublicCliFlag.LIST_CALLABLE_REFERENCES -> null
+            // The affected command reads its base revision with git; no query field carries it.
+            PublicCliFlag.BASE -> null
         }
 }
 

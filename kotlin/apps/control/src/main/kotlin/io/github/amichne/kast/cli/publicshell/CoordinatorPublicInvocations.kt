@@ -47,6 +47,7 @@ internal class CoordinatorPublicInvocations(private val product: Path) : PublicI
                         },
                         diagnostic = diagnostics::add,
                         jqExecutor = PublicJqWorkers.process,
+                        git = AffectedProcessGit(invocation.environment)::at,
                     )
                 )
                 .outcome(diagnostics)
