@@ -12,16 +12,17 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.UUID
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
 /**
- * The saved index storage of the last stopped Host for one IDE distribution and Gradle home. A running Host cannot
- * donate its storage, so a workspace created while every Host runs seeds from this snapshot instead. Each snapshot is a
- * filesystem clone (APFS `clonefile` or Linux `FICLONE`), so it holds its own disk blocks only where its donor has
- * since changed.
+ * One saved index per IDE distribution and Gradle home. Local captures clone only the indexes of a stopped Host. Import
+ * publishes into the same slot and can also provide a project model for the original checkout. Other workspaces still
+ * receive only the indexes.
  */
 internal class WorkspaceSeedSnapshots(store: ContainerStore) {
     private val root: Path = store.root.resolve("shared/seeds")
@@ -58,21 +59,39 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
                 val snapshot = root.resolve(snapshotKey(donor.runtime, donor.gradleHome))
                 val held = containerFiles { Refinement.Refined(readSnapshot(snapshot)) }
                 held is Refinement.Refined &&
-                    held.value == WorkspaceSeedSnapshotRecord(donor.id.text, exit.value.hostLifetime)
+                    held.value?.donor == donor.id.text &&
+                    held.value?.hostLifetime == exit.value.hostLifetime
             }
         }
 
     /** Seeds an unpublished workspace. Null means that no complete snapshot could be read. */
-    fun seed(staged: StagedContainerCreation, clone: (Path, Path) -> WorkspaceSeedClone): WorkspaceSeedResult? {
+    fun seed(
+        staged: StagedContainerCreation,
+        clone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone,
+        projectOnly: Boolean = false,
+    ): WorkspaceSeedResult? {
         val key = snapshotKey(staged.container.runtime, staged.creation.gradleHome)
         val seeded = containerFiles {
             withSnapshotLock(key) {
                 val snapshot = root.resolve(key)
                 val record = readSnapshot(snapshot) ?: return@withSnapshotLock Refinement.Refined(null)
+                // The donor id is the digest of the canonical workspace path, never the display name.
+                val system = snapshot.resolve("system")
+                val workspace = staged.creation.workspace
+                val scope =
+                    if (
+                        record.donor == staged.creation.id.text &&
+                            record.project?.root == workspace.toString() &&
+                            IndexProjectLayout(workspace).matches(system, record.project)
+                    )
+                        WorkspaceSeedScope.WORKSPACE
+                    else WorkspaceSeedScope.INDEX
+                if (projectOnly && scope != WorkspaceSeedScope.WORKSPACE)
+                    return@withSnapshotLock Refinement.Refined(null)
                 val target = staged.staging.resolve("state/system")
                 Refinement.Refined(
-                    transferSeed(snapshot.resolve("system"), target, WorkspaceSeedScope.INDEX, clone) {
-                        WorkspaceSeedResult.SnapshotSeeded(record.donor, it)
+                    transferSeed(system, target, scope, clone.scoped(scope)) {
+                        record.received(staged.container, target, it)
                     }
                 )
             }
@@ -81,6 +100,19 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
             is Refinement.Rejected -> null
             is Refinement.Refined -> seeded.value
         }
+    }
+
+    private fun WorkspaceSeedSnapshotRecord.received(
+        container: AdmittedContainer,
+        system: Path,
+        transfer: WorkspaceSeedTransfer,
+    ): WorkspaceSeedResult {
+        if (donor == container.id.text && project == null) {
+            val refreshed = containerFiles { Refinement.Refined(refreshLegacyIndex(container, system)) }
+            if (refreshed !is Refinement.Refined || !refreshed.value)
+                return WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.REFRESH_RECORDS)
+        }
+        return WorkspaceSeedResult.SnapshotSeeded(donor, transfer)
     }
 
     private fun replace(
@@ -255,10 +287,12 @@ internal sealed interface WorkspaceSeedSnapshotInstall<out F> {
     data class StoreRejected(val failure: ContainerFailure) : WorkspaceSeedSnapshotInstall<Nothing>
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal data class WorkspaceSeedSnapshotRecord(
     val donor: String,
     val hostLifetime: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val project: IndexProject? = null,
     @Required val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     companion object {
