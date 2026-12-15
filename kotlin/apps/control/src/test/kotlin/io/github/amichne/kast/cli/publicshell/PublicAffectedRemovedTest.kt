@@ -34,6 +34,7 @@ class PublicAffectedRemovedTest {
         grep: List<Pair<List<String>, AffectedGitRun>>,
         checks: List<Pair<String, AffectedDiagnosticRead>>,
         texts: Map<String, String> = sources,
+        domain: CliSourceDomain? = null,
     ): AffectedReport {
         val git =
             ScriptedGit(
@@ -44,7 +45,7 @@ class PublicAffectedRemovedTest {
             )
         val tool = ScriptedSites(*calls.toTypedArray())
         val diagnostics = ScriptedDiagnostics(*checks.toTypedArray())
-        val collected = AffectedCollector(git, tool, files(texts), diagnostics).collect(AffectedRequest("main", null))
+        val collected = AffectedCollector(git, tool, files(texts), diagnostics).collect(AffectedRequest("main", domain))
         git.assertConsumed()
         tool.assertConsumed()
         diagnostics.assertConsumed()
@@ -159,6 +160,44 @@ class PublicAffectedRemovedTest {
             )
 
         assertEquals(listOf("REMOVED_OPERATOR:plus"), report.incomplete)
+    }
+
+    @Test
+    fun `a relation directory holds the text search, and a source policy leaves each removal unproven`() {
+        val inMain = listOf("--", "src/main/*.kt", "src/main/*.kts", "src/main/*.java")
+        fun scoped(policy: CliSourcePolicy): AffectedReport {
+            val domain = CliSourceDomain(null, "src/main/", policy, CliGeneratedSources.INCLUDE)
+            val request = SitesRequest("exact:v5:N", domain, SitesCallableReferences.LISTED, SitesAccounting.OMITTED)
+            return collect(
+                rename,
+                listOf(listed, firstAction(request) to SitesReplyFixtures.page(), noOther),
+                listOf(spellingArguments(setOf("old"), inMain) to exited("$use\u0000")),
+                listOf(brokenUse),
+                domain = domain,
+            )
+        }
+
+        val directory = scoped(CliSourcePolicy.PRODUCTION_AND_TEST)
+        val production = scoped(CliSourcePolicy.PRODUCTION_ONLY)
+
+        assertEquals(Triple(true, listOf("$use:1"), emptyList<String>()), directory.removed.single().summary())
+        assertEquals(listOf("REMOVED_DOMAIN_UNAPPLIED:old"), production.incomplete)
+        assertEquals(
+            Triple(false, listOf("$use:1"), listOf("REMOVED_DOMAIN_UNAPPLIED:old")),
+            production.removed.single().summary(),
+        )
+    }
+
+    @Test
+    fun `a directory that a pathspec cannot hold exactly is not applied`() {
+        fun patterns(directory: String) =
+            removedPatterns(
+                CliSourceDomain(null, directory, CliSourcePolicy.PRODUCTION_AND_TEST, CliGeneratedSources.INCLUDE)
+            )
+
+        assertEquals(listOf("--", "*.kt", "*.kts", "*.java"), patterns("."))
+        assertEquals(listOf("--", "a/b/*.kt", "a/b/*.kts", "a/b/*.java"), patterns("a/b"))
+        assertEquals(listOf(null, null, null, null), listOf("a/*", "../a", "a//b", ":(top)a").map(::patterns))
     }
 
     private fun AffectedRemovedEntry.summary() = Triple(complete, production, unchecked)

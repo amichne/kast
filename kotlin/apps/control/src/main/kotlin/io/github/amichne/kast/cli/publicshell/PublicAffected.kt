@@ -121,7 +121,7 @@ internal class AffectedCollector(
                 ?.takeUnless { it == AffectedUsesCause.DeclarationsQualified }
                 ?.let { reasons += AffectedUsesIncomplete(target.name, target.file, it) }
         }
-        val removed = removed(changes.diff, declared)
+        val removed = removed(changes.diff, declared, request.domain)
         reasons += removed.reasons
         return Refinement.Refined(
             AffectedReport(
@@ -144,9 +144,13 @@ internal class AffectedCollector(
      * removal is listed unchecked. A file whose census is not proven qualifies each removal it names, as one can be
      * missing.
      */
-    private fun removed(diff: AffectedDiff, declared: AffectedDeclarations): AffectedRemovedList {
+    private fun removed(
+        diff: AffectedDiff,
+        declared: AffectedDeclarations,
+        domain: CliSourceDomain?,
+    ): AffectedRemovedList {
         val census = affectedRemovals(diff, files, declared.listed, declared.scripts.toSet())
-        val check = AffectedRemovedCheck(git, pager, files, diagnostics)
+        val check = AffectedRemovedCheck(git, pager, files, diagnostics, domain)
         val unproven = census.reasons.mapNotNull { (it as? AffectedCensusReason.Unverified)?.file }.toSet()
         val checked =
             census.removals.filterNot(::unnamedCompanion).mapIndexed { index, removal ->

@@ -171,6 +171,10 @@ Kast then checks the diagnostics of each such file. An error at a spelling is a 
 A removed declaration stays unproven when the name is still declared, or when it is an operator, an override, a data
 class property or has a JVM name. A deleted file has no compiler listing, so its census is never proven.
 Text only chooses which files to check. Build-generated sources and library declarations are not searched.
+`--relation-in` limits this search to its directory. `--relation-source-set`, `--relation-production-only` and
+`--relation-exclude-generated` need the compiler's model of the workspace, which this check does not have. With one of
+them, each removed declaration gives `REMOVED_DOMAIN_UNAPPLIED:NAME`. Its uses then come from each file in the
+directory.
 The report is `{"type":"affected", ...}`. It exits 0 and is `complete` only when each listing, use list and removal is
 complete.
 The `incomplete` list names each file listing, supers list, removal or untracked source that keeps the report
