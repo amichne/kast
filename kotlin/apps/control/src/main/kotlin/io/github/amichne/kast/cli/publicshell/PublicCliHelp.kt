@@ -15,7 +15,8 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
             "\n" +
             when (selected) {
                 PublicCliCommandId.PACKS_CHECK,
-                PublicCliCommandId.QUERY_SITES ->
+                PublicCliCommandId.QUERY_SITES,
+                PublicCliCommandId.QUERY_AFFECTED ->
                     publicCliDescription(selected, io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE)
                 else ->
                     selected
@@ -35,16 +36,14 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
         commandNotes(commands)
 
 private fun commandNotes(commands: List<PublicCliCommandId>): String =
+    commands.singleOrNull()?.let(PublicCompositeCommand::of)?.notes ?: otherNotes(commands)
+
+private fun otherNotes(commands: List<PublicCliCommandId>): String =
     when {
         commands.singleOrNull() == PublicCliCommandId.DIAGNOSTIC_CHECK ->
             "Select a file or directory with --path; use --path . explicitly for the workspace root.\n" +
                 "Example: kast diagnostic check --path src/main/kotlin --max-diagnostics 100 --json\n" +
                 "--request FILE or --request - accepts the packaged diagnostic input. Preserve incomplete coverage."
-        commands.singleOrNull() == PublicCliCommandId.QUERY_SITES ->
-            "Select the declaration with an issued exact --ref. The relation scope flags restrict the sites.\n" +
-                "Example: kast query sites --ref REF --relation-production-only --json\n" +
-                "--accounted adds each resolved position; --list-callable-references lists ::f as a site.\n" +
-                "A query reply that is not complete is printed unchanged with its exit status."
         commands.any { it == PublicCliCommandId.QUERY || it == PublicCliCommandId.QUERY_PLAN } ->
             "--request FILE reads JSON from a file; --request - reads JSON from stdin.\n" +
                 "Supply a RUN action directly or a full public argument document.\n" +

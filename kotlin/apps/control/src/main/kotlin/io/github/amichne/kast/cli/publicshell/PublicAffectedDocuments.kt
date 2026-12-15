@@ -1,0 +1,180 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.protocol.wire.presentation.CompilerSignatureCliDocument
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+
+/** The declaration kinds a symbols page names, as it spells them. */
+@Serializable
+internal enum class AffectedKind {
+    @SerialName("classlike") CLASSLIKE,
+    @SerialName("constructor") CONSTRUCTOR,
+    @SerialName("enum-entry") ENUM_ENTRY,
+    @SerialName("function") FUNCTION,
+    @SerialName("property") PROPERTY,
+    @SerialName("type-alias") TYPE_ALIAS,
+}
+
+/** A row of a symbols page. Any other row type is outside the affected contract and fails the decode. */
+@Serializable
+internal sealed interface AffectedRowDocument {
+    @Serializable
+    @SerialName("exact-symbol")
+    data class ExactSymbol(
+        /** An issued exact reference, copied unchanged; query admission owns its syntax. */
+        val ref: String,
+        val kind: AffectedKind,
+        val name: String? = null,
+        val location: AffectedLocationDocument? = null,
+        val signature: CompilerSignatureCliDocument? = null,
+    ) : AffectedRowDocument
+}
+
+@Serializable internal data class AffectedLocationDocument(val file: String, val range: AffectedRangeDocument)
+
+/** UTF-16 offsets in the file as Kast numbers it. */
+@Serializable internal data class AffectedRangeDocument(val startInclusive: Int, val endExclusive: Int)
+
+/** The fields of a rejected query document that name why a listing proved no rows. */
+@Serializable
+internal data class AffectedRejectedDocument(
+    val status: AffectedRejectedStatus,
+    val rejection: AffectedRejectionDocument? = null,
+)
+
+@Serializable
+internal enum class AffectedRejectedStatus {
+    @SerialName("rejected") REJECTED
+}
+
+/**
+ * One rejection. [type] and a string [reason] are Kast's own spellings, copied after a character check; [reason] is
+ * dynamic because some rejection types carry no string reason. [detail] is decoded only for a completion rejection.
+ */
+@Serializable
+internal data class AffectedRejectionDocument(
+    val type: String,
+    val reason: JsonElement? = null,
+    val detail: JsonElement? = null,
+)
+
+/** The detail of a completion rejection: where its proven rows are retained, if anywhere. */
+@Serializable internal data class AffectedCompletionDetailDocument(val evidence: AffectedEvidenceDocument)
+
+@Serializable
+internal data class AffectedEvidenceDocument(
+    val type: AffectedEvidenceType,
+    /** An issued retained-result reference, copied unchanged; restoration checks its basis. */
+    val result: String? = null,
+)
+
+@Serializable
+internal enum class AffectedEvidenceType {
+    RETAINED,
+    UNAVAILABLE,
+}
+
+/** The report of `kast query affected`, in the field order the recipe shell printed. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class AffectedReport(
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: AffectedReportType = AffectedReportType.AFFECTED,
+    val base: String,
+    val complete: Boolean,
+    val incomplete: List<String>,
+    val changed: List<AffectedEntry>,
+    @SerialName("unmapped_lines") val unmappedLines: Int,
+    @SerialName("deleted_files") val deletedFiles: List<String>,
+    @SerialName("untracked_sources") val untrackedSources: List<String>,
+    @SerialName("scripts_outside_source_roots") val scriptsOutsideSourceRoots: List<String>,
+) {
+    /**
+     * The measured part of this report's value: reviews given it found every omitted call they were shown, and the same
+     * lists without it found three in four (experiments/answer-truth, run d5).
+     */
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val request: String = AFFECTED_REQUEST
+}
+
+@Serializable
+internal enum class AffectedReportType {
+    @SerialName("affected") AFFECTED
+}
+
+internal const val AFFECTED_REQUEST =
+    "Check every use listed in changed against the diff. Report each use that the diff breaks as its own finding, " +
+        "at that use's file and line."
+
+/**
+ * One changed declaration, or one member that a changed declaration overrides, and its uses outside the diff. A changed
+ * declaration has [first] and [last]; an overridden member has [overriddenBy] instead. [rejection] is the document that
+ * stopped the uses list: a Kast reply, copied whole, or a recipe refusal.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal class AffectedEntry
+private constructor(
+    val name: String,
+    val kind: AffectedKind,
+    val file: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val first: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val last: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("overridden_by") val overriddenBy: String? = null,
+    val complete: Boolean,
+    val production: List<String>,
+    val tests: List<String>,
+    @SerialName("uses_in_diff") val usesInDiff: Int,
+    val verdict: SitesVerdict?,
+    val rejection: JsonElement?,
+) {
+    companion object {
+        fun of(declaration: AffectedTarget, uses: AffectedUses): AffectedEntry {
+            val (first, last, overriddenBy) =
+                when (val change = declaration.change) {
+                    is AffectedChange.Declared -> Triple(change.first, change.last, null)
+                    is AffectedChange.Overridden -> Triple(null, null, change.by)
+                }
+            return AffectedEntry(
+                declaration.name,
+                declaration.kind,
+                declaration.file,
+                first,
+                last,
+                overriddenBy,
+                uses.complete,
+                uses.production,
+                uses.tests,
+                uses.inDiff,
+                uses.verdict,
+                uses.rejection,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class AffectedRefusal(
+    /** First, as the recipe shell reads a refusal from its opening characters. */
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: SitesRefusalType = SitesRefusalType.RECIPE_REJECTED,
+    val reason: AffectedRefusalReason,
+)
+
+/** Each reason the affected command states no report, with the shell status it exits with. */
+@Serializable
+internal enum class AffectedRefusalReason(val exit: PublicShellExit) {
+    /** No git executable is on the caller's PATH, or it did not start. */
+    GIT_UNAVAILABLE(PublicShellExit.RUNTIME),
+    /** The base names no commit. */
+    BASE_UNRESOLVED(PublicShellExit.INPUT),
+    /** git did not print a diff that parses, or it printed more than the limit. */
+    DIFF_UNREADABLE(PublicShellExit.IO),
+    /** git did not list the untracked source files. */
+    UNTRACKED_UNREADABLE(PublicShellExit.IO),
+    /** git quoted a changed file name, because it holds a quote, a backslash or a control character. */
+    PATH_NOT_REPRESENTABLE(PublicShellExit.IO),
+    /** A use list stopped with a reply that is not one JSON document. */
+    USES_UNREADABLE(PublicShellExit.PROTOCOL),
+}

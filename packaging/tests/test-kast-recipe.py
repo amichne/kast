@@ -1580,251 +1580,64 @@ class FindTest(KastRecipeCase):
             self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
 
 
+AFFECTED = ROOT / "kotlin/apps/control/src/test/resources/affected"
+
+
+def affected_report(**changes) -> dict:
+    """The report that the Kotlin tests expect `kast query affected` to encode, with the given fields replaced."""
+    return {**json.loads((AFFECTED / "one-change.expected.json").read_text()), **changes}
+
+
 class AffectedTest(KastRecipeCase):
-    """A changed line maps to its declaration, whose uses are split into production and test files."""
-
-    SOURCE = "fun a() {\n    call()\n}\nfun b() = 1\n"
-    CHANGED = SOURCE.replace("call()", "call() // changed")
-    # Kast reports offsets in the changed file.
-    A_END = CHANGED.index("}\n") + 1
-    B_START = CHANGED.index("fun b")
-    LISTED = ('["null RESULT",VERDICT,["exact:v5:A|function|0|' + str(A_END) + '|a",'
-              '"exact:v5:B|function|' + str(B_START) + '|' + str(B_START + len("fun b() = 1")) + '|b"]]')
-
-    def commit_and_change(self) -> None:
-        for path, text in {"src/main/a.kt": self.SOURCE, "src/main/Use.kt": "a()\n",
-                           "src/test/UseTest.kt": "\na()\n"}.items():
-            (self.directory / path).parent.mkdir(parents=True, exist_ok=True)
-            (self.directory / path).write_text(text)
-        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
-        for command in (["init", "-q"], ["add", "src"], ["commit", "-q", "-m", "base"]):
-            subprocess.run([*git, *command], cwd=self.directory, check=True, capture_output=True)
-        (self.directory / "src/main/a.kt").write_text(self.CHANGED)
-
-    def uses(self) -> dict:
-        return sites_reply("exact:v5:A", "--list-callable-references",
-                           sites=[site("src/main/Use.kt", 1, "a()", 0), site("src/test/UseTest.kt", 2, "a()", 0)])
+    """The recipe passes the scope to `kast query affected` and prints its report or rejection unchanged."""
 
     maxDiff = None
 
-    def run_affected(self, plan: list[dict]) -> dict:
-        # git is the one real effect here; the scripted kast still rejects any call outside the plan.
-        result, _ = self.run_recipe(plan, "affected", "--base", "HEAD")
-        self.assertEqual(0, result.returncode, result.stderr)
-        return json.loads(result.stdout)
+    def test_the_report_of_kast_query_affected_passes_unchanged(self) -> None:
+        report = affected_report()
+        plan = [{"prefix": ["query", "affected", "--base", "main", "--relation-in", "src", "--json"],
+                 "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", "--relation-in", "src")
+        self.assertEqual((0, report), (result.returncode, json.loads(result.stdout)), result.stderr)
 
-    def test_a_changed_line_lists_the_uses_of_its_declaration(self) -> None:
-        self.commit_and_change()
-        listed = self.LISTED.replace("RESULT", RESULT).replace("VERDICT", VERDICT)
-        document = self.run_affected([{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": listed},
-                                      self.uses()])
-        self.assertEqual(
-            {"type": "affected", "base": "HEAD", "complete": True, "incomplete": [],
-             "changed": [{"name": "a", "kind": "function", "file": "src/main/a.kt", "first": 1, "last": 3,
-                          "complete": True, "production": ["src/main/Use.kt:1"], "tests": ["src/test/UseTest.kt:2"],
-                          "uses_in_diff": 0, "verdict": json.loads(VERDICT), "rejection": None}],
-             "unmapped_lines": 0, "deleted_files": [], "untracked_sources": [], "scripts_outside_source_roots": [],
-             "request": "Check every use listed in changed against the diff. Report each use that the diff breaks "
-                        "as its own finding, at that use's file and line."},
-            document,
-        )
+    def test_a_kast_refusal_exits_64_and_any_other_rejection_keeps_its_status(self) -> None:
+        refusal = json.dumps(json.loads((AFFECTED / "refusal.expected.json").read_text()), separators=(",", ":"))
+        rejected = '{"type":"rejected_document","document":{"status":"rejected"}}'
+        for stdout, status, expected in ((refusal, 2, 64), (rejected, 10, 10)):
+            with self.subTest(stdout=stdout):
+                plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": stdout, "status": status}]
+                result, _ = self.run_recipe(plan, "affected", "--base", "main")
+                self.assertEqual((expected, json.loads(stdout)), (result.returncode, json.loads(result.stdout)))
 
-    def test_a_callable_reference_is_a_listed_use(self) -> None:
-        # items.any(helper::a) passes a as a value; a changed signature of a breaks it like a call.
-        self.commit_and_change()
-        listed = self.LISTED.replace("RESULT", RESULT).replace("VERDICT", VERDICT)
-        # Kast lists the callable reference as a site because affected asks it to.
-        uses = sites_reply("exact:v5:A", "--list-callable-references",
-                           sites=[site("src/main/Use.kt", 1, "items.any(::a)", 10, "CALLABLE_REFERENCE"),
-                                  site("src/test/UseTest.kt", 2, "a()", 0)])
-        document = self.run_affected([
-            {"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": listed}, uses,
-        ])
-        [entry] = document["changed"]
-        self.assertEqual((True, ["src/main/Use.kt:1"], ["src/test/UseTest.kt:2"]),
-                         (entry["complete"], entry["production"], entry["tests"]))
-
-    def commit_source(self, base: str, changed: str) -> None:
-        """Commit src/main/a.kt as base and leave it changed; uses live in files the diff leaves alone."""
-        for path, text in {"src/main/a.kt": base, "src/main/Use.kt": "use()\n"}.items():
-            (self.directory / path).parent.mkdir(parents=True, exist_ok=True)
-            (self.directory / path).write_text(text)
-        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
-        for command in (["init", "-q"], ["add", "src"], ["commit", "-q", "-m", "base"]):
-            subprocess.run([*git, *command], cwd=self.directory, check=True, capture_output=True)
-        (self.directory / "src/main/a.kt").write_text(changed)
-
-    @staticmethod
-    def row(ref: str, kind: str, text: str, declaration: str, name: str) -> str:
-        start = text.index(declaration)
-        return f"{ref}|{kind}|{start}|{start + len(declaration)}|{name}"
-
-    def listing(self, *rows: str) -> dict:
-        return {"prefix": ["query", "--all", "--in", "src/main/a.kt", "--kind", "class", "--kind", "constructor",
-                           "--kind", "enum-entry", "--kind", "function", "--kind", "property", "--kind", "type-alias"],
-                "stdout": f'["null {RESULT}",{VERDICT},[' + ",".join(f'"{row}"' for row in rows) + "]]"}
-
-    @staticmethod
-    def references(ref: str, *sites: dict) -> dict:
-        return sites_reply(ref, "--list-callable-references", sites=sites, unordered=True)
-
-    def test_a_new_constructor_property_also_lists_the_calls_of_its_constructor(self) -> None:
-        # A positional Java call breaks when a parameter is added, even one with a default.
-        base = "class P(\n    val a: Int,\n)\n"
-        changed = "class P(\n    val a: Int,\n    val b: Boolean = false,\n)\n"
-        self.commit_source(base, changed)
-        document = self.run_affected([
-            self.listing(self.row("exact:v5:C", "classlike", changed, changed, "P"),
-                         self.row("exact:v5:K", "constructor", changed, changed[changed.index("("):-1], "P"),
-                         self.row("exact:v5:A", "property", changed, "val a: Int", "a"),
-                         self.row("exact:v5:B", "property", changed, "val b: Boolean = false", "b")),
-            self.references("exact:v5:B"),
-            self.references("exact:v5:K", site("src/main/Use.kt", 1, "use()", 0)),
-        ])
-        self.assertEqual(
-            [("b", "property", 3, 3, []), ("P", "constructor", 1, 4, ["src/main/Use.kt:1"])],
-            [(e["name"], e["kind"], e["first"], e["last"], e["production"]) for e in document["changed"]],
-        )
-        self.assertTrue(document["complete"])
-
-    def test_an_inserted_blank_line_changes_no_declaration(self) -> None:
-        base = "class C {\n    fun f() = 1\n}\n"
-        changed = "class C {\n    fun f() = 1\n\n    fun g() = 2\n}\n"
-        self.commit_source(base, changed)
-        document = self.run_affected([
-            self.listing(self.row("exact:v5:C", "classlike", changed, changed[:-1], "C"),
-                         self.row("exact:v5:F", "function", changed, "fun f() = 1", "f"),
-                         self.row("exact:v5:G", "function", changed, "fun g() = 2", "g")),
-            self.references("exact:v5:G"),
-        ])
-        self.assertEqual(["g"], [entry["name"] for entry in document["changed"]])
-        self.assertEqual(0, document["unmapped_lines"])
-
-    def test_a_line_made_blank_and_a_blank_line_in_a_file_with_a_raw_string_still_map(self) -> None:
-        # Blanking a line removes its text; a raw string can hold a blank line as part of its value.
-        for base, changed in (("class C {\n    val x = 1\n}\n", "class C {\n\n}\n"),
-                              ('class C {\n    val s = """a"""\n}\n', 'class C {\n\n    val s = """a"""\n}\n')):
-            with self.subTest(changed=changed):
-                self.setUp()
-                self.commit_source(base, changed)
-                document = self.run_affected([
-                    self.listing(self.row("exact:v5:C", "classlike", changed, changed[:-1], "C")),
-                    self.references("exact:v5:C"),
-                ])
-                self.assertEqual(["C"], [entry["name"] for entry in document["changed"]])
-
-    def test_a_refused_listing_maps_with_its_proven_rows_and_stays_incomplete(self) -> None:
-        self.commit_and_change()
-        refused = ('{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"COMPLETION_UNPROVEN",'
-                   f'"detail":{{"evidence":{{"type":"RETAINED","result":"{RESULT}","preview":[]}}}}}}}}}}')
-        proven = f'["null {RESULT}",["exact:v5:A|function|0|{self.A_END}|a"]]'
-        document = self.run_affected([
-            {"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused, "status": 10},
-            {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "0", "--output", "symbols",
-                        "--fields", "name,location"], "stdout": proven, "status": 10},
-            self.uses(),
-        ])
-        self.assertFalse(document["complete"])
-        self.assertEqual(["DECLARATIONS_QUALIFIED:src/main/a.kt"], document["incomplete"])
-        [entry] = document["changed"]
-        self.assertEqual(("a", False, ["src/main/Use.kt:1"]), (entry["name"], entry["complete"], entry["production"]))
-
-    def test_a_listing_without_proven_rows_counts_its_lines_unmapped(self) -> None:
-        self.commit_and_change()
-        refused = '{"type":"rejected_document","document":{"status":"rejected"}}'
-        document = self.run_affected([{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused,
-                                       "status": 10}])
-        self.assertEqual((False, ["DECLARATIONS_REJECTED:unreported:src/main/a.kt"], [], 1),
-                         (document["complete"], document["incomplete"], document["changed"], document["unmapped_lines"]))
-
-
-    @staticmethod
-    def execution_rejected(reason: str) -> str:
-        return ('{"type":"rejected_document","document":{"status":"rejected","rejection":'
-                f'{{"type":"execution-rejected","reason":"{reason}"}}}}}}')
-
-    def test_a_rejected_listing_keeps_the_type_and_reason_kast_gave(self) -> None:
-        self.commit_and_change()
-        refused = self.execution_rejected("discovery-source-set-not-in-model")
-        document = self.run_affected([{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused,
-                                       "status": 10}])
-        self.assertEqual(
-            (False, ["DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:src/main/a.kt"], 1),
-            (document["complete"], document["incomplete"], document["unmapped_lines"]))
-
-    def commit_script_change(self) -> None:
-        self.commit_and_change()
-        (self.directory / "src/main/a.kt").write_text(self.SOURCE)
-        (self.directory / "build.gradle.kts").write_text("plugins { kotlin(\"jvm\") }\n")
-        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
-        for command in (["add", "build.gradle.kts"], ["commit", "-q", "-m", "script"]):
-            subprocess.run([*git, *command], cwd=self.directory, check=True, capture_output=True)
-        (self.directory / "build.gradle.kts").write_text("plugins { kotlin(\"jvm\") }\nversion = \"2\"\n")
-
-    def test_a_kotlin_script_outside_every_source_root_is_listed_apart_and_leaves_the_answer_complete(self) -> None:
-        # A build script is compiled apart from the sources, so no source file can use its declarations.
-        self.commit_script_change()
-        refused = self.execution_rejected("discovery-directory-outside-source-roots")
-        document = self.run_affected([{"prefix": ["query", "--all", "--in", "build.gradle.kts"], "stdout": refused,
-                                       "status": 10}])
-        self.assertEqual((True, [], [], 0, ["build.gradle.kts"]),
-                         (document["complete"], document["incomplete"], document["changed"],
-                          document["unmapped_lines"], document["scripts_outside_source_roots"]))
+    def test_a_missing_base_and_flags_outside_the_relation_scope_are_refused(self) -> None:
+        result, _ = self.run_recipe([], "affected")
+        self.assertEqual(64, result.returncode)
+        for flag in ("--in", "--accounted", "--list-callable-references"):
+            with self.subTest(flag=flag):
+                result, _ = self.run_recipe([], "affected", "--base", "main", flag, "src")
+                self.assertEqual((64, "FLAG_NOT_A_RELATION_SCOPE"),
+                                 (result.returncode, json.loads(result.stdout)["reason"]))
 
     def test_the_text_reply_names_the_scripts_outside_every_source_root(self) -> None:
-        self.commit_script_change()
-        refused = self.execution_rejected("discovery-directory-outside-source-roots")
-        result, _ = self.run_recipe([{"prefix": ["query", "--all", "--in", "build.gradle.kts"], "stdout": refused,
-                                      "status": 10}], "affected", "--base", "HEAD", text=True)
+        report = affected_report(changed=[], scripts_outside_source_roots=["build.gradle.kts"])
+        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("Kotlin scripts outside every source root, whose declarations no source file can use: "
                       "build.gradle.kts.\n", result.stdout)
 
-    def test_a_kotlin_script_in_a_root_the_policy_leaves_out_stays_rejected(self) -> None:
-        # Only a directory that meets no imported source root proves that no source file can use the script.
-        self.commit_script_change()
-        refused = self.execution_rejected("discovery-directory-in-excluded-source-roots")
-        document = self.run_affected([{"prefix": ["query", "--all", "--in", "build.gradle.kts"], "stdout": refused,
-                                       "status": 10}])
-        self.assertEqual(
-            (False, ["DECLARATIONS_REJECTED:execution-rejected/discovery-directory-in-excluded-source-roots:"
-                     "build.gradle.kts"], [], 1),
-            (document["complete"], document["incomplete"], document["scripts_outside_source_roots"],
-             document["unmapped_lines"]))
-
-    def test_a_kotlin_source_outside_every_source_root_stays_rejected(self) -> None:
-        self.commit_and_change()
-        refused = self.execution_rejected("discovery-directory-outside-source-roots")
-        document = self.run_affected([{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused,
-                                       "status": 10}])
-        self.assertEqual(
-            (False, ["DECLARATIONS_REJECTED:execution-rejected/discovery-directory-outside-source-roots:src/main/a.kt"],
-             []),
-            (document["complete"], document["incomplete"], document["scripts_outside_source_roots"]))
-
-    def test_listings_of_several_files_run_together_and_report_in_file_order(self) -> None:
-        self.commit_and_change()
-        (self.directory / "src/main/Use.kt").write_text("a() // changed\n")
-        refused = ('{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"COMPLETION_UNPROVEN",'
-                   f'"detail":{{"evidence":{{"type":"RETAINED","result":"{RESULT}","preview":[]}}}}}}}}}}')
-        proven = f'["null {RESULT}",["exact:v5:A|function|0|{self.A_END}|a"]]'
-        # git lists src/main/Use.kt before src/main/a.kt; the two listings may reach kast in either order.
-        document = self.run_affected([
-            {"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": refused, "status": 10,
-             "unordered": True},
-            {"prefix": ["query", "--all", "--in", "src/main/Use.kt"],
-             "stdout": '{"type":"rejected_document","document":{"status":"rejected"}}', "status": 10,
-             "unordered": True},
-            {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "0", "--output", "symbols",
-                        "--fields", "name,location"], "stdout": proven, "status": 10, "unordered": True},
-            self.uses(),
-        ])
-        self.assertEqual(
-            (False, ["DECLARATIONS_REJECTED:unreported:src/main/Use.kt", "DECLARATIONS_QUALIFIED:src/main/a.kt"], 1),
-            (document["complete"], document["incomplete"], document["unmapped_lines"]),
+    def test_the_text_reply_names_the_declaration_an_inherited_member_is_overridden_by(self) -> None:
+        inherited = json.loads((AFFECTED / "override.expected.json").read_text())
+        report = affected_report(changed=[*affected_report()["changed"], inherited])
+        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(
+            "- `demo.Store.save`, function at src/main/Store.kt, which `save` overrides: a call bound to it can run the "
+            "change. Used 0 times inside the diff. Uses the diff does not edit:\n  - src/main/Use.kt:1 (production)\n",
+            result.stdout,
         )
-        [entry] = document["changed"]
-        self.assertEqual(("a", False), (entry["name"], entry["complete"]))
+
 
 class ImpactTest(KastRecipeCase):
     def test_issued_seed_is_copied_unchanged_and_a_qualified_run_reports_its_frontiers(self) -> None:
@@ -2026,15 +1839,11 @@ class TextReplyTest(KastRecipeCase):
             self.assertIn("  - src/main/Use.kt:2 binds demo.Store.save (subject) " + expected + "\n", result.stdout)
 
     def test_affected_lists_each_use_the_diff_leaves_and_asks_for_each_to_be_checked(self) -> None:
-        affected = AffectedTest(methodName="test_a_changed_line_lists_the_uses_of_its_declaration")
-        affected.directory = self.directory
-        affected.commit_and_change()
-        listed = AffectedTest.LISTED.replace("RESULT", RESULT).replace("VERDICT", VERDICT)
-        plan = [{"prefix": ["query", "--all", "--in", "src/main/a.kt"], "stdout": listed}, affected.uses()]
-        result, _ = self.run_recipe(plan, "affected", "--base", "HEAD", text=True)
+        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(affected_report())}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
-            "For each declaration this diff changes (base HEAD), the code that uses it and that the diff does not "
+            "For each declaration this diff changes (base main), the code that uses it and that the diff does not "
             "edit.\n"
             "\n"
             "- `a`, function at src/main/a.kt lines 1-3, used 0 times inside the diff. Uses the diff does not edit:\n"
@@ -2062,71 +1871,6 @@ class TextReplyTest(KastRecipeCase):
             f"Result: {retained}\n",
             result.stdout,
         )
-
-class AffectedSupersTest(KastRecipeCase):
-    """A call bound to a member that a changed override overrides can run the change, so its uses are listed too."""
-
-    maxDiff = None
-    BASE = "package demo\nclass Impl : Store {\n    override fun save() = 1\n}\n"
-    PLAIN = "package demo\nclass Impl {\n    fun save() = 1\n}\n"
-    SUPER_ROW = '"exact:v5:T|qualified|demo.Store.save|src/main/Store.kt|10"'
-
-    def change(self, base: str) -> None:
-        AffectedTest.commit_source(self, base, base.replace("= 1", "= 2"))
-
-    def listing(self, base: str) -> dict:
-        changed = base.replace("= 1", "= 2")
-        start = changed.index("    ") + 4
-        end = changed.index("= 2") + 3
-        return {"prefix": ["query", "--all", "--in", "src/main/a.kt"],
-                "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A|function|{start}|{end}|save"]]'}
-
-    def supers(self, verdict: str = VERDICT, rows: str = SUPER_ROW, status: int = 0) -> dict:
-        return {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "supers"],
-                "stdout": f'["null {RESULT}",{verdict},[{rows}]]', "status": status}
-
-    @staticmethod
-    def uses(ref: str, *sites: dict) -> dict:
-        return sites_reply(ref, "--list-callable-references", sites=sites, unordered=True)
-
-    def test_an_override_lists_the_uses_of_the_member_it_overrides(self) -> None:
-        self.change(self.BASE)
-        plan = [self.listing(self.BASE), self.supers(), self.uses("exact:v5:A"),
-                self.uses("exact:v5:T", site("src/main/Use.kt", 1, "use()", 0))]
-        result, _ = self.run_recipe(plan, "affected", "--base", "HEAD")
-        self.assertEqual(0, result.returncode, result.stderr)
-        document = json.loads(result.stdout)
-        self.assertEqual((True, []), (document["complete"], document["incomplete"]))
-        own, inherited = document["changed"]
-        self.assertEqual(("save", 3, 3, []), (own["name"], own["first"], own["last"], own["production"]))
-        self.assertEqual(
-            {"name": "demo.Store.save", "kind": "function", "file": "src/main/Store.kt", "overridden_by": "save",
-             "complete": True, "production": ["src/main/Use.kt:1"], "tests": [], "uses_in_diff": 0,
-             "verdict": json.loads(VERDICT), "rejection": None},
-            inherited,
-        )
-        result, _ = self.run_recipe(plan, "affected", "--base", "HEAD", text=True)
-        self.assertIn(
-            "- `demo.Store.save`, function at src/main/Store.kt, which `save` overrides: a call bound to it can run the "
-            "change. Used 0 times inside the diff. Uses the diff does not edit:\n  - src/main/Use.kt:1 (production)\n",
-            result.stdout,
-        )
-
-    def test_a_kotlin_declaration_without_override_reads_no_supers(self) -> None:
-        self.change(self.PLAIN)
-        document = json.loads(self.run_recipe([self.listing(self.PLAIN), self.uses("exact:v5:A")],
-                                              "affected", "--base", "HEAD")[0].stdout)
-        self.assertEqual((True, ["save"]), (document["complete"], [e["name"] for e in document["changed"]]))
-
-    def test_an_unproven_supers_list_leaves_the_answer_incomplete(self) -> None:
-        self.change(self.BASE)
-        for supers in (self.supers(verdict=QUALIFIED_VERDICT, rows=""),
-                       self.supers(rows="", status=10)):
-            document = json.loads(self.run_recipe([self.listing(self.BASE), supers, self.uses("exact:v5:A")],
-                                                  "affected", "--base", "HEAD")[0].stdout)
-            self.assertEqual((False, ["SUPERS_INCOMPLETE:save"]), (document["complete"], document["incomplete"]))
-            self.assertEqual(["save"], [e["name"] for e in document["changed"]])
-
 
 class ImpactScopeTest(KastRecipeCase):
     SEED = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'

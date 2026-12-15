@@ -30,6 +30,12 @@ internal class SitesSourceLines private constructor(private val lines: List<Stri
     /** Line [number] without leading space, or null when the file has no such line. */
     fun text(number: Int): String? = lines.getOrNull(number - 1)?.let(::sitesLineText)
 
+    /** True when line [number] exists and holds only spaces and tabs. */
+    fun blank(number: Int): Boolean = lines.getOrNull(number - 1)?.all { it == ' ' || it == '\t' } == true
+
+    /** True when the file holds a raw string or a text block, either of which can hold a blank line in its value. */
+    val holdsRawString: Boolean by lazy { lines.any { RAW_STRING in it } }
+
     companion object {
         /**
          * Null for bytes that are not UTF-8 or for a carriage return outside a CRLF: Kast may number those differently,
@@ -62,6 +68,7 @@ internal class SitesSourceLines private constructor(private val lines: List<Stri
         }
 
         private const val BYTE_ORDER_MARK = "﻿"
+        private const val RAW_STRING = "\"\"\""
     }
 }
 

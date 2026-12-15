@@ -1019,6 +1019,17 @@ constructor_names() {
         $1 == file && $2 == owner ".<init>" && $4 ~ /^[0-9]+$/ && start <= $4 && $4 < end { print }'
 }
 
+# The typed reason of a Kast rejection document, as "type/reason" when Kast names a reason, such as
+# execution-rejected/discovery-directory-outside-source-roots, or as the type alone. "unreported" when the document
+# names neither.
+listing_rejection() {
+    rejection=$(printf '%s' "$1" | head -n 1 |
+        sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)",\("kind":"constructor",\)\{0,1\}"reason":"\([a-z-]*\)".*$/\1\/\3/p')
+    [ -n "$rejection" ] ||
+        rejection=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)".*$/\1/p')
+    printf '%s' "${rejection:-unreported}"
+}
+
 # Only a recognized query rejection can turn a failed inventory into an incomplete answer.
 constructor_rejection() {
     case "$2:$1" in
@@ -1416,329 +1427,23 @@ cmd_impact() {
     exit "$status"
 }
 
-# Changed line ranges of tracked Kotlin and Java files between $1 and the working tree, as "file<TAB>first<TAB>last"
-# rows, and "deleted<TAB>file" for a removed file. A pure deletion is the line before the removed text, or line 1.
-diff_ranges() {
-    git diff --no-ext-diff --no-color --no-renames --relative -U0 "$1" -- '*.kt' '*.kts' '*.java' |
-        awk '
-            /^--- / { old = substr($0, 5); sub(/^a\//, "", old); next }
-            /^\+\+\+ / {
-                file = substr($0, 5)
-                if (file == "/dev/null") { print "deleted\t" old; file = "" } else sub(/^b\//, "", file)
-                next
-            }
-            /^@@ / && file != "" {
-                split($2, removed, ",")
-                split($3, added, ",")
-                first = substr(added[1], 2) + 0
-                count = (2 in added) ? added[2] + 0 : 1
-                if (count == 0) { if (first < 1) first = 1; last = first } else last = first + count - 1
-                # An inserted hunk removes no line, so each of its lines is new text.
-                print file "\t" first "\t" last "\t" ((2 in removed && removed[2] + 0 == 0) ? "inserted" : "changed")
-            }'
-}
-
-# Rows "ref<TAB>kind<TAB>first<TAB>last<TAB>name" of the smallest non-local declaration that holds each changed line of
-# file $1, and of each constructor that holds it, once per declaration, then "unmapped<TAB>N" for changed lines inside
-# none. A constructor's parameters are part of its signature, so a changed constructor property changes the
-# constructor too. An inserted blank line changes no declaration, unless the file has a raw string or text block that
-# it could sit in. $2 holds the file's changed ranges as "first last inserted|changed" lines; stdin holds the file's
-# declarations as "ref|kind|start|end|name" with UTF-16 offsets.
-# A UTF-8 line holds one UTF-16 unit per byte that does not continue a character, and one more per four-byte lead.
-# A declaration inside a function or property is local, so its line maps to the nearest non-local one around it.
-map_declarations() {
-    # BSD awk refuses a newline in a -v value, so the ranges travel in the environment.
-    RANGES=$2 LC_ALL=C awk '
-        FNR == NR {
-            n = split($0, field, "|")
-            if (n < 5) next
-            count++
-            ref[count] = field[1]; kind[count] = field[2]; start[count] = field[3] + 0; end[count] = field[4] + 0
-            name[count] = field[5]
-            for (i = 6; i <= n; i++) name[count] = name[count] "|" field[i]
-            next
-        }
-        {
-            blank[FNR] = $0 ~ /^[ \t\r]*$/
-            if (index($0, "\"\"\"") > 0) raw_string = 1
-            text = $0
-            continuation = gsub(/[\200-\277]/, "", text)
-            text = $0
-            supplementary = gsub(/[\360-\367]/, "", text)
-            offset[FNR] = position
-            position += length($0) - continuation + supplementary + 1
-            lines = FNR
-        }
-        END {
-            for (d = 1; d <= count; d++) {
-                local[d] = 0
-                for (o = 1; o <= count; o++)
-                    if (o != d && (kind[o] == "function" || kind[o] == "property") &&
-                        start[o] <= start[d] && end[d] <= end[o] && (start[o] != start[d] || end[o] != end[d]))
-                        local[d] = 1
-                first[d] = line_of(start[d])
-                last[d] = line_of(end[d] - 1)
-            }
-            n = split(ENVIRON["RANGES"], row, "\n")
-            for (r = 1; r <= n; r++) {
-                if (split(row[r], bound, " ") < 2) continue
-                for (line = bound[1] + 0; line <= bound[2] + 0; line++) {
-                    if (bound[3] == "inserted" && blank[line] && !raw_string) continue
-                    best = 0
-                    for (d = 1; d <= count; d++)
-                        if (!local[d] && first[d] <= line && line <= last[d] &&
-                            (best == 0 || end[d] - start[d] < end[best] - start[best])) best = d
-                    if (best == 0) unmapped++
-                    else emit(best)
-                    for (d = 1; d <= count; d++)
-                        if (kind[d] == "constructor" && !local[d] && first[d] <= line && line <= last[d]) emit(d)
-                }
-            }
-            print "unmapped\t" (unmapped + 0)
-        }
-        function emit(d) {
-            if (d in seen) return
-            seen[d] = 1
-            print ref[d] "\t" kind[d] "\t" first[d] "\t" last[d] "\t" name[d]
-        }
-        function line_of(target,   low, high, middle) {
-            low = 1; high = lines
-            while (low < high) {
-                middle = int((low + high + 1) / 2)
-                if (offset[middle] <= target) low = middle; else high = middle - 1
-            }
-            return low
-        }' - "$1"
-}
-
-# The typed reason of a Kast rejection document, as "type/reason" when Kast names a reason, such as
-# execution-rejected/discovery-directory-outside-source-roots, or as the type alone. "unreported" when the document
-# names neither.
-listing_rejection() {
-    rejection=$(printf '%s' "$1" | head -n 1 |
-        sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)",\("kind":"constructor",\)\{0,1\}"reason":"\([a-z-]*\)".*$/\1\/\3/p')
-    [ -n "$rejection" ] ||
-        rejection=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)".*$/\1/p')
-    printf '%s' "${rejection:-unreported}"
-}
-
-# Kast's reason for a directory that meets no imported source root at all. Discovery reports a directory that meets
-# only roots its policy leaves out with another reason.
-OUTSIDE_EVERY_SOURCE_ROOT=execution-rejected/discovery-directory-outside-source-roots
-
-# One changed file's declarations that hold a changed line, as tab-separated rows in $1/f$2.declarations, with the
-# file's reasons and unmapped line count beside them. It runs in its own subshell, so it only writes files.
-affected_file_declarations() {
-    work=$1 findex=$2 file=$3 changed_ranges=$4
-    reasons="" unmapped=0
-    : > "$work/f$findex.declarations"
-    file_ranges=$(printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { print $2 " " $3 " " $4 }')
-    row_symbol='.ref + "|" + .kind + "|" + (.location.range.startInclusive|tostring) + "|"
-        + (.location.range.endExclusive|tostring) + "|" + .name'
-    qualified=false
-    # Every kind, as a constructor is listed only on request: it has no name of its own.
-    listing=$(SYMBOL=$row_symbol cmd_verdict --all --in "$file" --kind class --kind constructor --kind enum-entry \
-        --kind function --kind property --kind type-alias --fields name,location) || {
-        # A refused listing keeps the rows it proved. Map with them, and mark every declaration of the file
-        # incomplete: a declaration missing from the rows could hold a changed line.
-        retained=$(printf '%s' "$listing" |
-            sed -n 's/^.*"evidence":{"type":"RETAINED","result":"\(result:v1:[0-9a-f-]*\)".*$/\1/p')
-        proved=""
-        if [ -n "$retained" ]; then
-            proved=$(SYMBOL=$row_symbol QUALIFIED_PAGES=accept remaining_items "$retained" 0 symbols --fields name,location) ||
-                proved=""
-        fi
-        if [ -z "$proved" ]; then
-            rejection=$(listing_rejection "$listing")
-            # A Kotlin script outside every imported source root, such as a build script, is compiled apart from the
-            # sources, so no source file can use its declarations. It is listed on its own and leaves the answer
-            # complete. A script inside a source root keeps the rejection.
-            case "$file" in
-                *.kts)
-                    if [ "$rejection" = "$OUTSIDE_EVERY_SOURCE_ROOT" ]; then
-                        printf '"%s"' "$(json_text "$file")" > "$work/f$findex.script"
-                        : > "$work/f$findex.reasons"
-                        echo 0 > "$work/f$findex.unmapped"
-                        return 0
-                    fi
-                    ;;
-            esac
-            printf '%s' "\"DECLARATIONS_REJECTED:$rejection:$(json_text "$file")\"" > "$work/f$findex.reasons"
-            printf '%s\n' "$file_ranges" | awk '{ n += $2 - $1 + 1 } END { print n + 0 }' > "$work/f$findex.unmapped"
-            return 0
-        fi
-        listing="{\"verdict\":{\"type\":\"qualified\"},\"result\":null,\"items\":[$proved]}"
-        qualified=true
-    }
-    if "$qualified"; then
-        reasons="\"DECLARATIONS_QUALIFIED:$(json_text "$file")\""
-    elif ! is_complete "$(verdict_of "$listing")"; then
-        qualified=true
-        reasons="\"DECLARATIONS_INCOMPLETE:$(json_text "$file")\""
-    fi
-    rows=$(items_of "$listing" | tr ';' '\n')
-    mapped=$(printf '%s\n' "$rows" | map_declarations "$file" "$file_ranges")
-    unmapped=$(printf '%s\n' "$mapped" | sed -n "s/^unmapped$TAB//p")
-    printf '%s\n' "$mapped" | grep -v "^unmapped$TAB" | awk -v file="$file" -v qualified="$qualified" \
-        'NF { print file "\t" qualified "\t" $0 }' >> "$work/f$findex.declarations" || true
-    printf '%s' "$reasons" > "$work/f$findex.reasons"
-    echo "${unmapped:-0}" > "$work/f$findex.unmapped"
-}
-
-# Rows for each member a changed declaration overrides, appended to $1/declarations as
-# "file<TAB>qualified<TAB>ref<TAB>kind<TAB>-<TAB>-<TAB>name<TAB>overriding name". A call bound to such a member can
-# dispatch to the change. Kotlin requires the override modifier, so a Kotlin declaration whose lines do not hold it
-# overrides nothing and costs no read; Java marks no override, so each Java function or property is read. Kast's
-# supers relation decides. Writes "SUPERS_INCOMPLETE:NAME" reasons, comma-joined, to $1/supers.reasons for each list
-# it could not prove. It runs in its own subshell: a refusal leaves the declarations unchanged.
-affected_supers() {
-    work=$1 incomplete=""
-    : > "$work/supers"
-    cut -f3 "$work/declarations" > "$work/listed"
-    while IFS="$TAB" read -r file qualified ref kind first last name; do
-        case "$kind" in function|property) ;; *) continue ;; esac
-        case "$file" in
-            *.java) ;;
-            *) awk -v first="$first" -v last="$last" 'NR >= first && NR <= last &&
-                   /(^|[^A-Za-z0-9_])override([^A-Za-z0-9_]|$)/ { found = 1; exit } END { exit !found }' "$file" ||
-                   continue ;;
-        esac
-        rows=""
-        if supers=$(SYMBOL=$DECLARATION_ROW cmd_verdict --ref "$ref" --relation supers --fields name,signature,location)
-        then
-            rows=$(items_of "$supers")
-            is_complete "$(verdict_of "$supers")" || incomplete="${incomplete:+$incomplete,}\"SUPERS_INCOMPLETE:$(json_text "$name")\""
-        else
-            incomplete="${incomplete:+$incomplete,}\"SUPERS_INCOMPLETE:$(json_text "$name")\""
-        fi
-        while [ -n "$rows" ]; do
-            entry=${rows%%;*}
-            case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
-            parse_row "$entry"
-            # A member two changed declarations override, or one the diff changes itself, is listed once.
-            grep -qxF "$row_ref" "$work/listed" && continue
-            printf '%s\n' "$row_ref" >> "$work/listed"
-            printf '%s\t%s\t%s\t%s\t-\t-\t%s\t%s\n' "$row_file" "$qualified" "$row_ref" "$kind" "$row_label" "$name" \
-                >> "$work/supers"
-        done
-    done < "$work/declarations"
-    printf '%s' "$incomplete" > "$work/supers.reasons"
-    cat "$work/supers" >> "$work/declarations"
-}
-
-AFFECTED_REQUEST="Check every use listed in changed against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
-# The same request in the text reply, which lists the uses above it; run d5 measured this wording.
+# The same request as the report's own, in the text reply, which lists the uses above it; run d5 measured this
+# wording.
 AFFECTED_TEXT_REQUEST="Check every use listed above against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
 
+# The uses outside a diff from `kast query affected`, which reads the diff, maps each changed line to its declarations
+# and their supers, and lists each one's reference sites. A refusal from Kast exits 64, as the recipe's own refusals do.
 cmd_affected() {
     [ "${1:-}" = "--base" ] && [ -n "${2:-}" ] || usage
     base=$2
     shift 2
-    for argument in "$@"; do
-        case "$argument" in
-            --relation-in|--relation-source-set|--relation-production-only|--relation-exclude-generated) ;;
-            --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
-        esac
-    done
-    command -v git >/dev/null 2>&1 || refuse GIT_UNAVAILABLE
-    git rev-parse --verify --quiet "$base^{commit}" >/dev/null 2>&1 || refuse BASE_UNRESOLVED
-    ranges=$(diff_ranges "$base") || refuse DIFF_UNREADABLE
-    case "$ranges" in *'"'*|*'\'*) refuse PATH_NOT_REPRESENTABLE ;; esac
-    work=$(mktemp -d "${TMPDIR:-/tmp}/kast-affected.XXXXXX") || refuse SCRATCH_UNAVAILABLE
-    trap 'rm -rf "$work"' EXIT
-    changed_ranges=$(printf '%s\n' "$ranges" | grep -v "^deleted$TAB" || true)
-    deleted=$(printf '%s\n' "$ranges" | sed -n "s/^deleted$TAB\\(.*\\)\$/\"\\1\"/p" | paste -s -d, -)
-    untracked=$(git ls-files --others --exclude-standard -- '*.kt' '*.kts' '*.java' | sed 's/^\(.*\)$/"\1"/' |
-        paste -s -d, -)
-    unmapped=0 reasons="" scripts=""
-    : > "$work/declarations"
-    printf '%s\n' "$changed_ranges" | cut -f1 | awk 'NF && !seen[$0]++' > "$work/files"
-    # Each changed file's declarations, eight listings at a time; merged below in file order.
-    findex=0
-    while IFS= read -r file; do
-        findex=$((findex + 1))
-        ( affected_file_declarations "$work" "$findex" "$file" "$changed_ranges" ) &
-        [ $((findex % 8)) -ne 0 ] || wait
-    done < "$work/files"
-    wait
-    index=0
-    while [ "$index" -lt "$findex" ]; do
-        index=$((index + 1))
-        if [ ! -f "$work/f$index.unmapped" ]; then
-            # The listing ended without a result, so none of the file's changed lines is mapped.
-            file=$(sed -n "${index}p" "$work/files")
-            printf '%s' "\"DECLARATIONS_REJECTED:unreported:$(json_text "$file")\"" > "$work/f$index.reasons"
-            printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { n += $3 - $2 + 1 }
-                END { print n + 0 }' > "$work/f$index.unmapped"
-        fi
-        reason=$(cat "$work/f$index.reasons")
-        reasons="${reasons:+$reasons${reason:+,}}$reason"
-        [ ! -f "$work/f$index.script" ] || scripts="${scripts:+$scripts,}$(cat "$work/f$index.script")"
-        unmapped=$((unmapped + $(cat "$work/f$index.unmapped")))
-        [ ! -f "$work/f$index.declarations" ] || cat "$work/f$index.declarations" >> "$work/declarations"
-    done
-    if ( affected_supers "$work" ) > /dev/null; then
-        supers=$(cat "$work/supers.reasons")
-    else
-        supers='"SUPERS_REJECTED"'
-    fi
-    [ -z "$supers" ] || reasons="${reasons:+$reasons,}$supers"
-    # Each declaration's uses, eight requests at a time; each keeps its own output and status.
-    count=0
-    while IFS="$TAB" read -r file qualified ref kind first last name overrides; do
-        count=$((count + 1))
-        (
-            # A refusal exits its own subshell, so the status file is always written. A callable reference such as
-            # ::f passes f as a value, and a changed signature breaks it as surely as a call, so it is a listed use.
-            status=0
-            ( require_relation_scope "$@" && reference_sites --ref "$ref" --list-callable-references "$@" --jq "$SITES" ) \
-                > "$work/$count.out" || status=$?
-            echo "$status" > "$work/$count.status"
-        ) &
-        [ $((count % 8)) -ne 0 ] || wait
-    done < "$work/declarations"
-    wait
-    complete=true entries="" index=0
-    [ -z "$reasons" ] || complete=false
-    if [ -n "$untracked" ]; then complete=false reasons="${reasons:+$reasons,}\"UNTRACKED_SOURCES\""; fi
-    while IFS="$TAB" read -r file qualified ref kind first last name overrides; do
-        index=$((index + 1))
-        output=$(cat "$work/$index.out") status=$(cat "$work/$index.status")
-        production="" tests="" within=0 verdict=null rejection=null entry_complete=false
-        if [ "$status" -eq 0 ]; then
-            verdict=$(verdict_of "$output")
-            if is_complete "$verdict" && [ "$qualified" = false ]; then entry_complete=true; fi
-            printf '%s' "$output" | grep -o '{"file":"[^"]*","line":[0-9]*' |
-                sed "s/^{\"file\":\"\\([^\"]*\\)\",\"line\":\\([0-9]*\\)\$/\\1$TAB\\2/" > "$work/sites"
-            # One pass marks each site inside the diff, in a test file, or in a production file.
-            classified=$(printf '%s\n' "$changed_ranges" | awk -F '\t' '
-                FNR == NR { if (NF >= 3) { file[++n] = $1; low[n] = $2 + 0; high[n] = $3 + 0 }; next }
-                NF >= 2 {
-                    for (i = 1; i <= n; i++) if (file[i] == $1 && low[i] <= $2 + 0 && $2 + 0 <= high[i]) { print "diff"; next }
-                    path = "/" $1
-                    if (path ~ /\/src\/test\// || path ~ /\/src\/test[A-Z][^\/]*\// || path ~ /\/src\/[^\/]*Tests?\//) print "test\t" $1 ":" $2
-                    else print "production\t" $1 ":" $2
-                }' - "$work/sites")
-            within=$(printf '%s\n' "$classified" | grep -c '^diff$' || true)
-            tests=$(printf '%s\n' "$classified" | sed -n "s/^test$TAB\\(.*\\)\$/\"\\1\"/p" | paste -s -d, -)
-            production=$(printf '%s\n' "$classified" | sed -n "s/^production$TAB\\(.*\\)\$/\"\\1\"/p" | paste -s -d, -)
-        else
-            [ -z "$output" ] || rejection=$output
-        fi
-        "$entry_complete" || complete=false
-        # A member a changed declaration overrides has no changed lines; it names the declaration instead.
-        lines="\"first\":$first,\"last\":$last"
-        [ -z "$overrides" ] || lines="\"overridden_by\":\"$(json_text "$overrides")\""
-        entry=$(printf '{"name":"%s","kind":"%s","file":"%s",%s,"complete":%s,"production":[%s],"tests":[%s],"uses_in_diff":%s,"verdict":%s,"rejection":%s}' \
-            "$(json_text "$name")" "$kind" "$file" "$lines" "$entry_complete" "$production" "$tests" \
-            "$within" "$verdict" "$rejection")
-        entries=${entries:+$entries,}$entry
-    done < "$work/declarations"
-    # The request is the measured part of this report's value: reviews given it found every omitted call they were
-    # shown, and the same lists without it found three in four (experiments/answer-truth, run d5).
-    printf '{"type":"affected","base":"%s","complete":%s,"incomplete":[%s],"changed":[%s],"unmapped_lines":%s,"deleted_files":[%s],"untracked_sources":[%s],"scripts_outside_source_roots":[%s],"request":"%s"}\n' \
-        "$(json_text "$base")" "$complete" "$reasons" "$entries" "$unmapped" "$deleted" "$untracked" "$scripts" \
-        "$AFFECTED_REQUEST"
+    require_relation_scope "$@"
+    report=$(kast_json query affected --base "$base" "$@") || {
+        status=$?
+        case "$report" in '{"type":"recipe_rejected",'*) status=64 ;; esac
+        pass_through "$report" "$status"
+    }
+    printf '%s\n' "$report"
 }
 
 # The text reply: each JSON line a command prints, read as sentences and lists. JSON stays the form every command
