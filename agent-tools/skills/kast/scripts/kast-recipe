@@ -96,8 +96,8 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
   kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2] [--packs[=ID,...]]
           [RELATION_SCOPE_FLAGS...]
       Follow the value produced by the Nth Kotlin call to REF. RELATION_SCOPE_FLAGS select the callers that
-      supply a seed, and N counts only those. --packs applies the callback packs to both the callers and the impact
-      query.
+      supply a seed, and N counts only those. --packs applies the callback packs to the callers query that
+      supplies the seed. The impact run does not read packs, so the recipe does not send them to it.
 
 QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
@@ -1342,10 +1342,11 @@ cmd_find() {
 
 cmd_impact() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
-    ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1 packs=""
+    ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1
     shift 2
     # Kept flags rotate to the end of "$@": the relation scope and the pack selection go to the callers query.
-    # The same pack selection goes to the impact run.
+    # Impact value flow reads no pack rule, so the impact run gets no pack selection: a selection there would only
+    # load the packs, and name them in the completion basis of an answer that no rule changed.
     remaining=$#
     while [ "$remaining" -gt 0 ]; do
         remaining=$((remaining - 1))
@@ -1361,11 +1362,10 @@ cmd_impact() {
                 remaining=$((remaining - 1))
                 ;;
             --relation-production-only|--relation-exclude-generated) set -- "$@" "$1" ;;
-            --packs) packs=$1; set -- "$@" "$1" ;;
+            --packs) set -- "$@" "$1" ;;
             --packs=*)
                 ids=${1#--packs=}
                 case ",$ids," in *,,*|*[!A-Za-z0-9._,-]*) refuse PACKS_INVALID ;; esac
-                packs=$1
                 set -- "$@" "$1"
                 ;;
             *) usage ;;
@@ -1404,7 +1404,7 @@ cmd_impact() {
     [ "$seed" != "null" ] || refuse PRODUCER_SEED_UNAVAILABLE
     # Kast decodes the issued seed and lowers these flags into its typed impact run; no request text is built here.
     if output=$(kast_json query --impact-seed "$seed" --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" \
-        --output value-paths --retain ${packs:+"$packs"} --max-returned-bytes "$BUDGET" \
+        --output value-paths --retain --max-returned-bytes "$BUDGET" \
         --jq '{type, status: .document.status, paths: (.document.items | length), result: .document.retention.reference}'); then
         printf '%s\n' "$output"
         return 0
