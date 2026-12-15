@@ -17,7 +17,7 @@ import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import kotlinx.serialization.json.jsonObject
 
-/** `kast query sites --ref REF [relation scope] [--accounted] [--list-callable-references]`. */
+/** `kast query sites --ref REF [relation scope] [--accounted] [--list-callable-references] [--omit-line-text]`. */
 internal fun sitesCommand(
     arguments: LexicalArguments,
     catalog: PublicToolCatalog,
@@ -33,6 +33,7 @@ internal fun sitesCommand(
                 else SitesCallableReferences.COUNTED,
             accounting =
                 if (arguments.has(PublicCliFlag.ACCOUNTED)) SitesAccounting.REPORTED else SitesAccounting.OMITTED,
+            lineText = if (arguments.has(PublicCliFlag.OMIT_LINE_TEXT)) SitesLineText.OMITTED else SitesLineText.LISTED,
         )
     return Refinement.Refined(PublicCliCommand.Sites(catalog, workspace, request))
 }

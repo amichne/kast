@@ -146,6 +146,7 @@ Kast omits the column when it places the line from the candidate instead of the 
 The report counts documentation links, imports, callable references and labels without listing them.
 Add `--list-callable-references` to list callable references as sites.
 Add `--accounted` to report each resolved position, so a text search can skip it.
+Add `--omit-line-text` to list each site without its line text. The report then grows with the number of sites and not with the length of their lines.
 The command accepts only the relation scope flags.
 A qualified or rejected page passes through unchanged with its exit status.
 A refusal is `{"type":"recipe_rejected","reason":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.

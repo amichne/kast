@@ -172,7 +172,15 @@ internal class AffectedCollector(
         domain: CliSourceDomain?,
         ranges: List<AffectedRange>,
     ): Refinement<AffectedUses, AffectedRefusalReason> {
-        val request = SitesRequest(target.ref, domain, SitesCallableReferences.LISTED, SitesAccounting.OMITTED)
+        // Only each site's position is read, so its line text is left out.
+        val request =
+            SitesRequest(
+                target.ref,
+                domain,
+                SitesCallableReferences.LISTED,
+                SitesAccounting.OMITTED,
+                SitesLineText.OMITTED,
+            )
         val rejection =
             when (val outcome = SitesCollector(tool, files).collect(request)) {
                 is SitesOutcome.Reported -> return Refinement.Refined(classified(outcome.report, target, ranges))
