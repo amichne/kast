@@ -32,8 +32,37 @@ private fun importAlias(tokens: List<AffectedToken>, at: Int, spellings: Set<Str
     return alias.text.takeIf { directive?.text == "import" && directive.line == imported.line }
 }
 
-/** The tokens after `typealias NAME =` on the line of the type alias. */
+/**
+ * The tokens of the type after `typealias NAME<T> =`. The type goes on to a later line while a bracket is open, after a
+ * token that needs a type after it, or before a token that needs a type before it.
+ */
 private fun aliasedType(tokens: List<AffectedToken>, at: Int): List<AffectedToken> {
-    val line = tokens[at].line
-    return tokens.drop(at + 2).takeWhile { it.line == line }
+    val equals = (at + 1 until tokens.size).firstOrNull { tokens[it].text == "=" } ?: return emptyList()
+    val type = mutableListOf<AffectedToken>()
+    var depth = 0
+    var previous = tokens[equals]
+    for (token in tokens.drop(equals + 1)) {
+        val continues =
+            depth > 0 || token.line == previous.line || previous.text in typeContinues || token.text in typeResumes
+        if (!continues) break
+        depth += bracketDepth(token.text)
+        type += token
+        previous = token
+    }
+    return type
 }
+
+private fun bracketDepth(text: String): Int =
+    when (text) {
+        "<",
+        "(" -> 1
+        ">",
+        ")" -> -1
+        else -> 0
+    }
+
+/** The tokens after which a type goes on, as `=` in `typealias A =` and `->` in `(A) ->` do. */
+private val typeContinues = setOf("=", ",", "->", ".", "<", "(", ":", "&")
+
+/** The tokens before which a type goes on from the line above. */
+private val typeResumes = setOf(".", "->", ",", ">", ")", "&", "?")
