@@ -55,7 +55,8 @@ abstract class NativeReferenceFixtureTest : HeavyPlatformTestCase() {
         PsiDocumentManager.getInstance(project).commitAllDocuments()
         IndexingTestUtil.waitUntilIndexesAreReady(project)
         val target = selectTarget(psiManager.findFile(targetFile) as KtFile)
-        val targetOffset = checkNotNull(target.nameIdentifier).textRange.startOffset
+        // A primary constructor has no name, so its own range places it.
+        val targetOffset = (target.nameIdentifier ?: target).textRange.startOffset
         val request = nativeRelationRequest(base.toNioPath(), targetFile.toNioPath(), targetOffset)
         val model =
             WorkspaceSearchScopeModel.compile(

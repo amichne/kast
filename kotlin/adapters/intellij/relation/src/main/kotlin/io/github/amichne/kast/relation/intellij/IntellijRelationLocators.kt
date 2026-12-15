@@ -33,10 +33,12 @@ internal class IntellijRelationLocators(
     private val cancellationCheck: () -> Unit,
     private val observation: IntellijReadObservation,
 ) {
-    fun reference(reference: PsiReference): Refinement<RelationProviderLocator.Reference, RelationLimitation> =
-        site(reference.element, reference.rangeInElement, "reference:${reference.javaClass.name}").map { site ->
+    fun reference(reference: PsiReference): Refinement<RelationProviderLocator.Reference, RelationLimitation> {
+        val anchor = reference.anchor()
+        return site(anchor.element, anchor.range, "reference:${anchor.kind}").map { site ->
             RelationProviderLocator.Reference(site.file, site.range, site.descriptor)
         }
+    }
 
     fun definition(provider: PsiElement): Refinement<RelationProviderLocator.Definition, RelationLimitation> {
         val providerFile =
@@ -173,8 +175,10 @@ internal class IntellijRelationLocators(
     }
 
     private fun calleeSite(reference: KtReference, discriminator: String) =
-        site(reference.element, reference.rangeInElement, "$discriminator:${reference.javaClass.name}").map { site ->
-            RelationProviderLocator.Callee.Reference(site.file, site.range, site.descriptor)
+        reference.anchor().let { anchor ->
+            site(anchor.element, anchor.range, "$discriminator:${anchor.kind}").map { site ->
+                RelationProviderLocator.Callee.Reference(site.file, site.range, site.descriptor)
+            }
         }
 
     private fun restoreCallbackSupplies(
@@ -244,12 +248,15 @@ internal class IntellijRelationLocators(
         val leaf = leaf(locator) ?: return unavailable()
         for (element in generateSequence(leaf) { it.parent }) {
             cancellationCheck()
-            for (reference in observation.call(IntellijReadCall.PSI_REFERENCES) { element.references }) {
+            val references =
+                observation.call(IntellijReadCall.PSI_REFERENCES) { anchoredReferences(element) { element.references } }
+            for (reference in references) {
+                val anchor = reference.anchor()
                 if (
                     providerItemDescriptor(
-                        reference.element,
-                        reference.rangeInElement,
-                        "$discriminator:${reference.javaClass.name}",
+                        anchor.element,
+                        anchor.range,
+                        "$discriminator:${anchor.kind}",
                     ) == locator.descriptor
                 ) {
                     observation.count(IntellijReadCounter.RELATION_LOCATORS_RESTORED)
