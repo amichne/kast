@@ -108,6 +108,32 @@ class PublicAffectedCensusTest {
     }
 
     @Test
+    fun `an annotated receiver and a qualified JvmName annotation are read`() {
+        val text =
+            """
+            fun @receiver:Ann String.gone() = 1
+            val <T> @receiver:Ann("x") List<T>.size: Int get() = 0
+            fun @receiver:[First Second("y")] String.both() = 1
+            @kotlin.jvm.JvmName("renamed") fun moved() = 1
+            @[JvmName("other")] fun bracketed() = 1
+            @Suppress("x") fun kept() = 1
+            """
+                .trimIndent()
+
+        assertEquals(
+            listOf(
+                member("gone", FUNCTION),
+                member("size", PROPERTY),
+                member("both", FUNCTION),
+                member("moved", FUNCTION, JVM_NAME),
+                member("bracketed", FUNCTION, JVM_NAME),
+                member("kept", FUNCTION),
+            ),
+            census(text),
+        )
+    }
+
+    @Test
     fun `only a companion object without a name is an unnamed companion`() {
         val text = "class Owner { companion object {} }\nclass Other { companion object Companion }\nobject Companion\n"
 

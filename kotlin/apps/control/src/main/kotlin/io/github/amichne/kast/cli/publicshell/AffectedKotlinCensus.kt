@@ -14,10 +14,9 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
     override fun word(token: AffectedToken) {
         val previous = tokens.getOrNull(index - 1)
         if (takesEntry(previous)) return declare(index, AffectedKind.ENUM_ENTRY, traits.toSet())
-        if (annotation(previous)) {
-            if (token.text == JVM_NAME) traits += AffectedCensusTrait.JVM_NAME
-            return
-        }
+        // `JvmName` in any annotation form: `@JvmName`, `@get:JvmName`, `@kotlin.jvm.JvmName` or `@[JvmName(...)]`.
+        if (token.text == JVM_NAME) traits += AffectedCensusTrait.JVM_NAME
+        if (annotation(previous)) return
         when (token.text) {
             "override" -> traits += AffectedCensusTrait.OVERRIDE
             "operator" -> traits += AffectedCensusTrait.OPERATOR
@@ -96,6 +95,7 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
     private fun receiverName(start: Int): Int? {
         var at = start
         if (text(at) == "<") at = afterAngles(at)
+        while (text(at) == "@") at = afterAnnotation(at)
         if (text(at) == "(") at = afterReceiverGroup(at) ?: return null
         var name: Int? = null
         while (tokens.getOrNull(at)?.word == true) {
@@ -107,6 +107,28 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
             at++
         }
         return name
+    }
+
+    /** The index of the last name of the qualified name at [start], as `JvmName` in `kotlin.jvm.JvmName`. */
+    private fun qualifiedEnd(start: Int): Int {
+        var at = start
+        while (text(at + 1) == "." && tokens.getOrNull(at + 2)?.word == true) at += 2
+        return at
+    }
+
+    /** The index after the annotation at [at], as `@receiver:Ann("x")` or `@[A B]` before a receiver type. */
+    private fun afterAnnotation(at: Int): Int {
+        var name = at + 1
+        if (text(name + 1) == ":") name += 2
+        if (text(name) == "[") return afterBrackets(name)
+        val after = qualifiedEnd(name) + 1
+        return if (text(after) == "(") afterGroup(after) else after
+    }
+
+    private fun afterBrackets(open: Int): Int {
+        var at = open
+        while (at < tokens.size && text(at) != "]") at++
+        return at + 1
     }
 
     /**
