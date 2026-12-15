@@ -49,6 +49,27 @@ class PublicSitesTest {
     }
 
     @Test
+    fun `omitted line text leaves each site's text out but still classifies by it, with the same query`() {
+        val page =
+            SitesReplyFixtures.page(
+                SitesReplyFixtures.reference("B.kt", at(b, 1), RelationReferenceContextDocument.TYPE),
+                SitesReplyFixtures.reference("A.kt", at(a, 4), RelationReferenceContextDocument.CALLABLE_REFERENCE),
+                SitesReplyFixtures.reference("A.kt", at(a, 3)),
+                SitesReplyFixtures.reference("A.kt", at(a, 3) + 1, RelationReferenceContextDocument.LABEL),
+                SitesReplyFixtures.reference("A.kt", at(a, 2)),
+                SitesReplyFixtures.reference("A.kt", at(a, 1), RelationReferenceContextDocument.IMPORT),
+            )
+        val omitted = request.copy(lineText = SitesLineText.OMITTED)
+        // The line text is presentation only: the query is the one that lists it.
+        val tool = ScriptedSites(firstAction(request) to page)
+
+        val outcome = SitesCollector(tool, files(files)).collect(omitted)
+
+        tool.assertConsumed()
+        assertReport("sites/one-page-without-text.expected.json", outcome)
+    }
+
+    @Test
     fun `later pages join the first and accounted positions follow source order`() {
         val (first, last) =
             SitesReplyFixtures.pages(

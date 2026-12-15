@@ -13,6 +13,7 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val notes
         "Select the declaration with an issued exact --ref. The relation scope flags restrict the sites.\n" +
             "Example: kast query sites --ref REF --relation-production-only --json\n" +
             "--accounted adds each resolved position; --list-callable-references lists ::f as a site.\n" +
+            "--omit-line-text lists each site without its line text.\n" +
             "A query reply that is not complete is printed unchanged with its exit status.",
     ),
     AFFECTED(

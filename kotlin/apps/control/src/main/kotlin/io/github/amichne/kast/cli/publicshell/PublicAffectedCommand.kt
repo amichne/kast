@@ -9,6 +9,8 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
 
 /** `kast query affected --base REV [relation scope]`. */
 internal fun affectedCommand(
@@ -78,21 +80,46 @@ internal class AffectedProcessGit(
             } catch (_: SecurityException) {
                 return AffectedGitRun.Unavailable
             }
+        // git reads no input: its standard input ends at once. The output is read apart, so a cancelled invocation
+        // stops waiting for a git that has stalled; the child is stopped and reaped on every path.
+        val output = FutureTask { process.inputStream.use { bounded(it) } }
         try {
-            // git reads no input: its standard input ends at once.
             process.outputStream.close()
-            val output = process.inputStream.use { bounded(it) } ?: return AffectedGitRun.OverLimit
-            return AffectedGitRun.Exited(process.waitFor(), output)
+            Thread(output, "kast-affected-git").apply { isDaemon = true }.start()
+            val read =
+                try {
+                    output.get()
+                } catch (failure: ExecutionException) {
+                    if (failure.cause is IOException) return AffectedGitRun.Unavailable
+                    throw IllegalStateException("git output read failed", failure)
+                } ?: return AffectedGitRun.OverLimit
+            return AffectedGitRun.Exited(process.waitFor(), read)
         } catch (_: IOException) {
             return AffectedGitRun.Unavailable
         } finally {
-            if (process.isAlive) process.destroyForcibly()
+            settle(process)
         }
     }
 
     private fun bounded(input: InputStream): ByteArray? {
         val output = input.readNBytes(limit + 1)
         return output.takeIf { it.size <= limit }
+    }
+
+    /** Stops a child that is still running and waits for its exit; an interrupt is restored after the child settles. */
+    @Suppress("SwallowedException") // Restore interruption after the owned child settles, rather than abandoning it.
+    private fun settle(process: Process) {
+        if (process.isAlive) process.destroyForcibly()
+        var interrupted = false
+        while (true) {
+            try {
+                process.waitFor()
+                break
+            } catch (_: InterruptedException) {
+                interrupted = true
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt()
     }
 
     /** The first git executable on an absolute PATH entry, read in the file system of [root]. */

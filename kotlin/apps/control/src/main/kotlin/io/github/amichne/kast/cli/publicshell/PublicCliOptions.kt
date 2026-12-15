@@ -55,6 +55,8 @@ internal enum class PublicCliFlag(
     ACCOUNTED("--accounted", false),
     /** `query sites` lists a callable reference such as `::f` as a site instead of only counting it. */
     LIST_CALLABLE_REFERENCES("--list-callable-references", false),
+    /** `query sites` lists each site without its line text. */
+    OMIT_LINE_TEXT("--omit-line-text", false),
     /** `query affected` compares the working tree with this git revision. */
     BASE("--base"),
     MAX_RESULTS("--max-results"),
@@ -135,6 +137,7 @@ private val sitesFlags =
         PublicCliFlag.RELATION_EXCLUDE_GENERATED,
         PublicCliFlag.ACCOUNTED,
         PublicCliFlag.LIST_CALLABLE_REFERENCES,
+        PublicCliFlag.OMIT_LINE_TEXT,
     )
 
 /** `query affected` takes the base revision and the relation scope of every use list. */
