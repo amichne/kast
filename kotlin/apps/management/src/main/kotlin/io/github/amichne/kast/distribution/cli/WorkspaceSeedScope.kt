@@ -12,8 +12,8 @@ internal val WORKSPACE_SEED_STORAGE = listOf("caches", "index")
 
 /**
  * The project store and project caches, the imported Gradle model among them. They name the workspace root and the
- * container's Gradle and JDK homes, so only a rebuilt generation of the same workspace may start from them. A Host that
- * never saved its project has none.
+ * container's Gradle and JDK homes, so only the same workspace may start from them. A Host that never saved its project
+ * has none.
  */
 internal val WORKSPACE_PROJECT_STORAGE = listOf("projects", "kast-projects")
 
@@ -22,7 +22,7 @@ internal enum class WorkspaceSeedScope {
     /** Index storage, which any workspace on the same IDE distribution may start from. */
     INDEX,
 
-    /** Index storage and project storage, for a rebuilt generation of the donor's own workspace. */
+    /** Index storage and project storage, only for the donor's own workspace. */
     WORKSPACE,
 }
 

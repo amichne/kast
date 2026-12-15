@@ -328,8 +328,11 @@ internal class IntellijWorkspaceRefreshPort(
         ) {
             val preparedCallback =
                 WorkspaceRefreshImportCallback(project, root) { outcome ->
-                    if (outcome == WorkspaceRefreshEffectResult.SUCCEEDED)
+                    if (outcome == WorkspaceRefreshEffectResult.SUCCEEDED) {
                         io.github.amichne.kast.runtime.hosted.lifecycle.recordManagedGradleImport(project, root)
+                        if (link is LinkState.Initial)
+                            io.github.amichne.kast.runtime.hosted.lifecycle.reindexSeededSources(project)
+                    }
                     importTicket.get()?.settled(outcome)
                     complete(outcome)
                 }

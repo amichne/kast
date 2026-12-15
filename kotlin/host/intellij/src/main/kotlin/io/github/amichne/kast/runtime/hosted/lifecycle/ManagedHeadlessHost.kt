@@ -147,7 +147,8 @@ private constructor(val environment: HeadlessHostEnvironment, val idleShutdown: 
                 Refinement.Rejected(HeadlessHostFailure.INVALID_PATH)
             }
 
-        private fun canonical(raw: String): Path {
+        /** Both the Host and its offline storage tool require existing, absolute paths without aliases. */
+        fun canonical(raw: String): Path {
             val path = Path.of(raw)
             require(path.isAbsolute && path.normalize() == path && path.toRealPath() == path)
             return path

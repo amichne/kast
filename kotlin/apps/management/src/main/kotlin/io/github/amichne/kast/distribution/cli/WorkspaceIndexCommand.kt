@@ -39,10 +39,20 @@ private abstract class IndexNode(name: String) : ManagementNode(name) {
 private class IndexExportCommand : IndexNode("export") {
     private val output by option("--output", help = "Write the index artifact to this file.").path().required()
 
+    private val includeProject by
+        option("--include-project", help = "Include the saved Gradle model for the same canonical workspace path.")
+            .flag()
+
     override fun help(context: Context) =
         "Stop the workspace Host, then write its settled index storage to one portable file."
 
-    override fun selection() = ManagementCommand.IndexExport(output, selectedWorkspace(), json)
+    override fun selection() =
+        ManagementCommand.IndexExport(
+            output,
+            selectedWorkspace(),
+            json,
+            if (includeProject) WorkspaceSeedScope.WORKSPACE else WorkspaceSeedScope.INDEX,
+        )
 }
 
 private class IndexImportCommand : IndexNode("import") {
@@ -64,7 +74,7 @@ internal fun executeIndexExport(root: Path, command: ManagementCommand.IndexExpo
                 when (val owned = indexWorkspaceRoot(command.workspace).flatMapWorkspace(store)) {
                     is Refinement.Rejected -> WorkspaceIndexExport.Rejected(IndexExportFailure.Workspace(owned.failure))
                     is Refinement.Refined ->
-                        exportWorkspaceIndex(store, owned.value, command.output.toAbsolutePath()) {
+                        exportWorkspaceIndex(store, owned.value, command.output.toAbsolutePath(), command.scope) {
                             shutdownContainerHost(it, environment, session)
                         }
                 }
@@ -200,6 +210,8 @@ private fun importGradleHome(
 
 internal fun indexExportReport(outcome: WorkspaceIndexExport.Exported): String =
     "Exported the settled index of workspace ${outcome.manifest.donor} to ${outcome.artifact}.\n" +
+        (outcome.manifest.project?.let { "Included the saved Gradle model for ${it.root}.\n" }
+            ?: "Index storage only.\n") +
         "Restore it before the first query: kast index import --input ${outcome.artifact}\n" +
         "It applies where the store is ${outcome.manifest.storeRoot} and the Gradle home is " +
         "${outcome.manifest.gradleHome}."
@@ -214,6 +226,8 @@ internal fun indexExportFailure(failure: IndexExportFailure): String =
             "NOT_SETTLED (${failure.failure}); the last Host saved no complete index; " +
                 "run kast workspace wait, then export again"
         IndexExportFailure.HostRunning -> "HOST_RUNNING; the IDE still holds its configuration lock"
+        IndexExportFailure.RecordsUnavailable ->
+            "RECORDS_UNAVAILABLE; could not detach cached file contents with the workspace IDE"
         IndexExportFailure.Unwritable -> "UNWRITABLE; the output file could not be written"
     }
 
@@ -223,6 +237,7 @@ private fun indexExportExit(failure: IndexExportFailure): Int =
         is IndexExportFailure.Retirement -> failure.failure.exit
         is IndexExportFailure.NotSettled,
         IndexExportFailure.HostRunning,
+        IndexExportFailure.RecordsUnavailable,
         IndexExportFailure.Unwritable -> 1
     }
 

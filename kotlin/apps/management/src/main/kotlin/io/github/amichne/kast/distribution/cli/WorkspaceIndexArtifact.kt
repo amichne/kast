@@ -8,6 +8,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
 import java.util.zip.ZipInputStream
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -16,7 +18,7 @@ import kotlinx.serialization.Serializable
  * A portable workspace index artifact is one ZIP file: `kast-index.json` first, then the index storage
  * (`system/caches/` and `system/index/`) of one settled Host. Importing it installs the seed snapshot that a new
  * workspace with the same IDE distribution, store, and Gradle home seeds from. It never creates a workspace or grants
- * trust. Project storage names one workspace and stays out of the artifact.
+ * trust. A prepared artifact also carries the model of the exact workspace that produced it.
  */
 
 /** What index bytes are valid for: one IDE distribution. Kast's own build does not change that storage. */
@@ -75,6 +77,7 @@ internal fun decideIndexImport(artifact: IndexTarget, local: IndexTarget): Index
 }
 
 /** The wire form of `kast-index.json`. [admitIndexManifest] refines it before any use. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal data class WorkspaceIndexManifest(
     val storage: IndexStorage,
@@ -83,16 +86,22 @@ internal data class WorkspaceIndexManifest(
     val donor: String,
     val hostLifetime: String,
     @Required val kind: String = KIND,
-    @Required val schemaVersion: Int = SCHEMA_VERSION,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val project: IndexProject? = null,
+    @Required val schemaVersion: Int = if (project == null) SCHEMA_VERSION else PREPARED_VERSION,
 ) {
     companion object {
         const val KIND = "KAST_WORKSPACE_INDEX"
         const val SCHEMA_VERSION = 1
+        const val PREPARED_VERSION = 2
         const val ENTRY = "kast-index.json"
     }
 }
 
-internal class AdmittedIndexManifest(val target: IndexTarget, val source: WorkspaceSeedSnapshotRecord)
+internal class AdmittedIndexManifest(
+    val target: IndexTarget,
+    val source: WorkspaceSeedSnapshotRecord,
+    val layout: IndexProjectLayout?,
+)
 
 internal fun admitIndexManifest(
     manifest: WorkspaceIndexManifest
@@ -101,9 +110,13 @@ internal fun admitIndexManifest(
     val gradleHome = absoluteNormalPath(manifest.gradleHome)
     if (storeRoot !is Refinement.Refined || gradleHome !is Refinement.Refined)
         return Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID)
+    val layout =
+        when (val admitted = manifest.projectLayout()) {
+            is Refinement.Rejected -> return admitted
+            is Refinement.Refined -> admitted.value
+        }
     val valid =
         manifest.kind == WorkspaceIndexManifest.KIND &&
-            manifest.schemaVersion == WorkspaceIndexManifest.SCHEMA_VERSION &&
             runtimeDigest.matches(manifest.storage.distributionSha256) &&
             manifest.storage.platformBuild.isNotBlank() &&
             ContainerId.parse(manifest.donor) is Refinement.Refined &&
@@ -113,9 +126,23 @@ internal fun admitIndexManifest(
         Refinement.Refined(
             AdmittedIndexManifest(
                 IndexTarget(manifest.storage, storeRoot.value, gradleHome.value),
-                WorkspaceSeedSnapshotRecord(manifest.donor, manifest.hostLifetime),
+                WorkspaceSeedSnapshotRecord(manifest.donor, manifest.hostLifetime, manifest.project),
+                layout,
             )
         )
+}
+
+private fun WorkspaceIndexManifest.projectLayout(): Refinement<IndexProjectLayout?, IndexArtifactDefect> {
+    val invalid = Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID)
+    if (project == null)
+        return if (schemaVersion == WorkspaceIndexManifest.SCHEMA_VERSION) Refinement.Refined(null) else invalid
+    if (schemaVersion != WorkspaceIndexManifest.PREPARED_VERSION || !runtimeDigest.matches(project.sha256))
+        return invalid
+    val root = absoluteNormalPath(project.root)
+    if (root !is Refinement.Refined || root.value.parent == null || root.value.toString() != project.root)
+        return invalid
+    if (ContainerId.forWorkspace(root.value).text != donor) return invalid
+    return Refinement.Refined(IndexProjectLayout(root.value))
 }
 
 /** Why an artifact's bytes cannot be installed. */
@@ -128,10 +155,10 @@ internal enum class IndexArtifactDefect {
     MANIFEST_MISSING,
     MANIFEST_INVALID,
 
-    /** An entry is outside `system/caches` and `system/index`, names a parent, or repeats. */
+    /** An entry is outside the declared storage, names a parent, or repeats. */
     ENTRY_REJECTED,
 
-    /** `system/caches` or `system/index` is absent; they are valid only together. */
+    /** The index pair is incomplete or the declared project files failed validation. */
     STORAGE_INCOMPLETE,
     CAPACITY_EXCEEDED,
 }
@@ -148,6 +175,8 @@ internal sealed interface IndexExportFailure {
 
     /** The IDE still holds its configuration lock, so its storage may be unflushed. */
     @Serializable @SerialName("HOST_RUNNING") data object HostRunning : IndexExportFailure
+
+    @Serializable @SerialName("RECORDS_UNAVAILABLE") data object RecordsUnavailable : IndexExportFailure
 
     @Serializable @SerialName("UNWRITABLE") data object Unwritable : IndexExportFailure
 }
@@ -188,6 +217,7 @@ internal fun exportWorkspaceIndex(
     store: ContainerStore,
     owned: AdmittedWorkspace,
     output: Path,
+    scope: WorkspaceSeedScope = WorkspaceSeedScope.INDEX,
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): WorkspaceIndexExport {
     val container =
@@ -197,7 +227,9 @@ internal fun exportWorkspaceIndex(
             is Refinement.Refined -> generation.value
         }
     val leased = containerFiles {
-        ContainerQueryLease.whileIdle(container) { Refinement.Refined(exportStopped(store, container, output, retire)) }
+        ContainerQueryLease.whileIdle(container) {
+            Refinement.Refined(exportStopped(store, container, output, scope, retire))
+        }
     }
     return when (leased) {
         is Refinement.Rejected -> WorkspaceIndexExport.Rejected(IndexExportFailure.Workspace(leased.failure))
@@ -209,6 +241,7 @@ private fun exportStopped(
     store: ContainerStore,
     container: AdmittedContainer,
     output: Path,
+    scope: WorkspaceSeedScope,
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): WorkspaceIndexExport {
     val retired =
@@ -233,6 +266,16 @@ private fun exportStopped(
             is Refinement.Refined -> settled.value
         }
     if (!ideStopped(container)) return WorkspaceIndexExport.Rejected(IndexExportFailure.HostRunning)
+    return exportStorage(store, container, output, scope, exit)
+}
+
+private fun exportStorage(
+    store: ContainerStore,
+    container: AdmittedContainer,
+    output: Path,
+    scope: WorkspaceSeedScope,
+    exit: HostExitRecord,
+): WorkspaceIndexExport {
     val system = container.state.resolve("system")
     val files =
         when (val selected = containerFiles { workspaceSeedFiles(system, WorkspaceSeedScope.INDEX) }) {
@@ -240,6 +283,13 @@ private fun exportStopped(
                 return WorkspaceIndexExport.Rejected(IndexExportFailure.NotSettled(selected.failure))
             is Refinement.Refined -> selected.value
         }
+    val project =
+        when (scope) {
+            WorkspaceSeedScope.INDEX -> null
+            WorkspaceSeedScope.WORKSPACE -> IndexProjectLayout(container.workspace).select(system)
+        }
+    if (files.size + (project?.names?.size ?: 0) > MAXIMUM_PROFILE_FILES)
+        return WorkspaceIndexExport.Rejected(IndexExportFailure.NotSettled(ContainerFailure.CAPACITY_EXCEEDED))
     val manifest =
         WorkspaceIndexManifest(
             IndexStorage.of(container.runtime),
@@ -247,9 +297,11 @@ private fun exportStopped(
             container.gradleHome.toString(),
             container.id.text,
             exit.hostLifetime,
+            project = project?.project,
         )
-    return when (writeIndexArtifact(manifest, system, files, output)) {
+    return when (writeIndexArtifact(manifest, container, files, project, output)) {
         IndexArtifactWrite.WRITTEN -> WorkspaceIndexExport.Exported(manifest, output.toString())
+        IndexArtifactWrite.RECORDS_UNAVAILABLE -> WorkspaceIndexExport.Rejected(IndexExportFailure.RecordsUnavailable)
         IndexArtifactWrite.UNWRITABLE -> WorkspaceIndexExport.Rejected(IndexExportFailure.Unwritable)
     }
 }
@@ -279,7 +331,7 @@ internal fun importWorkspaceIndex(
         val local = IndexTarget(IndexStorage.of(runtime), store.root, gradleHome)
         when (val decision = decideIndexImport(manifest.target, local)) {
             is IndexImportDecision.Rejected -> WorkspaceIndexImport.Mismatched(decision.mismatches)
-            is IndexImportDecision.Accepted -> installIndex(store, decision.key, manifest.source, zip)
+            is IndexImportDecision.Accepted -> installIndex(store, decision.key, manifest, zip)
         }
     }
 }
@@ -287,11 +339,14 @@ internal fun importWorkspaceIndex(
 private fun installIndex(
     store: ContainerStore,
     key: String,
-    source: WorkspaceSeedSnapshotRecord,
+    manifest: AdmittedIndexManifest,
     zip: ZipInputStream,
 ): WorkspaceIndexImport =
-    when (val installed = WorkspaceSeedSnapshots(store).install(key, source) { extractIndexStorage(zip, it) }) {
-        WorkspaceSeedSnapshotInstall.Installed -> WorkspaceIndexImport.Installed(source.donor)
+    when (
+        val installed =
+            WorkspaceSeedSnapshots(store).install(key, manifest.source) { extractIndexStorage(zip, it, manifest) }
+    ) {
+        WorkspaceSeedSnapshotInstall.Installed -> WorkspaceIndexImport.Installed(manifest.source.donor)
         WorkspaceSeedSnapshotInstall.Busy -> WorkspaceIndexImport.Busy
         is WorkspaceSeedSnapshotInstall.StoreRejected -> WorkspaceIndexImport.StoreRejected(installed.failure)
         is WorkspaceSeedSnapshotInstall.FillRejected ->

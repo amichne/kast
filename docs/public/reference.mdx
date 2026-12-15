@@ -29,7 +29,7 @@ Run `kast COMMAND --help` for the options of any command, and `kast describe` fo
 | `kast status` | Show installation and workspace state without starting anything. |
 | `kast config` | Show, explain, and edit the saved settings of one workspace. |
 | `kast stop` | Stop workspace Hosts. The next query starts them again. |
-| `kast index export`, `kast index import` | Write a workspace's index to one file, or start new workspaces from such a file. |
+| `kast index export`, `kast index import` | Save a workspace's index, optionally with its Gradle model, or install the file for new workspaces. |
 | `kast versions`, `kast upgrade` | List published builds and install one. |
 | `kast uninstall`, `kast reset` | Remove Kast, or reset a damaged installation. |
 
@@ -160,7 +160,7 @@ kast index import --input kast-index.zip
 kast workspace wait
 ```
 
-Export stops the workspace Host first, so the file holds a complete index. The file holds index storage only, not the project model of the workspace.
+Export stops the workspace Host and requires a settled index. By default it writes an index-only archive. Import installs a seed for new workspaces with shared dependencies. It neither creates a workspace nor grants trust. An existing workspace keeps its own storage.
 
 An index records absolute paths. The import applies only where these facts are the same as on the machine that exported it:
 
@@ -170,8 +170,28 @@ An index records absolute paths. The import applies only where these facts are t
 | Workspace store | Both machines use the same home directory, such as `/home/runner` on GitHub-hosted runners. |
 | Gradle home | Both machines use the same `GRADLE_USER_HOME` setting, or both use the default. |
 
-If a fact is different, the import names each difference and installs nothing. The workspace path can be different. Kast then indexes only the files of the workspace again, not its libraries.
-A workspace that is already prepared keeps its own index. To use an imported index there, remove that workspace's state first, or import before its first query.
+If a fact differs, import names each difference and installs nothing. The checkout can move. Kast can still reuse the library and JDK indexes, then import the build and index the checkout's sources.
+
+### Reuse the Gradle model at the same path
+
+For a private build cache where the checkout has the same canonical path on both machines, add `--include-project` to the export. Supply the same Gradle distribution, dependencies and JDKs separately.
+
+```shell
+# On the producer
+kast workspace wait
+kast index export --include-project --output prepared.zip --json
+
+# On the recipient, before the first request for this checkout
+kast index import --input prepared.zip
+# Make your source changes, then run the first analysis
+kast recipe affected --base HEAD --json
+```
+
+In the export result, `manifest.project.root` names the checkout whose model was included. Prepared archives use version 2 and require a Kast build that supports `--include-project`. If the Host did not save a complete supported model, export writes a version 1 index-only archive. Existing index-only archives still work.
+
+The first request runs the usual trust and readiness checks. Kast can reuse the saved model across Kotlin source edits. A different checkout path, Gradle import environment, Gradle JVM, build input or Gradle user properties can require another import. If Kast cannot verify the model, it imports the build normally. If a declared project file is missing or fails its integrity check, import rejects the archive and keeps the previous seed.
+
+Only import files from a trusted producer. Indexes can reveal source and dependency information. Prepared archives also contain absolute project paths and Gradle model data. Keep them private. New exports omit the IDE's file content cache, the rest of its profile, trust decisions and the Gradle home. Older archives can contain cached file contents.
 
 ### Publish an index from GitHub Actions
 

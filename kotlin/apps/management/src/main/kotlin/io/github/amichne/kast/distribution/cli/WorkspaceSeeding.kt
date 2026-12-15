@@ -31,9 +31,7 @@ internal fun seedWorkspace(
     store: ContainerStore,
     staged: StagedContainerCreation,
     probe: WorkspaceSeedHostProbe,
-    clone: (Path, Path) -> WorkspaceSeedClone = { source, destination ->
-        cloneWorkspaceSystem(source, destination, WorkspaceSeedScope.INDEX)
-    },
+    clone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone = ::cloneWorkspaceSystem,
 ): Refinement<Unit, ContainerFailure> = containerFiles {
     val result =
         when (staged.creation.dependencySharing) {
@@ -152,8 +150,8 @@ internal sealed interface WorkspaceSeedResult {
     data class Seeded(val donor: String, val transfer: WorkspaceSeedTransfer) : WorkspaceSeedResult
 
     /**
-     * No stopped donor was available; `donor` names the workspace whose stopped Host saved the snapshot, or the
-     * exporting workspace of an imported index artifact.
+     * The snapshot supplied the storage. A prepared snapshot for this exact checkout takes precedence over a stopped
+     * donor that can supply only indexes.
      */
     @Serializable
     @SerialName("SNAPSHOT_SEEDED")
@@ -225,7 +223,7 @@ private fun selectWorkspaceSeed(
     store: ContainerStore,
     staged: StagedContainerCreation,
     probe: WorkspaceSeedHostProbe,
-    clone: (Path, Path) -> WorkspaceSeedClone,
+    clone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone,
 ): WorkspaceSeedResult {
     val entries =
         when (val read = store.enumerate()) {
@@ -238,18 +236,24 @@ private fun selectWorkspaceSeed(
             .map { it.workspace }
             .filter { it.gradleHome == staged.creation.gradleHome }
     val candidates = seedCandidates(store, compatible, staged.container.runtime)
+    val snapshots = WorkspaceSeedSnapshots(store)
+    if (candidates.isNotEmpty())
+        snapshots.seed(staged, clone, projectOnly = true)?.let {
+            return it
+        }
+    val indexClone = clone.scoped(WorkspaceSeedScope.INDEX)
     var busy = false
     for (candidate in candidates) {
         val selected =
             ContainerQueryLease.whileIdle(candidate.container) {
-                containerFiles { seedFromStoppedDonor(store, candidate.container.owned, staged, probe, clone) }
+                containerFiles { seedFromStoppedDonor(store, candidate.container.owned, staged, probe, indexClone) }
             }
         when (selected) {
             is Refinement.Refined -> if (selected.value != WorkspaceSeedResult.NoEligibleDonor) return selected.value
             is Refinement.Rejected -> busy = busy || selected.failure == ContainerFailure.BUSY
         }
     }
-    return WorkspaceSeedSnapshots(store).seed(staged, clone)
+    return snapshots.seed(staged, clone)
         ?: if (busy) WorkspaceSeedResult.DonorsBusy else WorkspaceSeedResult.NoEligibleDonor
 }
 

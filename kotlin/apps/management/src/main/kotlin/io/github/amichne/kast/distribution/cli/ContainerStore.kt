@@ -137,9 +137,7 @@ internal class ContainerStore(
         )
         writeContainerRecord(staging.resolve("container.json"), admitted.record())
         val complete = StagedContainerCreation(creation, admitted, staging)
-        return when (
-            val seeded = seedWorkspace(this, complete, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))
-        ) {
+        return when (val seeded = seedWorkspace(this, complete, seedHostProbe, seedClone)) {
             is Refinement.Rejected -> seeded
             is Refinement.Refined -> Refinement.Refined(complete)
         }
@@ -364,6 +362,6 @@ internal fun ContainerStore.defaultGradleHome(directory: Path, sharing: Workspac
 private const val DEFAULT_NAME_CHARACTERS = 48
 private const val DEFAULT_ID_CHARACTERS = 8
 
-private fun ((Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone).scoped(
+internal fun ((Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone).scoped(
     scope: WorkspaceSeedScope
 ): (Path, Path) -> WorkspaceSeedClone = { source, destination -> this(source, destination, scope) }

@@ -15,6 +15,12 @@ The checkout path is not part of the seed. A session indexes the files of its fr
 
 The library and JDK index entries do not depend on file modification times. A fresh machine that downloads the same Gradle home again indexes none of those files again.
 
+## Private checkouts at a fixed path
+
+The shared cloud image continues to use the default index-only export. For a private cache with the same canonical checkout path on both machines, use [the prepared export](../../docs/public/reference.mdx#reuse-the-gradle-model-at-the-same-path). Prepare the workspace after setting the Gradle home, JVM, import environment and user properties, including the trust store. Recreate those inputs before the recipient's first request. Changing `gradle.properties` during setup can require a fresh Gradle import.
+
+Use `kast index export --include-project --output prepared.zip --json` and check `manifest.project.root`. Restore with the ordinary `kast index import --input prepared.zip`. A different checkout receives only the portable indexes. Keep this file out of public images.
+
 ## Publish
 
 `.github/workflows/cloud-seed.yml` runs after each developer release. It seeds the commit of the newest developer build with that build:
