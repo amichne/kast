@@ -383,7 +383,8 @@ proven names its cause.
 
 A diff that removes or renames a declaration lists it under `Declarations this diff removes`. Each use listed there
 no longer compiles. `Other uses may be left` names why more uses can remain, such as `REMOVED_STILL_DECLARED:NAME`
-when another declaration of the name can take the call. A deleted file always gives `REMOVED_CENSUS_UNVERIFIED:FILE`,
+when another declaration of the name can take the call, or `REMOVED_TYPE_ALIASED:NAME:FILE` when a type alias carries
+the name into files that need not spell it. A deleted file always gives `REMOVED_CENSUS_UNVERIFIED:FILE`,
 because the compiler cannot list the declarations of a file that is gone. `--relation-in` limits the check of each
 removal to its directory. A source set or source policy flag gives `REMOVED_DOMAIN_UNAPPLIED:NAME`, because the check
 cannot hold a file to it.

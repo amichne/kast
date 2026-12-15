@@ -43,6 +43,12 @@ internal sealed interface AffectedRemovedReason : AffectedReason {
             get() = "REMOVED_DOMAIN_UNAPPLIED:$name"
     }
 
+    /** A type alias in [file] spells the name, so a use through the alias need not spell it. */
+    data class TypeAliased(val name: String, val file: String) : AffectedRemovedReason {
+        override val text: String
+            get() = "REMOVED_TYPE_ALIASED:$name:$file"
+    }
+
     /** The compiler did not prove every diagnostic of a file that spells the name. */
     data class DiagnosticsUnproven(val name: String, val file: String) : AffectedRemovedReason {
         override val text: String
@@ -99,7 +105,10 @@ internal class AffectedRemovedCheck(
                     break
                 }
                 FileCheck.Unproven -> reasons += AffectedRemovedReason.DiagnosticsUnproven(name, file)
-                is FileCheck.Broken -> check.lines.mapTo(broken) { file to it }
+                is FileCheck.Broken -> {
+                    check.lines.mapTo(broken) { file to it }
+                    if (check.typeAlias) reasons += AffectedRemovedReason.TypeAliased(name, file)
+                }
             }
         }
         // Each broken use inside a changed range of its file is in the diff; every other is in a test or production
@@ -111,8 +120,8 @@ internal class AffectedRemovedCheck(
 
     /** What the diagnostics of one file that spells the name prove. */
     private sealed interface FileCheck {
-        /** The lines of the errors at a spelling of the name. */
-        data class Broken(val lines: List<Int>) : FileCheck
+        /** The lines of the errors at a spelling or an import alias of the name, and whether a type alias spells it. */
+        data class Broken(val lines: List<Int>, val typeAlias: Boolean) : FileCheck
 
         data object Unproven : FileCheck
 
@@ -120,14 +129,21 @@ internal class AffectedRemovedCheck(
         data object Limit : FileCheck
     }
 
-    private fun checkFile(file: String, spellings: Set<String>): FileCheck =
-        when (val read = diagnosticsOf(file)) {
-            null -> FileCheck.Limit
-            AffectedDiagnosticRead.Qualified,
-            AffectedDiagnosticRead.Rejected -> FileCheck.Unproven
-            is AffectedDiagnosticRead.Checked ->
-                brokenLines(file, read.errors, spellings)?.let(FileCheck::Broken) ?: FileCheck.Unproven
-        }
+    private fun checkFile(file: String, spellings: Set<String>): FileCheck {
+        val errors =
+            when (val read = diagnosticsOf(file)) {
+                null -> return FileCheck.Limit
+                AffectedDiagnosticRead.Qualified,
+                AffectedDiagnosticRead.Rejected -> return FileCheck.Unproven
+                is AffectedDiagnosticRead.Checked -> read.errors
+            }
+        // A file that compiles holds no use that the removal broke, through an alias or not.
+        if (errors.isEmpty()) return FileCheck.Broken(emptyList(), typeAlias = false)
+        val text = files.read(file)?.let(::kastText) ?: return FileCheck.Unproven
+        val aliases = affectedAliases(text, AffectedLanguage.of(file) ?: AffectedLanguage.KOTLIN, spellings)
+        val lines = brokenLines(text, errors, spellings + aliases.names) ?: return FileCheck.Unproven
+        return FileCheck.Broken(lines, aliases.typeAlias)
+    }
 
     private fun stillDeclared(removal: AffectedRemoval): AffectedRemovedReason? {
         val name = removal.declaration.name
@@ -168,13 +184,9 @@ internal class AffectedRemovedCheck(
         }
     }
 
-    /**
-     * The lines of the errors whose range spells a name, or null when the file cannot be numbered as Kast numbers it.
-     */
-    private fun brokenLines(file: String, errors: List<AffectedError>, spellings: Set<String>): List<Int>? {
-        if (errors.isEmpty()) return emptyList()
-        val text = files.read(file)?.let(::kastText) ?: return null
-        return errors.mapNotNull { error ->
+    /** The lines of the errors whose range spells a name, or null when an error lies outside the [text]. */
+    private fun brokenLines(text: String, errors: List<AffectedError>, spellings: Set<String>): List<Int>? =
+        errors.mapNotNull { error ->
             if (
                 error.startInclusive < 0 ||
                     error.endExclusive > text.length ||
@@ -185,7 +197,6 @@ internal class AffectedRemovedCheck(
             if (spelled !in spellings) return@mapNotNull null
             1 + (0 until error.startInclusive).count { text[it] == '\n' }
         }
-    }
 }
 
 /** A name spelled by more files than this is checked by no file: its uses are not listed. */

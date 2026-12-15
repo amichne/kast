@@ -167,9 +167,10 @@ For each file whose hunks remove lines, it rebuilds the base file from the worki
 A text census of both versions names each declaration that the base declares more often than the working tree.
 The census is proven only when it names exactly the declarations that the compiler lists for the working tree file.
 For each removed declaration, `git grep` names the source files that spell the name or its accessor names.
-Kast then checks the diagnostics of each such file. An error at a spelling is a broken use under `removed`.
-A removed declaration stays unproven when the name is still declared, or when it is an operator, an override, a data
-class property or has a JVM name. A deleted file has no compiler listing, so its census is never proven.
+Kast then checks the diagnostics of each such file. An error at a spelling, or at a Kotlin import alias of it, is a
+broken use under `removed`. A removed declaration stays unproven when the name is still declared, when it is an
+operator, an override, a data class property or has a JVM name, or when a type alias spells it
+(`REMOVED_TYPE_ALIASED:NAME:FILE`). A deleted file has no compiler listing, so its census is never proven.
 Text only chooses which files to check. Build-generated sources and library declarations are not searched.
 `--relation-in` limits this search to its directory. `--relation-source-set`, `--relation-production-only` and
 `--relation-exclude-generated` need the compiler's model of the workspace, which this check does not have. With one of

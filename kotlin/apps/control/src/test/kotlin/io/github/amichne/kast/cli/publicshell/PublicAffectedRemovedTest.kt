@@ -200,6 +200,33 @@ class PublicAffectedRemovedTest {
         assertEquals(listOf(null, null, null, null), listOf("a/*", "../a", "a//b", ":(top)a").map(::patterns))
     }
 
+    @Test
+    fun `a call through an import alias is a broken use, and a type alias leaves the removal unproven`() {
+        fun checked(text: String, vararg spelled: String): AffectedReport {
+            // Each error covers the name at the first place of its spelled text; a call is spelled with its `()`.
+            val errors = spelled.map {
+                AffectedError(text.indexOf(it), text.indexOf(it) + it.removeSuffix("()").length)
+            }
+            return collect(
+                rename,
+                listOf(listed, usesOfNew, noOther),
+                listOf(spelledInUse),
+                listOf(use to AffectedDiagnosticRead.Checked(errors)),
+                texts = mapOf(file to current, use to text),
+            )
+        }
+
+        val imported = checked("import demo.old as renamed\nfun use() = renamed()\n", "old", "renamed()")
+        val aliased = checked("typealias Legacy = old\n", "old")
+
+        assertEquals(Triple(true, listOf("$use:1", "$use:2"), emptyList<String>()), imported.removed.single().summary())
+        assertEquals(listOf("REMOVED_TYPE_ALIASED:old:$use"), aliased.incomplete)
+        assertEquals(
+            Triple(false, listOf("$use:1"), listOf("REMOVED_TYPE_ALIASED:old:$use")),
+            aliased.removed.single().summary(),
+        )
+    }
+
     private fun AffectedRemovedEntry.summary() = Triple(complete, production, unchecked)
 
     private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()
