@@ -1,0 +1,167 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.cli.rpc.AffectedReplyFixtures
+import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
+import io.github.amichne.kast.cli.rpc.ToolRpcReply
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
+import io.github.amichne.kast.protocol.contract.SymbolKindDocument
+import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Test
+
+class PublicAffectedRemovedTest {
+    private val file = "src/main/a.kt"
+    private val use = "src/main/Use.kt"
+    private val current = "fun new() = 1\n"
+    private val rename =
+        "diff --git a/$file b/$file\n--- a/$file\n+++ b/$file\n@@ -1 +1 @@\n-fun old() = 1\n+fun new() = 1\n"
+    private val rowNew =
+        AffectedReplyFixtures.declaration("exact:v5:N", SymbolKindDocument.FUNCTION, "new", file, 0, current.length - 1)
+    private val listed = listingAction(file) to AffectedReplyFixtures.listed(file, rowNew)
+    private val usesOfNew =
+        firstAction(SitesRequest("exact:v5:N", null, SitesCallableReferences.LISTED, SitesAccounting.OMITTED)) to
+            SitesReplyFixtures.page()
+    private val noOther = searchAction("old") to AffectedReplyFixtures.listed(file)
+    private val spelledInUse = spellingArguments(setOf("old")) to exited("$use\u0000")
+    private val brokenUse = use to AffectedDiagnosticRead.Checked(listOf(AffectedError(3, 5), AffectedError(0, 3)))
+    private val sources = mapOf(file to current, use to "old()\n")
+
+    private fun collect(
+        diff: String,
+        calls: List<Pair<CliAction, ToolRpcReply>>,
+        grep: List<Pair<List<String>, AffectedGitRun>>,
+        checks: List<Pair<String, AffectedDiagnosticRead>>,
+        texts: Map<String, String> = sources,
+    ): AffectedReport {
+        val git =
+            ScriptedGit(
+                listOf("rev-parse", "--verify", "--quiet", "main^{commit}") to exited("$AFFECTED_COMMIT\n"),
+                diffArguments(AFFECTED_COMMIT) to exited(diff),
+                untrackedArguments to exited(""),
+                *grep.toTypedArray(),
+            )
+        val tool = ScriptedSites(*calls.toTypedArray())
+        val diagnostics = ScriptedDiagnostics(*checks.toTypedArray())
+        val collected = AffectedCollector(git, tool, files(texts), diagnostics).collect(AffectedRequest("main", null))
+        git.assertConsumed()
+        tool.assertConsumed()
+        diagnostics.assertConsumed()
+        return (collected as? Refinement.Refined)?.value ?: throw AssertionError("refused: $collected")
+    }
+
+    @Test
+    fun `a renamed declaration lists each use of its old name that no longer compiles`() {
+        val report = collect(rename, listOf(listed, usesOfNew, noOther), listOf(spelledInUse), listOf(brokenUse))
+
+        // The error at offset 3 spells `()`, not the old name, so it is no use of it.
+        assertEquals(
+            Json.encodeToString(Json.parseToJsonElement(resource("affected/rename.expected.json"))),
+            presentAffected(Refinement.Refined(report)).text,
+        )
+    }
+
+    @Test
+    fun `a removed name that is still declared stays unproven but keeps its broken uses`() {
+        val other =
+            AffectedReplyFixtures.declaration("exact:v5:O", SymbolKindDocument.FUNCTION, "old", "src/main/b.kt", 0, 3)
+        val still = searchAction("old") to AffectedReplyFixtures.listed("src/main/b.kt", other)
+        val report = collect(rename, listOf(listed, usesOfNew, still), listOf(spelledInUse), listOf(brokenUse))
+
+        val removed = report.removed.single()
+        assertEquals(listOf("REMOVED_STILL_DECLARED:old"), report.incomplete)
+        assertEquals(Triple(false, listOf("$use:1"), listOf("REMOVED_STILL_DECLARED:old")), removed.summary())
+        assertFalse(report.complete)
+    }
+
+    @Test
+    fun `a deleted file lists its removed declarations, and its census is never proven`() {
+        val gone = "src/main/Gone.kt"
+        val deletion =
+            "diff --git a/$gone b/$gone\ndeleted file mode 100644\n--- a/$gone\n+++ /dev/null\n" +
+                "@@ -1,2 +0,0 @@\n-package demo\n-fun gone() = 1\n"
+        val report =
+            collect(
+                deletion,
+                listOf(searchAction("gone") to AffectedReplyFixtures.listed(gone)),
+                listOf(spellingArguments(setOf("gone")) to AffectedGitRun.Exited(1, ByteArray(0))),
+                emptyList(),
+            )
+
+        assertEquals(listOf("REMOVED_CENSUS_UNVERIFIED:$gone"), report.incomplete)
+        assertEquals(listOf(gone), report.deletedFiles)
+        val removed = report.removed.single()
+        assertEquals(listOf("gone", gone, "2"), listOf(removed.name, removed.file, removed.baseLine.toString()))
+        assertEquals(Triple(false, emptyList<String>(), emptyList<String>()), removed.summary())
+    }
+
+    @Test
+    fun `hunks that do not rebuild the base from the working tree name no removal`() {
+        val stale = rename.replace("+fun new() = 1", "+fun new() = 2")
+        val report = collect(stale, listOf(listed, usesOfNew), emptyList(), emptyList())
+
+        assertEquals(listOf("REMOVED_BASE_UNREADABLE:$file"), report.incomplete)
+        assertEquals(emptyList<AffectedRemovedEntry>(), report.removed)
+    }
+
+    @Test
+    fun `a name spelled by too many files is not checked`() {
+        val many = (0..AFFECTED_REMOVED_FILES).joinToString("") { "src/main/U$it.kt\u0000" }
+        val report =
+            collect(
+                rename,
+                listOf(listed, usesOfNew, noOther),
+                listOf(spellingArguments(setOf("old")) to exited(many)),
+                emptyList(),
+            )
+
+        assertEquals(listOf("REMOVED_CHECK_LIMIT:old"), report.incomplete)
+    }
+
+    @Test
+    fun `a file whose diagnostics are not proven, or a search that is not, leaves the removal unproven`() {
+        val qualified =
+            collect(
+                rename,
+                listOf(listed, usesOfNew, noOther),
+                listOf(spelledInUse),
+                listOf(use to AffectedDiagnosticRead.Qualified),
+            )
+        val rejected =
+            AffectedReplyFixtures.executionRejected(QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL)
+        val unsearched =
+            collect(
+                rename,
+                listOf(listed, usesOfNew, searchAction("old") to rejected),
+                listOf(spellingArguments(setOf("old")) to AffectedGitRun.Exited(1, ByteArray(0))),
+                emptyList(),
+            )
+
+        assertEquals(listOf("REMOVED_DIAGNOSTICS_UNPROVEN:old:$use"), qualified.incomplete)
+        assertEquals(listOf("REMOVED_SEARCH_UNPROVEN:old"), unsearched.incomplete)
+    }
+
+    @Test
+    fun `an operator, an override or a data component leaves the removal unproven`() {
+        val operator = "operator fun plus(other: A) = other\n"
+        val removal = "diff --git a/$file b/$file\n--- a/$file\n+++ b/$file\n@@ -2 +1,0 @@\n-$operator"
+        val report =
+            collect(
+                removal,
+                listOf(
+                    listingAction(file) to AffectedReplyFixtures.listed(file, rowNew),
+                    usesOfNew,
+                    searchAction("plus") to AffectedReplyFixtures.listed(file),
+                ),
+                listOf(spellingArguments(setOf("plus")) to AffectedGitRun.Exited(1, ByteArray(0))),
+                emptyList(),
+            )
+
+        assertEquals(listOf("REMOVED_OPERATOR:plus"), report.incomplete)
+    }
+
+    private fun AffectedRemovedEntry.summary() = Triple(complete, production, unchecked)
+
+    private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()
+}

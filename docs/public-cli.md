@@ -163,8 +163,18 @@ The command reads the Git diff from the base commit to the working tree for Kotl
 It maps each changed line to the smallest declaration that holds it and to each constructor that holds it.
 A changed override also lists each member that it overrides.
 For each declaration, it reads the [reference sites](#list-reference-sites) with callable references listed.
-The report is `{"type":"affected", ...}`. It exits 0 and is `complete` only when each listing and use list is complete.
-The `incomplete` list names each file listing, supers list or untracked source that keeps the report incomplete.
+For each file whose hunks remove lines, it rebuilds the base file from the working tree and the hunks.
+A text census of both versions names each declaration that the base declares more often than the working tree.
+The census is proven only when it names exactly the declarations that the compiler lists for the working tree file.
+For each removed declaration, `git grep` names the source files that spell the name or its accessor names.
+Kast then checks the diagnostics of each such file. An error at a spelling is a broken use under `removed`.
+A removed declaration stays unproven when the name is still declared, or when it is an operator, an override, a data
+class property or has a JVM name. A deleted file has no compiler listing, so its census is never proven.
+Text only chooses which files to check. Build-generated sources and library declarations are not searched.
+The report is `{"type":"affected", ...}`. It exits 0 and is `complete` only when each listing, use list and removal is
+complete.
+The `incomplete` list names each file listing, supers list, removal or untracked source that keeps the report
+incomplete.
 The command accepts `--base` and the relation scope flags.
 A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
 

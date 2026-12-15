@@ -377,6 +377,13 @@ Require complete declarations, complete use lists and no untracked source. The r
 Kast gave, as in `DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:FILE`, or `unreported`
 when Kast gave none. A qualified listing keeps its proven declarations. It counts changed lines outside any declaration.
 
+### Details — Check removed declarations
+
+A diff that removes or renames a declaration lists it under `Declarations this diff removes`. Each use listed there
+no longer compiles. `Other uses may be left` names why more uses can remain, such as `REMOVED_STILL_DECLARED:NAME`
+when another declaration of the name can take the call. A deleted file always gives `REMOVED_CENSUS_UNVERIFIED:FILE`,
+because the compiler cannot list the declarations of a file that is gone.
+
 ### Details — Classify scripts outside source roots
 
 A changed Kotlin script outside every source root, such as `build.gradle.kts`, is listed under

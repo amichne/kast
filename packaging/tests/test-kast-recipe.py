@@ -1644,6 +1644,23 @@ class AffectedTest(KastRecipeCase):
             result.stdout,
         )
 
+    def test_the_text_reply_lists_the_broken_uses_of_each_removed_declaration(self) -> None:
+        report = json.loads((AFFECTED / "rename.expected.json").read_text())
+        unproven = {**report["removed"][0], "name": "gone", "complete": False, "production": [],
+                    "unchecked": ["REMOVED_STILL_DECLARED:gone"]}
+        report["removed"].append(unproven)
+        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(
+            "\nDeclarations this diff removes, and each use outside the diff that no longer compiles:\n"
+            "- `old`, function at src/main/a.kt base line 1, used 0 times inside the diff. Broken uses:\n"
+            "  - src/main/Use.kt:1 (production)\n"
+            "- `gone`, function at src/main/a.kt base line 1, used 0 times inside the diff. No broken use outside "
+            "the diff was found. Other uses may be left: REMOVED_STILL_DECLARED:gone.\n",
+            result.stdout,
+        )
+
 
 class ImpactTest(KastRecipeCase):
     def test_issued_seed_is_copied_unchanged_and_a_qualified_run_reports_its_frontiers(self) -> None:

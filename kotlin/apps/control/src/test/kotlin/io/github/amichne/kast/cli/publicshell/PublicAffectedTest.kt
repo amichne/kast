@@ -46,7 +46,8 @@ class PublicAffectedTest {
     ): AffectedReport {
         val git = git(diff, untracked)
         val tool = ScriptedSites(*calls)
-        val collected = AffectedCollector(git, tool, files(sources)).collect(AffectedRequest("main", null))
+        val collected =
+            AffectedCollector(git, tool, files(sources), ScriptedDiagnostics()).collect(AffectedRequest("main", null))
         git.assertConsumed()
         tool.assertConsumed()
         return when (collected) {
@@ -76,7 +77,8 @@ class PublicAffectedTest {
                 usesOfA,
             )
 
-        assertEquals(listOf("DECLARATIONS_QUALIFIED:$file"), report.incomplete)
+        // The listing lacks `b`, so the census of the removed line is not proven either.
+        assertEquals(listOf("DECLARATIONS_QUALIFIED:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.incomplete)
         assertEquals(listOf("a" to false), report.changed.map { it.name to it.complete })
         assertFalse(report.complete)
     }
@@ -85,7 +87,8 @@ class PublicAffectedTest {
     fun `a qualified listing maps with its proven rows and stays qualified`() {
         val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.qualified(file, rowA), usesOfA)
 
-        assertEquals(listOf("DECLARATIONS_QUALIFIED:$file"), report.incomplete)
+        // The listing lacks `b`, so the census of the removed line is not proven either.
+        assertEquals(listOf("DECLARATIONS_QUALIFIED:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.incomplete)
         assertEquals(listOf("src/main/Use.kt:1"), report.changed.single().production)
     }
 
@@ -95,8 +98,12 @@ class PublicAffectedTest {
             AffectedReplyFixtures.executionRejected(QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL)
         val report = collect(lineTwo, listingAction(file) to rejected)
 
+        // Without a listing, the census of the file's removed lines is not proven either.
         assertEquals(
-            listOf("DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:$file"),
+            listOf(
+                "DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:$file",
+                "REMOVED_CENSUS_UNVERIFIED:$file",
+            ),
             report.incomplete,
         )
         assertEquals(1 to emptyList<AffectedEntry>(), report.unmappedLines to report.changed)
@@ -120,7 +127,10 @@ class PublicAffectedTest {
             Triple(listed.complete, listed.scriptsOutsideSourceRoots, listed.unmappedLines),
         )
         assertEquals(
-            listOf("DECLARATIONS_REJECTED:execution-rejected/discovery-directory-outside-source-roots:$file"),
+            listOf(
+                "DECLARATIONS_REJECTED:execution-rejected/discovery-directory-outside-source-roots:$file",
+                "REMOVED_CENSUS_UNVERIFIED:$file",
+            ),
             source.incomplete,
         )
         assertEquals(emptyList<String>(), source.scriptsOutsideSourceRoots)

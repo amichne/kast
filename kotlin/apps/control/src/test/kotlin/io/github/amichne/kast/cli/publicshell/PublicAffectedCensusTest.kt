@@ -1,0 +1,183 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.cli.publicshell.AffectedCensusTrait.DATA_COMPONENT
+import io.github.amichne.kast.cli.publicshell.AffectedCensusTrait.JVM_NAME
+import io.github.amichne.kast.cli.publicshell.AffectedCensusTrait.OPERATOR
+import io.github.amichne.kast.cli.publicshell.AffectedCensusTrait.OVERRIDE
+import io.github.amichne.kast.cli.publicshell.AffectedKind.CLASSLIKE
+import io.github.amichne.kast.cli.publicshell.AffectedKind.CONSTRUCTOR
+import io.github.amichne.kast.cli.publicshell.AffectedKind.ENUM_ENTRY
+import io.github.amichne.kast.cli.publicshell.AffectedKind.FUNCTION
+import io.github.amichne.kast.cli.publicshell.AffectedKind.PROPERTY
+import io.github.amichne.kast.cli.publicshell.AffectedKind.TYPE_ALIAS
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+
+class PublicAffectedCensusTest {
+    /** Each declaration as name, kind, whether it is local, and its traits. */
+    private fun census(text: String, language: AffectedLanguage = AffectedLanguage.KOTLIN) =
+        affectedCensus(text, language).map { listOf(it.name, it.kind, it.local, it.traits) }
+
+    private fun member(name: String, kind: AffectedKind, vararg traits: AffectedCensusTrait) =
+        listOf(name, kind, false, traits.toSet())
+
+    private fun local(name: String, kind: AffectedKind) = listOf(name, kind, true, emptySet<AffectedCensusTrait>())
+
+    private val kotlinFile =
+        """
+        package demo
+        typealias Id = String
+        data class Point(val x: Int, var y: Int, z: Int) : Shape() {
+            override fun area(): Int {
+                val (first, _) = pair()
+                val square = { side: Int -> val doubled = side * 2; doubled }
+                return first
+            }
+            operator fun plus(other: Point) = Point(x + other.x, y, 0)
+            @get:JvmName("size") val <T> List<T>.count: Int get() = size
+            constructor() : this(0, 0, 0)
+            companion object { const val ORIGIN = 0 }
+        }
+        enum class Color(val rgb: Int) { @Deprecated("") RED(1), GREEN(2) { override fun toString() = "g" }; fun hex() = rgb }
+        val anonymous = object : Runnable { override fun run() = Unit }
+        fun `spaced name`() = Point::class
+        fun interface Callback { fun call() }
+        """
+            .trimIndent()
+
+    @Test
+    fun `a Kotlin file names its members, its locals and the traits that hide a use`() {
+        assertEquals(
+            listOf(
+                member("Id", TYPE_ALIAS),
+                member("Point", CLASSLIKE),
+                member("x", PROPERTY, DATA_COMPONENT),
+                member("y", PROPERTY, DATA_COMPONENT),
+                member("area", FUNCTION, OVERRIDE),
+                local("first", PROPERTY),
+                local("square", PROPERTY),
+                local("doubled", PROPERTY),
+                member("plus", FUNCTION, OPERATOR),
+                member("count", PROPERTY, JVM_NAME),
+                member("Point", CONSTRUCTOR),
+                member("Companion", CLASSLIKE),
+                member("ORIGIN", PROPERTY),
+                member("Color", CLASSLIKE),
+                member("rgb", PROPERTY),
+                member("RED", ENUM_ENTRY),
+                member("GREEN", ENUM_ENTRY),
+                listOf("toString", FUNCTION, true, setOf(OVERRIDE)),
+                member("hex", FUNCTION),
+                member("anonymous", PROPERTY),
+                listOf("run", FUNCTION, true, setOf(OVERRIDE)),
+                member("spaced name", FUNCTION),
+                member("Callback", CLASSLIKE),
+                member("call", FUNCTION),
+            ),
+            census(kotlinFile),
+        )
+    }
+
+    @Test
+    fun `comments, strings and templates declare nothing`() {
+        val text =
+            """
+            // fun commented() = 1
+            /* outer /* nested fun nested() */ still comment fun hidden() */
+            val text = "fun quoted() ${'$'}{ value.let { "fun inner() = ${'$'}it" } }"
+            val raw = ""${'"'}
+                fun raw() = 1
+            ""${'"'}
+            val char = '"'
+            fun after() = 1
+            """
+                .trimIndent()
+
+        assertEquals(
+            listOf(
+                member("text", PROPERTY),
+                member("raw", PROPERTY),
+                member("char", PROPERTY),
+                member("after", FUNCTION),
+            ),
+            census(text),
+        )
+    }
+
+    @Test
+    fun `a Java file names its types, members, constructors and records`() {
+        val text =
+            """
+            package demo;
+            @interface Marker { String value() default ""; }
+            public class Store<T> extends Base implements Api {
+                private static final int LIMIT = 10, SPARE = 2;
+                private final Map<String, T> items = new HashMap<>();
+                public Store() { this(LIMIT); }
+                @Override public T get(int index) { if (index > 0) { int local = 1; } return null; }
+                public <R> List<R> map(Function<T, R> mapper) throws IOException { return List.of(); }
+                public Runnable task() { return new Runnable() { public void run() {} }; }
+                enum Mode { FAST, SLOW; int weight() { return 1; } }
+                record Pair(String left, int right) {}
+            }
+            """
+                .trimIndent()
+
+        assertEquals(
+            listOf(
+                member("Marker", CLASSLIKE),
+                member("value", FUNCTION),
+                member("Store", CLASSLIKE),
+                member("LIMIT", PROPERTY),
+                member("SPARE", PROPERTY),
+                member("items", PROPERTY),
+                member("Store", CONSTRUCTOR),
+                member("get", FUNCTION, OVERRIDE, OPERATOR),
+                member("map", FUNCTION),
+                member("task", FUNCTION),
+                member("Mode", CLASSLIKE),
+                member("FAST", ENUM_ENTRY),
+                member("SLOW", ENUM_ENTRY),
+                member("weight", FUNCTION),
+                member("Pair", CLASSLIKE),
+                member("left", PROPERTY),
+                member("right", PROPERTY),
+            ),
+            census(text, AffectedLanguage.JAVA),
+        )
+    }
+
+    @Test
+    fun `a use spells the name or an accessor of a property in the other language`() {
+        assertEquals(
+            setOf("count", "getCount", "setCount"),
+            affectedSpellings("count", PROPERTY, AffectedLanguage.KOTLIN),
+        )
+        assertEquals(setOf("isOpen", "setOpen"), affectedSpellings("isOpen", PROPERTY, AffectedLanguage.KOTLIN))
+        assertEquals(setOf("getURL", "url"), affectedSpellings("getURL", FUNCTION, AffectedLanguage.JAVA))
+        assertEquals(setOf("setURLText", "urlText"), affectedSpellings("setURLText", FUNCTION, AffectedLanguage.JAVA))
+        assertEquals(setOf("isOpen"), affectedSpellings("isOpen", FUNCTION, AffectedLanguage.JAVA))
+        assertEquals(setOf("getaway"), affectedSpellings("getaway", FUNCTION, AffectedLanguage.JAVA))
+        assertEquals(setOf("count"), affectedSpellings("count", FUNCTION, AffectedLanguage.KOTLIN))
+    }
+
+    @Test
+    fun `the hunks rebuild the base file only when their added lines are the working tree lines`() {
+        val current = listOf("a", "B", "c", "e")
+        val edits =
+            listOf(
+                AffectedEdit("f.kt", 2, listOf("b"), listOf("B")),
+                AffectedEdit("f.kt", 3, listOf("d"), emptyList()),
+                AffectedEdit("f.kt", 4, listOf("e0", "e1"), listOf("e")),
+            )
+
+        assertEquals(listOf("a", "b", "c", "d", "e0", "e1"), affectedBase(current, edits))
+        assertEquals(
+            listOf("gone"),
+            affectedBase(emptyList(), listOf(AffectedEdit("g.kt", 0, listOf("gone"), emptyList()))),
+        )
+        assertNull(affectedBase(current, listOf(AffectedEdit("f.kt", 2, listOf("b"), listOf("other")))))
+        assertNull(affectedBase(current, listOf(AffectedEdit("f.kt", 4, emptyList(), listOf("e", "f")))))
+    }
+}

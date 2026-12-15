@@ -1,0 +1,172 @@
+package io.github.amichne.kast.cli.publicshell
+
+/**
+ * The declarations of a Kotlin file. A declaration in a body, a lambda, an argument list or an anonymous object is
+ * local. A modifier counts from the previous brace, semicolon or declaration: a soft keyword that is read as one by
+ * mistake only adds a trait, and each trait only qualifies the answer.
+ */
+internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(tokens) {
+    private val traits = mutableSetOf<AffectedCensusTrait>()
+    private var data = false
+    private var enum = false
+    private var companion = false
+
+    override fun word(token: AffectedToken) {
+        val previous = tokens.getOrNull(index - 1)
+        if (takesEntry(previous)) return declare(index, AffectedKind.ENUM_ENTRY, traits.toSet())
+        if (annotation(previous)) {
+            if (token.text == JVM_NAME) traits += AffectedCensusTrait.JVM_NAME
+            return
+        }
+        when (token.text) {
+            "override" -> traits += AffectedCensusTrait.OVERRIDE
+            "operator" -> traits += AffectedCensusTrait.OPERATOR
+            "data" -> data = true
+            "enum" -> enum = true
+            "companion" -> companion = true
+            "fun" -> function()
+            "val",
+            "var" -> property()
+            "class",
+            "interface" -> if (previous?.text != "::") type(index + 1)
+            "object" -> objectType()
+            "typealias" -> typeAlias()
+            "constructor" -> constructor()
+            "init" -> endPending()
+        }
+    }
+
+    override fun boundary() {
+        traits.clear()
+        data = false
+        enum = false
+        companion = false
+    }
+
+    override fun mark(text: String) {
+        super.mark(text)
+        // A supertype list follows the parameters, so a call there is no parameter list.
+        if (text == ":") pendingHere()?.parameters = false
+        if (text == "=") boundary()
+    }
+
+    /** A word right after `@`, or after `@target:`, names an annotation. */
+    private fun annotation(previous: AffectedToken?): Boolean =
+        previous?.text == "@" || (previous?.text == ":" && text(index - TARGET_DISTANCE) == "@")
+
+    private fun function() {
+        endPending()
+        // `fun interface` declares a type, and `fun (` an anonymous function: neither names a function here.
+        val name = receiverName(index + 1) ?: return
+        if (text(name + 1) != "(") return
+        declared(name, AffectedKind.FUNCTION)
+    }
+
+    private fun property() {
+        val inParameters = frames.lastOrNull() is CensusFrame.Parameters
+        if (!inParameters) endPending()
+        if (text(index + 1) == "(") return destructuring(index + 1)
+        val name = receiverName(index + 1) ?: return
+        val parameters = frames.lastOrNull() as? CensusFrame.Parameters
+        if (parameters?.data == true) traits += AffectedCensusTrait.DATA_COMPONENT
+        declared(name, AffectedKind.PROPERTY)
+    }
+
+    /** Each name of `val (a, b: T, _)`, which is always local. */
+    private fun destructuring(open: Int) {
+        val end = afterGroup(open) - 1
+        for (at in open + 1 until end) {
+            val token = tokens[at]
+            val named = token.word && token.text != "_"
+            if (named && text(at - 1) in entryStarts) declare(at, AffectedKind.PROPERTY, emptySet(), local = true)
+        }
+        boundary()
+    }
+
+    /**
+     * The index of the declared name after `fun` or `val`: type parameters, then an optional receiver type such as
+     * `List<T>?.`, then the name. Null where no name follows, as in `fun (` or `val (`.
+     */
+    private fun receiverName(start: Int): Int? {
+        var at = start
+        if (text(at) == "<") at = afterAngles(at)
+        if (text(at) == "(") {
+            // A function type receiver: `(A) -> B.name`.
+            at = afterGroup(at)
+            if (text(at) == "->") at++ else return null
+        }
+        var name: Int? = null
+        while (tokens.getOrNull(at)?.word == true) {
+            name = at
+            at++
+            if (text(at) == "<") at = afterAngles(at)
+            if (text(at) == "?") at++
+            if (text(at) != ".") break
+            at++
+        }
+        return name
+    }
+
+    private fun type(at: Int) {
+        val name = at.takeIf { tokens.getOrNull(it)?.word == true }
+        pending = CensusPendingType(name?.let { text(it) }, enum, data, frames.size)
+        if (name != null) declared(name, AffectedKind.CLASSLIKE) else boundary()
+    }
+
+    private fun objectType() {
+        val next = tokens.getOrNull(index + 1)
+        when {
+            next?.word == true -> type(index + 1)
+            // A companion object without a name is named Companion, as the compiler lists it.
+            companion -> {
+                pending = CensusPendingType(COMPANION, enum = false, data = false, depth = frames.size)
+                found +=
+                    AffectedCensusDeclaration(
+                        COMPANION,
+                        AffectedKind.CLASSLIKE,
+                        tokens[index].line,
+                        local(),
+                        emptySet(),
+                    )
+                boundary()
+            }
+            else -> type(index + 1)
+        }
+    }
+
+    private fun typeAlias() {
+        endPending()
+        val name = index + 1
+        if (tokens.getOrNull(name)?.word == true) declared(name, AffectedKind.TYPE_ALIAS)
+    }
+
+    /** A secondary constructor takes the name of its class; the primary one opens the class's parameters. */
+    private fun constructor() {
+        if (pendingHere() != null) return
+        val body = frames.lastOrNull() as? CensusFrame.Body ?: return
+        val name = body.name ?: return
+        if (text(index + 1) != "(") return
+        found += AffectedCensusDeclaration(name, AffectedKind.CONSTRUCTOR, tokens[index].line, local(), traits.toSet())
+        boundary()
+    }
+
+    private fun endPending() {
+        if (pendingHere() != null) pending = null
+    }
+
+    private fun declared(at: Int, kind: AffectedKind) {
+        declare(at, kind, traits.toSet())
+        boundary()
+    }
+
+    private companion object {
+        const val JVM_NAME = "JvmName"
+
+        /** `@`, a use-site target and `:` precede the annotation name. */
+        const val TARGET_DISTANCE = 3
+        const val COMPANION = "Companion"
+
+        /** A destructured name follows the open parenthesis or a comma. */
+        val entryStarts = setOf("(", ",")
+    }
+}

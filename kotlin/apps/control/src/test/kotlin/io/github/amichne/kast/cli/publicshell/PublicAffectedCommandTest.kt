@@ -114,7 +114,14 @@ class PublicAffectedCommandTest {
         assertEquals(
             Refinement.Refined(
                 AffectedChanges(
-                    AffectedDiff(listOf(AffectedRange("src/A.kt", 2, 2, AffectedHunk.CHANGED)), listOf("src/Gone.kt")),
+                    AffectedDiff(
+                        listOf(AffectedRange("src/A.kt", 2, 2, AffectedHunk.CHANGED)),
+                        listOf("src/Gone.kt"),
+                        listOf(
+                            AffectedEdit("src/A.kt", 2, listOf("    call()"), listOf("    call() // changed")),
+                            AffectedEdit("src/Gone.kt", 0, listOf("fun gone() = 1"), emptyList()),
+                        ),
+                    ),
                     listOf("src/New.kt"),
                 )
             ),

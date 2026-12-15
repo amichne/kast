@@ -86,6 +86,7 @@ internal data class AffectedReport(
     val complete: Boolean,
     val incomplete: List<String>,
     val changed: List<AffectedEntry>,
+    val removed: List<AffectedRemovedEntry>,
     @SerialName("unmapped_lines") val unmappedLines: Int,
     @SerialName("deleted_files") val deletedFiles: List<String>,
     @SerialName("untracked_sources") val untrackedSources: List<String>,
@@ -149,6 +150,42 @@ private constructor(
                 uses.inDiff,
                 uses.verdict,
                 uses.rejection,
+            )
+        }
+    }
+}
+
+/**
+ * One declaration of the base revision that the diff removes, at its line in the base file, and each use of it outside
+ * the diff that no longer compiles. Every listed use is broken. [unchecked] names why more uses can be left.
+ */
+@Serializable
+internal class AffectedRemovedEntry
+private constructor(
+    val name: String,
+    val kind: AffectedKind,
+    val file: String,
+    @SerialName("base_line") val baseLine: Int,
+    val complete: Boolean,
+    val production: List<String>,
+    val tests: List<String>,
+    @SerialName("uses_in_diff") val usesInDiff: Int,
+    val unchecked: List<String>,
+) {
+    companion object {
+        /** [proven] is false when the census of the file is not proven, so the removal may name a wrong declaration. */
+        fun of(removal: AffectedRemoval, uses: AffectedRemovedUses, proven: Boolean): AffectedRemovedEntry {
+            val declaration = removal.declaration
+            return AffectedRemovedEntry(
+                declaration.name,
+                declaration.kind,
+                removal.file,
+                declaration.line,
+                proven && uses.reasons.isEmpty(),
+                uses.production,
+                uses.tests,
+                uses.inDiff,
+                uses.reasons.map(AffectedReason::text),
             )
         }
     }

@@ -67,6 +67,9 @@ private class AffectedDeclarations {
     val targets = mutableListOf<AffectedTarget>()
     val reasons = mutableListOf<AffectedReason>()
     val scripts = mutableListOf<String>()
+
+    /** For each file whose declarations the compiler listed, the names it listed. */
+    val listed = mutableMapOf<String, Set<String>>()
     var unmapped = 0
 }
 
@@ -79,6 +82,7 @@ internal class AffectedCollector(
     private val git: AffectedGit,
     private val tool: SitesTool,
     private val files: SitesFiles,
+    private val diagnostics: AffectedDiagnostics,
 ) {
     private val pager = RetainedPager(tool)
 
@@ -108,17 +112,42 @@ internal class AffectedCollector(
                 }
             entries += AffectedEntry.of(target, uses)
         }
+        val removed = removed(changes.diff, declared)
+        reasons += removed.reasons
         return Refinement.Refined(
             AffectedReport(
                 base = request.base,
                 complete = reasons.isEmpty() && entries.all(AffectedEntry::complete),
-                incomplete = reasons.map(AffectedReason::text),
+                incomplete = reasons.map(AffectedReason::text).distinct(),
                 changed = entries,
+                removed = removed.entries,
                 unmappedLines = declared.unmapped,
                 deletedFiles = changes.diff.deleted,
                 untrackedSources = changes.untracked,
                 scriptsOutsideSourceRoots = declared.scripts,
             )
+        )
+    }
+
+    /**
+     * The declarations the diff removes and the uses of each that no longer compile. Past [AFFECTED_REMOVALS], a
+     * removal is listed unchecked. A file whose census is not proven qualifies each removal it names, as one can be
+     * missing.
+     */
+    private fun removed(diff: AffectedDiff, declared: AffectedDeclarations): AffectedRemovedList {
+        val census = affectedRemovals(diff, files, declared.listed, declared.scripts.toSet())
+        val check = AffectedRemovedCheck(git, pager, files, diagnostics)
+        val unproven = census.reasons.mapNotNull { (it as? AffectedCensusReason.Unverified)?.file }.toSet()
+        val checked =
+            census.removals.filterNot(::unnamedCompanion).mapIndexed { index, removal ->
+                val uses =
+                    if (index < AFFECTED_REMOVALS) check.uses(removal, diff.ranges)
+                    else unchecked(AffectedRemovedReason.CheckLimit(removal.declaration.name))
+                removal to uses
+            }
+        return AffectedRemovedList(
+            checked.map { (removal, uses) -> AffectedRemovedEntry.of(removal, uses, removal.file !in unproven) },
+            census.reasons + checked.flatMap { it.second.reasons },
         )
     }
 
@@ -135,6 +164,7 @@ internal class AffectedCollector(
                     declared.unmapped += lines
                 }
                 is AffectedListing.Listed -> {
+                    declared.listed[file] = listing.declarations.map(AffectedDeclaration::name).toSet()
                     val mapping =
                         files.read(file)?.let(SitesSourceLines::of)?.let { source ->
                             mapAffectedDeclarations(listing.declarations, source, changed)

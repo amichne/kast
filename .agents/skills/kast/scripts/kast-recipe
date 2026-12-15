@@ -1796,7 +1796,7 @@ function impact(root,    frontiers, i, f) {
 }
 
 # The review form measured in experiments/answer-truth run d4, then the request that run d5 showed carries its value.
-function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked, scripts) {
+function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked, scripts, removed) {
     reasons = get(root, "incomplete")
     head = "For each declaration this diff changes (base " str(root, "base") "), the code that uses it and that the diff does not edit."
     if (str(root, "complete") != "true") head = head " Not every list is proven complete" (C[reasons] ? ": " joined(reasons) : "") "."
@@ -1822,6 +1822,9 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
         list = get(e, "tests")
         for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (test)"
     }
+    removed = get(root, "removed")
+    if (C[removed]) { print ""; print "Declarations this diff removes, and each use outside the diff that no longer compiles:" }
+    for (i = 1; i <= C[removed]; i++) affected_removed(E[removed, i])
     if (str(root, "unmapped_lines") != "0") print "Changed lines inside no declaration: " str(root, "unmapped_lines") "."
     deleted = get(root, "deleted_files")
     if (C[deleted]) print "Deleted files: " joined(deleted) "."
@@ -1830,6 +1833,20 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
     scripts = get(root, "scripts_outside_source_roots")
     if (C[scripts]) print "Kotlin scripts outside every source root, whose declarations no source file can use: " joined(scripts) "."
     if (present(root, "request")) { print ""; print affected_request }
+}
+
+# One removed declaration: every listed use is broken; unchecked names why more uses can be left.
+function affected_removed(e,    head, tail, unchecked, list, j) {
+    head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") " base line " str(e, "base_line") \
+        ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
+    unchecked = get(e, "unchecked")
+    tail = str(e, "complete") == "true" ? "" : " Other uses may be left" (C[unchecked] ? ": " joined(unchecked) : "") "."
+    if (C[get(e, "production")] + C[get(e, "tests")] == 0) { print head " No broken use outside the diff was found." tail; return }
+    print head " Broken uses:" tail
+    list = get(e, "production")
+    for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (production)"
+    list = get(e, "tests")
+    for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (test)"
 }
 
 function joined(list,    i, out) {
