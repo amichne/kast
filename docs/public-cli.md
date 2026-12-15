@@ -150,6 +150,23 @@ The command accepts only the relation scope flags.
 A qualified or rejected page passes through unchanged with its exit status.
 A refusal is `{"type":"recipe_rejected","reason":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.
 
+## List uses outside a diff
+
+Use `kast query affected` to list the uses that a diff leaves unedited:
+
+```sh
+kast query affected --base origin/main --relation-in core/src/main/kotlin --json
+```
+
+The command reads the Git diff from the base commit to the working tree for Kotlin and Java files.
+It maps each changed line to the smallest declaration that holds it and to each constructor that holds it.
+A changed override also lists each member that it overrides.
+For each declaration, it reads the [reference sites](#list-reference-sites) with callable references listed.
+The report is `{"type":"affected", ...}`. It exits 0 and is `complete` only when each listing and use list is complete.
+The `incomplete` list names each file listing, supers list or untracked source that keeps the report incomplete.
+The command accepts `--base` and the relation scope flags.
+A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
+
 ## Read output and exit status
 
 Semantic commands emit the existing RPC outcome in JSON with a final newline by default.

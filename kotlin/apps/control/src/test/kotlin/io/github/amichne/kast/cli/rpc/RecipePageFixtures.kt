@@ -158,6 +158,9 @@ internal object RecipePageFixtures {
 
     fun complete(page: QueryRunResult) = project(OperationOutcome.Complete(envelope(page)))
 
+    /** A rejected query, as the public shell receives its document. */
+    fun rejected(failure: QueryRunFailure) = project(OperationOutcome.Rejected(failure))
+
     private fun delivery(page: QueryRunResult) =
         qualified(
             page,

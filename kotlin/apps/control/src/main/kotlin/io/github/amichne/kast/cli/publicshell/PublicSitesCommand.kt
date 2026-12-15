@@ -42,32 +42,47 @@ internal fun prepareSites(
     command: PublicCliCommand.Sites,
     directory: Path,
     session: (Path, PublicToolCatalog) -> KastDirectToolSession?,
+): PublicPreparedOutput =
+    prepareComposite(command.catalog, command.workspace, directory, session) { installed, root ->
+        presentSites(SitesCollector(sessionSitesTool(installed), workspaceFiles(root)).collect(command.request))
+    }
+
+/**
+ * A composite command: many admitted queries in one invocation of one installed session, with the session, witness and
+ * admission of a single query. [run] receives the session and its canonical workspace root.
+ */
+internal fun prepareComposite(
+    catalog: PublicToolCatalog,
+    workspace: PublicCliWorkspace,
+    directory: Path,
+    session: (Path, PublicToolCatalog) -> KastDirectToolSession?,
+    run: (KastDirectToolSession, Path) -> PublicPreparedOutput,
 ): PublicPreparedOutput {
     val root =
         try {
-            when (val selection = command.workspace) {
+            when (workspace) {
                 PublicCliWorkspace.Current -> directory
-                is PublicCliWorkspace.Selected -> directory.resolve(selection.path).normalize()
+                is PublicCliWorkspace.Selected -> directory.resolve(workspace.path).normalize()
             }
         } catch (_: InvalidPathException) {
             return publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         }
-    val installed = session(root, command.catalog) ?: return publicFailure(ToolRpcFailure.CATALOG_UNAVAILABLE)
-    return installed.beginInvocation(InvocationRecordKind.RPC)?.use { invokeSites(installed, command.request) }
+    val installed = session(root, catalog) ?: return publicFailure(ToolRpcFailure.CATALOG_UNAVAILABLE)
+    return installed.beginInvocation(InvocationRecordKind.RPC)?.use { invokeComposite(installed, run) }
         ?: publicFailure(ToolRpcFailure.OBSERVATION_UNAVAILABLE)
 }
 
-internal fun invokeSites(session: KastDirectToolSession, request: SitesRequest): PublicPreparedOutput =
+internal fun invokeComposite(
+    session: KastDirectToolSession,
+    run: (KastDirectToolSession, Path) -> PublicPreparedOutput,
+): PublicPreparedOutput =
     when {
         session.admission() != InstalledToolAdmission.AVAILABLE -> publicFailure(ToolRpcFailure.INSTALLATION_STOPPED)
         !session.supports(PublicToolIdentity.QUERY_SYMBOLS.toolName) -> publicFailure(ToolRpcFailure.UNKNOWN_TOOL)
         else ->
             when (val root = session.root()) {
                 is CanonicalRootDiscovery.Rejected -> publicFailure(ToolRpcFailure.OUT_OF_SCOPE)
-                is CanonicalRootDiscovery.Discovered ->
-                    presentSites(
-                        SitesCollector(sessionSitesTool(session), workspaceFiles(root.root.path)).collect(request)
-                    )
+                is CanonicalRootDiscovery.Discovered -> run(session, root.root.path)
             }
     }
 

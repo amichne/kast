@@ -61,6 +61,7 @@ object KastPublicCliMain {
                         coordinatedPublicSession(installation, workspace, catalog, environment)
                     },
                     diagnostic = System.err::println,
+                    git = AffectedProcessGit(environment)::at,
                 )
         }
         io.github.amichne.kast.distribution.cli.ControlStageTrace.record(
@@ -100,6 +101,8 @@ internal fun preparePublicCli(
     invoke: (KastDirectToolSession, AdmittedPublicTool) -> PublicPreparedOutput = ::invokeInstalledPublic,
     diagnostic: (String) -> Unit = {},
     jqExecutor: PublicJqExecutor = PublicJqWorkers.process,
+    /** git in a workspace root, with the caller's environment. */
+    git: (Path) -> AffectedGit = AffectedProcessGit(nativeControlEnvironment())::at,
 ): PublicPreparedOutput =
     if (argv.firstOrNull() in setOf("hook", "workspace")) preparePublicHook(argv, input, diagnostic)
     else
@@ -126,6 +129,7 @@ internal fun preparePublicCli(
                         is PublicCliCommand.Describe -> preparePublicDescriptor(command)
                         is PublicCliCommand.PacksCheck -> preparePacksCheck(command, directory, session)
                         is PublicCliCommand.Sites -> prepareSites(command, directory, session)
+                        is PublicCliCommand.Affected -> prepareAffected(command, directory, session, git)
                         is PublicCliCommand.Query ->
                             prepareQuery(
                                 command.input,
@@ -149,84 +153,6 @@ internal fun preparePublicCli(
                     }
                 }
         }
-
-private fun prepareProjectedPublicCli(
-    command: PublicCliCommand,
-    executor: PublicJqExecutor,
-    diagnostic: (String) -> Unit,
-    prepare: () -> PublicPreparedOutput,
-): PublicPreparedOutput =
-    when (val projection = command.projection) {
-        PublicOutputProjection.Unfiltered -> prepare()
-        is PublicOutputProjection.Jq ->
-            when (val engine = PublicJqEngine.prepare(projection.options, executor)) {
-                is Refinement.Rejected -> {
-                    diagnostic("kast: ${engine.failure.failure}. ${engine.failure.guidance}")
-                    engine.failure.prepared()
-                }
-                is Refinement.Refined -> {
-                    val original = prepare()
-                    when (val projected = engine.value.project(original).presented()) {
-                        is Refinement.Refined -> projected.value.alsoNoteAnswer(diagnostic)
-                        is Refinement.Rejected -> {
-                            diagnostic("kast: ${projected.failure.failure}. ${projected.failure.guidance}")
-                            original.afterProjectionFailure(projected.failure, diagnostic)
-                        }
-                    }
-                }
-            }
-    }
-
-/** Applies the presentation byte limit here, so a qualified or rejected answer can still fall back to its document. */
-private fun Refinement<PublicPreparedOutput, PublicJqRejection>.presented():
-    Refinement<PublicPreparedOutput, PublicJqRejection> {
-    val projected = (this as? Refinement.Refined)?.value ?: return this
-    val content = projected.content as? PublicOutputContent.Projection ?: return this
-    return if (projected.text.toByteArray(Charsets.UTF_8).size >= content.limits.bytes)
-        Refinement.Rejected(
-            jqRejection(PublicJqFailure.BYTE_LIMIT, PublicJqStage.PRESENTATION, content.limits)
-                .copy(recovery = content.recovery)
-        )
-    else this
-}
-
-/**
- * A failed filter on a qualified or rejected answer prints that answer's own document, with its verdict, exit status,
- * and recovery. Any other answer prints the jq rejection.
- */
-private fun PublicPreparedOutput.afterProjectionFailure(
-    failure: PublicJqRejection,
-    diagnostic: (String) -> Unit,
-): PublicPreparedOutput =
-    when (answer) {
-        PublicSemanticAnswer.ABSENT -> failure.prepared()
-        PublicSemanticAnswer.QUALIFIED,
-        PublicSemanticAnswer.REJECTED -> {
-            diagnostic(
-                "kast: the projection failed, so the original ${answer.name.lowercase()} document follows " +
-                    "with its exit status and recovery."
-            )
-            this
-        }
-    }
-
-/** A projection drops the document's own verdict, so stderr states the verdict the exit status keeps. */
-private fun PublicPreparedOutput.alsoNoteAnswer(diagnostic: (String) -> Unit): PublicPreparedOutput {
-    when (answer) {
-        PublicSemanticAnswer.QUALIFIED ->
-            diagnostic(
-                "kast: the projection holds the proven rows of a qualified document. " +
-                    "Its coverage is incomplete; the exit status keeps that."
-            )
-        PublicSemanticAnswer.REJECTED ->
-            diagnostic(
-                "kast: the projection reads a rejected answer. It proves no result; " +
-                    "the exit status keeps the rejection."
-            )
-        PublicSemanticAnswer.ABSENT -> Unit
-    }
-    return this
-}
 
 private fun preparePublicDescriptor(command: PublicCliCommand.Describe): PublicPreparedOutput {
     val descriptor = describePublicCli(command)

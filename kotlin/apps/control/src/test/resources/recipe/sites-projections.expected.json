@@ -105,34 +105,6 @@
       "items": []
     }
   },
-  "40f8111e4e789fbb7322e300": {
-    "verdict": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": [
-      {
-        "file": "src/main/Use.kt",
-        "line": 1,
-        "context": "CODE"
-      },
-      {
-        "file": "src/test/UseTest.kt",
-        "line": 2,
-        "context": "CODE"
-      }
-    ],
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0
-  },
   "572245255cc1b1d85156ef6c": {
     "verdict": {
       "type": "complete",
@@ -187,57 +159,6 @@
     "labels": 0,
     "sites_total": 0,
     "accounted": ""
-  },
-  "6e8a119ce8fd456943462a38": {
-    "verdict": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": [
-      {
-        "file": "src/main/Use.kt",
-        "line": 1,
-        "context": "CODE"
-      }
-    ],
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0
-  },
-  "9d1d5f42c6dc36403b3c141b": {
-    "verdict": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": [
-      {
-        "file": "src/main/Use.kt",
-        "line": 1,
-        "context": "CALLABLE_REFERENCE"
-      },
-      {
-        "file": "src/test/UseTest.kt",
-        "line": 2,
-        "context": "CODE"
-      }
-    ],
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0
   },
   "a6b6d15983be010592d08156": {
     "verdict": {
