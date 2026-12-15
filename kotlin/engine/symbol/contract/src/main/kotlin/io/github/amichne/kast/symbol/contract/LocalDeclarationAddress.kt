@@ -125,8 +125,9 @@ private constructor(
             if (!ownerRange.strictlyContains(range))
                 return Refinement.Rejected(LocalDeclarationAddressFailure.INVALID_OWNER_RANGE)
             var enclosing = ownerRange
+            // A lambda body whose only statement is the declaration has the declaration's own range.
             for (lexical in lexicalOwners) {
-                if (!enclosing.strictlyContains(lexical) || !lexical.strictlyContains(range))
+                if (!enclosing.strictlyContains(lexical) || !lexical.contains(range))
                     return Refinement.Rejected(LocalDeclarationAddressFailure.INVALID_LEXICAL_OWNER)
                 enclosing = lexical
             }
@@ -153,8 +154,11 @@ private fun String.isCanonicalHexDigest(): Boolean = length == SHA256_HEX_DIGEST
 
 private fun isLowercaseHexDigit(character: Char): Boolean = character in '0'..'9' || character in 'a'..'f'
 
+private fun ExactDeclarationTextRange.contains(other: ExactDeclarationTextRange): Boolean =
+    startInclusive <= other.startInclusive && endExclusive >= other.endExclusive
+
 private fun ExactDeclarationTextRange.strictlyContains(other: ExactDeclarationTextRange): Boolean =
-    startInclusive <= other.startInclusive && endExclusive >= other.endExclusive && this != other
+    contains(other) && this != other
 
 /** Callable facts shared by qualified and compiler-confirmed local functions. */
 sealed interface CanonicalCompilerCallableSignature : CanonicalCompilerSignature {
