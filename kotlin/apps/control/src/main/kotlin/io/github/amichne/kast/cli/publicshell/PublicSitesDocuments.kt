@@ -129,7 +129,8 @@ internal data class SitesSite(
     val context: RelationReferenceContextDocument,
     /** The UTF-16 column within the line, absent when Kast placed the line from the candidate. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val column: Int? = null,
-    val text: String,
+    /** The line without leading space, absent when the request omits line text. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val text: String? = null,
 )
 
 /** A position that Kast resolved, so a text search must not report it. Without a column, the whole line counts. */

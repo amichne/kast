@@ -1,0 +1,21 @@
+{
+  "verdict": {
+    "type": "complete",
+    "status": "complete",
+    "exhaustive": true,
+    "failures": 0,
+    "omissions": 0,
+    "total": 6,
+    "excluded_callback_calls": 0,
+    "completion": { "type": "COMPLETE_ONLY", "model": "COMPILER_RESOLVED_STATIC_V1" },
+    "evidence_complete": true
+  },
+  "sites": [
+    { "file": "A.kt", "line": 3, "context": "CODE", "column": 8 },
+    { "file": "B.kt", "line": 1, "context": "TYPE", "column": 10 }
+  ],
+  "documentation_links": 1,
+  "import_lines": 1,
+  "callable_references": 1,
+  "labels": 1
+}

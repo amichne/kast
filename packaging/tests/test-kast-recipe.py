@@ -204,6 +204,9 @@ def sites_reply(ref: str, *flags: str, sites: tuple | list = (), accounted: list
 
     COUNTS are the documentation links, import lines, callable references and labels it counted, not listed.
     """
+    # Kast leaves each site's line text out on request.
+    if "--omit-line-text" in flags:
+        sites = [{key: value for key, value in listed.items() if key != "text"} for listed in sites]
     report = {"verdict": json.loads(verdict), "sites": list(sites),
               **dict(zip(("documentation_links", "import_lines", "callable_references", "labels"), counts))}
     if accounted is not None:
@@ -587,7 +590,7 @@ class CallerVerdictTest(KastRecipeCase):
 
 class CallSitesTest(KastRecipeCase):
     def test_the_relation_scope_reaches_kast_and_each_site_keeps_its_file_line_and_context(self) -> None:
-        reply = sites_reply("exact:v5:A", "--relation-in", "src", "--jq",
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--relation-in", "src", "--jq",
                             sites=[site("a.kt", 2, "call()", 0), site("b.kt", 1, "class B : A", 10, "TYPE")],
                             counts=(1, 2, 3, 4))
         result, _ = self.run_recipe([reply], "call-sites", "--ref", "exact:v5:A", "--relation-in", "src")
@@ -601,13 +604,13 @@ class CallSitesTest(KastRecipeCase):
 
     def test_a_refusal_from_kast_exits_as_a_recipe_refusal(self) -> None:
         refusal = '{"type":"recipe_rejected","reason":"LINE_UNAVAILABLE"}'
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--jq"], "stdout": refusal, "status": 6}]
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--jq"], "stdout": refusal, "status": 6}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual((64, refusal), (result.returncode, result.stdout.strip()))
 
     def test_a_qualified_answer_passes_unchanged_with_its_status(self) -> None:
         qualified = {"type": "qualified", "document": {"status": "qualified", "items": []}}
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--jq"], "report": qualified, "status": 10}]
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--jq"], "report": qualified, "status": 10}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual((10, qualified), (result.returncode, json.loads(result.stdout)))
 
@@ -890,7 +893,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         ]
 
     def test_line_selects_second_ref_and_preserves_relation_scope(self) -> None:
-        sites = sites_reply("exact:v5:B", "--relation-in", "src", "--jq")
+        sites = sites_reply("exact:v5:B", "--omit-line-text", "--relation-in", "src", "--jq")
         result, _ = self.run_recipe([self.discovery, *self.lines, sites], "call-sites", "--relation-in", "src",
                                     "--file", "A File.kt", "--line", "44", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -900,7 +903,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         # Kast 0.0.5209 issues `exact:v3:PAYLOAD:DIGEST`; the selector once refused the second colon.
         ref = "exact:v3:eyJyb290Ijoi-_x:3fb545b5e546"
         self.discovery["stdout"] = f'["null {RESULT}",{VERDICT},["{ref}"]]'
-        sites = sites_reply(ref)
+        sites = sites_reply(ref, "--omit-line-text")
         result, _ = self.run_recipe([self.discovery, sites], "call-sites", "--file", "A File.kt", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stdout)
         self.assertEqual([], json.loads(result.stdout)["sites"])
@@ -921,7 +924,7 @@ class DeclarationSelectorTest(KastRecipeCase):
     def test_offset_copies_the_single_ref_and_empty_selection_stops(self) -> None:
         discovery = {"prefix": ["query", "--file", "A File.kt", "--offset", "0"],
                      "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A"]]'}
-        sites = sites_reply("exact:v5:A")
+        sites = sites_reply("exact:v5:A", "--omit-line-text")
         result, _ = self.run_recipe([discovery, sites], "call-sites", "--file", "A File.kt", "--offset", "0")
         self.assertEqual(0, result.returncode)
         selected = {"prefix": ["query", "--ref", "exact:v5:A", "--fields", "name,signature,location"],
@@ -1257,7 +1260,7 @@ class FindTest(KastRecipeCase):
 
     def test_locals_are_searched_only_on_request_and_the_answer_says_which(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
-        uses = sites_reply("exact:v5:A", "--accounted", accounted=[])
+        uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", accounted=[])
         declared = VALUE_ROW
         result, _ = self.run_recipe([self.declarations(declared), uses], "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1365,8 +1368,10 @@ class FindTest(KastRecipeCase):
                            accounted=[at("b.kt", 1, 8)])
         # The declaration spans offsets 13 to 32: "fun value() =" on line 2 through "1" on line 3.
         plan = [self.declarations("exact:v5:A|demo.value|a.kt|13|32|17|function"), uses]
-        result, _ = self.run_recipe(plan, "find", "value")
+        result, calls = self.run_recipe(plan, "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
+        # Without lines no line text is read, so the report leaves it out.
+        self.assertIn("--omit-line-text", calls[-1]["argv"])
         # The default answer is short: each declaration's span and the files that use it, with counts, and the
         # files of unresolved text matches, with counts.
         self.assertEqual(
@@ -1377,8 +1382,9 @@ class FindTest(KastRecipeCase):
              "text_only": {"b.kt": 2}},
             json.loads(result.stdout),
         )
-        result, _ = self.run_recipe(plan, "find", "value", "--fields", "lines")
+        result, calls = self.run_recipe(plan, "find", "value", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNotIn("--omit-line-text", calls[-1]["argv"])
         document = json.loads(result.stdout)
         self.assertEqual({"b.kt": ["1: val x = value()"]}, document["declarations"][0]["sites"])
         self.assertEqual({"b.kt": ["2: // value is documented here", '3: val s = "value"']}, document["text_only"])
@@ -1386,7 +1392,7 @@ class FindTest(KastRecipeCase):
     def test_several_names_print_one_line_each_and_a_refusal_leaves_the_others(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         empty = {"prefix": ["query", "--name", "other", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[]]'}
-        uses = sites_reply("exact:v5:A", "--accounted", accounted=[])
+        uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", accounted=[])
         # The names run concurrently, so their calls may interleave; the answers still print in the order given.
         plan = [{**entry, "unordered": True} for entry in [self.declarations(VALUE_ROW), uses, empty]]
         result, _ = self.run_recipe(plan, "find", "value", "a.b", "other")
@@ -1399,7 +1405,7 @@ class FindTest(KastRecipeCase):
     def test_a_non_ascii_declaration_asks_kast_for_its_last_line(self) -> None:
         # "é" is two UTF-8 bytes and one UTF-16 unit, so byte arithmetic would misplace the end.
         (self.directory / "a.kt").write_text('fun value() =\n    "é"\n')
-        uses = sites_reply("exact:v5:A", "--accounted", accounted=[])
+        uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", accounted=[])
         last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[1,2]"}
         result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|21|4|function"), last, uses],
                                     "find", "value")
@@ -1472,7 +1478,7 @@ class FindTest(KastRecipeCase):
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "src" / "b.kt").write_text("val x = value\n")
         (self.directory / "c.kt").write_text("val y = value\n")
-        uses = sites_reply("exact:v5:A", "--accounted", "--relation-in", "src", accounted=[])
+        uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", "--relation-in", "src", accounted=[])
         result, calls = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                         "find", "value", "--relation-in", "src")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1779,7 +1785,7 @@ class TextReplyTest(KastRecipeCase):
             "- first in a.kt, ref exact:v5:F\n",
             result.stdout,
         )
-        plan = [sites_reply("exact:v5:A", sites=[site("a.kt", 2, "call()")], counts=(1, 0, 0, 0),
+        plan = [sites_reply("exact:v5:A", "--omit-line-text", sites=[site("a.kt", 2, "call()")], counts=(1, 0, 0, 0),
                             verdict=QUALIFIED_VERDICT)]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
