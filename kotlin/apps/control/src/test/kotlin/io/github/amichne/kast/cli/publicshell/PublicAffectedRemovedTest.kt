@@ -220,6 +220,7 @@ class PublicAffectedRemovedTest {
         val aliased = checked("typealias Legacy = old\n", "old")
         val multiline = checked("typealias Legacy =\n    old\n", "old")
         val nextLine = checked("typealias Other = Int\nfun use() = old()\n", "old")
+        val importedType = checked("import demo.old as Renamed\ntypealias Legacy = Renamed\n", "old")
 
         assertEquals(Triple(true, listOf("$use:1", "$use:2"), emptyList<String>()), imported.removed.single().summary())
         assertEquals(listOf("REMOVED_TYPE_ALIASED:old:$use"), aliased.incomplete)
@@ -229,6 +230,7 @@ class PublicAffectedRemovedTest {
         )
         assertEquals(listOf("REMOVED_TYPE_ALIASED:old:$use"), multiline.incomplete)
         assertEquals(Triple(true, listOf("$use:2"), emptyList<String>()), nextLine.removed.single().summary())
+        assertEquals(listOf("REMOVED_TYPE_ALIASED:old:$use"), importedType.incomplete)
     }
 
     @Test

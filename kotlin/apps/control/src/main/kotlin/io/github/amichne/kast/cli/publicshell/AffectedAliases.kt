@@ -11,15 +11,12 @@ internal class AffectedAliases(val names: Set<String>, val typeAlias: Boolean)
 internal fun affectedAliases(text: String, language: AffectedLanguage, spellings: Set<String>): AffectedAliases {
     if (language != AffectedLanguage.KOTLIN) return AffectedAliases(emptySet(), typeAlias = false)
     val tokens = affectedTokens(text, language)
-    val names = mutableSetOf<String>()
-    var typeAlias = false
-    for ((at, token) in tokens.withIndex()) {
-        when (token.text) {
-            "as" -> importAlias(tokens, at, spellings)?.let(names::add)
-            "typealias" -> typeAlias = typeAlias || aliasedType(tokens, at).any { it.text in spellings }
-        }
-    }
-    return AffectedAliases(names, typeAlias)
+    val names = tokens.indices.filter { tokens[it].text == "as" }.mapNotNull { importAlias(tokens, it, spellings) }
+    // A type alias can name the removed declaration through an import alias, as `typealias Legacy = Renamed` does.
+    val spelled = spellings + names
+    val typeAlias =
+        tokens.indices.any { tokens[it].text == "typealias" && aliasedType(tokens, it).any { t -> t.text in spelled } }
+    return AffectedAliases(names.toSet(), typeAlias)
 }
 
 /** The alias after `as` in `import a.b.NAME as ALIAS` where NAME is a spelling; null for a cast or another import. */

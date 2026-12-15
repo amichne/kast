@@ -15,7 +15,7 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
         val previous = tokens.getOrNull(index - 1)
         if (takesEntry(previous)) return declare(index, AffectedKind.ENUM_ENTRY, traits.toSet())
         // `JvmName` in any annotation form: `@JvmName`, `@get:JvmName`, `@kotlin.jvm.JvmName` or `@[JvmName(...)]`.
-        if (token.text == JVM_NAME) traits += AffectedCensusTrait.JVM_NAME
+        if (token.text == JVM_NAME) jvmName()
         if (annotation(previous)) return
         when (token.text) {
             "override" -> traits += AffectedCensusTrait.OVERRIDE
@@ -47,6 +47,30 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
         // A supertype list follows the parameters, so a call there is no parameter list.
         if (text == ":") pendingHere()?.parameters = false
         if (text == "=") boundary()
+    }
+
+    /** A `JvmName` on an accessor renames the property declared before it; any other qualifies what follows. */
+    private fun jvmName() {
+        val property = found.indexOfLast { it.kind == AffectedKind.PROPERTY && it.local == local() }
+        if (!onAccessor() || property < 0) {
+            traits += AffectedCensusTrait.JVM_NAME
+            return
+        }
+        val declaration = found[property]
+        found[property] = declaration.copy(traits = declaration.traits + AffectedCensusTrait.JVM_NAME)
+    }
+
+    /** Whether the annotation named at the current token is on a `get` or `set`, past modifiers and annotations. */
+    private fun onAccessor(): Boolean {
+        var at = if (text(index + 1) == "(") afterGroup(index + 1) else index + 1
+        while (true) {
+            at =
+                when {
+                    text(at) == "@" -> afterAnnotation(at)
+                    text(at) in accessorModifiers -> at + 1
+                    else -> return text(at) in accessors
+                }
+        }
     }
 
     /** A word right after `@`, or after `@target:`, names an annotation. */
@@ -206,6 +230,9 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
         /** `@`, a use-site target and `:` precede the annotation name. */
         const val TARGET_DISTANCE = 3
         const val COMPANION = "Companion"
+
+        val accessors = setOf("get", "set")
+        val accessorModifiers = setOf("private", "protected", "internal", "public", "inline", "external")
 
         /** A destructured name follows the open parenthesis or a comma. */
         val entryStarts = setOf("(", ",")
