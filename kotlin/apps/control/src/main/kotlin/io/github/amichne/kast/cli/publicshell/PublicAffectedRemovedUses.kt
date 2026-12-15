@@ -261,5 +261,4 @@ internal fun unchecked(reason: AffectedRemovedReason): AffectedRemovedUses =
     AffectedRemovedUses(emptyList(), emptyList(), 0, listOf(reason))
 
 /** An unnamed companion is listed as Companion; its removed members are removals of their own. */
-internal fun unnamedCompanion(removal: AffectedRemoval): Boolean =
-    removal.declaration.kind == AffectedKind.CLASSLIKE && removal.declaration.name == "Companion"
+internal fun unnamedCompanion(removal: AffectedRemoval): Boolean = removal.declaration.unnamedCompanion

@@ -145,6 +145,7 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
                         tokens[index].line,
                         local(),
                         emptySet(),
+                        unnamedCompanion = true,
                     )
                 boundary()
             }

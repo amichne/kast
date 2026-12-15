@@ -78,7 +78,9 @@ private fun removed(
             val left = remaining[key] ?: 0
             if (declarations.size <= left) return@mapNotNull null
             val traits = declarations.flatMapTo(mutableSetOf(), AffectedCensusDeclaration::traits)
-            AffectedRemoval(file, declarations.first().copy(traits = traits), left)
+            // A removal is an unnamed companion only when no removed declaration of its name is a named type.
+            val unnamed = declarations.all(AffectedCensusDeclaration::unnamedCompanion)
+            AffectedRemoval(file, declarations.first().copy(traits = traits, unnamedCompanion = unnamed), left)
         }
 }
 

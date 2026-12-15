@@ -20,7 +20,8 @@ internal enum class AffectedCensusTrait {
 
 /**
  * One name that a file declares, at the line of its name. A [local] declaration is in a body, a lambda, a parameter
- * list or an anonymous object, so only its own file can use it.
+ * list or an anonymous object, so only its own file can use it. An [unnamedCompanion] is a `companion object` with no
+ * name, which the compiler lists as `Companion`; a type that its source names `Companion` is not one.
  */
 internal data class AffectedCensusDeclaration(
     val name: String,
@@ -28,6 +29,7 @@ internal data class AffectedCensusDeclaration(
     val line: Int,
     val local: Boolean,
     val traits: Set<AffectedCensusTrait>,
+    val unnamedCompanion: Boolean = false,
 )
 
 /**

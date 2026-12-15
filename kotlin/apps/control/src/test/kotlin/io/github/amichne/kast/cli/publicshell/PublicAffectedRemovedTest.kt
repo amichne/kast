@@ -227,6 +227,21 @@ class PublicAffectedRemovedTest {
         )
     }
 
+    @Test
+    fun `a removed type that its source names Companion is checked`() {
+        val removal = rename.replace("-fun old() = 1", "-object Companion")
+        val report =
+            collect(
+                removal,
+                listOf(listed, usesOfNew, searchAction("Companion") to AffectedReplyFixtures.listed(file)),
+                listOf(spellingArguments(setOf("Companion")) to AffectedGitRun.Exited(1, ByteArray(0))),
+                emptyList(),
+            )
+
+        assertEquals(listOf("Companion"), report.removed.map { it.name })
+        assertEquals(Triple(true, emptyList<String>(), emptyList<String>()), report.removed.single().summary())
+    }
+
     private fun AffectedRemovedEntry.summary() = Triple(complete, production, unchecked)
 
     private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()

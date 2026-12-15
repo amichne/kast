@@ -108,6 +108,16 @@ class PublicAffectedCensusTest {
     }
 
     @Test
+    fun `only a companion object without a name is an unnamed companion`() {
+        val text = "class Owner { companion object {} }\nclass Other { companion object Companion }\nobject Companion\n"
+
+        assertEquals(
+            listOf("Owner" to false, "Companion" to true, "Other" to false, "Companion" to false, "Companion" to false),
+            affectedCensus(text, AffectedLanguage.KOTLIN).map { it.name to it.unnamedCompanion },
+        )
+    }
+
+    @Test
     fun `comments, strings and templates declare nothing`() {
         val text =
             """
