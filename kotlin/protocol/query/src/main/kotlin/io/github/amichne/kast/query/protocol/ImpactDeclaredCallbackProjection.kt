@@ -32,7 +32,7 @@ internal fun DeclaredCallbackValueBinding.impactDocument():
         )
     }
 
-/** Impact value flow admits only binary contracts; a pack contract never reaches impact evidence. */
+/** Impact value flow admits only binary in-place proof; a pack contract never reaches impact evidence. */
 private fun CallbackDependencyContract.impactDocument(): ImpactProjected<ImpactCallbackDependencyContractDocument> {
     val binary =
         when (val authority = authority) {

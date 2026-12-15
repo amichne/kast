@@ -79,6 +79,49 @@ class DeclaredCallbackValueTest {
     }
 
     @Test
+    fun `an inline parameter admits a body run in place but never a result dependence`() {
+        val f = DeclaredValueFixture()
+        val inline = f.contract(kind = CallbackDependencyInvocationKind.UNKNOWN, provenance = INLINE_PARAMETER)
+        val binding = f.binding(inline, effect = DeclaredCallbackResultEffect.UNSPECIFIED)
+        val source = f.source(binding)
+        assertEquals(ValueExecutionOwner.declaredCallback(binding), source.executionOwner)
+        assertEquals(binding.body.range, source.executionOwner.range)
+        assertEquals(
+            CallbackDependencyContractAuthority.Binary(
+                DependencyClassDigest.parse("ab".repeat(32)).flowRefined(),
+                INLINE_PARAMETER,
+            ),
+            binding.contract.authority,
+        )
+        assertEquals(
+            Refinement.Rejected(ValueFlowUnsupportedCause.UNSUPPORTED_RETURN),
+            ValueTransfer.declaredCallbackResult(source, binding),
+        )
+    }
+
+    @Test
+    fun `an inline parameter cannot claim the result effect that only a declared contract states`() {
+        val f = DeclaredValueFixture()
+        val inline = f.contract(kind = CallbackDependencyInvocationKind.UNKNOWN, provenance = INLINE_PARAMETER)
+        assertEquals(
+            Refinement.Rejected(DeclaredCallbackValueFailure.DECLARED_CONTRACT_UNAVAILABLE),
+            DeclaredCallbackValueBinding.admit(f.owner, f.body, inline, DeclaredCallbackResultEffect.RETURNS_RESULT_OF),
+        )
+    }
+
+    @Test
+    fun `a pack rule never admits value execution whatever its result effect`() {
+        val f = DeclaredValueFixture()
+        val pack = f.packContract()
+        for (effect in DeclaredCallbackResultEffect.entries) {
+            assertEquals(
+                Refinement.Rejected(DeclaredCallbackValueFailure.DECLARED_CONTRACT_UNAVAILABLE),
+                DeclaredCallbackValueBinding.admit(f.owner, f.body, pack, effect),
+            )
+        }
+    }
+
+    @Test
     fun `admission rejects foreign basis supplier and body outside selected occurrence`() {
         val f = DeclaredValueFixture()
         val foreign = DeclaredValueFixture(generation = 2)
@@ -216,6 +259,7 @@ private class DeclaredValueFixture(generation: Long = 1) {
         end: Int = 90,
         owner: RelationCallableBody = RelationCallableBody.Named.fromCompiler(this.owner.evidence).flowRefined(),
         kind: CallbackDependencyInvocationKind = CallbackDependencyInvocationKind.EXACTLY_ONCE,
+        provenance: CallbackDependencyContractProvenance = CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
     ): CallbackDependencyContract =
         CallbackDependencyContract.fromCompiler(
                 this.owner.lease.identity,
@@ -224,8 +268,30 @@ private class DeclaredValueFixture(generation: Long = 1) {
                 target,
                 ValueArgumentPosition.parse(position).flowRefined(),
                 DependencyClassDigest.parse(digest).flowRefined(),
-                CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
+                provenance,
                 kind,
+            )
+            .flowRefined()
+
+    fun packContract(): CallbackDependencyContract =
+        CallbackDependencyContract.fromPack(
+                owner.lease.identity,
+                RelationOccurrence.fromBoundary(owner.file, 20, 90).flowRefined(),
+                RelationCallableBody.Named.fromCompiler(owner.evidence).flowRefined(),
+                target,
+                DeclaredCallbackEffectRule(
+                    identity =
+                        DeclaredCallbackEffectRuleIdentity(
+                            pack = DeclaredCallbackEffectPackId.parse("acme-steps").flowRefined(),
+                            version = DeclaredCallbackEffectPackVersion.parse(1).flowRefined(),
+                            digest = DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).flowRefined(),
+                            rule = DeclaredCallbackEffectRuleId.parse("steps.step").flowRefined(),
+                        ),
+                    callable = target.compilerIdentity,
+                    position = ValueArgumentPosition.parse(0).flowRefined(),
+                    effect =
+                        DeclaredCallbackEffect.InPlace.of(CallbackDependencyInvocationKind.EXACTLY_ONCE).flowRefined(),
+                ),
             )
             .flowRefined()
 
@@ -239,3 +305,5 @@ private class DeclaredValueFixture(generation: Long = 1) {
         ValueSite.fromCompiler(owner, flowRange(40, 50), role, ValueExecutionOwner.declaredCallback(binding))
             .flowRefined()
 }
+
+private val INLINE_PARAMETER = CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER

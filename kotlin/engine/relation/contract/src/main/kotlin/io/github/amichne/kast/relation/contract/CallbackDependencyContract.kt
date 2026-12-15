@@ -164,10 +164,23 @@ private fun CallbackDependencyContractProvenance.admitsCompilerInvocation(
         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> false
     }
 
-internal fun CallbackDependencyContractAuthority.isKotlinBinaryContract(): Boolean =
+/**
+ * Value flow enters a lambda only on compiler proof that it runs in place. A declared contract can also state that the
+ * call returns the lambda's result. An inline parameter proves only the in-place run, so it never carries a result
+ * effect. A reviewed iteration has its own element model, and a pack rule is a claim, not compiler proof.
+ */
+internal fun CallbackDependencyContractAuthority.admitsValueExecution(
+    resultEffect: DeclaredCallbackResultEffect
+): Boolean =
     when (this) {
         is CallbackDependencyContractAuthority.Binary ->
-            provenance == CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT
+            when (provenance) {
+                CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT -> true
+                CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
+                    resultEffect == DeclaredCallbackResultEffect.UNSPECIFIED
+                CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
+                CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> false
+            }
         is CallbackDependencyContractAuthority.DeclaredByPack -> false
     }
 

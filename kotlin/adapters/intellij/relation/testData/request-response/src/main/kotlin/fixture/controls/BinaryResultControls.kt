@@ -1,7 +1,10 @@
 package fixture.controls
 
 import effects.result.choose
+import effects.result.deferInline
 import effects.result.discard
+import effects.result.inlineResult
+import effects.result.runInline
 import effects.result.selectedOnly
 
 fun binaryPayload(): String = "payload"
@@ -28,4 +31,20 @@ fun binaryUnlisted() {
 fun binaryDiscarded() {
     val result = discard("fallback") { binaryPayload() }
     consumeBinary(/*<selected>*/result/*</selected>*/)
+}
+
+fun binaryInlineCapture() {
+    val payload = binaryPayload()
+    runInline { consumeBinary(/*<selected>*/payload/*</selected>*/) }
+}
+
+fun binaryInlineResult() {
+    val result = inlineResult { binaryPayload() }
+    consumeBinary(/*<selected>*/result/*</selected>*/)
+}
+
+fun binaryCrossinlineCapture() {
+    val payload = binaryPayload()
+    val deferred = deferInline { consumeBinary(/*<selected>*/payload/*</selected>*/) }
+    deferred()
 }
