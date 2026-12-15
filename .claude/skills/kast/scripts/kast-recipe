@@ -1801,6 +1801,7 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
     head = "For each declaration this diff changes (base " str(root, "base") "), the code that uses it and that the diff does not edit."
     if (str(root, "complete") != "true") head = head " Not every list is proven complete" (C[reasons] ? ": " joined(reasons) : "") "."
     print head
+    print affected_summary(get(root, "changed"), get(root, "removed"))
     print ""
     changed = get(root, "changed")
     if (C[changed] == 0) print "No changed declaration."
@@ -1813,10 +1814,13 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
             head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") " lines " str(e, "first") "-" str(e, "last") \
                 ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
         rejection = get(e, "rejection")
-        if (rejection && T[rejection] != "z") { print head " Its uses could not be listed: " reason(rejection) "."; continue }
+        if (rejection && T[rejection] != "z") {
+            print head " Its uses could not be listed: " (present(e, "unproven") ? str(e, "unproven") : reason(rejection)) "."
+            continue
+        }
         uses = C[get(e, "production")] + C[get(e, "tests")]
-        if (uses == 0) { print head " No uses outside the diff were found." (str(e, "complete") == "true" ? "" : " This list may be incomplete."); continue }
-        print head " Uses the diff does not edit:" (str(e, "complete") == "true" ? "" : " This list may be incomplete.")
+        if (uses == 0) { print head " No uses outside the diff were found." unproven(e); continue }
+        print head " Uses the diff does not edit:" unproven(e)
         list = get(e, "production")
         for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (production)"
         list = get(e, "tests")
@@ -1825,7 +1829,9 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
     removed = get(root, "removed")
     if (C[removed]) { print ""; print "Declarations this diff removes, and each use outside the diff that no longer compiles:" }
     for (i = 1; i <= C[removed]; i++) affected_removed(E[removed, i])
-    if (str(root, "unmapped_lines") != "0") print "Changed lines inside no declaration: " str(root, "unmapped_lines") "."
+    if (str(root, "unmapped_lines") != "0")
+        print "Changed lines inside no declaration: " str(root, "unmapped_lines") \
+            (C[get(root, "unmapped_ranges")] ? ", at " joined(get(root, "unmapped_ranges")) : "") "."
     deleted = get(root, "deleted_files")
     if (C[deleted]) print "Deleted files: " joined(deleted) "."
     untracked = get(root, "untracked_sources")
@@ -1833,6 +1839,27 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
     scripts = get(root, "scripts_outside_source_roots")
     if (C[scripts]) print "Kotlin scripts outside every source root, whose declarations no source file can use: " joined(scripts) "."
     if (present(root, "request")) { print ""; print affected_request }
+}
+
+# Why a list is not complete, as the end of its line; nothing for a complete list.
+function unproven(e) {
+    if (str(e, "complete") == "true") return ""
+    return " This list may be incomplete" (present(e, "unproven") ? ": " str(e, "unproven") : "") "."
+}
+
+# The rows that need action: those with uses or broken uses, and those that are not proven.
+function affected_summary(changed, removed,    i, used, open, broken, unchecked) {
+    for (i = 1; i <= C[changed]; i++) {
+        if (C[get(E[changed, i], "production")] + C[get(E[changed, i], "tests")]) used++
+        if (str(E[changed, i], "complete") != "true") open++
+    }
+    for (i = 1; i <= C[removed]; i++) {
+        if (C[get(E[removed, i], "production")] + C[get(E[removed, i], "tests")]) broken++
+        if (str(E[removed, i], "complete") != "true") unchecked++
+    }
+    return "Summary: " plural(C[changed] + 0, "changed declaration", "changed declarations") ", " (used + 0) \
+        " with uses outside the diff, " (open + 0) " not proven; " plural(C[removed] + 0, "removed declaration", "removed declarations") \
+        ", " (broken + 0) " with broken uses, " (unchecked + 0) " not proven."
 }
 
 # One removed declaration: every listed use is broken; unchecked names why more uses can be left.

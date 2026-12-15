@@ -174,7 +174,10 @@ Text only chooses which files to check. Build-generated sources and library decl
 The report is `{"type":"affected", ...}`. It exits 0 and is `complete` only when each listing, use list and removal is
 complete.
 The `incomplete` list names each file listing, supers list, removal or untracked source that keeps the report
-incomplete.
+incomplete. It names each use list that is not complete as `USES_INCOMPLETE:NAME:FILE:CAUSE`, such as
+`COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`. The row gives the same cause in `unproven`.
+A row of a qualified file gives `DECLARATIONS_QUALIFIED`, which its file's own entry already names.
+`unmapped_ranges` gives at most 64 `FILE:FIRST-LAST` ranges of the lines that `unmapped_lines` counts.
 The command accepts `--base` and the relation scope flags.
 A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
 

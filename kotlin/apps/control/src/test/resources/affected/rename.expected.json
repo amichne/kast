@@ -11,6 +11,7 @@
       "first": 1,
       "last": 1,
       "complete": true,
+      "unproven": null,
       "production": [],
       "tests": [],
       "uses_in_diff": 0,
@@ -42,6 +43,7 @@
     }
   ],
   "unmapped_lines": 0,
+  "unmapped_ranges": [],
   "deleted_files": [],
   "untracked_sources": [],
   "scripts_outside_source_roots": [],

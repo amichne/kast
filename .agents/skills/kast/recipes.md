@@ -375,7 +375,9 @@ The recipe reads one `kast query affected` report. Use that command in a script 
 
 Require complete declarations, complete use lists and no untracked source. The report names files with qualified or rejected listings. A rejected listing keeps the reason
 Kast gave, as in `DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:FILE`, or `unreported`
-when Kast gave none. A qualified listing keeps its proven declarations. It counts changed lines outside any declaration.
+when Kast gave none. A qualified listing keeps its proven declarations. It counts changed lines outside any declaration
+and names their ranges. The text starts with a summary of the rows that need action, and each list that is not
+proven names its cause.
 
 ### Details — Check removed declarations
 
