@@ -18,7 +18,278 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
+class WorkspaceIndexPreparedTest {
+    @Test
+    fun `neither export includes VFS content that may cache Gradle user properties`(@TempDir temporary: Path) {
+        val store = artifactStore(temporary)
+        val runtime = containerRuntimeFixture(store)
+        val donor = create(store, temporary, "donor", runtime)
+        recordExit(donor)
+        projectFixture(donor)
+        val caches = donor.state.resolve("system/caches")
+        for (name in listOf("content.dat", "content.dat.hashToId")) Files.writeString(caches.resolve(name), "secret")
+        val output = temporary.resolve("index.zip")
+        for (scope in WorkspaceSeedScope.entries) {
+            val result = exportWorkspaceIndex(store, donor.owned, output, scope) { Refinement.Refined(Unit) }
+            assertTrue(result is WorkspaceIndexExport.Exported)
+            ZipFile(output.toFile()).use { zip ->
+                val names = zip.entries().toList().map { it.name }
+                assertFalse(names.any { it.startsWith("system/caches/content.dat") })
+                assertEquals(scope == WorkspaceSeedScope.WORKSPACE, names.any { it.startsWith("system/projects/") })
+                assertEquals(
+                    scope == WorkspaceSeedScope.WORKSPACE,
+                    names.any { it.startsWith("system/kast-projects/") },
+                )
+            }
+        }
+        assertEquals("secret", Files.readString(caches.resolve("content.dat")))
+    }
+
+    @Test
+    fun `an unavailable record scrubber cannot publish dangling content ids`(@TempDir temporary: Path) {
+        val store = artifactStore(temporary)
+        val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
+        recordExit(donor)
+        val records = Files.writeString(donor.state.resolve("system/caches/records.dat"), "records")
+        val output = Files.writeString(temporary.resolve("previous.zip"), "prior")
+        assertEquals(
+            WorkspaceIndexExport.Rejected(IndexExportFailure.RecordsUnavailable),
+            exportWorkspaceIndex(store, donor.owned, output) { Refinement.Refined(Unit) },
+        )
+        assertEquals("prior", Files.readString(output))
+        assertEquals("records", Files.readString(records))
+    }
+
+    @Test
+    fun `prepared archive restores only its own model and keeps unrelated state private`(@TempDir temporary: Path) {
+        val store = artifactStore(temporary)
+        val runtime = containerRuntimeFixture(store)
+        val donor = create(store, temporary, "donor", runtime)
+        recordExit(donor)
+        val project = projectFixture(donor)
+        val artifact = temporary.resolve("prepared.zip")
+        val exported =
+            exportWorkspaceIndex(store, donor.owned, artifact, WorkspaceSeedScope.WORKSPACE) {
+                Refinement.Refined(Unit)
+            }
+        assertTrue(exported is WorkspaceIndexExport.Exported, exported.toString())
+        ZipFile(artifact.toFile()).use { zip ->
+            assertEquals(
+                project.keys + setOf("kast-index.json", "system/index/", "system/caches/"),
+                zip.entries().toList().map { it.name }.toSet(),
+            )
+            for (entry in zip.entries()) {
+                assertFalse(
+                    zip.getInputStream(entry).use { it.readAllBytes().decodeToString() }.contains("private-value")
+                )
+            }
+        }
+
+        deleteTree(store.containers)
+        deleteTree(store.root.resolve("shared"))
+        assertEquals(
+            WorkspaceIndexImport.Installed(donor.id.text),
+            importWorkspaceIndex(store, runtime, store.sharedGradleHome, artifact),
+        )
+        assertFalse(Files.exists(donor.directory))
+        val other = create(store, temporary, "other", runtime)
+        assertFalse(Files.exists(other.state.resolve("system/projects")))
+        assertFalse(Files.exists(other.state.resolve("system/kast-projects")))
+        recordExit(other)
+        val same = create(store, temporary, "donor", runtime)
+        for ((path, expected) in project) assertTrue(
+            Files.readString(same.state.resolve(path)).contains(expected),
+            path,
+        )
+    }
+
+    @Test
+    fun `an absent model or a linked model file leaves a version one index`(@TempDir temporary: Path) {
+        val store = artifactStore(temporary)
+        val runtime = containerRuntimeFixture(store)
+        val donor = create(store, temporary, "donor", runtime)
+        recordExit(donor)
+        val files = projectFixture(donor)
+        val model = donor.state.resolve(files.keys.single { it.endsWith("/project.dat") })
+        val libraries = donor.state.resolve(files.keys.single { it.endsWith("/libraries.xml") })
+        val output = temporary.resolve("index.zip")
+        fun export() {
+            val exported =
+                exportWorkspaceIndex(store, donor.owned, output, WorkspaceSeedScope.WORKSPACE) {
+                    Refinement.Refined(Unit)
+                }
+                    as WorkspaceIndexExport.Exported
+            assertEquals(1, exported.manifest.schemaVersion)
+            ZipFile(output.toFile()).use { zip ->
+                assertEquals(
+                    listOf("kast-index.json", "system/caches/", "system/index/"),
+                    zip.entries().toList().map { it.name },
+                )
+            }
+        }
+        val table = Files.readString(libraries)
+        Files.delete(libraries)
+        export()
+        Files.writeString(libraries, table)
+        val privateFile = Files.move(model, temporary.resolve("private"))
+        export()
+        Files.createSymbolicLink(model, privateFile)
+        export()
+        assertEquals("gradle-model", Files.readString(privateFile))
+    }
+
+    @Test
+    fun `corrupt or incomplete prepared files cannot replace a published snapshot`(@TempDir temporary: Path) {
+        val store = artifactStore(temporary)
+        val runtime = containerRuntimeFixture(store)
+        val donor = create(store, temporary, "donor", runtime)
+        recordExit(donor)
+        val files = projectFixture(donor)
+        val artifact = temporary.resolve("prepared.zip")
+        val exported =
+            exportWorkspaceIndex(store, donor.owned, artifact, WorkspaceSeedScope.WORKSPACE) {
+                Refinement.Refined(Unit)
+            }
+                as WorkspaceIndexExport.Exported
+        assertEquals(2, exported.manifest.schemaVersion)
+        assertEquals(donor.workspace.toString(), exported.manifest.project?.root)
+        deleteTree(store.containers)
+        fun install(file: Path) = importWorkspaceIndex(store, runtime, store.sharedGradleHome, file)
+        assertEquals(WorkspaceIndexImport.Installed(donor.id.text), install(artifact))
+        val invalid = temporary.resolve("invalid.zip")
+        val module = files.keys.single { it.endsWith("/demo.xml") }
+        val cache = files.keys.single { it.endsWith("/cache.data") }
+        val incomplete = WorkspaceIndexImport.Defective(IndexArtifactDefect.STORAGE_INCOMPLETE)
+        assertEquals(incomplete, install(rewritten(artifact, invalid) { removeAll { it.first == module } }))
+        assertEquals(
+            incomplete,
+            install(
+                rewritten(artifact, invalid) {
+                    removeAll { it.first == cache }
+                    add(cache to "different bytes")
+                }
+            ),
+        )
+        // A dropped component leaves the digest of the selected properties unchanged. Never install it verbatim.
+        val workspace = files.keys.single { it.endsWith("/workspace.xml") }
+        assertEquals(
+            incomplete,
+            install(
+                rewritten(artifact, invalid) {
+                    val index = indexOfFirst { it.first == workspace }
+                    val extra = """<component name="Other" value="private-value" />"""
+                    set(index, workspace to get(index).second.replace("</project>", "$extra</project>"))
+                }
+            ),
+        )
+        assertEquals(1, snapshots(store).size)
+        val restored = create(store, temporary, "donor", runtime)
+        assertEquals("workspace-model", Files.readString(restored.state.resolve(cache)))
+    }
+
+    @Test
+    fun `prepared artifacts refuse foreign project names and mismatched donor identities`(@TempDir temporary: Path) {
+        val store = artifactStore(temporary)
+        val runtime = containerRuntimeFixture(store)
+        val donor = create(store, temporary, "donor", runtime)
+        recordExit(donor)
+        val module = projectFixture(donor).keys.single { it.endsWith("/demo.xml") }
+        val artifact = temporary.resolve("prepared.zip")
+        val exported =
+            exportWorkspaceIndex(store, donor.owned, artifact, WorkspaceSeedScope.WORKSPACE) {
+                Refinement.Refined(Unit)
+            }
+                as WorkspaceIndexExport.Exported
+        val invalid = temporary.resolve("invalid.zip")
+        fun install(file: Path) = importWorkspaceIndex(store, runtime, store.sharedGradleHome, file)
+        for (name in
+            listOf(
+                module.replace("demo.xml", "../private.xml"),
+                "system/kast-projects/${donor.id.text.take(32)}/.idea/trusted-paths.xml",
+                "system/projects/foreign/external_build_system/project.dat",
+                "system/caches/content.dat",
+                "system/kast-watch-sync/lock",
+                "state/host-exit.json",
+            )) {
+            assertEquals(
+                WorkspaceIndexImport.Defective(IndexArtifactDefect.ENTRY_REJECTED),
+                install(rewritten(artifact, invalid) { add(name to "payload") }),
+                name,
+            )
+        }
+        assertEquals(
+            WorkspaceIndexImport.Defective(IndexArtifactDefect.MANIFEST_INVALID),
+            install(
+                rewritten(artifact, invalid) {
+                    set(
+                        0,
+                        first().first to containerJson.encodeToString(exported.manifest.copy(donor = "a".repeat(64))),
+                    )
+                }
+            ),
+        )
+        assertTrue(snapshots(store).isEmpty())
+    }
+
+    @Test
+    fun `a damaged project in an installed snapshot degrades to indexes on copy`(@TempDir temporary: Path) {
+        val store = artifactStore(temporary)
+        val runtime = containerRuntimeFixture(store)
+        val donor = create(store, temporary, "donor", runtime)
+        recordExit(donor)
+        val files = projectFixture(donor)
+        Files.writeString(donor.state.resolve("system/index/library-index"), "index")
+        val artifact = temporary.resolve("prepared.zip")
+        exportWorkspaceIndex(store, donor.owned, artifact, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }
+        deleteTree(store.containers)
+        val consumer =
+            ContainerStore(
+                store.root,
+                store.platform,
+                seedClone = { _, _, _ ->
+                    WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED)
+                },
+            )
+        assertEquals(
+            WorkspaceIndexImport.Installed(donor.id.text),
+            importWorkspaceIndex(consumer, runtime, store.sharedGradleHome, artifact),
+        )
+        val snapshot = store.root.resolve("shared/seeds").resolve(snapshots(store).single())
+        val restored = create(consumer, temporary, "donor", runtime)
+        val module = files.keys.single { it.endsWith("/demo.xml") }
+        assertTrue(Files.isRegularFile(restored.state.resolve(module)))
+        deleteTree(store.containers)
+        Files.delete(snapshot.resolve(module))
+        val recipient = create(consumer, temporary, "donor", runtime)
+        assertEquals("index", Files.readString(recipient.state.resolve("system/index/library-index")))
+        assertFalse(Files.exists(recipient.state.resolve("system/projects")))
+        assertFalse(Files.exists(recipient.state.resolve("system/kast-projects")))
+    }
+}
+
 class WorkspaceIndexArtifactTest {
+    @Test
+    fun `same-root legacy content that cannot be refreshed never reaches a new Host`(@TempDir temporary: Path) {
+        val store = artifactStore(temporary)
+        val runtime = containerRuntimeFixture(store)
+        val artifact = exportedArtifact(store, temporary, runtime)
+        val legacy =
+            rewritten(artifact, temporary.resolve("legacy.zip")) {
+                add("system/caches/content.dat" to "old source")
+                add("system/caches/records.dat" to "unreadable table")
+            }
+        deleteTree(store.containers)
+        assertTrue(
+            importWorkspaceIndex(store, runtime, store.sharedGradleHome, legacy) is WorkspaceIndexImport.Installed
+        )
+        val recipient = create(store, temporary, "donor", runtime)
+        assertEquals(WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.REFRESH_RECORDS), seedResult(recipient))
+        assertFalse(Files.exists(recipient.state.resolve("system/caches/content.dat")))
+        assertFalse(Files.exists(recipient.state.resolve("system/index/library-index")))
+        val moved = create(store, temporary, "another", runtime)
+        assertEquals("settled", Files.readString(moved.state.resolve("system/index/library-index")))
+    }
+
     @Test
     fun `an exported index seeds a new workspace in a fresh store at the same paths`(@TempDir temporary: Path) {
         val producer = artifactStore(temporary)

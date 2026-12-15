@@ -11,11 +11,13 @@ internal sealed interface ProcessObservation {
     data object Unavailable : ProcessObservation
 }
 
-/** Runs a short read-only observation command with a bounded deadline and output. */
-internal fun runBounded(arguments: List<String>): ProcessObservation {
+internal fun runBounded(arguments: List<String>): ProcessObservation = runBounded(ProcessBuilder(arguments))
+
+/** Runs a short command with a bounded deadline and output. */
+internal fun runBounded(command: ProcessBuilder): ProcessObservation {
     val process =
         try {
-            ProcessBuilder(arguments).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            command.redirectError(ProcessBuilder.Redirect.DISCARD).start()
         } catch (_: Exception) {
             return ProcessObservation.Unavailable
         }

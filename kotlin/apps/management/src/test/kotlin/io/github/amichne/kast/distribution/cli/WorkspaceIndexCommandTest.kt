@@ -48,6 +48,50 @@ class WorkspaceIndexCommandTest {
     }
 
     @Test
+    fun `project export requires an explicit opt in`() {
+        val command = listOf("index", "export", "--output", "index.zip")
+        assertEquals(
+            ManagementParsing.Selected(
+                ManagementCommand.IndexExport(
+                    Path.of("index.zip"),
+                    IndexWorkspace.Current,
+                    json = false,
+                    scope = WorkspaceSeedScope.WORKSPACE,
+                )
+            ),
+            parseManagementCommand(command + "--include-project"),
+        )
+    }
+
+    @Test
+    fun `only version two binds a prepared project to the donor path`() {
+        val root = Path.of("/workspace/project")
+        val storage = IndexStorage(ContainerPlatform.LINUX_X64, "263.1", "a".repeat(64))
+        val project = IndexProject(root.toString(), "c".repeat(64))
+        val manifest =
+            WorkspaceIndexManifest(
+                storage,
+                "/s",
+                "/g",
+                ContainerId.forWorkspace(root).text,
+                LIFETIME,
+                project = project,
+            )
+        val fields = encoded(WorkspaceIndexExport.Exported(manifest, "/out.zip"))
+        assertEquals("2", fields["manifest.schemaVersion"])
+        assertEquals("/workspace/project", fields["manifest.project.root"])
+        assertEquals("c".repeat(64), fields["manifest.project.sha256"])
+        for (invalid in
+            listOf(
+                manifest.copy(schemaVersion = 1),
+                manifest.copy(schemaVersion = 3),
+                manifest.copy(project = null),
+                manifest.copy(project = project.copy(root = "/workspace/../project")),
+                manifest.copy(project = project.copy(sha256 = "invalid")),
+            )) assertEquals(Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID), admitIndexManifest(invalid))
+    }
+
+    @Test
     fun `index outcomes encode their closed variants`() {
         val platform = (ContainerPlatform.current() as Refinement.Refined).value
         val storage = IndexStorage(platform, "263.1", "a".repeat(64))
@@ -71,6 +115,8 @@ class WorkspaceIndexCommandTest {
                         "manifest.schemaVersion" to "1",
                         "artifact" to "/out/index.zip",
                     ) + storageFields("manifest.storage"),
+                encoded(WorkspaceIndexExport.Rejected(IndexExportFailure.RecordsUnavailable)) to
+                    mapOf("type" to "REJECTED", "failure.type" to "RECORDS_UNAVAILABLE"),
                 encoded(WorkspaceIndexExport.Rejected(IndexExportFailure.HostRunning)) to
                     mapOf("type" to "REJECTED", "failure.type" to "HOST_RUNNING"),
                 encoded(

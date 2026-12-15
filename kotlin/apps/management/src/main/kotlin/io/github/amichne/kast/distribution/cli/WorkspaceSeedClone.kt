@@ -24,6 +24,9 @@ internal enum class WorkspaceSeedCloneStage {
 
     /** The byte copy that replaces a clone the filesystem refused. */
     COPY,
+
+    /** A legacy same-path snapshot still references cached file contents. */
+    REFRESH_RECORDS,
 }
 
 /** Why no clone was made. Seeding is skipped, and the receipt names this cause. */
