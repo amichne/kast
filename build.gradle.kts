@@ -229,7 +229,6 @@ val assembleKastControlDist = tasks.register<Tar>("assembleKastControlDist") {
     eachFile {
         if (relativePath.pathString in setOf(
                 "bin/kast",
-                "bin/kast-codex",
                 "bin/kast-mcp",
                 "bin/kast-query",
                 "share/kast/libexec/kast-daemon",

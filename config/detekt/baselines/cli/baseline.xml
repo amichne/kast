@@ -29,7 +29,6 @@
     <ID>InvalidPackageDeclaration:InstalledSchemaSerializationTest.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:InstalledServerProjectionDocuments.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KastCliMain.kt:package io.github.amichne.kast.cli</ID>
-    <ID>InvalidPackageDeclaration:KastCodexMain.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KotlinxRequestJsonSchema.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:SavedConfigurationIngress.kt:package io.github.amichne.kast.cli</ID>
     <ID>LargeClass:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest</ID>
@@ -69,7 +68,6 @@
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.ROOT$3</ID>
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.RUNTIME$4</ID>
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.TRANSPORT$5</ID>
-    <ID>MagicNumber:KastCodexMain.kt:KastCodexMain$64</ID>
     <ID>MatchingDeclarationName:CliOptions.kt:CliOptionValue&lt;out Value></ID>
     <ID>MatchingDeclarationName:ExistingIdeCli.kt:CliRuntimePath</ID>
     <ID>MatchingDeclarationName:IdeCommands.kt:ExistingIdeRootSelection</ID>
@@ -136,7 +134,6 @@
     <ID>WildcardImport:GeneratedCliProjectionTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:IdeCommands.kt:import io.github.amichne.kast.cli.command.*</ID>
     <ID>WildcardImport:IdeCommands.kt:import io.github.amichne.kast.cli.ide.*</ID>
-    <ID>WildcardImport:KastCodexMain.kt:import io.github.amichne.kast.appserver.*</ID>
     <ID>WildcardImport:LiveReadCliEvidence.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:LiveReadOutputSchemaTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:LiveReadOutputSchemaTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>

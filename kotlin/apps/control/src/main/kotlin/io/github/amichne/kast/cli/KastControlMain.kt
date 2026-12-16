@@ -51,7 +51,6 @@ object KastControlMain {
                     NativeControlEntry.MCP -> KastMcpMain.main(args)
                     NativeControlEntry.SERVICE -> KastServiceMain.main(args)
                     NativeControlEntry.DAEMON -> KastDaemonMain.main(args)
-                    NativeControlEntry.CODEX -> KastCodexMain.main(args)
                     NativeControlEntry.INSTALLER -> io.github.amichne.kast.cli.main(args)
                     NativeControlEntry.ARCHIVE_TRAINING -> trainControlArchive()
                 }

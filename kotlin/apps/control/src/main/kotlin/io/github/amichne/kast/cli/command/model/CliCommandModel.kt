@@ -26,8 +26,6 @@ enum class CliLocalMetadataCommand {
 enum class CliProductCommand(val usage: String) {
     APP_SERVER_STATUS("app-server status"),
     INSPECT("product inspect"),
-    CODEX_CLI("codex"),
-    CODEX_DESKTOP("codex desktop"),
     IDE_STATUS("ide status [--root <path>]"),
 }
 
@@ -41,10 +39,6 @@ sealed interface CliAction {
         data object ProductInspect : Local
 
         data class AppServer(val action: io.github.amichne.kast.appserver.AppServerAction) : Local
-
-        data object CodexCli : Local
-
-        data object CodexDesktop : Local
 
         data class ExistingIde(
             val operation: io.github.amichne.kast.appserver.ide.ExistingIdeOperation,
