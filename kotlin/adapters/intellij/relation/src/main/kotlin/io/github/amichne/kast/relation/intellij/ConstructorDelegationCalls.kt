@@ -104,20 +104,25 @@ private sealed interface DelegationTarget {
             admission: NativeRelationScopeAdmission,
         ): DirectSubclasses =
             if (owner.isLocal) {
-                DirectSubclasses.Found(
-                    PsiTreeUtil.collectElementsOfType(owner.containingFile, KtClassOrObject::class.java).filter {
-                        candidate ->
-                        candidate != owner &&
-                            candidate.superTypeListEntries.any { entry ->
-                                PsiTreeUtil.findChildOfType(entry, KtUserType::class.java)?.referencedName == owner.name
-                            }
-                    }
-                )
+                localSubclasses(scope)
             } else
                 when (val light = owner.toLightClass()) {
                     null -> DirectSubclasses.Unavailable
                     else -> indexedSubclasses(light, observation, scope, admission)
                 }
+
+        /** Only a file inside [scope] is read; outside it, no subclass can enter the inventory. */
+        private fun localSubclasses(scope: GlobalSearchScope): DirectSubclasses =
+            when (val file = owner.containingFile.virtualFile) {
+                null -> DirectSubclasses.Unavailable
+                else ->
+                    DirectSubclasses.Found(
+                        if (scope.contains(file)) {
+                            PsiTreeUtil.collectElementsOfType(owner.containingFile, KtClassOrObject::class.java)
+                                .filter { candidate -> candidate != owner && candidate.namesSuperclass(owner) }
+                        } else emptyList()
+                    )
+            }
 
         private fun indexedSubclasses(
             light: KtLightClass,
@@ -178,8 +183,12 @@ private sealed interface DelegationTarget {
 private sealed interface DirectSubclasses {
     data class Found(val classes: List<KtClassOrObject>) : DirectSubclasses
 
-    /** The owner has no light class, so the inheritor index cannot be asked. */
+    /** The owner has no light class or no file, so its subclasses cannot be listed. */
     data object Unavailable : DirectSubclasses
+}
+
+private fun KtClassOrObject.namesSuperclass(owner: KtClassOrObject): Boolean = superTypeListEntries.any { entry ->
+    PsiTreeUtil.findChildOfType(entry, KtUserType::class.java)?.referencedName == owner.name
 }
 
 /** The syntax of one delegation call of a secondary constructor. */
