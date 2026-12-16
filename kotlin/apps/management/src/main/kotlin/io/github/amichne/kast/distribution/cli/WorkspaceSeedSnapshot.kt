@@ -40,11 +40,12 @@ internal class WorkspaceSeedSnapshots(
                 is Refinement.Rejected -> exit
                 is Refinement.Refined ->
                     withSnapshotLock(key) {
-                        val libraries =
-                            IndexProjectLayout(donor.workspace)
-                                .libraryRoots(donor.state.resolve("system"), donor.gradleHome)
+                        // Reading the model parses every module file, so only a decision that needs it reads it.
                         val source =
-                            WorkspaceSeedSnapshotRecord(donor.id.text, exit.value.hostLifetime, libraries = libraries)
+                            SnapshotDonor(donor.id.text, exit.value.hostLifetime) {
+                                IndexProjectLayout(donor.workspace)
+                                    .libraryRoots(donor.state.resolve("system"), donor.gradleHome)
+                            }
                         Refinement.Refined(replace(key, donor, source, clone))
                     }
             }
@@ -125,7 +126,7 @@ internal class WorkspaceSeedSnapshots(
     private fun replace(
         key: String,
         donor: AdmittedContainer,
-        source: WorkspaceSeedSnapshotRecord,
+        source: SnapshotDonor,
         clone: (Path, Path) -> WorkspaceSeedClone,
     ): WorkspaceSeedSnapshotOutcome {
         val current = root.resolve(key)
@@ -149,7 +150,7 @@ internal class WorkspaceSeedSnapshots(
                         }
                 }
             if (result == WorkspaceSeedSnapshotOutcome.Captured || result is WorkspaceSeedSnapshotOutcome.Copied)
-                publish(key, staging, source)
+                publish(key, staging, source.record())
             return result
         } finally {
             discard(staging)
@@ -341,6 +342,16 @@ internal data class WorkspaceSeedSnapshotRecord(
     }
 }
 
+/**
+ * A stopped donor offered to the snapshot. [libraries] reads the donor's saved Gradle model at most once, and only when
+ * the capture decision or the published record needs it.
+ */
+internal class SnapshotDonor(val donor: String, val hostLifetime: String, libraries: () -> LibraryRoots?) {
+    val libraries: LibraryRoots? by lazy(LazyThreadSafetyMode.NONE, libraries)
+
+    fun record(): WorkspaceSeedSnapshotRecord = WorkspaceSeedSnapshotRecord(donor, hostLifetime, libraries = libraries)
+}
+
 /** What a local capture may do with the saved snapshot of the same IDE distribution and Gradle home. */
 internal enum class SnapshotCapture {
     /** Leave the saved snapshot in place. */
@@ -358,16 +369,17 @@ internal enum class SnapshotCapture {
  * uses other Gradle cache JARs. Only an explicit import, or the model's own workspace after such a change, replaces a
  * prepared model. An unknown donor library set proves no change.
  */
-internal fun snapshotCapture(
-    saved: WorkspaceSeedSnapshotRecord?,
-    source: WorkspaceSeedSnapshotRecord,
-): SnapshotCapture {
+internal fun snapshotCapture(saved: WorkspaceSeedSnapshotRecord?, source: SnapshotDonor): SnapshotCapture {
     if (saved == null) return SnapshotCapture.REPLACE
     if (saved.donor == source.donor && saved.hostLifetime == source.hostLifetime) return SnapshotCapture.KEEP
+    // A prepared model with unknown JARs, or from another workspace, is kept without reading the donor's model.
+    if (saved.project != null && (saved.libraries == null || saved.donor != source.donor)) return SnapshotCapture.KEEP
     val changed = source.libraries != null && source.libraries != saved.libraries
-    if (saved.project == null) return if (changed) SnapshotCapture.REPLACE else SnapshotCapture.CLONE
-    return if (changed && saved.libraries != null && saved.donor == source.donor) SnapshotCapture.REPLACE
-    else SnapshotCapture.KEEP
+    return when {
+        changed -> SnapshotCapture.REPLACE
+        saved.project == null -> SnapshotCapture.CLONE
+        else -> SnapshotCapture.KEEP
+    }
 }
 
 @Serializable
