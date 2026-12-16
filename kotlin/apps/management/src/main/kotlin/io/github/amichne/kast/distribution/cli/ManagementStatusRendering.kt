@@ -125,7 +125,8 @@ private fun workspaceHostText(host: Observation<LoadedApplicationHost>): String 
 private fun seedText(result: WorkspaceSeedResult): String =
     when (result) {
         WorkspaceSeedResult.NotRequested -> "not requested"
-        is WorkspaceSeedResult.Seeded -> "from workspace ${result.donor}${transferText(result.transfer)}"
+        is WorkspaceSeedResult.Seeded ->
+            "from workspace ${result.donor}${affinityText(result.affinity)}${transferText(result.transfer)}"
         is WorkspaceSeedResult.SnapshotSeeded ->
             "from the saved snapshot of workspace ${result.donor}${transferText(result.transfer)}"
         WorkspaceSeedResult.NoEligibleDonor -> "no eligible donor"
@@ -133,6 +134,17 @@ private fun seedText(result: WorkspaceSeedResult): String =
         is WorkspaceSeedResult.CloneFailed -> "clone failed (${words(result.stage.name)})"
         is WorkspaceSeedResult.SelectionRejected -> "selection rejected (${words(result.failure.name)})"
         is WorkspaceSeedResult.CleanupRejected -> "cleanup rejected (${words(result.failure.name)})"
+    }
+
+/** What the donor's rank saved this workspace, in the words a user reads in `kast status`. */
+private fun affinityText(affinity: WorkspaceSeedAffinity): String =
+    when (affinity) {
+        WorkspaceSeedAffinity.SAME_WORKSPACE ->
+            ", its own earlier generation: the index and the Gradle model are reused"
+        WorkspaceSeedAffinity.SAME_BUILD_INPUTS -> ", same Gradle build files: library indexes are reused"
+        WorkspaceSeedAffinity.SAME_REPOSITORY -> ", same Git repository: most library indexes are reused"
+        WorkspaceSeedAffinity.COMPATIBLE -> ", same IDE and Gradle home only: JDK and shared library indexes are reused"
+        WorkspaceSeedAffinity.UNRECORDED -> ""
     }
 
 private fun transferText(transfer: WorkspaceSeedTransfer): String =

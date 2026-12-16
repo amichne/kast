@@ -65,7 +65,7 @@ private fun checkoutRoot(root: Path, top: Path): Path? {
 }
 
 /** The single path a small Git pointer file holds after [prefix]. */
-private fun gitPointer(file: Path, prefix: String): String? {
+internal fun gitPointer(file: Path, prefix: String): String? {
     if (!Files.isRegularFile(file, NOFOLLOW_LINKS) || Files.size(file) > MAXIMUM_POINTER_BYTES) return null
     val line = Files.readString(file).trim()
     if (!line.startsWith(prefix) || '\n' in line) return null

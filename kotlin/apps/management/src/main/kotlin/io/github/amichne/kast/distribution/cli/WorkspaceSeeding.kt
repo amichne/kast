@@ -1,7 +1,5 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.contract.HostExitIndexState
-import io.github.amichne.kast.distribution.contract.HostExitRecord
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
 import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
@@ -9,8 +7,8 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.attribute.FileTime
-import java.util.UUID
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -59,7 +57,9 @@ internal fun seedGeneration(
             is Refinement.Rejected -> WorkspaceSeedResult.NoEligibleDonor
             is Refinement.Refined ->
                 if (ideStopped(previous))
-                    cloneSeed(previous, staging, WorkspaceSeedScope.WORKSPACE) { source, destination ->
+                    cloneSeed(previous, staging, WorkspaceSeedScope.WORKSPACE, WorkspaceSeedAffinity.SAME_WORKSPACE) {
+                            source,
+                            destination ->
                             clone(source, destination, WorkspaceSeedScope.WORKSPACE)
                         }
                         .also {
@@ -142,9 +142,16 @@ private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Ref
 internal sealed interface WorkspaceSeedResult {
     @Serializable @SerialName("NOT_REQUESTED") data object NotRequested : WorkspaceSeedResult
 
+    /** [affinity] is the rank that chose the donor: how much of its work this workspace reuses. */
+    @OptIn(ExperimentalSerializationApi::class)
     @Serializable
     @SerialName("SEEDED")
-    data class Seeded(val donor: String, val transfer: WorkspaceSeedTransfer) : WorkspaceSeedResult
+    data class Seeded(
+        val donor: String,
+        val transfer: WorkspaceSeedTransfer,
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        val affinity: WorkspaceSeedAffinity = WorkspaceSeedAffinity.UNRECORDED,
+    ) : WorkspaceSeedResult
 
     /**
      * The snapshot supplied the storage. A prepared snapshot for this exact checkout takes precedence over a stopped
@@ -213,8 +220,6 @@ internal data class WorkspaceSeedRecord(val result: WorkspaceSeedResult, @Requir
 @Serializable
 private data class WorkspaceSeedProgress(val result: WorkspaceSeedResult, val event: String = "kast_workspace_seed")
 
-private class WorkspaceSeedCandidate(val container: AdmittedContainer, val modified: FileTime)
-
 private fun selectWorkspaceSeed(
     store: ContainerStore,
     staged: StagedContainerCreation,
@@ -231,7 +236,11 @@ private fun selectWorkspaceSeed(
             .filterIsInstance<ContainerStoreEntry.Admitted>()
             .map { it.workspace }
             .filter { it.gradleHome == staged.creation.gradleHome }
-    val candidates = seedCandidates(store, compatible, staged.container.runtime)
+    val candidates =
+        rankSeedCandidates(
+            seedCandidates(store, compatible, staged.container.runtime),
+            WorkspaceSeedIdentity.of(staged.creation.workspace),
+        )
     val snapshots = WorkspaceSeedSnapshots(store)
     if (candidates.isNotEmpty())
         snapshots.seed(staged, clone, projectOnly = true)?.let {
@@ -239,10 +248,19 @@ private fun selectWorkspaceSeed(
         }
     val indexClone = clone.scoped(WorkspaceSeedScope.INDEX)
     var busy = false
-    for (candidate in candidates) {
+    for (ranked in candidates) {
         val selected =
-            ContainerQueryLease.whileIdle(candidate.container) {
-                containerFiles { seedFromStoppedDonor(store, candidate.container.owned, staged, probe, indexClone) }
+            ContainerQueryLease.whileIdle(ranked.candidate.container) {
+                containerFiles {
+                    seedFromStoppedDonor(
+                        store,
+                        ranked.candidate.container.owned,
+                        staged,
+                        probe,
+                        indexClone,
+                        ranked.affinity,
+                    )
+                }
             }
         when (selected) {
             is Refinement.Refined -> if (selected.value != WorkspaceSeedResult.NoEligibleDonor) return selected.value
@@ -253,26 +271,13 @@ private fun selectWorkspaceSeed(
         ?: if (busy) WorkspaceSeedResult.DonorsBusy else WorkspaceSeedResult.NoEligibleDonor
 }
 
-private fun seedCandidates(
-    store: ContainerStore,
-    compatible: List<AdmittedWorkspace>,
-    runtime: AdmittedContainerRuntime,
-): List<WorkspaceSeedCandidate> = buildList {
-    for (owned in compatible) {
-        when (val read = containerFiles { seedCandidate(store, owned, runtime) }) {
-            is Refinement.Rejected -> Unit
-            is Refinement.Refined -> add(read.value)
-        }
-    }
-}
-    .sortedWith(compareByDescending<WorkspaceSeedCandidate> { it.modified }.thenBy { it.container.id.text })
-
 private fun seedFromStoppedDonor(
     store: ContainerStore,
     owned: AdmittedWorkspace,
     staged: StagedContainerCreation,
     probe: WorkspaceSeedHostProbe,
     clone: (Path, Path) -> WorkspaceSeedClone,
+    affinity: WorkspaceSeedAffinity,
 ): Refinement<WorkspaceSeedResult, ContainerFailure> {
     // Lease acquisition re-admits durable ownership; re-read the generation and exit record too.
     val donor =
@@ -285,7 +290,7 @@ private fun seedFromStoppedDonor(
             probe.inspect(donor.runtime.home, donor.state, donor.home) != WorkspaceSeedEndpoint.HOST_UNAVAILABLE
     )
         return Refinement.Refined(WorkspaceSeedResult.NoEligibleDonor)
-    val seeded = cloneSeed(donor, staged.staging, WorkspaceSeedScope.INDEX, clone)
+    val seeded = cloneSeed(donor, staged.staging, WorkspaceSeedScope.INDEX, affinity, clone)
     WorkspaceSeedSnapshots(store).capture(donor, clone)
     return Refinement.Refined(seeded)
 }
@@ -294,10 +299,11 @@ private fun cloneSeed(
     donor: AdmittedContainer,
     staging: Path,
     scope: WorkspaceSeedScope,
+    affinity: WorkspaceSeedAffinity,
     clone: (Path, Path) -> WorkspaceSeedClone,
 ): WorkspaceSeedResult =
     transferSeed(donor.state.resolve("system"), staging.resolve("state/system"), scope, clone) {
-        WorkspaceSeedResult.Seeded(donor.id.text, it)
+        WorkspaceSeedResult.Seeded(donor.id.text, it, affinity)
     }
 
 /** The IDE removes its configuration lock after it flushes its storage. An unknown layout proves nothing. */
@@ -310,67 +316,3 @@ internal fun ideStopped(donor: AdmittedContainer): Boolean =
                 is Refinement.Refined -> Files.notExists(plugins.value.value.parent.resolve(".lock"), NOFOLLOW_LINKS)
             }
     }
-
-private fun seedCandidate(
-    store: ContainerStore,
-    owned: AdmittedWorkspace,
-    runtime: AdmittedContainerRuntime,
-): Refinement<WorkspaceSeedCandidate, ContainerFailure> {
-    // Reject a pending removal before admitting runtime files or touching a lease.
-    if (!Files.notExists(store.containers.resolve(".removing-${owned.id.text}.json"), NOFOLLOW_LINKS))
-        return Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH)
-    return when (val donor = store.admitGeneration(owned)) {
-        is Refinement.Rejected -> donor
-        is Refinement.Refined -> admitSeedStorage(donor.value, runtime)
-    }
-}
-
-/**
- * A container's own index is settled when its last Host saved it as SMART under the container's own runtime. With
- * another [runtime], the storage must also belong to that runtime's IDE distribution.
- */
-internal fun admitSettledIndex(
-    container: AdmittedContainer,
-    runtime: AdmittedContainerRuntime = container.runtime,
-): Refinement<Unit, ContainerFailure> =
-    when (val admitted = admitSeedStorage(container, runtime)) {
-        is Refinement.Rejected -> admitted
-        is Refinement.Refined -> Refinement.Refined(Unit)
-    }
-
-/**
- * Index and file system storage belongs to one IDE distribution. Kast contributes no index, gist, or file type, so its
- * own build does not change that storage.
- */
-private fun admitSeedStorage(
-    donor: AdmittedContainer,
-    runtime: AdmittedContainerRuntime,
-): Refinement<WorkspaceSeedCandidate, ContainerFailure> {
-    val source = donor.runtime.manifest
-    val target = runtime.manifest
-    if (
-        source.distributionSha256 != target.distributionSha256 ||
-            source.platformBuild != target.platformBuild ||
-            source.platform != target.platform
-    )
-        return Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH)
-    val path = HostExitRecord.path(donor.state)
-    val record =
-        when (val read = readContainerRecord<HostExitRecord>(path)) {
-            is Refinement.Rejected -> return read
-            is Refinement.Refined -> read.value
-        }
-    if (
-        record.schemaVersion != HostExitRecord.SCHEMA_VERSION ||
-            record.index != HostExitIndexState.SMART ||
-            UUID.fromString(record.hostLifetime).toString() != record.hostLifetime
-    )
-        return Refinement.Rejected(ContainerFailure.INVALID_RECORD)
-    val system = donor.state.resolve("system")
-    if (
-        admitPrivateContainerDirectory(system) is Refinement.Rejected ||
-            !WORKSPACE_SEED_STORAGE.all { Files.isDirectory(system.resolve(it), NOFOLLOW_LINKS) }
-    )
-        return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
-    return Refinement.Refined(WorkspaceSeedCandidate(donor, Files.getLastModifiedTime(path, NOFOLLOW_LINKS)))
-}
