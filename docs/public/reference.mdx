@@ -17,7 +17,14 @@ Run `kast COMMAND --help` for the options of any command, and `kast describe` fo
 | Command | Purpose |
 | --- | --- |
 | `kast find NAME...` | List each declaration of a name, with its line span and its uses per file. |
-| `kast recipe COMMAND` | Run a [recipe](/use): `call-sites`, `verdict`, `dispatch-sites`, `affected`, or `impact`. |
+| `kast callers --ref REF` | List each caller with its calls, and the source uses that have no proven caller. |
+| `kast uses --ref REF` | List each source use. `--dispatch` adds calls through overrides and supers. |
+| `kast callees --ref REF` | List the declarations that a declaration calls. |
+| `kast implementations --ref REF` | List the implementations. `--up` lists what the declaration overrides. |
+| `kast affected --base REVISION` | List the uses that a diff leaves unedited. |
+| `kast impact --ref REF` | Follow the value of one call to a declaration. |
+| `kast check PATH` | Read compiler diagnostics for a file or directory. |
+| `kast recipe COMMAND` | Run an advanced [recipe](/use): `verdict`, `call-sites`, or `dispatch-sites`. |
 | `kast query` | Select declarations, follow relations, trace affected uses, or follow values. |
 | `kast result read` | Read or resume a stored query result. |
 | `kast source read` | Read source from a reference that Kast issued. |
@@ -198,7 +205,7 @@ kast index export --include-project --output prepared.zip --json
 # On the recipient, before the first request for this checkout
 kast index import --input prepared.zip
 # Make your source changes, then run the first analysis
-kast recipe affected --base HEAD --json
+kast affected --base HEAD --json
 ```
 
 In the export result, `manifest.project.root` names the checkout whose model was included. Prepared archives use version 2 and require a Kast build that supports `--include-project`. If the Host did not save a complete supported model, export writes a version 1 index-only archive. Existing index-only archives still work.
