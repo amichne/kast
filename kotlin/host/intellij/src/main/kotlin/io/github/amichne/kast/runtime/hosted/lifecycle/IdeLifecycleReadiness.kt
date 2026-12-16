@@ -67,6 +67,8 @@ internal class IdeLifecycleReadiness(
         val check = recheckInputs
         if (check != null && current.hasPendingInputs()) {
             recheckInputs = null
+            // Pending inputs interrupt Ready, so the settle window restarts after the comparison.
+            readySinceNanos = null
             when (val compared = check.compare()) {
                 is Refinement.Rejected -> return ReadinessStep.Finished(blocked(compared.failure))
                 is Refinement.Refined -> if (compared.value == ManagedImportReuse.CURRENT) return ReadinessStep.Recheck

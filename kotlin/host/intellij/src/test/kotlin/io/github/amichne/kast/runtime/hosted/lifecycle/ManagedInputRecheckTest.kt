@@ -10,8 +10,10 @@ import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshModelBoun
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessFixture
 import java.nio.file.Path
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ManagedInputRecheckTest {
@@ -47,6 +49,38 @@ class ManagedInputRecheckTest {
         assertEquals(IdeLifecycleResult.Opened(target), result)
         // Ready then holds through the settle window: two more observations.
         assertEquals(listOf("observe", "compare", "observe", "observe", "observe"), events)
+    }
+
+    @Test
+    fun `a late input event restarts the settle window after its comparison`() = runTest {
+        val revisions = HostedGradleRevision()
+        val boundary = WorkspaceRefreshModelBoundary(revisions)
+        var observations = 0
+        var comparedAt = -1L
+        val result =
+            IdeLifecycleReadiness(
+                    { false },
+                    target,
+                    {
+                        // Ready first, then a late input event interrupts it.
+                        if (++observations == 2) revisions.changed()
+                        boundary.readiness(facts.ready())
+                    },
+                    { error("The current model covers this event") },
+                    operation(),
+                    recheckInputs = {
+                        delay(COMPARISON_MILLIS)
+                        comparedAt = testScheduler.currentTime
+                        boundary.beginInputComparison().matched()
+                        Refinement.Refined(ManagedImportReuse.CURRENT)
+                    },
+                )
+                .await()
+        assertEquals(IdeLifecycleResult.Opened(target), result)
+        // Ready must hold for the whole settle window after the comparison, not since the first Ready.
+        assertTrue(testScheduler.currentTime - comparedAt >= SETTLE_MILLIS) {
+            "opened ${testScheduler.currentTime - comparedAt} ms after the comparison"
+        }
     }
 
     @Test
@@ -180,4 +214,9 @@ class ManagedInputRecheckTest {
         (NativeWorkspacePreparation.admit("parent", 1000, { testScheduler.currentTime * 1_000_000L })
                 as Refinement.Refined)
             .value
+
+    private companion object {
+        const val COMPARISON_MILLIS = 150L
+        const val SETTLE_MILLIS = 200L
+    }
 }
