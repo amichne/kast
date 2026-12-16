@@ -45,7 +45,8 @@ class ManagedInputRecheckTest {
                 )
                 .await()
         assertEquals(IdeLifecycleResult.Opened(target), result)
-        assertEquals(listOf("observe", "compare", "observe"), events)
+        // Ready then holds through the settle window: two more observations.
+        assertEquals(listOf("observe", "compare", "observe", "observe", "observe"), events)
     }
 
     @Test
@@ -174,6 +175,9 @@ class ManagedInputRecheckTest {
         assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED), result)
     }
 
-    private fun operation(): NativeWorkspacePreparation =
-        (NativeWorkspacePreparation.admit("parent", 1000, { 0L }) as Refinement.Refined).value
+    /** Virtual time drives the allowance and the readiness settle window together. */
+    private fun kotlinx.coroutines.test.TestScope.operation(): NativeWorkspacePreparation =
+        (NativeWorkspacePreparation.admit("parent", 1000, { testScheduler.currentTime * 1_000_000L })
+                as Refinement.Refined)
+            .value
 }

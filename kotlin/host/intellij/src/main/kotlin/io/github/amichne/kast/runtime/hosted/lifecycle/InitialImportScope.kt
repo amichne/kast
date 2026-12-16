@@ -1,5 +1,6 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.externalSystem.autoimport.ExternalSystemAutoImportAwareListener
 import com.intellij.openapi.externalSystem.autoimport.ExternalSystemProjectTracker
@@ -12,6 +13,9 @@ import com.intellij.workspaceModel.ide.JpsProjectLoadedListener
 import com.intellij.workspaceModel.ide.impl.WorkspaceModelImpl
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -101,3 +105,11 @@ private fun modelApplicationScanHold(project: Project): ModelApplicationScanHold
             .info("kast_model_application_scan_hold " + Json.encodeToString(observation))
     }
 }
+
+/**
+ * Ends the initial import scopes before readiness is observed. Closing publishes the platform's auto-import completion,
+ * which can start a dumb cycle; a readiness sample taken before it would admit a query that the cycle then rejects.
+ * Closing again is a no-op.
+ */
+internal suspend fun closeInitialImportScopes(scopes: List<InitialImportScope>) =
+    withContext(NonCancellable + Dispatchers.EDT) { scopes.forEach(InitialImportScope::close) }
