@@ -1,5 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.cli.publicshell.AffectedCensusUnread.UnreadSyntax
+
 /** A property of a declaration that changes how its uses can be found once it is removed. */
 internal enum class AffectedCensusTrait {
     /**
@@ -33,10 +35,30 @@ internal data class AffectedCensusDeclaration(
 )
 
 /**
+ * One place where a census meets syntax that it does not read, at the line of the token where its grammar stops. The
+ * census does not guess there, so a census with such a place is not proven to name every declaration.
+ */
+internal data class AffectedCensusUnread(val syntax: UnreadSyntax, val line: Int) {
+    enum class UnreadSyntax {
+        /** An `@` in a member position that starts no annotation the census reads. */
+        ANNOTATION,
+
+        /** An enum entry name that its arguments, its body, a comma, a semicolon or a closing brace does not follow. */
+        ENUM_ENTRY,
+
+        /** A `fun`, `val` or `var` in a member position whose declared name the census does not find. */
+        DECLARATION,
+    }
+}
+
+/** The declarations of one file, and each place where the census does not read the file's syntax. */
+internal class AffectedCensus(val declarations: List<AffectedCensusDeclaration>, val unread: List<AffectedCensusUnread>)
+
+/**
  * The declarations of one file, read from its tokens. A census never proves a use: it names the declarations a diff can
  * remove, and the compiler then checks each use of those names.
  */
-internal fun affectedCensus(text: String, language: AffectedLanguage): List<AffectedCensusDeclaration> {
+internal fun affectedCensus(text: String, language: AffectedLanguage): AffectedCensus {
     val tokens = affectedTokens(text, language)
     return when (language) {
         AffectedLanguage.KOTLIN -> AffectedKotlinCensus(tokens).read()
@@ -74,21 +96,51 @@ internal class CensusPendingType(val name: String?, val enum: Boolean, val data:
 internal abstract class CensusReader(protected val tokens: List<AffectedToken>) {
     protected val frames = ArrayDeque<CensusFrame>()
     protected val found = mutableListOf<AffectedCensusDeclaration>()
+    private val unreadPlaces = mutableListOf<AffectedCensusUnread>()
     protected var pending: CensusPendingType? = null
     protected var index = 0
 
-    fun read(): List<AffectedCensusDeclaration> {
+    fun read(): AffectedCensus {
         while (index < tokens.size) {
             val token = tokens[index]
-            if (token.word) word(token) else mark(token.text)
+            when {
+                token.word -> word(token)
+                // `@interface` declares a Java annotation type.
+                token.text == "@" && text(index + 1) != "interface" -> annotation()
+                else -> mark(token.text)
+            }
             index++
         }
-        return found
+        return AffectedCensus(found.toList(), unreadPlaces.toList())
     }
 
     protected abstract fun word(token: AffectedToken)
 
+    /** The annotation from [start], its `@`, to [end], the index after it. */
+    protected abstract fun annotated(start: Int, end: Int)
+
+    /**
+     * Reads the annotation at the current `@` whole, so that no name in it is read as a declaration. An `@` that starts
+     * no annotation is a label or syntax that the census does not read. A label in a body is local, and a label after a
+     * word and before `{`, as in `val handler = retry@ { 1 }`, labels a lambda before its block opens.
+     */
+    private fun annotation() {
+        val end = annotationEnd(index)
+        if (end == null) {
+            if (!local() && !lambdaLabel()) unread(UnreadSyntax.ANNOTATION)
+            return
+        }
+        annotated(index, end)
+        index = end - 1
+    }
+
+    /** Whether the `@` at the current token labels a lambda: a word before it and `{` after it. */
+    private fun lambdaLabel(): Boolean = tokens.getOrNull(index - 1)?.word == true && text(index + 1) == "{"
+
     protected open fun mark(text: String) {
+        (frames.lastOrNull() as? CensusFrame.Body)?.let {
+            if (it.entryExpected && text !in entryCloses) unread(UnreadSyntax.ENUM_ENTRY)
+        }
         when (text) {
             "{" -> open()
             "}" -> close()
@@ -109,6 +161,11 @@ internal abstract class CensusReader(protected val tokens: List<AffectedToken>) 
 
     protected fun local(): Boolean = frames.any {
         it === CensusFrame.Block || it === CensusFrame.Group || (it is CensusFrame.Body && it.name == null)
+    }
+
+    /** Records that the census does not read the syntax at the current token. */
+    protected fun unread(syntax: UnreadSyntax) {
+        unreadPlaces += AffectedCensusUnread(syntax, tokens[index].line)
     }
 
     protected fun declare(at: Int, kind: AffectedKind, traits: Set<AffectedCensusTrait>, local: Boolean = local()) {
@@ -144,11 +201,16 @@ internal abstract class CensusReader(protected val tokens: List<AffectedToken>) 
         }
     }
 
-    /** A word that an enum body expects as its next entry; it is then no longer expected. */
-    protected fun takesEntry(previous: AffectedToken?): Boolean {
-        val body = frames.lastOrNull() as? CensusFrame.Body ?: return false
-        if (!body.entryExpected || previous?.text == "@" || previous?.text == ":") return false
+    /**
+     * A word that an enum body expects as its next entry; it is then no longer expected. An entry is its annotations,
+     * which [annotation] reads whole, its name, and then its arguments, its body, a comma, a semicolon or the closing
+     * brace. Any other next token is syntax that the census does not read.
+     */
+    protected fun takesEntry(): Boolean {
+        val body = frames.lastOrNull() as? CensusFrame.Body
+        if (body == null || !body.entryExpected) return false
         body.entryExpected = false
+        if (text(index + 1) !in entryFollows) unread(UnreadSyntax.ENUM_ENTRY)
         return true
     }
 
@@ -174,16 +236,54 @@ internal abstract class CensusReader(protected val tokens: List<AffectedToken>) 
     }
 
     /** The index after the `)` that closes the `(` at [start]. */
-    protected fun afterGroup(start: Int): Int {
+    protected fun afterGroup(start: Int): Int = afterClose(start, "(", ")")
+
+    /** The index after the `close` that closes the `open` at [start], or the end of the file. */
+    private fun afterClose(start: Int, open: String, close: String): Int {
         var depth = 0
         var at = start
         while (at < tokens.size) {
             when (tokens[at].text) {
-                "(" -> depth++
-                ")" -> if (--depth == 0) return at + 1
+                open -> depth++
+                close -> if (--depth == 0) return at + 1
             }
             at++
         }
         return at
+    }
+
+    /** The index of the last name of the qualified name at [start], as `JvmName` in `kotlin.jvm.JvmName`. */
+    protected fun qualifiedEnd(start: Int): Int {
+        var at = start
+        while (text(at + 1) == "." && tokens.getOrNull(at + 2)?.word == true) at += 2
+        return at
+    }
+
+    /**
+     * The index after the annotation whose `@` is at [at]: `@a.B`, `@a.B(...)`, `@target:B` or `@[A B(...)]`. Null
+     * where the `@` starts no annotation, as a label such as `outer@{` does not.
+     */
+    protected fun annotationEnd(at: Int): Int? {
+        val name = if (text(at + 2) == ":" && annotationName(at + 1)) at + 3 else at + 1
+        return when {
+            text(name) == "[" -> afterClose(name, "[", "]")
+            !annotationName(name) -> null
+            text(qualifiedEnd(name) + 1) == "(" -> afterGroup(qualifiedEnd(name) + 1)
+            else -> qualifiedEnd(name) + 1
+        }
+    }
+
+    /** A name can open an annotation unless it is a number or a keyword that starts a declaration. */
+    private fun annotationName(at: Int): Boolean =
+        tokens.getOrNull(at)?.let { it.word && !it.text.first().isDigit() && it.text !in declarationKeywords } == true
+
+    private companion object {
+        /** The tokens that can follow the name of an enum entry. */
+        val entryFollows = setOf("(", "{", ",", ";", "}")
+
+        /** The marks that can stand where an enum body expects its next entry. */
+        val entryCloses = setOf(";", "}")
+
+        val declarationKeywords = setOf("fun", "val", "var", "class", "interface", "object", "typealias", "enum")
     }
 }

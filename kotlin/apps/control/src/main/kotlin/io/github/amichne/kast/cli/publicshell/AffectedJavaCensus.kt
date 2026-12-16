@@ -13,12 +13,7 @@ internal class AffectedJavaCensus(tokens: List<AffectedToken>) : CensusReader(to
 
     override fun word(token: AffectedToken) {
         val previous = tokens.getOrNull(index - 1)
-        if (takesEntry(previous)) return declare(index, AffectedKind.ENUM_ENTRY, traits.toSet())
-        // `@interface` declares an annotation type; any other word after `@` names an annotation.
-        if (previous?.text == "@" && token.text != "interface") {
-            if (token.text == OVERRIDE) traits += AffectedCensusTrait.OVERRIDE
-            return
-        }
+        if (takesEntry()) return declare(index, AffectedKind.ENUM_ENTRY, traits.toSet())
         // `.class` names a class object.
         if (previous?.text == ".") return
         when (token.text) {
@@ -38,6 +33,11 @@ internal class AffectedJavaCensus(tokens: List<AffectedToken>) : CensusReader(to
         super.mark(text)
         if (top && text == "=") initializer = true
         if (text == "," && frames.lastOrNull() is CensusFrame.Body) initializer = false
+    }
+
+    /** `@Override` or `@java.lang.Override`. */
+    override fun annotated(start: Int, end: Int) {
+        if (text(qualifiedEnd(start + 1)) == OVERRIDE) traits += AffectedCensusTrait.OVERRIDE
     }
 
     override fun boundary() {
