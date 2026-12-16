@@ -3,16 +3,6 @@
   "allowances": [
     {
       "fingerprint": {
-        "path": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/AppServerManagement.kt",
-        "scope": "type:InstalledAppServerManager/fun:complete(6:String)",
-        "kind": "JSON_BUILDER",
-        "sha256": "1430f327bf2bacb3c76d224fb0fb84ee783ea762c5f6d327ebf305e8fef88a55"
-      },
-      "count": 1,
-      "justification": "Existing construction at guard adoption; migrate fixed shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
         "path": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/BrokerInstallationState.kt",
         "scope": "type:BrokerInstallationState/fun:admit(4:Path)",
         "kind": "JSON_BUILDER",
@@ -33,33 +23,13 @@
     },
     {
       "fingerprint": {
-        "path": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/MacOsPersistentBrokerServiceHost.kt",
+        "path": "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/BrokerSocketProbe.kt",
         "scope": "type:JdkBrokerSocketProbe/fun:exchangeStatus(4:Path,4:UUID1:?)/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "706cffbd889c667427828b45b3e63ed54eb21fc9c18f174b0b466035346a89b8"
       },
       "count": 1,
       "justification": "Existing construction at guard adoption; migrate fixed shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/PersistentBrokerServiceTest.kt",
-        "scope": "type:PersistentBrokerServiceTest/fun:attempt-correlated child rejection reaches the initiating demand exactly(4:Path)",
-        "kind": "JSON_LITERAL",
-        "sha256": "f4fa5b6530de5b78465c84ed6bf543502d78a07999f7f694cf347400ed2af2a8"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/PersistentBrokerServiceTest.kt",
-        "scope": "type:PersistentBrokerServiceTest/fun:installation lifecycle fence blocks login bootstrap before enrollment or stopped marker mutation(4:Path)",
-        "kind": "JSON_LITERAL",
-        "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
     },
     {
       "fingerprint": {
@@ -894,7 +864,7 @@
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/RetiredCodexCommandTest.kt",
-        "scope": "type:RetiredCodexCommandTest/fun:testCli(16:AppServerManager)/val:admitted",
+        "scope": "type:RetiredCodexCommandTest/fun:testCli()/val:admitted",
         "kind": "JSON_LITERAL",
         "sha256": "69dff89bc2ba1bc81d4baff6eb123f31ff963e476c925e50b874a04b9930e107"
       },
