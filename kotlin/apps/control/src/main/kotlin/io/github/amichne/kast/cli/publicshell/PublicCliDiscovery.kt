@@ -176,7 +176,9 @@ private fun inputSchema(command: PublicCliCommandId, catalog: PublicToolCatalog)
         // The flags lower to one references RUN; later reads follow its retained result.
         PublicCliCommandId.QUERY_SITES,
         // Each listing, supers read and use list lowers to one RUN; later reads follow its retained result.
-        PublicCliCommandId.QUERY_AFFECTED -> actionInputSchema("RUN", catalog)
+        PublicCliCommandId.QUERY_AFFECTED,
+        // The callers query and the impact run each lower to one RUN; the findings follow the run's retained result.
+        PublicCliCommandId.QUERY_IMPACT -> actionInputSchema("RUN", catalog)
         PublicCliCommandId.RESULT_READ -> actionInputSchema("READ_RESULT", catalog)
         PublicCliCommandId.RESULT_RESUME -> actionInputSchema("RESUME", catalog)
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE", catalog)
@@ -276,7 +278,8 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
                     .toList()
             PublicCliCommandId.DESCRIBE,
             PublicCliCommandId.QUERY_SITES,
-            PublicCliCommandId.QUERY_AFFECTED -> return emptyList()
+            PublicCliCommandId.QUERY_AFFECTED,
+            PublicCliCommandId.QUERY_IMPACT -> return emptyList()
             PublicCliCommandId.PACKS_CHECK ->
                 // This command has no request body. Its inputs are workspace files.
                 return CallbackEffectPackSchemas.Published.entries.map { file ->
@@ -379,15 +382,9 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
             "List each callback effect pack the workspace manifest declares, with each rule's binding on the " +
                 "current read. Runs no query and applies no rule; a pack or rule that a --packs run would reject " +
                 "qualifies the answer. The examples section contains the two workspace file schemas."
-        PublicCliCommandId.QUERY_SITES ->
-            "List the reference sites of one declaration: every page of one retained references query, each " +
-                "occurrence on its source line, and a verdict settled on all of its evidence. Imports, labels and " +
-                "callable references only count; a comment line counts as a documentation link."
-        PublicCliCommandId.QUERY_AFFECTED ->
-            "List, for each declaration that the diff against a git base revision changes, the code that uses it " +
-                "and that the diff does not edit, split into production and test files. A member that a changed " +
-                "override overrides is listed too. Each list keeps its verdict; the report names every reason the " +
-                "answer is not proven complete."
+        PublicCliCommandId.QUERY_SITES -> PublicCompositeCommand.SITES.purpose
+        PublicCliCommandId.QUERY_AFFECTED -> PublicCompositeCommand.AFFECTED.purpose
+        PublicCliCommandId.QUERY_IMPACT -> PublicCompositeCommand.IMPACT.purpose
         PublicCliCommandId.DESCRIBE ->
             "Read the installed command purposes, schemas and examples offline. No workspace preparation " +
                 "or semantic execution. Choose the operation from its purpose before inspecting its syntax."

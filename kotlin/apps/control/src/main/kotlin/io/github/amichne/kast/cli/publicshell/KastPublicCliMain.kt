@@ -130,6 +130,7 @@ internal fun preparePublicCli(
                         is PublicCliCommand.PacksCheck -> preparePacksCheck(command, directory, session)
                         is PublicCliCommand.Sites -> prepareSites(command, directory, session)
                         is PublicCliCommand.Affected -> prepareAffected(command, directory, session, git)
+                        is PublicCliCommand.Impact -> prepareImpact(command, directory, session)
                         is PublicCliCommand.Query ->
                             prepareQuery(
                                 command.input,

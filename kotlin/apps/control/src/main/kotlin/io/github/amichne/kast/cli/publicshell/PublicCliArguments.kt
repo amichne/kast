@@ -61,6 +61,14 @@ internal sealed interface PublicCliCommand {
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
 
+    /** Traces the value of one seeded call of a declaration, and names where an unproven run's paths stop. */
+    data class Impact(
+        val catalog: PublicToolCatalog,
+        val workspace: PublicCliWorkspace,
+        val request: ImpactRequest,
+        override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
+    ) : PublicCliCommand
+
     data class Help(val command: PublicCliCommandId?) : PublicCliCommand
 
     data class NamespaceHelp(val namespace: PublicCliNamespace) : PublicCliCommand
@@ -79,6 +87,7 @@ internal enum class PublicCliCommandId(val argv: List<String>, val id: String) {
     @SerialName("query.plan") QUERY_PLAN(listOf("query", "plan"), "query.plan"),
     @SerialName("query.sites") QUERY_SITES(listOf("query", "sites"), "query.sites"),
     @SerialName("query.affected") QUERY_AFFECTED(listOf("query", "affected"), "query.affected"),
+    @SerialName("query.impact") QUERY_IMPACT(listOf("query", "impact"), "query.impact"),
     @SerialName("result.read") RESULT_READ(listOf("result", "read"), "result.read"),
     @SerialName("result.resume") RESULT_RESUME(listOf("result", "resume"), "result.resume"),
     @SerialName("source.read") SOURCE_READ(listOf("source", "read"), "source.read"),
@@ -135,6 +144,7 @@ private fun projectCommand(arguments: LexicalArguments): Refinement<PublicCliCom
         is PublicCliCommand.PacksCheck -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Sites -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Affected -> Refinement.Refined(command.copy(projection = projection))
+        is PublicCliCommand.Impact -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Help,
         is PublicCliCommand.NamespaceHelp ->
             if (projection == PublicOutputProjection.Unfiltered) Refinement.Refined(command)
@@ -190,6 +200,7 @@ private fun executionCommand(
     if (command == PublicCliCommandId.PACKS_CHECK) return Refinement.Refined(PublicCliCommand.PacksCheck(workspace))
     if (command == PublicCliCommandId.QUERY_SITES) return sitesCommand(arguments, catalog, workspace)
     if (command == PublicCliCommandId.QUERY_AFFECTED) return affectedCommand(arguments, catalog, workspace)
+    if (command == PublicCliCommandId.QUERY_IMPACT) return impactCommand(arguments, catalog, workspace)
     val input =
         when (val parsed = commandInput(command, arguments)) {
             is Refinement.Rejected -> return parsed
