@@ -97,15 +97,19 @@ class ClasslikeAstMultiReleaseArchiveTest {
 
     private fun applicationOutput(home: Path, archive: Path): List<String> {
         val output = home.resolve("application-output.txt")
+        val errors = home.resolve("application-errors.txt")
         val java = Path.of(System.getProperty("java.home"), "bin", "java")
-        val child =
+        val launch =
             ProcessBuilder(java.toString(), "-cp", archive.toString(), "fixture.ArchiveWitness")
-                .redirectErrorStream(true)
                 .redirectOutput(output.toFile())
-                .start()
+                .redirectError(errors.toFile())
+        // The JVM reads these from the environment and reports them on standard error; the witness gets none.
+        JVM_OPTION_VARIABLES.forEach(launch.environment()::remove)
+        val child = launch.start()
         try {
             assertTrue(child.waitFor(10, TimeUnit.SECONDS), "owned application loader witness must terminate")
-            assertEquals(0, child.exitValue(), Files.readString(output))
+            assertEquals(0, child.exitValue(), Files.readString(errors))
+            assertEquals("", Files.readString(errors))
             return Files.readAllLines(output)
         } finally {
             if (child.isAlive) {
@@ -122,6 +126,7 @@ class ClasslikeAstMultiReleaseArchiveTest {
 
     companion object {
         private const val CLASS_ENTRY = "fixture/ArchiveWitness.class"
+        private val JVM_OPTION_VARIABLES = listOf("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS")
         private const val APPLICATION_LOADER = "jdk.internal.loader.ClassLoaders\$AppClassLoader"
     }
 }
