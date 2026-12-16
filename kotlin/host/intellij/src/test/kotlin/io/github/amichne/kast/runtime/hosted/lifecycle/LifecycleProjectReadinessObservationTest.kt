@@ -94,15 +94,16 @@ class LifecycleProjectReadinessObservationTest {
             val encoded =
                 Json.encodeToString(
                     LifecycleProjectInspectionObservation.serializer(),
-                    LifecycleProjectInspectionObservation(WorkspaceRefreshInspectionDocument.Idle, outcome, 17),
+                    LifecycleProjectInspectionObservation(WorkspaceRefreshInspectionDocument.Idle, outcome, 17, 9),
                 )
             val shape = Json.parseToJsonElement(encoded).jsonObject
-            assertEquals(setOf("refresh", "outcome", "elapsedMillis"), shape.keys)
+            assertEquals(setOf("refresh", "outcome", "elapsedMillis", "repeatsBefore"), shape.keys)
             val refresh = shape.getValue("refresh").jsonObject
             assertEquals(setOf("type"), refresh.keys)
             assertEquals("idle", refresh.getValue("type").jsonPrimitive.content)
             assertEquals(name, shape.getValue("outcome").jsonPrimitive.content)
             assertEquals(17L, shape.getValue("elapsedMillis").jsonPrimitive.long)
+            assertEquals(9L, shape.getValue("repeatsBefore").jsonPrimitive.long)
         }
     }
 }

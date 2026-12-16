@@ -18,7 +18,12 @@ internal fun interface ManagedInputRecheck {
     suspend fun compare(): Refinement<ManagedImportReuse, IdeLifecycleFailure>
 }
 
-/** One bounded existing-project readiness sequence, with at most one Kast-owned model reload. */
+/**
+ * One bounded existing-project readiness sequence, with at most one Kast-owned model reload.
+ *
+ * Ready must hold on every observation for [SETTLE_NANOS] before preparation completes. One Ready sample can fall
+ * between two native dumb cycles, and a query admitted there is rejected after evaluation.
+ */
 internal class IdeLifecycleReadiness(
     private val isDisposed: () -> Boolean,
     private val target: IdeProjectTarget,
@@ -28,6 +33,7 @@ internal class IdeLifecycleReadiness(
     private var recheckInputs: ManagedInputRecheck? = null,
 ) {
     private val preparation = WorkspaceReadinessPreparation()
+    private var readySinceNanos: Long? = null
 
     suspend fun await(): IdeLifecycleResult {
         val remaining =
@@ -61,18 +67,21 @@ internal class IdeLifecycleReadiness(
         val check = recheckInputs
         if (check != null && current.hasPendingInputs()) {
             recheckInputs = null
+            // Pending inputs interrupt Ready, so the settle window restarts after the comparison.
+            readySinceNanos = null
             when (val compared = check.compare()) {
                 is Refinement.Rejected -> return ReadinessStep.Finished(blocked(compared.failure))
                 is Refinement.Refined -> if (compared.value == ManagedImportReuse.CURRENT) return ReadinessStep.Recheck
             }
         }
         return when (val action = preparation.observe(current)) {
-            WorkspacePreparationAction.Ready -> {
-                operation.enter(io.github.amichne.kast.protocol.contract.IdeLifecycleStage.ADMISSION)
-                ReadinessStep.Finished(IdeLifecycleResult.Opened(target))
+            WorkspacePreparationAction.Ready -> settledReady()
+            WorkspacePreparationAction.Wait -> {
+                readySinceNanos = null
+                ReadinessStep.Wait
             }
-            WorkspacePreparationAction.Wait -> ReadinessStep.Wait
             is WorkspacePreparationAction.ReloadModel -> {
+                readySinceNanos = null
                 recheckInputs = null
                 com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleReadiness::class.java)
                     .info(
@@ -105,7 +114,19 @@ internal class IdeLifecycleReadiness(
         data class Finished(val result: IdeLifecycleResult) : ReadinessStep
     }
 
+    /** A Ready observation finishes preparation only after Ready has held for [SETTLE_NANOS]. */
+    private fun settledReady(): ReadinessStep {
+        val now = operation.nanoTime()
+        val since = readySinceNanos ?: now.also { readySinceNanos = it }
+        if (now - since < SETTLE_NANOS) return ReadinessStep.Wait
+        operation.enter(io.github.amichne.kast.protocol.contract.IdeLifecycleStage.ADMISSION)
+        return ReadinessStep.Finished(IdeLifecycleResult.Opened(target))
+    }
+
     private companion object {
         const val POLL_MILLIS = 100L
+
+        /** Three consecutive Ready observations at [POLL_MILLIS]. */
+        const val SETTLE_NANOS = 2 * POLL_MILLIS * 1_000_000L
     }
 }
