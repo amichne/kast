@@ -94,7 +94,8 @@ private fun lowerAction(
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.PACKS_CHECK,
         PublicCliCommandId.QUERY_SITES,
-        PublicCliCommandId.QUERY_AFFECTED -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+        PublicCliCommandId.QUERY_AFFECTED,
+        PublicCliCommandId.QUERY_IMPACT -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
     }
 
 private fun lowerRun(
@@ -138,7 +139,7 @@ private fun lowerRun(
 }
 
 /** `--packs` applies every declared pack; `--packs=ID[,ID...]` applies only those, each named once. */
-private fun parsePacks(
+internal fun parsePacks(
     arguments: LexicalArguments
 ): Refinement<QueryCallbackEffectPacksDocument?, PublicCliArgumentFailure> {
     val raw = arguments[PublicCliFlag.PACKS] ?: return Refinement.Refined(null)

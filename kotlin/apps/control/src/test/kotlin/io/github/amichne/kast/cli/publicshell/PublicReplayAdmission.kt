@@ -99,6 +99,8 @@ internal fun replayAdmission(
                         replaySession(argv, stdin, ReplayOperation.SITES, command.workspace, directory)
                     is PublicCliCommand.Affected ->
                         replaySession(argv, stdin, ReplayOperation.AFFECTED, command.workspace, directory)
+                    is PublicCliCommand.Impact ->
+                        replaySession(argv, stdin, ReplayOperation.IMPACT, command.workspace, directory)
                     is PublicCliCommand.Help,
                     is PublicCliCommand.NamespaceHelp,
                     is PublicCliCommand.Describe -> replayMetadata(argv, stdin, directory)

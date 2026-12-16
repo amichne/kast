@@ -107,7 +107,7 @@ internal class AffectedListings(private val pager: RetainedPager) {
                     return AffectedListing.Rejected(AffectedListingRejection.Refused(PAGE_UNREADABLE))
                 is Refinement.Refined -> decoded.value.rejection
             } ?: return AffectedListing.Rejected(AffectedListingRejection.Unreported)
-        retained(rejection)?.let { result ->
+        retainedCompletion(rejection)?.let { result ->
             val proven = pager.read(retainedAction(result), listingOutput, rowSerializer, PageAdmission.QUALIFIED)
             if (proven is Refinement.Refined && proven.value.rows.isNotEmpty())
                 return listed(file, proven.value.rows, AffectedProof.QUALIFIED)
@@ -115,16 +115,6 @@ internal class AffectedListings(private val pager: RetainedPager) {
         val named = kastRejection(rejection)
         if (file.endsWith(".kts") && named == outsideEverySourceRoot) return AffectedListing.ScriptOutsideSourceRoots
         return AffectedListing.Rejected(named)
-    }
-
-    private fun retained(rejection: AffectedRejectionDocument): String? {
-        if (rejection.type != COMPLETION_UNPROVEN) return null
-        val detail = rejection.detail as? JsonObject ?: return null
-        val evidence =
-            (decode(detail, AffectedCompletionDetailDocument.serializer(), PAGE_UNREADABLE) as? Refinement.Refined)
-                ?.value
-                ?.evidence
-        return evidence?.result?.takeIf { evidence.type == AffectedEvidenceType.RETAINED }
     }
 
     private fun listed(file: String, rows: List<AffectedRowDocument>, proof: AffectedProof): AffectedListing =
@@ -136,6 +126,17 @@ internal class AffectedListings(private val pager: RetainedPager) {
 
 private val PAGE_UNREADABLE = SitesRefusalReason.PAGE_UNREADABLE
 private const val COMPLETION_UNPROVEN = "COMPLETION_UNPROVEN"
+
+/** Where an unproven completion retains its proven rows; null for any other rejection, or when none is retained. */
+internal fun retainedCompletion(rejection: AffectedRejectionDocument): String? {
+    if (rejection.type != COMPLETION_UNPROVEN) return null
+    val detail = rejection.detail as? JsonObject ?: return null
+    val evidence =
+        (decode(detail, AffectedCompletionDetailDocument.serializer(), PAGE_UNREADABLE) as? Refinement.Refined)
+            ?.value
+            ?.evidence
+    return evidence?.result?.takeIf { evidence.type == AffectedEvidenceType.RETAINED }
+}
 
 /** Kast's reason for a directory that meets no imported source root at all. */
 private val outsideEverySourceRoot =

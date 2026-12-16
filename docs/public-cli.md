@@ -178,8 +178,8 @@ Text only chooses which files to check. Build-generated sources and library decl
 `--relation-exclude-generated` need the compiler's model of the workspace, which this check does not have. With one of
 them, each removed declaration gives `REMOVED_DOMAIN_UNAPPLIED:NAME`. Its uses then come from each file in the
 directory.
-The report is `{"type":"affected", ...}`. It exits 0 and is `complete` only when each listing, use list and removal is
-complete.
+The report is `{"type":"affected", ...}`. It is `complete` only when each listing, use list and removal is complete.
+A complete report exits 0. A report that is not complete still lists every use it found, and exits 10.
 The `incomplete` list names each file listing, supers list, removal or untracked source that keeps the report
 incomplete. It names each use list that is not complete as `USES_INCOMPLETE:NAME:FILE:CAUSE`, such as
 `COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`. The row gives the same cause in `unproven`.
@@ -187,6 +187,30 @@ A row of a qualified file gives `DECLARATIONS_QUALIFIED`, which its file's own e
 `unmapped_ranges` gives at most 64 `FILE:FIRST-LAST` ranges of the lines that `unmapped_lines` counts.
 The command accepts `--base` and the relation scope flags.
 A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
+
+## Follow the value of one call
+
+Use `kast query impact` to follow the value that one Kotlin call to a declaration produces:
+
+```sh
+kast query impact --ref "$ref" --seed 1 --flow kotlin-forward-v1 --json
+```
+
+The command reads every page of one retained `callers` query of `--ref`.
+Kast issues a producer seed for each Kotlin call that produces a value. `--seed N` selects the Nth row that carries a
+seed. It defaults to 1. The command copies that seed unchanged into one retained `IMPACT` run.
+`--flow` takes `kotlin-forward-v1`, the default, or `kotlin-java-forward-v2`.
+The relation scope flags and `--packs` apply only to the `callers` query. The run reads no pack rule.
+A proven run is `{"type":"complete","status":"complete","paths":N,"result":RESULT}` and exits 0.
+`paths` counts the value paths of every page.
+A run that is not proven complete is `{"type":"qualified","result":RESULT,"frontiers":[...]}`.
+The command reads the findings of the retained result. Each frontier names one terminal of a finding, and its closed
+reason when the terminal has one, such as `UNRESOLVED_FLOW:EXTERNAL_CALL`, with the number of paths that stop there.
+The report keeps the exit status of the run, such as 10.
+An unproven completion that retains its paths gives the same report with the exit status of its rejection.
+Without a seeded row at the selected position, the refusal is `PRODUCER_SEED_UNAVAILABLE`. It counts each reason
+Kast gave for a call without a seed in `causes`, counts the seeded rows in `seeds`, and exits 2.
+A `callers` page or a run reply that the command cannot read passes through unchanged with its exit status.
 
 ## Read output and exit status
 

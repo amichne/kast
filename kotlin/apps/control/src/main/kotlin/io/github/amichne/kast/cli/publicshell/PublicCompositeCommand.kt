@@ -6,10 +6,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 
-/** A command that composes several Kast reads into one report, with its help notes. */
-internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val notes: String) {
+/** A command that composes several Kast reads into one report, with its purpose and its help notes. */
+internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpose: String, val notes: String) {
     SITES(
         PublicCliCommandId.QUERY_SITES,
+        "List the reference sites of one declaration: every page of one retained references query, each " +
+            "occurrence on its source line, and a verdict settled on all of its evidence. Imports, labels and " +
+            "callable references only count; a comment line counts as a documentation link.",
         "Select the declaration with an issued exact --ref. The relation scope flags restrict the sites.\n" +
             "Example: kast query sites --ref REF --relation-production-only --json\n" +
             "--accounted adds each resolved position; --list-callable-references lists ::f as a site.\n" +
@@ -18,11 +21,26 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val notes
     ),
     AFFECTED(
         PublicCliCommandId.QUERY_AFFECTED,
+        "List, for each declaration that the diff against a git base revision changes, the code that uses it " +
+            "and that the diff does not edit, split into production and test files. A member that a changed " +
+            "override overrides is listed too. Each list keeps its verdict; the report names every reason the " +
+            "answer is not proven complete.",
         "Name the git revision to compare the working tree with in --base. The relation scope flags restrict " +
             "the uses.\n" +
             "Example: kast query affected --base origin/main --json\n" +
             "Each changed declaration lists its production and test uses outside the diff, with its verdict.\n" +
-            "A list that is not proven complete names its reason in incomplete; the exit status stays 0.",
+            "A list that is not proven complete names its reason in incomplete, and the command exits 10.",
+    ),
+    IMPACT(
+        PublicCliCommandId.QUERY_IMPACT,
+        "Trace the value of one Kotlin call of a declaration: select a seeded callers row, run one retained " +
+            "impact investigation from its producer seed, and count where each path of an unproven run stops. " +
+            "A declaration without a seeded call is refused with the reason Kast issued no seed for each call.",
+        "Select the declaration with an issued exact --ref. --seed N traces the Nth callers row that carries a " +
+            "seed; it defaults to 1.\n" +
+            "Example: kast query impact --ref REF --flow kotlin-java-forward-v2 --json\n" +
+            "The relation scope flags and --packs apply only to the callers query; the run reads no pack rule.\n" +
+            "A run that is not proven complete counts where its paths stop in frontiers, and keeps its exit status.",
     );
 
     /** Its report, its refusal, and what else it passes through. */
@@ -41,6 +59,16 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val notes
                     listOf(
                         generatedRequestSchema(AffectedReport.serializer()),
                         generatedRequestSchema(AffectedRefusal.serializer()),
+                    )
+                // A report, a refusal, or a reply of the callers query or the run that the command cannot read.
+                IMPACT ->
+                    listOf(
+                        generatedRequestSchema(ImpactTracedReport.serializer()),
+                        generatedRequestSchema(ImpactQualifiedReport.serializer()),
+                        generatedRequestSchema(ImpactSeedRefusal.serializer()),
+                        generatedRequestSchema(ImpactRefusal.serializer()),
+                        generatedRequestSchema(SitesRefusal.serializer()),
+                        semanticReplySchema(McpStructuredResults.semanticSchemaFor(id.toolIdentity().toolName)),
                     )
             }
         return discoveryJson.encodeToJsonElement(SchemaUnion(variants)).jsonObject
