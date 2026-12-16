@@ -13,7 +13,7 @@ icon: "search"
 
 Ask your agent in plain language. The Kast skill tells it when a Kast command gives a better answer than a text search, and which command to run.
 You can run the same commands yourself from the project root.
-Every `kast find` and `kast recipe` answer is text. Add `--json` when a script reads it.
+Every agent command, such as `kast find` or `kast callers`, prints text. Add `--json` when a script reads it.
 
 ## Read an answer
 
@@ -81,20 +81,26 @@ kast find submitOrder --in checkout --fields ref
 Copy the reference of the declaration you mean into `ref`, unchanged. Then follow a relation from it:
 
 ```shell
-kast recipe call-sites --ref "$ref"
-kast recipe verdict --ref "$ref" --relation callers
-kast recipe verdict --ref "$ref" --relation implementations
+kast callers --ref "$ref"
+kast uses --ref "$ref"
+kast callees --ref "$ref"
+kast implementations --ref "$ref"
+kast implementations --ref "$ref" --up
 ```
 
-- `call-sites` lists each use as a file and line.
-- `verdict` follows one or more relations and prints every row with one verdict line.
-  Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`.
-- `dispatch-sites` lists uses through an interface and its implementations. A call through `Store` binds to `Store.save`, so `callers` of `DiskStore.save` alone misses it.
-  A `WALK` step with `"dispatch": "THROUGH_SUPERS"` also follows the supers of each node, so a callers walk from `DiskStore.save` reaches the calls through `Store.save`.
+- `callers` lists each calling declaration with its calls. When Kast cannot prove the list complete, it keeps the proven callers and lists apart each source use in the same scope that has no proven caller.
+- `uses` lists each use as a file and line.
+- `callees` lists the declarations that the declaration calls.
+- `implementations` lists the implementations. `--up` lists what the declaration overrides or implements.
+- `uses --dispatch` lists uses through an interface and its implementations. A call through `Store` binds to `Store.save`, so `callers` of `DiskStore.save` alone misses it.
 
   ```shell
-  kast recipe dispatch-sites --ref "$ref" --impl-production-only
+  kast uses --dispatch --ref "$ref" --impl-production-only
   ```
+
+For more than one hop, `kast recipe verdict` follows several relations and prints every row with one verdict line.
+Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`.
+A `WALK` step with `"dispatch": "THROUGH_SUPERS"` also follows the supers of each node, so a callers walk from `DiskStore.save` reaches the calls through `Store.save`.
 
 A `callers` row names the calling declaration, not the call site. A call inside a lambda that runs later makes a row only when Kast proves which declaration runs the lambda. The verdict counts the other calls separately.
 Each row says why it is a caller: the call text, a lambda that runs in place, the member that runs a stored lambda, or a `by lazy` property.
@@ -107,7 +113,7 @@ Review my change against main. Which uses does it leave unedited?
 ```
 
 ```shell
-kast recipe affected --base main
+kast affected --base main
 ```
 
 The report maps each changed line to the smallest declaration that holds it, and to each constructor that holds it.
@@ -130,7 +136,7 @@ Where does the customer returned by loadCustomer go?
 ```
 
 ```shell
-kast recipe impact --ref "$ref" --seed 1
+kast impact --ref "$ref" --seed 1
 ```
 
 Kast follows the value from the first call to the declaration through returns, arguments, and property reads. Choose another call with `--seed N`.
@@ -143,7 +149,7 @@ Check the checkout module for errors and warnings.
 ```
 
 ```shell
-kast diagnostic check --path checkout/src/main/kotlin --max-diagnostics 50
+kast check checkout/src/main/kotlin --max-diagnostics 50
 ```
 
 The answer lists IDEA's diagnostics with locations, and which requested files IDEA checked.
