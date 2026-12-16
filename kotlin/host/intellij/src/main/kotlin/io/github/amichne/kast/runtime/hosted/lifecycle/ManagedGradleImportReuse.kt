@@ -207,7 +207,7 @@ private fun gradleLibraryJars(structure: DataNode<ProjectData>, cache: Path): Se
         .flatMap { it.data.target.getPaths(LibraryPathType.BINARY) }
         .filter { it.endsWith(".jar", ignoreCase = true) }
         .distinct()
-        .map { Path.of(it).normalize() }
+        .map { cache.fileSystem.getPath(it).normalize() }
         .filter { it.startsWith(cache) }
 
 /** Gradle can recreate evicted binary JARs at import. The settings tracker does not watch these files. */

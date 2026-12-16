@@ -12,6 +12,7 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
@@ -34,6 +35,19 @@ class ManagedGradleLibraryReuseTest {
 
     private val cache: Path
         get() = directory.resolve("caches")
+
+    @Test
+    fun `library paths are checked on the file system of the Gradle cache`() {
+        FileSystems.newFileSystem(directory.resolve("files.zip"), mapOf("create" to "true")).use { fileSystem ->
+            val cacheRoot = Files.createDirectory(fileSystem.getPath("/caches"))
+            val jar = cacheRoot.resolve("lib.jar")
+            dependency(jar)
+
+            assertEquals(ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE, cachedGradleLibraryReuse(project, cacheRoot))
+            Files.createFile(jar)
+            assertEquals(ManagedImportReuse.CURRENT, cachedGradleLibraryReuse(project, cacheRoot))
+        }
+    }
 
     @Test
     fun `the same library in a new transform directory cannot satisfy the saved path`() {
