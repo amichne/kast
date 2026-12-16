@@ -71,7 +71,7 @@ func Run(process Process) int {
 			return runUpgrade(process, "install", process.Activate, environment["HOME"], parsed.arguments[1:])
 		case installs(parsed.arguments):
 			return runInstall(process, environment["HOME"], parsed.arguments[1:])
-		case parsed.arguments[0] == "find" || parsed.arguments[0] == "recipe":
+		case parsed.arguments[0] == "recipe" || slices.Contains(recipeVerbs, parsed.arguments[0]):
 			return runRecipe(process, environment, parsed.arguments)
 		case parsed.arguments[0] == "agent":
 			// A removal needs no installation, so its absence is the agent command's to judge.
@@ -124,11 +124,15 @@ func Run(process Process) int {
 // recipePath is the shipped kast-recipe command inside an installation, in the default agent composition.
 const recipePath = "share/kast/agent-tools/plugins/kast/skills/kast/scripts/kast-recipe"
 
+// recipeVerbs are the agent commands that the shipped kast-recipe command answers. Each is a first-class kast command,
+// so an agent runs `kast callers --ref REF` and never needs the query layer that the recipe composes.
+var recipeVerbs = []string{"find", "callers", "callees", "implementations", "uses", "affected", "impact", "check"}
+
 // recipeCommandVariable names the kast command that the recipe runs for each query.
 const recipeCommandVariable = "KAST_RECIPE_KAST"
 
 // runRecipe replaces this process with the shipped kast-recipe command, so an agent needs no skill path:
-// `kast find NAME` runs its find, and `kast recipe COMMAND` runs any of its commands. The recipe runs every query
+// `kast VERB` runs one of the recipeVerbs, and `kast recipe COMMAND` runs any of its commands. The recipe runs every query
 // through this same executable.
 func runRecipe(process Process, environment map[string]string, arguments []string) int {
 	installation, err := locateInstallation(process.Executable, environment)

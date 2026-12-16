@@ -76,11 +76,40 @@ class LifecycleIngressTest {
         )
         val help = parseManagementCommand(listOf("--help")) as ManagementParsing.Print
         assertFalse(help.error)
-        for (name in listOf("container", "reinstall", "disconnect", "hook", "workspace")) assertFalse(
+        for (name in
+            listOf(
+                "container",
+                "reinstall",
+                "disconnect",
+                "hook",
+                "workspace",
+                "query",
+                "result",
+                "source",
+                "describe",
+                "diagnostic",
+            )) assertFalse(
             Regex("(?m)^  $name\\s").containsMatchIn(help.text),
             help.text,
         )
-        for (name in listOf("install", "status", "stop", "versions", "upgrade", "uninstall")) assertTrue(
+        for (name in
+            listOf(
+                "install",
+                "status",
+                "stop",
+                "versions",
+                "upgrade",
+                "uninstall",
+                "packs",
+                "find",
+                "callers",
+                "uses",
+                "callees",
+                "implementations",
+                "affected",
+                "impact",
+                "check",
+            )) assertTrue(
             Regex("(?m)^  $name\\s").containsMatchIn(help.text),
             help.text,
         )

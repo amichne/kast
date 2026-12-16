@@ -706,7 +706,7 @@ func TestAnAgentCommandRunsHereAndMapsItsFailuresToPublishedStatuses(t *testing.
 	}
 }
 
-func TestFindAndRecipeReplaceTheProcessWithTheShippedRecipeCommand(t *testing.T) {
+func TestRecipeVerbsReplaceTheProcessWithTheShippedRecipeCommand(t *testing.T) {
 	f := newFixture(t)
 	touchFrontend(t, f)
 	recipe := filepath.Join(f.root, filepath.FromSlash(recipePath))
@@ -723,6 +723,9 @@ func TestFindAndRecipeReplaceTheProcessWithTheShippedRecipeCommand(t *testing.T)
 	}{
 		{[]string{"find", "deleteByPrefix", "--fields", "ref"}, []string{"find", "deleteByPrefix", "--fields", "ref"}},
 		{[]string{"recipe", "call-sites", "--ref", "exact:v5:A"}, []string{"call-sites", "--ref", "exact:v5:A"}},
+		{[]string{"callers", "--ref", "exact:v5:A"}, []string{"callers", "--ref", "exact:v5:A"}},
+		{[]string{"uses", "--dispatch", "--ref", "exact:v5:A"}, []string{"uses", "--dispatch", "--ref", "exact:v5:A"}},
+		{[]string{"check", "src/main/kotlin"}, []string{"check", "src/main/kotlin"}},
 	} {
 		var path string
 		var argv, variables []string
