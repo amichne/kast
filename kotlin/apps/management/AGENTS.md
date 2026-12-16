@@ -4,7 +4,7 @@ title: "JVM management CLI engineering rules"
 description: "Defines public command scope, installation ownership, guarded lifecycle transitions, and CLI guidance provisioning."
 resource: "repo://distribution/cli"
 tags: [kast, navigation]
-timestamp: "2026-12-16T04:18:38Z"
+timestamp: "2026-12-16T08:26:17Z"
 source_revision: e808007f54cef62479f2c51f6e440ad2560ea678
 code_sources:
   - path: kotlin/apps/management/build.gradle.kts
@@ -22,10 +22,12 @@ code_sources:
   - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicInstallationReset.kt
   - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicQueryDispatch.kt
   - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/SkillExport.kt
+  - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceIndexArchive.kt
   - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceIndexProject.kt
   - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedCopy.kt
   - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt
   - path: kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt
+  - path: kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/GradleLibraryStamps.kt
   - path: kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/NativeControlInvocation.kt
   - path: kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/WorkspaceDependencySharing.kt
 x-slopsentral-claims: |
@@ -104,6 +106,9 @@ Builds run with the user's permissions and can use inherited credentials.
 `index export` stops one workspace Host under its request lease and writes its settled index storage as one ZIP.
 `index import` installs such a file as the seed snapshot only when the IDE distribution, workspace store and Gradle home match.
 It names every mismatch and never creates a workspace or grants trust.
+Export records the SHA-256 of each Gradle home archive whose file still matches its VFS record.
+Import gives a staged record the recipient's modification time only for a file with the same length and digest. It never changes Gradle home files.
+An absent table, Gradle home or storage tool keeps the producer's times, so IntelliJ indexes those archives again.
 Keep local captures under the stopped Host and snapshot locks. Capture only settled index storage.
 Preserve an imported project model until its own workspace imports other Gradle cache JARs.
 Check Gradle cache availability when selecting a prepared project's files for a new workspace. Missing dependencies leave the portable index usable. The Host decides whether the model is current.

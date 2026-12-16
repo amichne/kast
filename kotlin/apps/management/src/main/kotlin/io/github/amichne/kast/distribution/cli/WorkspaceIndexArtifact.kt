@@ -161,6 +161,9 @@ internal enum class IndexArtifactDefect {
     /** The index pair is incomplete or the declared project files failed validation. */
     STORAGE_INCOMPLETE,
     CAPACITY_EXCEEDED,
+
+    /** The Gradle library stamp table repeats, is too large, or does not decode. */
+    LIBRARY_STAMPS_INVALID,
 }
 
 @Serializable
@@ -331,13 +334,15 @@ internal fun importWorkspaceIndex(
         val local = IndexTarget(IndexStorage.of(runtime), store.root, gradleHome)
         when (val decision = decideIndexImport(manifest.target, local)) {
             is IndexImportDecision.Rejected -> WorkspaceIndexImport.Mismatched(decision.mismatches)
-            is IndexImportDecision.Accepted -> installIndex(store, decision.key, manifest, zip)
+            is IndexImportDecision.Accepted -> installIndex(store, runtime, gradleHome, decision.key, manifest, zip)
         }
     }
 }
 
 private fun installIndex(
     store: ContainerStore,
+    runtime: AdmittedContainerRuntime,
+    gradleHome: Path,
     key: String,
     manifest: AdmittedIndexManifest,
     zip: ZipInputStream,
@@ -348,8 +353,14 @@ private fun installIndex(
                 key,
                 manifest.source,
                 libraries = { manifest.layout?.libraryRoots(it, manifest.target.gradleHome) },
-            ) {
-                extractIndexStorage(zip, it, manifest)
+            ) { system ->
+                when (val extracted = extractIndexStorage(zip, system, manifest)) {
+                    is Refinement.Rejected -> extracted
+                    is Refinement.Refined -> {
+                        restoreLibraryStamps(runtime, system, gradleHome, extracted.value)
+                        Refinement.Refined(Unit)
+                    }
+                }
             }
     ) {
         WorkspaceSeedSnapshotInstall.Installed -> WorkspaceIndexImport.Installed(manifest.source.donor)

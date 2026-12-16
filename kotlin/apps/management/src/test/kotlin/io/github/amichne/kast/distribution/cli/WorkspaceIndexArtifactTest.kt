@@ -496,7 +496,7 @@ class WorkspaceIndexArtifactTest {
 
 private const val LIFETIME = "123e4567-e89b-12d3-a456-426614174000"
 
-private fun artifactStore(temporary: Path): ContainerStore =
+internal fun artifactStore(temporary: Path): ContainerStore =
     ContainerStore(
         temporary.toRealPath().resolve("store"),
         (ContainerPlatform.current() as Refinement.Refined).value,
@@ -504,7 +504,7 @@ private fun artifactStore(temporary: Path): ContainerStore =
         ::copyStorage,
     )
 
-private fun exportedArtifact(store: ContainerStore, temporary: Path, runtime: AdmittedContainerRuntime): Path {
+internal fun exportedArtifact(store: ContainerStore, temporary: Path, runtime: AdmittedContainerRuntime): Path {
     val donor = create(store, temporary, "donor", runtime)
     recordExit(donor)
     Files.writeString(donor.state.resolve("system/index/library-index"), "settled")
@@ -516,7 +516,7 @@ private fun exportedArtifact(store: ContainerStore, temporary: Path, runtime: Ad
 }
 
 /** Rewrites an artifact's entries in order; a name ending in `/` is a directory. */
-private fun rewritten(
+internal fun rewritten(
     source: Path,
     target: Path,
     edit: MutableList<Pair<String, String>>.() -> Unit,
@@ -539,7 +539,7 @@ private fun rewritten(
     return target
 }
 
-private fun snapshots(store: ContainerStore): List<String> {
+internal fun snapshots(store: ContainerStore): List<String> {
     val seeds = store.root.resolve("shared/seeds")
     if (Files.notExists(seeds)) return emptyList()
     return Files.list(seeds)
@@ -547,7 +547,7 @@ private fun snapshots(store: ContainerStore): List<String> {
         .filter { !it.endsWith(".lock") }
 }
 
-private fun deleteTree(root: Path) {
+internal fun deleteTree(root: Path) {
     if (Files.notExists(root)) return
     Files.walk(root).use { paths -> for (path in paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path) }
 }

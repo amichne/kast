@@ -15,6 +15,8 @@ The checkout path is not part of the seed. A session indexes the files of its fr
 
 Keep compatible Gradle transforms and their file modification times intact. A scan can queue zero library files and still leave index updates for the first query. Kast's own build gives newly extracted IntelliJ SDK JARs a [reproducible modification time](../../docs/reviews/workspace-startup.md#reproducible-intellij-libraries). Producers and recipients need matching transform versions. Leave existing caches and checkout timestamps alone so IntelliJ can detect real changes.
 
+If a restore changes the times of cached JARs, import still keeps the library indexes of each JAR whose bytes match the digest that export recorded.
+
 ## Private checkouts at a fixed path
 
 The shared cloud image continues to use the default index-only export. For a private cache with the same canonical checkout path on both machines, use [the prepared export](../../docs/public/reference.mdx#reuse-the-gradle-model-at-the-same-path). Prepare the workspace after setting the Gradle home, JVM, import environment and user properties, including the trust store. Recreate those inputs before the recipient's first request. Changing `gradle.properties` during setup can require a fresh Gradle import.

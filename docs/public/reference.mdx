@@ -205,7 +205,7 @@ In the export result, `manifest.project.root` names the checkout whose model was
 
 The first request runs the usual trust and readiness checks. Kast can reuse the saved model across Kotlin source edits. If new file events arrive as the project opens, Kast can check the Gradle inputs once more before deciding whether to import.
 
-Keep Gradle's cached dependencies at the same paths and preserve their modification times when copying them. A timestamp change alone can make IntelliJ update library indexes during the first query.
+Keep Gradle's cached dependencies at the same paths, and restore them before you import the index. Export records a SHA-256 digest of each cached JAR. Import keeps the library indexes of each JAR whose bytes match, even when its modification time differs. IntelliJ indexes a JAR with other bytes again during the first query, and also each JAR that was absent at import.
 
 If Kast finds a required JAR missing from the Gradle cache during workspace creation, it copies only the index and imports the build. The snapshot keeps the prepared model. Kast also checks for missing JARs before reusing a model in an existing workspace.
 
