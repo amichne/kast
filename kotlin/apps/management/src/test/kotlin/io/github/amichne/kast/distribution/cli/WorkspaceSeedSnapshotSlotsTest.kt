@@ -1,0 +1,159 @@
+package io.github.amichne.kast.distribution.cli
+
+import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
+import io.github.amichne.kast.kernel.Refinement
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.FileTime
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+class WorkspaceSeedSnapshotSlotsTest {
+    @Test
+    fun `each repository keeps its own snapshot and a recipient seeds from its own repository`(
+        @TempDir temporary: Path
+    ) {
+        val root = temporary.toRealPath()
+        // Creation never proves a stopped donor here, so a seed can come only from the snapshot.
+        val store =
+            ContainerStore(root.resolve("store"), platform(), { _, _, _ -> WorkspaceSeedEndpoint.UNPROVEN }, ::copyTree)
+        val runtime = containerRuntimeFixture(store)
+        val snapshots = WorkspaceSeedSnapshots(store)
+        fun captured(repository: String): AdmittedContainer =
+            container(store, checkout(root, repository, "donor"), runtime).also {
+                replaceExit(it, exitRecord())
+                Files.writeString(it.state.resolve("system/index/library-index"), repository)
+                val outcome =
+                    snapshots.capture(it) { source, target -> copyTree(source, target, WorkspaceSeedScope.INDEX) }
+                assertEquals(WorkspaceSeedSnapshotOutcome.Captured, outcome)
+            }
+        captured("first")
+        val second = captured("second")
+        val base = WorkspaceSeedSnapshots.snapshotKey(second.runtime, second.gradleHome)
+        assertEquals(2, WorkspaceSeedSnapshotSlots(root.resolve("store/shared/seeds")).of(base).size)
+
+        val recipient = container(store, checkout(root, "second", "recipient"), runtime)
+
+        assertEquals(
+            WorkspaceSeedResult.SnapshotSeeded(
+                second.id.text,
+                WorkspaceSeedTransfer.Cloned,
+                WorkspaceSeedAffinity.SAME_REPOSITORY,
+            ),
+            seedResult(recipient),
+        )
+        assertEquals("second", Files.readString(recipient.state.resolve("system/index/library-index")))
+    }
+
+    @Test
+    fun `the slots of a base key are its shared slot and its repository slots`(@TempDir root: Path) {
+        val repository = slot(root, repositorySlot("first"), record("a"), used = 0)
+        slot(root, BASE, record("b"), used = 0)
+        Files.createDirectory(root.resolve(".staging-$BASE-1"))
+        Files.createDirectory(root.resolve("${BASE}ment"))
+        Files.writeString(root.resolve("$BASE.lock"), "")
+
+        assertEquals(listOf(BASE, repository).sorted(), WorkspaceSeedSnapshotSlots(root).of(BASE))
+    }
+
+    @Test
+    fun `the recipient's own slot ranks first, then the work each donor saves`(@TempDir root: Path) {
+        val repository = GitCommonDirectory(root.resolve("first/.git"))
+        val sameRepository = slot(root, repositorySlot("first"), record("a", repository = repository), used = 3000)
+        val sameBuild = slot(root, repositorySlot("second"), record("b", buildInputs = "digest"), used = 1000)
+        slot(root, repositorySlot("third"), record("c"), used = 4000)
+        slot(root, BASE, record(RECIPIENT), used = 0)
+        val incomplete = slot(root, repositorySlot("fourth"), record("d", repository = repository), used = 5000)
+        val slots = WorkspaceSeedSnapshotSlots(root)
+
+        val ranked =
+            slots.ranked(BASE, RECIPIENT, WorkspaceSeedIdentity(repository, BuildInputDigest("digest"))) { slot ->
+                if (slot == incomplete) null else readRecord(root, slot)
+            }
+
+        assertEquals(
+            listOf(
+                BASE to WorkspaceSeedAffinity.SAME_WORKSPACE,
+                sameBuild to WorkspaceSeedAffinity.SAME_BUILD_INPUTS,
+                sameRepository to WorkspaceSeedAffinity.SAME_REPOSITORY,
+                repositorySlot("third") to WorkspaceSeedAffinity.COMPATIBLE,
+            ),
+            ranked.map { it.key to it.affinity },
+        )
+    }
+
+    @Test
+    fun `a new repository slot evicts the least recently used ones beyond the limit`(@TempDir root: Path) {
+        val used = (1..5).map { slot(root, repositorySlot("repository-$it"), record("d$it"), used = it * 1000L) }
+        slot(root, BASE, record("shared"), used = 0)
+        val slots = WorkspaceSeedSnapshotSlots(root)
+
+        assertEquals(used.take(2), slots.evictable(BASE, used[4]))
+        Files.createFile(root.resolve(used[0]).resolve(WorkspaceSeedSnapshotSlots.USE_MARKER))
+        assertEquals(listOf(used[1], used[2]), slots.evictable(BASE, used[4]))
+        assertEquals(emptyList<String>(), slots.evictable(BASE, repositorySlot("absent")).drop(3))
+    }
+}
+
+private const val BASE = "base"
+private const val RECIPIENT = "recipient"
+
+private fun repositorySlot(name: String): String =
+    WorkspaceSeedSnapshotSlots.repositorySlot(BASE, GitCommonDirectory(Path.of("/repositories", name, ".git")))
+
+private fun record(
+    donor: String,
+    repository: GitCommonDirectory? = null,
+    buildInputs: String? = null,
+): WorkspaceSeedSnapshotRecord =
+    WorkspaceSeedSnapshotRecord(donor, LIFETIME, repository = repository?.path?.toString(), buildInputs = buildInputs)
+
+private fun slot(root: Path, name: String, record: WorkspaceSeedSnapshotRecord, used: Long): String {
+    val path = Files.createDirectory(root.resolve(name)).resolve(WorkspaceSeedSnapshotSlots.SNAPSHOT_RECORD)
+    writeContainerRecord(path, record)
+    Files.setLastModifiedTime(path, FileTime.fromMillis(used))
+    return name
+}
+
+private fun readRecord(root: Path, slot: String): WorkspaceSeedSnapshotRecord =
+    (readContainerRecord<WorkspaceSeedSnapshotRecord>(
+            root.resolve(slot).resolve(WorkspaceSeedSnapshotSlots.SNAPSHOT_RECORD)
+        )
+            as Refinement.Refined)
+        .value
+
+/** A checkout inside the Git repository [repository] under [root]. */
+private fun checkout(root: Path, repository: String, name: String): Path {
+    Files.createDirectories(root.resolve("$repository/.git"))
+    return Files.createDirectory(root.resolve("$repository/$name")).toRealPath()
+}
+
+private fun container(store: ContainerStore, workspace: Path, runtime: AdmittedContainerRuntime): AdmittedContainer {
+    val name = "${workspace.parent.fileName}-${workspace.fileName}"
+    val creation =
+        (store.admitCreation(
+                ContainerCommand.Create(name, null, null, false),
+                workspace,
+                WorkspaceDependencySharing.SHARED,
+            ) as Refinement.Refined)
+            .value
+    return (store.create(creation, runtime) as Refinement.Refined).value
+}
+
+/** Stands in for a filesystem clone with a real copy, so the recipient's bytes prove where its storage came from. */
+private fun copyTree(source: Path, destination: Path, scope: WorkspaceSeedScope): WorkspaceSeedClone {
+    val storage =
+        when (scope) {
+            WorkspaceSeedScope.INDEX -> WORKSPACE_SEED_STORAGE
+            WorkspaceSeedScope.WORKSPACE ->
+                WORKSPACE_SEED_STORAGE + WORKSPACE_PROJECT_STORAGE.filter { Files.isDirectory(source.resolve(it)) }
+        }
+    for (path in storage.flatMap { directory -> Files.walk(source.resolve(directory)).use { it.toList() } }) {
+        val target = destination.resolve(source.relativize(path))
+        if (Files.isDirectory(path)) Files.createDirectories(target) else Files.copy(path, target)
+    }
+    return WorkspaceSeedClone.Completed
+}
+
+private const val LIFETIME = "123e4567-e89b-12d3-a456-426614174000"
