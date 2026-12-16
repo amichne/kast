@@ -41,6 +41,18 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "Example: kast query impact --ref REF --flow kotlin-java-forward-v2 --json\n" +
             "The relation scope flags and --packs apply only to the callers query; the run reads no pack rule.\n" +
             "A run that is not proven complete counts where its paths stop in frontiers, and keeps its exit status.",
+    ),
+    CALLERS(
+        PublicCliCommandId.QUERY_CALLERS,
+        "List the callers of one declaration, each with its calls on their source lines and why Kast names it the " +
+            "caller. An answer that Kast cannot prove keeps the callers it proved, names why the rest is open, and " +
+            "lists every source use in the same scope, so no recovery query is needed.",
+        "Select the declaration with an issued exact --ref. The relation scope flags restrict the callers and the " +
+            "source uses.\n" +
+            "Example: kast query callers --ref REF --relation-production-only --json\n" +
+            "--packs applies the callback packs to the callers query; the source uses read no pack rule.\n" +
+            "An incomplete report names its gap and exits 10. A source use names where the call text is, not who " +
+            "runs it.",
     );
 
     /** Its report, its refusal, and what else it passes through. */
@@ -67,6 +79,14 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
                         generatedRequestSchema(ImpactQualifiedReport.serializer()),
                         generatedRequestSchema(ImpactSeedRefusal.serializer()),
                         generatedRequestSchema(ImpactRefusal.serializer()),
+                        generatedRequestSchema(SitesRefusal.serializer()),
+                        semanticReplySchema(McpStructuredResults.semanticSchemaFor(id.toolIdentity().toolName)),
+                    )
+                // A report, a refusal, or a reply of a query that the command cannot read.
+                CALLERS ->
+                    listOf(
+                        generatedRequestSchema(CallersReport.serializer()),
+                        generatedRequestSchema(CallersRefusal.serializer()),
                         generatedRequestSchema(SitesRefusal.serializer()),
                         semanticReplySchema(McpStructuredResults.semanticSchemaFor(id.toolIdentity().toolName)),
                     )

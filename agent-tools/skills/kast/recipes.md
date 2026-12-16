@@ -195,6 +195,9 @@ An absolute path is a file outside the workspace, such as a library.
 ## Follow declaration relations
 #topic/relations
 
+For one hop, use the verb: `kast recipe callers`, `callees`, `implementations` (`--up` for `supers`) or `uses`.
+`callers` keeps proven callers apart from source uses that have no proven caller when Kast cannot prove it complete.
+
 Follow relations from an exact declaration. Each `--relation` adds one hop, in the order given.
 
 Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
@@ -230,7 +233,8 @@ kast recipe verdict --ref "$ref" --relation implementations --relation callers
 ## List call sites
 #topic/relations/sites
 
-Use `kast recipe call-sites --ref "$ref"` for source uses.
+Use `kast recipe uses --ref "$ref"`, or its older name `kast recipe call-sites`, for source uses.
+`kast recipe uses --dispatch` runs [dispatch sites](#find-uses-through-an-interface-and-its-implementations).
 
 Each file lists the lines of its uses, with the context when it is not ordinary code. Kast supplies the line.
 The recipe reads one `kast query sites` report. Use that command when you need each site's column and line text.

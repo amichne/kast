@@ -151,6 +151,27 @@ The command accepts only the relation scope flags.
 A qualified or rejected page passes through unchanged with its exit status.
 A refusal is `{"type":"recipe_rejected","reason":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.
 
+## List callers with their recovery
+
+Use `kast query callers` to answer one callers question as a whole:
+
+```sh
+kast query callers --ref "$ref" --relation-production-only --json
+```
+
+The command retains one `callers` query of `--ref` and reads each page of its occurrences.
+It groups the calls by the calling declaration. Each call has its file, line and attribution, such as `lexical` or
+`callback-invoker` with its pack and rule.
+A proven answer is `{"type":"complete","callers":[...],"result":RESULT,"completion":...}` and exits 0.
+When Kast cannot prove the answer complete, the report is `{"type":"incomplete","gap":...}` and exits 10.
+The `gap` is `QUALIFIED`, `EVIDENCE_INCOMPLETE` or `UNPROVEN` with its cause, such as `CALLBACK_GRAPH_UNPROVEN`.
+For an unproven rejection, the command reads the retained callers that Kast proved.
+Then it reads the [reference sites](#list-reference-sites) of the same declaration in the same scope.
+`source_uses` lists each site that no proven call accounts for, and counts the sites that a listed call accounts for.
+A listed source use has no proven caller. Do not report the function that encloses it as its caller.
+The relation scope flags apply to both reads. `--packs` applies to the `callers` query.
+A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
+
 ## List uses outside a diff
 
 Use `kast query affected` to list the uses that a diff leaves unedited:

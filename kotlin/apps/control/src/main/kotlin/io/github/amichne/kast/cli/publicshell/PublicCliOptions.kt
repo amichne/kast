@@ -181,6 +181,17 @@ private val impactFlags =
         PublicCliFlag.PACKS,
     )
 
+/** `query callers` takes one reference, and the relation scope and packs of its callers query. */
+private val callersFlags =
+    setOf(
+        PublicCliFlag.REF,
+        PublicCliFlag.RELATION_IN,
+        PublicCliFlag.RELATION_SOURCE_SET,
+        PublicCliFlag.RELATION_PRODUCTION_ONLY,
+        PublicCliFlag.RELATION_EXCLUDE_GENERATED,
+        PublicCliFlag.PACKS,
+    )
+
 internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
     when (command) {
         PublicCliCommandId.QUERY,
@@ -208,6 +219,7 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
         PublicCliCommandId.QUERY_SITES -> processFlags + sitesFlags
         PublicCliCommandId.QUERY_AFFECTED -> processFlags + affectedFlags
         PublicCliCommandId.QUERY_IMPACT -> processFlags + impactFlags
+        PublicCliCommandId.QUERY_CALLERS -> processFlags + callersFlags
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(
