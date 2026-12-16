@@ -1,6 +1,5 @@
 package io.github.amichne.kast.appserver
 
-import io.github.amichne.kast.appserver.runtime.ControlFailure
 import io.github.amichne.kast.appserver.runtime.DaemonSessionInspection
 import io.github.amichne.kast.appserver.runtime.WorkspacePreparationDocument
 import io.github.amichne.kast.appserver.runtime.WorkspacePreparationFailure
@@ -45,16 +44,6 @@ internal sealed interface DaemonManagementRequest {
     @SerialName("sessions")
     data class Sessions(
         val target: DaemonManagementTarget,
-        @Required override val version: Int = DaemonManagementProtocol.version,
-    ) : DaemonManagementRequest
-
-    @Serializable
-    @SerialName("control")
-    data class Control(
-        val target: DaemonManagementTarget,
-        val operation: ControlOperation,
-        val threadId: String,
-        val connectionId: String,
         @Required override val version: Int = DaemonManagementProtocol.version,
     ) : DaemonManagementRequest
 
@@ -161,15 +150,6 @@ internal sealed interface DaemonManagementResponse {
     data class Sessions(val target: DaemonManagementTarget, val inspection: DaemonSessionInspection) :
         DaemonManagementResponse
 
-    @Serializable
-    @SerialName("controlled")
-    data class Controlled(
-        val target: DaemonManagementTarget,
-        val operation: ControlOperation,
-        val threadId: String,
-        val connectionId: String,
-    ) : DaemonManagementResponse
-
     /** Admission is closed; the coordinator settles admitted operations and then terminates. */
     @Serializable
     @SerialName("retiring")
@@ -216,8 +196,6 @@ sealed interface DaemonManagementRejection {
     @Serializable
     @SerialName("enrollment")
     data class Enrollment(val failure: EnrollmentFailure) : DaemonManagementRejection
-
-    @Serializable @SerialName("control") data class Control(val failure: ControlFailure) : DaemonManagementRejection
 }
 
 @Serializable
@@ -248,7 +226,6 @@ fun DaemonManagementRejection.diagnosticCode(): String =
             is DaemonManagementRejection.Preparation -> "workspace-preparation-${failure.name}"
             is DaemonManagementRejection.Protocol -> "daemon-management-${failure.name}"
             is DaemonManagementRejection.Coordinator -> "coordinator-${failure.name}"
-            is DaemonManagementRejection.Control -> "control-${failure.name}"
             is DaemonManagementRejection.Enrollment -> "enrollment-${failure.name}"
         }
         .lowercase()

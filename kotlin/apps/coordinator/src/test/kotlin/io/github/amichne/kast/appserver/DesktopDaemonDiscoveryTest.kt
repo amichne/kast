@@ -207,45 +207,6 @@ class DesktopDaemonDiscoveryTest {
     }
 
     @Test
-    fun `startup emits exact success and failure stages`(@TempDir temporary: Path) {
-        val events = mutableListOf<BrokerStartupActivity>()
-        val publisher = BrokerStartupActivityPublisher { activity ->
-            events += activity
-            BrokerStartupActivityPublication.PUBLISHED
-        }
-        val ready = Script(Home, Read(DesktopDaemonSetting.ENABLED))
-        assertEquals(
-            DesktopDiscoveryOutcome.Ready,
-            InstalledCoordinator.publishDesktopDiscovery(target(temporary), publisher, DesktopDaemonDiscovery(ready)),
-        )
-        ready.exhausted()
-        assertEquals(
-            listOf(
-                BrokerStartupActivity.Started(BrokerStartupStage.DESKTOP_DISCOVERY),
-                BrokerStartupActivity.Completed(BrokerStartupStage.DESKTOP_DISCOVERY),
-            ),
-            events,
-        )
-        events.clear()
-        val failed = Script(Home, Read(DesktopDaemonSetting.CONFLICTING))
-        assertEquals(
-            DesktopDiscoveryOutcome.Rejected(DesktopDiscoveryFailure.ENVIRONMENT_CONFLICT),
-            InstalledCoordinator.publishDesktopDiscovery(target(temporary), publisher, DesktopDaemonDiscovery(failed)),
-        )
-        failed.exhausted()
-        assertEquals(
-            listOf(
-                BrokerStartupActivity.Started(BrokerStartupStage.DESKTOP_DISCOVERY),
-                BrokerStartupActivity.Rejected(
-                    BrokerStartupStage.DESKTOP_DISCOVERY,
-                    BrokerStartupRejection.DesktopDiscovery(DesktopDiscoveryFailure.ENVIRONMENT_CONFLICT),
-                ),
-            ),
-            events,
-        )
-    }
-
-    @Test
     fun `launchctl absence enabled conflict and rejection retain distinct meanings`() {
         assertEquals(
             DesktopDaemonEnvironmentRead.Observed(DesktopDaemonSetting.ABSENT),

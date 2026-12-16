@@ -10,15 +10,8 @@ private constructor(
     private val kastExecutable: Path,
     private val userHome: Path,
     private val environment: Map<String, String>,
-    private val semantic: CoordinatorSemantic?,
+    private val semantic: CoordinatorSemantic,
 ) : BrokerServerRunner {
-    constructor(
-        kastExecutable: Path,
-        userHome: Path,
-        environment: Map<String, String> = System.getenv(),
-        semantic: CoordinatorOperationExecutor? = null,
-    ) : this(kastExecutable, userHome, environment, semantic?.let { CoordinatorSemantic.LaunchBound(it) })
-
     /**
      * Each request's admitted runtime settings reach [requests], which owns conflicts with its bindings. [invocations]
      * additionally serves thin-frontend public shell invocations over the same executor.
@@ -40,7 +33,7 @@ private constructor(
         return try {
             runBlocking {
                 val running =
-                    when (val started = InstalledCoordinator.start(options, DesktopDaemonDiscovery(), semantic)) {
+                    when (val started = InstalledCoordinator.start(options, semantic)) {
                         is InstalledCoordinatorStart.Started -> started.coordinator
                         is InstalledCoordinatorStart.Rejected ->
                             return@runBlocking BrokerServerRun.Rejected(started.failure)

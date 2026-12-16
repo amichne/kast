@@ -1,6 +1,5 @@
 package io.github.amichne.kast.appserver
 
-import io.github.amichne.kast.appserver.protocol.codex.CodexProtocolQualificationFailure
 import java.io.PrintStream
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -24,7 +23,7 @@ internal enum class BrokerStartupStage {
     READINESS_PUBLICATION,
 }
 
-/** Closed startup rejection evidence, retaining a Codex protocol's exact finite cause. */
+/** Closed startup rejection evidence, retaining each exact finite cause. */
 internal sealed interface BrokerStartupRejection {
     data class DesktopDiscovery(val failure: DesktopDiscoveryFailure) : BrokerStartupRejection
 
@@ -33,11 +32,6 @@ internal sealed interface BrokerStartupRejection {
     data class HostAdmission(val failure: InstalledBrokerServerConfigurationFailure) : BrokerStartupRejection
 
     data class Server(val failure: InstalledBrokerServerFailure) : BrokerStartupRejection
-
-    data class Upstream(val failure: io.github.amichne.kast.appserver.runtime.ManagedCodexUpstreamFailure) :
-        BrokerStartupRejection
-
-    data class CodexQualification(val failure: CodexProtocolQualificationFailure) : BrokerStartupRejection
 }
 
 /** Payload-free lifecycle evidence emitted at the broker startup coordinator boundary. */
@@ -125,7 +119,5 @@ private fun BrokerStartupRejection.wireName(): String =
         is BrokerStartupRejection.DesktopDiscovery -> "desktop-discovery-${failure.name.lowercase().replace('_', '-')}"
         is BrokerStartupRejection.Coordinator -> "coordinator-${failure.name.lowercase().replace('_', '-')}"
         is BrokerStartupRejection.HostAdmission -> "host-admission-${failure.name.lowercase().replace('_', '-')}"
-        is BrokerStartupRejection.Upstream -> "upstream-${failure.name.lowercase().replace('_', '-')}"
         is BrokerStartupRejection.Server -> failure.name.lowercase().replace('_', '-')
-        is BrokerStartupRejection.CodexQualification -> "codex-${failure.name.lowercase().replace('_', '-')}"
     }

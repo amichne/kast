@@ -5,7 +5,6 @@ import io.github.amichne.kast.appserver.BrokerServiceGeneration
 import io.github.amichne.kast.appserver.CoordinatorControlAction
 import io.github.amichne.kast.appserver.CoordinatorControlRequest
 import io.github.amichne.kast.appserver.CoordinatorExecution
-import io.github.amichne.kast.appserver.CoordinatorHostAttachment
 import io.github.amichne.kast.appserver.CoordinatorServiceState
 import io.github.amichne.kast.appserver.CoordinatorStatusDocument
 import io.github.amichne.kast.appserver.CoordinatorStatusProtocol
@@ -49,7 +48,6 @@ private constructor(
     private val generation: BrokerServiceGeneration,
     private val configuration: ResolvedKastConfiguration,
     private val stoppedMarker: Path,
-    private val hostObservation: () -> BrokerFrontendObservation,
     private val sessions: DaemonSessions,
     private val preparations: WorkspacePreparations,
     private val hostedServices: () -> List<HostedServiceStatus>,
@@ -98,7 +96,6 @@ private constructor(
             0,
             0,
             emptyList(),
-            CoordinatorHostAttachment.valueOf(hostObservation().name),
         )
 
     private fun managementProjection(): ManagementRuntimeProjection {
@@ -177,7 +174,6 @@ private constructor(
                             owner.stateEpoch.value.toString(),
                             generation.value.toString(),
                             coordinatorConfigurationIdentity(configuration),
-                            CoordinatorHostAttachment.valueOf(hostObservation().name),
                         )
                     else rejectedCoordinatorControl(WorkerControlFailure.LIFECYCLE_TRANSITION)
                 CoordinatorControlAction.DEMAND,
@@ -211,7 +207,6 @@ private constructor(
             generation: BrokerServiceGeneration,
             configuration: ResolvedKastConfiguration,
             stoppedMarker: Path,
-            hostObservation: () -> BrokerFrontendObservation = { BrokerFrontendObservation.PENDING },
             sessions: DaemonSessions = UnavailableDaemonSessions,
             preparations: WorkspacePreparations,
             hostedServices: () -> List<HostedServiceStatus> = { emptyList() },
@@ -239,7 +234,6 @@ private constructor(
                                 generation,
                                 configuration,
                                 stoppedMarker,
-                                hostObservation,
                                 sessions,
                                 preparations,
                                 hostedServices,

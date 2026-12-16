@@ -47,30 +47,6 @@ internal class InstalledDaemonManagementClient(private val kast: Path) {
         return exchange(command.publicSocket) { exchangeDaemonRegistration(it, target, root) }
     }
 
-    suspend fun control(
-        command: BrokerServiceLaunchCommand,
-        action: AppServerAction.Control,
-    ): Refinement<DaemonManagementResponse.Controlled, DaemonManagementRejection> {
-        val target =
-            when (val admitted = target(command)) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected -> return admitted
-            }
-        val request =
-            DaemonManagementRequest.Control(
-                target,
-                action.operation,
-                action.target.threadId,
-                action.target.connectionId,
-            )
-        return exchange(command.publicSocket) { connection ->
-            when (val response = exchangeDaemonManagement(connection, request)) {
-                is Refinement.Rejected -> response
-                is Refinement.Refined -> admitDaemonControl(response.value, request)
-            }
-        }
-    }
-
     suspend fun sessions(
         command: BrokerServiceLaunchCommand
     ): Refinement<DaemonSessionInspection, DaemonManagementRejection> {
@@ -165,20 +141,6 @@ internal suspend fun exchangeDaemonManagement(
     else Refinement.Refined(response)
 }
 
-internal fun admitDaemonControl(
-    response: DaemonManagementResponse,
-    request: DaemonManagementRequest.Control,
-): Refinement<DaemonManagementResponse.Controlled, DaemonManagementRejection> =
-    when {
-        response is DaemonManagementResponse.Rejected -> Refinement.Rejected(response.reason)
-        response is DaemonManagementResponse.Controlled &&
-            response.target == request.target &&
-            response.operation == request.operation &&
-            response.threadId == request.threadId &&
-            response.connectionId == request.connectionId -> Refinement.Refined(response)
-        else -> Refinement.Rejected(DaemonManagementRejection.Protocol(DaemonManagementFailure.RESPONSE_REJECTED))
-    }
-
 internal fun admitDaemonRegistration(
     raw: String,
     target: DaemonManagementTarget,
@@ -206,7 +168,6 @@ private fun admitDaemonRegistration(
         is DaemonManagementResponse.WorkspacePreparation,
         is DaemonManagementResponse.Status,
         is DaemonManagementResponse.Sessions,
-        is DaemonManagementResponse.Controlled,
         is DaemonManagementResponse.Retiring -> reject()
         is DaemonManagementResponse.Registered -> {
             val workspace = WorkspaceRegistration(root)
