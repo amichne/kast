@@ -32,7 +32,18 @@ internal data class HostNativeActivity(
     val scanning: Boolean,
     val dumb: Boolean,
     val queuedFiles: Int,
-)
+) {
+    companion object {
+        /** Only scanning and indexing progress carry a queue size. Avoid subscribing to the queue while SMART. */
+        inline fun observe(
+            open: Boolean,
+            resolving: Boolean,
+            scanning: Boolean,
+            dumb: Boolean,
+            queueSize: () -> Int,
+        ) = HostNativeActivity(open, resolving, scanning, dumb, if (open && (scanning || dumb)) queueSize() else 0)
+    }
+}
 
 @Serializable
 internal enum class HostProgressRecordOutcome {
@@ -76,17 +87,12 @@ internal class HostProgressRecords(
 
     @Synchronized
     fun record(activity: HostNativeActivity) {
-        val facts =
-            HostProgressRecord(
-                hostLifetime,
-                hostPid,
-                preparation,
-                if (activity.resolving) HostModelActivity.RESOLVING else HostModelActivity.IDLE,
-                index(activity),
-                now(),
-            )
-        if (written?.copy(changedAtEpochMillis = facts.changedAtEpochMillis) == facts) return
-        report(write(facts))
+        val model = if (activity.resolving) HostModelActivity.RESOLVING else HostModelActivity.IDLE
+        val index = index(activity)
+        written?.let { previous ->
+            if (previous.preparation == preparation && previous.model == model && previous.index == index) return
+        }
+        report(write(HostProgressRecord(hostLifetime, hostPid, preparation, model, index, now())))
     }
 
     private fun index(activity: HostNativeActivity): HostIndexProgress =
@@ -158,7 +164,7 @@ internal fun launchHostProgress(scope: CoroutineScope, records: HostProgressReco
 private suspend fun observeHostNativeActivity(): HostNativeActivity {
     val projects = observeOpenHostProjects()
     val processing = ExternalSystemProcessingManager.getInstance()
-    return HostNativeActivity(
+    return HostNativeActivity.observe(
         open = projects.isNotEmpty(),
         resolving = projects.any { processing.hasTaskOfTypeInProgress(ExternalSystemTaskType.RESOLVE_PROJECT, it) },
         scanning =
@@ -167,7 +173,7 @@ private suspend fun observeHostNativeActivity(): HostNativeActivity {
                 scanner.isRunning.value || scanner.hasQueuedTasks
             },
         dumb = projects.any(DumbService::isDumb),
-        queuedFiles = projects.sumOf { queuedFiles(it) },
+        queueSize = { projects.sumOf { queuedFiles(it) } },
     )
 }
 
