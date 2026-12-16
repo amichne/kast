@@ -1644,6 +1644,43 @@ class AffectedTest(KastRecipeCase):
             result.stdout,
         )
 
+    def test_the_text_reply_names_why_each_list_is_unproven_and_where_lines_are_unmapped(self) -> None:
+        row = {**affected_report()["changed"][0], "complete": False, "unproven": "VERDICT/OMISSIONS"}
+        rejected = {**row, "name": "b", "unproven": "COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE",
+                    "rejection": {"type": "rejected_document", "document": {"status": "rejected"}}}
+        report = affected_report(complete=False, changed=[row, rejected], unmapped_lines=3,
+                                 unmapped_ranges=["src/main/a.kt:5-6", "src/main/b.kt:2-2"])
+        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        for line in (
+                "Summary: 2 changed declarations, 2 with uses outside the diff, 2 not proven; 0 removed declarations, "
+                "0 with broken uses, 0 not proven.\n",
+                "used 0 times inside the diff. Uses the diff does not edit: This list may be incomplete: "
+                "VERDICT/OMISSIONS.\n",
+                "- `b`, function at src/main/a.kt lines 1-3, used 0 times inside the diff. Its uses could not be listed: "
+                "COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE.\n",
+                "Changed lines inside no declaration: 3, at src/main/a.kt:5-6, src/main/b.kt:2-2.\n"):
+            with self.subTest(line=line):
+                self.assertIn(line, result.stdout)
+
+    def test_the_text_reply_lists_the_broken_uses_of_each_removed_declaration(self) -> None:
+        report = json.loads((AFFECTED / "rename.expected.json").read_text())
+        unproven = {**report["removed"][0], "name": "gone", "complete": False, "production": [],
+                    "unchecked": ["REMOVED_STILL_DECLARED:gone"]}
+        report["removed"].append(unproven)
+        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(
+            "\nDeclarations this diff removes, and each use outside the diff that no longer compiles:\n"
+            "- `old`, function at src/main/a.kt base line 1, used 0 times inside the diff. Broken uses:\n"
+            "  - src/main/Use.kt:1 (production)\n"
+            "- `gone`, function at src/main/a.kt base line 1, used 0 times inside the diff. No broken use outside "
+            "the diff was found. Other uses may be left: REMOVED_STILL_DECLARED:gone.\n",
+            result.stdout,
+        )
+
 
 class ImpactTest(KastRecipeCase):
     def test_issued_seed_is_copied_unchanged_and_a_qualified_run_reports_its_frontiers(self) -> None:
@@ -1851,6 +1888,8 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(
             "For each declaration this diff changes (base main), the code that uses it and that the diff does not "
             "edit.\n"
+            "Summary: 1 changed declaration, 1 with uses outside the diff, 0 not proven; 0 removed declarations, "
+            "0 with broken uses, 0 not proven.\n"
             "\n"
             "- `a`, function at src/main/a.kt lines 1-3, used 0 times inside the diff. Uses the diff does not edit:\n"
             "  - src/main/Use.kt:1 (production)\n"

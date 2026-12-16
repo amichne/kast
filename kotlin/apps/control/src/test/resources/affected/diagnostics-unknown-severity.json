@@ -1,0 +1,40 @@
+{
+  "operation": "diagnostic.check",
+  "status": "complete",
+  "diagnostics": [
+    {
+      "severity": "fatal",
+      "code": "UNRESOLVED_REFERENCE",
+      "message": "Unresolved reference 'old'.",
+      "location": {
+        "candidateSelector": "candidate:v5:AAAA",
+        "file": "src/main/Use.kt",
+        "range": {
+          "startInclusive": 0,
+          "endExclusive": 3
+        }
+      }
+    },
+    {
+      "severity": "warning",
+      "code": "UNUSED_VARIABLE",
+      "message": "Variable 'x' is never used.",
+      "location": {
+        "candidateSelector": "candidate:v5:BBBB",
+        "file": "src/main/Use.kt",
+        "range": {
+          "startInclusive": 10,
+          "endExclusive": 11
+        }
+      }
+    }
+  ],
+  "analysisKind": "IDE_FILE_DIAGNOSTICS",
+  "coverage": {
+    "requestedPath": "src/main/Use.kt",
+    "filesDiscovered": 1,
+    "filesAnalyzed": 1,
+    "filesSkipped": 0,
+    "exhaustive": true
+  }
+}

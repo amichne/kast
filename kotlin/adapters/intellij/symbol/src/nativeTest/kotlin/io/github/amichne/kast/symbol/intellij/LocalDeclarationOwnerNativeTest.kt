@@ -126,6 +126,25 @@ class LocalDeclarationOwnerNativeTest : HeavyPlatformTestCase() {
         assertTrue(projectedProperty("fun owner() = $owner", owner).address.lexicalOwners.isEmpty())
     }
 
+    fun testSoleStatementLambdaLocalPropertyHasTheLambdaBodyAsItsInnerScope() {
+        val local = projectedProperty("fun owner() { scope { val item = 1 } }")
+        // The lambda body holds only the property, so the innermost scope has the property's own range.
+        assertEquals(local.address.range, local.address.lexicalOwners.last())
+    }
+
+    fun testAnonymousObjectInSoleStatementLambdaAddressesItsMember() {
+        val owner = "object { val item = 1 }"
+        assertTrue(projectedProperty("fun owner() { scope { $owner } }", owner).address.lexicalOwners.isEmpty())
+    }
+
+    fun testDefaultValueLambdaLocalPropertyBelongsToItsFunction() =
+        assertProperty("fun owner(block: () -> Unit = { val item = 1; item.hashCode() }) { block() }")
+
+    fun testConstructorDefaultValueLambdaLocalPropertyBelongsToItsConstructor() {
+        val owner = "(val block: () -> Unit = { val item = 1; item.hashCode() })"
+        assertProperty("class Owner$owner", owner)
+    }
+
     private fun assertProperty(declaration: String, owner: String = declaration) =
         assertTrue(projectedProperty(declaration, owner).address.lexicalOwners.isNotEmpty())
 

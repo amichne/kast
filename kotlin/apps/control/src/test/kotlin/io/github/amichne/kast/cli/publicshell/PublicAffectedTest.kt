@@ -46,7 +46,8 @@ class PublicAffectedTest {
     ): AffectedReport {
         val git = git(diff, untracked)
         val tool = ScriptedSites(*calls)
-        val collected = AffectedCollector(git, tool, files(sources)).collect(AffectedRequest("main", null))
+        val collected =
+            AffectedCollector(git, tool, files(sources), ScriptedDiagnostics()).collect(AffectedRequest("main", null))
         git.assertConsumed()
         tool.assertConsumed()
         return when (collected) {
@@ -76,7 +77,8 @@ class PublicAffectedTest {
                 usesOfA,
             )
 
-        assertEquals(listOf("DECLARATIONS_QUALIFIED:$file"), report.incomplete)
+        // The listing lacks `b`, so the census of the removed line is not proven either.
+        assertEquals(listOf("DECLARATIONS_QUALIFIED:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.incomplete)
         assertEquals(listOf("a" to false), report.changed.map { it.name to it.complete })
         assertFalse(report.complete)
     }
@@ -85,8 +87,11 @@ class PublicAffectedTest {
     fun `a qualified listing maps with its proven rows and stays qualified`() {
         val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.qualified(file, rowA), usesOfA)
 
-        assertEquals(listOf("DECLARATIONS_QUALIFIED:$file"), report.incomplete)
+        // The listing lacks `b`, so the census of the removed line is not proven either.
+        assertEquals(listOf("DECLARATIONS_QUALIFIED:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.incomplete)
         assertEquals(listOf("src/main/Use.kt:1"), report.changed.single().production)
+        // The row names its cause, and the file's own reason names it once in incomplete.
+        assertEquals("DECLARATIONS_QUALIFIED", report.changed.single().unproven)
     }
 
     @Test
@@ -95,11 +100,16 @@ class PublicAffectedTest {
             AffectedReplyFixtures.executionRejected(QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL)
         val report = collect(lineTwo, listingAction(file) to rejected)
 
+        // Without a listing, the census of the file's removed lines is not proven either.
         assertEquals(
-            listOf("DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:$file"),
+            listOf(
+                "DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:$file",
+                "REMOVED_CENSUS_UNVERIFIED:$file",
+            ),
             report.incomplete,
         )
         assertEquals(1 to emptyList<AffectedEntry>(), report.unmappedLines to report.changed)
+        assertEquals(listOf("$file:2-2"), report.unmappedRanges)
     }
 
     @Test
@@ -120,7 +130,10 @@ class PublicAffectedTest {
             Triple(listed.complete, listed.scriptsOutsideSourceRoots, listed.unmappedLines),
         )
         assertEquals(
-            listOf("DECLARATIONS_REJECTED:execution-rejected/discovery-directory-outside-source-roots:$file"),
+            listOf(
+                "DECLARATIONS_REJECTED:execution-rejected/discovery-directory-outside-source-roots:$file",
+                "REMOVED_CENSUS_UNVERIFIED:$file",
+            ),
             source.incomplete,
         )
         assertEquals(emptyList<String>(), source.scriptsOutsideSourceRoots)
@@ -151,6 +164,28 @@ class PublicAffectedTest {
         assertNull(entry.verdict)
         assertEquals("qualified", entry.rejection?.jsonObject?.get("type")?.toString()?.trim('"'))
         assertFalse(entry.complete || report.complete)
+        assertEquals("QUALIFIED", entry.unproven)
+        assertEquals(listOf("USES_INCOMPLETE:a:$file:QUALIFIED"), report.incomplete)
+    }
+
+    @Test
+    fun `a rejected use list names its rejection, its cause and its omission reasons`() {
+        val document = Json.parseToJsonElement(resource("affected/uses-unproven.document.json")).jsonObject
+        val rejected = uses("exact:v5:A") to ToolRpcReply.RejectedDocument(document)
+        val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB), rejected)
+
+        val cause = "COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE"
+        assertEquals(cause, report.changed.single().unproven)
+        assertEquals(listOf("USES_INCOMPLETE:a:$file:$cause"), report.incomplete)
+    }
+
+    @Test
+    fun `unmapped lines are file ranges in diff order, at most a bounded number`() {
+        val lines = listOf("a.kt" to 1, "a.kt" to 2, "a.kt" to 4, "b.kt" to 5, "b.kt" to 6)
+        val many = (1..AFFECTED_UNMAPPED_RANGES + 1).map { "c.kt" to it * 2 }
+
+        assertEquals(listOf("a.kt:1-2", "a.kt:4-4", "b.kt:5-6"), unmappedRanges(lines))
+        assertEquals(AFFECTED_UNMAPPED_RANGES, unmappedRanges(many).size)
     }
 
     @Test
