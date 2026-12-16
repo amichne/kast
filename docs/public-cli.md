@@ -166,6 +166,8 @@ For each declaration, it reads the [reference sites](#list-reference-sites) with
 For each file whose hunks remove lines, it rebuilds the base file from the working tree and the hunks.
 A text census of both versions names each declaration that the base declares more often than the working tree.
 The census is proven only when it names exactly the declarations that the compiler lists for the working tree file.
+No compiler lists the base file. Where the census of the base meets syntax that it does not read, it does not guess a
+name, and each removal of the file stays unproven with `REMOVED_CENSUS_UNREAD:FILE:LINE`, at the first such base line.
 For each removed declaration, `git grep` names the source files that spell the name or its accessor names.
 Kast then checks the diagnostics of each such file. An error at a spelling, or at a Kotlin import alias of it, is a
 broken use under `removed`. A removed declaration stays unproven when the name is still declared, when it is an

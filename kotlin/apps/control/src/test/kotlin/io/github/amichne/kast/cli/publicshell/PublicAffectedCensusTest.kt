@@ -4,6 +4,7 @@ import io.github.amichne.kast.cli.publicshell.AffectedCensusTrait.DATA_COMPONENT
 import io.github.amichne.kast.cli.publicshell.AffectedCensusTrait.JVM_NAME
 import io.github.amichne.kast.cli.publicshell.AffectedCensusTrait.OPERATOR
 import io.github.amichne.kast.cli.publicshell.AffectedCensusTrait.OVERRIDE
+import io.github.amichne.kast.cli.publicshell.AffectedCensusUnread.UnreadSyntax
 import io.github.amichne.kast.cli.publicshell.AffectedKind.CLASSLIKE
 import io.github.amichne.kast.cli.publicshell.AffectedKind.CONSTRUCTOR
 import io.github.amichne.kast.cli.publicshell.AffectedKind.ENUM_ENTRY
@@ -17,7 +18,7 @@ import org.junit.jupiter.api.Test
 class PublicAffectedCensusTest {
     /** Each declaration as name, kind, whether it is local, and its traits. */
     private fun census(text: String, language: AffectedLanguage = AffectedLanguage.KOTLIN) =
-        affectedCensus(text, language).map { listOf(it.name, it.kind, it.local, it.traits) }
+        affectedCensus(text, language).declarations.map { listOf(it.name, it.kind, it.local, it.traits) }
 
     private fun member(name: String, kind: AffectedKind, vararg traits: AffectedCensusTrait) =
         listOf(name, kind, false, traits.toSet())
@@ -43,6 +44,24 @@ class PublicAffectedCensusTest {
         val anonymous = object : Runnable { override fun run() = Unit }
         fun `spaced name`() = Point::class
         fun interface Callback { fun call() }
+        """
+            .trimIndent()
+
+    private val javaFile =
+        """
+        package demo;
+        @interface Marker { String value() default ""; }
+        public class Store<T> extends Base implements Api {
+            private static final int LIMIT = 10, SPARE = 2;
+            private final Map<String, T> items = new HashMap<>();
+            int gone[], kept[][];
+            public Store() { this(LIMIT); }
+            @Override public T get(int index) { if (index > 0) { int local = 1; } return null; }
+            public <R> List<R> map(Function<T, R> mapper) throws IOException { return List.of(); }
+            public Runnable task() { return new Runnable() { public void run() {} }; }
+            enum Mode { FAST, SLOW; int weight() { return 1; } }
+            record Pair(String left, int right) {}
+        }
         """
             .trimIndent()
 
@@ -134,6 +153,62 @@ class PublicAffectedCensusTest {
     }
 
     @Test
+    fun `an annotation before an enum entry is skipped whole, in either language`() {
+        val kotlin = "enum class E { @kotlin.Deprecated(\"old\") GONE, @Ann KEPT }\n"
+        val java =
+            "enum M { @java.lang.Deprecated GONE, @Deprecated(since = \"1\") KEPT; " +
+                "@java.lang.Override public String toString() { return \"\"; } }\n"
+
+        assertEquals(
+            listOf(member("E", CLASSLIKE), member("GONE", ENUM_ENTRY), member("KEPT", ENUM_ENTRY)),
+            census(kotlin),
+        )
+        assertEquals(
+            listOf(
+                member("M", CLASSLIKE),
+                member("GONE", ENUM_ENTRY),
+                member("KEPT", ENUM_ENTRY),
+                member("toString", FUNCTION, OVERRIDE),
+            ),
+            census(java, AffectedLanguage.JAVA),
+        )
+    }
+
+    @Test
+    fun `syntax that the census does not read is marked, and the syntax it reads is not`() {
+        val text =
+            """
+            enum class E { GONE KEPT }
+            class A {
+                fun gone = 1
+                @ fun kept() = 1
+            }
+            """
+                .trimIndent()
+
+        assertEquals(
+            listOf(UnreadSyntax.ENUM_ENTRY to 1, UnreadSyntax.DECLARATION to 3, UnreadSyntax.ANNOTATION to 4),
+            affectedCensus(text, AffectedLanguage.KOTLIN).unread.map { it.syntax to it.line },
+        )
+        assertEquals(listOf("E", "GONE", "A", "kept"), affectedCensus(text, AffectedLanguage.KOTLIN).names())
+        val legal =
+            """
+            class Outer {
+                val inner = object { fun self() = this@Outer }
+                fun each(items: List<Int>) { items.forEach { if (it > 0) return@forEach }; loop@ for (i in items) break@loop }
+                val handler = fun Int.(other: Int) = this + other
+                @get:JvmName("named") val renamed: Int get() = 1
+            }
+            """
+                .trimIndent()
+        assertEquals(emptyList<AffectedCensusUnread>(), affectedCensus(legal, AffectedLanguage.KOTLIN).unread)
+        assertEquals(emptyList<AffectedCensusUnread>(), affectedCensus(kotlinFile, AffectedLanguage.KOTLIN).unread)
+        assertEquals(emptyList<AffectedCensusUnread>(), affectedCensus(javaFile, AffectedLanguage.JAVA).unread)
+    }
+
+    private fun AffectedCensus.names() = declarations.map(AffectedCensusDeclaration::name)
+
+    @Test
     fun `a JvmName on an accessor qualifies its property`() {
         val text =
             """
@@ -157,7 +232,7 @@ class PublicAffectedCensusTest {
 
         assertEquals(
             listOf("Owner" to false, "Companion" to true, "Other" to false, "Companion" to false, "Companion" to false),
-            affectedCensus(text, AffectedLanguage.KOTLIN).map { it.name to it.unnamedCompanion },
+            affectedCensus(text, AffectedLanguage.KOTLIN).declarations.map { it.name to it.unnamedCompanion },
         )
     }
 
@@ -189,23 +264,6 @@ class PublicAffectedCensusTest {
 
     @Test
     fun `a Java file names its types, members, constructors and records`() {
-        val text =
-            """
-            package demo;
-            @interface Marker { String value() default ""; }
-            public class Store<T> extends Base implements Api {
-                private static final int LIMIT = 10, SPARE = 2;
-                private final Map<String, T> items = new HashMap<>();
-                int gone[], kept[][];
-                public Store() { this(LIMIT); }
-                @Override public T get(int index) { if (index > 0) { int local = 1; } return null; }
-                public <R> List<R> map(Function<T, R> mapper) throws IOException { return List.of(); }
-                public Runnable task() { return new Runnable() { public void run() {} }; }
-                enum Mode { FAST, SLOW; int weight() { return 1; } }
-                record Pair(String left, int right) {}
-            }
-            """
-                .trimIndent()
 
         assertEquals(
             listOf(
@@ -229,7 +287,7 @@ class PublicAffectedCensusTest {
                 member("left", PROPERTY),
                 member("right", PROPERTY),
             ),
-            census(text, AffectedLanguage.JAVA),
+            census(javaFile, AffectedLanguage.JAVA),
         )
     }
 

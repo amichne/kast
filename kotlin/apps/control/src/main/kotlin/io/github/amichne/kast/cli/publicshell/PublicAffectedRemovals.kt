@@ -10,10 +10,12 @@ import java.nio.charset.CodingErrorAction
  */
 internal data class AffectedRemoval(val file: String, val declaration: AffectedCensusDeclaration, val remaining: Int)
 
-/** Why no removed declaration of a file is known. */
+/** Why the removed declarations of [file] are not proven to be all of them. */
 internal sealed interface AffectedCensusReason : AffectedReason {
+    val file: String
+
     /** The hunks do not rebuild the base file from the working tree, or a text is not UTF-8. */
-    data class BaseUnreadable(val file: String) : AffectedCensusReason {
+    data class BaseUnreadable(override val file: String) : AffectedCensusReason {
         override val text: String
             get() = "REMOVED_BASE_UNREADABLE:$file"
     }
@@ -22,14 +24,23 @@ internal sealed interface AffectedCensusReason : AffectedReason {
      * The census of the working tree file does not name the declarations the compiler lists for it, or the file is
      * deleted and has no listing. The census of its base is then not proven to name every removed declaration.
      */
-    data class Unverified(val file: String) : AffectedCensusReason {
+    data class Unverified(override val file: String) : AffectedCensusReason {
         override val text: String
             get() = "REMOVED_CENSUS_UNVERIFIED:$file"
+    }
+
+    /**
+     * The census of the base file meets syntax that it does not read at base [line], the first such line. No compiler
+     * lists the base, so the census is then not proven to name every removed declaration.
+     */
+    data class Unread(override val file: String, val line: Int) : AffectedCensusReason {
+        override val text: String
+            get() = "REMOVED_CENSUS_UNREAD:$file:$line"
     }
 }
 
 /** The removed declarations of every file whose hunks remove lines, and why any file's census is not proven. */
-internal class AffectedCensusResult(val removals: List<AffectedRemoval>, val reasons: List<AffectedReason>)
+internal class AffectedCensusResult(val removals: List<AffectedRemoval>, val reasons: List<AffectedCensusReason>)
 
 /**
  * Reads the declarations that a diff removes. [listed] holds, for each changed file whose declarations the compiler
@@ -44,7 +55,7 @@ internal fun affectedRemovals(
     scripts: Set<String>,
 ): AffectedCensusResult {
     val removals = mutableListOf<AffectedRemoval>()
-    val reasons = mutableListOf<AffectedReason>()
+    val reasons = mutableListOf<AffectedCensusReason>()
     val edited = diff.edits.groupBy(AffectedEdit::file).filterValues { edits -> edits.any { it.removed.isNotEmpty() } }
     // No source file can use a declaration of a script that is compiled apart from the sources.
     for ((file, edits) in edited.filterKeys { it !in scripts }) {
@@ -54,11 +65,13 @@ internal fun affectedRemovals(
         val currentText = current?.let(::utf8Text)
         if (baseText == null || currentText == null) reasons += AffectedCensusReason.BaseUnreadable(file)
         else {
-            val census = affectedCensus(currentText, language)
+            val census = affectedCensus(currentText, language).declarations
             // The compiler lists local declarations too, but no parameter.
             if (listed[file] != census.map(AffectedCensusDeclaration::name).toSet())
                 reasons += AffectedCensusReason.Unverified(file)
-            removals += removed(file, affectedCensus(baseText, language), census)
+            val base = affectedCensus(baseText, language)
+            base.unread.firstOrNull()?.let { reasons += AffectedCensusReason.Unread(file, it.line) }
+            removals += removed(file, base.declarations, census)
         }
     }
     return AffectedCensusResult(removals, reasons)
