@@ -155,7 +155,13 @@ private sealed interface DelegationTarget {
             when (meaning) {
                 RelationMeaning.References,
                 RelationMeaning.Callers -> constructor(subject)
-                else -> None
+                // A type use names a class, and the other meanings never enter reference inventory.
+                RelationMeaning.TypeUses,
+                RelationMeaning.Callees,
+                RelationMeaning.Implementations,
+                RelationMeaning.Inheritors,
+                RelationMeaning.Overrides,
+                RelationMeaning.Supers -> None
             }
 
         private fun constructor(subject: PsiNamedElement): DelegationTarget =
