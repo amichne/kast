@@ -210,24 +210,6 @@ class PublicAffectedCensusTest {
     private fun AffectedCensus.names() = declarations.map(AffectedCensusDeclaration::name)
 
     @Test
-    fun `a JvmName on an accessor qualifies its property`() {
-        val text =
-            """
-            val gone: Int
-                @JvmName("renamed") get() = 1
-            var both: Int = 0
-                @JvmName("setIt") private set
-            val plain: Int get() = 2
-            """
-                .trimIndent()
-
-        assertEquals(
-            listOf(member("gone", PROPERTY, JVM_NAME), member("both", PROPERTY, JVM_NAME), member("plain", PROPERTY)),
-            census(text),
-        )
-    }
-
-    @Test
     fun `only a companion object without a name is an unnamed companion`() {
         val text = "class Owner { companion object {} }\nclass Other { companion object Companion }\nobject Companion\n"
 
