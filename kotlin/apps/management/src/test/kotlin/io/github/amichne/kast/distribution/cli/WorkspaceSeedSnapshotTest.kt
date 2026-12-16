@@ -35,7 +35,7 @@ class WorkspaceSeedSnapshotTest {
         recordExit(donor, LIFETIME)
         Files.writeString(donor.state.resolve("system/index/library-index"), "stopped")
         assertEquals(
-            WorkspaceSeedResult.Seeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            WorkspaceSeedResult.Seeded(donor.id.text, WorkspaceSeedTransfer.Cloned, WorkspaceSeedAffinity.COMPATIBLE),
             seedResult(create(store, temporary, "first", runtime)),
         )
         markRunning(donor)
@@ -544,8 +544,3 @@ private object Uncontended : ContainerPreparationWait {
 
     override fun admitActive(): Refinement<Unit, ContainerFailure> = Refinement.Refined(Unit)
 }
-
-private fun seedResult(container: AdmittedContainer): WorkspaceSeedResult =
-    (readContainerRecord<WorkspaceSeedRecord>(container.state.resolve("workspace-seed.json")) as Refinement.Refined)
-        .value
-        .result
