@@ -33,8 +33,8 @@ abstract class NativeReferenceFixtureTest : HeavyPlatformTestCase() {
     protected fun prepareReferenceFixture(
         targetSource: String = "package proof\nfun target() = 1\n",
         callerSource: String = "package consumer\nfun caller() = proof.target()\n",
-        selectTarget: (KtFile) -> KtNamedDeclaration = { it.declarations.single() as KtNamedDeclaration },
         callerName: String = "Caller.kt",
+        selectTarget: (KtFile) -> KtNamedDeclaration = { it.declarations.single() as KtNamedDeclaration },
     ): NativeReferenceFixture {
         val base = getOrCreateProjectBaseDir()
         val source =

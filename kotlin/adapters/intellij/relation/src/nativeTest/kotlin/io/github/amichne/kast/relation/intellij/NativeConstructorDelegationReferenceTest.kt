@@ -84,7 +84,7 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
         val source = "package proof\nopen class Box(val n: Int = 0)\nclass Sub : Box { constructor() }\n"
         lateinit var fixture: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait {
-            fixture = prepareReferenceFixture(source, CALLER_SOURCE, constructorOf("Box"))
+            fixture = prepareReferenceFixture(source, CALLER_SOURCE, selectTarget = constructorOf("Box"))
         }
         val compilation = runBlocking { fixture.read(RelationMeaning.References) }
         assertTrue(
@@ -125,7 +125,7 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
     ): List<String> {
         lateinit var fixture: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait {
-            fixture = prepareReferenceFixture(targetSource, callerSource, select, callerName)
+            fixture = prepareReferenceFixture(targetSource, callerSource, callerName, select)
         }
         val compilation = runBlocking { fixture.read(meaning) }
         assertTrue(
