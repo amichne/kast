@@ -163,11 +163,12 @@ internal class WorkspaceSeedSnapshots(
      * or a seed stays; the next capture tries again.
      */
     private fun retireSuperseded(base: String, kept: String, source: SnapshotDonor) {
-        val shared = containerFiles { Refinement.Refined(readSnapshot(root.resolve(base))) }
-        val stale = shared is Refinement.Refined && modelSuperseded(shared.value, source)
-        for (slot in slots.evictable(base, kept) + listOfNotNull(base.takeIf { stale })) {
+        for (slot in slots.evictable(base, kept) + base) {
             containerFiles {
                 withSnapshotLock(slot) {
+                    // An import can replace the shared model at any time, so only its record under the lock decides.
+                    if (slot == base && !modelSuperseded(readSnapshot(root.resolve(base)), source))
+                        return@withSnapshotLock Refinement.Refined(Unit)
                     discardLeftovers(slot)
                     val retired = root.resolve(".retired-$slot-${UUID.randomUUID()}")
                     Files.move(root.resolve(slot), retired, StandardCopyOption.ATOMIC_MOVE)
