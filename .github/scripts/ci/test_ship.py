@@ -485,7 +485,7 @@ class ShipTest(unittest.TestCase):
         self.assertIn("https://example.invalid/pull/7", shipped.stdout)
         self.assertEqual("run ci:source", " ".join(self.tasks()[-1][1].split()[:2]))
         listed, created, merged = self.github_calls()
-        self.assertIn("pulls?state=open&base=main", listed)
+        self.assertIn("pulls?state=open&base=main&head={owner}:feature", listed)
         self.assertIn("-X POST -f head=feature -f base=main -f title=change CHANGE", created)
         self.assertEqual(f"-X PUT -f sha={head} -f merge_method=rebase repos/{{owner}}/{{repo}}/pulls/7/merge", merged)
 

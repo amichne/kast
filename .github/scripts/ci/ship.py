@@ -444,7 +444,9 @@ def merged_onto(git: Git, base: str, head: str, merged: str) -> Rejected | None:
 def open_pull_request(root: Path, environment: Mapping[str, str], target: Branch, title: str,
                       body: str) -> PullRequest | Rejected:
     """Reuse the open pull request from the branch, or open one against the trunk."""
-    listed = github(root, environment, f"repos/{{owner}}/{{repo}}/pulls?state=open&base={TRUNK}&per_page=100")
+    # `head=OWNER:BRANCH` admits only pull requests from this repository, not a fork's branch of the same name.
+    listed = github(root, environment,
+                    f"repos/{{owner}}/{{repo}}/pulls?state=open&base={TRUNK}&head={{owner}}:{target.name}&per_page=100")
     if isinstance(listed, Rejected):
         return listed
     if not isinstance(listed, list):
