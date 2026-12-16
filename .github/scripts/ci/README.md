@@ -29,6 +29,18 @@ When a step fails, the script compares the log with the known failures in `Known
 For an unmatched failure, it reports that no known failure matched.
 When you find the fix for a recurring failure, add it to `KnownFailure`. The test reads the file that prints the failure message, so a changed message fails the test.
 
+### Ship from a cloud session
+
+A Claude cloud session can push only its own branch, so a direct ship to `main` cannot land there.
+In a cloud session, `mise run ship` therefore fails with `CLOUD_SESSION` before it runs any check.
+Run `mise run ship --pull-request` from the session's branch instead.
+It runs the same checks on the same replayed commit.
+Then it pushes that commit to the current branch, reuses the open pull request from that branch or opens one against `main`, and merges the pull request at that exact head with the REST API.
+The merge rebases, so each checked commit lands as its own commit with the same tree.
+If `main` moves before the merge, the script replays the commits again and reruns the checks.
+If GitHub refuses the merge, the script fails with `MERGE_REFUSED` and names the open pull request, which holds the checked commit.
+`--pull-request` also works outside a cloud session, but it needs a branch other than `main`.
+
 ### Regenerate generated artifacts
 
 `.gitattributes` is the only record of generated files.

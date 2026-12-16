@@ -43,5 +43,5 @@ A cloud session reaches the network only through a proxy on loopback that interc
 
 ## Limits
 
-- `mise run ship` pushes to `main`. A cloud session can push only its own branch, so use `mise run ship --check-only` or open a pull request.
+- A cloud session can push only its own branch. Ship with `mise run ship --pull-request`, which lands the checked commit through a pull request from that branch ([ship from a cloud session](../../.github/scripts/ci/README.md#ship-from-a-cloud-session)).
 - `ci:mac-reset` and the product chain need macOS.
