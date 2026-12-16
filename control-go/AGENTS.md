@@ -42,7 +42,7 @@ The Go entry passes the working directory from `syscall.Getwd` to the frontend a
 
 ## Purpose
 
-Keep Go changes within the [directory policy](../AGENTS.md?x-slopsentral-claim=directory-policy#subdirectories). The module path and the `internal/frontend` package keep the earlier name,
+Keep Go changes within the [directory policy](../AGENTS.md?x-slopsentral-claim=directory-policy#always). The module path and the `internal/frontend` package keep the earlier name,
 because a module path change alters the bootstrap bytes that `install.sh` pins.
 The Go binary is the installed Control executable at `share/kast/libexec/kast-management`, and the public `kast` command is its copy.
 It serves the public query commands through the persistent coordinator and owns bootstrap, transport, signals, output delivery, and process status for them.

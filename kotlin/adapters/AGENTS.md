@@ -45,4 +45,4 @@ For a live write, begin with [the IntelliJ bindings](intellij/change/src/main/ko
 The [process adapter](../platform/process/) starts the prepared command. Inside IntelliJ, both entry modes use the [Host](../host/AGENTS.md).
 
 Read the [native fixture rules](intellij/relation/NATIVE_FIXTURES.md) before changing compiler inputs.
-Check the [fixture switch](../../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) and inspect actual test results before reporting coverage.
+Check the [fixture switch](../../guidance/testing.md?x-slopsentral-claim=fixture-selection#rules) and inspect actual test results before reporting coverage.

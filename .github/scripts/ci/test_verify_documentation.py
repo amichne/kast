@@ -38,6 +38,7 @@ class DocumentationProofTest(unittest.TestCase):
                 "docs/glossary.json",
                 "README.md",
                 "docs",
+                "guidance",
                 "AGENTS.md",
                 "kotlin/apps/control/AGENTS.md",
                 "--check-render",

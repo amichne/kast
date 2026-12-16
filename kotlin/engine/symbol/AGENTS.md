@@ -61,7 +61,7 @@ Defines declaration discovery and exact identity, with domain services and Kotli
 
 - Gradle projects: `:symbol:contract`, `:symbol:service`, and `:symbol:intellij`.
 - `check` and `scopedCheck` in `:symbol:intellij` include `nativeFixtureTest`.
-- Check [semantic coverage selection](../../../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) separately before reporting compiler evidence.
+- Check [semantic coverage selection](../../../guidance/testing.md?x-slopsentral-claim=fixture-selection#rules) separately before reporting compiler evidence.
 - `:symbol:intellij:semanticCoverageFixtureTest` proves local compiler owners through the pinned IntelliJ fixtures. The root `verifyKotlinSemanticCoverage` gate admits its exact case population.
 
 ## Navigation Hints

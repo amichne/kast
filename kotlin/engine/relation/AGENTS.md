@@ -68,7 +68,7 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 - Read the [native fixture rules](../../adapters/intellij/relation/NATIVE_FIXTURES.md) and report native results separately from JVM tests.
 - `:relation:intellij:compileDeclaredEffectFixture` owns the immutable dependency archive for relation and hosted fixtures. Each case copies that archive into its temporary directory.
 - `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and `nativeFixtureTest`.
-- Check [semantic coverage selection](../../../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) separately before reporting compiler evidence.
+- Check [semantic coverage selection](../../../guidance/testing.md?x-slopsentral-claim=fixture-selection#rules) separately before reporting compiler evidence.
 - [RelationServiceTest.kt](service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt) - relation admission and finite outcomes.
 
 ## Navigation Hints

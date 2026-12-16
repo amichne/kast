@@ -23,4 +23,4 @@ Keep shared task definitions in `tasks/` and include new task files from the [ro
 The module task expands colon-prefixed arguments to `scopedCheck` tasks and requests `:verifyVerificationGraph` in the same Gradle invocation.
 
 Check `mise tasks` and the [workflow contract](../../.github/scripts/ci/workflow_contract.py) after editing task names.
-Review [the fixture switch](../../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) before changing the exclusion list. After changing module dependencies or source roots, run `mise run generated --write verification-graph` and inspect the graph diff.
+Review [the fixture switch](../../guidance/testing.md?x-slopsentral-claim=fixture-selection#rules) before changing the exclusion list. After changing module dependencies or source roots, run `mise run generated --write verification-graph` and inspect the graph diff.
