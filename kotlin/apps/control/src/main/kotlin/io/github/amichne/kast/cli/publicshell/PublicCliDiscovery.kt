@@ -382,19 +382,9 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
             "List each callback effect pack the workspace manifest declares, with each rule's binding on the " +
                 "current read. Runs no query and applies no rule; a pack or rule that a --packs run would reject " +
                 "qualifies the answer. The examples section contains the two workspace file schemas."
-        PublicCliCommandId.QUERY_SITES ->
-            "List the reference sites of one declaration: every page of one retained references query, each " +
-                "occurrence on its source line, and a verdict settled on all of its evidence. Imports, labels and " +
-                "callable references only count; a comment line counts as a documentation link."
-        PublicCliCommandId.QUERY_AFFECTED ->
-            "List, for each declaration that the diff against a git base revision changes, the code that uses it " +
-                "and that the diff does not edit, split into production and test files. A member that a changed " +
-                "override overrides is listed too. Each list keeps its verdict; the report names every reason the " +
-                "answer is not proven complete."
-        PublicCliCommandId.QUERY_IMPACT ->
-            "Trace the value of one Kotlin call of a declaration: select a seeded callers row, run one retained " +
-                "impact investigation from its producer seed, and count where each path of an unproven run stops. " +
-                "A declaration without a seeded call is refused with the reason Kast issued no seed for each call."
+        PublicCliCommandId.QUERY_SITES -> PublicCompositeCommand.SITES.purpose
+        PublicCliCommandId.QUERY_AFFECTED -> PublicCompositeCommand.AFFECTED.purpose
+        PublicCliCommandId.QUERY_IMPACT -> PublicCompositeCommand.IMPACT.purpose
         PublicCliCommandId.DESCRIBE ->
             "Read the installed command purposes, schemas and examples offline. No workspace preparation " +
                 "or semantic execution. Choose the operation from its purpose before inspecting its syntax."

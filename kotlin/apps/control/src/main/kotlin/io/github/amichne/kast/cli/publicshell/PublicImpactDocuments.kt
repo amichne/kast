@@ -112,7 +112,8 @@ internal fun ImpactTerminalDocument.frontier(): String =
                 ImpactFlowUnsupportedDocument.serializer(),
                 cause,
             )
-        ImpactTerminalDocument.UnresolvedRead -> ImpactTerminalDocument.UnresolvedRead.serializer().descriptor.serialName
+        ImpactTerminalDocument.UnresolvedRead ->
+            ImpactTerminalDocument.UnresolvedRead.serializer().descriptor.serialName
         is ImpactTerminalDocument.UnresolvedBoundary ->
             named(
                 ImpactTerminalDocument.UnresolvedBoundary.serializer().descriptor,

@@ -59,9 +59,9 @@ internal sealed interface ImpactOutcome {
 }
 
 /**
- * A value impact investigation from one call of a declaration: the callers query issues a producer seed for each
- * Kotlin call that produces a value, the selected seed starts one retained impact run, and a run that is not proven
- * complete is summarized from its retained findings.
+ * A value impact investigation from one call of a declaration: the callers query issues a producer seed for each Kotlin
+ * call that produces a value, the selected seed starts one retained impact run, and a run that is not proven complete
+ * is summarized from its retained findings.
  */
 internal class ImpactCollector(private val tool: SitesTool) {
     private val pager = RetainedPager(tool)
@@ -100,8 +100,8 @@ internal class ImpactCollector(private val tool: SitesTool) {
         return when (val reply = exchange.reply) {
             is ToolRpcReply.Complete -> if (exit == PublicShellExit.COMPLETE) traced(reply.document) else passed
             is ToolRpcReply.Qualified ->
-                if (exit == PublicShellExit.SEMANTIC) retainedPaths(reply.document)?.let { qualified(it, exit) }
-                    ?: passed
+                if (exit == PublicShellExit.SEMANTIC)
+                    retainedPaths(reply.document)?.let { qualified(it, exit) } ?: passed
                 else passed
             // An unproven completion retains its proven paths; summarize them as a qualified run.
             is ToolRpcReply.RejectedDocument -> retainedEvidence(reply.document)?.let { qualified(it, exit) } ?: passed
@@ -128,14 +128,15 @@ internal class ImpactCollector(private val tool: SitesTool) {
         val result =
             (page.retention as? QueryResultRetention.Retained)?.reference?.value
                 ?: return ImpactOutcome.Refused(ImpactRefusalReason.RESULT_NOT_RETAINED)
-        return ImpactOutcome.Traced(ImpactTracedReport(paths = page.rowWindow?.total?.value ?: page.items.size, result = result))
+        return ImpactOutcome.Traced(
+            ImpactTracedReport(paths = page.rowWindow?.total?.value ?: page.items.size, result = result)
+        )
     }
 
     /** The retained result of a qualified run, or null when the run retained none. */
     private fun retainedPaths(document: JsonObject): String? =
         when (
-            val decoded =
-                decode(document, ImpactRetentionDocument.serializer(), SitesRefusalReason.PAGE_UNREADABLE)
+            val decoded = decode(document, ImpactRetentionDocument.serializer(), SitesRefusalReason.PAGE_UNREADABLE)
         ) {
             is Refinement.Rejected -> null
             is Refinement.Refined -> (decoded.value.retention as? QueryResultRetention.Retained)?.reference?.value
@@ -152,11 +153,19 @@ internal class ImpactCollector(private val tool: SitesTool) {
     private fun qualified(result: String, exit: PublicShellExit): ImpactOutcome =
         when (
             val read =
-                pager.read(findingsAction(result), findingsOutput, ImpactFindingRow.serializer(), PageAdmission.QUALIFIED)
+                pager.read(
+                    findingsAction(result),
+                    findingsOutput,
+                    ImpactFindingRow.serializer(),
+                    PageAdmission.QUALIFIED,
+                )
         ) {
             is Refinement.Rejected -> ImpactOutcome.Stopped(read.failure)
             is Refinement.Refined ->
-                ImpactOutcome.Qualified(ImpactQualifiedReport(result = result, frontiers = frontiers(read.value.rows)), exit)
+                ImpactOutcome.Qualified(
+                    ImpactQualifiedReport(result = result, frontiers = frontiers(read.value.rows)),
+                    exit,
+                )
         }
 }
 

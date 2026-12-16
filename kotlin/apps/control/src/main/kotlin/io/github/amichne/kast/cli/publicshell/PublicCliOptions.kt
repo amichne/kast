@@ -129,6 +129,20 @@ private val diagnosticFlags =
         PublicCliFlag.VERBOSE,
     )
 
+/** `result read` takes one retained result, its cursors, an issued detail selector and the output to present. */
+private val resultReadFlags =
+    setOf(
+        PublicCliFlag.REF,
+        PublicCliFlag.CURSOR,
+        PublicCliFlag.EVIDENCE_CURSOR,
+        PublicCliFlag.DETAIL,
+        PublicCliFlag.OUTPUT,
+        PublicCliFlag.FIELDS,
+        PublicCliFlag.MAX_RESULTS,
+        PublicCliFlag.MAX_BYTES,
+        PublicCliFlag.VERBOSE,
+    )
+
 /** `query sites` takes one reference, the relation scope and the two report selections. */
 private val sitesFlags =
     setOf(
@@ -152,7 +166,9 @@ private val affectedFlags =
         PublicCliFlag.RELATION_EXCLUDE_GENERATED,
     )
 
-/** `query impact` takes one reference, the seed and flow of its run, and the relation scope and packs of its callers. */
+/**
+ * `query impact` takes one reference, the seed and flow of its run, and the relation scope and packs of its callers.
+ */
 private val impactFlags =
     setOf(
         PublicCliFlag.REF,
@@ -169,19 +185,7 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
     when (command) {
         PublicCliCommandId.QUERY,
         PublicCliCommandId.QUERY_PLAN -> processFlags + queryFlags
-        PublicCliCommandId.RESULT_READ ->
-            processFlags +
-                setOf(
-                    PublicCliFlag.REF,
-                    PublicCliFlag.CURSOR,
-                    PublicCliFlag.EVIDENCE_CURSOR,
-                    PublicCliFlag.DETAIL,
-                    PublicCliFlag.OUTPUT,
-                    PublicCliFlag.FIELDS,
-                    PublicCliFlag.MAX_RESULTS,
-                    PublicCliFlag.MAX_BYTES,
-                    PublicCliFlag.VERBOSE,
-                )
+        PublicCliCommandId.RESULT_READ -> processFlags + resultReadFlags
         PublicCliCommandId.RESULT_RESUME ->
             processFlags +
                 setOf(

@@ -51,7 +51,8 @@ class PublicImpactTest {
             ImpactReplyFixtures.unseeded(QueryProducerSeedUnavailableDocument.JAVA_CALL_SITE),
         )
 
-    private val stopped = ImpactFindingTerminalDocument.ExecutionStop(ImpactFindingExecutionStopDocument.Cycle(count(1)))
+    private val stopped =
+        ImpactFindingTerminalDocument.ExecutionStop(ImpactFindingExecutionStopDocument.Cycle(count(1)))
 
     private fun flow(cause: ImpactFlowUnsupportedDocument) = ImpactFindingTerminalDocument.UnresolvedFlow(cause)
 
@@ -129,7 +130,10 @@ class PublicImpactTest {
         assertEquals(preparePublicReply(ImpactReplyFixtures.unproven).exit, presented.exit)
         assertEquals(
             ImpactOutcome.Qualified(
-                ImpactQualifiedReport(result = recipeResult.value, frontiers = listOf(ImpactFrontierCount("EXECUTION_STOP", 1))),
+                ImpactQualifiedReport(
+                    result = recipeResult.value,
+                    frontiers = listOf(ImpactFrontierCount("EXECUTION_STOP", 1)),
+                ),
                 presented.exit,
             ),
             outcome,
@@ -174,11 +178,11 @@ class PublicImpactTest {
         assertEquals(preparePublicReply(callers), presentImpact(outcome))
     }
 
-    @Test
-    fun `the command reads its seed position and flow and rejects any other spelling`() {
-        fun parse(vararg flags: String) =
-            parsePublicCliArguments(listOf("query", "impact", "--ref", "exact:v5:A", *flags))
+    private fun parse(vararg flags: String) =
+        parsePublicCliArguments(listOf("query", "impact", "--ref", "exact:v5:A", *flags))
 
+    @Test
+    fun `the command reads its seed, flow, scope and packs, and defaults to the first seed and flow`() {
         assertEquals(
             Refinement.Refined(
                 PublicCliCommand.Impact(
@@ -220,9 +224,23 @@ class PublicImpactTest {
                 "--packs",
             ),
         )
-        for (flags in listOf(listOf("--seed", "0"), listOf("--seed", "01"), listOf("--seed", "-1"),
-            listOf("--seed", ""), listOf("--flow", "KOTLIN_FORWARD_V1"), listOf("--packs=a,,b")))
-            assertEquals(Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE), parse(*flags.toTypedArray()), "$flags")
+    }
+
+    @Test
+    fun `the command rejects any other seed, flow or pack spelling and a missing reference`() {
+        for (flags in
+            listOf(
+                listOf("--seed", "0"),
+                listOf("--seed", "01"),
+                listOf("--seed", "-1"),
+                listOf("--seed", ""),
+                listOf("--flow", "KOTLIN_FORWARD_V1"),
+                listOf("--packs=a,,b"),
+            )) assertEquals(
+            Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE),
+            parse(*flags.toTypedArray()),
+            "$flags",
+        )
         assertEquals(
             Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE),
             parsePublicCliArguments(listOf("query", "impact")),
