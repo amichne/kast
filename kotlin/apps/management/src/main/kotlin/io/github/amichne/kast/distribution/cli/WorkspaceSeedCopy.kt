@@ -10,13 +10,14 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
 
 /**
- * Copies the seed storage byte for byte into an empty private destination, for a recipient whose filesystem cannot
- * clone. The source admission is the clone's own, so a copy reads nothing a clone would refuse.
+ * Copies admitted storage into an empty private destination. A snapshot can limit its extra disk use before any file is
+ * copied. A recipient still gets the full storage it requested.
  */
 internal fun copyWorkspaceSystem(
     source: Path,
     destination: Path,
     scope: WorkspaceSeedScope,
+    maximumBytes: Long? = null,
 ): Refinement<Unit, WorkspaceSeedCloneStage> {
     var stage = WorkspaceSeedCloneStage.SOURCE_ADMISSION
     return try {
@@ -27,6 +28,8 @@ internal fun copyWorkspaceSystem(
                 is Refinement.Refined -> selected.value
             }
         stage = WorkspaceSeedCloneStage.COPY
+        if (maximumBytes != null && !fitsCopyBudget(paths, maximumBytes))
+            return Refinement.Rejected(WorkspaceSeedCloneStage.COPY_LIMIT)
         for (path in paths) {
             val target = destination.resolve(source.relativize(path))
             if (Files.isDirectory(path, NOFOLLOW_LINKS))
@@ -41,4 +44,15 @@ internal fun copyWorkspaceSystem(
     } catch (_: SecurityException) {
         Refinement.Rejected(stage)
     }
+}
+
+private fun fitsCopyBudget(paths: List<Path>, maximumBytes: Long): Boolean {
+    var remaining = maximumBytes
+    for (path in paths) {
+        if (Files.isDirectory(path, NOFOLLOW_LINKS)) continue
+        val size = Files.size(path)
+        if (size > remaining) return false
+        remaining -= size
+    }
+    return true
 }

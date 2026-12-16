@@ -20,11 +20,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
 /**
- * One saved index per IDE distribution and Gradle home. Local captures clone only the indexes of a stopped Host. Import
+ * One saved index per IDE distribution and Gradle home. Local captures save only the indexes of a stopped Host. Import
  * publishes into the same slot and can also provide a project model for the original checkout. Other workspaces still
  * receive only the indexes.
  */
-internal class WorkspaceSeedSnapshots(store: ContainerStore) {
+internal class WorkspaceSeedSnapshots(
+    store: ContainerStore,
+    private val usableSpace: (Path) -> Long = { Files.getFileStore(it).usableSpace },
+) {
     private val root: Path = store.root.resolve("shared/seeds")
 
     /** Refreshes the snapshot from a donor whose stop is already proven. A busy snapshot is left as it is. */
@@ -123,22 +126,43 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
     ): WorkspaceSeedSnapshotOutcome {
         val current = root.resolve(key)
         discardLeftovers(key)
-        if (readSnapshot(current) == source) return WorkspaceSeedSnapshotOutcome.Unchanged
+        val saved = readSnapshot(current)
+        // Only an explicit import may replace a prepared model with an index-only snapshot.
+        if (saved == source || saved?.project != null) return WorkspaceSeedSnapshotOutcome.Unchanged
         val staging = root.resolve(".staging-$key-${UUID.randomUUID()}")
-        val system = Files.createDirectories(staging.resolve("system"), privateMode)
-        when (val copied = clone(donor.state.resolve("system"), system)) {
-            WorkspaceSeedClone.Completed -> Unit
-            is WorkspaceSeedClone.Unsupported -> {
-                discard(staging)
-                return WorkspaceSeedSnapshotOutcome.UnsupportedFilesystem(copied.cause)
-            }
-            is WorkspaceSeedClone.Failed -> {
-                discard(staging)
-                return WorkspaceSeedSnapshotOutcome.CaptureFailed
-            }
+        val from = donor.state.resolve("system")
+        try {
+            val system = Files.createDirectories(staging.resolve("system"), privateMode)
+            val result =
+                when (val cloned = clone(from, system)) {
+                    WorkspaceSeedClone.Completed -> WorkspaceSeedSnapshotOutcome.Captured
+                    is WorkspaceSeedClone.Failed -> WorkspaceSeedSnapshotOutcome.CaptureFailed
+                    is WorkspaceSeedClone.Unsupported ->
+                        if (saved != null) WorkspaceSeedSnapshotOutcome.Unchanged
+                        else copySnapshot(from, system, cloned.cause)
+                }
+            if (result == WorkspaceSeedSnapshotOutcome.Captured || result is WorkspaceSeedSnapshotOutcome.Copied)
+                publish(key, staging, source)
+            return result
+        } finally {
+            discard(staging)
         }
-        publish(key, staging, source)
-        return WorkspaceSeedSnapshotOutcome.Captured
+    }
+
+    private fun copySnapshot(
+        source: Path,
+        system: Path,
+        cause: WorkspaceSeedCloneUnsupported,
+    ): WorkspaceSeedSnapshotOutcome {
+        if (discardWorkspaceSeed(system) is Refinement.Rejected) return WorkspaceSeedSnapshotOutcome.CaptureFailed
+        // Leave room for at least one recipient on this filesystem.
+        val limit = minOf(MAXIMUM_COPY_BYTES, usableSpace(system) / 2)
+        return when (val copy = copyWorkspaceSystem(source, system, WorkspaceSeedScope.INDEX, limit)) {
+            is Refinement.Refined -> WorkspaceSeedSnapshotOutcome.Copied(cause)
+            is Refinement.Rejected ->
+                if (copy.failure == WorkspaceSeedCloneStage.COPY_LIMIT) WorkspaceSeedSnapshotOutcome.CopyLimit(cause)
+                else WorkspaceSeedSnapshotOutcome.CaptureFailed
+        }
     }
 
     /**
@@ -189,7 +213,9 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
     private fun readSnapshot(snapshot: Path): WorkspaceSeedSnapshotRecord? {
         if (Files.notExists(snapshot, NOFOLLOW_LINKS)) return null
         if (admitPrivateContainerDirectory(snapshot) is Refinement.Rejected) return null
-        if (admitPrivateContainerDirectory(snapshot.resolve("system")) is Refinement.Rejected) return null
+        val system = snapshot.resolve("system")
+        if (admitPrivateContainerDirectory(system) is Refinement.Rejected) return null
+        if (!WORKSPACE_SEED_STORAGE.all { Files.isDirectory(system.resolve(it), NOFOLLOW_LINKS) }) return null
         return when (val record = readContainerRecord<WorkspaceSeedSnapshotRecord>(snapshot.resolve(SNAPSHOT_RECORD))) {
             is Refinement.Rejected -> null
             is Refinement.Refined ->
@@ -240,6 +266,7 @@ internal class WorkspaceSeedSnapshots(store: ContainerStore) {
 
     companion object {
         private const val SNAPSHOT_RECORD = "seed.json"
+        private const val MAXIMUM_COPY_BYTES = 1L shl 30
         private val privateMode = PosixFilePermissions.asFileAttribute(containerDirectoryMode)
 
         /** Index storage is valid for one IDE distribution; the Gradle home decides how much a recipient reuses. */
@@ -270,8 +297,12 @@ internal sealed interface WorkspaceSeedSnapshotOutcome {
     @Serializable @SerialName("NOT_SHARED") data object NotShared : WorkspaceSeedSnapshotOutcome
 
     @Serializable
-    @SerialName("UNSUPPORTED_FILESYSTEM")
-    data class UnsupportedFilesystem(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedSnapshotOutcome
+    @SerialName("COPIED")
+    data class Copied(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedSnapshotOutcome
+
+    @Serializable
+    @SerialName("COPY_LIMIT")
+    data class CopyLimit(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedSnapshotOutcome
 
     @Serializable @SerialName("CAPTURE_FAILED") data object CaptureFailed : WorkspaceSeedSnapshotOutcome
 }

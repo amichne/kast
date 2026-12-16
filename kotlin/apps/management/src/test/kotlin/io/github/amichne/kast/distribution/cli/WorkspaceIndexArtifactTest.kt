@@ -96,6 +96,12 @@ class WorkspaceIndexPreparedTest {
         assertFalse(Files.exists(other.state.resolve("system/projects")))
         assertFalse(Files.exists(other.state.resolve("system/kast-projects")))
         recordExit(other)
+        assertEquals(
+            WorkspaceSeedSnapshotOutcome.Unchanged,
+            WorkspaceSeedSnapshots(store).capture(other) { _, _ ->
+                error("A local index cannot evict a prepared model")
+            },
+        )
         val same = create(store, temporary, "donor", runtime)
         for ((path, expected) in project) assertTrue(
             Files.readString(same.state.resolve(path)).contains(expected),
