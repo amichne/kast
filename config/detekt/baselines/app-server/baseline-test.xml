@@ -2,10 +2,14 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>CognitiveComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
+    <ID>CognitiveComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$private fun admitParent: BrokerSocketParentAdmission</ID>
     <ID>CognitiveComplexMethod:DesktopAttachmentTest.kt:DesktopAttachmentTest$@Test fun `discovery and all command outcomes use the injected filesystem`</ID>
     <ID>CognitiveComplexMethod:InstalledBrokerServerTest.kt:InstalledBrokerServerTest.EchoCodexLauncher$override suspend fun launch: CodexAppServerProcessAdmission</ID>
     <ID>CognitiveComplexMethod:InstalledKastCatalogFixture.kt:internal fun installedKastCatalogFixture: String</ID>
+    <ID>CyclomaticComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
     <ID>HasPlatformType:BrokerSessionHubTest.kt:BrokerSessionHubTest.Fixture$val root = root.toRealPath()</ID>
+    <ID>InjectDispatcher:BrokerSocketProbe.kt:JdkBrokerSocketProbe$IO</ID>
     <ID>InjectDispatcher:CoordinatorStatusCapacityTest.kt:CoordinatorStatusCapacityTest$IO</ID>
     <ID>InjectDispatcher:DesktopStdioProtocolIntegrationTest.kt:DesktopStdioProtocolIntegrationTest$IO</ID>
     <ID>InjectDispatcher:KtorBrokerServerTest.kt:KtorBrokerServerTest$IO</ID>
@@ -171,6 +175,7 @@
     <ID>NoNameShadowing:InstalledBrokerServerTest.kt:InstalledBrokerServerTest.EchoCodexLauncher$request</ID>
     <ID>NoNameShadowing:PublicToolContractTest.kt:PublicToolSchemaTest${ it.jsonPrimitive.content }</ID>
     <ID>NoNameShadowing:PublicToolContractTest.kt:PublicToolSchemaTest${ visit(it.jsonObject, check) }</ID>
+    <ID>TooGenericExceptionCaught:BrokerSocketProbe.kt:JdkBrokerSocketProbe$failure: Exception</ID>
     <ID>UnusedParameter:KtorBrokerServerTest.kt:KtorBrokerServerTest$@TempDir temporary: Path</ID>
     <ID>UnusedPrivateFunction:CodexProtocolAdapterTest.kt:CodexProtocolAdapterTest$private fun assertSanitizedKastArguments</ID>
     <ID>UnusedVariable:CodexProtocolAdapterTest.kt:CodexProtocolAdapterTest$val failure = Json.parseToJsonElement("""{"failure":"INVALID_ARGUMENTS"}""")</ID>
