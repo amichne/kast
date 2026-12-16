@@ -10,13 +10,16 @@ from pathlib import Path
 from extract import (
     INVENTORY_HEADER,
     AnchorStatus,
+    UNOWNED,
     ExtractionFailed,
+    ModuleId,
     RepositoryPath,
     RequestFailure,
     Resolved,
     Revision,
     Unresolved,
     extract,
+    module_of,
     resolve,
 )
 from flow import Form, Shape
@@ -82,6 +85,14 @@ class AnchorTest(unittest.TestCase):
         with owned:
             self.assertEqual(Resolved(1, ()), resolve(examined, RepositoryPath("run.go"), Form.GO, "Run", None))
             self.assertEqual(Resolved(1, ()), resolve(examined, RepositoryPath("recipe"), Form.SHELL, "cmd_impact", None))
+
+
+class OwnershipTest(unittest.TestCase):
+    def test_the_most_specific_owner_wins_and_an_unowned_path_is_named(self) -> None:
+        owners = {"kotlin/engine": ModuleId(":engine"), "kotlin/engine/demo": ModuleId(":demo")}
+        self.assertEqual(ModuleId(":demo"), module_of(SOURCE, owners))
+        self.assertEqual(ModuleId(":engine"), module_of("kotlin/engine/Other.kt", owners))
+        self.assertEqual(UNOWNED, module_of("kotlin/engine-tools/Other.kt", owners))
 
 
 class ExtractionTest(unittest.TestCase):

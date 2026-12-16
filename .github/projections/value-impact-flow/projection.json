@@ -2,16 +2,19 @@
   "$schema": "https://schemas.projections.githubnext.com/definition/v0.json",
   "id": "value-impact-flow",
   "title": "Value impact and affected-use flow",
-  "description": "The stages of a value impact investigation (`kast recipe impact`) and an affected-use trace (`kast recipe verdict --terminal trace`, `kast recipe affected`), grouped by owning module. Each stage and each finite outcome is pinned to one declaration; outcomes list their cases, so a comparison shows a new stop cause or a moved stage.",
+  "description": "The stages of a value impact investigation (`kast recipe impact`) and an affected-use trace (`kast recipe verdict --terminal trace`, `kast recipe affected`), in flow order, each tagged with its owning module. Each stage and each finite outcome is pinned to one declaration; outcomes list their cases, so a comparison shows a new stop cause or a moved stage.",
   "extractor": {
-    "command": ["python3", ".github/projections/value-impact-flow/extract.py"],
+    "command": [
+      "python3",
+      ".github/projections/value-impact-flow/extract.py"
+    ],
     "access": "files",
     "sources": [
       ".github/projections/value-impact-flow/extract.py",
       ".github/projections/value-impact-flow/flow.py"
     ]
   },
-  "renderer": "architecture",
+  "renderer": "graph-horizontal",
   "relevance": [
     "gradle/projects.tsv",
     "agent-tools/skills/kast/scripts/kast-recipe",
@@ -30,8 +33,8 @@
       "icon": "/data/icon",
       "colorBy": "/data/flow",
       "sizeBy": "/data/cases",
-      "tags": "/data/produces",
-      "source": true
+      "tags": "/data/module",
+      "labels": "/data/produces"
     }
   },
   "execution": {

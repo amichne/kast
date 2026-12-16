@@ -1,7 +1,7 @@
 """Project the declared value-impact and affected-use flows onto one examined revision.
 
 The flow model in `flow.py` comes from the definition's revision. This extractor reads only the
-examined revision's files: `gradle/projects.tsv` names each module, and each stage anchor is checked
+examined revision's files: `gradle/projects.tsv` names the module that owns each stage, and each stage anchor is checked
 against its declaring file. A missing anchor stays in the graph with its finite status, so a
 comparison shows where the declared flow and the source disagree.
 """
@@ -231,7 +231,7 @@ def stage_icon(stage: Stage) -> str:
             assert_never(stage.form)
 
 
-def stage_entity(stage: Stage, anchor: Anchor) -> dict[str, object]:
+def stage_entity(stage: Stage, anchor: Anchor, module: ModuleId) -> dict[str, object]:
     return {
         "id": f"stage:{stage.id}",
         "kind": "stage",
@@ -241,6 +241,7 @@ def stage_entity(stage: Stage, anchor: Anchor) -> dict[str, object]:
             "flow": flow_label(stage.flow),
             "declaration": stage.declaration,
             "produces": stage.produces,
+            "module": module.value,
             "file": stage.path,
             "icon": stage_icon(stage),
         }
@@ -250,7 +251,7 @@ def stage_entity(stage: Stage, anchor: Anchor) -> dict[str, object]:
     }
 
 
-def outcome_entity(outcome: Outcome, anchor: Anchor) -> dict[str, object]:
+def outcome_entity(outcome: Outcome, anchor: Anchor, module: ModuleId) -> dict[str, object]:
     return {
         "id": f"outcome:{outcome.id}",
         "kind": "outcome",
@@ -259,6 +260,7 @@ def outcome_entity(outcome: Outcome, anchor: Anchor) -> dict[str, object]:
             "description": outcome.summary,
             "flow": flow_label(outcome.flow),
             "declaration": outcome.declaration,
+            "module": module.value,
             "file": outcome.path,
             "icon": "flag",
         }
@@ -268,12 +270,17 @@ def outcome_entity(outcome: Outcome, anchor: Anchor) -> dict[str, object]:
     }
 
 
-def module_of(path: str, owners: Mapping[str, ModuleId]) -> tuple[str, ModuleId] | None:
+UNOWNED = ModuleId("unowned")
+
+
+def module_of(path: str, owners: Mapping[str, ModuleId]) -> ModuleId:
+    """Name the most specific owner of `path`; a path no owner holds is `unowned`, never dropped."""
     candidates = [directory for directory in owners if path.startswith(directory + "/")]
-    if not candidates:
-        return None
-    directory = max(candidates, key=len)
-    return directory, owners[directory]
+    return owners[max(candidates, key=len)] if candidates else UNOWNED
+
+
+def ownership_warning(item: str, path: str, module: ModuleId) -> list[dict[str, object]]:
+    return [{"message": f"{item}: no module owns this file", "path": path}] if module == UNOWNED else []
 
 
 def extract(revision: Revision) -> dict[str, object]:
@@ -281,34 +288,22 @@ def extract(revision: Revision) -> dict[str, object]:
     entities: list[dict[str, object]] = []
     relationships: list[dict[str, object]] = []
     warnings: list[dict[str, object]] = []
-    module_entities: dict[str, dict[str, object]] = {}
-
-    def contain(item_id: str, path: str) -> None:
-        owner = module_of(path, owners)
-        if owner is None:
-            return
-        directory, module = owner
-        module_entities.setdefault(
-            directory,
-            {"id": f"module:{module.value}", "kind": "module", "label": module.value, "data": {"directory": directory}},
-        )
-        relationships.append(
-            {"id": f"contains:{module.value}:{item_id}", "kind": "contains", "from": f"module:{module.value}", "to": item_id}
-        )
 
     for stage in STAGES:
         path = RepositoryPath(stage.path)
         anchor = resolve(revision, path, stage.form, stage.declaration, None)
-        entities.append(stage_entity(stage, anchor))
+        module = module_of(stage.path, owners)
+        entities.append(stage_entity(stage, anchor, module))
         warnings.extend(warning(stage.label, path, stage.declaration, anchor))
-        contain(f"stage:{stage.id}", stage.path)
+        warnings.extend(ownership_warning(stage.label, stage.path, module))
 
     for outcome in OUTCOMES:
         path = RepositoryPath(outcome.path)
         anchor = resolve(revision, path, Form.KOTLIN, outcome.declaration, outcome.shape)
-        entities.append(outcome_entity(outcome, anchor))
+        module = module_of(outcome.path, owners)
+        entities.append(outcome_entity(outcome, anchor, module))
         warnings.extend(warning(outcome.label, path, outcome.declaration, anchor))
-        contain(f"outcome:{outcome.id}", outcome.path)
+        warnings.extend(ownership_warning(outcome.label, outcome.path, module))
         relationships.append(
             {
                 "id": f"stops:{outcome.raised_by}:{outcome.id}",
@@ -320,10 +315,9 @@ def extract(revision: Revision) -> dict[str, object]:
         )
 
     relationships.extend(edge_relationship(edge) for edge in EDGES)
-    entities.extend(module_entities[directory] for directory in sorted(module_entities))
     extraction: dict[str, object] = {
         "protocolVersion": PROTOCOL_VERSION,
-        "schema": "architecture/v0",
+        "schema": "graph/v0",
         "presence": "present",
         "entities": entities,
         "relationships": relationships,
