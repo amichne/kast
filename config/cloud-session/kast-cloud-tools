@@ -11,6 +11,7 @@
 #
 # Settings (each optional):
 #   KAST_CLOUD_PROFILE   the profile to write; default /etc/profile.d/zz-kast-cloud-tools.sh
+#   KAST_CLOUD_GRADLE_WORKERS  Gradle's worker limit; default 2 (README.md, Limits)
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -62,6 +63,10 @@ EOF
   touch "$HOME/.gradle/gradle.properties"
   sed -i '/^org\.gradle\.java\.home=/d' "$HOME/.gradle/gradle.properties"
   echo "org.gradle.java.home=$java_home" >> "$HOME/.gradle/gradle.properties"
+  # The 8 GiB daemon and one test JVM per worker do not fit a session's memory with four workers: the
+  # kernel then stops the daemon in the middle of `ci:source`.
+  sed -i '/^org\.gradle\.workers\.max=/d' "$HOME/.gradle/gradle.properties"
+  echo "org.gradle.workers.max=${KAST_CLOUD_GRADLE_WORKERS:-2}" >> "$HOME/.gradle/gradle.properties"
   # ci:portable and ship need a container runtime. The image has Docker, but nothing starts its
   # daemon, and a daemon that setup starts does not survive into the session: its process and socket
   # file remain, but nothing listens. The docker wrapper starts a daemon that answers.
