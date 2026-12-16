@@ -53,9 +53,8 @@ type Upgrade struct {
 	Confirm func(question string) bool
 	// Connect runs the new command's `agent install` on the terminal, where the person chooses agents.
 	Connect func(ctx context.Context, command string, environment []string) error
-	// Clone creates destination as a copy of source that shares its storage, which only some file systems offer. It
-	// fails, creating nothing, where it cannot; the file is then written from the archive.
-	Clone func(source, destination string) error
+	// Clone attempts to reuse a local file. On failure, assembly discards any partial copy and uses the archive.
+	Clone runtimeClone
 }
 
 // NativeUpgrade performs one `kast upgrade` beneath home.
@@ -653,8 +652,7 @@ func (u *Upgrade) replace(ctx context.Context, parsed upgradeOptions, p paths, f
 
 // prepareRuntime composes the runtime beside the store unless the store already holds it. It returns the composed
 // directory, which the caller publishes or removes.
-func prepareRuntime(source *runtimeSource, p paths, root string, clone func(source, destination string) error) (string,
-	error) {
+func prepareRuntime(source *runtimeSource, p paths, root string, clone runtimeClone) (string, error) {
 	reusable, err := reusableRuntime(root, source)
 	if err != nil || reusable {
 		return "", err

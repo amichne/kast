@@ -25,6 +25,12 @@ enum class ManagedHeadlessInstallationFailure {
     BOOTSTRAP_CHANGED,
 }
 
+/** Independent of whether the one-time read-only cache snapshot is available. */
+enum class GradleHomeOwnership {
+    KAST,
+    EXTERNAL,
+}
+
 /** The selected assembly and private state travel together to the process adapter. */
 class ManagedHeadlessInstallation
 private constructor(
@@ -34,6 +40,7 @@ private constructor(
     val plugins: Path,
     val assembly: ManagedHeadlessAssemblyRecord,
     val gradleHome: Path,
+    val gradleHomeOwnership: GradleHomeOwnership,
     val dependencyCache: ManagedDependencyCache,
     /** The shared JBR copy for Gradle and the project SDK; null keeps the Host's own JBR. */
     val gradleJavaHome: Path? = null,
@@ -100,6 +107,9 @@ private constructor(
                     plugins,
                     record,
                     dependencyHome,
+                    if (gradleHome.sharedDependencies || dependencyHome == userHome.resolve(".gradle"))
+                        GradleHomeOwnership.KAST
+                    else GradleHomeOwnership.EXTERNAL,
                     gradleHome.dependencyCache(dependencyHome),
                     gradleHome.javaHome?.let(Path::of),
                 )

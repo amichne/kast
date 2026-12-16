@@ -73,14 +73,20 @@ internal suspend fun awaitInitialWorkspaceImport(
 internal suspend fun openedAfterImport(
     imported: IdeLifecycleResult,
     target: IdeProjectTarget,
+    refreshLibraries: suspend () -> GradleLibraryRefresh = { GradleLibraryRefresh.UNCHANGED },
     awaitReady: suspend () -> IdeLifecycleResult,
-): IdeLifecycleResult =
+): IdeLifecycleResult {
     when (imported) {
-        is IdeLifecycleResult.Synced -> IdeLifecycleResult.Opened(target)
+        is IdeLifecycleResult.Synced -> Unit
         is IdeLifecycleResult.Blocked ->
-            if (imported.reason == IdeLifecycleFailure.MODEL_RELOAD_REQUIRED) awaitReady() else imported
-        else -> imported
+            if (imported.reason != IdeLifecycleFailure.MODEL_RELOAD_REQUIRED) return imported
+        else -> return imported
     }
+    // Making a recreated JAR visible can queue a scan after the import has already reported readiness.
+    return if (refreshLibraries() == GradleLibraryRefresh.REFRESHED || imported is IdeLifecycleResult.Blocked)
+        awaitReady()
+    else IdeLifecycleResult.Opened(target)
+}
 
 /**
  * With file ids from a seed but no project model, the project-open scan runs before there are source roots. A later

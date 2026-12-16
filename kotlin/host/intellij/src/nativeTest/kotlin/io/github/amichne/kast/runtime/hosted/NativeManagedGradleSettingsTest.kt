@@ -5,8 +5,10 @@ import com.intellij.openapi.externalSystem.util.calculateCrc
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.runInEdtAndGet
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.runtime.hosted.lifecycle.GradleLibraryRefresh
 import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.compareGradleSettings
+import io.github.amichne.kast.runtime.hosted.lifecycle.refreshRecreatedJars
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.nio.file.Files
@@ -14,6 +16,23 @@ import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
 
 class NativeManagedGradleSettingsTest : NativeSmartModeFixtureTest() {
+    fun testLibraryRecreatedUnderAMissingDirectoryBecomesVisibleToIntelliJ() = runBlocking {
+        val directory = Files.createDirectories(Path.of(checkNotNull(project.basePath))).toRealPath()
+        val transforms = Files.createDirectory(directory.resolve("transforms"))
+        val jar = transforms.resolve("key/transformed/lib.jar")
+        val local = LocalFileSystem.getInstance()
+        val parent = runInEdtAndGet { checkNotNull(local.refreshAndFindFileByNioFile(transforms)) }
+        assertTrue(readAction { parent.children.isEmpty() })
+        assertNull(local.findFileByNioFile(jar))
+
+        Files.createDirectories(jar.parent)
+        Files.createFile(jar)
+        assertNull(local.findFileByNioFile(jar))
+        assertEquals(GradleLibraryRefresh.REFRESHED, refreshRecreatedJars(sequenceOf(jar)))
+        assertNotNull(local.findFileByNioFile(jar))
+        assertEquals(GradleLibraryRefresh.UNCHANGED, refreshRecreatedJars(sequenceOf(jar)))
+    }
+
     fun testUnchangedGradleUserPropertiesKeepTheImportedModel() = runBlocking {
         val inputs = inputs()
         assertEquals(ManagedImportReuse.CURRENT, inputs.compare())

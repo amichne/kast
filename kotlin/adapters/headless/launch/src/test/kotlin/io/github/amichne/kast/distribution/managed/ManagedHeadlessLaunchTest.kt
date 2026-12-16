@@ -49,34 +49,35 @@ class ManagedHeadlessLaunchTest {
     }
 
     @Test
+    fun `only Kast Gradle homes bound the idle lifetime of a new import daemon`(@TempDir directory: Path) {
+        val fixture = fixture(directory)
+        val home = fixture.state.resolve("home")
+        val record = fixture.state.resolve("gradle-home.json")
+        val shared = Files.createDirectory(fixture.root.resolve("shared"))
+        val external = Files.createDirectory(fixture.root.resolve("external"))
+        fun options() = fixture.optionsStartingWith("-Dexternal.system.remote.process.idle.ttl.ms=")
+
+        val bounded = listOf("-Dexternal.system.remote.process.idle.ttl.ms=180000")
+        assertEquals(bounded, options())
+        val privateHome = Files.createDirectories(home.resolve(".gradle"))
+        Files.writeString(record, Json.encodeToString(ManagedHeadlessGradleHome(privateHome.toString())))
+        assertEquals(bounded, options())
+        Files.writeString(record, Json.encodeToString(ManagedHeadlessGradleHome(shared.toString(), true)))
+        assertEquals(bounded, options())
+        Files.createDirectories(shared.resolve("kast-read-only/modules-2"))
+        assertEquals(bounded, options())
+        Files.writeString(record, Json.encodeToString(ManagedHeadlessGradleHome(external.toString())))
+        assertEquals(emptyList<String>(), options())
+    }
+
+    @Test
     fun `a recorded shared JBR reaches the Host as one launch option`(@TempDir directory: Path) {
         val fixture = fixture(directory)
         val gradle = Files.createDirectory(fixture.root.resolve("gradle"))
         val shared = Files.createDirectories(fixture.root.resolve("jdks/key/jbr"))
         val record = fixture.state.resolve("gradle-home.json")
-        fun options(): List<String> {
-            val installation =
-                assertInstanceOf<Refinement.Refined<ManagedHeadlessInstallation>>(
-                        ManagedHeadlessInstallation.resolve(
-                            fixture.launch,
-                            fixture.state,
-                            fixture.state.resolve("home"),
-                        )
-                    )
-                    .value
-            return assertInstanceOf<Refinement.Refined<ManagedHeadlessLaunch>>(
-                    ManagedHeadlessLaunch.prepare(
-                        installation,
-                        "/usr/bin:/bin",
-                        HostIdleShutdown.Disabled,
-                        HostHeapPolicy.Inherit,
-                    )
-                )
-                .value
-                .options
-                .lines()
-                .filter { it.startsWith("-Dkast.gradle.java.home") }
-        }
+        fun options() = fixture.optionsStartingWith("-Dkast.gradle.java.home=")
+
         Files.writeString(record, Json.encodeToString(ManagedHeadlessGradleHome(gradle.toString())))
         assertEquals(emptyList<String>(), options())
         Files.writeString(
@@ -248,6 +249,26 @@ class ManagedHeadlessLaunchTest {
             ManagedHeadlessLaunchFiles.write(specification),
         )
         org.junit.jupiter.api.Assertions.assertTrue(Files.isDirectory(previousExit.resolve("held")))
+    }
+
+    private fun ManagedHeadlessInstallationFixture.optionsStartingWith(prefix: String): List<String> {
+        val installation =
+            assertInstanceOf<Refinement.Refined<ManagedHeadlessInstallation>>(
+                    ManagedHeadlessInstallation.resolve(launch, state, state.resolve("home"))
+                )
+                .value
+        return assertInstanceOf<Refinement.Refined<ManagedHeadlessLaunch>>(
+                ManagedHeadlessLaunch.prepare(
+                    installation,
+                    "/usr/bin:/bin",
+                    HostIdleShutdown.Disabled,
+                    HostHeapPolicy.Inherit,
+                )
+            )
+            .value
+            .options
+            .lines()
+            .filter { it.startsWith(prefix) }
     }
 
     private fun fixture(directory: Path, build: String = "263.8311.190") = managedHeadlessFixture(directory, build)

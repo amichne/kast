@@ -14,7 +14,7 @@ internal sealed interface ProcessObservation {
 internal fun runBounded(arguments: List<String>): ProcessObservation = runBounded(ProcessBuilder(arguments))
 
 /** Runs a short command with a bounded deadline and output. */
-internal fun runBounded(command: ProcessBuilder): ProcessObservation {
+internal fun runBounded(command: ProcessBuilder, seconds: Long = BOUNDED_PROCESS_SECONDS): ProcessObservation {
     val process =
         try {
             command.redirectError(ProcessBuilder.Redirect.DISCARD).start()
@@ -22,7 +22,7 @@ internal fun runBounded(command: ProcessBuilder): ProcessObservation {
             return ProcessObservation.Unavailable
         }
     return try {
-        if (!process.waitFor(BOUNDED_PROCESS_SECONDS, TimeUnit.SECONDS)) {
+        if (!process.waitFor(seconds, TimeUnit.SECONDS)) {
             process.destroyForcibly()
             ProcessObservation.Unavailable
         } else {

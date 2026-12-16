@@ -1,9 +1,14 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -47,10 +52,101 @@ class WorkspaceIndexProjectTest {
         )
         assertNotNull(layout.select(system))
     }
+
+    @Test
+    fun `a prepared seed needs every cache JAR it can locate and refuses one it cannot`(@TempDir temporary: Path) {
+        val state = temporary.toRealPath()
+        val root = Files.createDirectory(state.resolve("donor"))
+        val files = projectFixture(state, root)
+        val layout = IndexProjectLayout(root)
+        val system = state.resolve("system")
+        val gradleHome = state.resolve("gradle")
+        val jar = gradleHome.resolve("caches/modules-2/files-2.1/lib.jar")
+        val table = state.resolve(files.keys.single { it.endsWith("/libraries.xml") })
+        fun seeds(vararg urls: String): Boolean {
+            Files.writeString(table, libraryTable(*urls))
+            val selected = checkNotNull(layout.select(system))
+            // A seed holds only the selected model files, in the form an export writes them.
+            val exported =
+                selected.names.associateWith { name ->
+                    java.io.ByteArrayOutputStream().also { selected.write(name, it) }.toByteArray()
+                }
+            for (storage in WORKSPACE_PROJECT_STORAGE) Files.walk(system.resolve(storage)).use { paths ->
+                paths.filter { Files.isRegularFile(it) }.toList().forEach(Files::delete)
+            }
+            for ((name, bytes) in exported) Files.write(system.resolve(name), bytes)
+            return layout.canSeed(system, selected.project, gradleHome)
+        }
+        val unbuilt = "jar://${'$'}PROJECT_DIR$/build/unbuilt.jar!/"
+        assertTrue(seeds(unbuilt))
+        assertFalse(seeds("jar://$jar!/", unbuilt))
+        Files.createDirectories(jar.parent)
+        Files.createFile(jar)
+        assertTrue(seeds("jar://$jar!/", unbuilt))
+        assertTrue(seeds("jar://${'$'}PROJECT_DIR$/${root.relativize(jar)}!/"))
+        assertFalse(seeds("jar://${gradleHome.resolve("caches")}/../escape.jar!/"))
+        // A private Gradle home lies under the Host's user home, where this macro would hide its JARs.
+        assertFalse(seeds("jar://${'$'}USER_HOME$/.gradle/caches/modules-2/files-2.1/lib.jar!/"))
+    }
+
+    @Test
+    fun `library roots name the cache JARs independently of the checkout path`(@TempDir temporary: Path) {
+        val state = temporary.toRealPath()
+        val gradleHome = state.resolve("gradle")
+        val cache = gradleHome.resolve("caches")
+        fun roots(root: Path, vararg urls: String): LibraryRoots? {
+            val files = projectFixture(root.parent, root)
+            Files.writeString(
+                root.parent.resolve(files.keys.single { it.endsWith("/libraries.xml") }),
+                libraryTable(*urls),
+            )
+            return IndexProjectLayout(root).libraryRoots(root.parent.resolve("system"), gradleHome)
+        }
+        val first = Files.createDirectories(state.resolve("one/donor"))
+        val second = Files.createDirectories(state.resolve("two/nested/donor"))
+        val jar = cache.resolve("modules-2/files-2.1/lib-1.0.jar")
+        val relative = "jar://${'$'}PROJECT_DIR$/${first.relativize(jar)}!/"
+        val unbuilt = "jar://${'$'}PROJECT_DIR$/build/unbuilt.jar!/"
+        val original = checkNotNull(roots(first, relative, unbuilt))
+        assertEquals(original, roots(second, "jar://$jar!/"))
+        assertNotEquals(original, roots(second, "jar://${cache.resolve("modules-2/files-2.1/lib-2.0.jar")}!/"))
+        assertNull(roots(second, "jar://${'$'}USER_HOME$/.gradle/caches/lib.jar!/"))
+    }
 }
+
+private fun libraryTable(vararg urls: String): String =
+    """<component name="libraryTable"><library name="lib"><CLASSES>""" +
+        urls.joinToString("") { """<root url="$it" />""" } +
+        "</CLASSES></library></component>"
 
 internal fun projectFixture(donor: AdmittedContainer): Map<String, String> =
     projectFixture(donor.state, donor.workspace)
+
+/** A valid project archive whose Gradle binary dependencies are absent on the receiving machine. */
+internal fun cachedLibraryArtifact(store: ContainerStore, donor: AdmittedContainer, zip: Path): List<Path> {
+    Files.writeString(donor.state.resolve("system/index/saved"), "index")
+    val project = projectFixture(donor)
+    val table = donor.state.resolve(project.keys.single { it.endsWith("/libraries.xml") })
+    val first = store.sharedGradleHome.resolve("caches/9/transforms/key/transformed/lib.jar")
+    val second = store.sharedGradleHome.resolve("caches/modules-2/files-2.1/lib.jar")
+    val relative = donor.workspace.relativize(first)
+    Files.writeString(
+        table,
+        """<component name="libraryTable"><library name="lib">
+            <CLASSES>
+                <root url="jar://${'$'}PROJECT_DIR$/$relative!/" />
+                <root url="jar://$second!/" />
+                <root url="jar://${'$'}PROJECT_DIR$/build/unbuilt.jar!/" />
+            </CLASSES>
+            <SOURCES><root url="jar://$second-sources.jar!/" /></SOURCES>
+        </library></component>""",
+    )
+    val exported =
+        exportWorkspaceIndex(store, donor.owned, zip, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }
+            as WorkspaceIndexExport.Exported
+    assertEquals(2, exported.manifest.schemaVersion)
+    return listOf(first, second)
+}
 
 private fun projectFixture(state: Path, workspace: Path): Map<String, String> {
     val id = ContainerId.forWorkspace(workspace)

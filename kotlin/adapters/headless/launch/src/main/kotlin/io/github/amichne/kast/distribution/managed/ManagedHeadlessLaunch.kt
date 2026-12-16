@@ -196,7 +196,10 @@ private constructor(
                 "-Didea.system.path=${runtime.state}/system",
                 "-Didea.log.path=${runtime.state}/log",
                 "-Didea.plugins.path=${runtime.plugins}",
-            ) + GRADLE_IMPORT_OPTIONS + SDK_OPTIONS + linuxHeadlessOptions(runtime.launch.layout)
+            ) +
+                gradleImportOptions(runtime.gradleHomeOwnership) +
+                SDK_OPTIONS +
+                linuxHeadlessOptions(runtime.launch.layout)
 
         /**
          * The Host serves no read before the complete model settles. Publish that model once, without the partial phase
@@ -204,6 +207,18 @@ private constructor(
          */
         private val GRADLE_IMPORT_OPTIONS =
             listOf("-Dgradle.phased.sync.enabled=false", "-Dgradle.output.sync.progress.events=false")
+
+        /**
+         * IDEA passes this lifetime to GradleConnector.daemonMaxIdleTime when starting a daemon. Gradle owns the idle
+         * check. Three minutes keeps a daemon warm through a short build-script edit. We never send a stop command or
+         * scan a registry here. Leave the connector default for a developer's Gradle home.
+         */
+        private fun gradleImportOptions(ownership: GradleHomeOwnership): List<String> =
+            when (ownership) {
+                GradleHomeOwnership.KAST ->
+                    GRADLE_IMPORT_OPTIONS + "-Dexternal.system.remote.process.idle.ttl.ms=180000"
+                GradleHomeOwnership.EXTERNAL -> GRADLE_IMPORT_OPTIONS
+            }
 
         /**
          * A project SDK name that no longer resolves stays unresolved until the Host assigns the managed JBR. The IDE
