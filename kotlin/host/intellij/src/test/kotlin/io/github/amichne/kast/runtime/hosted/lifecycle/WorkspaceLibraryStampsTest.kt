@@ -32,9 +32,9 @@ class WorkspaceLibraryStampsTest {
         val ids = fixture.records(listOf(current, stale, outside, fixture.home.resolve("caches/modules-2/lib.pom")))
         Files.setLastModifiedTime(stale, FileTime.fromMillis(STAMP + 60_000))
         val copy = fixture.copy()
-        val table = copy.resolve("stamps.json")
+        val table = copy.resolve(GradleLibraryStamps.ENTRY)
 
-        val report = run("record", copy, fixture.home, table)
+        val report = run("record", copy, fixture.home)
 
         assertEquals(
             GradleLibraryStampRecording(recorded = 1, stale = 1),
@@ -63,14 +63,14 @@ class WorkspaceLibraryStampsTest {
         Files.setLastModifiedTime(edited, FileTime.fromMillis(later))
         Files.delete(missing)
         val copy = fixture.copy()
-        val table = copy.resolve("stamps.json")
+        val table = copy.resolve(GradleLibraryStamps.ENTRY)
         val listed = listOf(moved, same, edited, missing).map { fixture.home.relativize(it).toString() }
         Files.writeString(
             table,
             json.encodeToString(GradleLibraryStamps(listed.map { GradleLibraryFile(it, 3, ABC_SHA256) })),
         )
 
-        val report = run("restore", copy, fixture.home, table)
+        val report = run("restore", copy, fixture.home)
 
         assertEquals(
             GradleLibraryStampRestoration(restored = 1, current = 1, changed = 1, absent = 1),
@@ -91,13 +91,13 @@ class WorkspaceLibraryStampsTest {
         val ids = fixture.records(listOf(outside))
         Files.setLastModifiedTime(outside, FileTime.fromMillis(STAMP + 60_000))
         val copy = fixture.copy()
-        val table = copy.resolve("stamps.json")
+        val table = copy.resolve(GradleLibraryStamps.ENTRY)
         Files.writeString(
             table,
             json.encodeToString(GradleLibraryStamps(listOf(GradleLibraryFile("../escape.jar", 3, ABC_SHA256)))),
         )
 
-        assertThrows(IllegalArgumentException::class.java) { run("restore", copy, fixture.home, table) }
+        assertThrows(IllegalArgumentException::class.java) { run("restore", copy, fixture.home) }
         assertEquals(STAMP, fixture.timestamp(copy, ids.getValue(outside)))
     }
 
@@ -150,12 +150,12 @@ class WorkspaceLibraryStampsTest {
             factory.open(directory.resolve("records.dat")).use { it.getTimestamp(id) }
     }
 
-    private fun run(mode: String, copy: Path, home: Path, table: Path): String {
+    private fun run(mode: String, copy: Path, home: Path): String {
         val captured = ByteArrayOutputStream()
         val previous = System.out
         System.setOut(PrintStream(captured, true))
         try {
-            WorkspaceLibraryStamps.main(arrayOf(mode, copy.toString(), home.toString(), table.toString()))
+            WorkspaceLibraryStamps.main(arrayOf(mode, copy.toString(), home.toString()))
         } finally {
             System.setOut(previous)
         }

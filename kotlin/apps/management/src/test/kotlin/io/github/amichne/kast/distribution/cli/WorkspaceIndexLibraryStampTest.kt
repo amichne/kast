@@ -108,7 +108,8 @@ class WorkspaceIndexLibraryStampTest {
             """
             #!/bin/sh
             [ "${'$'}3" = io.github.amichne.kast.runtime.hosted.lifecycle.WorkspaceLibraryStamps ] || exit 9
-            [ "${'$'}4" = restore ] && [ "${'$'}6" = "$gradleHome" ] && [ -f "${'$'}7" ] || exit 9
+            [ "${'$'}#" = 6 ] && [ "${'$'}4" = restore ] && [ "${'$'}6" = "$gradleHome" ] || exit 9
+            [ -f "${'$'}5/${GradleLibraryStamps.ENTRY}" ] || exit 9
             printf '%s' recipient > "${'$'}5/records.dat"
             printf '%s' '${containerJson.encodeToString(report)}'
             """

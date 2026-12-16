@@ -30,15 +30,19 @@ import kotlinx.serialization.json.Json
  * is only read.
  */
 internal object WorkspaceLibraryStamps {
-    /** `record COPY GRADLE_HOME TABLE` or `restore COPY GRADLE_HOME TABLE`. Prints the counts as JSON. */
+    /**
+     * `record COPY GRADLE_HOME` or `restore COPY GRADLE_HOME`, with the table at `COPY/kast-library-stamps.json`.
+     * Prints the counts as JSON.
+     */
     @JvmStatic
     fun main(args: Array<String>) {
         require(args.size == ARGUMENT_COUNT)
         val mode = requireNotNull(StampMode.entries.firstOrNull { it.argument == args[0] })
         val copy = ManagedHeadlessHost.canonical(args[1])
         val gradleHome = ManagedHeadlessHost.canonical(args[2])
-        val table = Path.of(args[3])
-        require(copy.fileName.toString().startsWith("index-records-") && table.isAbsolute)
+        require(copy.fileName.toString().startsWith("index-records-"))
+        // The table lives only in the private copy, beside the records it describes.
+        val table = copy.resolve(GradleLibraryStamps.ENTRY)
         val records = copy.resolve("records.dat")
         val names = copy.resolve("names.dat")
         require(Files.isRegularFile(records, NOFOLLOW_LINKS) && Files.isRegularFile(names, NOFOLLOW_LINKS))
@@ -198,7 +202,7 @@ internal object WorkspaceLibraryStamps {
 
     private val json = Json { encodeDefaults = true }
     private val sha256Text = Regex("[0-9a-f]{64}")
-    private const val ARGUMENT_COUNT = 4
+    private const val ARGUMENT_COUNT = 3
     private val ARCHIVE_SUFFIXES = listOf(".jar", ".zip")
     private const val BUFFER_BYTES = 1 shl 20
 }

@@ -37,7 +37,7 @@ internal fun writeLibraryStamps(container: AdmittedContainer, copy: Path, zip: Z
                 container.runtime,
                 container.home,
                 STAMP_TOOL,
-                listOf("record", copy.toString(), container.gradleHome.toString(), table.toString()),
+                listOf("record", copy.toString(), container.gradleHome.toString()),
                 STAMP_SECONDS,
             )
         ) ?: return false
@@ -72,7 +72,7 @@ internal fun restoreLibraryStamps(
                     runtime,
                     copy,
                     STAMP_TOOL,
-                    listOf("restore", copy.toString(), gradleHome.toString(), file.toString()),
+                    listOf("restore", copy.toString(), gradleHome.toString()),
                     STAMP_SECONDS,
                 )
             ) ?: return@withRecordsCopy false
