@@ -11,6 +11,8 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
 import java.util.UUID
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -59,7 +61,9 @@ internal fun seedGeneration(
             is Refinement.Rejected -> WorkspaceSeedResult.NoEligibleDonor
             is Refinement.Refined ->
                 if (ideStopped(previous))
-                    cloneSeed(previous, staging, WorkspaceSeedScope.WORKSPACE) { source, destination ->
+                    cloneSeed(previous, staging, WorkspaceSeedScope.WORKSPACE, WorkspaceSeedAffinity.SAME_WORKSPACE) {
+                            source,
+                            destination ->
                             clone(source, destination, WorkspaceSeedScope.WORKSPACE)
                         }
                         .also {
@@ -142,9 +146,16 @@ private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Ref
 internal sealed interface WorkspaceSeedResult {
     @Serializable @SerialName("NOT_REQUESTED") data object NotRequested : WorkspaceSeedResult
 
+    /** [affinity] is the rank that chose the donor: how much of its work this workspace reuses. */
+    @OptIn(ExperimentalSerializationApi::class)
     @Serializable
     @SerialName("SEEDED")
-    data class Seeded(val donor: String, val transfer: WorkspaceSeedTransfer) : WorkspaceSeedResult
+    data class Seeded(
+        val donor: String,
+        val transfer: WorkspaceSeedTransfer,
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        val affinity: WorkspaceSeedAffinity = WorkspaceSeedAffinity.UNRECORDED,
+    ) : WorkspaceSeedResult
 
     /**
      * The snapshot supplied the storage. A prepared snapshot for this exact checkout takes precedence over a stopped
@@ -215,6 +226,9 @@ private data class WorkspaceSeedProgress(val result: WorkspaceSeedResult, val ev
 
 private class WorkspaceSeedCandidate(val container: AdmittedContainer, val modified: FileTime)
 
+/** A candidate with the rank that orders it: the work it saves first, then the newest exit record. */
+private class RankedSeedCandidate(val candidate: WorkspaceSeedCandidate, val affinity: WorkspaceSeedAffinity)
+
 private fun selectWorkspaceSeed(
     store: ContainerStore,
     staged: StagedContainerCreation,
@@ -231,7 +245,11 @@ private fun selectWorkspaceSeed(
             .filterIsInstance<ContainerStoreEntry.Admitted>()
             .map { it.workspace }
             .filter { it.gradleHome == staged.creation.gradleHome }
-    val candidates = seedCandidates(store, compatible, staged.container.runtime)
+    val candidates =
+        rankSeedCandidates(
+            seedCandidates(store, compatible, staged.container.runtime),
+            WorkspaceSeedIdentity.of(staged.creation.workspace),
+        )
     val snapshots = WorkspaceSeedSnapshots(store)
     if (candidates.isNotEmpty())
         snapshots.seed(staged, clone, projectOnly = true)?.let {
@@ -239,10 +257,19 @@ private fun selectWorkspaceSeed(
         }
     val indexClone = clone.scoped(WorkspaceSeedScope.INDEX)
     var busy = false
-    for (candidate in candidates) {
+    for (ranked in candidates) {
         val selected =
-            ContainerQueryLease.whileIdle(candidate.container) {
-                containerFiles { seedFromStoppedDonor(store, candidate.container.owned, staged, probe, indexClone) }
+            ContainerQueryLease.whileIdle(ranked.candidate.container) {
+                containerFiles {
+                    seedFromStoppedDonor(
+                        store,
+                        ranked.candidate.container.owned,
+                        staged,
+                        probe,
+                        indexClone,
+                        ranked.affinity,
+                    )
+                }
             }
         when (selected) {
             is Refinement.Refined -> if (selected.value != WorkspaceSeedResult.NoEligibleDonor) return selected.value
@@ -265,7 +292,22 @@ private fun seedCandidates(
         }
     }
 }
-    .sortedWith(compareByDescending<WorkspaceSeedCandidate> { it.modified }.thenBy { it.container.id.text })
+
+/**
+ * Orders donors by the work each saves the recipient, then by the newest exit record and the container id. Each donor's
+ * checkout is read once; a checkout that is gone or unreadable ranks as [WorkspaceSeedAffinity.COMPATIBLE].
+ */
+private fun rankSeedCandidates(
+    candidates: List<WorkspaceSeedCandidate>,
+    recipient: WorkspaceSeedIdentity,
+): List<RankedSeedCandidate> =
+    candidates
+        .map { RankedSeedCandidate(it, recipient.affinity(WorkspaceSeedIdentity.of(it.container.workspace))) }
+        .sortedWith(
+            compareBy<RankedSeedCandidate> { it.affinity.ordinal }
+                .thenByDescending { it.candidate.modified }
+                .thenBy { it.candidate.container.id.text }
+        )
 
 private fun seedFromStoppedDonor(
     store: ContainerStore,
@@ -273,6 +315,7 @@ private fun seedFromStoppedDonor(
     staged: StagedContainerCreation,
     probe: WorkspaceSeedHostProbe,
     clone: (Path, Path) -> WorkspaceSeedClone,
+    affinity: WorkspaceSeedAffinity,
 ): Refinement<WorkspaceSeedResult, ContainerFailure> {
     // Lease acquisition re-admits durable ownership; re-read the generation and exit record too.
     val donor =
@@ -285,7 +328,7 @@ private fun seedFromStoppedDonor(
             probe.inspect(donor.runtime.home, donor.state, donor.home) != WorkspaceSeedEndpoint.HOST_UNAVAILABLE
     )
         return Refinement.Refined(WorkspaceSeedResult.NoEligibleDonor)
-    val seeded = cloneSeed(donor, staged.staging, WorkspaceSeedScope.INDEX, clone)
+    val seeded = cloneSeed(donor, staged.staging, WorkspaceSeedScope.INDEX, affinity, clone)
     WorkspaceSeedSnapshots(store).capture(donor, clone)
     return Refinement.Refined(seeded)
 }
@@ -294,10 +337,11 @@ private fun cloneSeed(
     donor: AdmittedContainer,
     staging: Path,
     scope: WorkspaceSeedScope,
+    affinity: WorkspaceSeedAffinity,
     clone: (Path, Path) -> WorkspaceSeedClone,
 ): WorkspaceSeedResult =
     transferSeed(donor.state.resolve("system"), staging.resolve("state/system"), scope, clone) {
-        WorkspaceSeedResult.Seeded(donor.id.text, it)
+        WorkspaceSeedResult.Seeded(donor.id.text, it, affinity)
     }
 
 /** The IDE removes its configuration lock after it flushes its storage. An unknown layout proves nothing. */

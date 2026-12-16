@@ -20,6 +20,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
@@ -156,7 +158,7 @@ class WorkspaceSeedingTest {
             is WorkspaceSeedClone.Failed -> fail("the native clone probe reports only completion or refusal")
         }
         assertEquals(
-            nativeSeedExpectation(temporary) { WorkspaceSeedResult.Seeded(donor.id.text, it) },
+            nativeSeedExpectation(temporary) { compatibleSeed(donor.id.text, it) },
             seedResult(recipient),
         )
         assertFalse(Files.exists(HostExitRecord.path(recipient.state)))
@@ -205,7 +207,7 @@ class WorkspaceSeedingTest {
                 .value
         assertEquals(1, probes)
         val result = seedResult(recipient)
-        assertEquals(nativeSeedExpectation(temporary) { WorkspaceSeedResult.Seeded(eligible.id.text, it) }, result)
+        assertEquals(nativeSeedExpectation(temporary) { compatibleSeed(eligible.id.text, it) }, result)
     }
 
     @Test
@@ -233,7 +235,7 @@ class WorkspaceSeedingTest {
         donor("other-ide", containerRuntimeFixture(store, "other Host", distribution = "b".repeat(64)))
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seeded("first"))
         val same = donor("same-ide", containerRuntimeFixture(store, "earlier Host"))
-        assertEquals(WorkspaceSeedResult.Seeded(same.id.text, WorkspaceSeedTransfer.Cloned), seeded("second"))
+        assertEquals(compatibleSeed(same.id.text), seeded("second"))
     }
 
     @Test
@@ -311,15 +313,99 @@ class WorkspaceSeedingTest {
             (store.create(creation(store, temporary, "tied", gradle, WorkspaceDependencySharing.SHARED), runtime)
                     as Refinement.Refined)
                 .value
-        assertEquals(WorkspaceSeedResult.Seeded(donors.first().id.text, WorkspaceSeedTransfer.Cloned), seedResult(tied))
+        assertEquals(compatibleSeed(donors.first().id.text), seedResult(tied))
         Files.setLastModifiedTime(HostExitRecord.path(donors.last().state), FileTime.fromMillis(2000))
         val newest =
             (store.create(creation(store, temporary, "newest", gradle, WorkspaceDependencySharing.SHARED), runtime)
                     as Refinement.Refined)
                 .value
+        assertEquals(compatibleSeed(donors.last().id.text), seedResult(newest))
+    }
+}
+
+class WorkspaceSeedRankingTest {
+    @Test
+    fun `a donor with the same build files outranks a newer donor of another build`(@TempDir temporary: Path) {
+        val store =
+            ContainerStore(
+                temporary.toRealPath().resolve("store"),
+                platform(),
+                WorkspaceSeedHostProbe { _, _, _ -> WorkspaceSeedEndpoint.HOST_UNAVAILABLE },
+                { _, _, _ -> WorkspaceSeedClone.Completed },
+            )
+        val runtime = containerRuntimeFixture(store)
+        val gradle = Files.createDirectory(temporary.resolve("gradle")).toRealPath()
+        fun donor(name: String, build: String, modified: Long): AdmittedContainer =
+            (store.create(creation(store, temporary, name, gradle, WorkspaceDependencySharing.PRIVATE), runtime)
+                    as Refinement.Refined)
+                .value
+                .also {
+                    Files.writeString(it.workspace.resolve("build.gradle.kts"), build)
+                    replaceExit(it, exitRecord())
+                    Files.setLastModifiedTime(HostExitRecord.path(it.state), FileTime.fromMillis(modified))
+                }
+        val same = donor("same", "plugins { java }", 1000)
+        donor("other", "plugins { application }", 2000)
+        val workspace = Files.createDirectory(temporary.resolve("recipient")).toRealPath()
+        Files.writeString(workspace.resolve("build.gradle.kts"), "plugins { java }")
+        val creation =
+            (store.admitCreation(
+                    ContainerCommand.Create("recipient", null, gradle.toString(), false),
+                    workspace,
+                    WorkspaceDependencySharing.SHARED,
+                ) as Refinement.Refined)
+                .value
+        val recipient = (store.create(creation, runtime) as Refinement.Refined).value
+
         assertEquals(
-            WorkspaceSeedResult.Seeded(donors.last().id.text, WorkspaceSeedTransfer.Cloned),
-            seedResult(newest),
+            WorkspaceSeedResult.Seeded(
+                same.id.text,
+                WorkspaceSeedTransfer.Cloned,
+                WorkspaceSeedAffinity.SAME_BUILD_INPUTS,
+            ),
+            seedResult(recipient),
+        )
+    }
+
+    @Test
+    fun `build files decide the digest and build output does not`(@TempDir temporary: Path) {
+        val first = Files.createDirectories(temporary.resolve("first/app"))
+        val second = Files.createDirectories(temporary.resolve("second/app"))
+        for (root in listOf(first.parent, second.parent)) {
+            Files.writeString(root.resolve("settings.gradle.kts"), "include(\"app\")")
+            Files.writeString(root.resolve("app/build.gradle.kts"), "plugins { java }")
+            Files.createDirectories(root.resolve("gradle"))
+            Files.writeString(root.resolve("gradle/libs.versions.toml"), "[versions]")
+        }
+        Files.createDirectories(second.parent.resolve("app/build"))
+        Files.writeString(second.parent.resolve("app/build/build.gradle.kts"), "generated")
+        Files.writeString(second.parent.resolve("README.md"), "not a build input")
+        assertEquals(buildInputDigest(first.parent), buildInputDigest(second.parent))
+
+        Files.writeString(second.parent.resolve("gradle/libs.versions.toml"), "[versions]\nkotlin = \"2\"")
+        assertNotEquals(buildInputDigest(first.parent), buildInputDigest(second.parent))
+        assertNull(buildInputDigest(Files.createDirectory(temporary.resolve("empty"))))
+    }
+
+    @Test
+    fun `a linked worktree shares the common directory of its main checkout`(@TempDir temporary: Path) {
+        val main = Files.createDirectories(temporary.resolve("main/.git/worktrees/feature")).parent.parent.parent
+        val worktree = Files.createDirectory(temporary.resolve("feature"))
+        val administration = main.resolve(".git/worktrees/feature")
+        Files.writeString(worktree.resolve(".git"), "gitdir: $administration\n")
+        Files.writeString(administration.resolve("commondir"), "../..\n")
+        val other = Files.createDirectories(temporary.resolve("other/.git")).parent
+
+        assertEquals(gitCommonDirectory(main), gitCommonDirectory(worktree))
+        assertEquals(gitCommonDirectory(main), gitCommonDirectory(Files.createDirectory(worktree.resolve("module"))))
+        assertNotEquals(gitCommonDirectory(main), gitCommonDirectory(other))
+        assertEquals(
+            WorkspaceSeedAffinity.SAME_REPOSITORY,
+            WorkspaceSeedIdentity.of(main).affinity(WorkspaceSeedIdentity.of(worktree)),
+        )
+        assertEquals(
+            WorkspaceSeedAffinity.COMPATIBLE,
+            WorkspaceSeedIdentity.of(main).affinity(WorkspaceSeedIdentity.of(other)),
         )
     }
 }
@@ -387,7 +473,7 @@ class WorkspaceSeedFallbackTest {
             assertEquals(
                 if (name == "failed") WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.CLONE)
                 else
-                    WorkspaceSeedResult.Seeded(
+                    compatibleSeed(
                         donor.id.text,
                         WorkspaceSeedTransfer.Copied(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
                     ),
@@ -454,7 +540,7 @@ class WorkspaceSeedFallbackTest {
             when (name) {
                 "SEEDED",
                 "SNAPSHOT_SEEDED" -> {
-                    assertEquals(setOf("type", "donor", "transfer"), payload.keys)
+                    assertEquals(SEED_KEYS + listOfNotNull("affinity".takeIf { name == "SEEDED" }), payload.keys)
                     val transfer = payload.getValue("transfer").jsonObject
                     when (payload.getValue("donor").jsonPrimitive.content) {
                         "a".repeat(64) ->
@@ -551,6 +637,12 @@ private fun replaceExit(container: AdmittedContainer, record: HostExitRecord) {
     Files.deleteIfExists(HostExitRecord.path(container.state))
     writeContainerRecord(HostExitRecord.path(container.state), record)
 }
+
+private val SEED_KEYS = setOf("type", "donor", "transfer")
+
+/** A seed from a donor that shares only the gates with its recipient. */
+private fun compatibleSeed(donor: String, transfer: WorkspaceSeedTransfer = WorkspaceSeedTransfer.Cloned) =
+    WorkspaceSeedResult.Seeded(donor, transfer, WorkspaceSeedAffinity.COMPATIBLE)
 
 private fun seedResult(container: AdmittedContainer): WorkspaceSeedResult =
     (readContainerRecord<WorkspaceSeedRecord>(container.state.resolve("workspace-seed.json")) as Refinement.Refined)
