@@ -450,7 +450,7 @@ class WorkspaceSeedFallbackTest {
             when (name) {
                 "SEEDED",
                 "SNAPSHOT_SEEDED" -> {
-                    assertEquals(SEED_KEYS + listOfNotNull("affinity".takeIf { name == "SEEDED" }), payload.keys)
+                    assertEquals(SEED_KEYS, payload.keys)
                     val transfer = payload.getValue("transfer").jsonObject
                     when (payload.getValue("donor").jsonPrimitive.content) {
                         "a".repeat(64) ->
@@ -537,7 +537,7 @@ private fun assertOwnIndexStorage(donor: AdmittedContainer, recipient: AdmittedC
 private fun gradleWriteState(sequence: Long): ByteArray =
     ByteBuffer.allocate(17).put(3).putLong(1).putLong(sequence).array()
 
-private val SEED_KEYS = setOf("type", "donor", "transfer")
+private val SEED_KEYS = setOf("type", "donor", "transfer", "affinity")
 
 /** A seed from a donor that shares only the gates with its recipient. */
 private fun compatibleSeed(donor: String, transfer: WorkspaceSeedTransfer = WorkspaceSeedTransfer.Cloned) =

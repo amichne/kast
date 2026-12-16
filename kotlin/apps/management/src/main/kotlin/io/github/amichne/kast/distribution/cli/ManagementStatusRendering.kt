@@ -128,7 +128,8 @@ private fun seedText(result: WorkspaceSeedResult): String =
         is WorkspaceSeedResult.Seeded ->
             "from workspace ${result.donor}${affinityText(result.affinity)}${transferText(result.transfer)}"
         is WorkspaceSeedResult.SnapshotSeeded ->
-            "from the saved snapshot of workspace ${result.donor}${transferText(result.transfer)}"
+            "from the saved snapshot of workspace ${result.donor}" +
+                "${affinityText(result.affinity)}${transferText(result.transfer)}"
         WorkspaceSeedResult.NoEligibleDonor -> "no eligible donor"
         WorkspaceSeedResult.DonorsBusy -> "donors busy"
         is WorkspaceSeedResult.CloneFailed -> "clone failed (${words(result.stage.name)})"

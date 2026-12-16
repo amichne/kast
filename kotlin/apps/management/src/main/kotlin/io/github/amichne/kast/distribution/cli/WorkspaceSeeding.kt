@@ -157,9 +157,15 @@ internal sealed interface WorkspaceSeedResult {
      * The snapshot supplied the storage. A prepared snapshot for this exact checkout takes precedence over a stopped
      * donor that can supply only indexes.
      */
+    @OptIn(ExperimentalSerializationApi::class)
     @Serializable
     @SerialName("SNAPSHOT_SEEDED")
-    data class SnapshotSeeded(val donor: String, val transfer: WorkspaceSeedTransfer) : WorkspaceSeedResult
+    data class SnapshotSeeded(
+        val donor: String,
+        val transfer: WorkspaceSeedTransfer,
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        val affinity: WorkspaceSeedAffinity = WorkspaceSeedAffinity.UNRECORDED,
+    ) : WorkspaceSeedResult
 
     @Serializable @SerialName("NO_ELIGIBLE_DONOR") data object NoEligibleDonor : WorkspaceSeedResult
 
