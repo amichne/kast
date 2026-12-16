@@ -155,6 +155,19 @@ class PublicAffectedTest {
     }
 
     @Test
+    fun `an incomplete report exits with the semantic status and a complete report exits complete`() {
+        val listed = listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB)
+        val complete = collect(lineTwo, listed, usesOfA)
+        val incomplete = collect(lineTwo, listed, usesOfA, untracked = "src/main/New.kt\u0000")
+
+        // A caller that reads only the status must not take an unproven answer as a complete one.
+        assertTrue(complete.complete)
+        assertFalse(incomplete.complete)
+        assertEquals(PublicShellExit.COMPLETE, presentAffected(Refinement.Refined(complete)).exit)
+        assertEquals(PublicShellExit.SEMANTIC, presentAffected(Refinement.Refined(incomplete)).exit)
+    }
+
+    @Test
     fun `a use list that a reply stopped carries that reply and leaves the answer incomplete`() {
         val stopped =
             uses("exact:v5:A") to SitesReplyFixtures.qualified(SitesReplyFixtures.reference("src/main/Use.kt", 0))

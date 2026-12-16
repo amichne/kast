@@ -94,6 +94,7 @@ class PublicCliDiscoveryTest {
                 "query.plan",
                 "query.sites",
                 "query.affected",
+                "query.impact",
                 "result.read",
                 "result.resume",
                 "source.read",
