@@ -1,0 +1,120 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.cli.rpc.RecipeCallers
+import io.github.amichne.kast.cli.rpc.RecipePageFixtures
+import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
+import io.github.amichne.kast.cli.rpc.ToolRpcReply
+import io.github.amichne.kast.cli.rpc.firstRows
+import io.github.amichne.kast.cli.rpc.recipeResult
+import io.github.amichne.kast.cli.rpc.retained
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
+import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
+import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
+import io.github.amichne.kast.protocol.wire.presentation.RelationCallerAttributionCliDocument
+import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Test
+
+class PublicCallersTest {
+    private val request = CallersRequest("exact:v5:T", domain = null, packs = QueryCallbackEffectPacksDocument.All)
+
+    /** Three lines of 49 characters: offsets 0..49 are on line 1, 50..99 on line 2 and 100..149 on line 3. */
+    private val steps = listOf("a", "b", "c").joinToString("") { it.repeat(49) + "\n" }
+    private val files = SitesFiles { file -> if (file == "Steps.kt") steps.toByteArray() else null }
+
+    private fun collect(vararg calls: Pair<CliAction, ToolRpcReply>): CallersOutcome {
+        val tool = ScriptedSites(*calls)
+        val outcome = CallersCollector(tool, files).collect(request)
+        tool.assertConsumed()
+        return outcome
+    }
+
+    private fun occurrences(rows: List<QueryResultItemDocument>): ToolRpcReply =
+        RecipePageFixtures.complete(retained(RecipeCallers.occurrences, rows).firstRows(rows.size))
+
+    private fun sitesOf(report: CallersReport): List<Pair<Int, RelationCallerAttributionCliDocument>> =
+        report.callers.single().sites.map { it.line to it.attribution }
+
+    @Test
+    fun `a complete answer groups each caller's calls on their lines with their attribution`() {
+        val outcome = collect(callersRunAction(request) to occurrences(RecipeCallers.occurrenceRows))
+
+        val report = assertInstanceOf(CallersReport.Complete::class.java, (outcome as CallersOutcome.Reported).report)
+        assertEquals("demo.Steps.run", report.callers.single().caller)
+        assertEquals("exact:v5:run", report.callers.single().ref)
+        assertEquals(recipeResult.value, report.result)
+        assertEquals(listOf(1, 2), sitesOf(report).map { it.first })
+        assertEquals(RelationCallerAttributionCliDocument.Lexical, sitesOf(report)[0].second)
+        assertInstanceOf(RelationCallerAttributionCliDocument.CallbackInvoker::class.java, sitesOf(report)[1].second)
+        val presented = presentCallers(outcome)
+        assertEquals(PublicShellExit.COMPLETE, presented.exit)
+        assertEquals(compact(resource("callers/complete.expected.json")), presented.text)
+    }
+
+    @Test
+    fun `an unproven callback graph keeps the proven callers and lists every source use in the same scope`() {
+        val outcome =
+            collect(
+                callersRunAction(request) to RecipePageFixtures.rejected(RecipeCallers.rejection(recipeResult)),
+                retainedCallersAction(recipeResult.value) to occurrences(listOf(RecipeCallers.occurrenceRows.first())),
+                firstAction(SitesRequest(request.reference, request.domain)) to
+                    SitesReplyFixtures.page(
+                        SitesReplyFixtures.reference("Steps.kt", 20),
+                        SitesReplyFixtures.reference("Steps.kt", 120),
+                    ),
+            )
+
+        val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
+        assertEquals(CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN), report.gap)
+        assertEquals(listOf(1 to RelationCallerAttributionCliDocument.Lexical), sitesOf(report))
+        val uses = assertInstanceOf(CallersSourceUses.Listed::class.java, report.sourceUses)
+        // The use at the proven call is accounted for; only the use without a proven caller is listed.
+        assertEquals(listOf("Steps.kt" to 3), uses.sites.map { it.file to it.line })
+        assertEquals(1, uses.accounted)
+        assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
+        assertEquals(compact(resource("callers/unproven.expected.json")), presentCallers(outcome).text)
+    }
+
+    @Test
+    fun `a qualified answer keeps its proven callers and names the qualification`() {
+        val qualified =
+            RecipePageFixtures.incomplete(
+                retained(RecipeCallers.occurrences, RecipeCallers.occurrenceRows).firstRows(2)
+            )
+        val outcome =
+            collect(
+                callersRunAction(request) to qualified,
+                firstAction(SitesRequest(request.reference, request.domain)) to
+                    SitesReplyFixtures.page(SitesReplyFixtures.reference("Steps.kt", 20)),
+            )
+
+        val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
+        assertEquals(CallersGap.Qualified, report.gap)
+        assertEquals(listOf(1, 2), report.callers.single().sites.map { it.line })
+        assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
+    }
+
+    @Test
+    fun `the callers query carries the scope and the packs, and the source uses carry only the scope`() {
+        val scoped =
+            request.copy(
+                domain = CliSourceDomain(null, "src/main", CliSourcePolicy.PRODUCTION_ONLY, CliGeneratedSources.INCLUDE)
+            )
+        assertEquals(
+            CliAction.Run(
+                source = CliSource.References(listOf("exact:v5:T")),
+                steps = listOf(CliExpandRelation(CliRelation.CALLERS, scoped.domain)),
+                terminalStep = CliTerminal.Emit(CliOutput.Occurrences),
+                retention = CliRetention.RETAIN,
+                executionBudget = sitesBudget,
+                packs = QueryCallbackEffectPacksDocument.All,
+            ),
+            callersRunAction(scoped),
+        )
+    }
+
+    private fun compact(text: String) = Json.encodeToString(Json.parseToJsonElement(text))
+
+    private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()
+}

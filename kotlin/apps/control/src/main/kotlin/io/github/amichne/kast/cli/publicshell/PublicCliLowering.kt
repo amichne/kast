@@ -95,7 +95,8 @@ private fun lowerAction(
         PublicCliCommandId.PACKS_CHECK,
         PublicCliCommandId.QUERY_SITES,
         PublicCliCommandId.QUERY_AFFECTED,
-        PublicCliCommandId.QUERY_IMPACT -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+        PublicCliCommandId.QUERY_IMPACT,
+        PublicCliCommandId.QUERY_CALLERS -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
     }
 
 private fun lowerRun(
