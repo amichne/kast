@@ -85,3 +85,10 @@ internal fun snapshotCapture(saved: WorkspaceSeedSnapshotRecord?, source: Snapsh
         else -> SnapshotCapture.KEEP
     }
 }
+
+/**
+ * True when [saved] holds a prepared model of [source]'s own workspace and that workspace now uses other Gradle cache
+ * JARs. A capture into another slot then retires the model, as a capture into its slot would replace it.
+ */
+internal fun modelSuperseded(saved: WorkspaceSeedSnapshotRecord?, source: SnapshotDonor): Boolean =
+    saved?.project != null && saved.donor == source.donor && snapshotCapture(saved, source) == SnapshotCapture.REPLACE

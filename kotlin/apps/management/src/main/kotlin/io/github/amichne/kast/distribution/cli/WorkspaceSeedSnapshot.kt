@@ -55,7 +55,7 @@ internal class WorkspaceSeedSnapshots(
                             }
                         Refinement.Refined(replace(key, donor, source, clone)).also {
                             val published = Files.isDirectory(root.resolve(key), NOFOLLOW_LINKS)
-                            if (published && key != base) evictRepositorySlots(base, key)
+                            if (published && key != base) retireSuperseded(base, key, source)
                         }
                     }
             }
@@ -158,11 +158,14 @@ internal class WorkspaceSeedSnapshots(
 
     /**
      * Keeps at most [WorkspaceSeedSnapshotSlots.MAXIMUM_REPOSITORY_SLOTS] repository slots of [base], [kept] among
-     * them, by removing the least recently used ones. A slot in use by a capture or a seed stays; the next capture
-     * tries again.
+     * them, by removing the least recently used ones. Also removes a prepared model in the shared slot whose own donor
+     * now uses other Gradle cache JARs, as a capture into the shared slot would replace it. A slot in use by a capture
+     * or a seed stays; the next capture tries again.
      */
-    private fun evictRepositorySlots(base: String, kept: String) {
-        for (slot in slots.evictable(base, kept)) {
+    private fun retireSuperseded(base: String, kept: String, source: SnapshotDonor) {
+        val shared = containerFiles { Refinement.Refined(readSnapshot(root.resolve(base))) }
+        val stale = shared is Refinement.Refined && modelSuperseded(shared.value, source)
+        for (slot in slots.evictable(base, kept) + listOfNotNull(base.takeIf { stale })) {
             containerFiles {
                 withSnapshotLock(slot) {
                     discardLeftovers(slot)
@@ -212,7 +215,7 @@ internal class WorkspaceSeedSnapshots(
                         when (decision) {
                             SnapshotCapture.KEEP,
                             SnapshotCapture.CLONE -> WorkspaceSeedSnapshotOutcome.Unchanged
-                            SnapshotCapture.REPLACE -> copySnapshot(from, system, cloned.cause)
+                            SnapshotCapture.REPLACE -> copySnapshot(from, system, cloned.cause, usableSpace(system))
                         }
                 }
             if (result == WorkspaceSeedSnapshotOutcome.Captured || result is WorkspaceSeedSnapshotOutcome.Copied)
@@ -220,22 +223,6 @@ internal class WorkspaceSeedSnapshots(
             return result
         } finally {
             discard(staging)
-        }
-    }
-
-    private fun copySnapshot(
-        source: Path,
-        system: Path,
-        cause: WorkspaceSeedCloneUnsupported,
-    ): WorkspaceSeedSnapshotOutcome {
-        if (discardWorkspaceSeed(system) is Refinement.Rejected) return WorkspaceSeedSnapshotOutcome.CaptureFailed
-        // Leave room for at least one recipient on this filesystem.
-        val limit = minOf(MAXIMUM_COPY_BYTES, usableSpace(system) / 2)
-        return when (val copy = copyWorkspaceSystem(source, system, WorkspaceSeedScope.INDEX, limit)) {
-            is Refinement.Refined -> WorkspaceSeedSnapshotOutcome.Copied(cause)
-            is Refinement.Rejected ->
-                if (copy.failure == WorkspaceSeedCloneStage.COPY_LIMIT) WorkspaceSeedSnapshotOutcome.CopyLimit(cause)
-                else WorkspaceSeedSnapshotOutcome.CaptureFailed
         }
     }
 
@@ -341,7 +328,6 @@ internal class WorkspaceSeedSnapshots(
 
     companion object {
         private const val SNAPSHOT_RECORD = WorkspaceSeedSnapshotSlots.SNAPSHOT_RECORD
-        private const val MAXIMUM_COPY_BYTES = 1L shl 30
         private val privateMode = PosixFilePermissions.asFileAttribute(containerDirectoryMode)
 
         /** Index storage is valid for one IDE distribution; the Gradle home decides how much a recipient reuses. */

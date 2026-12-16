@@ -9,6 +9,7 @@ import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.FileTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -106,6 +107,21 @@ class WorkspaceSeedSnapshotSlotsTest {
 
         assertEquals(3, WorkspaceSeedSnapshotSlots(seeds).of(base).size)
         assertFalse(Files.exists(seeds.resolve(oldest)))
+    }
+
+    @Test
+    fun `a repository capture retires the shared model only when its own workspace changed Gradle JARs`() {
+        val project = IndexProject("/checkout", "model")
+        val first = LibraryRoots("first")
+        val model = WorkspaceSeedSnapshotRecord("a", "1", project, libraries = first)
+        fun donor(name: String, libraries: LibraryRoots?) = SnapshotDonor(name, "2") { libraries }
+
+        assertTrue(modelSuperseded(model, donor("a", LibraryRoots("second"))))
+        assertFalse(modelSuperseded(model, donor("a", first)))
+        assertFalse(modelSuperseded(model, donor("a", null)))
+        assertFalse(modelSuperseded(model, donor("b", LibraryRoots("second"))))
+        assertFalse(modelSuperseded(model.copy(project = null), donor("a", LibraryRoots("second"))))
+        assertFalse(modelSuperseded(null, donor("a", LibraryRoots("second"))))
     }
 
     @Test

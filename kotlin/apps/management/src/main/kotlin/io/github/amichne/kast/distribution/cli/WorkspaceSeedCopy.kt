@@ -56,3 +56,23 @@ private fun fitsCopyBudget(paths: List<Path>, maximumBytes: Long): Boolean {
     }
     return true
 }
+
+/** Byte-copies a snapshot's index storage, within [MAXIMUM_SNAPSHOT_COPY_BYTES] and half of the [usableSpace]. */
+internal fun copySnapshot(
+    source: Path,
+    system: Path,
+    cause: WorkspaceSeedCloneUnsupported,
+    usableSpace: Long,
+): WorkspaceSeedSnapshotOutcome {
+    if (discardWorkspaceSeed(system) is Refinement.Rejected) return WorkspaceSeedSnapshotOutcome.CaptureFailed
+    // Leave room for at least one recipient on this filesystem.
+    val limit = minOf(MAXIMUM_SNAPSHOT_COPY_BYTES, usableSpace / 2)
+    return when (val copy = copyWorkspaceSystem(source, system, WorkspaceSeedScope.INDEX, limit)) {
+        is Refinement.Refined -> WorkspaceSeedSnapshotOutcome.Copied(cause)
+        is Refinement.Rejected ->
+            if (copy.failure == WorkspaceSeedCloneStage.COPY_LIMIT) WorkspaceSeedSnapshotOutcome.CopyLimit(cause)
+            else WorkspaceSeedSnapshotOutcome.CaptureFailed
+    }
+}
+
+private const val MAXIMUM_SNAPSHOT_COPY_BYTES = 1L shl 30
