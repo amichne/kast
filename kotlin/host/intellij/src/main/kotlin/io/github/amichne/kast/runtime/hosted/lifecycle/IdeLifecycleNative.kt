@@ -237,7 +237,8 @@ internal class IdeLifecycleNative(
             }
             if (admitManagedImportReuse(project, root, endpoint) == ManagedImportReuse.CURRENT) {
                 importScopes.forEach(InitialImportScope::resumeScanning)
-                return awaitReady(project, target, operation)
+                val recheckInputs = managedInputRecheck(project, root, endpoint, operation)
+                return awaitReady(project, target, operation, recheckInputs)
             }
             val imported =
                 awaitInitialWorkspaceImport(project, endpoint, root, operation, importScopes) { initial, resume ->
@@ -253,6 +254,7 @@ internal class IdeLifecycleNative(
         project: Project,
         target: IdeProjectTarget,
         operation: NativeWorkspacePreparation,
+        recheckInputs: ManagedInputRecheck? = null,
     ): IdeLifecycleResult {
         if (!TrustedProjects.isProjectTrusted(project)) return blocked(IdeLifecycleFailure.TRUST_REQUIRED)
         val root =
@@ -278,6 +280,7 @@ internal class IdeLifecycleNative(
                     )
                 },
                 operation = operation,
+                recheckInputs = recheckInputs,
             )
             .await()
     }

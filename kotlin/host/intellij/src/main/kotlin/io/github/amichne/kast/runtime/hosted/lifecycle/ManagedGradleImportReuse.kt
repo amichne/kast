@@ -1,5 +1,6 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
+import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.externalSystem.ExternalSystemAutoImportAware
@@ -16,6 +17,7 @@ import com.intellij.openapi.vfs.limits.FileSizeLimit
 import com.intellij.platform.eel.provider.LocalEelDescriptor
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.runtime.hosted.HostedEndpointService
 import io.github.amichne.kast.runtime.hosted.isWithin
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedRootBuild
@@ -241,6 +243,22 @@ private fun refreshUserProperties(path: Path): Refinement<VirtualFile, ManagedIm
         IntellijWorkspaceRefreshPort.refreshGradleUserProperties(path)
     } catch (_: IOException) {
         unavailable
+    }
+}
+
+/** The second comparison needs the same refreshed files and project trust as the first. */
+internal fun managedInputRecheck(
+    project: Project,
+    root: CanonicalWorkspaceRoot,
+    endpoint: HostedEndpointService,
+    operation: NativeWorkspacePreparation,
+): ManagedInputRecheck = ManagedInputRecheck {
+    val failure = lifecycleVfsFailure(endpoint, operation)
+    when {
+        failure != null -> Refinement.Rejected(failure)
+        project.isDisposed -> Refinement.Rejected(IdeLifecycleFailure.DISPOSED)
+        !TrustedProjects.isProjectTrusted(project) -> Refinement.Rejected(IdeLifecycleFailure.TRUST_REQUIRED)
+        else -> Refinement.Refined(admitManagedImportReuse(project, root, endpoint))
     }
 }
 
