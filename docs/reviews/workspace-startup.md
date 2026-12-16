@@ -4,9 +4,47 @@ On the first checkout, a **433 MB optional download** saved **84.332 seconds** t
 
 For a new worktree while the original Host was running, retaining a local index cut the median time to readiness from **190.404 to 71.253 seconds**. With either type of portable index, a new path still requires a Gradle import.
 
-At the same checkout path, the build through `e808007f5` took **57.434 seconds** from importing a private prepared archive to the first complete affected report. An index alone took 93.698 seconds. A running Host took 6.978 seconds. These timings include local ZIP import when applicable and exclude downloading.
+At the same checkout path, the first complete affected report took **54.536 seconds** with a private prepared archive, **98.040 seconds** with a portable index and **213.042 seconds** with neither. An already running Host took 6.674 seconds. These medians include local ZIP import when applicable and exclude downloading.
 
-**Keep dependency timestamps intact.** In a separate [comparison at one path](#which-archive-benefits-from-stable-timestamps), advancing only 745 library timestamps by one minute slowed a prepared restore from 51.979 to 146.524 seconds. Kast's build now gives freshly extracted IntelliJ SDK libraries a [repeatable timestamp](#reproducible-intellij-libraries). With a [new worktree](#checking-out-a-new-worktree), the portable index provided most of the saving even when Gradle had to extract those libraries again.
+**Keep dependency timestamps intact.** With the same private archive, advancing only the timestamps on 745 library JARs by one minute raised the median to 158.755 seconds. Kast's build now uses the [Cloud Native Buildpacks timestamp](#reproducible-intellij-libraries) for freshly extracted IntelliJ SDK libraries. [Three matching dates](#choosing-the-clock) gave similar results. At a [new worktree](#checking-out-a-new-worktree) the portable index provided most of the saving even when Gradle had to extract those libraries again.
+
+The [trial data](workspace-startup.csv) contains 125 measurements at full precision. Use series, condition and trial to identify a row. Times are in seconds. Empty cells indicate that a measurement was unavailable or did not apply. The operation column distinguishes a wait followed by analysis, a direct request, a symbol lookup and a standalone operation. Export time is a separate producer cost. Setup covers ZIP import, the optional download command or an upgrade. Git worktree creation has its own column.
+
+## Final comparison at one checkout path
+
+The private archive saved **158.506 seconds (74.4%)** over a cold workspace and **43.504 seconds (44.4%)** over a portable index. The extra 1,903,237 compressed bytes hold project-specific state. Keep that archive private and use it at its original canonical path.
+
+I rebuilt the CLI and Host changes through `45c38b011` on preview `0.0.5484` at `625ae2b57`. All 176 class files from the ten changed product sources matched the branch build byte for byte. I installed both JARs in a fresh copy of the preview and rebuilt the Java class archive. The checkout under analysis was Kast at `c3c46ca6a`, described below.
+
+The producer took 230.324 seconds to reach readiness with a local SDK ZIP and no extracted SDK libraries. It resolved a Kotlin symbol and stopped with a settled index. Export took 47.837 seconds for the 439,689,628-byte private archive with 186 project entries and 38.073 seconds for the 437,786,391-byte portable ZIP. These are single observations. The [earlier export measurements](#first-affected-report-on-005481) repeated each format three times.
+
+I varied the order of six conditions across three rounds. Each stopped case started with a fresh workspace store, keeping the runtime, JDKs and Gradle dependencies. The running Host had already answered a symbol query. I preserved the length and timestamp of the edited Kotlin file, ran `kast workspace wait` and timed `kast-recipe affected --base HEAD --json`. I checked diagnostics after the timer. Only the shifted cases changed the modification times of the 745 disposable JARs. Their paths, modes and contents matched across all runs.
+
+The columns show independent medians in seconds. Ready includes ZIP import and the edit. Scan and index run during preparation. First refinement measures the first exact symbol refinement inside the affected command.
+
+| Starting state | ZIP import | Wait | Ready | Scan | Index | First refinement | Affected | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cold workspace | – | 204.818 | 204.839 | 18.818 | 147.408 | – | 8.203 | 213.042 |
+| Portable, matching | 9.705 | 82.153 | 90.568 | 7.169 | 23.761 | 4.849 | 7.471 | 98.040 |
+| Portable, shifted | 10.363 | 78.558 | 86.941 | 6.971 | 22.096 | 4.131 | 6.900 | 93.687 |
+| Prepared, matching | 10.481 | 35.909 | 46.732 | 9.049 | 10.339 | 5.083 | 7.601 | 54.536 |
+| Prepared, shifted | 13.528 | 42.588 | 56.160 | 9.506 | 16.930 | 99.801 | 102.594 | 158.755 |
+| Running Host | – | 1.211 | 1.235 | 0.000 | 0.000 | – | 5.468 | 6.674 |
+
+| Starting state | Ready, trials 1–3 | Total, trials 1–3 | Content loads per run | Gradle configurations per run |
+| --- | --- | --- | ---: | ---: |
+| Cold workspace | 204.359, 204.839, 219.325 | 211.686, 213.042, 227.539 | 576,916 | 1 |
+| Portable, matching | 95.897, 90.568, 86.294 | 102.651, 98.040, 94.866 | 18,481 | 1 |
+| Portable, shifted | 86.941, 85.139, 99.686 | 93.687, 92.042, 109.037 | 18,481 | 1 |
+| Prepared, matching | 45.057, 46.934, 46.732 | 52.448, 54.536, 55.129 | 6,576 | 0 |
+| Prepared, shifted | 56.160, 48.740, 60.601 | 158.755, 148.460, 175.009 | 6,576–6,620 | 0 |
+| Running Host | 1.206, 1.304, 1.235 | 6.674, 6.323, 7.416 | 0 | 0 |
+
+Matching the timestamps saved **104.219 seconds** on a prepared restore. First refinement fell from 99.801 to 5.083 seconds. The portable index took 98.040 seconds with matching times and 93.687 seconds with shifted times. The [previous comparison](#which-archive-benefits-from-stable-timestamps) used different exports.
+
+Every prepared restore loaded a current model with zero Gradle configurations, Tooling API calls, import callbacks and new daemons. With matching timestamps, the median after ZIP import included 16.186 seconds to the first scan, 19.388 seconds scanning or indexing and 0.433 seconds from the last index event to readiness. IntelliJ scanned 582,271 files and processed 6,519 changes during indexing. The [filesystem reference](#what-still-runs-on-a-prepared-restore) remains faster.
+
+All 18 reports matched the fresh import byte for byte, with SHA-256 `72e9fdf332467ae7f2c1e23d1876346ec145ec588cba80000f2971591143d6c9`. All 18 compiler checks found one deprecation warning and zero errors in the edited file. The separate Kotlin scripting issue below limits what these checks establish.
 
 ## First comparison at one checkout path
 
