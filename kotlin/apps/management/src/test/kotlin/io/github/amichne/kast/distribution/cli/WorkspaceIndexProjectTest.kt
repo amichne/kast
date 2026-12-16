@@ -67,9 +67,10 @@ class WorkspaceIndexProjectTest {
             Files.writeString(table, libraryTable(*urls))
             val selected = checkNotNull(layout.select(system))
             // A seed holds only the selected model files, in the form an export writes them.
-            val exported = selected.names.associateWith { name ->
-                java.io.ByteArrayOutputStream().also { selected.write(name, it) }.toByteArray()
-            }
+            val exported =
+                selected.names.associateWith { name ->
+                    java.io.ByteArrayOutputStream().also { selected.write(name, it) }.toByteArray()
+                }
             for (storage in WORKSPACE_PROJECT_STORAGE) Files.walk(system.resolve(storage)).use { paths ->
                 paths.filter { Files.isRegularFile(it) }.toList().forEach(Files::delete)
             }
@@ -95,7 +96,10 @@ class WorkspaceIndexProjectTest {
         val cache = gradleHome.resolve("caches")
         fun roots(root: Path, vararg urls: String): LibraryRoots? {
             val files = projectFixture(root.parent, root)
-            Files.writeString(root.parent.resolve(files.keys.single { it.endsWith("/libraries.xml") }), libraryTable(*urls))
+            Files.writeString(
+                root.parent.resolve(files.keys.single { it.endsWith("/libraries.xml") }),
+                libraryTable(*urls),
+            )
             return IndexProjectLayout(root).libraryRoots(root.parent.resolve("system"), gradleHome)
         }
         val first = Files.createDirectories(state.resolve("one/donor"))

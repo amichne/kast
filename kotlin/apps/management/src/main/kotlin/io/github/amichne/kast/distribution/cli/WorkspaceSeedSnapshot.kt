@@ -43,7 +43,8 @@ internal class WorkspaceSeedSnapshots(
                         val libraries =
                             IndexProjectLayout(donor.workspace)
                                 .libraryRoots(donor.state.resolve("system"), donor.gradleHome)
-                        val source = WorkspaceSeedSnapshotRecord(donor.id.text, exit.value.hostLifetime, libraries = libraries)
+                        val source =
+                            WorkspaceSeedSnapshotRecord(donor.id.text, exit.value.hostLifetime, libraries = libraries)
                         Refinement.Refined(replace(key, donor, source, clone))
                     }
             }
@@ -357,7 +358,10 @@ internal enum class SnapshotCapture {
  * uses other Gradle cache JARs. Only an explicit import, or the model's own workspace after such a change, replaces a
  * prepared model. An unknown donor library set proves no change.
  */
-internal fun snapshotCapture(saved: WorkspaceSeedSnapshotRecord?, source: WorkspaceSeedSnapshotRecord): SnapshotCapture {
+internal fun snapshotCapture(
+    saved: WorkspaceSeedSnapshotRecord?,
+    source: WorkspaceSeedSnapshotRecord,
+): SnapshotCapture {
     if (saved == null) return SnapshotCapture.REPLACE
     if (saved.donor == source.donor && saved.hostLifetime == source.hostLifetime) return SnapshotCapture.KEEP
     val changed = source.libraries != null && source.libraries != saved.libraries
