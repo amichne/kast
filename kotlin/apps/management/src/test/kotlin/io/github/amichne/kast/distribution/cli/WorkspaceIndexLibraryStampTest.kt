@@ -102,11 +102,14 @@ class WorkspaceIndexLibraryStampTest {
         assertEquals(LibraryStampRestore.Unavailable, restore())
         assertEquals("producer", Files.readString(records))
 
+        // The plugin's libraries hold the contract types, so they must reach the tool before the IDE's.
+        val classpath = "${runtime.plugins}/kast-ide-hosted/lib/*:${runtime.home}/lib/*"
         val report = GradleLibraryStampRestoration(restored = 1, current = 0, changed = 0, absent = 0)
         Files.writeString(
             java,
             """
             #!/bin/sh
+            [ "${'$'}1" = -cp ] && [ "${'$'}2" = "$classpath" ] || exit 9
             [ "${'$'}3" = io.github.amichne.kast.runtime.hosted.lifecycle.WorkspaceLibraryStamps ] || exit 9
             [ "${'$'}#" = 6 ] && [ "${'$'}4" = restore ] && [ "${'$'}6" = "$gradleHome" ] || exit 9
             [ -f "${'$'}5/${GradleLibraryStamps.ENTRY}" ] || exit 9
