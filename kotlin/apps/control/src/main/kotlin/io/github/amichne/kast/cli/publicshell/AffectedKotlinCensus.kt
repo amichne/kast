@@ -1,5 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.cli.publicshell.AffectedCensusUnread.UnreadSyntax
+
 /**
  * The declarations of a Kotlin file. A declaration in a body, a lambda, an argument list or an anonymous object is
  * local. A modifier counts from the previous brace, semicolon or declaration: a soft keyword that is read as one by
@@ -13,10 +15,9 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
 
     override fun word(token: AffectedToken) {
         val previous = tokens.getOrNull(index - 1)
-        if (takesEntry(previous)) return declare(index, AffectedKind.ENUM_ENTRY, traits.toSet())
-        // `JvmName` in any annotation form: `@JvmName`, `@get:JvmName`, `@kotlin.jvm.JvmName` or `@[JvmName(...)]`.
-        if (token.text == JVM_NAME) jvmName()
-        if (annotation(previous)) return
+        if (takesEntry()) return declare(index, AffectedKind.ENUM_ENTRY, traits.toSet())
+        // A `JvmName` outside an annotation, as in an import, qualifies what follows.
+        if (token.text == JVM_NAME) jvmName(if (text(index + 1) == "(") afterGroup(index + 1) else index + 1)
         when (token.text) {
             "override" -> traits += AffectedCensusTrait.OVERRIDE
             "operator" -> traits += AffectedCensusTrait.OPERATOR
@@ -49,10 +50,18 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
         if (text == "=") boundary()
     }
 
-    /** A `JvmName` on an accessor renames the property declared before it; any other qualifies what follows. */
-    private fun jvmName() {
+    /** `JvmName` in any annotation form: `@JvmName`, `@get:JvmName`, `@kotlin.jvm.JvmName` or `@[JvmName(...)]`. */
+    override fun annotated(start: Int, end: Int) {
+        if ((start until end).any { tokens[it].word && tokens[it].text == JVM_NAME }) jvmName(end)
+    }
+
+    /**
+     * A `JvmName` on an accessor renames the property declared before it; any other qualifies what follows. [after] is
+     * the index after the annotation.
+     */
+    private fun jvmName(after: Int) {
         val property = found.indexOfLast { it.kind == AffectedKind.PROPERTY && it.local == local() }
-        if (!onAccessor() || property < 0) {
+        if (!onAccessor(after) || property < 0) {
             traits += AffectedCensusTrait.JVM_NAME
             return
         }
@@ -60,36 +69,36 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
         found[property] = declaration.copy(traits = declaration.traits + AffectedCensusTrait.JVM_NAME)
     }
 
-    /** Whether the annotation named at the current token is on a `get` or `set`, past modifiers and annotations. */
-    private fun onAccessor(): Boolean {
-        var at = if (text(index + 1) == "(") afterGroup(index + 1) else index + 1
-        while (true) {
-            at =
-                when {
-                    text(at) == "@" -> afterAnnotation(at)
-                    text(at) in accessorModifiers -> at + 1
-                    else -> return text(at) in accessors
-                }
-        }
+    /** Whether an annotation that ends before [after] is on a `get` or `set`, past modifiers and annotations. */
+    private fun onAccessor(after: Int): Boolean {
+        var at: Int? = after
+        while (at != null && (text(at) == "@" || text(at) in accessorModifiers)) at =
+            if (text(at) == "@") annotationEnd(at) else at + 1
+        return at != null && text(at) in accessors
     }
 
-    /** A word right after `@`, or after `@target:`, names an annotation. */
-    private fun annotation(previous: AffectedToken?): Boolean =
-        previous?.text == "@" || (previous?.text == ":" && text(index - TARGET_DISTANCE) == "@")
-
+    /** A function name is followed by its parameters. A member `fun` that names no function is not read. */
     private fun function() {
         endPending()
-        // `fun interface` declares a type, and `fun (` an anonymous function: neither names a function here.
-        val name = receiverName(index + 1) ?: return
-        if (text(name + 1) != "(") return
-        declared(name, AffectedKind.FUNCTION)
+        val name = receiverName(index + 1)
+        if (name != null && text(name + 1) == "(") declared(name, AffectedKind.FUNCTION)
+        else if (!local() && !unnamedFunction(name)) unread(UnreadSyntax.DECLARATION)
     }
+
+    /** `fun interface` declares a type, and `fun (` or `fun Int.(` starts an anonymous function. */
+    private fun unnamedFunction(name: Int?): Boolean =
+        if (name == null) text(index + 1) == "("
+        else text(name) == "interface" || (text(name + 1) == "." && text(name + 2) == "(")
 
     private fun property() {
         val inParameters = frames.lastOrNull() is CensusFrame.Parameters
         if (!inParameters) endPending()
         if (text(index + 1) == "(" && !receiverGroup(index + 1)) return destructuring(index + 1)
-        val name = receiverName(index + 1) ?: return
+        val name = receiverName(index + 1)
+        if (name == null) {
+            if (!local()) unread(UnreadSyntax.DECLARATION)
+            return
+        }
         val parameters = frames.lastOrNull() as? CensusFrame.Parameters
         if (parameters?.data == true) traits += AffectedCensusTrait.DATA_COMPONENT
         declared(name, AffectedKind.PROPERTY)
@@ -119,7 +128,7 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
     private fun receiverName(start: Int): Int? {
         var at = start
         if (text(at) == "<") at = afterAngles(at)
-        while (text(at) == "@") at = afterAnnotation(at)
+        while (text(at) == "@") at = annotationEnd(at) ?: return null
         if (text(at) == "(") at = afterReceiverGroup(at) ?: return null
         var name: Int? = null
         while (tokens.getOrNull(at)?.word == true) {
@@ -131,28 +140,6 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
             at++
         }
         return name
-    }
-
-    /** The index of the last name of the qualified name at [start], as `JvmName` in `kotlin.jvm.JvmName`. */
-    private fun qualifiedEnd(start: Int): Int {
-        var at = start
-        while (text(at + 1) == "." && tokens.getOrNull(at + 2)?.word == true) at += 2
-        return at
-    }
-
-    /** The index after the annotation at [at], as `@receiver:Ann("x")` or `@[A B]` before a receiver type. */
-    private fun afterAnnotation(at: Int): Int {
-        var name = at + 1
-        if (text(name + 1) == ":") name += 2
-        if (text(name) == "[") return afterBrackets(name)
-        val after = qualifiedEnd(name) + 1
-        return if (text(after) == "(") afterGroup(after) else after
-    }
-
-    private fun afterBrackets(open: Int): Int {
-        var at = open
-        while (at < tokens.size && text(at) != "]") at++
-        return at + 1
     }
 
     /**
@@ -226,9 +213,6 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
 
     private companion object {
         const val JVM_NAME = "JvmName"
-
-        /** `@`, a use-site target and `:` precede the annotation name. */
-        const val TARGET_DISTANCE = 3
         const val COMPANION = "Companion"
 
         val accessors = setOf("get", "set")

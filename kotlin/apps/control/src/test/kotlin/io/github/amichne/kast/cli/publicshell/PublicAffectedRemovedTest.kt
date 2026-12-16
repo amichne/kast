@@ -248,6 +248,45 @@ class PublicAffectedRemovedTest {
         assertEquals(Triple(true, emptyList<String>(), emptyList<String>()), report.removed.single().summary())
     }
 
+    @Test
+    fun `an enum entry behind a qualified annotation is removed under its own name`() {
+        val enumFile = "enum class E {\n    KEPT,\n}\n"
+        val removal =
+            "diff --git a/$file b/$file\n--- a/$file\n+++ b/$file\n@@ -2 +1,0 @@\n" +
+                "-    @kotlin.Deprecated(\"old\") GONE,\n"
+        val type = AffectedReplyFixtures.declaration("exact:v5:E", SymbolKindDocument.CLASSLIKE, "E", file, 0, 28)
+        val kept = AffectedReplyFixtures.declaration("exact:v5:K", SymbolKindDocument.ENUM_ENTRY, "KEPT", file, 19, 23)
+        val usesOfType =
+            firstAction(SitesRequest("exact:v5:E", null, SitesCallableReferences.LISTED, SitesAccounting.OMITTED)) to
+                SitesReplyFixtures.page()
+        val report =
+            collect(
+                removal,
+                listOf(
+                    listingAction(file) to AffectedReplyFixtures.listed(file, type, kept),
+                    usesOfType,
+                    searchAction("GONE") to AffectedReplyFixtures.listed(file),
+                ),
+                listOf(spellingArguments(setOf("GONE")) to AffectedGitRun.Exited(1, ByteArray(0))),
+                emptyList(),
+                texts = mapOf(file to enumFile),
+            )
+
+        assertEquals(listOf("GONE"), report.removed.map { it.name })
+        assertEquals(Triple(true, emptyList<String>(), emptyList<String>()), report.removed.single().summary())
+    }
+
+    @Test
+    fun `syntax that the base census does not read leaves each removal of its file unproven`() {
+        val unread = rename.replace("-fun old() = 1", "-fun old() = 1; fun stray = 2")
+        val report = collect(unread, listOf(listed, usesOfNew, noOther), listOf(spelledInUse), listOf(brokenUse))
+
+        assertEquals(listOf("REMOVED_CENSUS_UNREAD:$file:1"), report.incomplete)
+        assertEquals(listOf("old"), report.removed.map { it.name })
+        assertEquals(Triple(false, listOf("$use:1"), emptyList<String>()), report.removed.single().summary())
+        assertFalse(report.complete)
+    }
+
     private fun AffectedRemovedEntry.summary() = Triple(complete, production, unchecked)
 
     private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()
