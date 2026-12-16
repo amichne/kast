@@ -1609,7 +1609,8 @@ class AffectedTest(KastRecipeCase):
     def test_a_kast_refusal_exits_64_and_any_other_rejection_keeps_its_status(self) -> None:
         refusal = json.dumps(json.loads((AFFECTED / "refusal.expected.json").read_text()), separators=(",", ":"))
         rejected = '{"type":"rejected_document","document":{"status":"rejected"}}'
-        for stdout, status, expected in ((refusal, 2, 64), (rejected, 10, 10)):
+        unproven = json.dumps(affected_report(complete=False, incomplete=["UNTRACKED_SOURCES"]))
+        for stdout, status, expected in ((refusal, 2, 64), (rejected, 10, 10), (unproven, 10, 10)):
             with self.subTest(stdout=stdout):
                 plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": stdout, "status": status}]
                 result, _ = self.run_recipe(plan, "affected", "--base", "main")
@@ -1650,9 +1651,10 @@ class AffectedTest(KastRecipeCase):
                     "rejection": {"type": "rejected_document", "document": {"status": "rejected"}}}
         report = affected_report(complete=False, changed=[row, rejected], unmapped_lines=3,
                                  unmapped_ranges=["src/main/a.kt:5-6", "src/main/b.kt:2-2"])
-        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        # `kast query affected` exits 10 for a report it cannot prove complete; the text still renders the report.
+        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report), "status": 10}]
         result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
-        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(10, result.returncode, result.stderr)
         for line in (
                 "Summary: 2 changed declarations, 2 with uses outside the diff, 2 not proven; 0 removed declarations, "
                 "0 with broken uses, 0 not proven.\n",
