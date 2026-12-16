@@ -335,10 +335,12 @@ func writeRuntimeFile(directory string, entry *runtimeEntry, file *zip.File, sto
 	return nil
 }
 
-// storedRuntimeFiles are the files of the runtimes the store already holds, by path and content. Builds of one IDE
-// share most of their runtime, so a new runtime clones each file it shares with them instead of storing it again.
+// A runtimeClone creates a new file from a stored file. The target manifest bounds the copy.
+type runtimeClone func(source, destination string, size int64) error
+
+// storedRuntimeFiles are the files of the runtimes the store already holds, by path and content.
 type storedRuntimeFiles struct {
-	clone func(source, destination string) error
+	clone runtimeClone
 	files map[runtimeContent]string
 }
 
@@ -349,7 +351,7 @@ type runtimeContent struct {
 
 // storedFiles indexes the stored runtimes of the target beneath runtimes. A runtime whose manifest cannot be read
 // offers nothing; every clone is checked against the new manifest anyway.
-func storedFiles(runtimes, target string, clone func(source, destination string) error) storedRuntimeFiles {
+func storedFiles(runtimes, target string, clone runtimeClone) storedRuntimeFiles {
 	stored := storedRuntimeFiles{clone: clone, files: map[runtimeContent]string{}}
 	entries, err := os.ReadDir(runtimes)
 	if clone == nil || err != nil {
@@ -385,7 +387,7 @@ func (s storedRuntimeFiles) cloned(entry *runtimeEntry, destination string, mode
 	if !ok {
 		return false
 	}
-	if s.clone(source, destination) == nil && matchesEntry(destination, entry) && os.Chmod(destination, mode) == nil {
+	if s.clone(source, destination, *entry.Bytes) == nil && matchesEntry(destination, entry) && os.Chmod(destination, mode) == nil {
 		return true
 	}
 	_ = os.Remove(destination)

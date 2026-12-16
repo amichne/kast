@@ -8,9 +8,18 @@ import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
 import io.github.amichne.kast.kernel.ElapsedTimeAllowance
 import io.github.amichne.kast.kernel.Refinement
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.nio.file.StandardOpenOption.SPARSE
+import java.nio.file.StandardOpenOption.WRITE
 import kotlin.time.Duration
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -77,17 +86,141 @@ class WorkspaceSeedSnapshotTest {
     }
 
     @Test
-    fun `a filesystem that refuses to clone leaves no snapshot and names its cause`(@TempDir temporary: Path) {
+    fun `a refused clone saves a private index copy for a worktree while the donor runs`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
+        val runtime = containerRuntimeFixture(store)
+        val donor = create(store, temporary, "donor", runtime)
+        recordExit(donor, LIFETIME)
+        val system = donor.state.resolve("system")
+        val file = Files.writeString(system.resolve("index/library-index"), "stopped")
+        Files.writeString(system.resolve("caches/records.dat"), "records")
+        for (name in WORKSPACE_PROJECT_STORAGE) Files.createDirectory(system.resolve(name))
+        val snapshots = WorkspaceSeedSnapshots(store)
+        val outcome =
+            snapshots.capture(donor) { _, target ->
+                Files.writeString(target.resolve("partial"), "incomplete")
+                WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED)
+            }
+        assertEquals(WorkspaceSeedSnapshotOutcome.Copied(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED), outcome)
+        markRunning(donor)
+        Files.writeString(file, "live")
+        val recipient = create(store, temporary, "second", runtime)
+        assertEquals(
+            WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            seedResult(recipient),
+        )
+        val snapshot = snapshotSystem(store, donor)
+        assertEquals(
+            WORKSPACE_SEED_STORAGE.sorted(),
+            Files.list(snapshot).use { it.map { path -> path.fileName.toString() }.sorted().toList() },
+        )
+        assertFalse(Files.isSameFile(file, snapshot.resolve("index/library-index")))
+        assertEquals("stopped", Files.readString(recipient.state.resolve("system/index/library-index")))
+        assertEquals("records", Files.readString(recipient.state.resolve("system/caches/records.dat")))
+        assertFalse(Files.exists(HostExitRecord.path(recipient.state)))
+    }
+
+    @Test
+    fun `a missing cache tree allows a replacement even for the same lifetime`(@TempDir temporary: Path) {
         val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
         val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
         recordExit(donor, LIFETIME)
-        val refused = WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED)
+        val snapshots = WorkspaceSeedSnapshots(store)
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(donor, ::copyIndex))
+        Files.delete(snapshotSystem(store, donor).resolve("caches"))
+        assertFalse(snapshots.holds(donor))
+        val cause = WorkspaceSeedCloneUnsupported.REFLINK_REFUSED
         assertEquals(
-            WorkspaceSeedSnapshotOutcome.UnsupportedFilesystem(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
-            WorkspaceSeedSnapshots(store).capture(donor) { _, _ -> refused },
+            WorkspaceSeedSnapshotOutcome.Copied(cause),
+            snapshots.capture(donor) { _, _ -> WorkspaceSeedClone.Unsupported(cause) },
         )
-        val left = Files.list(store.root.resolve("shared/seeds")).use { entries -> entries.toList() }
-        assertEquals(emptyList<String>(), left.map { it.fileName.toString() }.filter { !it.endsWith(".lock") })
+        assertTrue(snapshots.holds(donor))
+    }
+
+    @Test
+    fun `snapshot copy progress reports only the result and the clone refusal`() {
+        val cause = WorkspaceSeedCloneUnsupported.REFLINK_REFUSED
+        for ((outcome, name) in
+            listOf(
+                WorkspaceSeedSnapshotOutcome.Copied(cause) to "COPIED",
+                WorkspaceSeedSnapshotOutcome.CopyLimit(cause) to "COPY_LIMIT",
+            )) {
+            val encoded = containerJson.encodeToString<WorkspaceSeedSnapshotOutcome>(outcome)
+            val payload = containerJson.parseToJsonElement(encoded).jsonObject
+            assertEquals(setOf("type", "cause"), payload.keys)
+            assertEquals(name, payload.getValue("type").jsonPrimitive.content)
+            assertEquals("REFLINK_REFUSED", payload.getValue("cause").jsonPrimitive.content)
+        }
+    }
+
+    @Test
+    fun `a second stop on a filesystem without clones keeps the existing copy`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
+        val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
+        recordExit(donor, LIFETIME)
+        val file = Files.writeString(donor.state.resolve("system/index/library-index"), "first")
+        val refused = WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED)
+        val snapshots = WorkspaceSeedSnapshots(store)
+        snapshots.capture(donor) { _, _ -> refused }
+        recordExit(donor, "223e4567-e89b-12d3-a456-426614174000")
+        Files.writeString(file, "second")
+        assertEquals(WorkspaceSeedSnapshotOutcome.Unchanged, snapshots.capture(donor) { _, _ -> refused })
+        assertEquals("first", Files.readString(snapshotSystem(store, donor).resolve("index/library-index")))
+    }
+
+    @Test
+    fun `snapshot copy leaves room for a recipient and discards the refused clone`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
+        val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
+        recordExit(donor, LIFETIME)
+        Files.writeString(donor.state.resolve("system/index/library-index"), "1234")
+        Files.writeString(donor.state.resolve("system/caches/records.dat"), "5678")
+        val cause = WorkspaceSeedCloneUnsupported.REFLINK_REFUSED
+        fun capture(space: Long) =
+            WorkspaceSeedSnapshots(store) { space }
+                .capture(donor) { _, target ->
+                    Files.writeString(target.resolve("partial"), "incomplete")
+                    WorkspaceSeedClone.Unsupported(cause)
+                }
+        assertEquals(WorkspaceSeedSnapshotOutcome.CopyLimit(cause), capture(15))
+        assertFalse(Files.list(store.root.resolve("shared/seeds")).use { it.anyMatch(Files::isDirectory) })
+        assertEquals(WorkspaceSeedSnapshotOutcome.Copied(cause), capture(16))
+    }
+
+    @Test
+    fun `a snapshot over one GiB is skipped even with ample disk space`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
+        val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
+        recordExit(donor, LIFETIME)
+        val file = donor.state.resolve("system/index/library-index")
+        FileChannel.open(file, CREATE_NEW, WRITE, SPARSE).use { it.write(ByteBuffer.wrap(byteArrayOf(1)), 1L shl 30) }
+        val cause = WorkspaceSeedCloneUnsupported.REFLINK_REFUSED
+        val snapshots = WorkspaceSeedSnapshots(store) { Long.MAX_VALUE }
+        assertEquals(
+            WorkspaceSeedSnapshotOutcome.CopyLimit(cause),
+            snapshots.capture(donor) { _, _ -> WorkspaceSeedClone.Unsupported(cause) },
+        )
+        assertFalse(Files.list(store.root.resolve("shared/seeds")).use { it.anyMatch(Files::isDirectory) })
+    }
+
+    @Test
+    fun `failed clones and unadmitted copy sources leave no staged snapshot`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
+        val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
+        recordExit(donor, LIFETIME)
+        val snapshots = WorkspaceSeedSnapshots(store)
+        assertEquals(
+            WorkspaceSeedSnapshotOutcome.CaptureFailed,
+            snapshots.capture(donor) { _, _ -> WorkspaceSeedClone.Failed(WorkspaceSeedCloneStage.CLONE) },
+        )
+        val protected = Files.writeString(temporary.resolve("outside"), "protected")
+        Files.createSymbolicLink(donor.state.resolve("system/index/linked"), protected)
+        assertEquals(
+            WorkspaceSeedSnapshotOutcome.CaptureFailed,
+            snapshots.capture(donor) { _, _ -> WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.PLATFORM) },
+        )
+        assertFalse(Files.list(store.root.resolve("shared/seeds")).use { it.anyMatch(Files::isDirectory) })
+        assertEquals("protected", Files.readString(protected))
     }
 
     @Test
@@ -165,7 +298,94 @@ class WorkspaceSeedSnapshotTest {
     }
 }
 
+/** When a capture refreshes the saved snapshot, by the donor model's Gradle cache JARs. */
+class WorkspaceSeedSnapshotRefreshTest {
+    @Test
+    fun `a filesystem without clones copies again only after the donor imports other Gradle JARs`(
+        @TempDir temporary: Path
+    ) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
+        val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
+        val table = donor.state.resolve(projectFixture(donor).keys.single { it.endsWith("/libraries.xml") })
+        fun dependsOn(version: String) {
+            val jar = donor.gradleHome.resolve("caches/modules-2/files-2.1/lib-$version.jar")
+            Files.writeString(
+                table,
+                """<component name="libraryTable"><library name="lib"><CLASSES>""" +
+                    """<root url="jar://$jar!/" /></CLASSES></library></component>""",
+            )
+        }
+        val index = donor.state.resolve("system/index/library-index")
+        val refused = WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED)
+        val snapshots = WorkspaceSeedSnapshots(store)
+        fun stop(lifetime: String, content: String): WorkspaceSeedSnapshotOutcome {
+            recordExit(donor, lifetime)
+            Files.writeString(index, content)
+            return snapshots.capture(donor) { _, _ -> refused }
+        }
+        dependsOn("1.0")
+        assertEquals(WorkspaceSeedSnapshotOutcome.Copied(refused.cause), stop(LIFETIME, "first"))
+        assertEquals(WorkspaceSeedSnapshotOutcome.Unchanged, stop("223e4567-e89b-12d3-a456-426614174000", "second"))
+        assertEquals("first", Files.readString(snapshotSystem(store, donor).resolve("index/library-index")))
+        dependsOn("2.0")
+        assertEquals(
+            WorkspaceSeedSnapshotOutcome.Copied(refused.cause),
+            stop("323e4567-e89b-12d3-a456-426614174000", "third"),
+        )
+        assertEquals("third", Files.readString(snapshotSystem(store, donor).resolve("index/library-index")))
+    }
+
+    @Test
+    fun `a capture keeps a prepared model unless its own workspace changed Gradle JARs`() {
+        val project = IndexProject("/checkout", "model")
+        val first = LibraryRoots("first")
+        val second = LibraryRoots("second")
+        fun record(donor: String, lifetime: String, libraries: LibraryRoots?, project: IndexProject? = null) =
+            WorkspaceSeedSnapshotRecord(donor, lifetime, project, libraries = libraries)
+        val cases =
+            listOf(
+                Triple(null, record("a", "1", null), SnapshotCapture.REPLACE),
+                Triple(record("a", "1", first), record("a", "1", second), SnapshotCapture.KEEP),
+                Triple(record("a", "1", first), record("a", "2", first), SnapshotCapture.CLONE),
+                Triple(record("a", "1", first), record("b", "2", null), SnapshotCapture.CLONE),
+                Triple(record("a", "1", first), record("b", "2", second), SnapshotCapture.REPLACE),
+                Triple(record("a", "1", null), record("a", "2", first), SnapshotCapture.REPLACE),
+                Triple(record("a", "1", first, project), record("a", "2", second), SnapshotCapture.REPLACE),
+                Triple(record("a", "1", first, project), record("a", "2", first), SnapshotCapture.KEEP),
+                Triple(record("a", "1", first, project), record("b", "2", second), SnapshotCapture.KEEP),
+                Triple(record("a", "1", null, project), record("a", "2", second), SnapshotCapture.KEEP),
+            )
+        for ((saved, source, expected) in cases) assertEquals(
+            expected,
+            snapshotCapture(saved, source),
+            "$saved -> $source",
+        )
+    }
+
+    @Test
+    fun `a snapshot record names its library roots only when they are known`() {
+        fun keys(record: WorkspaceSeedSnapshotRecord) =
+            containerJson.parseToJsonElement(containerJson.encodeToString(record)).jsonObject
+        val known = keys(WorkspaceSeedSnapshotRecord("donor", LIFETIME, libraries = LibraryRoots("abc")))
+        assertEquals(setOf("donor", "hostLifetime", "schemaVersion", "libraries"), known.keys)
+        assertEquals("abc", known.getValue("libraries").jsonPrimitive.content)
+        val unknown = WorkspaceSeedSnapshotRecord("donor", LIFETIME)
+        assertEquals(setOf("donor", "hostLifetime", "schemaVersion"), keys(unknown).keys)
+        // A record saved before this field existed has exactly these keys and still reads.
+        assertEquals(
+            unknown,
+            containerJson.decodeFromString<WorkspaceSeedSnapshotRecord>(containerJson.encodeToString(unknown)),
+        )
+    }
+}
+
 private const val LIFETIME = "123e4567-e89b-12d3-a456-426614174000"
+
+private fun snapshotSystem(store: ContainerStore, donor: AdmittedContainer): Path =
+    store.root
+        .resolve("shared/seeds")
+        .resolve(WorkspaceSeedSnapshots.snapshotKey(donor.runtime, donor.gradleHome))
+        .resolve("system")
 
 private fun snapshotStore(temporary: Path, endpoint: WorkspaceSeedEndpoint): ContainerStore =
     ContainerStore(
