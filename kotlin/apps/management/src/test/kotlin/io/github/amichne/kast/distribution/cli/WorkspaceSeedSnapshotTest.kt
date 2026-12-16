@@ -248,27 +248,6 @@ class WorkspaceSeedSnapshotTest {
     }
 
     @Test
-    fun `a copied settled index outlives its missing workspace until the snapshot holds it`(@TempDir temporary: Path) {
-        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
-        val runtime = containerRuntimeFixture(store)
-        // A development image or CI cache carries this container to a machine without its workspace path.
-        val copied = create(store, temporary, "copied", runtime)
-        recordExit(copied, LIFETIME)
-        Files.writeString(copied.state.resolve("system/index/library-index"), "copied")
-        assertEquals(Refinement.Refined(Unit), store.recordRetirement(copied))
-        Files.delete(copied.workspace)
-        reclaimVanishedWorkspaces(store, runtime)
-        assertTrue(Files.isDirectory(copied.directory))
-        val recipient = create(store, temporary, "recipient", runtime)
-        assertEquals(WorkspaceSeedResult.Seeded(copied.id.text, WorkspaceSeedTransfer.Cloned), seedResult(recipient))
-        assertEquals("copied", Files.readString(recipient.state.resolve("system/index/library-index")))
-        // The snapshot now holds the copied index, so the container itself is no longer needed.
-        reclaimVanishedWorkspaces(store, runtime)
-        assertFalse(Files.exists(copied.directory))
-        assertTrue(Files.isDirectory(recipient.directory))
-    }
-
-    @Test
     fun `a vanished workspace whose index can seed nothing is reclaimed`(@TempDir temporary: Path) {
         val store = snapshotStore(temporary, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
         val runtime = containerRuntimeFixture(store)
@@ -295,6 +274,80 @@ class WorkspaceSeedSnapshotTest {
         }
         reclaimVanishedWorkspaces(store, runtime)
         for (container in listOf(private, unsettled, other)) assertFalse(Files.exists(container.directory))
+    }
+}
+
+/** A vanished workspace offers its settled index to the snapshot once, then leaves the store. */
+class WorkspaceSeedVanishedTest {
+    @Test
+    fun `a copied settled index reaches the snapshot before its missing workspace is reclaimed`(
+        @TempDir temporary: Path
+    ) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
+        val runtime = containerRuntimeFixture(store)
+        // A development image or CI cache carries this container to a machine without its workspace path.
+        val copied = create(store, temporary, "copied", runtime)
+        recordExit(copied, LIFETIME)
+        Files.writeString(copied.state.resolve("system/index/library-index"), "copied")
+        assertEquals(Refinement.Refined(Unit), store.recordRetirement(copied))
+        Files.delete(copied.workspace)
+        reclaimVanishedWorkspaces(store, runtime)
+        assertFalse(Files.exists(copied.directory))
+        val recipient = create(store, temporary, "recipient", runtime)
+        assertEquals(
+            WorkspaceSeedResult.SnapshotSeeded(copied.id.text, WorkspaceSeedTransfer.Cloned),
+            seedResult(recipient),
+        )
+        assertEquals("copied", Files.readString(recipient.state.resolve("system/index/library-index")))
+    }
+
+    @Test
+    fun `a removed worktree is reclaimed when the snapshot keeps another workspace's prepared model`(
+        @TempDir temporary: Path
+    ) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
+        val runtime = containerRuntimeFixture(store)
+        val worktree = create(store, temporary, "worktree", runtime)
+        val checkout = Path.of("/checkout")
+        val prepared =
+            WorkspaceSeedSnapshotRecord(
+                ContainerId.forWorkspace(checkout).text,
+                LIFETIME,
+                IndexProject(checkout.toString(), "a".repeat(64)),
+            )
+        val key = WorkspaceSeedSnapshots.snapshotKey(runtime, worktree.gradleHome)
+        val installed =
+            WorkspaceSeedSnapshots(store).install(key, prepared) { system ->
+                for (storage in WORKSPACE_SEED_STORAGE) Files.createDirectories(system.resolve(storage))
+                Files.writeString(system.resolve("index/library-index"), "imported")
+                Refinement.Refined(Unit)
+            }
+        assertEquals(WorkspaceSeedSnapshotInstall.Installed, installed)
+        recordExit(worktree, "223e4567-e89b-12d3-a456-426614174000")
+        assertEquals(Refinement.Refined(Unit), store.recordRetirement(worktree))
+        Files.delete(worktree.workspace)
+        reclaimVanishedWorkspaces(store, runtime)
+        // The snapshot declined the worktree's index, so keeping the container would serve no later workspace.
+        assertFalse(Files.exists(worktree.directory))
+        assertEquals("imported", Files.readString(snapshotSystem(store, worktree).resolve("index/library-index")))
+    }
+
+    @Test
+    fun `a removed worktree whose Host still holds its lock is kept until the Host stops`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
+        val runtime = containerRuntimeFixture(store)
+        val worktree = create(store, temporary, "worktree", runtime)
+        recordExit(worktree, LIFETIME)
+        Files.writeString(worktree.state.resolve("system/index/library-index"), "worktree")
+        assertEquals(Refinement.Refined(Unit), store.recordRetirement(worktree))
+        markRunning(worktree)
+        Files.delete(worktree.workspace)
+        reclaimVanishedWorkspaces(store, runtime)
+        assertTrue(Files.isDirectory(worktree.directory))
+        Files.delete(ideLock(worktree))
+        reclaimVanishedWorkspaces(store, runtime)
+        assertFalse(Files.exists(worktree.directory))
+        assertEquals("worktree", Files.readString(snapshotSystem(store, worktree).resolve("index/library-index")))
     }
 }
 
@@ -342,24 +395,40 @@ class WorkspaceSeedSnapshotRefreshTest {
         val second = LibraryRoots("second")
         fun record(donor: String, lifetime: String, libraries: LibraryRoots?, project: IndexProject? = null) =
             WorkspaceSeedSnapshotRecord(donor, lifetime, project, libraries = libraries)
+        fun donor(name: String, lifetime: String, libraries: LibraryRoots?) =
+            SnapshotDonor(name, lifetime) { libraries }
         val cases =
             listOf(
-                Triple(null, record("a", "1", null), SnapshotCapture.REPLACE),
-                Triple(record("a", "1", first), record("a", "1", second), SnapshotCapture.KEEP),
-                Triple(record("a", "1", first), record("a", "2", first), SnapshotCapture.CLONE),
-                Triple(record("a", "1", first), record("b", "2", null), SnapshotCapture.CLONE),
-                Triple(record("a", "1", first), record("b", "2", second), SnapshotCapture.REPLACE),
-                Triple(record("a", "1", null), record("a", "2", first), SnapshotCapture.REPLACE),
-                Triple(record("a", "1", first, project), record("a", "2", second), SnapshotCapture.REPLACE),
-                Triple(record("a", "1", first, project), record("a", "2", first), SnapshotCapture.KEEP),
-                Triple(record("a", "1", first, project), record("b", "2", second), SnapshotCapture.KEEP),
-                Triple(record("a", "1", null, project), record("a", "2", second), SnapshotCapture.KEEP),
+                Triple(null, donor("a", "1", null), SnapshotCapture.REPLACE),
+                Triple(record("a", "1", first), donor("a", "1", second), SnapshotCapture.KEEP),
+                Triple(record("a", "1", first), donor("a", "2", first), SnapshotCapture.CLONE),
+                Triple(record("a", "1", first), donor("b", "2", null), SnapshotCapture.CLONE),
+                Triple(record("a", "1", first), donor("b", "2", second), SnapshotCapture.REPLACE),
+                Triple(record("a", "1", null), donor("a", "2", first), SnapshotCapture.REPLACE),
+                Triple(record("a", "1", first, project), donor("a", "2", second), SnapshotCapture.REPLACE),
+                Triple(record("a", "1", first, project), donor("a", "2", first), SnapshotCapture.KEEP),
+                Triple(record("a", "1", first, project), donor("b", "2", second), SnapshotCapture.KEEP),
+                Triple(record("a", "1", null, project), donor("a", "2", second), SnapshotCapture.KEEP),
             )
         for ((saved, source, expected) in cases) assertEquals(
             expected,
             snapshotCapture(saved, source),
-            "$saved -> $source",
+            "$saved -> ${source.donor} ${source.hostLifetime}",
         )
+    }
+
+    @Test
+    fun `a decision that keeps the snapshot never reads the donor model`() {
+        val project = IndexProject("/checkout", "model")
+        val first = LibraryRoots("first")
+        val unread = { error("the donor model was read") }
+        val kept =
+            listOf(
+                WorkspaceSeedSnapshotRecord("a", "1", libraries = first),
+                WorkspaceSeedSnapshotRecord("b", "1", project, libraries = first),
+                WorkspaceSeedSnapshotRecord("a", "0", project),
+            )
+        for (saved in kept) assertEquals(SnapshotCapture.KEEP, snapshotCapture(saved, SnapshotDonor("a", "1", unread)))
     }
 
     @Test
@@ -443,9 +512,13 @@ private fun recordExit(container: AdmittedContainer, lifetime: String) {
 
 /** A running IDE holds its configuration lock. */
 private fun markRunning(container: AdmittedContainer) {
+    Files.writeString(ideLock(container), "running")
+}
+
+private fun ideLock(container: AdmittedContainer): Path {
     val launch = SelectedIdeInstallation.resolve(container.runtime.home) as SelectedIdeLaunch.Resolved
     val plugins = SelectedIdeInstallation.pluginRoot(launch, container.home) as Refinement.Refined
-    Files.writeString(plugins.value.value.parent.resolve(".lock"), "running")
+    return plugins.value.value.parent.resolve(".lock")
 }
 
 private fun prepare(container: AdmittedContainer, runtime: AdmittedContainerRuntime, endpoint: WorkspaceSeedEndpoint) {

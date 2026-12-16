@@ -12,9 +12,10 @@ import kotlinx.serialization.encodeToString
 @Serializable internal data class WorkspaceReclamation(val workspace: String, val removal: ManagedWorkspaceRemoval)
 
 /**
- * Opportunistic cleanup cannot turn an unrelated unreadable record into a failed semantic request. A container that
- * [retainsWorkspaceSeed] is kept, so that a new workspace can seed from it. A null [runtime] keeps each seed by its own
- * runtime; the next prepared request reclaims a seed that the installed IDE distribution cannot use.
+ * Opportunistic cleanup cannot turn an unrelated unreadable record into a failed semantic request. Each vanished
+ * container first offers its settled index to the snapshot through [offerVanishedWorkspaceSeed], and only a container
+ * that must offer it again is kept. A null [runtime] checks each seed by its own runtime; the next prepared request
+ * reclaims a seed that the installed IDE distribution cannot use.
  */
 internal fun reclaimVanishedWorkspaces(store: ContainerStore, runtime: AdmittedContainerRuntime? = null) {
     reportReclamation(
@@ -45,7 +46,7 @@ private fun reclaimEntries(
         if (
             entry is ContainerStoreEntry.Admitted &&
                 Files.notExists(entry.workspace.workspace, NOFOLLOW_LINKS) &&
-                !retainsWorkspaceSeed(store, entry.workspace, runtime)
+                offerVanishedWorkspaceSeed(store, entry.workspace, runtime) == VanishedWorkspaceSeed.RECLAIM
         ) {
             reportReclamation(reclaimWorkspace(store, entry.workspace))
         }

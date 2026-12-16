@@ -72,6 +72,21 @@ internal fun seedGeneration(
     recordWorkspaceSeed(staging, result)
 }
 
+/** Why a stopped Host's index storage did or did not reach the snapshot. */
+internal sealed interface StoppedHostCapture {
+    /** A private workspace never contributes to the snapshot. */
+    data object NotShared : StoppedHostCapture
+
+    /** The last Host saved no settled index under this runtime, so the storage can seed nothing. */
+    data object NotSettled : StoppedHostCapture
+
+    /** The IDE lock or the endpoint does not prove that the Host stopped. Capture can run later. */
+    data object HostNotProvenStopped : StoppedHostCapture
+
+    /** The snapshot decided with this storage. [outcome] says what it kept. */
+    data class Offered(val outcome: WorkspaceSeedSnapshotOutcome) : StoppedHostCapture
+}
+
 /**
  * Before a stopped Host restarts, its index storage refreshes the snapshot for later workspaces. The caller holds the
  * container's preparation lock, so no Host can start while the storage is cloned.
@@ -81,35 +96,17 @@ internal fun captureStoppedHostSnapshot(
     container: AdmittedContainer,
     probe: WorkspaceSeedHostProbe,
     clone: (Path, Path) -> WorkspaceSeedClone,
-) {
-    if (container.owned.dependencySharing != WorkspaceDependencySharing.SHARED) return
-    if (containerFiles { admitSeedStorage(container, container.runtime) } is Refinement.Rejected) return
-    if (!ideStopped(container)) return
+): StoppedHostCapture {
+    if (container.owned.dependencySharing != WorkspaceDependencySharing.SHARED) return StoppedHostCapture.NotShared
+    if (containerFiles { admitSeedStorage(container, container.runtime) } is Refinement.Rejected)
+        return StoppedHostCapture.NotSettled
+    if (!ideStopped(container)) return StoppedHostCapture.HostNotProvenStopped
     if (
         probe.inspect(container.runtime.home, container.state, container.home) != WorkspaceSeedEndpoint.HOST_UNAVAILABLE
     )
-        return
-    WorkspaceSeedSnapshots(store).capture(container, clone)
+        return StoppedHostCapture.HostNotProvenStopped
+    return StoppedHostCapture.Offered(WorkspaceSeedSnapshots(store).capture(container, clone))
 }
-
-/**
- * A copied workspace store (a development image or a CI cache) can hold a settled index whose workspace path does not
- * exist on this machine. That index is kept until the seed snapshot holds it, so a new workspace seeds from it instead
- * of indexing again. Only a shared container is kept: the snapshot never holds the index of a private one. A container
- * whose storage does not match [runtime] can seed nothing.
- */
-internal fun retainsWorkspaceSeed(
-    store: ContainerStore,
-    owned: AdmittedWorkspace,
-    runtime: AdmittedContainerRuntime?,
-): Boolean =
-    owned.dependencySharing == WorkspaceDependencySharing.SHARED &&
-        when (val donor = containerFiles { store.admitGeneration(owned) }) {
-            is Refinement.Rejected -> false
-            is Refinement.Refined ->
-                containerFiles { admitSeedStorage(donor.value, runtime ?: donor.value.runtime) } is
-                    Refinement.Refined && !WorkspaceSeedSnapshots(store).holds(donor.value)
-        }
 
 private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Refinement<Unit, ContainerFailure> {
     when (result) {
@@ -328,9 +325,15 @@ private fun seedCandidate(
     }
 }
 
-/** A container's own index is settled when its last Host saved it as SMART under the container's own runtime. */
-internal fun admitSettledIndex(container: AdmittedContainer): Refinement<Unit, ContainerFailure> =
-    when (val admitted = admitSeedStorage(container, container.runtime)) {
+/**
+ * A container's own index is settled when its last Host saved it as SMART under the container's own runtime. With
+ * another [runtime], the storage must also belong to that runtime's IDE distribution.
+ */
+internal fun admitSettledIndex(
+    container: AdmittedContainer,
+    runtime: AdmittedContainerRuntime = container.runtime,
+): Refinement<Unit, ContainerFailure> =
+    when (val admitted = admitSeedStorage(container, runtime)) {
         is Refinement.Rejected -> admitted
         is Refinement.Refined -> Refinement.Refined(Unit)
     }
