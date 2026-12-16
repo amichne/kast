@@ -17,60 +17,11 @@ sealed interface AppServerAction {
 
     data object Bootstrap : AppServerAction
 
-    /** Private daemon ingress for a launchd-loaded login job. */
-    data object Login : AppServerAction
-
     data object Status : AppServerAction
 
     data object Stop : AppServerAction
 
     data object Disable : AppServerAction
-
-    class Control private constructor(val operation: ControlOperation, val target: AppServerControlTarget) :
-        AppServerAction {
-        companion object {
-            fun admit(operation: ControlOperation, threadId: String, connectionId: String): AppServerControlAdmission {
-                val thread =
-                    io.github.amichne.kast.appserver.core.BrokerThreadId.admit(threadId)
-                        ?: return AppServerControlAdmission.Rejected(AppServerControlFailure.INVALID_THREAD)
-                val connection =
-                    ClientConnectionId.admit(connectionId)
-                        ?: return AppServerControlAdmission.Rejected(AppServerControlFailure.INVALID_CONNECTION)
-                return AppServerControlAdmission.Admitted(
-                    Control(operation, AppServerControlTarget(thread, connection))
-                )
-            }
-        }
-    }
-}
-
-class AppServerControlTarget
-internal constructor(
-    internal val thread: io.github.amichne.kast.appserver.core.BrokerThreadId,
-    internal val connection: ClientConnectionId,
-) {
-    val threadId: String
-        get() = thread.value
-
-    val connectionId: String
-        get() = connection.value
-}
-
-enum class AppServerControlFailure {
-    INVALID_THREAD,
-    INVALID_CONNECTION,
-}
-
-sealed interface AppServerControlAdmission {
-    data class Admitted(val action: AppServerAction.Control) : AppServerControlAdmission
-
-    data class Rejected(val failure: AppServerControlFailure) : AppServerControlAdmission
-}
-
-@kotlinx.serialization.Serializable
-enum class ControlOperation {
-    CLAIM,
-    RELEASE,
 }
 
 @kotlinx.serialization.Serializable
@@ -206,18 +157,6 @@ internal constructor(
                     Files.deleteIfExists(command.stateDirectory.resolve("stopped"))
                     bootstrapAndPublish(command)
                 }
-                AppServerAction.Login -> {
-                    if (enrollment.read() is EnrollmentRead.Rejected)
-                        return reject(AppServerManagementFailure.ENROLLMENT_REJECTED)
-                    when (val admitted = MacOsPersistentBrokerServiceHost().resumeLogin(command)) {
-                        PersistentBrokerServiceAdmission.Ready -> complete("ready")
-                        is PersistentBrokerServiceAdmission.Rejected ->
-                            AppServerManagementResult.Rejected(
-                                AppServerManagementFailure.SERVICE_OWNERSHIP_UNPROVEN,
-                                admitted.failure,
-                            )
-                    }
-                }
                 AppServerAction.Status -> readAppServerStatus(kast, command, enrollment)
                 AppServerAction.Stop,
                 AppServerAction.Disable -> {
@@ -244,21 +183,6 @@ internal constructor(
                     }
                     complete(if (action == AppServerAction.Stop) "stopped" else "disabled")
                 }
-                is AppServerAction.Control ->
-                    runBlocking {
-                        when (val result = InstalledDaemonManagementClient(kast).control(command, action)) {
-                            is Refinement.Rejected -> AppServerManagementResult.DaemonRejected(result.failure)
-                            is Refinement.Refined ->
-                                AppServerManagementResult.Completed(
-                                    DaemonManagementProtocol.json
-                                        .encodeToJsonElement(
-                                            ControlCompletionDocument.serializer(),
-                                            ControlCompletionDocument(),
-                                        )
-                                        .jsonObject
-                                )
-                        }
-                    }
             }
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
@@ -302,20 +226,10 @@ internal constructor(
         when (action) {
             AppServerAction.Enable,
             AppServerAction.Repair,
-            AppServerAction.Bootstrap,
-            AppServerAction.Login -> true
+            AppServerAction.Bootstrap -> true
             AppServerAction.Register,
             AppServerAction.Status,
             AppServerAction.Stop,
-            AppServerAction.Disable,
-            is AppServerAction.Control -> false
+            AppServerAction.Disable -> false
         }
 }
-
-@kotlinx.serialization.Serializable
-private data class ControlCompletionDocument(
-    val id: Int = 2,
-    val result: ControlCompletionResult = ControlCompletionResult(),
-)
-
-@kotlinx.serialization.Serializable private data class ControlCompletionResult(val status: String = "complete")

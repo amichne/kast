@@ -1,12 +1,12 @@
 package io.github.amichne.kast.appserver
 
+import io.github.amichne.kast.appserver.runtime.CoordinatorSessions
 import io.github.amichne.kast.appserver.runtime.DaemonManagement
 import io.github.amichne.kast.appserver.runtime.DaemonUpgradeDocument
 import io.github.amichne.kast.appserver.runtime.DaemonUpgradeFailure
 import io.github.amichne.kast.appserver.runtime.DaemonUpgradeGate
 import io.github.amichne.kast.appserver.runtime.DaemonUpgradeObservation
 import io.github.amichne.kast.appserver.runtime.DaemonUpgradeOutcome
-import io.github.amichne.kast.appserver.runtime.DeferredBrokerFrontend
 import io.github.amichne.kast.appserver.runtime.UpgradeBlocker
 import io.github.amichne.kast.appserver.runtime.UpgradeCandidate
 import io.github.amichne.kast.kernel.Refinement
@@ -39,47 +39,40 @@ class DaemonUpgradeProtocolTest {
             reservedMiB = 0,
             starting = 0,
             workers = emptyList(),
-            hostAttachment = CoordinatorHostAttachment.PENDING,
         )
 
     @Test
     fun `management seal blocks mutations preserves passive status and commits exact request`() = runBlocking {
-        val frontend = DeferredBrokerFrontend { error("unexpected host qualification") }
+        val frontend = CoordinatorSessions()
         val management =
             DaemonManagement(target = target, available = { true }, status = { status }, sessions = frontend) {
                 error("unexpected enrollment")
             }
-        try {
-            val sealed =
-                management.execute(DaemonManagementRequest.PrepareUpdate(target, candidate))
-                    as DaemonManagementResponse.Update
-            assertInstanceOf(DaemonUpgradeDocument.Sealed::class.java, sealed.update)
-            assertEquals(DaemonManagementResponse.Status(status), management.execute(DaemonManagementRequest.Status()))
-            assertEquals(
-                DaemonManagementResponse.Rejected(
-                    DaemonManagementRejection.Upgrade(DaemonUpgradeFailure.ADMISSION_SEALED)
-                ),
-                management.execute(DaemonManagementRequest.RegisterWorkspace(target, "/unused")),
-            )
-            assertEquals(
-                sealed,
-                management.execute(DaemonManagementRequest.UpdateStatus(target, sealed.update.requestId)),
-            )
-            assertEquals(
-                DaemonManagementResponse.Rejected(
-                    DaemonManagementRejection.Protocol(DaemonManagementFailure.IDENTITY_REJECTED)
-                ),
-                management.execute(
-                    DaemonManagementRequest.CommitUpdate(
-                        target.copy(serviceGeneration = "foreign"),
-                        sealed.update.requestId,
-                    )
-                ),
-            )
-            assertCommittedUpdate(management, sealed)
-        } finally {
-            frontend.close()
-        }
+        val sealed =
+            management.execute(DaemonManagementRequest.PrepareUpdate(target, candidate))
+                as DaemonManagementResponse.Update
+        assertInstanceOf(DaemonUpgradeDocument.Sealed::class.java, sealed.update)
+        assertEquals(DaemonManagementResponse.Status(status), management.execute(DaemonManagementRequest.Status()))
+        assertEquals(
+            DaemonManagementResponse.Rejected(DaemonManagementRejection.Upgrade(DaemonUpgradeFailure.ADMISSION_SEALED)),
+            management.execute(DaemonManagementRequest.RegisterWorkspace(target, "/unused")),
+        )
+        assertEquals(
+            sealed,
+            management.execute(DaemonManagementRequest.UpdateStatus(target, sealed.update.requestId)),
+        )
+        assertEquals(
+            DaemonManagementResponse.Rejected(
+                DaemonManagementRejection.Protocol(DaemonManagementFailure.IDENTITY_REJECTED)
+            ),
+            management.execute(
+                DaemonManagementRequest.CommitUpdate(
+                    target.copy(serviceGeneration = "foreign"),
+                    sealed.update.requestId,
+                )
+            ),
+        )
+        assertCommittedUpdate(management, sealed)
     }
 
     @Test
