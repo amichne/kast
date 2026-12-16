@@ -14,8 +14,8 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from ship import (Failure, Health, KnownFailure, MainState, PullRequest, Rejected, Step, default_worktree, diagnose,
-                  main_state, merged_sha, plan, pull_request, selected_checks, signature)
+from ship import (Failure, Health, KnownFailure, MainState, Mergeability, PullRequest, Rejected, Step, default_worktree,
+                  diagnose, main_state, mergeability, merged_sha, plan, pull_request, selected_checks, signature)
 from validation_scope import Check, classify_paths
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -50,6 +50,22 @@ class PullRequestResponseTest(unittest.TestCase):
         for row in ({"number": "7", "html_url": "u"}, {"number": True, "html_url": "u"}, {"number": 7}, [7], None):
             with self.subTest(row=row):
                 self.assertIsNone(pull_request(row))
+
+    def test_mergeability_counts_only_for_the_checked_head(self) -> None:
+        head = "c" * 40
+        cases = (
+            ({"mergeable": True, "head": {"sha": head}}, Mergeability.MERGEABLE),
+            ({"mergeable": False, "head": {"sha": head}}, Mergeability.CONFLICTED),
+            ({"mergeable": None, "head": {"sha": head}}, Mergeability.COMPUTING),
+            ({"head": {"sha": head}}, Mergeability.COMPUTING),
+            ({"mergeable": True, "head": {"sha": "d" * 40}}, Mergeability.COMPUTING),
+            ({"mergeable": "yes", "head": {"sha": head}}, None),
+            ({"mergeable": True}, None),
+            (None, None),
+        )
+        for response, expected in cases:
+            with self.subTest(response=response):
+                self.assertEqual(expected, mergeability(response, head))
 
     def test_only_a_reported_merge_with_a_commit_is_merged(self) -> None:
         self.assertEqual("c" * 40, merged_sha({"merged": True, "sha": "c" * 40, "message": "merged"}))
@@ -484,7 +500,8 @@ class ShipTest(unittest.TestCase):
         self.assertEqual(head, self.head(self.checkout))
         self.assertIn("https://example.invalid/pull/7", shipped.stdout)
         self.assertEqual("run ci:source", " ".join(self.tasks()[-1][1].split()[:2]))
-        listed, created, merged = self.github_calls()
+        listed, created, state, merged = self.github_calls()
+        self.assertEqual("repos/{owner}/{repo}/pulls/7", state)
         self.assertIn("pulls?state=open&base=main&head={owner}:feature", listed)
         self.assertIn("-X POST -f head=feature -f base=main -f title=change CHANGE", created)
         self.assertEqual(f"-X PUT -f sha={head} -f merge_method=rebase repos/{{owner}}/{{repo}}/pulls/7/merge", merged)
@@ -501,9 +518,37 @@ class ShipTest(unittest.TestCase):
 
         self.assertEqual(0, shipped.returncode, shipped.stdout + shipped.stderr)
         calls = self.github_calls()
-        self.assertEqual(2, len(calls))
-        self.assertTrue(calls[1].endswith("pulls/3/merge"), calls)
+        self.assertEqual(3, len(calls))
+        self.assertTrue(calls[2].endswith("pulls/3/merge"), calls)
         self.assertEqual(self.remote_ref("feature"), self.main_head())
+
+    def test_the_merge_waits_until_github_has_computed_mergeability(self) -> None:
+        states = self.owned / "states"
+        _ = states.write_text("null\n")
+        self.git(self.checkout, "switch", "-q", "-c", "feature")
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+
+        shipped = self.ship("--pull-request", extra={"GH_STATES": str(states)})
+
+        self.assertEqual(0, shipped.returncode, shipped.stdout + shipped.stderr)
+        calls = self.github_calls()
+        self.assertEqual(2, calls.count("repos/{owner}/{repo}/pulls/7"))
+        self.assertTrue(calls[-1].endswith("pulls/7/merge"), calls)
+        self.assertEqual(self.remote_ref("feature"), self.main_head())
+
+    def test_a_conflicted_request_is_not_merged(self) -> None:
+        before = self.main_head()
+        states = self.owned / "states"
+        _ = states.write_text("false\n")
+        self.git(self.checkout, "switch", "-q", "-c", "feature")
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+
+        refused = self.ship("--pull-request", extra={"GH_STATES": str(states)})
+
+        self.assertEqual(1, refused.returncode)
+        self.assertIn(Failure.NOT_MERGEABLE.value, refused.stdout)
+        self.assertFalse(any(call.endswith("/merge") for call in self.github_calls()))
+        self.assertEqual(before, self.main_head())
 
     def test_a_refused_merge_leaves_the_checked_commit_on_its_open_request(self) -> None:
         before = self.main_head()
@@ -598,8 +643,18 @@ printf '%s' "$*" | tr '\\n' ' ' >> "$GH_LOG"
 echo >> "$GH_LOG"
 case "$*" in
   *"pulls?state=open"*) exec cat "$GH_OPEN" ;;
+  "repos/{owner}/{repo}/pulls/"*)
+    # Each answer in GH_STATES is used once; after them, GitHub reports the branch head as mergeable.
+    head=$(git --git-dir "$GH_REMOTE" rev-parse "refs/heads/${GH_BRANCH:-feature}")
+    if [ -s "${GH_STATES:-/nonexistent}" ]; then
+      state=$(head -n 1 "$GH_STATES"); sed -i 1d "$GH_STATES"
+    else
+      state=true
+    fi
+    printf '{"mergeable": %s, "head": {"sha": "%s"}}' "$state" "$head"
+    exit 0 ;;
   "-X POST "*) printf '{"number": 7, "html_url": "https://example.invalid/pull/7"}' ;;
-  "-X PUT "*)
+  "-X PUT "*"/merge")
     if [ -n "${GH_MERGE_REFUSED:-}" ]; then
       echo 'Write access to this GitHub API path is not permitted through this proxy.' >&2
       exit 1
