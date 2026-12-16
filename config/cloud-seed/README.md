@@ -36,6 +36,24 @@ When the commit already has a seed, steps 1 and 2 are skipped. Steps 3 and 4 sti
 
 Step 1 starts from the previous seed: the branch's own tag, then the seed of the nearest first-parent ancestor, then `latest`. It restores that seed's Gradle home, and its index when the same Kast build made it, so preparing the commit downloads and indexes only what changed. The repository's Actions cache is not used: main CI's Gradle caches already fill it. `CLOUD_SEED_COLD=1` starts from nothing.
 
+## Download only the index
+
+Use this option before opening a new worktree when Kast and the Gradle dependencies are already installed. Run it once for the shared store. A running Host can keep serving the original checkout.
+
+```bash
+cd /home/user/kast
+config/cloud-seed/kast-cloud-seed restore-index
+kast workspace wait
+```
+
+The optional argument to `restore-index` is the Gradle checkout. It defaults to the repository containing the script. Set `CLOUD_SEED_IMAGE=ghcr.io/amichne/kast-cloud-seed:<commit>` to select a trusted build. The default tag is `latest`.
+
+The public image targets Linux x86-64 with `HOME=/root` and the default Kast store and Gradle home. The script checks the image labels before downloading the index layer. On a different layout, use a [compatible export](../../docs/public/reference.mdx#reuse-an-index-on-another-machine) or let Kast prepare the worktree locally. Keep the paths and trust settings your installation uses.
+
+The script downloads only the last layer of the format 2 image. It refuses a layer larger than 1,000,000,000 bytes and verifies its length and SHA-256. It reads the portable ZIP into private temporary storage and runs the installed `kast index import`. Allow space for the layer, ZIP and expanded index during import. The script removes its temporary files on exit.
+
+Import replaces the snapshot for that IDE distribution and Gradle home, including any private prepared snapshot in the same slot. Skip this download if you already have a usable snapshot. Existing workspaces keep their own storage. This command does not install Kast, write Gradle properties, change trust or create a workspace. The first request imports the build and indexes the worktree's sources.
+
 ## Restore in a cloud session
 
 The environment's setup script runs after the repository is cloned:
