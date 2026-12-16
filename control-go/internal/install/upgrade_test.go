@@ -42,7 +42,7 @@ type activation struct {
 	connects int
 	// clones records each clone's source and destination; clone performs it, and without it no clone is possible.
 	clones [][2]string
-	clone  func(source, destination string) error
+	clone  runtimeClone
 }
 
 func newActivation(t *testing.T) *activation {
@@ -170,12 +170,12 @@ func (a *activation) upgrader() *Upgrade {
 			a.connects++
 			return nil
 		},
-		Clone: func(source, destination string) error {
+		Clone: func(source, destination string, size int64) error {
 			a.clones = append(a.clones, [2]string{source, destination})
 			if a.clone == nil {
 				return errors.ErrUnsupported
 			}
-			return a.clone(source, destination)
+			return a.clone(source, destination, size)
 		}}
 }
 
@@ -368,12 +368,18 @@ func TestAnUpgradeClonesOnlyTheRuntimeFilesItsStoredRuntimeHolds(t *testing.T) {
 			t.Fatalf("the first runtime cloned %v", a.clones)
 		}
 		a.publishBuild(nextTag, nextVersion, nextRevision, newProduct(nextVersion, "next"))
-		a.clone = func(source, destination string) error {
+		a.clone = func(source, destination string, size int64) error {
 			data, err := os.ReadFile(source)
-			if damaged {
-				data = append(data, '!')
+			if err != nil {
+				t.Fatal(err)
 			}
-			return errors.Join(err, os.WriteFile(destination, data, 0o600))
+			if size == 0 || int64(len(data)) != size {
+				t.Fatalf("expected %d bytes for %s, got %d", len(data), source, size)
+			}
+			if damaged {
+				data[0] ^= 1
+			}
+			return os.WriteFile(destination, data, 0o600)
 		}
 		if err := a.upgrade("--channel", "preview"); err != nil {
 			t.Fatal(err)

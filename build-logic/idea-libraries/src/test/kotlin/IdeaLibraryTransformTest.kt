@@ -1,5 +1,6 @@
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.createDirectories
@@ -7,6 +8,7 @@ import kotlin.io.path.writeText
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -61,10 +63,7 @@ class IdeaLibraryTransformTest {
             ),
         )
 
-        val output = GradleRunner.create()
-            .withProjectDir(project.toFile())
-            .withArguments("help", "--offline", "--console=plain", "--no-configuration-cache")
-            .build().output
+        val output = runner(project).build().output
 
         assertTrue(output.contains("resolved: kotlin-plugin.jar=Kotlin bytes"), output)
         assertFalse(output.contains("kotlin-jps.jar"), output)
@@ -72,28 +71,70 @@ class IdeaLibraryTransformTest {
     }
 
     @Test
+    fun `equal size library revisions have distinct paths even with a fixed modification time`() {
+        fun library(content: String): Path {
+            val project = fixture(mapOf("idea/plugins/Kotlin/lib/model.jar" to content))
+            return libraryPath(runner(project))
+        }
+
+        val first = library("version 1")
+        val second = library("version 2")
+
+        assertNotEquals(first, second)
+        assertEquals("version 1", Files.readString(first))
+        assertEquals("version 2", Files.readString(second))
+        assertEquals(normalized, Files.getLastModifiedTime(first).toInstant())
+        assertEquals(normalized, Files.getLastModifiedTime(second).toInstant())
+    }
+
+    @Test
+    fun `independent Gradle homes keep library times with a shared build cache`() {
+        val project = fixture(mapOf("idea/plugins/Kotlin/lib/cache.jar" to "stable"))
+        val first = libraryPath(runner(project).withTestKitDir(root.resolve("producer").toFile()))
+        val second = libraryPath(runner(project).withTestKitDir(root.resolve("recipient").toFile()))
+
+        assertNotEquals(first, second)
+        assertEquals("stable", Files.readString(second))
+        assertEquals(normalized, Files.getLastModifiedTime(first).toInstant())
+        assertEquals(normalized, Files.getLastModifiedTime(second).toInstant())
+    }
+
+    @Test
     fun `an archive without the requested family fails resolution`() {
         val project = fixture(mapOf("idea/lib/platform.jar" to "platform bytes"))
 
-        val output = GradleRunner.create()
-            .withProjectDir(project.toFile())
-            .withArguments("help", "--offline", "--console=plain", "--no-configuration-cache")
-            .buildAndFail().output
+        val output = runner(project).buildAndFail().output
 
         assertTrue(output.contains("has no KOTLIN libraries"), output)
     }
+
+    private val normalized = Instant.parse("1980-01-01T00:00:01Z")
+
+    private fun libraryPath(runner: GradleRunner): Path {
+        val line = runner.build().output.lineSequence().single { it.startsWith("library: ") }
+        return Path.of(line.removePrefix("library: "))
+    }
+
+    private fun runner(project: Path): GradleRunner = GradleRunner.create()
+        .withProjectDir(project.toFile())
+        .withArguments("help", "--offline", "--build-cache", "--console=plain", "--no-configuration-cache")
 
     private fun fixture(entries: Map<String, String>): Path {
         val project = root.resolve("project").createDirectories()
         ZipOutputStream(Files.newOutputStream(project.resolve("idea.zip"))).use { zip ->
             entries.forEach { (name, bytes) ->
-                zip.putNextEntry(ZipEntry(name))
+                zip.putNextEntry(ZipEntry(name).apply { time = Instant.parse("2024-05-06T07:08:10Z").toEpochMilli() })
                 zip.write(bytes.toByteArray())
                 zip.closeEntry()
             }
         }
         val classes = Path.of(ExtractIdeaLibrariesTransform::class.java.protectionDomain.codeSource.location.toURI())
-        project.resolve("settings.gradle").writeText("rootProject.name = 'idea-library-fixture'")
+        project.resolve("settings.gradle").writeText(
+            """
+            rootProject.name = 'idea-library-fixture'
+            buildCache { local { directory = new File(settingsDir, '../archives') } }
+            """.trimIndent(),
+        )
         project.resolve("build.gradle").writeText(
             """
             buildscript { dependencies { classpath files('${classes.toString().replace("\\", "/")}') } }
@@ -101,6 +142,7 @@ class IdeaLibraryTransformTest {
             dependencies.add('distribution', files('idea.zip'))
             IdeaLibraryTransformKt.ideaLibraries(project, distribution, IdeaLibraryFamily.KOTLIN).files.each {
                 println("resolved: ${'$'}{it.name}=${'$'}{it.text}")
+                println("library: ${'$'}{it.absolutePath}")
             }
             """.trimIndent(),
         )

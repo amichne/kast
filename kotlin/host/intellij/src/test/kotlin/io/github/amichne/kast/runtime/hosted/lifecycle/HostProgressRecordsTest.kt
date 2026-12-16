@@ -70,11 +70,26 @@ class HostProgressRecordsTest {
     }
 
     @Test
+    fun `only scanning or indexing an open project observes its queue`() {
+        fun noQueue(): Int = error("queue must stay untouched")
+        assertEquals(activity(open = false), HostNativeActivity.observe(false, false, false, false, ::noQueue))
+        assertEquals(activity(), HostNativeActivity.observe(true, false, false, false, ::noQueue))
+        assertEquals(activity(resolving = true), HostNativeActivity.observe(true, true, false, false, ::noQueue))
+        assertEquals(
+            activity(scanning = true, queuedFiles = 7),
+            HostNativeActivity.observe(true, false, true, false) { 7 },
+        )
+        assertEquals(activity(dumb = true, queuedFiles = 8), HostNativeActivity.observe(true, false, false, true) { 8 })
+    }
+
+    @Test
     fun `unchanged facts write nothing`() {
         val records = records()
         records.record(activity())
         Files.delete(target)
+        val afterFirstWrite = clock
         records.record(activity())
+        assertEquals(afterFirstWrite, clock)
         assertFalse(Files.exists(target))
         records.record(activity(resolving = true))
         assertEquals(HostModelActivity.RESOLVING, recorded().model)

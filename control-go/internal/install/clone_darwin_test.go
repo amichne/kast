@@ -15,14 +15,14 @@ func TestAnApfsCloneHoldsTheSourceBytesAndNeverReplacesAFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	clone := filepath.Join(directory, "clone")
-	if err := cloneFile(source, clone); err != nil {
+	if err := cloneFile(source, clone, 5); err != nil {
 		t.Fatal(err)
 	}
 	kept := filepath.Join(directory, "kept")
 	if err := os.WriteFile(kept, []byte("kept"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := cloneFile(source, kept); err == nil {
+	if err := cloneFile(source, kept, 5); err == nil {
 		t.Error("a clone replaced an existing file")
 	}
 	if data, err := os.ReadFile(clone); err != nil || string(data) != "bytes" {

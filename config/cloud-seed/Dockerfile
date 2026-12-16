@@ -8,6 +8,7 @@ COPY layers/distribution/ /
 COPY layers/modules/ /
 COPY layers/transforms/ /
 COPY layers/rest/ /
+# Keep the portable index last. The format 2 restore-index command downloads only this layer.
 COPY seed/ /opt/kast-cloud-seed/
 
 ARG REVISION

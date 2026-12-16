@@ -1,6 +1,6 @@
 # Cloud seed
 
-A Claude cloud session that opens this repository restores a prepared Gradle home and Kast index, so its first query skips the Gradle download and library indexing.
+A Claude cloud session that opens this repository restores a prepared Gradle home and Kast index. Its first query can reuse the local dependencies and library indexes.
 
 ## What the seed holds
 
@@ -13,7 +13,9 @@ An index records the absolute paths of Kast's store and Gradle home, which are u
 
 The checkout path is not part of the seed. A session indexes the files of its fresh clone again in any case, and the index for other workspaces holds no project storage. `settings.sh` derives the session's checkout, `/home/user/<repository name>`, from the repository. `produce` prepares the checkout at another path on purpose, so each verification also proves that the seed does not depend on the checkout path.
 
-The library and JDK index entries do not depend on file modification times. A fresh machine that downloads the same Gradle home again indexes none of those files again.
+Keep compatible Gradle transforms and their file modification times intact. A scan can queue zero library files and still leave index updates for the first query. Kast's own build gives newly extracted IntelliJ SDK JARs a [reproducible modification time](../../docs/reviews/workspace-startup.md#reproducible-intellij-libraries). Producers and recipients need matching transform versions. Leave existing caches and checkout timestamps alone so IntelliJ can detect real changes.
+
+If a restore changes the times of cached JARs, import still keeps the library indexes of each JAR whose bytes match the digest that export recorded.
 
 ## Private checkouts at a fixed path
 
@@ -27,7 +29,7 @@ Use `kast index export --include-project --output prepared.zip --json` and check
 
 1. `mise run cloud-seed:produce` prepares the commit in a fresh Ubuntu container and writes the image context.
 2. `mise run cloud-seed:build` and `mise run cloud-seed:push` publish `kast-cloud-seed:<commit>`.
-3. `mise run cloud-seed:verify` restores that image in another fresh container, as a session would, and requires that no library or JDK file is indexed again.
+3. `mise run cloud-seed:verify` restores that image in another fresh container, as a session would. Verification fails if IntelliJ queues any library or JDK files during the scan.
 4. `mise run cloud-seed:promote` points `latest` at the verified image.
 
 A push to another branch that changes the seed runs steps 1 to 3 for that branch's head, and also tags the image `branch-<name>`.
@@ -35,6 +37,28 @@ A push to another branch that changes the seed runs steps 1 to 3 for that branch
 When the commit already has a seed, steps 1 and 2 are skipped. Steps 3 and 4 still run, because a seed that exists may have failed verification, and `latest` may not point at it yet.
 
 Step 1 starts from the previous seed: the branch's own tag, then the seed of the nearest first-parent ancestor, then `latest`. It restores that seed's Gradle home, and its index when the same Kast build made it, so preparing the commit downloads and indexes only what changed. The repository's Actions cache is not used: main CI's Gradle caches already fill it. `CLOUD_SEED_COLD=1` starts from nothing.
+
+## Download only the index
+
+Use this option before opening a new worktree when Kast and the Gradle dependencies are already installed. Run it once for the shared store. A running Host can keep serving the original checkout.
+
+In [three trials per condition on Kast](../../docs/reviews/workspace-startup.md#optional-download-for-the-first-checkout), the 433 MB layer took a median 34.175 seconds to download, verify and import. Including that time, the first complete affected report took 116.905 seconds with the index and 201.237 seconds without it. Transfer speed and the set of dependencies affect the saving.
+
+Prefer a seed made with the same SDK and Gradle transforms as the checkout. A change to Kast's IntelliJ library extraction code gives Gradle new paths for those JARs. An older seed can still pass import checks and require a one-time library indexing pass.
+
+```bash
+cd /home/user/kast
+config/cloud-seed/kast-cloud-seed restore-index
+kast workspace wait
+```
+
+The optional argument to `restore-index` is the Gradle checkout. It defaults to the repository containing the script. Set `CLOUD_SEED_IMAGE=ghcr.io/amichne/kast-cloud-seed:<commit>` to select a trusted build. The default tag is `latest`.
+
+The public image targets Linux x86-64 with `HOME=/root` and the default Kast store and Gradle home. The script checks the image labels before downloading the index layer. On a different layout, use a [compatible export](../../docs/public/reference.mdx#reuse-an-index-on-another-machine) or let Kast prepare the worktree locally. Keep the paths and trust settings your installation uses.
+
+The script downloads only the last layer of the format 2 image. It refuses a layer larger than 1,000,000,000 bytes and verifies its length and SHA-256. It reads the portable ZIP into private temporary storage and runs the installed `kast index import`. Allow space for the layer, ZIP and expanded index during import. The script removes its temporary files on exit.
+
+Import replaces the snapshot for that IDE distribution and Gradle home, including any private prepared snapshot in the same slot. Skip this download if you already have a usable snapshot. Existing workspaces keep their own storage. This command does not install Kast, write Gradle properties, change trust or create a workspace. The first request imports the build and indexes the worktree's sources.
 
 ## Restore in a cloud session
 
