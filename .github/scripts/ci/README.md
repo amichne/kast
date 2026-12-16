@@ -38,6 +38,7 @@ It runs the same checks on the same replayed commit.
 Before the checks, it reads the remote branch once. If that branch holds a commit that `HEAD` lacks, the script fails with `BRANCH_DIVERGED` and replaces nothing.
 After the checks, it pushes the checked commit to the current branch, but only from the value that it read.
 Then it reuses the open pull request from that branch or opens one against `main`, and merges the pull request at that exact head with the REST API.
+GitHub computes mergeability after each push and refuses a merge until then, so the script first waits up to 60 seconds for that result. A conflict fails with `NOT_MERGEABLE`.
 The merge rebases, so each checked commit lands as its own commit with the same tree.
 If `main` moves before the push, the script replays the commits again and reruns the checks.
 The merge API guards only the head, not the base. After the merge, the script proves that `main` holds the checked tree on the checked base.
