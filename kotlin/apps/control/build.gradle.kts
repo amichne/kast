@@ -125,15 +125,6 @@ configurations.consumable("publicLauncherTestRuntimeElements") {
     }
 }
 
-val codexIntegrationStartScripts =
-    tasks.register<CreateStartScripts>("codexIntegrationStartScripts") {
-        applicationName = "kast-codex"
-        mainClass = "io.github.amichne.kast.cli.KastCodexMain"
-        outputDir = layout.buildDirectory.dir("codex-integration-scripts").get().asFile
-        classpath = tasks.named<CreateStartScripts>("startScripts").get().classpath
-        dependsOn(tasks.named("jar"))
-    }
-
 val mcpStartScripts =
     tasks.register<CreateStartScripts>("mcpStartScripts") {
         applicationName = "kast-mcp"
@@ -174,11 +165,6 @@ distributions.main {
         }
         from(daemonStartScripts) {
             into("share/kast/libexec")
-            exclude("*.bat")
-            filePermissions { unix("755") }
-        }
-        from(codexIntegrationStartScripts) {
-            into("bin")
             exclude("*.bat")
             filePermissions { unix("755") }
         }

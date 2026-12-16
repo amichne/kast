@@ -9,7 +9,6 @@ enum class NativeControlEntry(val selector: String) {
     MCP("mcp"),
     SERVICE("service"),
     DAEMON("daemon"),
-    CODEX("codex"),
     INSTALLER("installer"),
     ARCHIVE_TRAINING("archive-training"),
 }

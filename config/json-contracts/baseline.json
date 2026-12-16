@@ -5013,8 +5013,8 @@
     },
     {
       "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CodexCommandTest.kt",
-        "scope": "type:CodexCommandTest/fun:testCli(19:CodexClientLauncher,16:AppServerManager)/val:admitted",
+        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/RetiredCodexCommandTest.kt",
+        "scope": "type:RetiredCodexCommandTest/fun:testCli(16:AppServerManager)/val:admitted",
         "kind": "JSON_LITERAL",
         "sha256": "69dff89bc2ba1bc81d4baff6eb123f31ff963e476c925e50b874a04b9930e107"
       },

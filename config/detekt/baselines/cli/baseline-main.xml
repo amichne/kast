@@ -27,7 +27,6 @@
     <ID>InvalidPackageDeclaration:InstalledSchemaDocuments.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:InstalledServerProjectionDocuments.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KastCliMain.kt:package io.github.amichne.kast.cli</ID>
-    <ID>InvalidPackageDeclaration:KastCodexMain.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KotlinxRequestJsonSchema.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:SavedConfigurationIngress.kt:package io.github.amichne.kast.cli</ID>
     <ID>LargeClass:InstalledKastCliComposition.kt:InstalledKastCliComposition : KastCliComposition</ID>
@@ -57,7 +56,6 @@
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.ROOT$3</ID>
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.RUNTIME$4</ID>
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.TRANSPORT$5</ID>
-    <ID>MagicNumber:KastCodexMain.kt:KastCodexMain$64</ID>
     <ID>MatchingDeclarationName:CliOptions.kt:CliOptionValue&lt;out Value></ID>
     <ID>MatchingDeclarationName:ExistingIdeCli.kt:CliRuntimePath</ID>
     <ID>MatchingDeclarationName:IdeCommands.kt:ExistingIdeRootSelection</ID>
@@ -123,7 +121,6 @@
     <ID>NamedArguments:InstalledKastCliComposition.kt:InstalledKastCliComposition$IndexSeedFilesystemService( FilesystemSourceIdeQuiescenceProbe, ApfsIndexSeedFilesystemProbe, ApfsCoWIndexSeedCloner, consent, JsonLineIndexSeedActivitySink(System.err), )</ID>
     <ID>NamedArguments:InstalledKastCliComposition.kt:InstalledKastCliComposition$InstalledSidecarRootRuntimeDemander( endpointLocator, support, userHome, ManagedInstalledSidecarPayloadResolver( manifest, InstalledSemanticRuntimeResolver { selectedManifest -> resolveInstalledRuntime(selectedManifest, selected, installation.root) }, ), { supported, digest, selection -> InstalledIdeRuntimeDiscovery.discover(supported, digest, selection) }, cachePreparer(consent), ExactSidecarProcessDemander( runtimeDemanderFactory = { executable, context -> val exact = ExactRootProcessRuntimeDemander( executable, context, selectedProcesses.starter, bootstrapProcessAuthority = selectedProcesses.bootstrapAuthority, ) RuntimeDemander { root, endpoint -> capture( WorkerProcessCapture( executable, context, endpoint, selectedProcesses.bootstrapAuthority, selectedLifecycle, ) ) exact.demand(root, endpoint) } } ), legacyProcessAuthority = selectedProcesses.authority, cacheLifecycle = selectedCache, lifecycle = selectedLifecycle, maxHeap = request.heap, sidecarEnvironment = selectedInputs, )</ID>
     <ID>NamedArguments:InstalledKastCliComposition.kt:InstalledKastCliComposition$InstalledWorkerClient( installedKastExecutable, userHome, environment, seedConsent = FrontendWorkerSeedConsent, )</ID>
-    <ID>NamedArguments:InstalledKastCliComposition.kt:InstalledKastCliComposition$KastCli( commandGraphFactory, FilesystemCanonicalRootDiscovery, endpointLocator, io.github.amichne.kast.cli.CoordinatedRootRuntimeDemander(workerClient, maxHeap), UnixDomainWireClient(activity = JsonLineWireActivitySink(System.err)), localMetadata, io.github.amichne.kast.cli.CoordinatedRuntimeLifecycle(workerClient, lifecycle), SidecarProductInspector( SidecarProductIdentity( productVersion, manifest.runtimeId, support, manifest.kastPluginDigest, ), FilesystemCanonicalRootDiscovery, cacheLifecycle, endpointLocator, ), cacheLifecycle = cacheLifecycle, existingIdeClient = io.github.amichne.kast.cli.ide.ExistingIdeSocketClient(userHome, configuration.readLimits), appServerManager = io.github.amichne.kast.appserver.InstalledAppServerManager(installedKastExecutable, userHome), brokerServerRunner = InstalledBrokerServerRunner( installedKastExecutable, userHome, workerEffects = workerEffects, ), codexClientLauncher = installedCodexClientLauncher( installedKastExecutable, userHome, ), )</ID>
     <ID>NamedArguments:InstalledKastCliComposition.kt:ManagedInstalledSidecarPayloadResolver$admit( installed.runtimeId, installed.executable, installed.directory.resolve("private-plugins"), manifest.kastPluginDigest.value, )</ID>
     <ID>NamedArguments:InstalledKastCliComposition.kt:SidecarProductIdentity(version, manifest.runtimeId, support, manifest.kastPluginDigest)</ID>
     <ID>NamedArguments:KastCli.kt:KastCli$exchange( boundary.endpoint, request.document, authority.identity, remaining.value, )</ID>
@@ -162,7 +159,6 @@
     <ID>WildcardImport:ExistingIdeSocketClient.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:IdeCommands.kt:import io.github.amichne.kast.cli.command.*</ID>
     <ID>WildcardImport:IdeCommands.kt:import io.github.amichne.kast.cli.ide.*</ID>
-    <ID>WildcardImport:KastCodexMain.kt:import io.github.amichne.kast.appserver.*</ID>
     <ID>WildcardImport:LiveReadCliEvidence.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:PublicToolCommands.kt:import io.github.amichne.kast.cli.command.*</ID>
   </CurrentIssues>

@@ -509,7 +509,7 @@ def materialize_client_entries(stage: Path, active: Path) -> None:
         target.chmod(0o600)
     # These are host-interface adapters, not a second semantic dispatch owner.
     # Raw launchers retain their internal entrypoint and native-image arguments.
-    for executable in ("kast", "kast-query", "kast-mcp", "kast-codex"):
+    for executable in ("kast", "kast-query", "kast-mcp"):
         launcher = stage / "bin" / (executable + "-complete")
         with launcher.open("x") as output:
             _ = output.write(

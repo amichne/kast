@@ -8,7 +8,6 @@ import com.github.ajalt.clikt.parsers.CommandLineParser
 import io.github.amichne.kast.cli.CliTextDocument
 import io.github.amichne.kast.cli.CliTextDocumentAdmission
 import io.github.amichne.kast.cli.command.change.changeCommandGroup
-import io.github.amichne.kast.cli.command.codex.codexCommandGroup
 import io.github.amichne.kast.cli.command.product.productCommandGroup
 import io.github.amichne.kast.cli.command.source.sourceCommandGroup
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -321,7 +320,6 @@ private fun canonicalGraph(
     val tools = io.github.amichne.kast.cli.command.tool.publicToolCommands(preparers, requestInput)
     val product = productCommandGroup()
     val appServer = io.github.amichne.kast.cli.command.appserver.appServerCommandGroup()
-    val codex = codexCommandGroup()
     val ide = io.github.amichne.kast.cli.command.ide.ideCommandGroup()
     val source = sourceCommandGroup(preparers, requestInput)
     val change = changeCommandGroup(preparers, requestInput)
@@ -333,7 +331,6 @@ private fun canonicalGraph(
     val localFamilies =
         listOf(
             product,
-            codex,
             ide,
         )
 
