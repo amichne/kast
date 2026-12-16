@@ -24,7 +24,7 @@ Source evidence:
 
 ### index seeding
 
-A step that clones the IDE index storage of a compatible stopped Host into a new workspace container or a rebuilt generation. The clone can come from the snapshot that Host saved when it stopped. The Host still validates its project before semantic readiness.
+A step that copies compatible IDE index storage into a new workspace container or a rebuilt generation. The storage comes from a stopped Host or a saved snapshot. The Host still validates its project before semantic readiness.
 
 Example: A SHARED workspace creation records SEEDED with its donor container ID after a copy-on-write clone completes. While every Host runs, it records SNAPSHOT_SEEDED with the container that saved the snapshot. A generation rebuilt after an upgrade records its own container ID.
 Keep distinct: An index seed is copied initial state, not shared live storage, a search seed declaration, or proof of freshness. A snapshot can be older than its donor's current storage.
@@ -36,6 +36,7 @@ Source evidence:
 - `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedGeneration`.
 - `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt`: `WorkspaceSeedSnapshots`.
 - `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt`: `cloneWorkspaceSystem`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedCopy.kt`: `copyWorkspaceSystem`.
 
 ### idle shutdown
 
