@@ -34,6 +34,7 @@ abstract class NativeReferenceFixtureTest : HeavyPlatformTestCase() {
         targetSource: String = "package proof\nfun target() = 1\n",
         callerSource: String = "package consumer\nfun caller() = proof.target()\n",
         selectTarget: (KtFile) -> KtNamedDeclaration = { it.declarations.single() as KtNamedDeclaration },
+        callerName: String = "Caller.kt",
     ): NativeReferenceFixture {
         val base = getOrCreateProjectBaseDir()
         val source =
@@ -51,7 +52,7 @@ abstract class NativeReferenceFixtureTest : HeavyPlatformTestCase() {
                 source.createChildData(this, name).also { it.setBinaryContent(text.toByteArray()) }
             }
         val targetFile = file("Target.kt", targetSource)
-        val callerFile = file("Caller.kt", callerSource)
+        val callerFile = file(callerName, callerSource)
         PsiDocumentManager.getInstance(project).commitAllDocuments()
         IndexingTestUtil.waitUntilIndexesAreReady(project)
         val target = selectTarget(psiManager.findFile(targetFile) as KtFile)
