@@ -133,7 +133,14 @@ class PublicSkillCommandDriftTest {
      * `kast recipe callers` runs `kast query callers`; `kast recipe check PATH` runs `kast diagnostic check`. Other
      * recipes, such as `kast find`, are not CLI parser commands.
      */
-    private fun kastArguments(line: String): List<String>? =
+    private fun kastArguments(line: String): List<String>? = recipeArguments(asRecipe(line))
+
+    /** `kast VERB ...` for an agent verb is `kast recipe VERB ...`, which the Go Control runs. */
+    private fun asRecipe(line: String): String =
+        AGENT_VERBS.firstOrNull { line.startsWith("kast $it ") }?.let { "$RECIPE ${line.removePrefix("kast ")}" }
+            ?: line
+
+    private fun recipeArguments(line: String): List<String>? =
         when {
             line.startsWith("$RECIPE verdict ") -> listOf("query") + shellWords(line).drop(3)
             line.startsWith("$RECIPE callers ") -> listOf("query", "callers") + shellWords(line).drop(3)
@@ -204,5 +211,6 @@ class PublicSkillCommandDriftTest {
 
     private companion object {
         const val RECIPE = "kast recipe"
+        val AGENT_VERBS = listOf("callers", "callees", "implementations", "uses", "check")
     }
 }
