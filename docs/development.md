@@ -205,7 +205,7 @@ Kast's default testing approach is to virtualize the dependencies of one named
 behavior and run its real production implementation. A behavior is an externally
 meaningful rule or transition; it can span several functions. Start with its minimum
 facts, explicit effects and an independently specified expected result. The
-[root testing rules](../AGENTS.md#testing) apply to every module; domain-specific
+[root testing rules](../guidance/testing.md#rules) apply to every module; domain-specific
 fixtures add only the authority needed for their assertions.
 
 ### Choose the execution boundary

@@ -95,7 +95,7 @@ Use one H1 per skill file. Every section needs body text and owns at most 24 sou
 
 Use ATX headings without skipped levels, simple top-level `key: value` front matter inside `---` delimiters and backtick or tilde fences. For a slug the generator lowercases ASCII letters, replaces runs outside `a-z0-9` with one dash and trims edge dashes. GitHub Markdown links to `Example —` and `Details —` use two dashes after the label. The map accepts either form. Keep slugs unique per file. Reordering siblings preserves addresses. Update links when renaming a heading.
 
-Keep OKF metadata and `## Scope` in guides. Existing guides may have multiple H1 sections, including the root Engineering Dictum. Keep facts with their owners and follow [guide maintenance](../../AGENTS.md#guide-maintenance). Generated references retain their existing owners.
+Keep OKF metadata and `## Scope` in module guides. The root guide uses `## Always`, `## Route by the change` and `## Before handoff`, and the [Engineering Dictum](../../guidance/engineering-dictum.md) has its own guide. Keep facts with their owners and follow [guide maintenance](../../guidance/guide-maintenance.md#rules). Generated references retain their existing owners.
 
 ## Choose inputs
 

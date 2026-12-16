@@ -22,5 +22,5 @@ Keep test workspaces minimal and preserve the inputs the consuming tests exercis
 
 The semantic fixture includes `:core`, `:logging` and `:noise0`.
 
-Find the consumer by fixture directory name before changing a source root or dependency. Run its focused selector and check [the fixture switch](../AGENTS.md?x-slopsentral-claim=fixture-selection#testing) before reporting compiler coverage.
+Find the consumer by fixture directory name before changing a source root or dependency. Run its focused selector and check [the fixture switch](../guidance/testing.md?x-slopsentral-claim=fixture-selection#rules) before reporting compiler coverage.
 Keep evaluation-only tasks in [experiments](../experiments/AGENTS.md).

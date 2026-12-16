@@ -7,6 +7,10 @@ uncommitted, untracked, and ignored files in the caller's checkout cannot change
 Product qualification stays on main: the push starts the complete CI run there, and while main's
 latest completed run is not green, only a `--repair` ship may land.
 
+A cloud session can push only its own branch, so `--pull-request` lands the checked commit
+through a pull request from the current branch instead: the script pushes the branch, opens or
+reuses its pull request, and merges it with the REST API at that exact head.
+
 Ships share one worktree, so a lock admits one at a time. Each step's output also goes to a log
 beside the worktree; a failed step is matched against the known failures below to name its fix.
 """
@@ -27,7 +31,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import cast
+from typing import assert_never, cast
 
 from validation_scope import Check
 
@@ -39,6 +43,10 @@ ATTEMPTS = 3
 SHIP_COMMIT = "KAST_SHIP_COMMIT"
 # The same floor as `mise run ci:storage`; a Gradle build below it can fill the disk mid-check.
 MINIMUM_FREE_GIB = 8
+# A Claude cloud session sets this; its Git proxy refuses a push to any branch but the session's own.
+CLOUD_SESSION = "CLAUDE_CODE_REMOTE"
+# Rebase keeps each checked commit as its own commit on main, as a direct ship does.
+MERGE_METHOD = "rebase"
 
 
 class Health(str, Enum):
@@ -62,6 +70,13 @@ class Failure(str, Enum):
     GIT_FAILED = "GIT_FAILED"
     SHIP_RUNNING = "SHIP_RUNNING"
     LOW_DISK = "LOW_DISK"
+    CLOUD_SESSION = "CLOUD_SESSION"
+    NO_BRANCH = "NO_BRANCH"
+    BRANCH_PUSH_REJECTED = "BRANCH_PUSH_REJECTED"
+    PULL_REQUEST_FAILED = "PULL_REQUEST_FAILED"
+    MERGE_REFUSED = "MERGE_REFUSED"
+    BRANCH_DIVERGED = "BRANCH_DIVERGED"
+    MERGED_ON_MOVED_BASE = "MERGED_ON_MOVED_BASE"
 
 
 class KnownFailure(Enum):
@@ -140,6 +155,113 @@ class Step:
 class Rejected:
     failure: Failure
     detail: str
+
+
+@dataclass(frozen=True)
+class Branch:
+    """A branch other than the trunk, which a pull request can merge from."""
+
+    name: str
+
+
+def branch(name: str) -> Branch | Rejected:
+    if not name:
+        return Rejected(Failure.NO_BRANCH, "HEAD is detached; check out the branch that the pull request comes from")
+    if name == TRUNK:
+        return Rejected(Failure.NO_BRANCH, f"HEAD is on {TRUNK}; a pull request needs another branch")
+    return Branch(name)
+
+
+@dataclass(frozen=True)
+class CheckOnly:
+    """Run the checks and land nothing."""
+
+
+@dataclass(frozen=True)
+class PushToTrunk:
+    """Push the checked commit straight to the trunk; the pre-push hook admits only it."""
+
+
+@dataclass(frozen=True)
+class ThroughPullRequest:
+    """Push the checked commit to `branch`, then merge its pull request at that head."""
+
+    branch: Branch
+
+
+Landing = CheckOnly | PushToTrunk | ThroughPullRequest
+
+
+@dataclass(frozen=True)
+class BranchAbsent:
+    """The remote has no such branch; the push must create it."""
+
+
+@dataclass(frozen=True)
+class BranchAt:
+    """The remote branch held `sha`, an ancestor of the commits that ship replays."""
+
+    sha: str
+
+
+Lease = BranchAbsent | BranchAt
+
+
+@dataclass(frozen=True)
+class LeasedPullRequest:
+    """A pull-request landing whose branch may be replaced only from the value read before the checks."""
+
+    branch: Branch
+    lease: Lease
+
+
+Route = CheckOnly | PushToTrunk | LeasedPullRequest
+
+
+@dataclass(frozen=True)
+class PullRequest:
+    number: int
+    url: str
+
+
+@dataclass(frozen=True)
+class Checked:
+    head: str
+
+
+@dataclass(frozen=True)
+class Pushed:
+    head: str
+
+
+@dataclass(frozen=True)
+class Merged:
+    head: str
+    merged: str
+    request: PullRequest
+
+
+Outcome = Checked | Pushed | Merged
+
+
+def pull_request(row: object) -> PullRequest | None:
+    """Read one pull request object of the REST API; anything without a number and URL is not one."""
+    if not isinstance(row, dict):
+        return None
+    fields = cast(dict[str, object], row)
+    number, url = fields.get("number"), fields.get("html_url")
+    if isinstance(number, int) and not isinstance(number, bool) and isinstance(url, str):
+        return PullRequest(number, url)
+    return None
+
+
+def merged_sha(response: object) -> str | None:
+    """Read the merge response; only `merged: true` with a commit SHA is a merge."""
+    if not isinstance(response, dict):
+        return None
+    fields = cast(dict[str, object], response)
+    sha = fields.get("sha")
+    return sha if fields.get("merged") is True and isinstance(sha, str) and sha else None
 
 
 def main_state(runs: object) -> MainState:
@@ -241,6 +363,133 @@ def observe_main(root: Path, environment: Mapping[str, str]) -> MainState:
     except (OSError, ValueError):
         rows = None
     return main_state(rows)
+
+
+def github(root: Path, environment: Mapping[str, str], *arguments: str) -> object | Rejected:
+    """Call the REST API through `gh api`; `{owner}/{repo}` resolve from the checkout's remote."""
+    try:
+        called = subprocess.run(("gh", "api", *arguments), cwd=root, env=dict(environment),
+                                capture_output=True, text=True, check=False)
+    except OSError as error:
+        return Rejected(Failure.PULL_REQUEST_FAILED, f"cannot start gh: {error}")
+    if called.returncode:
+        return Rejected(Failure.PULL_REQUEST_FAILED, f"gh api {arguments[-1]}: {(called.stderr or called.stdout).strip()}")
+    try:
+        return cast(object, json.loads(called.stdout))
+    except ValueError:
+        return Rejected(Failure.PULL_REQUEST_FAILED, f"gh api {arguments[-1]} did not return JSON")
+
+
+def lease(git: Git, target: Branch, start: str) -> Lease | Rejected:
+    """Read the remote branch once, before the checks; only history that `start` holds may be replaced."""
+    ref = f"refs/heads/{target.name}"
+    listed = git.value("ls-remote", REMOTE, ref)
+    if isinstance(listed, Rejected):
+        return listed
+    if not listed:
+        return BranchAbsent()
+    remote = listed.split()[0]
+    tracking = f"refs/remotes/{REMOTE}/{target.name}"
+    fetched = git.run("fetch", "-q", REMOTE, f"+{ref}:{tracking}")
+    if fetched.returncode:
+        return Rejected(Failure.GIT_FAILED, f"fetch {REMOTE} {target.name}: {fetched.stderr.strip()}")
+    if git.value("rev-parse", f"{tracking}^{{commit}}") != remote:
+        return Rejected(Failure.BRANCH_DIVERGED, f"{REMOTE}/{target.name} moved while ship read it; ship again")
+    contained = git.run("merge-base", "--is-ancestor", remote, start)
+    match contained.returncode:
+        case 0:
+            return BranchAt(remote)
+        case 1:
+            return Rejected(Failure.BRANCH_DIVERGED, f"{REMOTE}/{target.name} holds {remote[:12]}, which HEAD lacks; "
+                                                     "merge or rebase it locally, then ship again")
+        case code:
+            return Rejected(Failure.GIT_FAILED, f"git merge-base --is-ancestor exited {code}: {contained.stderr.strip()}")
+
+
+def push_branch(worktree: Git, head: str, target: Branch, held: Lease) -> Rejected | None:
+    """Move the remote branch to the checked commit, only from the value that the lease read."""
+    ref = f"refs/heads/{target.name}"
+    match held:
+        case BranchAbsent():
+            expected = ""
+        case BranchAt(sha=sha):
+            expected = sha
+    pushed = worktree.run("push", "-q", f"--force-with-lease={ref}:{expected}", REMOTE, f"{head}:{ref}")
+    if pushed.returncode:
+        return Rejected(Failure.BRANCH_PUSH_REJECTED, pushed.stderr.strip())
+    return None
+
+
+def merged_onto(git: Git, base: str, head: str, merged: str) -> Rejected | None:
+    """Prove that main received the checked tree on the checked base, not a rebase onto a newer main.
+
+    The merge API guards only the head. No REST parameter guards the base, so a main that moves
+    between the last fetch and the merge is caught here, after the fact, and named.
+    """
+    landed = fetch(git)
+    if isinstance(landed, Rejected):
+        return landed
+    count = git.value("rev-list", "--count", f"{base}..{head}")
+    if isinstance(count, Rejected):
+        return count
+    parent = git.value("rev-parse", f"{merged}~{count}^{{commit}}")
+    trees = (git.value("rev-parse", f"{merged}^{{tree}}"), git.value("rev-parse", f"{head}^{{tree}}"))
+    if parent == base and trees[0] == trees[1] and not isinstance(trees[0], Rejected):
+        return None
+    return Rejected(Failure.MERGED_ON_MOVED_BASE,
+                    f"GitHub merged {merged[:12]}, which is not the checked tree on {base[:12]}: main moved during "
+                    f"the merge. The integrated tree was not checked; watch its CI run on {TRUNK}")
+
+
+def open_pull_request(root: Path, environment: Mapping[str, str], target: Branch, title: str,
+                      body: str) -> PullRequest | Rejected:
+    """Reuse the open pull request from the branch, or open one against the trunk."""
+    # `head=OWNER:BRANCH` admits only pull requests from this repository, not a fork's branch of the same name.
+    listed = github(root, environment,
+                    f"repos/{{owner}}/{{repo}}/pulls?state=open&base={TRUNK}&head={{owner}}:{target.name}&per_page=100")
+    if isinstance(listed, Rejected):
+        return listed
+    if not isinstance(listed, list):
+        return Rejected(Failure.PULL_REQUEST_FAILED, "the pull request list is not a JSON array")
+    for row in cast(list[object], listed):
+        fields = cast(dict[str, object], row) if isinstance(row, dict) else {}
+        head = fields.get("head")
+        ref = cast(dict[str, object], head).get("ref") if isinstance(head, dict) else None
+        if ref == target.name:
+            found = pull_request(fields)
+            if found is None:
+                return Rejected(Failure.PULL_REQUEST_FAILED, f"the open pull request from {target.name} has no number or URL")
+            return found
+    created = github(root, environment, "-X", "POST", "-f", f"head={target.name}", "-f", f"base={TRUNK}",
+                     "-f", f"title={title}", "-f", f"body={body}", "repos/{owner}/{repo}/pulls")
+    if isinstance(created, Rejected):
+        return created
+    opened = pull_request(created)
+    if opened is None:
+        return Rejected(Failure.PULL_REQUEST_FAILED, "the created pull request has no number or URL")
+    return opened
+
+
+def merge(root: Path, environment: Mapping[str, str], request: PullRequest, head: str) -> str | Rejected:
+    """Merge at exactly `head`; GitHub refuses the merge when the branch holds another commit."""
+    response = github(root, environment, "-X", "PUT", "-f", f"sha={head}", "-f", f"merge_method={MERGE_METHOD}",
+                      f"repos/{{owner}}/{{repo}}/pulls/{request.number}/merge")
+    if isinstance(response, Rejected):
+        return Rejected(Failure.MERGE_REFUSED, f"{request.url} is open with the checked commit; {response.detail}")
+    sha = merged_sha(response)
+    if sha is None:
+        return Rejected(Failure.MERGE_REFUSED, f"{request.url} is open with the checked commit; GitHub did not merge it")
+    return sha
+
+
+def description(git: Git, base: str, head: str) -> tuple[str, str] | Rejected:
+    """The newest commit's subject is the title; the body lists every commit, oldest first."""
+    subjects = git.value("log", "--reverse", "--format=%s", f"{base}..{head}")
+    if isinstance(subjects, Rejected):
+        return subjects
+    lines = subjects.splitlines()
+    body = "Shipped with `mise run ship --pull-request` after its checks passed on this head.\n\n"
+    return lines[-1], body + "".join(f"- {line}\n" for line in lines)
 
 
 def prepare_worktree(git: Git, path: Path, start: str) -> Git | Rejected:
@@ -384,8 +633,68 @@ def verify(worktree: Git, steps: Sequence[Step], logs: Path) -> Rejected | None:
     return None
 
 
-def ship(root: Path, worktree_path: Path | None, repair: bool, check_only: bool,
-         environment: Mapping[str, str], minimum_free_gib: int = MINIMUM_FREE_GIB) -> str | Rejected:
+def follow(git: Git, start: str, head: str) -> None:
+    """The remote now holds the checked commit; move the caller's branch to it when nothing else changed.
+
+    This runs right after each successful push, before any later step can fail, so that a second ship
+    starts from the commit that the remote holds.
+    """
+    if git.value("rev-parse", "HEAD") == start and git.value("status", "--porcelain", "--untracked-files=no") == "":
+        _ = git.run("reset", "-q", "--keep", head)
+
+
+def land(git: Git, worktree: Git, landing: Route, start: str, base: str, head: str) -> Outcome | Rejected | None:
+    """Land the checked commit. None means the trunk moved before the push, so check again."""
+    match landing:
+        case CheckOnly():
+            return Checked(head)
+        case PushToTrunk():
+            pushed = worktree.run("push", "-q", REMOTE, f"{head}:refs/heads/{TRUNK}", extra={SHIP_COMMIT: head})
+            if pushed.returncode == 0:
+                follow(git, start, head)
+                return Pushed(head)
+            moved = fetch(git)
+            if isinstance(moved, Rejected):
+                return moved
+            if moved == base:
+                return Rejected(Failure.PUSH_REJECTED, pushed.stderr.strip())
+            return None
+        case LeasedPullRequest(branch=target, lease=held):
+            moved = fetch(git)
+            if isinstance(moved, Rejected):
+                return moved
+            if moved != base:
+                return None
+            pushed = push_branch(worktree, head, target, held)
+            if pushed is not None:
+                return pushed
+            follow(git, start, head)
+            text = description(worktree, base, head)
+            if isinstance(text, Rejected):
+                return text
+            request = open_pull_request(git.directory, git.environment, target, *text)
+            if isinstance(request, Rejected):
+                return request
+            merged = merge(git.directory, git.environment, request, head)
+            if isinstance(merged, Rejected):
+                return merged
+            moved_base = merged_onto(git, base, head, merged)
+            return moved_base if moved_base is not None else Merged(head, merged, request)
+        case _:
+            assert_never(landing)
+
+
+def resolve(git: Git, landing: Landing, start: str) -> Route | Rejected:
+    match landing:
+        case CheckOnly() | PushToTrunk():
+            return landing
+        case ThroughPullRequest(branch=target):
+            held = lease(git, target, start)
+            return held if isinstance(held, Rejected) else LeasedPullRequest(target, held)
+
+
+def ship(root: Path, worktree_path: Path | None, repair: bool, landing: Landing,
+         environment: Mapping[str, str], minimum_free_gib: int = MINIMUM_FREE_GIB) -> Outcome | Rejected:
     git = Git(root, environment)
     common = git.value("rev-parse", "--path-format=absolute", "--git-common-dir")
     if isinstance(common, Rejected):
@@ -394,12 +703,15 @@ def ship(root: Path, worktree_path: Path | None, repair: bool, check_only: bool,
     with exclusive(path.with_name(path.name + ".lock")) as held:
         if held is not None:
             return held
-        return ship_locked(git, path, repair, check_only, environment, minimum_free_gib)
+        return ship_locked(git, path, repair, landing, environment, minimum_free_gib)
 
 
-def ship_locked(git: Git, path: Path, repair: bool, check_only: bool,
-                environment: Mapping[str, str], minimum_free_gib: int) -> str | Rejected:
+def ship_locked(git: Git, path: Path, repair: bool, landing: Landing,
+                environment: Mapping[str, str], minimum_free_gib: int) -> Outcome | Rejected:
     root = git.directory
+    if isinstance(landing, PushToTrunk) and environment.get(CLOUD_SESSION) == "true":
+        return Rejected(Failure.CLOUD_SESSION, "a cloud session can push only its own branch; "
+                                               "ship through a pull request with --pull-request")
     dirty = git.value("status", "--porcelain", "--untracked-files=no")
     if isinstance(dirty, Rejected):
         return dirty
@@ -416,7 +728,7 @@ def ship_locked(git: Git, path: Path, repair: bool, check_only: bool,
         return ahead
     if ahead == "0":
         return Rejected(Failure.NOTHING_TO_SHIP, f"HEAD has no commits that {REMOTE}/{TRUNK} lacks")
-    if not check_only:
+    if not isinstance(landing, CheckOnly):
         state = observe_main(root, environment)
         if state.health is Health.UNKNOWN:
             return Rejected(Failure.MAIN_UNKNOWN, "no completed CI run on main could be read with gh")
@@ -429,6 +741,9 @@ def ship_locked(git: Git, path: Path, repair: bool, check_only: bool,
     low = free_space(path.parent, minimum_free_gib)
     if low is not None:
         return low
+    route = resolve(git, landing, start)
+    if isinstance(route, Rejected):
+        return route
     worktree = prepare_worktree(git, path, start)
     if isinstance(worktree, Rejected):
         return worktree
@@ -449,27 +764,26 @@ def ship_locked(git: Git, path: Path, repair: bool, check_only: bool,
         failed = verify(worktree, steps, logs)
         if failed is not None:
             return failed
-        if check_only:
-            return head
-        pushed = worktree.run("push", "-q", REMOTE, f"{head}:refs/heads/{TRUNK}", extra={SHIP_COMMIT: head})
-        if pushed.returncode == 0:
-            if git.value("rev-parse", "HEAD") == start and git.value("status", "--porcelain", "--untracked-files=no") == "":
-                _ = git.run("reset", "-q", "--keep", head)
-            return head
-        moved = fetch(git)
-        if isinstance(moved, Rejected):
-            return moved
-        if moved == base:
-            return Rejected(Failure.PUSH_REJECTED, pushed.stderr.strip())
-        report(f"{REMOTE}/{TRUNK} moved to {moved[:12]}; rebasing and checking again")
-        base = moved
+        landed = land(git, worktree, route, start, base, head)
+        if landed is None:
+            moved = git.value("rev-parse", f"refs/remotes/{REMOTE}/{TRUNK}^{{commit}}")
+            if isinstance(moved, Rejected):
+                return moved
+            report(f"{REMOTE}/{TRUNK} moved to {moved[:12]}; rebasing and checking again")
+            base = moved
+            continue
+        return landed
     return Rejected(Failure.MAIN_KEPT_MOVING, f"{REMOTE}/{TRUNK} moved during {ATTEMPTS} attempts")
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repair", action="store_true", help="land a fix while main's latest completed CI run is not green")
-    parser.add_argument("--check-only", action="store_true", help="run the checks on the rebased commit without pushing")
+    route = parser.add_mutually_exclusive_group()
+    route.add_argument("--check-only", action="store_true", help="run the checks on the rebased commit without pushing")
+    route.add_argument("--pull-request", action="store_true",
+                        help="push the checked commit to the current branch and merge its pull request; "
+                             "the route for a cloud session, which can push only its own branch")
     parser.add_argument("--worktree", type=Path, help="worktree for the checks; defaults to a per-repository cache path")
     parser.add_argument("--minimum-free-gib", type=int, default=MINIMUM_FREE_GIB,
                         help=f"free space the worktree's volume needs before the checks start; default {MINIMUM_FREE_GIB}")
@@ -479,16 +793,36 @@ def main(arguments: Sequence[str] | None = None) -> int:
     if top.returncode:
         report(f"{Failure.GIT_FAILED.value}: not inside a Git checkout")
         return 1
-    outcome = ship(Path(top.stdout.strip()), args.worktree, args.repair, args.check_only, environment,
-                   args.minimum_free_gib)
-    if isinstance(outcome, Rejected):
-        report(f"{outcome.failure.value}: {outcome.detail}")
+    root = Path(top.stdout.strip())
+    landing = select_landing(Git(root, environment), args.check_only, args.pull_request)
+    if isinstance(landing, Rejected):
+        report(f"{landing.failure.value}: {landing.detail}")
         return 1
-    if args.check_only:
-        report(f"CHECKED {outcome}; nothing was pushed")
-    else:
-        report(f"SHIPPED {outcome} to {TRUNK}; its CI run qualifies the product")
+    outcome = ship(root, args.worktree, args.repair, landing, environment, args.minimum_free_gib)
+    match outcome:
+        case Rejected(failure=failure, detail=detail):
+            report(f"{failure.value}: {detail}")
+            return 1
+        case Checked(head=head):
+            report(f"CHECKED {head}; nothing was pushed")
+        case Pushed(head=head):
+            report(f"SHIPPED {head} to {TRUNK}; its CI run qualifies the product")
+        case Merged(head=head, merged=merged, request=request):
+            report(f"SHIPPED {head} to {TRUNK} as {merged} through {request.url}; its CI run qualifies the product")
+        case _:
+            assert_never(outcome)
     return 0
+
+
+def select_landing(git: Git, check_only: bool, through_pull_request: bool) -> Landing | Rejected:
+    """argparse admits at most one of the two options."""
+    if check_only:
+        return CheckOnly()
+    if not through_pull_request:
+        return PushToTrunk()
+    current = git.run("symbolic-ref", "-q", "--short", "HEAD")
+    selected = branch(current.stdout.strip() if current.returncode == 0 else "")
+    return selected if isinstance(selected, Rejected) else ThroughPullRequest(selected)
 
 
 if __name__ == "__main__":
