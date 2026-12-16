@@ -13,11 +13,16 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
     private var enum = false
     private var companion = false
 
+    /** The names that spell `JvmName` in this file, and the tokens of the imports and type aliases that give them. */
+    private val jvmNames = jvmNameAliases()
+
     override fun word(token: AffectedToken) {
         val previous = tokens.getOrNull(index - 1)
         if (takesEntry()) return declare(index, AffectedKind.ENUM_ENTRY, traits.toSet())
-        // A `JvmName` outside an annotation, as in an import, qualifies what follows.
-        if (token.text == JVM_NAME) jvmName(if (text(index + 1) == "(") afterGroup(index + 1) else index + 1)
+        // A `JvmName` outside an annotation and outside the imports and type aliases that name it qualifies what
+        // follows.
+        if (token.text in jvmNames.names && index !in jvmNames.sites)
+            jvmName(if (text(index + 1) == "(") afterGroup(index + 1) else index + 1)
         when (token.text) {
             "override" -> traits += AffectedCensusTrait.OVERRIDE
             "operator" -> traits += AffectedCensusTrait.OPERATOR
@@ -50,9 +55,61 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
         if (text == "=") boundary()
     }
 
-    /** `JvmName` in any annotation form: `@JvmName`, `@get:JvmName`, `@kotlin.jvm.JvmName` or `@[JvmName(...)]`. */
+    /**
+     * `JvmName` in any annotation form: `@JvmName`, `@get:JvmName`, `@kotlin.jvm.JvmName` or `@[JvmName(...)]`, or
+     * through a name that [jvmNames] holds, as `@Renamed` after `import kotlin.jvm.JvmName as Renamed`.
+     */
     override fun annotated(start: Int, end: Int) {
-        if ((start until end).any { tokens[it].word && tokens[it].text == JVM_NAME }) jvmName(end)
+        if ((start until end).any { tokens[it].word && tokens[it].text in jvmNames.names }) jvmName(end)
+    }
+
+    /**
+     * `JvmName`, each import alias of it and each type alias of it in this file, read until no new name is found, as a
+     * type alias can name an import alias. The other files of the workspace are not read here.
+     */
+    private fun jvmNameAliases(): JvmNameAliases {
+        val names = mutableSetOf(JVM_NAME)
+        val sites = mutableSetOf<Int>()
+        do {
+            val known = names.size
+            for (at in tokens.indices) {
+                when (tokens[at].text) {
+                    "import" -> importSite(at, names, sites)
+                    "typealias" -> typeAliasSite(at, names, sites)
+                }
+            }
+        } while (names.size > known)
+        return JvmNameAliases(names, sites)
+    }
+
+    /** `import a.b.JvmName` or `import a.b.JvmName as Alias`, where the imported name is in [names]. */
+    private fun importSite(at: Int, names: MutableSet<String>, sites: MutableSet<Int>) {
+        val last = qualifiedEnd(at + 1)
+        if (tokens.getOrNull(last)?.word != true || text(last) !in names) return
+        sites += at..last
+        if (text(last + 1) == "as" && tokens.getOrNull(last + 2)?.word == true) {
+            names += tokens[last + 2].text
+            sites += (last + 1)..(last + 2)
+        }
+    }
+
+    /** `typealias Alias = a.b.JvmName`, a qualified name in [names] that ends its line. */
+    private fun typeAliasSite(at: Int, names: MutableSet<String>, sites: MutableSet<Int>) {
+        val alias = at + 1
+        val target = at + ALIAS_TARGET
+        if (!word(alias) || text(alias + 1) != "=" || !word(target)) return
+        val last = qualifiedEnd(target)
+        if (text(last) !in names || !endsType(last)) return
+        names += tokens[alias].text
+        sites += alias..last
+    }
+
+    private fun word(at: Int): Boolean = tokens.getOrNull(at)?.word == true
+
+    /** Whether the type ends at [last]: the file ends, a semicolon follows, or the next token is on a later line. */
+    private fun endsType(last: Int): Boolean {
+        val next = tokens.getOrNull(last + 1)
+        return next == null || next.text == ";" || next.line != tokens[last].line
     }
 
     /**
@@ -211,8 +268,14 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
         boundary()
     }
 
+    /** The names that spell `JvmName`, and the token indices of the imports and type aliases that give them. */
+    private class JvmNameAliases(val names: Set<String>, val sites: Set<Int>)
+
     private companion object {
         const val JVM_NAME = "JvmName"
+
+        /** `typealias`, the alias and `=` precede the aliased type. */
+        const val ALIAS_TARGET = 3
         const val COMPANION = "Companion"
 
         val accessors = setOf("get", "set")
