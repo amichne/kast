@@ -178,8 +178,8 @@ Text only chooses which files to check. Build-generated sources and library decl
 `--relation-exclude-generated` need the compiler's model of the workspace, which this check does not have. With one of
 them, each removed declaration gives `REMOVED_DOMAIN_UNAPPLIED:NAME`. Its uses then come from each file in the
 directory.
-The report is `{"type":"affected", ...}`. It exits 0 and is `complete` only when each listing, use list and removal is
-complete.
+The report is `{"type":"affected", ...}`. It is `complete` only when each listing, use list and removal is complete.
+A complete report exits 0. A report that is not complete still lists every use it found, and exits 10.
 The `incomplete` list names each file listing, supers list, removal or untracked source that keeps the report
 incomplete. It names each use list that is not complete as `USES_INCOMPLETE:NAME:FILE:CAUSE`, such as
 `COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`. The row gives the same cause in `unproven`.

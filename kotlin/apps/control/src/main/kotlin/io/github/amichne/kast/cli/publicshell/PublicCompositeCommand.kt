@@ -22,7 +22,7 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val notes
             "the uses.\n" +
             "Example: kast query affected --base origin/main --json\n" +
             "Each changed declaration lists its production and test uses outside the diff, with its verdict.\n" +
-            "A list that is not proven complete names its reason in incomplete; the exit status stays 0.",
+            "A list that is not proven complete names its reason in incomplete, and the command exits 10.",
     );
 
     /** Its report, its refusal, and what else it passes through. */
