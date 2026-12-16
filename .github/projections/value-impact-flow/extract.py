@@ -17,12 +17,13 @@ from enum import StrEnum
 from pathlib import Path
 from typing import NoReturn, assert_never
 
-from flow import EDGES, OUTCOMES, STAGES, Edge, Flow, Outcome, Stage
+from flow import EDGES, OUTCOMES, OWNERS, STAGES, Edge, Flow, Form, Outcome, Shape, Stage
 
 PROTOCOL_VERSION = 0
 INVENTORY = "gradle/projects.tsv"
 INVENTORY_HEADER = "kind\tid\tdirectory\tcapability\trole"
 DECLARATION_KEYWORDS = r"(?:class|interface|object|fun|typealias)"
+ENUM_ENTRY = re.compile(r"^\s*([A-Z][A-Z0-9_]*)\s*(?:\(|,|;|$)")
 MODIFIERS = r"(?:(?:public|internal|private|sealed|data|value|enum|abstract|open|fun|inline|suspend|annotation)\s+)*"
 
 
@@ -84,29 +85,71 @@ class ExtractionFailed(Exception):
         self.failure = failure
 
 
-def declaration_lines(source: str, name: str) -> tuple[int, ...]:
-    pattern = re.compile(rf"^\s*{MODIFIERS}{DECLARATION_KEYWORDS}\s+(?:<[^>]*>\s*)?(?:[\w.]+\.)?{re.escape(name)}\b")
+def declaration_pattern(form: Form, name: str) -> re.Pattern[str]:
+    escaped = re.escape(name)
+    match form:
+        case Form.KOTLIN:
+            return re.compile(rf"^\s*{MODIFIERS}{DECLARATION_KEYWORDS}\s+(?:<[^>]*>\s*)?(?:[\w.]+\.)?{escaped}\b(?!\.)")
+        case Form.GO:
+            return re.compile(rf"^func\s+(?:\([^)]*\)\s*)?{escaped}\b")
+        case Form.SHELL:
+            return re.compile(rf"^\s*{escaped}\s*\(\)")
+        case _:
+            assert_never(form)
+
+
+def declaration_lines(source: str, form: Form, name: str) -> tuple[int, ...]:
+    pattern = declaration_pattern(form, name)
     return tuple(index for index, line in enumerate(source.splitlines(), start=1) if pattern.search(line))
 
 
 def sealed_variants(source: str, sealed: str) -> tuple[str, ...]:
     """Name the declarations in the anchor file whose supertype list names `sealed` directly."""
     variant = re.compile(
-        rf"^\s*{MODIFIERS}(?:class|object)\s+(\w+)\b[^\n{{=]*:\s*(?:[^\n{{=]*,\s*)?{re.escape(sealed)}\b"
+        rf"^\s*{MODIFIERS}(?:class|object|interface)\s+(\w+)(?:\s*<[^>]*>)?"
+        rf"(?:\s+(?:private|internal|public|protected)?\s*constructor)?\s*(?:\(.*\))?"
+        rf"\s*:\s*(?:[\w.<>]+(?:\([^)]*\))?\s*,\s*)*{re.escape(sealed)}\b(?!\.)"
     )
     return tuple(sorted({match.group(1) for line in source.splitlines() if (match := variant.search(line))}))
 
 
-def resolve(revision: Revision, path: RepositoryPath, declaration: str, enumerate_variants: bool) -> Anchor:
+def enum_entries(source: str, line: int) -> tuple[str, ...]:
+    """Name the entries of the enum declared on `line`, in declaration order, up to its first `;` or `}`."""
+    entries: list[str] = []
+    for text in source.splitlines()[line:]:
+        stripped = text.strip()
+        if stripped.startswith(("}", ";")):
+            break
+        if stripped.startswith(("/", "*", "@")) or not stripped:
+            continue
+        if match := ENUM_ENTRY.search(text):
+            entries.append(match.group(1))
+        if stripped.endswith(";"):
+            break
+    return tuple(entries)
+
+
+def variants_of(source: str, line: int, declaration: str, shape: Shape | None) -> tuple[str, ...]:
+    match shape:
+        case None:
+            return ()
+        case Shape.SEALED:
+            return sealed_variants(source, declaration)
+        case Shape.ENUM:
+            return enum_entries(source, line)
+        case _:
+            assert_never(shape)
+
+
+def resolve(revision: Revision, path: RepositoryPath, form: Form, declaration: str, shape: Shape | None) -> Anchor:
     if path not in revision.files:
         return Unresolved(AnchorStatus.FILE_MISSING)
     source = revision.read(path)
-    match declaration_lines(source, declaration):
+    match declaration_lines(source, form, declaration):
         case ():
             return Unresolved(AnchorStatus.DECLARATION_MISSING)
         case (line,):
-            variants = sealed_variants(source, declaration) if enumerate_variants else ()
-            return Resolved(line, variants)
+            return Resolved(line, variants_of(source, line, declaration, shape))
         case _:
             return Unresolved(AnchorStatus.DECLARATION_AMBIGUOUS)
 
@@ -119,7 +162,8 @@ def modules(revision: Revision) -> Mapping[str, ModuleId]:
     if not lines or lines[0] != INVENTORY_HEADER:
         raise ExtractionFailed(RequestFailure.BAD_INVENTORY)
     rows = (line.split("\t") for line in lines[1:] if line)
-    return {row[2]: ModuleId(row[1]) for row in rows if len(row) == 5 and row[0] in ("member", "boundary")}
+    gradle = {row[2]: ModuleId(row[1]) for row in rows if len(row) == 5 and row[0] in ("member", "boundary")}
+    return gradle | {owner.directory: ModuleId(owner.label) for owner in OWNERS}
 
 
 def flow_label(flow: Flow) -> str:
@@ -137,7 +181,8 @@ def flow_label(flow: Flow) -> str:
 def anchor_data(anchor: Anchor) -> dict[str, object]:
     match anchor:
         case Resolved(variants=variants):
-            return {"anchor": AnchorStatus.RESOLVED.value} | ({"variants": list(variants)} if variants else {})
+            listed: dict[str, object] = {"variants": list(variants), "cases": len(variants)} if variants else {}
+            return {"anchor": AnchorStatus.RESOLVED.value} | listed
         case Unresolved(status=status):
             return {"anchor": status.value}
         case _:
@@ -174,6 +219,18 @@ def warning(item: str, path: RepositoryPath, declaration: str, anchor: Anchor) -
             assert_never(anchor)
 
 
+def stage_icon(stage: Stage) -> str:
+    match stage.form:
+        case Form.SHELL:
+            return "terminal"
+        case Form.GO:
+            return "command"
+        case Form.KOTLIN:
+            return "cpu" if "/adapters/intellij/" in stage.path else "workflow"
+        case _:
+            assert_never(stage.form)
+
+
 def stage_entity(stage: Stage, anchor: Anchor) -> dict[str, object]:
     return {
         "id": f"stage:{stage.id}",
@@ -185,6 +242,7 @@ def stage_entity(stage: Stage, anchor: Anchor) -> dict[str, object]:
             "declaration": stage.declaration,
             "produces": stage.produces,
             "file": stage.path,
+            "icon": stage_icon(stage),
         }
         | anchor_data(anchor),
         "evidence": evidence(RepositoryPath(stage.path), anchor),
@@ -202,6 +260,7 @@ def outcome_entity(outcome: Outcome, anchor: Anchor) -> dict[str, object]:
             "flow": flow_label(outcome.flow),
             "declaration": outcome.declaration,
             "file": outcome.path,
+            "icon": "flag",
         }
         | anchor_data(anchor),
         "evidence": evidence(RepositoryPath(outcome.path), anchor),
@@ -239,14 +298,14 @@ def extract(revision: Revision) -> dict[str, object]:
 
     for stage in STAGES:
         path = RepositoryPath(stage.path)
-        anchor = resolve(revision, path, stage.declaration, enumerate_variants=False)
+        anchor = resolve(revision, path, stage.form, stage.declaration, None)
         entities.append(stage_entity(stage, anchor))
         warnings.extend(warning(stage.label, path, stage.declaration, anchor))
         contain(f"stage:{stage.id}", stage.path)
 
     for outcome in OUTCOMES:
         path = RepositoryPath(outcome.path)
-        anchor = resolve(revision, path, outcome.declaration, enumerate_variants=True)
+        anchor = resolve(revision, path, Form.KOTLIN, outcome.declaration, outcome.shape)
         entities.append(outcome_entity(outcome, anchor))
         warnings.extend(warning(outcome.label, path, outcome.declaration, anchor))
         contain(f"outcome:{outcome.id}", outcome.path)
