@@ -1684,64 +1684,50 @@ class AffectedTest(KastRecipeCase):
         )
 
 
-class ImpactTest(KastRecipeCase):
-    def test_issued_seed_is_copied_unchanged_and_a_qualified_run_reports_its_frontiers(self) -> None:
-        seed = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'
-        qualified = ('{"type":"qualified","document":{"retention":{"kind":"retained",'
-                     '"reference":"result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b"}}}')
-        terminal = '"terminal":{"type":"UNRESOLVED_FLOW","cause":"%s"}'
-        findings = "{%s,%s,%s}" % (terminal % "EXTERNAL_CALL", terminal % "EXTERNAL_CALL", terminal % "UNSUPPORTED_PROPERTY")
-        plan = [
-            {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers", "--output", "occurrences",
-                        "--max-returned-bytes", BUDGET, "--jq"], "stdout": seed},
-            {"prefix": ["query", "--impact-seed", seed, "--flow", "kotlin-forward-v1", "--output", "value-paths",
-                        "--retain", "--max-returned-bytes", BUDGET, "--jq"], "stdout": qualified, "status": 10},
-            {"prefix": ["query", "--request", "-", "--json"], "stdout": findings, "status": 10},
-        ]
-        result, calls = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
-        self.assertEqual(10, result.returncode, result.stderr)
-        self.assertEqual("result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b", json.loads(calls[2]["stdin"])["request"]["result"])
-        self.assertEqual(
-            {"type": "qualified", "result": "result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b", "frontiers": [
-                {"frontier": "UNRESOLVED_FLOW:EXTERNAL_CALL", "count": 2},
-                {"frontier": "UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY", "count": 1}]},
-            json.loads(result.stdout),
-        )
+IMPACT = ROOT / "kotlin/apps/control/src/test/resources/impact"
 
-    def test_no_seed_and_invalid_inputs_are_refused(self) -> None:
-        plan = [{"prefix": ["query"], "stdout": "null"}]
-        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--seed", "3")
-        self.assertEqual("PRODUCER_SEED_UNAVAILABLE", json.loads(result.stdout)["reason"])
-        plan = [{"prefix": ["query"], "stdout": '"unseeded 0 "'}]
+
+def impact_report(name: str) -> str:
+    """A report that the Kotlin tests expect `kast query impact` to encode, as Kast prints it."""
+    return json.dumps(json.loads((IMPACT / f"{name}.expected.json").read_text()), separators=(",", ":"))
+
+
+class ImpactTest(KastRecipeCase):
+    """The recipe passes the seed, flow and scope to `kast query impact` and prints its report unchanged."""
+
+    COMMAND = ["query", "impact", "--ref", "exact:v5:A", "--seed", "1", "--flow", "kotlin-forward-v1"]
+
+    def test_a_qualified_report_passes_unchanged_and_keeps_its_semantic_status(self) -> None:
+        report = impact_report("qualified")
+        plan = [{"prefix": [*self.COMMAND, "--json"], "stdout": report, "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
-        self.assertEqual(64, result.returncode)
-        self.assertEqual(
-            {"type": "recipe_rejected", "reason": "PRODUCER_SEED_UNAVAILABLE", "causes": [],
-             "recovery": "No callers row invokes it as a call that produces a value."},
-            json.loads(result.stdout),
-        )
-        for arguments, reason in ((("--seed", "0"), "SEED_INDEX_INVALID"), (("--flow", "JAVA"), "FLOW_INVALID")):
-            result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
-            self.assertEqual(64, result.returncode)
-            self.assertEqual(reason, json.loads(result.stdout)["reason"])
+        self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+
+    def test_a_kast_refusal_exits_64_and_any_other_rejection_keeps_its_status(self) -> None:
+        rejected = '{"type":"rejected_document","document":{"status":"rejected"}}'
+        for stdout, status, expected in ((impact_report("unseeded"), 2, 64), (rejected, 10, 10),
+                                         (impact_report("traced"), 0, 0)):
+            with self.subTest(stdout=stdout):
+                plan = [{"prefix": self.COMMAND, "stdout": stdout, "status": status}]
+                result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
+                self.assertEqual((expected, json.loads(stdout)), (result.returncode, json.loads(result.stdout)))
+
+    def test_invalid_inputs_are_refused_without_a_query(self) -> None:
+        for arguments, reason in ((("--seed", "0"), "SEED_INDEX_INVALID"), (("--seed", "01"), "SEED_INDEX_INVALID"),
+                                  (("--flow", "JAVA"), "FLOW_INVALID")):
+            with self.subTest(arguments=arguments):
+                result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
+                self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
 
     def test_a_missing_seed_reports_why_kast_issued_none_for_each_invoking_row(self) -> None:
-        plan = [{"prefix": ["query"], "stdout": '"unseeded 1 CONVENTION_CALL:1,JAVA_CALL_SITE:2"'}]
-        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--seed", "2")
-        self.assertEqual(64, result.returncode)
-        document = json.loads(result.stdout)
-        self.assertEqual(
-            ("PRODUCER_SEED_UNAVAILABLE",
-             [{"cause": "CONVENTION_CALL", "count": 1}, {"cause": "JAVA_CALL_SITE", "count": 2}]),
-            (document["reason"], document["causes"]),
-        )
-        self.assertIn("Callers rows invoke it without a seed: CONVENTION_CALL 1, JAVA_CALL_SITE 2.", document["recovery"])
-        self.assertIn("Only 1 callers rows carry a seed; choose --seed 1 to 1.", document["recovery"])
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A", "--seed", "2"],
+                 "stdout": impact_report("unseeded"), "status": 2}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--seed", "2", text=True)
         self.assertEqual(64, result.returncode)
         self.assertEqual("Refused: PRODUCER_SEED_UNAVAILABLE.", result.stdout.splitlines()[0])
-        self.assertIn("JAVA_CALL_SITE 2", result.stdout.splitlines()[1])
-
+        self.assertIn("Callers rows invoke it without a seed: CONVENTION_CALL 1, JAVA_CALL_SITE 2.",
+                      result.stdout.splitlines()[1])
+        self.assertIn("Only 1 callers rows carry a seed; choose --seed 1 to 1.", result.stdout.splitlines()[1])
 
 
 class TextReplyTest(KastRecipeCase):
@@ -1903,52 +1889,50 @@ class TextReplyTest(KastRecipeCase):
         )
 
     def test_a_qualified_impact_names_where_its_paths_stop(self) -> None:
-        seed = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'
-        retained = "result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b"
-        qualified = f'{{"type":"qualified","document":{{"retention":{{"kind":"retained","reference":"{retained}"}}}}}}'
-        findings = '{"terminal":{"type":"UNRESOLVED_FLOW","cause":"EXTERNAL_CALL"}}'
-        plan = [{"prefix": ["query", "--ref", "exact:v5:A"], "stdout": seed},
-                {"prefix": ["query", "--impact-seed", seed], "stdout": qualified, "status": 10},
-                {"prefix": ["query", "--request", "-", "--json"], "stdout": findings, "status": 10}]
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("qualified"),
+                 "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual(
             "Impact qualified; the paths stop at:\n"
-            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 1\n"
-            f"Result: {retained}\n",
+            "  - EXECUTION_STOP: 1\n"
+            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
+            "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            f"Result: {RESULT}\n",
             result.stdout,
         )
 
+    def test_a_traced_impact_counts_its_value_paths(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(f"Impact complete: 0 value paths.\nResult: {RESULT}\n", result.stdout)
+
 class ImpactScopeTest(KastRecipeCase):
-    SEED = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'
-    COMPLETE = '{"type":"complete","status":"complete","paths":1,"result":"result:v1:1"}'
+    """Kast applies the relation scope and packs to the callers query only; the recipe passes them unchanged."""
 
     def plan(self) -> list[dict]:
-        return [{"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers"], "stdout": self.SEED},
-                {"prefix": ["query", "--impact-seed", self.SEED], "stdout": self.COMPLETE}]
+        return [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
 
-    def test_the_relation_scope_and_named_packs_reach_only_the_seed_query(self) -> None:
+    def test_the_relation_scope_and_named_packs_reach_kast_unchanged(self) -> None:
         result, calls = self.run_recipe(
             self.plan(), "impact", "--ref", "exact:v5:A", "--relation-production-only", "--seed", "1",
             "--relation-in", "src/main", "--packs=acme-steps,acme-mocking")
         self.assertEqual(0, result.returncode, result.stderr)
-        seed = calls[0]["argv"]
         self.assertEqual(
-            ["--relation-production-only", "--relation-in", "src/main", "--packs=acme-steps,acme-mocking"],
-            seed[seed.index("occurrences") + 1:seed.index("--max-returned-bytes")])
-        run = calls[1]["argv"]
-        self.assertEqual(["--retain", "--max-returned-bytes"], run[run.index("value-paths") + 1:run.index(BUDGET)])
+            ["query", "impact", "--ref", "exact:v5:A", "--seed", "1", "--flow", "kotlin-forward-v1",
+             "--relation-production-only", "--relation-in", "src/main", "--packs=acme-steps,acme-mocking", "--json"],
+            calls[0]["argv"])
 
-    def test_a_pack_selection_never_reaches_the_impact_run(self) -> None:
+    def test_a_pack_selection_reaches_kast_as_given(self) -> None:
         for selection in (["--packs"], ["--packs=acme-steps"], []):
             result, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", *selection)
             self.assertEqual(0, result.returncode, (selection, result.stderr))
             self.assertEqual(selection, [word for word in calls[0]["argv"] if word.startswith("--packs")])
-            self.assertFalse([word for word in calls[1]["argv"] if word.startswith("--packs")], selection)
 
-    def test_the_flow_reaches_the_run_in_the_cli_spelling(self) -> None:
+    def test_the_flow_reaches_kast_in_the_cli_spelling(self) -> None:
         _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--flow", "KOTLIN_JAVA_FORWARD_V2")
-        run = calls[1]["argv"]
+        run = calls[0]["argv"]
         self.assertEqual("kotlin-java-forward-v2", run[run.index("--flow") + 1])
 
     def test_a_malformed_selection_or_flag_runs_no_query(self) -> None:

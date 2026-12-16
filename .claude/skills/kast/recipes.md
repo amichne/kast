@@ -601,11 +601,11 @@ With `kast recipe impact`, `--seed 1` takes the producer seed of the first Kotli
 Choose another call with `--seed N`. Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
 Relation scope flags, such as `--relation-production-only`, select the `callers` rows that supply a seed, so `N` counts only those.
 `--packs` or `--packs=ID,ID` applies callback packs to the `callers` query that supplies the seed.
-`IMPACT` reads no pack rule, so the recipe does not send the selection to it.
+`IMPACT` reads no pack rule, so Kast does not send the selection to it.
 A complete run reports its path count and `Result:`.
 A qualified run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
-The recipe gives the seed unchanged to `kast query --impact-seed SEED --output value-paths --retain`. Kast decodes the seed as its contract type.
+The recipe runs `kast query impact`, which gives the seed unchanged to one retained `IMPACT` run. Kast decodes the seed as its contract type.
 
 ### Example — Investigate the first invocation
 

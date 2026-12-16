@@ -95,9 +95,10 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
       by asking the reader to check each listed use against the diff. Run it from the workspace root.
   kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2] [--packs[=ID,...]]
           [RELATION_SCOPE_FLAGS...]
-      Follow the value produced by the Nth Kotlin call to REF. RELATION_SCOPE_FLAGS select the callers that
-      supply a seed, and N counts only those. --packs applies the callback packs to the callers query that
-      supplies the seed. The impact run does not read packs, so the recipe does not send them to it.
+      Follow the value produced by the Nth Kotlin call to REF, with `kast query impact`. RELATION_SCOPE_FLAGS
+      select the callers that supply a seed, and N counts only those. --packs applies the callback packs to the
+      callers query that supplies the seed. The impact run does not read packs, so Kast does not send them to it.
+      A run that is not proven complete lists where its paths stop and keeps its exit status.
 
 QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
@@ -1340,13 +1341,15 @@ cmd_find() {
     return "$first_status"
 }
 
+# A value impact investigation from `kast query impact`, which reads every callers page, selects the Nth row that
+# carries a producer seed, runs one retained impact investigation from it, and counts where the paths of a run that
+# is not proven complete stop. A refusal from Kast exits 64, as the recipe's own refusals do.
 cmd_impact() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1
     shift 2
-    # Kept flags rotate to the end of "$@": the relation scope and the pack selection go to the callers query.
-    # Impact value flow reads no pack rule, so the impact run gets no pack selection: a selection there would only
-    # load the packs, and name them in the completion basis of an answer that no rule changed.
+    # Kept flags rotate to the end of "$@": the relation scope and the pack selection, which Kast applies only to the
+    # callers query.
     remaining=$#
     while [ "$remaining" -gt 0 ]; do
         remaining=$((remaining - 1))
@@ -1374,61 +1377,14 @@ cmd_impact() {
     done
     case "$seed_index" in ''|*[!0-9]*|0*) refuse SEED_INDEX_INVALID ;; esac
     case "$flow" in KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2) ;; *) refuse FLOW_INVALID ;; esac
-    # The seed is copied from Kast's own callers row; no offset or range is computed here.
-    # Without one, the reply is "unseeded SEEDS CAUSE:COUNT,..." from the reasons Kast gives per row.
-    seed=$(kast_json query --ref "$ref" --relation callers --output occurrences "$@" --max-returned-bytes "$BUDGET" \
-        --jq "[.document.items[]? | select(.producerSeed) | .producerSeed] as \$seeds | (\$seeds | .[$seed_index - 1]) //
-            (\"unseeded \" + (\$seeds | length | tostring) + \" \" + ([.document.items[]? |
-            .producerSeedUnavailable // empty] | group_by(.) | map(.[0] + \":\" + (length | tostring)) | join(\",\")))") ||
-        pass_through "$seed" $?
-    case "$seed" in
-        '"unseeded '*)
-            seeds=$(printf '%s' "$seed" | sed -n 's/^"unseeded \([0-9]*\) .*"$/\1/p')
-            listed=$(printf '%s' "$seed" | sed -n 's/^"unseeded [0-9]* \([A-Z_:0-9,]*\)"$/\1/p')
-            causes=$(printf '%s' "$listed" | tr ',' '\n' |
-                sed -n 's/^\([A-Z_]*\):\([0-9]*\)$/{"cause":"\1","count":\2}/p' | paste -s -d, -)
-            if [ -n "$listed" ]; then
-                recovery="Callers rows invoke it without a seed: $(printf '%s' "$listed" | sed 's/:/ /g; s/,/, /g')."
-                recovery="$recovery CONVENTION_CALL is operator or convention syntax, JAVA_CALL_SITE a call in Java"
-                recovery="$recovery source, CONSTRUCTOR_UNAVAILABLE a constructor without source."
-                recovery="$recovery Seed from a Kotlin call expression that invokes it."
-            else
-                recovery="No callers row invokes it as a call that produces a value."
-            fi
-            [ "${seeds:-0}" -eq 0 ] || recovery="$recovery Only $seeds callers rows carry a seed; choose --seed 1 to $seeds."
-            printf '{"type":"recipe_rejected","reason":"PRODUCER_SEED_UNAVAILABLE","causes":[%s],"recovery":"%s"}\n' \
-                "$causes" "$recovery"
-            exit 64
-            ;;
-    esac
-    [ "$seed" != "null" ] || refuse PRODUCER_SEED_UNAVAILABLE
-    # Kast decodes the issued seed and lowers these flags into its typed impact run; no request text is built here.
-    if output=$(kast_json query --impact-seed "$seed" --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" \
-        --output value-paths --retain --max-returned-bytes "$BUDGET" \
-        --jq '{type, status: .document.status, paths: (.document.items | length), result: .document.retention.reference}'); then
-        printf '%s\n' "$output"
-        return 0
-    else
+    # The recipe spells a flow as its contract name; Kast reads the CLI spelling.
+    report=$(kast_json query impact --ref "$ref" --seed "$seed_index" \
+        --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" "$@") || {
         status=$?
-    fi
-    # A qualified investigation retains its paths; summarize where they stopped.
-    # A rejection retains evidence under "evidence"; a qualified answer under "retention".
-    retained=$(printf '%s' "$output" | sed -n \
-        -e 's/.*"evidence":{"type":"RETAINED","result":"\(result:v1:[0-9a-f-]*\)".*/\1/p' \
-        -e 't' \
-        -e 's/.*"retention":{"kind":"retained","reference":"\(result:v1:[0-9a-f-]*\)".*/\1/p')
-    [ -n "$retained" ] || pass_through "$output" "$status"
-    # The findings of a qualified investigation are qualified too, so Kast prints them unprojected.
-    findings=$(printf '{"request":{"type":"READ_RESULT","result":"%s","output":{"type":"IMPACT_WITNESS","section":"FINDINGS"}}}' "$retained" |
-        kast_json query --request -) || true
-    frontiers=$(printf '%s' "$findings" |
-        grep -o '"terminal":{"type":"[A-Z_]*","cause":"[A-Z_]*"' |
-        sed 's/"terminal":{"type":"\([A-Z_]*\)","cause":"\([A-Z_]*\)"/\1:\2/' |
-        sort | uniq -c |
-        sed 's/^ *\([0-9][0-9]*\) \(.*\)$/{"frontier":"\2","count":\1}/' |
-        paste -s -d, -)
-    printf '{"type":"qualified","result":"%s","frontiers":[%s]}\n' "$retained" "$frontiers"
-    exit "$status"
+        case "$report" in '{"type":"recipe_rejected",'*) status=64 ;; esac
+        pass_through "$report" "$status"
+    }
+    printf '%s\n' "$report"
 }
 
 # The same request as the report's own, in the text reply, which lists the uses above it; run d5 measured this
