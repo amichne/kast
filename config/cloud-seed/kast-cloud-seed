@@ -8,6 +8,8 @@
 #   kast-cloud-seed restore                 In a cloud session, download the seed image, install the
 #                                           Kast build it was made with, restore the Gradle home, and
 #                                           import the index. Run it from the setup script.
+#   kast-cloud-seed restore-index [CHECKOUT] Download only the portable index for an existing Kast
+#                                           installation. Leave the Gradle home and trust settings alone.
 #   kast-cloud-seed verify CHECKOUT         After restore, prepare CHECKOUT and require that no
 #                                           library or JDK file is queued for indexing.
 #
@@ -250,8 +252,21 @@ trust_store() {
 }
 
 # Anonymous pull of a public ghcr.io image: a bearer token for the repository, then the manifest.
-registry_get() { # path, accept header
-  curl -fsSL --retry 3 -H "Authorization: Bearer $token" -H "Accept: $2" "https://$registry/v2/$name/$1"
+registry_get() { # path, accept header, optional transfer limits
+  curl -fsSL --proto '=https' --retry 3 "${@:3}" -H "Authorization: Bearer $token" -H "Accept: $2" "https://$registry/v2/$name/$1"
+}
+
+# Verify referenced manifests and image labels before treating them as instructions for a download.
+# Hash the original bytes, including any trailing newline that shell command substitution strips.
+registry_document() { # path, accept header, optional digest
+  [[ $# -eq 2 || $3 =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+  registry_get "$1" "$2" --max-filesize 4194304 | python3 -I -c '
+import hashlib, sys
+raw = sys.stdin.buffer.read(4194305)
+if len(raw) > 4194304 or (sys.argv[1] and "sha256:" + hashlib.sha256(raw).hexdigest() != sys.argv[1]):
+    sys.exit("Invalid registry document size or digest")
+sys.stdout.buffer.write(raw)
+' "${3:-}"
 }
 
 image_types='application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json'
@@ -274,9 +289,9 @@ seed_open() {
   local rest=${image#*/}
   name=${rest%:*}
   local tag=${rest##*:}
-  token=$(curl -fsSL --retry 3 "https://$registry/token?scope=repository:$name:pull" | jq -er .token) \
+  token=$(curl -fsSL --proto '=https' --max-filesize 65536 --retry 3 "https://$registry/token?scope=repository:$name:pull" | jq -er .token) \
     || fail "SEED_UNREACHABLE: no pull token for $image"
-  manifest=$(registry_get "manifests/$tag" "$image_types,$list_types") \
+  manifest=$(registry_document "manifests/$tag" "$image_types,$list_types") \
     || fail "SEED_UNREACHABLE: no manifest for $image"
   case $(manifest_kind "$manifest") in
     image) ;;
@@ -286,7 +301,7 @@ seed_open() {
       platform=$(jq -er '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64") | .digest]
         | if length == 1 then .[0] else error("not exactly one linux/amd64 seed") end' <<<"$manifest") \
         || fail "SEED_PLATFORM_MISSING: $image does not list exactly one linux/amd64 seed"
-      manifest=$(registry_get "manifests/$platform" "$image_types") \
+      manifest=$(registry_document "manifests/$platform" "$image_types" "$platform") \
         || fail "SEED_UNREACHABLE: no manifest $platform for $image"
       [[ $(manifest_kind "$manifest") == image ]] \
         || fail "SEED_MANIFEST_UNSUPPORTED: $image resolves $platform to a $(manifest_kind "$manifest") manifest"
@@ -295,7 +310,10 @@ seed_open() {
   esac
   local config_digest config labels seed_home seed_store seed_gradle
   config_digest=$(jq -er .config.digest <<<"$manifest") || fail "SEED_MANIFEST_UNSUPPORTED: $image names no config"
-  config=$(registry_get "blobs/$config_digest" '*/*') || fail "SEED_UNREACHABLE: no config $config_digest for $image"
+  config=$(registry_document "blobs/$config_digest" '*/*' "$config_digest") || fail "SEED_UNREACHABLE: no valid config $config_digest for $image"
+  if [[ ${2:-full} == index ]] && ! jq -e '.os == "linux" and .architecture == "amd64"' <<<"$config" >/dev/null; then
+    fail "SEED_PLATFORM_MISSING: $image requires a linux/amd64 seed"
+  fi
   labels=$(jq -c '.config.Labels' <<<"$config")
   seed_home=$(jq -er '."io.github.amichne.kast.seed.home"' <<<"$labels")
   seed_store=$(jq -er '."io.github.amichne.kast.seed.store"' <<<"$labels")
@@ -304,7 +322,7 @@ seed_open() {
   opened_format=$(jq -r '."io.github.amichne.kast.seed.format" // "none"' <<<"$labels")
   [[ $seed_home == "$HOME" && $seed_store == "$store" && $seed_gradle == "$gradle_home" ]] \
     || fail "SEED_PATH_MISMATCH: the seed was made for HOME=$seed_home store=$seed_store gradle=$seed_gradle; here HOME=$HOME store=$store gradle=$gradle_home"
-  if [[ -e $gradle_home ]] && [[ -n $(ls -A "$gradle_home") ]]; then
+  if [[ ${2:-full} == full && -e $gradle_home ]] && [[ -n $(ls -A "$gradle_home") ]]; then
     fail "SEED_TARGET_EXISTS: $gradle_home is not empty; a seed is restored before Kast's first use"
   fi
 }
@@ -330,19 +348,87 @@ seed_layers() {
 
 # Imports the restored index for WORKSPACE and removes the artifact.
 seed_import() {
-  local document
-  document=$("$kast" index import --workspace "$1" --input "$seed_dir/kast-index.zip" --json) \
+  local document index=${2:-$seed_dir/kast-index.zip}
+  document=$("$kast" index import --workspace "$1" --input "$index" --json) \
     || fail "KAST_IMPORT_FAILED: $document"
   echo "$document"
-  rm -f "$seed_dir/kast-index.zip"
+  rm -f "$index"
+}
+
+open_current_seed() {
+  seed_open "${CLOUD_SEED_IMAGE:-ghcr.io/amichne/kast-cloud-seed:latest}" "$1"
+  [[ $opened_format == "$seed_format" ]] \
+    || fail "SEED_FORMAT_UNSUPPORTED: $image has format $opened_format; this script restores format $seed_format"
+}
+
+# Format 2 ends with COPY seed/ /opt/kast-cloud-seed/. Never unpack an image into the
+# filesystem for this command. Copy only the regular ZIP into private staging.
+read_portable_index() {
+  python3 -I - "$1" "$2" "$3" <<'EOF'
+import json, shutil, sys, tarfile, zipfile
+
+layer, target, maximum = sys.argv[1:]
+with tarfile.open(layer, "r|gz") as archive:
+    for member in archive:
+        if member.isdir() and member.name in ("opt", "opt/kast-cloud-seed"):
+            continue
+        if not member.isfile() or member.issparse():
+            sys.exit("Expected regular files in the index layer")
+        if member.name in ("opt/kast-cloud-seed/export.json", "opt/kast-cloud-seed/manifest.json") and member.size <= 65536:
+            continue
+        if member.name != "opt/kast-cloud-seed/kast-index.zip" or not 0 < member.size <= int(maximum):
+            sys.exit("Unexpected member in the index layer")
+        with archive.extractfile(member) as source, open(target, "xb") as destination:
+            shutil.copyfileobj(source, destination)
+
+# Only the public, index-only format may enter this path. Kast admits the complete artifact.
+with zipfile.ZipFile(target) as index:
+    header = index.getinfo("kast-index.json")
+    if header.file_size > 65536 or header.header_offset != 0 or index.infolist()[0] != header:
+        sys.exit("Invalid index header")
+    manifest = json.loads(index.read(header))
+    if manifest.get("schemaVersion") != 1 or manifest.get("project") is not None:
+        sys.exit("Expected a portable index")
+EOF
+}
+
+restore_index() {
+  require curl jq head python3 sha256sum
+  local checkout=${1:-$repository} start=$SECONDS limit=1000000000
+  [[ $# -le 1 && -d $checkout ]] || fail "USAGE: kast-cloud-seed restore-index [CHECKOUT]" 2
+  [[ -x $kast ]] || fail "KAST_MISSING: install Kast before restoring an index"
+  [[ $(uname -sm) == "Linux x86_64" ]] || fail "SEED_PLATFORM_MISSING: this seed requires Linux x86-64"
+  open_current_seed index
+  local digest size temp download=$SECONDS
+  read -r digest size < <(jq -er --argjson limit "$limit" '
+    .layers[-1] |
+    select(.mediaType == "application/vnd.oci.image.layer.v1.tar+gzip" or
+           .mediaType == "application/vnd.docker.image.rootfs.diff.tar.gzip") |
+    select(.digest | test("^sha256:[0-9a-f]{64}$")) |
+    select(.size | type == "number" and . == floor and . > 0 and . <= $limit) |
+    [.digest, (.size | floor)] | @tsv' <<<"$manifest") \
+    || fail "SEED_INDEX_DESCRIPTOR: expected a gzip index layer of at most $limit bytes"
+  umask 077
+  temp=$(mktemp -d "${TMPDIR:-/tmp}/kast-index.XXXXXXXX")
+  # shellcheck disable=SC2064
+  trap "rm -rf -- $(printf '%q' "$temp")" EXIT
+  # A single transfer, also bounded on curl versions that ignore --max-filesize for chunked data.
+  if ! registry_get "blobs/$digest" '*/*' --retry 0 --max-filesize "$size" | head -c "$((size + 1))" > "$temp/layer" \
+      || [[ $(wc -c < "$temp/layer") -ne $size ]]; then
+    fail "SEED_INDEX_DOWNLOAD: expected $size bytes"
+  fi
+  [[ $(sha256sum < "$temp/layer" | cut -d' ' -f1) == "${digest#sha256:}" ]] || fail "SEED_DIGEST_MISMATCH: layer $digest"
+  download=$(elapsed "$download")
+  read_portable_index "$temp/layer" "$temp/index.zip" "$limit" || fail "SEED_INDEX_INVALID: $image"
+  local imported=$SECONDS
+  seed_import "$checkout" "$temp/index.zip"
+  echo "kast-cloud-seed restore-index image=$image bytes=$size downloadSeconds=$download importSeconds=$(elapsed "$imported") seconds=$(elapsed "$start")"
 }
 
 restore() {
   require curl jq python3 sha256sum tar
   local start=$SECONDS
-  seed_open "${CLOUD_SEED_IMAGE:-ghcr.io/amichne/kast-cloud-seed:latest}"
-  [[ $opened_format == "$seed_format" ]] \
-    || fail "SEED_FORMAT_UNSUPPORTED: $image has format $opened_format; this script restores format $seed_format"
+  open_current_seed full
   local temp=${CLOUD_SEED_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/kast-cloud-seed.XXXXXX")}
   mkdir -p "$temp"
   # The path is fixed now: the trap runs after this function's locals are gone.
@@ -400,6 +486,7 @@ case ${1:-} in
   container-tools) container_tools ;;
   produce) produce "${@:2}" ;;
   restore) restore ;;
+  restore-index) restore_index "${@:2}" ;;
   verify) verify "${@:2}" ;;
-  *) fail "USAGE: kast-cloud-seed container-tools | produce SOURCE OUTPUT | restore | verify CHECKOUT" 2 ;;
+  *) fail "USAGE: kast-cloud-seed container-tools | produce SOURCE OUTPUT | restore | restore-index [CHECKOUT] | verify CHECKOUT" 2 ;;
 esac

@@ -55,6 +55,33 @@ internal class IndexProjectLayout(private val root: Path) {
             name == libraries ||
             (name.startsWith(modulePrefix) && name.endsWith(".xml") && '/' !in name.removePrefix(modulePrefix))
 
+    /**
+     * A valid archive can arrive before its dependencies. Opening a model with missing libraries makes IntelliJ discard
+     * their index entries before Gradle can recreate them. In that case transfer the portable index alone. Only probe
+     * JARs under this workspace's admitted Gradle cache. The Host checks the actual imported model.
+     */
+    fun canSeed(system: Path, project: IndexProject, gradleHome: Path): Boolean {
+        if (!matches(system, project)) return false
+        val path = system.resolve(libraries)
+        if (Files.notExists(path, NOFOLLOW_LINKS)) return true
+        val table = projectXml(path, "component") ?: return false
+        val cache = gradleHome.resolve("caches")
+        val prefixes = listOf("jar://$cache/", "jar://\$PROJECT_DIR$/${root.relativize(cache)}/")
+        return table
+            .descendants("CLASSES")
+            .asSequence()
+            .flatMap { it.children() }
+            .map { it.getAttribute("url") }
+            .filter { it.endsWith(".jar!/", ignoreCase = true) }
+            .mapNotNull { url ->
+                val prefix = prefixes.firstOrNull(url::startsWith) ?: return@mapNotNull null
+                cache.resolve(url.removePrefix(prefix).removeSuffix("!/"))
+            }
+            .all { jar ->
+                jar.startsWith(cache) && jar.normalize() == jar && Files.isRegularFile(jar, NOFOLLOW_LINKS)
+            }
+    }
+
     /** Check the entire project payload before publication and again before a same-root transfer. */
     fun matches(system: Path, project: IndexProject?): Boolean {
         val files = select(system) ?: return false
