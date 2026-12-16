@@ -197,6 +197,7 @@ class PublicAffectedCensusTest {
                 val inner = object { fun self() = this@Outer }
                 fun each(items: List<Int>) { items.forEach { if (it > 0) return@forEach }; loop@ for (i in items) break@loop }
                 val handler = fun Int.(other: Int) = this + other
+                val retried = retry@ { 1 }
                 @get:JvmName("named") val renamed: Int get() = 1
             }
             """

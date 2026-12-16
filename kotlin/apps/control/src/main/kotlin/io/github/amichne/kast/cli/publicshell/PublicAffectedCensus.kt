@@ -121,17 +121,21 @@ internal abstract class CensusReader(protected val tokens: List<AffectedToken>) 
 
     /**
      * Reads the annotation at the current `@` whole, so that no name in it is read as a declaration. An `@` that starts
-     * no annotation is a label or syntax that the census does not read; only a label is local.
+     * no annotation is a label or syntax that the census does not read. A label in a body is local, and a label after a
+     * word and before `{`, as in `val handler = retry@ { 1 }`, labels a lambda before its block opens.
      */
     private fun annotation() {
         val end = annotationEnd(index)
         if (end == null) {
-            if (!local()) unread(UnreadSyntax.ANNOTATION)
+            if (!local() && !lambdaLabel()) unread(UnreadSyntax.ANNOTATION)
             return
         }
         annotated(index, end)
         index = end - 1
     }
+
+    /** Whether the `@` at the current token labels a lambda: a word before it and `{` after it. */
+    private fun lambdaLabel(): Boolean = tokens.getOrNull(index - 1)?.word == true && text(index + 1) == "{"
 
     protected open fun mark(text: String) {
         (frames.lastOrNull() as? CensusFrame.Body)?.let {
