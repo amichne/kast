@@ -64,7 +64,7 @@ class WorkspaceSeedRankingTest {
             Files.writeString(root.resolve("settings.gradle.kts"), "include(\"app\")")
             Files.writeString(root.resolve("app/build.gradle.kts"), "plugins { java }")
             Files.createDirectories(root.resolve("gradle"))
-            Files.writeString(root.resolve("gradle/libs.versions.toml"), "[versions]")
+            Files.writeString(root.resolve("gradle/libs.versions.toml"), "[versions]\nkotlin = \"1\"")
         }
         Files.createDirectories(second.parent.resolve("app/build"))
         Files.writeString(second.parent.resolve("app/build/build.gradle.kts"), "generated")
