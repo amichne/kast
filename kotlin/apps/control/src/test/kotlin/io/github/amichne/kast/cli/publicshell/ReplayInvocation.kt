@@ -15,6 +15,7 @@ internal enum class ReplayOperation {
     SITES,
     AFFECTED,
     IMPACT,
+    CALLERS,
 }
 
 @Serializable

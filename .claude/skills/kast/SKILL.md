@@ -35,17 +35,23 @@ A complete list of direct calls can omit `::function` uses that still compile af
 ### Example — Inspect a selected declaration
 
 ```sh
-kast recipe call-sites --ref "$ref"
-kast recipe verdict --ref "$ref" --relation callers
-kast recipe verdict --ref "$ref" --relation implementations
-kast recipe verdict --ref "$ref" --terminal trace
-kast diagnostic check --path src/main/kotlin --max-diagnostics 50
+kast recipe callers --ref "$ref"
+kast recipe uses --ref "$ref"
+kast recipe callees --ref "$ref"
+kast recipe implementations --ref "$ref"
+kast recipe implementations --ref "$ref" --up
+kast recipe check src/main/kotlin --max-diagnostics 50
 ```
+
+`callers` reads every page. If Kast cannot prove the answer complete, it keeps the proven callers, lists each source
+use in the same scope that has no proven caller, and exits 10. `uses --dispatch` adds calls bound to an interface or
+an override. Each verb accepts the relation scope flags; `callers` also accepts `--packs`.
 
 ## Check callback evidence
 #topic/callbacks
 
-If callers are incomplete, [recover proven callers and source uses separately](public-cli.md#recover-callers-after-callback-rejection).
+`kast recipe callers` recovers proven callers and source uses for you. For a raw query,
+[recover them separately](public-cli.md#recover-callers-after-callback-rejection).
 For `CALLBACK_GRAPH_UNPROVEN`, read [callback effect packs](public-cli.md#callback-effect-packs).
 When asked to write a pack, [trace the callback and define a rule](public-cli.md#define-a-rule-when-asked).
 Use `kast query` to inspect the applied rules and the evidence behind each caller.
