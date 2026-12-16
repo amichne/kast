@@ -1,9 +1,6 @@
 package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.appserver.diagnosticCode
-import io.github.amichne.kast.appserver.host.CodexClientLaunch
-import io.github.amichne.kast.appserver.host.CodexClientLauncher
-import io.github.amichne.kast.appserver.host.UnavailableCodexClientLauncher
 import io.github.amichne.kast.appserver.ide.ExistingIdeClient
 import io.github.amichne.kast.appserver.ide.ExistingIdeExchange
 import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
@@ -32,7 +29,6 @@ internal constructor(
     private val productVersion: io.github.amichne.kast.protocol.contract.KastPluginVersion,
     private val appServerManager: io.github.amichne.kast.appserver.AppServerManager =
         io.github.amichne.kast.appserver.UnavailableAppServerManager,
-    private val codexClientLauncher: CodexClientLauncher = UnavailableCodexClientLauncher,
     private val existingIdeClient: io.github.amichne.kast.appserver.ide.ExistingIdeClient =
         io.github.amichne.kast.appserver.ide.ExistingIdeClient { _, _ ->
             io.github.amichne.kast.appserver.ide.ExistingIdeExchange.Rejected(
@@ -104,8 +100,6 @@ internal constructor(
                             (result.serviceFailure?.name ?: result.failure.name).lowercase().replace('_', '-'),
                         )
                 }
-            CliAction.Local.CodexCli -> launchCodex(codexClientLauncher, CodexClientLaunch.Cli)
-            CliAction.Local.CodexDesktop -> launchCodex(codexClientLauncher, CodexClientLaunch.Desktop)
             is CliAction.Local.ExistingIde ->
                 io.github.amichne.kast.cli.ide.executeExistingIdeAction(action, start, rootDiscovery, existingIdeClient)
             is CliAction.Semantic -> boundaryExit(CliBoundaryExitStatus.USAGE, "existing-ide-command-required")

@@ -800,7 +800,7 @@ class ProductActivationTest(unittest.TestCase):
         self.assertEqual(0o600, stat.S_IMODE((active / "config/environment").stat().st_mode))
         inventory = {item["path"] for item in manifest["payloadFiles"]}
         self.assertNotIn("config/environment", inventory)
-        for executable in ("kast", "kast-query", "kast-mcp", "kast-codex"):
+        for executable in ("kast", "kast-query", "kast-mcp"):
             relative = f"bin/{executable}-complete"
             self.assertIn(relative, inventory)
             self.assertTrue(os.access(active / relative, os.X_OK))

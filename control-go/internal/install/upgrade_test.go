@@ -309,7 +309,7 @@ func TestTheInstallationManifestListsEveryPayloadFileInPythonsPathOrder(t *testi
 		paths = append(paths, file.Path)
 	}
 	// Python compares paths part by part, so a/x precedes a-b/x although "-" sorts before "/".
-	want := []string{"bin/kast", "bin/kast-codex", "bin/kast-codex-complete", "bin/kast-complete", "bin/kast-mcp",
+	want := []string{"bin/kast", "bin/kast-complete", "bin/kast-mcp",
 		"bin/kast-mcp-complete", "bin/kast-query", "bin/kast-query-complete", "lib/control.jsa", "lib/kast-cli.jar",
 		"share/kast/a/x", "share/kast/a-b/x", "share/kast/build-record.json", "share/kast/frontend.json",
 		"share/kast/libexec/kast-management", "share/kast/product-selection.json"}

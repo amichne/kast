@@ -145,7 +145,6 @@ project	effect	caller	method	target	member	callerDescriptor	targetDescriptor
 :cli	DEFAULT_FILESYSTEM	io/github/amichne/kast/cli/publicshell/PublicJqWorkers	spawn	java/nio/file/Path	of	()Lio/github/amichne/kast/kernel/Refinement;	(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;
 :cli	PROCESS_ENVIRONMENT	io/github/amichne/kast/cli/InstalledKastCliComposition	create	java/lang/System	getProperty	()Lio/github/amichne/kast/cli/KastCliCompositionConstruction;	(Ljava/lang/String;)Ljava/lang/String;
 :cli	PROCESS_ENVIRONMENT	io/github/amichne/kast/cli/InstalledKastCliComposition	create	java/lang/System	getenv	()Lio/github/amichne/kast/cli/KastCliCompositionConstruction;	()Ljava/util/Map;
-:cli	PROCESS_ENVIRONMENT	io/github/amichne/kast/cli/KastCodexMain	main	java/lang/System	getenv	([Ljava/lang/String;)V	()Ljava/util/Map;
 :cli	PROCESS_ENVIRONMENT	io/github/amichne/kast/cli/KastDaemonMain	main	java/lang/System	getProperty	([Ljava/lang/String;)V	(Ljava/lang/String;)Ljava/lang/String;
 :cli	PROCESS_ENVIRONMENT	io/github/amichne/kast/cli/KastDaemonMain	main	java/lang/System	getenv	([Ljava/lang/String;)V	()Ljava/util/Map;
 :cli	PROCESS_ENVIRONMENT	io/github/amichne/kast/cli/KastDaemonMainKt	runSemanticCoordinator	java/lang/System	getProperty	(Lio/github/amichne/kast/cli/direct/InstalledClientContext;Ljava/nio/file/Path;Ljava/util/Map;)Lio/github/amichne/kast/appserver/BrokerServerRun;	(Ljava/lang/String;)Ljava/lang/String;

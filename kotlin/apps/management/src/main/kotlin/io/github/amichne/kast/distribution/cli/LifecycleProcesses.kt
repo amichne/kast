@@ -179,7 +179,6 @@ internal sealed class OwnedLifecycleProcess private constructor(val snapshot: Li
                 NativeControlEntry.JQ,
                 NativeControlEntry.SERVICE,
                 NativeControlEntry.DAEMON,
-                NativeControlEntry.CODEX,
                 NativeControlEntry.ARCHIVE_TRAINING,
                 NativeControlEntry.INSTALLER -> false
             }
