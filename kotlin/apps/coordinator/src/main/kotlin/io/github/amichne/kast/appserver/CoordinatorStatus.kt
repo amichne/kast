@@ -134,7 +134,6 @@ object CoordinatorStatusProtocol {
         stateEpoch: String,
         serviceGeneration: String,
         configurationIdentity: String,
-        hostAttachment: CoordinatorHostAttachment,
     ): String = Json {
         encodeDefaults = true
     }
@@ -149,7 +148,6 @@ object CoordinatorStatusProtocol {
                 0,
                 0,
                 emptyList(),
-                hostAttachment,
             ),
         )
 }

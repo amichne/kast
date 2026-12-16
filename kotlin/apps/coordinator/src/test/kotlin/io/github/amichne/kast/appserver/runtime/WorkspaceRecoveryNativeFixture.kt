@@ -3,7 +3,6 @@ package io.github.amichne.kast.appserver.runtime
 import io.github.amichne.kast.appserver.ide.ExistingIdeClassName
 import io.github.amichne.kast.appserver.ide.ExistingIdeExchange
 import io.github.amichne.kast.appserver.ide.ExistingIdeOperation
-import io.github.amichne.kast.appserver.protocol.codex.ProtocolRouting
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument
@@ -35,7 +34,6 @@ internal class WorkspaceRecoveryNativeFixture {
         CanonicalJsonDocument.generated(serializer<NativeQueryResult>())
             .create(NativeQueryResult("M1", listOf("Subject")))
     val native = ExistingIdeExchange.Semantic(ProjectedOperationOutcome.Complete(document))
-    val reply = ProtocolRouting.ReplyUpstream(document.value)
     val readOperation =
         ExistingIdeOperation.Classes((ExistingIdeClassName.parse("Subject") as Refinement.Refined).value)
 
