@@ -17,7 +17,8 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
                 PublicCliCommandId.PACKS_CHECK,
                 PublicCliCommandId.QUERY_SITES,
                 PublicCliCommandId.QUERY_AFFECTED,
-                PublicCliCommandId.QUERY_IMPACT ->
+                PublicCliCommandId.QUERY_IMPACT,
+                PublicCliCommandId.QUERY_CALLERS ->
                     publicCliDescription(selected, io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE)
                 else ->
                     selected

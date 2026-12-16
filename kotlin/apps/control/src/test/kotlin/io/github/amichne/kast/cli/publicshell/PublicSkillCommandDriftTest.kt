@@ -129,13 +129,22 @@ class PublicSkillCommandDriftTest {
 
     /**
      * The arguments that reach the shipped CLI. `kast recipe verdict` forwards its flags to `kast query`; `kast recipe
-     * call-sites --ref R` runs a references query with the forwarded relation scope. Other recipes, such as `kast
-     * find`, are not CLI parser commands.
+     * call-sites --ref R` and `kast recipe uses --ref R` run a references query with the forwarded relation scope;
+     * `kast recipe callers` runs `kast query callers`; `kast recipe check PATH` runs `kast diagnostic check`. Other
+     * recipes, such as `kast find`, are not CLI parser commands.
      */
     private fun kastArguments(line: String): List<String>? =
         when {
             line.startsWith("$RECIPE verdict ") -> listOf("query") + shellWords(line).drop(3)
-            line.startsWith("$RECIPE call-sites ") -> {
+            line.startsWith("$RECIPE callers ") -> listOf("query", "callers") + shellWords(line).drop(3)
+            line.startsWith("$RECIPE callees ") -> relationQuery(shellWords(line).drop(3), "callees")
+            line.startsWith("$RECIPE implementations ") -> {
+                val forwarded = shellWords(line).drop(3)
+                relationQuery(forwarded - "--up", if ("--up" in forwarded) "supers" else "implementations")
+            }
+            line.startsWith("$RECIPE check ") ->
+                shellWords(line).drop(3).let { listOf("diagnostic", "check", "--path") + it }
+            line.startsWith("$RECIPE uses ") || line.startsWith("$RECIPE call-sites ") -> {
                 val forwarded = shellWords(line).drop(3)
                 listOf("query") +
                     forwarded.take(2) +
@@ -145,6 +154,10 @@ class PublicSkillCommandDriftTest {
             line.startsWith("kast ") -> shellWords(line).drop(1)
             else -> null
         }
+
+    /** `kast recipe callees|implementations --ref R` runs one relation query of R with the forwarded scope. */
+    private fun relationQuery(forwarded: List<String>, relation: String): List<String> =
+        listOf("query") + forwarded.take(2) + listOf("--relation", relation) + forwarded.drop(2)
 
     /** Sufficient for the guidance's quoting: bare words, single quotes, and double quotes around one variable. */
     private fun shellWords(line: String): List<String> {
