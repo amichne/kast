@@ -211,14 +211,6 @@ enum class DaemonManagementFailure {
     LIFECYCLE_UNFENCED,
 }
 
-@Serializable
-internal data class WorkspaceRegistrationDocument(
-    val workspaceId: String,
-    val root: String,
-    val revision: Long,
-    val operation: String = "app-server.register",
-)
-
 fun DaemonManagementRejection.diagnosticCode(): String =
     when (this) {
             is DaemonManagementRejection.Upgrade -> "daemon-upgrade-${failure.name}"

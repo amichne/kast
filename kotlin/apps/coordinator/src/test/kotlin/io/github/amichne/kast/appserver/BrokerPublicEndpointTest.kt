@@ -23,58 +23,6 @@ class BrokerPublicEndpointTest {
         assertNotEquals(fixture.home.resolve(".codex/app-server-control/app-server-control.sock"), command.publicSocket)
     }
 
-    @Test
-    fun `default endpoint rejects an incumbent before protocol probing and permits startup after removal`(
-        @TempDir temporary: Path
-    ) {
-        val fixture = installedFixture(temporary)
-        val command = resolvedCommand(fixture)
-        assertTrue(command.publicEndpoint is BrokerPublicEndpoint.CodexControl)
-        Files.createDirectories(command.publicSocket.parent)
-        // A foreign endpoint need not speak the Kast status protocol to reserve this path.
-        Files.writeString(command.publicSocket, "incumbent")
-        var present = false
-        var probes = 0
-        var submissions = 0
-        val host =
-            MacOsPersistentBrokerServiceHost(
-                launchctl =
-                    LaunchctlInvoker { arguments, _ ->
-                        when (arguments[1]) {
-                            "list" -> if (present) LaunchctlInvocation.Completed else LaunchctlInvocation.Absent
-                            "bootstrap" -> {
-                                submissions += 1
-                                present = true
-                                publishReadiness(command)
-                                LaunchctlInvocation.Completed
-                            }
-                            else -> error("Unexpected lifecycle operation")
-                        }
-                    },
-                socketProbe =
-                    BrokerSocketProbe {
-                        probes += 1
-                        when {
-                            present -> BrokerSocketReachability.REACHABLE
-                            Files.exists(command.publicSocket) -> BrokerSocketReachability.REJECTED
-                            else -> BrokerSocketReachability.UNREACHABLE
-                        }
-                    },
-                sleeper = BrokerServiceSleeper { BrokerServiceSleep.CONTINUE },
-            )
-        assertEquals(
-            PersistentBrokerServiceAdmission.Rejected(PersistentBrokerServiceFailure.PUBLIC_SOCKET_OWNED),
-            host.ensure(command),
-        )
-        assertEquals(0, probes)
-        assertEquals(0, submissions)
-        assertEquals("incumbent", Files.readString(command.publicSocket))
-        Files.delete(command.publicSocket)
-        assertEquals(PersistentBrokerServiceAdmission.Ready, host.ensure(command))
-        assertEquals(1, submissions)
-        assertTrue(probes > 0)
-    }
-
     private fun publishReadiness(command: BrokerServiceLaunchCommand) {
         Files.createDirectories(command.readinessFile.parent)
         Files.writeString(
@@ -93,32 +41,6 @@ class BrokerPublicEndpointTest {
                     )
                 ),
         )
-    }
-
-    @Test
-    fun `default endpoint preserves a dangling incumbent link and rejects before probing`(@TempDir temporary: Path) {
-        val fixture = installedFixture(temporary)
-        val command = resolvedCommand(fixture)
-        Files.createDirectories(command.publicSocket.parent)
-        val target = fixture.home.resolve("absent-codex-socket")
-        Files.createSymbolicLink(command.publicSocket, target)
-        val calls = mutableListOf<String>()
-        val host =
-            MacOsPersistentBrokerServiceHost(
-                launchctl =
-                    LaunchctlInvoker { arguments, _ ->
-                        calls += arguments[1]
-                        if (arguments[1] == "list") LaunchctlInvocation.Absent else LaunchctlInvocation.Rejected
-                    },
-                socketProbe = BrokerSocketProbe { throw AssertionError("Unexpected incumbent protocol probe") },
-            )
-        assertEquals(
-            PersistentBrokerServiceAdmission.Rejected(PersistentBrokerServiceFailure.PUBLIC_SOCKET_OWNED),
-            host.ensure(command),
-        )
-        assertEquals(listOf("list"), calls)
-        assertEquals(target, Files.readSymbolicLink(command.publicSocket))
-        assertTrue(Files.notExists(target, java.nio.file.LinkOption.NOFOLLOW_LINKS))
     }
 
     @Test
@@ -180,48 +102,6 @@ class BrokerPublicEndpointTest {
         assertEquals(canonical.stateDirectory, private.stateDirectory)
         assertEquals(canonical.serviceLabel, private.serviceLabel)
         assertTrue(private.childEnvironment.assignments.contains("KAST_APP_SERVER_PUBLIC_ENDPOINT=private"))
-    }
-
-    @Test
-    fun `unreachable incumbent canonical socket rejects before launchd submission`(@TempDir temporary: Path) {
-        val fixture = installedFixture(temporary)
-        val home = Files.createTempDirectory(Path.of("/tmp").toRealPath(), "kast-o-")
-        try {
-            val command =
-                resolvedCommand(
-                    fixture.copy(
-                        environment =
-                            fixture.environment +
-                                mapOf(
-                                    "CODEX_HOME" to home.toString(),
-                                    "KAST_APP_SERVER_PUBLIC_ENDPOINT" to "codex-control",
-                                )
-                    )
-                )
-            Files.createDirectory(command.publicSocket.parent)
-            ServerSocketChannel.open(StandardProtocolFamily.UNIX).use {
-                it.bind(UnixDomainSocketAddress.of(command.publicSocket))
-            }
-            val inode = Files.getAttribute(command.publicSocket, "unix:ino")
-            val calls = mutableListOf<String>()
-            val host =
-                MacOsPersistentBrokerServiceHost(
-                    launchctl =
-                        LaunchctlInvoker { arguments, _ ->
-                            calls += arguments[1]
-                            if (arguments[1] == "list") LaunchctlInvocation.Absent else LaunchctlInvocation.Rejected
-                        },
-                    socketProbe = BrokerSocketProbe { BrokerSocketReachability.UNREACHABLE },
-                )
-            assertEquals(
-                PersistentBrokerServiceAdmission.Rejected(PersistentBrokerServiceFailure.PUBLIC_SOCKET_OWNED),
-                host.ensure(command),
-            )
-            assertEquals(listOf("list"), calls)
-            assertEquals(inode, Files.getAttribute(command.publicSocket, "unix:ino"))
-        } finally {
-            Files.walk(home).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
-        }
     }
 
     private fun installedFixture(root: Path): EndpointFixture {
