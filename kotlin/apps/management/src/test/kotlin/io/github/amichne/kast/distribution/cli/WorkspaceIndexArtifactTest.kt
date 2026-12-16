@@ -593,8 +593,3 @@ private fun markRunning(container: AdmittedContainer) {
     val plugins = SelectedIdeInstallation.pluginRoot(launch, container.home) as Refinement.Refined
     Files.writeString(plugins.value.value.parent.resolve(".lock"), "running")
 }
-
-private fun seedResult(container: AdmittedContainer): WorkspaceSeedResult =
-    (readContainerRecord<WorkspaceSeedRecord>(container.state.resolve("workspace-seed.json")) as Refinement.Refined)
-        .value
-        .result

@@ -544,8 +544,3 @@ private object Uncontended : ContainerPreparationWait {
 
     override fun admitActive(): Refinement<Unit, ContainerFailure> = Refinement.Refined(Unit)
 }
-
-private fun seedResult(container: AdmittedContainer): WorkspaceSeedResult =
-    (readContainerRecord<WorkspaceSeedRecord>(container.state.resolve("workspace-seed.json")) as Refinement.Refined)
-        .value
-        .result

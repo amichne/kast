@@ -1,7 +1,5 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.contract.HostExitIndexState
-import io.github.amichne.kast.distribution.contract.HostExitRecord
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
 import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
@@ -9,8 +7,6 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.attribute.FileTime
-import java.util.UUID
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
@@ -224,11 +220,6 @@ internal data class WorkspaceSeedRecord(val result: WorkspaceSeedResult, @Requir
 @Serializable
 private data class WorkspaceSeedProgress(val result: WorkspaceSeedResult, val event: String = "kast_workspace_seed")
 
-private class WorkspaceSeedCandidate(val container: AdmittedContainer, val modified: FileTime)
-
-/** A candidate with the rank that orders it: the work it saves first, then the newest exit record. */
-private class RankedSeedCandidate(val candidate: WorkspaceSeedCandidate, val affinity: WorkspaceSeedAffinity)
-
 private fun selectWorkspaceSeed(
     store: ContainerStore,
     staged: StagedContainerCreation,
@@ -280,35 +271,6 @@ private fun selectWorkspaceSeed(
         ?: if (busy) WorkspaceSeedResult.DonorsBusy else WorkspaceSeedResult.NoEligibleDonor
 }
 
-private fun seedCandidates(
-    store: ContainerStore,
-    compatible: List<AdmittedWorkspace>,
-    runtime: AdmittedContainerRuntime,
-): List<WorkspaceSeedCandidate> = buildList {
-    for (owned in compatible) {
-        when (val read = containerFiles { seedCandidate(store, owned, runtime) }) {
-            is Refinement.Rejected -> Unit
-            is Refinement.Refined -> add(read.value)
-        }
-    }
-}
-
-/**
- * Orders donors by the work each saves the recipient, then by the newest exit record and the container id. Each donor's
- * checkout is read once; a checkout that is gone or unreadable ranks as [WorkspaceSeedAffinity.COMPATIBLE].
- */
-private fun rankSeedCandidates(
-    candidates: List<WorkspaceSeedCandidate>,
-    recipient: WorkspaceSeedIdentity,
-): List<RankedSeedCandidate> =
-    candidates
-        .map { RankedSeedCandidate(it, recipient.affinity(WorkspaceSeedIdentity.of(it.container.workspace))) }
-        .sortedWith(
-            compareBy<RankedSeedCandidate> { it.affinity.ordinal }
-                .thenByDescending { it.candidate.modified }
-                .thenBy { it.candidate.container.id.text }
-        )
-
 private fun seedFromStoppedDonor(
     store: ContainerStore,
     owned: AdmittedWorkspace,
@@ -354,67 +316,3 @@ internal fun ideStopped(donor: AdmittedContainer): Boolean =
                 is Refinement.Refined -> Files.notExists(plugins.value.value.parent.resolve(".lock"), NOFOLLOW_LINKS)
             }
     }
-
-private fun seedCandidate(
-    store: ContainerStore,
-    owned: AdmittedWorkspace,
-    runtime: AdmittedContainerRuntime,
-): Refinement<WorkspaceSeedCandidate, ContainerFailure> {
-    // Reject a pending removal before admitting runtime files or touching a lease.
-    if (!Files.notExists(store.containers.resolve(".removing-${owned.id.text}.json"), NOFOLLOW_LINKS))
-        return Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH)
-    return when (val donor = store.admitGeneration(owned)) {
-        is Refinement.Rejected -> donor
-        is Refinement.Refined -> admitSeedStorage(donor.value, runtime)
-    }
-}
-
-/**
- * A container's own index is settled when its last Host saved it as SMART under the container's own runtime. With
- * another [runtime], the storage must also belong to that runtime's IDE distribution.
- */
-internal fun admitSettledIndex(
-    container: AdmittedContainer,
-    runtime: AdmittedContainerRuntime = container.runtime,
-): Refinement<Unit, ContainerFailure> =
-    when (val admitted = admitSeedStorage(container, runtime)) {
-        is Refinement.Rejected -> admitted
-        is Refinement.Refined -> Refinement.Refined(Unit)
-    }
-
-/**
- * Index and file system storage belongs to one IDE distribution. Kast contributes no index, gist, or file type, so its
- * own build does not change that storage.
- */
-private fun admitSeedStorage(
-    donor: AdmittedContainer,
-    runtime: AdmittedContainerRuntime,
-): Refinement<WorkspaceSeedCandidate, ContainerFailure> {
-    val source = donor.runtime.manifest
-    val target = runtime.manifest
-    if (
-        source.distributionSha256 != target.distributionSha256 ||
-            source.platformBuild != target.platformBuild ||
-            source.platform != target.platform
-    )
-        return Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH)
-    val path = HostExitRecord.path(donor.state)
-    val record =
-        when (val read = readContainerRecord<HostExitRecord>(path)) {
-            is Refinement.Rejected -> return read
-            is Refinement.Refined -> read.value
-        }
-    if (
-        record.schemaVersion != HostExitRecord.SCHEMA_VERSION ||
-            record.index != HostExitIndexState.SMART ||
-            UUID.fromString(record.hostLifetime).toString() != record.hostLifetime
-    )
-        return Refinement.Rejected(ContainerFailure.INVALID_RECORD)
-    val system = donor.state.resolve("system")
-    if (
-        admitPrivateContainerDirectory(system) is Refinement.Rejected ||
-            !WORKSPACE_SEED_STORAGE.all { Files.isDirectory(system.resolve(it), NOFOLLOW_LINKS) }
-    )
-        return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
-    return Refinement.Refined(WorkspaceSeedCandidate(donor, Files.getLastModifiedTime(path, NOFOLLOW_LINKS)))
-}

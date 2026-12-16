@@ -198,11 +198,6 @@ private fun ideConfiguration(container: AdmittedContainer): Path {
     return plugins.value.value.parent
 }
 
-private fun seedResult(container: AdmittedContainer): WorkspaceSeedResult =
-    (readContainerRecord<WorkspaceSeedRecord>(container.state.resolve("workspace-seed.json")) as Refinement.Refined)
-        .value
-        .result
-
 private class UncontendedPreparation : ContainerPreparationWait {
     override fun elapsed(): Duration = Duration.ZERO
 
