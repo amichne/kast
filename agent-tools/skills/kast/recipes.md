@@ -375,7 +375,19 @@ The recipe reads one `kast query affected` report. Use that command in a script 
 
 Require complete declarations, complete use lists and no untracked source. The report names files with qualified or rejected listings. A rejected listing keeps the reason
 Kast gave, as in `DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:FILE`, or `unreported`
-when Kast gave none. A qualified listing keeps its proven declarations. It counts changed lines outside any declaration.
+when Kast gave none. A qualified listing keeps its proven declarations. It counts changed lines outside any declaration
+and names their ranges. The text starts with a summary of the rows that need action, and each list that is not
+proven names its cause.
+
+### Details — Check removed declarations
+
+A diff that removes or renames a declaration lists it under `Declarations this diff removes`. Each use listed there
+no longer compiles. `Other uses may be left` names why more uses can remain, such as `REMOVED_STILL_DECLARED:NAME`
+when another declaration of the name can take the call, or `REMOVED_TYPE_ALIASED:NAME:FILE` when a type alias carries
+the name into files that need not spell it. A deleted file always gives `REMOVED_CENSUS_UNVERIFIED:FILE`,
+because the compiler cannot list the declarations of a file that is gone. `--relation-in` limits the check of each
+removal to its directory. A source set or source policy flag gives `REMOVED_DOMAIN_UNAPPLIED:NAME`, because the check
+cannot hold a file to it.
 
 ### Details — Classify scripts outside source roots
 

@@ -18,7 +18,7 @@ internal data class AffectedDeclaration(
 internal data class AffectedMapped(val declaration: AffectedDeclaration, val first: Int, val last: Int)
 
 /** The declarations that a file's changed lines map to, in first-mapped order, and the lines inside none. */
-internal data class AffectedMapping(val mapped: List<AffectedMapped>, val unmapped: Int)
+internal data class AffectedMapping(val mapped: List<AffectedMapped>, val unmapped: List<Int>)
 
 /**
  * Maps each changed line of one file to the smallest non-local declaration that holds it, and to each non-local
@@ -38,12 +38,12 @@ internal fun mapAffectedDeclarations(
             .filterNot { declaration -> declarations.any { it.encloses(declaration) } }
             .map { declaration -> declaration.placed(source) ?: return null }
     val mapped = linkedSetOf<AffectedMapped>()
-    var unmapped = 0
+    val unmapped = mutableListOf<Int>()
     for (line in ranges.flatMap { range -> range.changedLines(source) }) {
         val holding = candidates.filter { line in it.first..it.last }
         // The first of the smallest wins, as the shell's strict comparison chose.
         val smallest = holding.minByOrNull { it.declaration.size }
-        if (smallest == null) unmapped++ else mapped += smallest
+        if (smallest == null) unmapped += line else mapped += smallest
         mapped += holding.filter { it.declaration.kind == AffectedKind.CONSTRUCTOR }
     }
     return AffectedMapping(mapped.toList(), unmapped)

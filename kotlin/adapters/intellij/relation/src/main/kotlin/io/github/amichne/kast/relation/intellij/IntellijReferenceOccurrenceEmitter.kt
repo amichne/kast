@@ -31,7 +31,7 @@ internal class IntellijReferenceOccurrenceEmitter(
             is IntellijReferenceTargetResult.Confirmed -> emitReference(reference, result.target, result.naming)
             IntellijReferenceTargetResult.Different -> collector.dismissProviderItem()
             IntellijReferenceTargetResult.Unresolved ->
-                omit(RelationLimitation.UNRESOLVED_TARGET, reference.element, reference.rangeInElement)
+                reference.anchor().let { omit(RelationLimitation.UNRESOLVED_TARGET, it.element, it.range) }
         }
 
     private fun emitReference(
@@ -40,33 +40,34 @@ internal class IntellijReferenceOccurrenceEmitter(
         naming: IntellijReferenceNaming,
     ): Boolean {
         val element = reference.element
+        // The occurrence and each omission sample use the reference's own text; context and owner use its element.
+        val anchor = reference.anchor()
         val nativeFile =
             PsiUtilCore.getVirtualFile(element)
-                ?: return omit(RelationLimitation.UNSUPPORTED_ITEM, element, reference.rangeInElement)
+                ?: return omit(RelationLimitation.UNSUPPORTED_ITEM, anchor.element, anchor.range)
         val detachedFile =
             when (val detached = projection.detach(nativeFile)) {
                 is IntellijDetachedRelationFile.Found -> detached.identity
                 IntellijDetachedRelationFile.Unsupported ->
-                    return omit(RelationLimitation.UNSUPPORTED_ITEM, element, reference.rangeInElement)
+                    return omit(RelationLimitation.UNSUPPORTED_ITEM, anchor.element, anchor.range)
             }
         val occurrence =
             when (
                 val detached =
                     RelationOccurrence.fromBoundary(
                         detachedFile,
-                        element.textRange.startOffset + reference.rangeInElement.startOffset,
-                        element.textRange.startOffset + reference.rangeInElement.endOffset,
+                        anchor.startOffset,
+                        anchor.endOffset,
                     )
             ) {
                 is Refinement.Refined -> detached.value
-                is Refinement.Rejected ->
-                    return omit(RelationLimitation.UNSUPPORTED_ITEM, element, reference.rangeInElement)
+                is Refinement.Rejected -> return omit(RelationLimitation.UNSUPPORTED_ITEM, anchor.element, anchor.range)
             }
         val provenance =
             when (val classified = provenance(nativeFile)) {
                 is OccurrenceProvenance.Found -> classified.provenance
                 OccurrenceProvenance.Unsupported ->
-                    return omit(RelationLimitation.UNSUPPORTED_ITEM, element, reference.rangeInElement)
+                    return omit(RelationLimitation.UNSUPPORTED_ITEM, anchor.element, anchor.range)
             }
         val context = element.referenceContext().named(naming)
         val ownership = ownership(element, context)
@@ -83,8 +84,7 @@ internal class IntellijReferenceOccurrenceEmitter(
                     )
             ) {
                 is Refinement.Refined -> result.value
-                is Refinement.Rejected ->
-                    return omit(RelationLimitation.UNSUPPORTED_ITEM, element, reference.rangeInElement)
+                is Refinement.Rejected -> return omit(RelationLimitation.UNSUPPORTED_ITEM, anchor.element, anchor.range)
             }
         return collector.acceptReference(confirmed)
     }

@@ -244,7 +244,7 @@ internal class IntellijK2RelationProjection(
                 is IntellijK2ResolvedDeclaration.FunctionInvocation,
                 is IntellijK2ResolvedDeclaration.ParameterInvocation,
                 is IntellijK2ResolvedDeclaration.SourceLess -> return IntellijReferenceTargetResult.Different
-                is IntellijK2ResolvedDeclaration.Unsupported,
+                is IntellijK2ResolvedDeclaration.Unsupported -> return confirmGeneratedCompanion(reference, subject)
                 IntellijK2ResolvedDeclaration.Unresolved -> return IntellijReferenceTargetResult.Unresolved
             }
         return when (val direct = confirmDeclaration(declaration, subject)) {

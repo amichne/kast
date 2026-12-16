@@ -32,7 +32,13 @@ internal fun prepareAffected(
     git: (Path) -> AffectedGit,
 ): PublicPreparedOutput =
     prepareComposite(command.catalog, command.workspace, directory, session) { installed, root ->
-        val collector = AffectedCollector(git(root), sessionSitesTool(installed), workspaceFiles(root))
+        val collector =
+            AffectedCollector(
+                git(root),
+                sessionSitesTool(installed),
+                workspaceFiles(root),
+                sessionDiagnostics(installed),
+            )
         presentAffected(collector.collect(command.request))
     }
 
