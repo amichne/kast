@@ -633,7 +633,17 @@ def verify(worktree: Git, steps: Sequence[Step], logs: Path) -> Rejected | None:
     return None
 
 
-def land(git: Git, worktree: Git, landing: Route, base: str, head: str) -> Outcome | Rejected | None:
+def follow(git: Git, start: str, head: str) -> None:
+    """The remote now holds the checked commit; move the caller's branch to it when nothing else changed.
+
+    This runs right after each successful push, before any later step can fail, so that a second ship
+    starts from the commit that the remote holds.
+    """
+    if git.value("rev-parse", "HEAD") == start and git.value("status", "--porcelain", "--untracked-files=no") == "":
+        _ = git.run("reset", "-q", "--keep", head)
+
+
+def land(git: Git, worktree: Git, landing: Route, start: str, base: str, head: str) -> Outcome | Rejected | None:
     """Land the checked commit. None means the trunk moved before the push, so check again."""
     match landing:
         case CheckOnly():
@@ -641,6 +651,7 @@ def land(git: Git, worktree: Git, landing: Route, base: str, head: str) -> Outco
         case PushToTrunk():
             pushed = worktree.run("push", "-q", REMOTE, f"{head}:refs/heads/{TRUNK}", extra={SHIP_COMMIT: head})
             if pushed.returncode == 0:
+                follow(git, start, head)
                 return Pushed(head)
             moved = fetch(git)
             if isinstance(moved, Rejected):
@@ -657,6 +668,7 @@ def land(git: Git, worktree: Git, landing: Route, base: str, head: str) -> Outco
             pushed = push_branch(worktree, head, target, held)
             if pushed is not None:
                 return pushed
+            follow(git, start, head)
             text = description(worktree, base, head)
             if isinstance(text, Rejected):
                 return text
@@ -752,7 +764,7 @@ def ship_locked(git: Git, path: Path, repair: bool, landing: Landing,
         failed = verify(worktree, steps, logs)
         if failed is not None:
             return failed
-        landed = land(git, worktree, route, base, head)
+        landed = land(git, worktree, route, start, base, head)
         if landed is None:
             moved = git.value("rev-parse", f"refs/remotes/{REMOTE}/{TRUNK}^{{commit}}")
             if isinstance(moved, Rejected):
@@ -760,13 +772,6 @@ def ship_locked(git: Git, path: Path, repair: bool, landing: Landing,
             report(f"{REMOTE}/{TRUNK} moved to {moved[:12]}; rebasing and checking again")
             base = moved
             continue
-        match landed:
-            case Pushed() | Merged() | Rejected(failure=Failure.MERGE_REFUSED | Failure.MERGED_ON_MOVED_BASE):
-                # The remote holds the checked commit; move the caller's branch to it when nothing else changed.
-                if git.value("rev-parse", "HEAD") == start and git.value("status", "--porcelain", "--untracked-files=no") == "":
-                    _ = git.run("reset", "-q", "--keep", head)
-            case Checked() | Rejected():
-                pass
         return landed
     return Rejected(Failure.MAIN_KEPT_MOVING, f"{REMOTE}/{TRUNK} moved during {ATTEMPTS} attempts")
 

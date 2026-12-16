@@ -519,6 +519,24 @@ class ShipTest(unittest.TestCase):
         self.assertEqual(local, self.remote_ref("feature"))
         self.assertEqual(before, self.main_head())
 
+    def test_a_failed_pull_request_call_after_the_push_still_moves_the_caller_to_the_pushed_commit(self) -> None:
+        other = self.clone("other")
+        landed = self.commit(other, "OTHER", "landed meanwhile\n")
+        self.git(other, "push", "-q", "origin", "HEAD:refs/heads/main", extra={"KAST_SHIP_COMMIT": landed})
+        self.git(self.checkout, "switch", "-q", "-c", "feature")
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+        self.git(self.checkout, "push", "-q", "origin", "HEAD:refs/heads/feature")
+        _ = (self.owned / "open.json").write_text("not json")
+
+        failed = self.ship("--pull-request")
+
+        self.assertEqual(1, failed.returncode)
+        self.assertIn(Failure.PULL_REQUEST_FAILED.value, failed.stdout)
+        self.assertEqual(self.remote_ref("feature"), self.head(self.checkout))
+        _ = (self.owned / "open.json").write_text("[]")
+        again = self.ship("--pull-request")
+        self.assertEqual(0, again.returncode, again.stdout + again.stderr)
+
     def test_a_failed_check_pushes_no_branch_and_opens_no_request(self) -> None:
         self.git(self.checkout, "switch", "-q", "-c", "feature")
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
