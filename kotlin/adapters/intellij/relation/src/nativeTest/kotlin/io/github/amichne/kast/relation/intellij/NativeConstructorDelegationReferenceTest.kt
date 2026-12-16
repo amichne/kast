@@ -125,7 +125,7 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
     ): List<String> {
         lateinit var fixture: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait {
-            fixture = prepareReferenceFixture(targetSource, callerSource, callerName, select)
+            fixture = prepareNamedCallerFixture(targetSource, callerName, callerSource, select)
         }
         val compilation = runBlocking { fixture.read(meaning) }
         assertTrue(

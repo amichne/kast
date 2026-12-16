@@ -33,8 +33,15 @@ abstract class NativeReferenceFixtureTest : HeavyPlatformTestCase() {
     protected fun prepareReferenceFixture(
         targetSource: String = "package proof\nfun target() = 1\n",
         callerSource: String = "package consumer\nfun caller() = proof.target()\n",
-        callerName: String = "Caller.kt",
         selectTarget: (KtFile) -> KtNamedDeclaration = { it.declarations.single() as KtNamedDeclaration },
+    ): NativeReferenceFixture = prepareNamedCallerFixture(targetSource, "Caller.kt", callerSource, selectTarget)
+
+    /** The fixture of [prepareReferenceFixture] with a caller file of another name, such as a Java source. */
+    protected fun prepareNamedCallerFixture(
+        targetSource: String,
+        callerName: String,
+        callerSource: String,
+        selectTarget: (KtFile) -> KtNamedDeclaration,
     ): NativeReferenceFixture {
         val base = getOrCreateProjectBaseDir()
         val source =
