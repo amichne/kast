@@ -55,7 +55,8 @@ internal class WorkspaceSeedSnapshots(
                             }
                         val created = Files.notExists(root.resolve(key), NOFOLLOW_LINKS)
                         Refinement.Refined(replace(key, donor, source, clone)).also {
-                            if (created && key != base) evictRepositorySlots(base, key)
+                            val published = Files.isDirectory(root.resolve(key), NOFOLLOW_LINKS)
+                            if (created && published && key != base) evictRepositorySlots(base, key)
                         }
                     }
             }
@@ -108,9 +109,15 @@ internal class WorkspaceSeedSnapshots(
             )
         }
         if (ranked is Refinement.Rejected) return null
-        for (slot in (ranked as Refinement.Refined).value) seedFrom(slot, staged, clone, projectOnly)?.let {
-            return it
-        }
+        for (only in listOf(true, projectOnly).distinct()) for (slot in (ranked as Refinement.Refined).value) seedFrom(
+                slot,
+                staged,
+                clone,
+                only,
+            )
+            ?.let {
+                return it
+            }
         return null
     }
 

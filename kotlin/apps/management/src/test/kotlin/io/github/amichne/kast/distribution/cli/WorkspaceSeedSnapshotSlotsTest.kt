@@ -47,6 +47,34 @@ class WorkspaceSeedSnapshotSlotsTest {
     }
 
     @Test
+    fun `a capture that publishes no new slot evicts no repository slot`(@TempDir temporary: Path) {
+        val root = temporary.toRealPath()
+        val store =
+            ContainerStore(root.resolve("store"), platform(), { _, _, _ -> WorkspaceSeedEndpoint.UNPROVEN }, ::copyTree)
+        val runtime = containerRuntimeFixture(store)
+        fun capture(repository: String, snapshots: WorkspaceSeedSnapshots, clone: (Path, Path) -> WorkspaceSeedClone) =
+            container(store, checkout(root, repository, "donor"), runtime).let {
+                replaceExit(it, exitRecord())
+                Files.writeString(it.state.resolve("system/index/library-index"), repository)
+                it to snapshots.capture(it, clone)
+            }
+        val copy = { source: Path, target: Path -> copyTree(source, target, WorkspaceSeedScope.INDEX) }
+        for (repository in listOf("first", "second", "third")) capture(repository, WorkspaceSeedSnapshots(store), copy)
+        // No clone and no room for a byte copy: the fourth repository's capture publishes nothing.
+        val (donor, outcome) =
+            capture("fourth", WorkspaceSeedSnapshots(store) { 0L }) { _, _ ->
+                WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED)
+            }
+
+        assertEquals(
+            WorkspaceSeedSnapshotOutcome.CopyLimit(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
+            outcome,
+        )
+        val base = WorkspaceSeedSnapshots.snapshotKey(donor.runtime, donor.gradleHome)
+        assertEquals(3, WorkspaceSeedSnapshotSlots(root.resolve("store/shared/seeds")).of(base).size)
+    }
+
+    @Test
     fun `the slots of a base key are its shared slot and its repository slots`(@TempDir root: Path) {
         val repository = slot(root, repositorySlot("first"), record("a"), used = 0)
         slot(root, BASE, record("b"), used = 0)
