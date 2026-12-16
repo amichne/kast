@@ -48,10 +48,9 @@ kast_json() {
 
 usage() {
     cat >&2 <<'EOF'
-Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
-  Every command prints its answer as text. --json, anywhere in the arguments, prints one compact JSON
-  document per answer instead.
-  kast-recipe find NAME [NAME...] [--preview] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
+Usage: kast VERB, for the agent commands below. Every command prints its answer as text. --json, anywhere in
+  the arguments, prints one compact JSON document per answer instead.
+  kast find NAME [NAME...] [--preview] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
                    [--fields lines,tests,ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
       Find every declaration named NAME with its file and line span, and count its compiler-resolved uses in
       each file. Then count per file the ripgrep word matches of NAME that no declaration or resolved use
@@ -67,14 +66,46 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
       RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with the first 20 candidates when more
       than --max-declarations (default 10) declarations match. Declarations inside function bodies are not
       searched, and the answer says so; --locals searches them too, which reads source and is slower.
-  kast-recipe verdict QUERY_FLAGS...
+  kast callers (--ref REF | --name NAME --file PATH [--line LINE]) [--packs[=ID,...]] [RELATION_SCOPE_FLAGS...]
+      List each caller with its calls as file:line and why Kast names it the caller, with `kast query callers`.
+      An answer that Kast cannot prove, such as CALLBACK_GRAPH_UNPROVEN, keeps the proven callers, names why the
+      rest is open, and lists every source use in the same scope. It exits 10. A source use names where the call
+      text is, not who runs it. --packs applies the callback packs to the callers query only.
+  kast uses (--ref REF | --name NAME --file PATH [--line LINE]) [--dispatch] [FLAGS...]
+      The same as call-sites. --dispatch runs dispatch-sites, with its IMPLEMENTATION_FLAGS and SITE_FLAGS.
+  kast callees (--ref REF | --name NAME --file PATH [--line LINE]) [RELATION_SCOPE_FLAGS...]
+      List the declarations that REF calls, including constructors, with one verdict.
+  kast implementations (--ref REF | --name NAME --file PATH [--line LINE]) [--up] [RELATION_SCOPE_FLAGS...]
+      List the implementations of an interface, an abstract declaration or an open declaration, with one verdict.
+      --up lists the declarations it overrides or implements, and its base classes and interfaces, instead.
+  kast affected --base REVISION [RELATION_SCOPE_FLAGS...]
+      Read the Kotlin and Java changes between REVISION and the working tree, map each changed line to the smallest
+      non-local declaration that holds it and to each constructor that holds it, and list each such declaration's
+      uses outside the diff as file:line,
+      split into production and test files. Callable references are listed uses. A changed override also lists the
+      uses of each member it overrides, as a call bound to that member can run the change.
+      It is complete only when every declaration listing, every supers list and every use
+      list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
+      by asking the reader to check each listed use against the diff. Run it from the workspace root.
+  kast impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2] [--packs[=ID,...]]
+          [RELATION_SCOPE_FLAGS...]
+      Follow the value produced by the Nth Kotlin call to REF, with `kast query impact`. RELATION_SCOPE_FLAGS
+      select the callers that supply a seed, and N counts only those. --packs applies the callback packs to the
+      callers query that supplies the seed. The impact run does not read packs, so Kast does not send them to it.
+      A run that is not proven complete lists where its paths stop and keeps its exit status.
+  kast check PATH [--max-diagnostics N]
+      Read the compiler diagnostics of a file, or of every file below a directory, with `kast diagnostic check`.
+      Use . for the workspace root. An empty answer that is not complete does not show that the path is clean.
+
+Advanced: `kast recipe COMMAND` runs these and every command above. Prefer the verbs above.
+  kast recipe verdict QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print one verdict with all rows.
-  kast-recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
+  kast recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
       List source uses of REF as file and line, excluding documentation links, imports, and callable references.
-  kast-recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
+  kast recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
       Select a declaration by name and file. Both call-sites and verdict also accept --file PATH --offset N.
-      Example: kast-recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
-  kast-recipe dispatch-sites (--ref REF | --name NAME --file PATH [--line LINE]) [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
+      Example: kast recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
+  kast recipe dispatch-sites (--ref REF | --name NAME --file PATH [--line LINE]) [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
       List the source uses of a declaration, of every declaration it overrides or implements, and of every
       declaration below it that overrides it. Each site names the target it binds to and that target's role.
       IMPLEMENTATION_FLAGS select the overriding declarations: --impl-in DIR, --impl-package PACKAGE,
@@ -84,38 +115,6 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
       --site-production-only or --site-tests-only, and --site-exclude-generated.
       --site-package selects uses in files that declare PACKAGE or a subpackage, across every source root.
       --site-in selects one directory, so it cannot stand for a package that spans source roots.
-  kast-recipe affected --base REVISION [RELATION_SCOPE_FLAGS...]
-      Read the Kotlin and Java changes between REVISION and the working tree, map each changed line to the smallest
-      non-local declaration that holds it and to each constructor that holds it, and list each such declaration's
-      uses outside the diff as file:line,
-      split into production and test files. Callable references are listed uses. A changed override also lists the
-      uses of each member it overrides, as a call bound to that member can run the change.
-      It is complete only when every declaration listing, every supers list and every use
-      list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
-      by asking the reader to check each listed use against the diff. Run it from the workspace root.
-  kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2] [--packs[=ID,...]]
-          [RELATION_SCOPE_FLAGS...]
-      Follow the value produced by the Nth Kotlin call to REF, with `kast query impact`. RELATION_SCOPE_FLAGS
-      select the callers that supply a seed, and N counts only those. --packs applies the callback packs to the
-      callers query that supplies the seed. The impact run does not read packs, so Kast does not send them to it.
-      A run that is not proven complete lists where its paths stop and keeps its exit status.
-
-  kast-recipe callers (--ref REF | --name NAME --file PATH [--line LINE]) [--packs[=ID,...]] [RELATION_SCOPE_FLAGS...]
-      List each caller with its calls as file:line and why Kast names it the caller, with `kast query callers`.
-      An answer that Kast cannot prove, such as CALLBACK_GRAPH_UNPROVEN, keeps the proven callers, names why the
-      rest is open, and lists every source use in the same scope. It exits 10. A source use names where the call
-      text is, not who runs it. --packs applies the callback packs to the callers query only.
-  kast-recipe callees (--ref REF | --name NAME --file PATH [--line LINE]) [RELATION_SCOPE_FLAGS...]
-      List the declarations that REF calls, including constructors, with one verdict.
-  kast-recipe implementations (--ref REF | --name NAME --file PATH [--line LINE]) [--up] [RELATION_SCOPE_FLAGS...]
-      List the implementations of an interface, an abstract declaration or an open declaration, with one verdict.
-      --up lists the declarations it overrides or implements, and its base classes and interfaces, instead.
-  kast-recipe uses (--ref REF | --name NAME --file PATH [--line LINE]) [--dispatch] [FLAGS...]
-      The same as call-sites. --dispatch runs dispatch-sites, with its IMPLEMENTATION_FLAGS and SITE_FLAGS.
-  kast-recipe check PATH [--max-diagnostics N]
-      Read the compiler diagnostics of a file, or of every file below a directory, with `kast diagnostic check`.
-      Use . for the workspace root. An empty answer that is not complete does not show that the path is clean.
-
 QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
 --relation-production-only and --relation-exclude-generated.

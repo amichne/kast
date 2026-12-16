@@ -53,6 +53,7 @@ internal fun parseManagementCommand(arguments: List<String>): ManagementParsing 
         return ManagementParsing.Selected(ManagementCommand.PublicQuery(arguments.toList()))
     val root =
         ManagementRoot()
+            .subcommands(AgentVerb.entries.map(::AgentVerbCommand))
             .subcommands(
                 workspaceConfigCommand(),
                 StatusCommand(),
@@ -83,6 +84,30 @@ internal fun parseManagementCommand(arguments: List<String>): ManagementParsing 
     }
 }
 
+/**
+ * An agent command that the Go Control runs through the shipped recipe command before this parser starts. It is a
+ * subcommand here only so that root help lists it first; it selects nothing.
+ */
+private enum class AgentVerb(val verb: String, val summary: String) {
+    FIND("find", "List each declaration named NAME, with its file and line span and its uses per file."),
+    CALLERS(
+        "callers",
+        "List each caller of --ref REF with its calls. Source uses with no proven caller are listed apart.",
+    ),
+    USES("uses", "List each source use of --ref REF. --dispatch adds calls through overrides and supers."),
+    CALLEES("callees", "List each declaration that --ref REF calls."),
+    IMPLEMENTATIONS("implementations", "List each implementation of --ref REF. --up lists what it overrides."),
+    AFFECTED("affected", "List each use that the diff from --base REVISION leaves unedited."),
+    IMPACT("impact", "Follow the value of one call to --ref REF."),
+    CHECK("check", "Read the compiler diagnostics of a file, or of every file below a directory."),
+}
+
+private class AgentVerbCommand(private val agentVerb: AgentVerb) : ManagementNode(agentVerb.verb) {
+    override fun help(context: Context) = agentVerb.summary
+
+    override fun selection(): ManagementCommand? = null
+}
+
 internal abstract class ManagementNode(name: String) : BaseCliktCommand<ManagementNode>(name) {
     abstract fun selection(): ManagementCommand?
 }
@@ -95,12 +120,12 @@ internal class ManagementRoot : ManagementNode("kast") {
         eagerOption("--version", help = "Print this executable's version") { throw PrintMessage(MANAGEMENT_VERSION) }
     }
 
-    override fun help(context: Context) = "Query Kotlin and manage agent integrations."
+    override fun help(context: Context) = "Query Kotlin and Java, and manage agent integrations."
 
     // The Go Control serves these commands before this parser starts.
     override fun helpEpilog(context: Context) =
-        "Run kast find NAME to list each declaration of a symbol and its uses. " +
-            "Run kast agent install to connect a coding agent."
+        "Get REF from kast find NAME --fields ref. Each agent command prints text; add --json for one JSON " +
+            "document. Run kast agent install to connect a coding agent."
 
     override fun selection() = if (currentContext.invokedSubcommand == null) ManagementCommand.Status(false) else null
 }

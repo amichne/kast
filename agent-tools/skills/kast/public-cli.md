@@ -85,7 +85,7 @@ The actual caller is the code that later invokes the interface method.
 ## Recover callers after callback rejection
 #topic/callbacks/recovery
 
-`kast recipe callers --ref "$ref"` does these reads for you and keeps the proven callers and the source uses apart.
+`kast callers --ref "$ref"` does these reads for you and keeps the proven callers and the source uses apart.
 For a raw `kast query`, inspect `.document.rejection.detail.cause.type` and the requests under
 `.document.rejection.detail.evidence`.
 Use only requests present in the answer. Preserve the original expansion scope.

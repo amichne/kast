@@ -195,7 +195,7 @@ An absolute path is a file outside the workspace, such as a library.
 ## Follow declaration relations
 #topic/relations
 
-For one hop, use the verb: `kast recipe callers`, `callees`, `implementations` (`--up` for `supers`) or `uses`.
+For one hop, use the verb: `kast callers`, `callees`, `implementations` (`--up` for `supers`) or `uses`.
 `callers` keeps proven callers apart from source uses that have no proven caller when Kast cannot prove it complete.
 
 Follow relations from an exact declaration. Each `--relation` adds one hop, in the order given.
@@ -233,8 +233,8 @@ kast recipe verdict --ref "$ref" --relation implementations --relation callers
 ## List call sites
 #topic/relations/sites
 
-Use `kast recipe uses --ref "$ref"`, or its older name `kast recipe call-sites`, for source uses.
-`kast recipe uses --dispatch` runs [dispatch sites](#find-uses-through-an-interface-and-its-implementations).
+Use `kast uses --ref "$ref"`, or its older name `kast recipe call-sites`, for source uses.
+`kast uses --dispatch` runs [dispatch sites](#find-uses-through-an-interface-and-its-implementations).
 
 Each file lists the lines of its uses, with the context when it is not ordinary code. Kast supplies the line.
 The recipe reads one `kast query sites` report. Use that command when you need each site's column and line text.
@@ -373,7 +373,7 @@ kast recipe verdict --ref "$ref" --terminal trace
 ## Review uses outside a diff
 #topic/review
 
-Run `kast recipe affected --base REVISION`. Check every unedited use against the diff and report breaks at the use site.
+Run `kast affected --base REVISION`. Check every unedited use against the diff and report breaks at the use site.
 
 The recipe reads one `kast query affected` report. Use that command in a script that needs the report alone.
 
@@ -404,7 +404,7 @@ source root that the scope leaves out, keeps its rejection.
 ### Example — Limit a diff to one service
 
 ```sh
-kast recipe affected --base main --relation-in services/orders
+kast affected --base main --relation-in services/orders
 ```
 
 ### Details — Map changed lines to declarations
@@ -601,7 +601,7 @@ Only a `CALLERS` walk accepts `THROUGH_SUPERS`.
 
 Let Kast issue the seed. Never compute an offset or a range.
 
-With `kast recipe impact`, `--seed 1` takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.
+With `kast impact`, `--seed 1` takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.
 Choose another call with `--seed N`. Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
 Relation scope flags, such as `--relation-production-only`, select the `callers` rows that supply a seed, so `N` counts only those.
 `--packs` or `--packs=ID,ID` applies callback packs to the `callers` query that supplies the seed.
@@ -614,7 +614,7 @@ The recipe runs `kast query impact`, which gives the seed unchanged to one retai
 ### Example — Investigate the first invocation
 
 ```sh
-kast recipe impact --ref "$ref" --seed 1
+kast impact --ref "$ref" --seed 1
 ```
 
 ## Read source
