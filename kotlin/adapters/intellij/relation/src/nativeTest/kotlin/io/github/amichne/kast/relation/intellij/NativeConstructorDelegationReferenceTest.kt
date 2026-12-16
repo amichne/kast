@@ -1,9 +1,9 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.application.ApplicationManager
+import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationLimitation
-import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import kotlinx.coroutines.runBlocking
@@ -31,9 +31,8 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
 
     fun testReferencesOfAnEnumConstructorIncludeThisDelegationCalls() {
         val source =
-            "package proof\n" +
-                "enum class Box(val weight: Int) { light(1), plain; constructor() : this(0) }\n"
-        val offsets = completeOffsets(source, constructorOf("Box"), ENUM_CALLER_SOURCE)
+            "package proof\n" + "enum class Box(val weight: Int) { light(1), plain; constructor() : this(0) }\n"
+        val offsets = completeOffsets(source, constructorOf("Box"), ENUM_CALLER)
         assertEquals(listOf(target(source.indexOf("(1)")), target(source.indexOf("this(0)"))), offsets)
     }
 
@@ -63,30 +62,33 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
     }
 
     fun testCallersOfAPrimaryConstructorIncludeThisDelegationCalls() {
-        val source =
-            "package proof\n" + "class Box(val n: Int) { constructor(s: String) : this(s.length) }\n"
-        val offsets = completeOffsets(source, constructorOf("Box"), meaning = RelationMeaning.Callers) { batch ->
-                batch.facts.map { it.occurrence }
-            }
+        val source = "package proof\n" + "class Box(val n: Int) { constructor(s: String) : this(s.length) }\n"
+        val offsets = completeOffsets(source, constructorOf("Box"), kind = CALLERS)
         assertEquals(listOf(CALLER_BOX, target(source.indexOf("this(s.length)"))), offsets)
     }
 
     /** Native reference search reads the `super(...)` call of a Java subclass. */
     fun testReferencesOfASuperclassConstructorIncludeJavaSuperCalls() {
         val source = "package proof\nopen class Box(val n: Int)\n"
-        val caller = "package consumer;\npublic class Caller extends proof.Box { public Caller() { super(1); } }\n"
-        val offsets = completeOffsets(source, constructorOf("Box"), caller, callerName = "Caller.java")
-        assertEquals(listOf("Caller.java:${caller.indexOf("super(1)")}"), offsets)
+        val caller =
+            CallerFile(
+                "Caller.java",
+                "package consumer;\npublic class Caller extends proof.Box { public Caller() { super(1); } }\n",
+            )
+        val offsets = completeOffsets(source, constructorOf("Box"), caller)
+        assertEquals(listOf("Caller.java:${caller.source.indexOf("super(1)")}"), offsets)
     }
 
     /** An implicit `super()` call has no keyword to anchor, so the read names the omission. */
     fun testAnImplicitSuperCallQualifiesTheReferencesOfADefaultableConstructor() {
         val source = "package proof\nopen class Box(val n: Int = 0)\nclass Sub : Box { constructor() }\n"
-        lateinit var fixture: NativeReferenceFixture
-        ApplicationManager.getApplication().invokeAndWait {
-            fixture = prepareReferenceFixture(source, CALLER_SOURCE, selectTarget = constructorOf("Box"))
-        }
-        val compilation = runBlocking { fixture.read(RelationMeaning.References) }
+        val compilation =
+            read(
+                targetSource = source,
+                select = constructorOf("Box"),
+                caller = KOTLIN_CALLER,
+                meaning = RelationMeaning.References,
+            )
         assertTrue(
             "An unanchored implicit call must qualify the read, received $compilation",
             compilation is RelationCompilation.Qualified &&
@@ -109,32 +111,42 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
 
     private fun target(offset: Int): String = "Target.kt:$offset"
 
-    /**
-     * The file name and start offset of each occurrence of a complete read, sorted: the reference occurrences of a
-     * references read, or the fact occurrences of a callers read.
-     */
+    private fun read(
+        targetSource: String,
+        select: (KtFile) -> KtNamedDeclaration,
+        caller: CallerFile,
+        meaning: RelationMeaning,
+    ): RelationCompilation {
+        lateinit var fixture: NativeReferenceFixture
+        ApplicationManager.getApplication().invokeAndWait {
+            fixture =
+                prepareNamedCallerFixture(
+                    targetSource = targetSource,
+                    callerName = caller.name,
+                    callerSource = caller.source,
+                    selectTarget = select,
+                )
+        }
+        return runBlocking { fixture.read(meaning) }
+    }
+
+    /** The file name and start offset of each occurrence of a complete read, sorted. */
     private fun completeOffsets(
         targetSource: String,
         select: (KtFile) -> KtNamedDeclaration,
-        callerSource: String = CALLER_SOURCE,
-        callerName: String = "Caller.kt",
-        meaning: RelationMeaning = RelationMeaning.References,
-        occurrences: (RelationBatch) -> List<RelationOccurrence> = { batch ->
-            batch.referenceOccurrences.map { it.occurrence }
-        },
+        caller: CallerFile = KOTLIN_CALLER,
+        kind: OccurrenceRead = REFERENCES,
     ): List<String> {
-        lateinit var fixture: NativeReferenceFixture
-        ApplicationManager.getApplication().invokeAndWait {
-            fixture = prepareNamedCallerFixture(targetSource, callerName, callerSource, select)
-        }
-        val compilation = runBlocking { fixture.read(meaning) }
+        val compilation =
+            read(targetSource = targetSource, select = select, caller = caller, meaning = kind.meaning)
         assertTrue(
-            "Constructor $meaning must be complete, received $compilation",
+            "Constructor ${kind.meaning} must be complete, received $compilation",
             compilation is RelationCompilation.Complete,
         )
-        return occurrences((compilation as RelationCompilation.Complete).batch)
+        return kind
+            .occurrences((compilation as RelationCompilation.Complete).batch)
             .map { occurrence ->
-                val name = if (occurrence.file.toString().contains(callerName)) callerName else "Target.kt"
+                val name = if (occurrence.file.toString().contains(caller.name)) caller.name else "Target.kt"
                 name to occurrence.range.startInclusive
             }
             .sortedWith(compareBy({ it.first }, { it.second }))
@@ -142,7 +154,19 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
     }
 }
 
+private class CallerFile(val name: String, val source: String)
+
+/** A read meaning and the occurrences that its complete batch lists. */
+private class OccurrenceRead(
+    val meaning: RelationMeaning,
+    val occurrences: (RelationBatch) -> List<RelationOccurrence>,
+)
+
+private val REFERENCES =
+    OccurrenceRead(RelationMeaning.References) { batch -> batch.referenceOccurrences.map { it.occurrence } }
+private val CALLERS = OccurrenceRead(RelationMeaning.Callers) { batch -> batch.facts.map { it.occurrence } }
+
 // The caller's only use is `Box` at offset 38.
-private const val CALLER_SOURCE = "package consumer\nfun caller() = proof.Box(1)\n"
+private val KOTLIN_CALLER = CallerFile("Caller.kt", "package consumer\nfun caller() = proof.Box(1)\n")
 private const val CALLER_BOX = "Caller.kt:38"
-private const val ENUM_CALLER_SOURCE = "package consumer\nfun caller(): Int = proof.Box.light.weight\n"
+private val ENUM_CALLER = CallerFile("Caller.kt", "package consumer\nfun caller(): Int = proof.Box.light.weight\n")
