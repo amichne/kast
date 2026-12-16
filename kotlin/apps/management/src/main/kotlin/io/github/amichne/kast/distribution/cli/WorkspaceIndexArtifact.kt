@@ -344,7 +344,13 @@ private fun installIndex(
 ): WorkspaceIndexImport =
     when (
         val installed =
-            WorkspaceSeedSnapshots(store).install(key, manifest.source) { extractIndexStorage(zip, it, manifest) }
+            WorkspaceSeedSnapshots(store).install(
+                key,
+                manifest.source,
+                libraries = { manifest.layout?.libraryRoots(it, manifest.target.gradleHome) },
+            ) {
+                extractIndexStorage(zip, it, manifest)
+            }
     ) {
         WorkspaceSeedSnapshotInstall.Installed -> WorkspaceIndexImport.Installed(manifest.source.donor)
         WorkspaceSeedSnapshotInstall.Busy -> WorkspaceIndexImport.Busy

@@ -40,7 +40,10 @@ internal class WorkspaceSeedSnapshots(
                 is Refinement.Rejected -> exit
                 is Refinement.Refined ->
                     withSnapshotLock(key) {
-                        val source = WorkspaceSeedSnapshotRecord(donor.id.text, exit.value.hostLifetime)
+                        val libraries =
+                            IndexProjectLayout(donor.workspace)
+                                .libraryRoots(donor.state.resolve("system"), donor.gradleHome)
+                        val source = WorkspaceSeedSnapshotRecord(donor.id.text, exit.value.hostLifetime, libraries = libraries)
                         Refinement.Refined(replace(key, donor, source, clone))
                     }
             }
@@ -127,8 +130,8 @@ internal class WorkspaceSeedSnapshots(
         val current = root.resolve(key)
         discardLeftovers(key)
         val saved = readSnapshot(current)
-        // Only an explicit import may replace a prepared model with an index-only snapshot.
-        if (saved == source || saved?.project != null) return WorkspaceSeedSnapshotOutcome.Unchanged
+        val decision = snapshotCapture(saved, source)
+        if (decision == SnapshotCapture.KEEP) return WorkspaceSeedSnapshotOutcome.Unchanged
         val staging = root.resolve(".staging-$key-${UUID.randomUUID()}")
         val from = donor.state.resolve("system")
         try {
@@ -138,8 +141,11 @@ internal class WorkspaceSeedSnapshots(
                     WorkspaceSeedClone.Completed -> WorkspaceSeedSnapshotOutcome.Captured
                     is WorkspaceSeedClone.Failed -> WorkspaceSeedSnapshotOutcome.CaptureFailed
                     is WorkspaceSeedClone.Unsupported ->
-                        if (saved != null) WorkspaceSeedSnapshotOutcome.Unchanged
-                        else copySnapshot(from, system, cloned.cause)
+                        when (decision) {
+                            SnapshotCapture.KEEP,
+                            SnapshotCapture.CLONE -> WorkspaceSeedSnapshotOutcome.Unchanged
+                            SnapshotCapture.REPLACE -> copySnapshot(from, system, cloned.cause)
+                        }
                 }
             if (result == WorkspaceSeedSnapshotOutcome.Captured || result is WorkspaceSeedSnapshotOutcome.Copied)
                 publish(key, staging, source)
@@ -172,6 +178,7 @@ internal class WorkspaceSeedSnapshots(
     fun <F> install(
         key: String,
         source: WorkspaceSeedSnapshotRecord,
+        libraries: (Path) -> LibraryRoots? = { null },
         fill: (Path) -> Refinement<Unit, F>,
     ): WorkspaceSeedSnapshotInstall<F> {
         val installed = containerFiles {
@@ -186,7 +193,7 @@ internal class WorkspaceSeedSnapshots(
                             WorkspaceSeedSnapshotInstall.FillRejected(filled.failure)
                         }
                         is Refinement.Refined -> {
-                            publish(key, staging, source)
+                            publish(key, staging, source.copy(libraries = libraries(system)))
                             WorkspaceSeedSnapshotInstall.Installed
                         }
                     }
@@ -325,10 +332,38 @@ internal data class WorkspaceSeedSnapshotRecord(
     val hostLifetime: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val project: IndexProject? = null,
     @Required val schemaVersion: Int = SCHEMA_VERSION,
+    /** The donor model's Gradle cache JARs. Null when unknown, as for a record written before this field. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val libraries: LibraryRoots? = null,
 ) {
     companion object {
         const val SCHEMA_VERSION = 1
     }
+}
+
+/** What a local capture may do with the saved snapshot of the same IDE distribution and Gradle home. */
+internal enum class SnapshotCapture {
+    /** Leave the saved snapshot in place. */
+    KEEP,
+
+    /** Replace it only by a clone. A byte copy would duplicate an index whose library JARs are unchanged. */
+    CLONE,
+
+    /** Replace it, by a byte copy where the filesystem refuses to clone. */
+    REPLACE,
+}
+
+/**
+ * A copy costs up to a gigabyte, so a filesystem without clones refreshes a saved index only when the donor's model
+ * uses other Gradle cache JARs. Only an explicit import, or the model's own workspace after such a change, replaces a
+ * prepared model. An unknown donor library set proves no change.
+ */
+internal fun snapshotCapture(saved: WorkspaceSeedSnapshotRecord?, source: WorkspaceSeedSnapshotRecord): SnapshotCapture {
+    if (saved == null) return SnapshotCapture.REPLACE
+    if (saved.donor == source.donor && saved.hostLifetime == source.hostLifetime) return SnapshotCapture.KEEP
+    val changed = source.libraries != null && source.libraries != saved.libraries
+    if (saved.project == null) return if (changed) SnapshotCapture.REPLACE else SnapshotCapture.CLONE
+    return if (changed && saved.libraries != null && saved.donor == source.donor) SnapshotCapture.REPLACE
+    else SnapshotCapture.KEEP
 }
 
 @Serializable

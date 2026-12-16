@@ -23,6 +23,11 @@ import org.xml.sax.helpers.DefaultHandler
 /** Integrity of the optional project files, independent of the Host's decision about model freshness. */
 @Serializable internal data class IndexProject(val root: String, val sha256: String)
 
+/** The SHA-256 of the sorted Gradle cache JAR paths that a complete model's libraries use. */
+@Serializable @JvmInline internal value class LibraryRoots(val sha256: String)
+
+private const val USER_HOME_JAR = "jar://\$USER_HOME$/"
+
 /**
  * IntelliJ's ProjectUtil keys the external model by the presentable URL. ManagedHeadlessProjectStore keys .idea by the
  * first half of the workspace digest. Unknown layouts simply have no exportable project.
@@ -65,20 +70,70 @@ internal class IndexProjectLayout(private val root: Path) {
         val path = system.resolve(libraries)
         if (Files.notExists(path, NOFOLLOW_LINKS)) return true
         val table = projectXml(path, "component") ?: return false
+        return table.cacheJars(gradleHome).all { jar ->
+            when (jar) {
+                is CacheJar.Located -> Files.isRegularFile(jar.path, NOFOLLOW_LINKS)
+                CacheJar.Outside -> true
+                CacheJar.Unverifiable -> false
+            }
+        }
+    }
+
+    /**
+     * Identifies the Gradle cache JARs of a complete model's project and module libraries. A saved index compares this
+     * value with its donor's to learn whether the donor imported other dependencies. Paths are relative to the cache,
+     * so worktrees with the same dependencies agree. Null when the model is incomplete or a JAR cannot be located.
+     */
+    fun libraryRoots(system: Path, gradleHome: Path): LibraryRoots? {
+        val files = select(system) ?: return null
+        val cache = gradleHome.resolve("caches")
+        val jars = sortedSetOf<String>()
+        for (name in files.names.filter { it == libraries || it.startsWith(modulePrefix) }) {
+            val document = projectXml(system.resolve(name), if (name == libraries) "component" else "module")
+            for (jar in document?.cacheJars(gradleHome) ?: return null) {
+                when (jar) {
+                    is CacheJar.Located -> jars.add(cache.relativize(jar.path).toString())
+                    CacheJar.Outside -> Unit
+                    CacheJar.Unverifiable -> return null
+                }
+            }
+        }
+        return LibraryRoots(sha256Text(jars.joinToString("\n")))
+    }
+
+    /** Where a library JAR root that IntelliJ recorded lies relative to the admitted Gradle cache. */
+    private sealed interface CacheJar {
+        /** A normalized path beneath the cache. */
+        data class Located(val path: Path) : CacheJar
+
+        /** Outside the cache, such as an unbuilt project output. Gradle does not recreate it. */
+        data object Outside : CacheJar
+
+        /** A path escaping the cache or a macro that can hide a cache JAR. */
+        data object Unverifiable : CacheJar
+    }
+
+    /** Resolves the binary JAR roots of [this] document that IntelliJ recorded beneath the Gradle cache. */
+    private fun Element.cacheJars(gradleHome: Path): Sequence<CacheJar> {
         val cache = gradleHome.resolve("caches")
         val prefixes = listOf("jar://$cache/", "jar://\$PROJECT_DIR$/${root.relativize(cache)}/")
-        return table
-            .descendants("CLASSES")
+        return descendants("CLASSES")
             .asSequence()
             .flatMap { it.children() }
             .map { it.getAttribute("url") }
             .filter { it.endsWith(".jar!/", ignoreCase = true) }
-            .mapNotNull { url ->
-                val prefix = prefixes.firstOrNull(url::startsWith) ?: return@mapNotNull null
-                cache.resolve(url.removePrefix(prefix).removeSuffix("!/"))
-            }
-            .all { jar ->
-                jar.startsWith(cache) && jar.normalize() == jar && Files.isRegularFile(jar, NOFOLLOW_LINKS)
+            .map { url ->
+                val prefix = prefixes.firstOrNull(url::startsWith)
+                when {
+                    prefix != null -> {
+                        val jar = cache.resolve(url.removePrefix(prefix).removeSuffix("!/"))
+                        if (jar.startsWith(cache) && jar.normalize() == jar) CacheJar.Located(jar)
+                        else CacheJar.Unverifiable
+                    }
+                    // A private Gradle home lies under the Host's user home, so this macro can hide a cache JAR.
+                    url.startsWith(USER_HOME_JAR) -> CacheJar.Unverifiable
+                    else -> CacheJar.Outside
+                }
             }
     }
 

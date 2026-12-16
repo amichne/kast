@@ -104,9 +104,11 @@ Builds run with the user's permissions and can use inherited credentials.
 `index export` stops one workspace Host under its request lease and writes its settled index storage as one ZIP.
 `index import` installs such a file as the seed snapshot only when the IDE distribution, workspace store and Gradle home match.
 It names every mismatch and never creates a workspace or grants trust.
-Keep local captures under the stopped Host and snapshot locks. Capture only settled index storage and preserve an imported project model.
+Keep local captures under the stopped Host and snapshot locks. Capture only settled index storage.
+Preserve an imported project model until its own workspace imports other Gradle cache JARs.
 Check Gradle cache availability when selecting a prepared project's files for a new workspace. Missing dependencies leave the portable index usable. The Host decides whether the model is current.
-Where cloning is unsupported, a recipient copies the requested storage. A local capture may copy an index only into an empty or incomplete slot and within its disk budget.
+Where cloning is unsupported, a recipient copies the requested storage. A local capture copies an index only within its disk budget.
+It copies into an empty or incomplete slot, or after the donor's model changes its Gradle cache JARs.
 Vanished-root reclamation requires an absent root, the exact retired Host generation, no query lease, and settled `.kast` evidence.
 Interrupted deletion retains its exterior `.removing-ID.json` receipt. Unknown ownership or process state blocks reclamation.
 
