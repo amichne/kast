@@ -62,49 +62,57 @@ def domains(path, group):
 
 
 def inventory(base):
-    seen = set()
-    allocated = Counter()
-    logical = Counter()
-    candidates = defaultdict(list)
+    # Each inode keeps every path that names it, so the result does not depend on traversal order.
+    links = defaultdict(list)
+    status = {}
     for root in (base / "home/.local", base / "developer-gradle"):
         for path in root.rglob("*"):
             st = path.lstat()
-            inode = st.st_dev, st.st_ino
-            if inode in seen or not stat.S_ISREG(st.st_mode):
+            if not stat.S_ISREG(st.st_mode):
                 continue
-            seen.add(inode)
-            group = owner(path.relative_to(base))
-            allocated[group] += st.st_blocks * 512
-            logical[group] += st.st_size
-            if st.st_size:
-                candidates[st.st_size].append((path, group))
+            inode = st.st_dev, st.st_ino
+            relative = path.relative_to(base)
+            links[inode].append((relative, owner(relative)))
+            status[inode] = st
+    allocated = Counter()
+    logical = Counter()
+    candidates = defaultdict(list)
+    for inode, paths in links.items():
+        paths.sort()
+        st = status[inode]
+        # A linked file uses its bytes once, under the first of its paths.
+        group = paths[0][1]
+        allocated[group] += st.st_blocks * 512
+        logical[group] += st.st_size
+        if st.st_size:
+            candidates[st.st_size].append(paths)
     matching = Counter()
     cross = Counter()
     for size, files in candidates.items():
         if len(files) < 2:
             continue
         matches = defaultdict(list)
-        for path, group in files:
-            with path.open("rb") as content:
-                matches[hashlib.file_digest(content, "sha256").digest()].append(
-                    (path.relative_to(base), group)
-                )
+        for paths in files:
+            with (base / paths[0][0]).open("rb") as content:
+                matches[hashlib.file_digest(content, "sha256").digest()].append(paths)
         for copies in matches.values():
             if len(copies) > 1:
-                groups = {group for _, group in copies}
+                groups = {group for paths in copies for _, group in paths}
                 matching["+".join(sorted(groups))] += (len(copies) - 1) * size
                 owners = defaultdict(set)
-                for path, group in copies:
-                    for category, identity in domains(path, group):
-                        owners[category].add(identity)
+                for paths in copies:
+                    for path, group in paths:
+                        for category, identity in domains(path, group):
+                            owners[category].add(identity)
                 for category, items in owners.items():
-                    cross[category] += (len(items) - 1) * size
+                    # Hard links already share their bytes, so only another inode is a duplicate.
+                    cross[category] += (min(len(items), len(copies)) - 1) * size
     return {
         "allocated": allocated,
         "logical": logical,
         "identical_logical": matching,
         "matched_across": cross,
-        "files": len(seen),
+        "files": len(links),
     }
 
 

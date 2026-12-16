@@ -133,21 +133,37 @@ time.sleep(0.3)
     def test_storage_counts_inodes_and_distinguishes_copies_from_links(self):
         from storage import inventory
 
+        # Mirror the layout, so one of the two places the linked root after the other in any traversal order.
+        for linked, other in (("1", "2"), ("2", "1")):
+            with self.subTest(linked=linked), tempfile.TemporaryDirectory() as tmp:
+                base = Path(tmp)
+                runtimes = base / "home/.local/share/kast-workspaces/runtimes"
+                roots = {i: runtimes / i / "host/lib" for i in ("1", "2")}
+                for root in roots.values():
+                    root.mkdir(parents=True)
+                    (root / "abc.jar").write_bytes(b"same")
+                os.link(roots[linked] / "abc.jar", roots[other] / "alias.jar")
+                (roots[other] / "other.jar").write_bytes(b"diff")
+                totals = inventory(base)
+                self.assertEqual(3, totals["files"])
+                self.assertEqual(12, totals["logical"]["ide_libraries"])
+                self.assertEqual(4, totals["matched_across"]["runtimes"])
+
+    def test_storage_counts_no_duplicate_bytes_for_a_hard_link_across_roots(self):
+        from storage import inventory
+
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            roots = [
-                base / "home/.local/share/kast-workspaces/runtimes" / i / "host/lib"
-                for i in ("1", "2")
-            ]
+            runtimes = base / "home/.local/share/kast-workspaces/runtimes"
+            roots = [runtimes / i / "host/lib" for i in ("1", "2")]
             for root in roots:
                 root.mkdir(parents=True)
-                (root / "abc.jar").write_bytes(b"same")
-            os.link(roots[0] / "abc.jar", roots[1] / "alias.jar")
-            (roots[1] / "other.jar").write_bytes(b"diff")
+            (roots[0] / "abc.jar").write_bytes(b"same")
+            os.link(roots[0] / "abc.jar", roots[1] / "abc.jar")
             totals = inventory(base)
-            self.assertEqual(3, totals["files"])
-            self.assertEqual(12, totals["logical"]["ide_libraries"])
-            self.assertEqual(4, totals["matched_across"]["runtimes"])
+            self.assertEqual(1, totals["files"])
+            self.assertEqual(4, totals["logical"]["ide_libraries"])
+            self.assertEqual(0, totals["matched_across"]["runtimes"])
 
     def test_gc_class_histogram_is_shallow_size_by_category(self):
         from probe import histogram
