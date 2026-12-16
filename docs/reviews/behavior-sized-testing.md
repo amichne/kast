@@ -3,7 +3,7 @@
 Initial implementation reviewed against `8e5cbe01d47efd034122166d12ee4d67ba87682d`;
 the PR incorporates main through `eae2c10d6634dc6c308921b1cb6e2c6f3df81c19`.
 The [development guide](../development.md#test-one-behavior-at-a-time) owns the
-general workflow, with repository policy in [AGENTS.md](../../AGENTS.md#testing).
+general workflow, with repository policy in [AGENTS.md](../../guidance/testing.md#rules).
 These are ordinary unittest/JUnit cases using production rules. Dependency budgets
 describe the operation under test, excluding the runner and compilation environment.
 Gradle still requires a JVM and may need to provision declared build dependencies.

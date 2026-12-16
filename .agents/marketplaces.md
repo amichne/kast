@@ -23,7 +23,7 @@ ledger check
 2. When declaring a fact, write one sentence in the narrowest guide. Copy it verbatim into that guide’s `x-slopsentral-claims: |` frontmatter block with a stable ID.
    Use `in PATH#SLUG` with the guide’s path from the repository root and the heading that owns the sentence.
    Prefer a symbol or configuration key. Pin a short line range when the language lacks a structural anchor. Use `requires` for existence alone.
-3. Cite the owning guide with the query `?x-slopsentral-claim=ID` and its heading fragment, as in [the fixture switch](../AGENTS.md?x-slopsentral-claim=fixture-selection#testing).
+3. Cite the owning guide with the query `?x-slopsentral-claim=ID` and its heading fragment, as in [the fixture switch](../guidance/testing.md?x-slopsentral-claim=fixture-selection#rules).
    Keep direct evidence links out of that passage. After reviewing a changed citation alone, run `ledger confirm --mention PATH ID`.
 4. Run `ledger check`. Restore detached text or references, repair broken anchors, and use `ledger why ID` to trace suspect dependencies.
    For a new or stale claim, reread its evidence, host and mentions together. Correct the prose before running `ledger confirm ID`.

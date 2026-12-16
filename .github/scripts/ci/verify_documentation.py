@@ -33,6 +33,7 @@ def commands(guides: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
             "docs/glossary.json",
             "README.md",
             "docs",
+            "guidance",
             *guides,
             "--check-render",
             "docs/GLOSSARY.md",

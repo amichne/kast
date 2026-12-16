@@ -8,6 +8,7 @@ import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.concurrent.thread
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assumptions.assumeFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -54,13 +55,35 @@ class JdkBrokerSocketProbeTest {
             BrokerSocketReachability.REJECTED,
             JdkBrokerSocketProbe.probe(symbolicLink),
         )
+    }
 
-        val inaccessibleParent = Files.createDirectory(admittedParent.resolve("inaccessible"))
+    @Test
+    fun `a parent path that the operating system cannot resolve is rejected`(@TempDir temporary: Path) {
+        // NAME_MAX is 255 bytes, so resolving this component fails with ENAMETOOLONG for every user, root included.
+        val unresolvableParent = temporary.toRealPath().resolve("n".repeat(256))
+        assertEquals(
+            BrokerSocketPathObservation.Rejected,
+            JdkBrokerSocketPathObserver.observe(unresolvableParent.resolve("broker.sock")),
+        )
+        assertEquals(
+            BrokerSocketReachability.REJECTED,
+            JdkBrokerSocketProbe.probe(unresolvableParent.resolve("broker.sock")),
+        )
+    }
+
+    @Test
+    fun `a parent that denies traversal is rejected`(@TempDir temporary: Path) {
+        val inaccessibleParent = Files.createDirectory(temporary.toRealPath().resolve("inaccessible"))
         Files.setPosixFilePermissions(
             inaccessibleParent,
             PosixFilePermissions.fromString("---------"),
         )
         try {
+            // Root passes every permission check, so mode 000 denies nothing there and this case cannot be built.
+            assumeFalse(
+                Files.isExecutable(inaccessibleParent),
+                "the operating system grants this user traversal of a mode 000 directory",
+            )
             assertEquals(
                 BrokerSocketPathObservation.Rejected,
                 JdkBrokerSocketPathObserver.observe(inaccessibleParent.resolve("broker.sock")),
