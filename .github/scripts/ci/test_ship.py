@@ -530,6 +530,36 @@ class ShipTest(unittest.TestCase):
                                  env=self.environment, capture_output=True, text=True, check=False)
         self.assertNotEqual(0, missing.returncode)
 
+    def test_a_remote_branch_commit_that_head_lacks_is_never_overwritten(self) -> None:
+        self.git(self.checkout, "switch", "-q", "-c", "feature")
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+        self.git(self.checkout, "push", "-q", "origin", "HEAD:refs/heads/feature")
+        other = self.clone("other")
+        self.git(other, "switch", "-q", "feature")
+        foreign = self.commit(other, "FOREIGN", "pushed from another checkout\n")
+        self.git(other, "push", "-q", "origin", "HEAD:refs/heads/feature")
+
+        refused = self.ship("--pull-request")
+
+        self.assertEqual(1, refused.returncode)
+        self.assertIn(Failure.BRANCH_DIVERGED.value, refused.stdout)
+        self.assertEqual(foreign, self.remote_ref("feature"))
+        self.assertEqual([], self.tasks())
+        self.assertEqual([], self.github_calls())
+
+    def test_a_merge_onto_a_main_that_moved_meanwhile_is_named(self) -> None:
+        other = self.clone("other")
+        raced = self.commit(other, "RACED", "landed during the merge\n")
+        self.git(other, "push", "-q", "origin", "HEAD:refs/heads/race")
+        self.git(self.checkout, "switch", "-q", "-c", "feature")
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+
+        moved = self.ship("--pull-request", extra={"GH_MERGE_AS": raced})
+
+        self.assertEqual(1, moved.returncode)
+        self.assertIn(Failure.MERGED_ON_MOVED_BASE.value, moved.stdout)
+        self.assertEqual(self.remote_ref("feature"), self.head(self.checkout))
+
     def test_a_pull_request_needs_a_branch_other_than_main(self) -> None:
         _ = self.commit(self.checkout, "CHANGE", "mine\n")
         on_main = self.ship("--pull-request")
@@ -556,7 +586,7 @@ case "$*" in
       echo 'Write access to this GitHub API path is not permitted through this proxy.' >&2
       exit 1
     fi
-    sha=${4#sha=}
+    sha=${GH_MERGE_AS:-${4#sha=}}
     git --git-dir "$GH_REMOTE" update-ref refs/heads/main "$sha"
     printf '{"merged": true, "sha": "%s", "message": "Pull Request successfully merged"}' "$sha" ;;
   *) echo "unexpected gh api $*" >&2; exit 97 ;;

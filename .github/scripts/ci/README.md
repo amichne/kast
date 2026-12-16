@@ -35,9 +35,13 @@ A Claude cloud session can push only its own branch, so a direct ship to `main` 
 In a cloud session, `mise run ship` therefore fails with `CLOUD_SESSION` before it runs any check.
 Run `mise run ship --pull-request` from the session's branch instead.
 It runs the same checks on the same replayed commit.
-Then it pushes that commit to the current branch, reuses the open pull request from that branch or opens one against `main`, and merges the pull request at that exact head with the REST API.
+Before the checks, it reads the remote branch once. If that branch holds a commit that `HEAD` lacks, the script fails with `BRANCH_DIVERGED` and replaces nothing.
+After the checks, it pushes the checked commit to the current branch, but only from the value that it read.
+Then it reuses the open pull request from that branch or opens one against `main`, and merges the pull request at that exact head with the REST API.
 The merge rebases, so each checked commit lands as its own commit with the same tree.
-If `main` moves before the merge, the script replays the commits again and reruns the checks.
+If `main` moves before the push, the script replays the commits again and reruns the checks.
+The merge API guards only the head, not the base. After the merge, the script proves that `main` holds the checked tree on the checked base.
+If `main` moved during the merge, the script fails with `MERGED_ON_MOVED_BASE`: the integrated tree was not checked, so watch its CI run on `main`.
 If GitHub refuses the merge, the script fails with `MERGE_REFUSED` and names the open pull request, which holds the checked commit.
 `--pull-request` also works outside a cloud session, but it needs a branch other than `main`.
 
