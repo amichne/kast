@@ -4,7 +4,9 @@ import io.github.amichne.kast.cli.rpc.RecipeCallers
 import io.github.amichne.kast.cli.rpc.RecipePageFixtures
 import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
+import io.github.amichne.kast.cli.rpc.deferObservation
 import io.github.amichne.kast.cli.rpc.firstRows
+import io.github.amichne.kast.cli.rpc.lastPage
 import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.cli.rpc.retained
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
@@ -74,6 +76,23 @@ class PublicCallersTest {
         assertEquals(1, uses.accounted)
         assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
         assertEquals(compact(resource("callers/unproven.expected.json")), presentCallers(outcome).text)
+    }
+
+    @Test
+    fun `source uses whose evidence stays deferred are not listed as every use`() {
+        val retained = SitesReplyFixtures.withEvidence(listOf(SitesReplyFixtures.reference("Steps.kt", 120)))
+        val deferred = RecipePageFixtures.complete(retained.lastPage().deferObservation())
+        val outcome =
+            collect(
+                callersRunAction(request) to RecipePageFixtures.rejected(RecipeCallers.rejection(recipeResult)),
+                retainedCallersAction(recipeResult.value) to occurrences(listOf(RecipeCallers.occurrenceRows.first())),
+                firstAction(SitesRequest(request.reference, request.domain)) to deferred,
+                evidenceAction(recipeResult.value, rows = 1, position = 0) to deferred,
+            )
+
+        val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
+        assertEquals(CallersSourceUses.NotComplete, report.sourceUses)
+        assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
     }
 
     @Test

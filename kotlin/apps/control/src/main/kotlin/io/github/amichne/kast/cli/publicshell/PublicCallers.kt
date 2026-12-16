@@ -125,14 +125,16 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
 
     /**
      * The source uses in the same scope that no listed caller accounts for. Packs do not change which source text uses
-     * the declaration, so the references query reads none.
+     * the declaration, so the references query reads none. A list is given only when Kast proves the references query
+     * complete: a page that leaves evidence deferred, failed or omitted cannot claim to list every use.
      */
     private fun sourceUses(request: CallersRequest, proven: Set<CallersPosition>): CallersSourceUses =
         when (val outcome = SitesCollector(tool, files).collect(SitesRequest(request.reference, request.domain))) {
-            is SitesOutcome.Reported -> {
-                val (accounted, open) = outcome.report.sites.partition { it.accountedBy(proven) }
-                CallersSourceUses.Listed(open, accounted.size, outcome.report.callableReferences)
-            }
+            is SitesOutcome.Reported ->
+                if (outcome.report.verdict.proven()) {
+                    val (accounted, open) = outcome.report.sites.partition { it.accountedBy(proven) }
+                    CallersSourceUses.Listed(open, accounted.size, outcome.report.callableReferences)
+                } else CallersSourceUses.NotComplete
             is SitesStop.Refused -> CallersSourceUses.Refused(outcome.reason)
             is SitesStop.Passed -> CallersSourceUses.NotComplete
         }
@@ -229,3 +231,7 @@ internal fun callersRunAction(request: CallersRequest): CliAction =
 /** `result read --ref RESULT --cursor 0 --output occurrences` with the page budget. */
 internal fun retainedCallersAction(result: String): CliAction =
     CliAction.ReadResult(result, 0, null, CliOutput.Occurrences, sitesBudget)
+
+/** Exhaustive coverage, no failure or omission, and all evidence read, as [SitesPageDocument.proven] requires. */
+private fun SitesVerdict.proven(): Boolean =
+    exhaustive && (failures ?: 0) == 0 && (omissions ?: 0) == 0 && evidenceComplete
