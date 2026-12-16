@@ -146,6 +146,14 @@ internal fun withRecordsCopy(runtime: AdmittedContainerRuntime, system: Path, us
     }
 }
 
+/**
+ * The plugin's own libraries come first, as its class loader resolves them: the tools need its contract types and its
+ * serialization version. The IDE's libraries then supply the platform storage classes.
+ */
+private fun recordsToolClasspath(runtime: AdmittedContainerRuntime): String =
+    listOf(runtime.plugins.resolve("kast-ide-hosted/lib/*"), runtime.home.resolve("lib/*"))
+        .joinToString(java.io.File.pathSeparator)
+
 /** Runs one storage tool of the installed Host plugin with the IDE's libraries and none of the caller's options. */
 internal fun runRecordsTool(
     runtime: AdmittedContainerRuntime,
@@ -154,13 +162,11 @@ internal fun runRecordsTool(
     arguments: List<String>,
     seconds: Long = DETACH_SECONDS,
 ): ProcessObservation {
-    val libraries = runtime.home.resolve("lib/*")
-    val plugin = runtime.plugins.resolve("kast-ide-hosted/lib/kast-ide-hosted.jar")
     val command =
         listOf(
             runtime.root.resolve(runtime.manifest.platform.javaHome).resolve("bin/java").toString(),
             "-cp",
-            "$libraries${java.io.File.pathSeparator}$plugin",
+            recordsToolClasspath(runtime),
             tool,
         ) + arguments
     // A standalone storage operation needs no inherited Gradle credentials or JVM option variables.
