@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -47,6 +48,9 @@ MINIMUM_FREE_GIB = 8
 CLOUD_SESSION = "CLAUDE_CODE_REMOTE"
 # Rebase keeps each checked commit as its own commit on main, as a direct ship does.
 MERGE_METHOD = "rebase"
+# GitHub computes a pull request's mergeability after each push; until then a merge answers 405.
+MERGEABILITY_POLLS = 30
+MERGEABILITY_INTERVAL_SECONDS = 2
 
 
 class Health(str, Enum):
@@ -77,6 +81,7 @@ class Failure(str, Enum):
     MERGE_REFUSED = "MERGE_REFUSED"
     BRANCH_DIVERGED = "BRANCH_DIVERGED"
     MERGED_ON_MOVED_BASE = "MERGED_ON_MOVED_BASE"
+    NOT_MERGEABLE = "NOT_MERGEABLE"
 
 
 class KnownFailure(Enum):
@@ -252,6 +257,33 @@ def pull_request(row: object) -> PullRequest | None:
     number, url = fields.get("number"), fields.get("html_url")
     if isinstance(number, int) and not isinstance(number, bool) and isinstance(url, str):
         return PullRequest(number, url)
+    return None
+
+
+class Mergeability(Enum):
+    COMPUTING = "COMPUTING"
+    MERGEABLE = "MERGEABLE"
+    CONFLICTED = "CONFLICTED"
+
+
+def mergeability(response: object, head: str) -> Mergeability | None:
+    """Read one pull request; GitHub's answer for an older head says nothing about `head`."""
+    if not isinstance(response, dict):
+        return None
+    fields = cast(dict[str, object], response)
+    branch = fields.get("head")
+    sha = cast(dict[str, object], branch).get("sha") if isinstance(branch, dict) else None
+    if not isinstance(sha, str):
+        return None
+    if sha != head:
+        return Mergeability.COMPUTING
+    value = fields.get("mergeable")
+    if value is None:
+        return Mergeability.COMPUTING
+    if value is True:
+        return Mergeability.MERGEABLE
+    if value is False:
+        return Mergeability.CONFLICTED
     return None
 
 
@@ -470,8 +502,30 @@ def open_pull_request(root: Path, environment: Mapping[str, str], target: Branch
     return opened
 
 
+def await_mergeable(root: Path, environment: Mapping[str, str], request: PullRequest, head: str) -> Rejected | None:
+    """Wait, within a bound, until GitHub has computed the mergeability of `head`."""
+    for _ in range(MERGEABILITY_POLLS):
+        response = github(root, environment, f"repos/{{owner}}/{{repo}}/pulls/{request.number}")
+        if isinstance(response, Rejected):
+            return response
+        match mergeability(response, head):
+            case Mergeability.MERGEABLE:
+                return None
+            case Mergeability.CONFLICTED:
+                return Rejected(Failure.NOT_MERGEABLE, f"{request.url} conflicts with {TRUNK}; rebase locally and ship again")
+            case Mergeability.COMPUTING:
+                time.sleep(MERGEABILITY_INTERVAL_SECONDS)
+            case None:
+                return Rejected(Failure.PULL_REQUEST_FAILED, f"{request.url} has no readable head or mergeable state")
+    return Rejected(Failure.NOT_MERGEABLE, f"GitHub did not compute the mergeability of {request.url} in "
+                                           f"{MERGEABILITY_POLLS * MERGEABILITY_INTERVAL_SECONDS} s; ship again")
+
+
 def merge(root: Path, environment: Mapping[str, str], request: PullRequest, head: str) -> str | Rejected:
     """Merge at exactly `head`; GitHub refuses the merge when the branch holds another commit."""
+    ready = await_mergeable(root, environment, request, head)
+    if ready is not None:
+        return ready
     response = github(root, environment, "-X", "PUT", "-f", f"sha={head}", "-f", f"merge_method={MERGE_METHOD}",
                       f"repos/{{owner}}/{{repo}}/pulls/{request.number}/merge")
     if isinstance(response, Rejected):
