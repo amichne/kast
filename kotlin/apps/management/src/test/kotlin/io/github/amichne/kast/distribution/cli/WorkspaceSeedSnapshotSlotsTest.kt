@@ -2,10 +2,13 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
 import io.github.amichne.kast.kernel.Refinement
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.FileTime
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -72,6 +75,37 @@ class WorkspaceSeedSnapshotSlotsTest {
         )
         val base = WorkspaceSeedSnapshots.snapshotKey(donor.runtime, donor.gradleHome)
         assertEquals(3, WorkspaceSeedSnapshotSlots(root.resolve("store/shared/seeds")).of(base).size)
+    }
+
+    @Test
+    fun `a slot left by a contended eviction goes at the next capture`(@TempDir temporary: Path) {
+        val root = temporary.toRealPath()
+        val store =
+            ContainerStore(root.resolve("store"), platform(), { _, _, _ -> WorkspaceSeedEndpoint.UNPROVEN }, ::copyTree)
+        val runtime = containerRuntimeFixture(store)
+        val snapshots = WorkspaceSeedSnapshots(store)
+        val seeds = root.resolve("store/shared/seeds")
+        fun capture(donor: AdmittedContainer) =
+            snapshots.capture(donor) { source, target -> copyTree(source, target, WorkspaceSeedScope.INDEX) }
+        val donors =
+            listOf("first", "second", "third", "fourth").map {
+                container(store, checkout(root, it, "donor"), runtime).also { donor ->
+                    replaceExit(donor, exitRecord())
+                }
+            }
+        donors.take(3).forEach { assertEquals(WorkspaceSeedSnapshotOutcome.Captured, capture(it)) }
+        val base = WorkspaceSeedSnapshots.snapshotKey(donors[0].runtime, donors[0].gradleHome)
+        val oldest = WorkspaceSeedSnapshotSlots.repositorySlot(base, gitCommonDirectory(donors[0].workspace)!!)
+        // A seed holds the oldest slot's lock, so the fourth capture cannot evict it.
+        FileChannel.open(seeds.resolve("$oldest.lock"), StandardOpenOption.WRITE).use { channel ->
+            channel.lock().use { assertEquals(WorkspaceSeedSnapshotOutcome.Captured, capture(donors[3])) }
+        }
+        assertEquals(4, WorkspaceSeedSnapshotSlots(seeds).of(base).size)
+
+        assertEquals(WorkspaceSeedSnapshotOutcome.Unchanged, capture(donors[1]))
+
+        assertEquals(3, WorkspaceSeedSnapshotSlots(seeds).of(base).size)
+        assertFalse(Files.exists(seeds.resolve(oldest)))
     }
 
     @Test
