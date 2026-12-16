@@ -23,17 +23,6 @@ internal sealed interface DesktopDiscoveryTarget {
     data class CleanupOnly(val owner: DesktopDiscoveryOwner) : DesktopDiscoveryTarget
 
     companion object {
-        fun from(options: InstalledCoordinatorOptions): DesktopDiscoveryTarget =
-            when (val readiness = options.readiness) {
-                BrokerServiceReadiness.Standalone -> NotRequired
-                is BrokerServiceReadiness.Managed ->
-                    from(
-                        options.publicEndpoint,
-                        options.userHome,
-                        DesktopDiscoveryOwner(options.serviceDirectory, readiness.identity),
-                    )
-            }
-
         fun from(command: BrokerServiceLaunchCommand): DesktopDiscoveryTarget =
             from(
                 command.publicEndpoint,
