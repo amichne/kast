@@ -349,6 +349,7 @@ val semanticFilters =
         "*NativeIterationReferenceTest",
         "*NativeDeclaredEffectCallbackTest",
         "*NativeCallbackCandidateFilterTest",
+        "*NativeConstructorDelegationReferenceTest",
         "*NativeNestedCallbackCompositionTest",
         "*NativeCallbackSupplierCompositionTest",
         "*NativeRunnerControlledTypeProofTest",
