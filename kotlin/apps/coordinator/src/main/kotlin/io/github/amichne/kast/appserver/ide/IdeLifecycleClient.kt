@@ -144,7 +144,14 @@ internal constructor(
             )
         )
 
-    private fun execute(command: IdeLifecycleCommand): IdeLifecycleResult {
+    /**
+     * [launchDeployment] is a deployment that this client selected for the launch it is waiting on. Reusing it keeps
+     * the product-record parse and bootstrap digest out of each 100 ms launch poll; any other caller selects again.
+     */
+    private fun execute(
+        command: IdeLifecycleCommand,
+        launchDeployment: SelectedLifecycleDeployment? = null,
+    ): IdeLifecycleResult {
         val home =
             try {
                 selectedHome.toRealPath()
@@ -152,10 +159,11 @@ internal constructor(
                 return blocked(IdeLifecycleFailure.SELECTED_IDE_UNAVAILABLE)
             }
         val selectedDeployment =
-            when (val selected = selectLifecycleDeployment(deployment, userHome, selectedHome)) {
-                is Refinement.Rejected -> return blocked(selected.failure)
-                is Refinement.Refined -> selected.value
-            }
+            launchDeployment
+                ?: when (val selected = selectLifecycleDeployment(deployment, userHome, selectedHome)) {
+                    is Refinement.Rejected -> return blocked(selected.failure)
+                    is Refinement.Refined -> selected.value
+                }
         val host = exchange(home, IdeLifecycleCommand.Inspect)
         if (host !is IdeLifecycleResult.Inspected) return host
         when (val admitted = admitWorkspaceLifecycleHost(home, host, command, selectedDeployment)) {
@@ -225,12 +233,12 @@ internal constructor(
             }
         if (lifetime is IdeLaunchLifetime.Application) children.record(lifetime.process)
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(LAUNCH_WAIT_SECONDS)
-        var host = execute(IdeLifecycleCommand.Inspect)
+        var host = execute(IdeLifecycleCommand.Inspect, selectedDeployment)
         while (host !is IdeLifecycleResult.Inspected && System.nanoTime() < deadline) {
             if (lifetime is IdeLaunchLifetime.Application && !lifetime.process.isAlive)
                 return blocked(IdeLifecycleFailure.LAUNCH_FAILED)
             Thread.sleep(POLL_MILLIS)
-            host = execute(IdeLifecycleCommand.Inspect)
+            host = execute(IdeLifecycleCommand.Inspect, selectedDeployment)
         }
         return host
     }

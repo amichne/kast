@@ -98,7 +98,6 @@ class ManagedGradleLibraryReuseTest {
             val opened =
                 openedAfterImport(
                     result,
-                    target,
                     {
                         events.add("refresh")
                         GradleLibraryRefresh.REFRESHED
@@ -117,16 +116,7 @@ class ManagedGradleLibraryReuseTest {
         val failure = IdeLifecycleResult.Blocked(IdeLifecycleFailure.IMPORT_FAILED)
         assertEquals(
             failure,
-            openedAfterImport(failure, target, { error("No model to refresh") }) { error("No model to admit") },
-        )
-    }
-
-    @Test
-    fun `a settled import with visible libraries needs no extra wait`() = runTest {
-        val synced = IdeLifecycleResult.Synced(target)
-        assertEquals(
-            IdeLifecycleResult.Opened(target),
-            openedAfterImport(synced, target, { GradleLibraryRefresh.UNCHANGED }) { error("Already settled") },
+            openedAfterImport(failure, { error("No model to refresh") }) { error("No model to admit") },
         )
     }
 

@@ -39,6 +39,7 @@ internal class HostedWorkspaceRefresh(
             .getService(io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleApplication::class.java)
             .admission
     private val modelChanges = HostedGradleChangeTracker(project, root)
+    private val statusLog = io.github.amichne.kast.runtime.hosted.ChangedObservationGate<RefreshObservation>()
     private val modelInputs = WorkspaceRefreshModelBoundary(modelChanges.revision)
     private val port = IntellijWorkspaceRefreshPort(project, root, query, modelInputs)
     private val service =
@@ -133,8 +134,11 @@ internal class HostedWorkspaceRefresh(
             }
         val response = WorkspaceRefreshResponse(root.value, query.hostLifetime.value.toString(), result)
         // Bounded identity, stage and finite outcome only; never task text, source or native diagnostics.
-        Logger.getInstance(HostedWorkspaceRefresh::class.java)
-            .info("kast_workspace_refresh " + Json.encodeToString(result.observation()))
+        // A polled status is recorded only when it changes; requests and configuration are always recorded.
+        val observation = result.observation()
+        if (command !is WorkspaceRefreshCommand.Status || statusLog.admit(observation) != null)
+            Logger.getInstance(HostedWorkspaceRefresh::class.java)
+                .info("kast_workspace_refresh " + Json.encodeToString(observation))
         return response
     }
 

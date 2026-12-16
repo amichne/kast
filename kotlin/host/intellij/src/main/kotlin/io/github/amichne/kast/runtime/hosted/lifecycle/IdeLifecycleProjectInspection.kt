@@ -4,6 +4,7 @@ import com.intellij.openapi.project.Project
 import io.github.amichne.kast.protocol.contract.IdeProjectDescription
 import io.github.amichne.kast.protocol.contract.WorkspaceInspectionRefreshEffect
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshInspectionDocument
+import io.github.amichne.kast.runtime.hosted.ChangedObservationGate
 import io.github.amichne.kast.runtime.hosted.HostedEndpointService
 import io.github.amichne.kast.workspace.contract.IdeReadHostLifetime
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
@@ -45,11 +46,28 @@ internal data class LifecycleProjectInspectionObservation(
     val refresh: WorkspaceRefreshInspectionDocument,
     val outcome: LifecycleProjectInspectionOutcome,
     val elapsedMillis: Long,
+    /** Inspections with the previous refresh and outcome that were not recorded after the previous record. */
+    val repeatsBefore: Long,
 )
+
+private data class LifecycleProjectInspectionState(
+    val refresh: WorkspaceRefreshInspectionDocument,
+    val outcome: LifecycleProjectInspectionOutcome,
+)
+
+/** One gate per project, so one project's polling never hides another project's transition. */
+private val PROJECT_INSPECTION_GATE =
+    com.intellij.openapi.util.Key.create<ChangedObservationGate<LifecycleProjectInspectionState>>(
+        "kast.lifecycle.projectInspectionGate"
+    )
+
+/** An inspection at least this slow is always recorded, whatever its state. */
+private const val SLOW_INSPECTION_MILLIS = 250L
 
 private val projectInspectionJson = Json { encodeDefaults = true }
 
 private fun recordProjectInspection(
+    project: Project,
     refresh: WorkspaceRefreshInspectionDocument,
     readiness: WorkspaceCapabilityReadiness,
     started: Long,
@@ -61,16 +79,24 @@ private fun recordProjectInspection(
             is WorkspaceCapabilityReadiness.Unavailable -> LifecycleProjectInspectionOutcome.UNAVAILABLE
             is WorkspaceCapabilityReadiness.Blocked -> LifecycleProjectInspectionOutcome.BLOCKED
         }
+    val elapsedMillis = TimeUnit.NANOSECONDS.toMillis((System.nanoTime() - started).coerceAtLeast(0))
+    val gate =
+        project.getUserData(PROJECT_INSPECTION_GATE)
+            ?: (project as? com.intellij.openapi.util.UserDataHolderEx)?.putUserDataIfAbsent(
+                PROJECT_INSPECTION_GATE,
+                ChangedObservationGate(),
+            )
+            // Without shared project data each inspection is recorded, as before.
+            ?: ChangedObservationGate()
+    val repeatsBefore =
+        gate.admit(LifecycleProjectInspectionState(refresh, outcome))
+            ?: if (elapsedMillis >= SLOW_INSPECTION_MILLIS) 0L else return
     com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleApplication::class.java)
         .info(
             "kast_project_inspection " +
                 projectInspectionJson.encodeToString(
                     LifecycleProjectInspectionObservation.serializer(),
-                    LifecycleProjectInspectionObservation(
-                        refresh,
-                        outcome,
-                        TimeUnit.NANOSECONDS.toMillis((System.nanoTime() - started).coerceAtLeast(0)),
-                    ),
+                    LifecycleProjectInspectionObservation(refresh, outcome, elapsedMillis, repeatsBefore),
                 )
         )
 }
@@ -115,6 +141,6 @@ internal fun inspectLifecycleProject(
                 )
             }
         }
-    recordProjectInspection(refresh, readiness, started)
+    recordProjectInspection(project, refresh, readiness, started)
     return inspectionProjectDescription(selection.description, readiness, refresh)
 }
