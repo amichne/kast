@@ -55,9 +55,12 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
                 "    constructor(c: Char) : this(c.toString())\n" +
                 "}\n"
         val offsets =
-            completeOffsets(source, { file ->
-                file.declarations.filterIsInstance<KtClass>().single().secondaryConstructors.first()
-            })
+            completeOffsets(
+                source,
+                { file ->
+                    file.declarations.filterIsInstance<KtClass>().single().secondaryConstructors.first()
+                },
+            )
         assertEquals(listOf(target(source.indexOf("this(c.toString())"))), offsets)
     }
 
@@ -137,8 +140,7 @@ class NativeConstructorDelegationReferenceTest : NativeReferenceFixtureTest() {
         caller: CallerFile = KOTLIN_CALLER,
         kind: OccurrenceRead = REFERENCES,
     ): List<String> {
-        val compilation =
-            read(targetSource = targetSource, select = select, caller = caller, meaning = kind.meaning)
+        val compilation = read(targetSource = targetSource, select = select, caller = caller, meaning = kind.meaning)
         assertTrue(
             "Constructor ${kind.meaning} must be complete, received $compilation",
             compilation is RelationCompilation.Complete,

@@ -109,8 +109,7 @@ private sealed interface DelegationTarget {
                         candidate ->
                         candidate != owner &&
                             candidate.superTypeListEntries.any { entry ->
-                                PsiTreeUtil.findChildOfType(entry, KtUserType::class.java)?.referencedName ==
-                                    owner.name
+                                PsiTreeUtil.findChildOfType(entry, KtUserType::class.java)?.referencedName == owner.name
                             }
                     }
                 )

@@ -14,8 +14,8 @@ import org.jetbrains.kotlin.idea.references.mainReference
 
 /**
  * Native reference search supplemented by property syntax, companion aliases, constructor delegation calls and
- * unresolved member calls. Only detached
- * locators survive preparation. Each candidate still needs exact compiler confirmation.
+ * unresolved member calls. Only detached locators survive preparation. Each candidate still needs exact compiler
+ * confirmation.
  */
 internal class IntellijReferenceInventory(
     private val scope: CompiledRelationScope,
