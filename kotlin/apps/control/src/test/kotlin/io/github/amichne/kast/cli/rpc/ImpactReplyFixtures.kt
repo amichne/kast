@@ -1,0 +1,157 @@
+package io.github.amichne.kast.cli.rpc
+
+import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
+import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ImpactAccountingDocument
+import io.github.amichne.kast.protocol.contract.ImpactAccountingStatusDocument
+import io.github.amichne.kast.protocol.contract.ImpactAccountingViewDocument
+import io.github.amichne.kast.protocol.contract.ImpactClosureDocument
+import io.github.amichne.kast.protocol.contract.ImpactFlowSemanticsDocument
+import io.github.amichne.kast.protocol.contract.ImpactRequestedBoundaryDocument
+import io.github.amichne.kast.protocol.contract.ImpactRequiredObligationDocument
+import io.github.amichne.kast.protocol.contract.ImpactBoundaryObligationDocument
+import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
+import io.github.amichne.kast.protocol.contract.ImpactFindingDocument
+import io.github.amichne.kast.protocol.contract.ImpactFindingEvidenceReferenceDocument
+import io.github.amichne.kast.protocol.contract.ImpactFindingRepresentationDocument
+import io.github.amichne.kast.protocol.contract.ImpactFindingTerminalDocument
+import io.github.amichne.kast.protocol.contract.ImpactPathClassificationDocument
+import io.github.amichne.kast.protocol.contract.ImpactRelationshipDocument
+import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
+import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
+import io.github.amichne.kast.protocol.contract.ImpactValueRoleDocument
+import io.github.amichne.kast.protocol.contract.ImpactValueSiteReferenceDocument
+import io.github.amichne.kast.protocol.contract.ImpactWitnessDocument
+import io.github.amichne.kast.protocol.contract.ImpactWitnessItemDocument
+import io.github.amichne.kast.protocol.contract.ImpactWitnessSectionDocument
+import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
+import io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument
+import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
+import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
+import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
+import io.github.amichne.kast.protocol.contract.QueryResultRowReference
+
+/** Production-serialized replies of a callers query, an impact run and its findings, for the impact command. */
+internal object ImpactReplyFixtures {
+    private val owner =
+        ImpactDeclarationReferenceDocument(
+            ImpactSemanticBasisDocument.Published(text("/workspace"), readTestPositiveGeneration(7).fixtureValue()),
+            text("/workspace/File.kt"),
+            ImpactSourceRangeDocument(offset(0), offset(100)),
+            text("canonical-signature-sha256-v1|" + "a".repeat(64)),
+        )
+    private val site =
+        ImpactValueSiteReferenceDocument(
+            owner,
+            ImpactSourceRangeDocument(offset(10), offset(11)),
+            ImpactValueRoleDocument.ExpressionResult,
+        )
+
+    fun seed(start: Int) =
+        QueryImpactProducerDocument(
+            enclosing = text("exact:v5:e"),
+            callable = text("exact:v5:c"),
+            anchor = ImpactSourceRangeDocument(offset(start), offset(start + 15)),
+        )
+
+    /** A callers occurrence row, as Kast issues it for a call that produces a value or for any other call. */
+    fun caller(producer: QueryOccurrenceProducerDocument): QueryResultItemDocument.Occurrence =
+        RecipeCallers.occurrenceRows.first().copy(producer = producer)
+
+    fun seeded(start: Int) = caller(QueryOccurrenceProducerDocument.Seed(seed(start)))
+
+    fun unseeded(cause: QueryProducerSeedUnavailableDocument) =
+        caller(QueryOccurrenceProducerDocument.Unavailable(cause))
+
+    /** Every callers row on one complete page. */
+    fun callers(vararg rows: QueryResultItemDocument): ToolRpcReply =
+        RecipePageFixtures.complete(retained(RecipeCallers.occurrences, rows.toList()).firstRows(rows.size))
+
+    private val run = RecipeCallers.occurrences.copy(output = QueryOutputDocument.ValuePaths)
+
+    private val noPaths = retained(run, emptyList())
+
+    /** A proven run with no value path, retained as [recipeResult]: its investigation is conserved. */
+    val traced: ToolRpcReply =
+        RecipePageFixtures.complete(
+            noPaths.copy(
+                impactAccounting =
+                    investigated(ImpactAccountingStatusDocument.Conserved, ImpactAccountingViewDocument.Paths, 0)
+            )
+        )
+
+    /** A run that is not proven complete, retained as [recipeResult]; only its own evidence accounts for it. */
+    val qualified: ToolRpcReply =
+        RecipePageFixtures.incomplete(noPaths.copy(impactAccounting = ImpactAccountingDocument.EvidenceOnly(count(0))))
+
+    /** A run whose completion is unproven; its paths are retained as [recipeResult]. */
+    val unproven: ToolRpcReply = RecipePageFixtures.rejected(RecipeCallers.rejection(recipeResult))
+
+    private val findingsOutput = QueryOutputDocument.ImpactWitness(ImpactWitnessSectionDocument.FINDINGS)
+
+    /** One qualified findings page, one finding for each terminal, in order. */
+    fun findings(vararg terminals: ImpactFindingTerminalDocument): ToolRpcReply {
+        val rows = terminals.mapIndexed { ordinal, terminal -> finding(ordinal, terminal) }
+        val accounting =
+            investigated(
+                ImpactAccountingStatusDocument.SelectedSubset(
+                    ImpactClosureDocument.Unresolved(bounded(ImpactRequiredObligationDocument.NATIVE_FLOW))
+                ),
+                ImpactAccountingViewDocument.Witness(
+                    ImpactWitnessSectionDocument.FINDINGS,
+                    firstOrdinal = count(0),
+                    nextOrdinal = count(rows.size),
+                    sectionCount = count(rows.size),
+                ),
+                rows.size,
+            )
+        val page = retained(run.copy(output = findingsOutput), rows, findingsOutput).copy(impactAccounting = accounting)
+        return RecipePageFixtures.incomplete(page.firstRows(rows.size))
+    }
+
+    private fun finding(ordinal: Int, terminal: ImpactFindingTerminalDocument) =
+        QueryResultItemDocument.ImpactWitness(
+            ImpactWitnessItemDocument(
+                ImpactWitnessSectionDocument.FINDINGS,
+                count(ordinal),
+                ImpactWitnessDocument.Finding(
+                    ImpactFindingDocument(
+                        path =
+                            ImpactFindingEvidenceReferenceDocument(
+                                count(ordinal),
+                                QueryResultRowReference.parse(
+                                        "result-row:v1:00000000-0000-0000-0000-00000000000${ordinal + 1}"
+                                    )
+                                    .fixtureValue(),
+                            ),
+                        producer = site,
+                        destination = site,
+                        representation = ImpactFindingRepresentationDocument.NotModeled,
+                        terminal = terminal,
+                        boundaryObligations =
+                            BoundedProtocolList.create(emptyList<ImpactBoundaryObligationDocument>()).fixtureValue(),
+                        classification = ImpactPathClassificationDocument.Established(ImpactRelationshipDocument.EXACT),
+                    )
+                ),
+            )
+        )
+
+    private fun investigated(status: ImpactAccountingStatusDocument, view: ImpactAccountingViewDocument, paths: Int) =
+        ImpactAccountingDocument.Investigated(
+            seeds = bounded(site),
+            requestedDomain = ImpactRequestedBoundaryDocument.Workspace,
+            semantics = ImpactFlowSemanticsDocument.KOTLIN_FORWARD_V1,
+            representationModelReferences = bounded(),
+            boundaryModelReferences = bounded(),
+            originalReadRejectionCount = count(0),
+            originalObservationCount = count(0),
+            originalPathCount = count(paths),
+            pagePathCount = count(0),
+            status = status,
+            view = view,
+            requestedSites = bounded(),
+        )
+
+    private fun count(value: Int) = QueryDiscoveryCountDocument.parse(value.toLong()).fixtureValue()
+}

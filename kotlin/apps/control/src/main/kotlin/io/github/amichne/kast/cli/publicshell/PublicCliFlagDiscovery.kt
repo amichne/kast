@@ -113,6 +113,8 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.OMIT_LINE_TEXT -> null
             // The affected command reads its base revision with git; no query field carries it.
             PublicCliFlag.BASE -> null
+            // The impact command selects one of its callers rows by position; no query field carries it.
+            PublicCliFlag.SEED -> null
         }
 }
 

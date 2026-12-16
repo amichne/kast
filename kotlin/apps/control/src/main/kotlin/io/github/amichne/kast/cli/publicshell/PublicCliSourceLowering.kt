@@ -73,11 +73,17 @@ private fun parseImpactSource(seed: String, flow: String?): Refinement<CliSource
             return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
         }
     if (flow == null) return Refinement.Refined(CliSource.Impact(listOf(producer)))
-    val selected =
-        QueryImpactFlowDocument.entries.singleOrNull { it.name.lowercase().replace('_', '-') == flow }
-            ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
-    return Refinement.Refined(CliSource.Impact(listOf(producer), flow = selected))
+    return when (val selected = parseImpactFlow(flow)) {
+        is Refinement.Rejected -> selected
+        is Refinement.Refined -> Refinement.Refined(CliSource.Impact(listOf(producer), flow = selected.value))
+    }
 }
+
+/** A flow in its CLI spelling: the contract name in lower case, with `-` for `_`. */
+internal fun parseImpactFlow(raw: String): Refinement<QueryImpactFlowDocument, PublicCliArgumentFailure> =
+    QueryImpactFlowDocument.entries
+        .singleOrNull { it.name.lowercase().replace('_', '-') == raw }
+        ?.let { Refinement.Refined(it) } ?: Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
 
 /** A library search needs an exact name, and it rejects source scopes instead of ignoring them. */
 private fun parseLibrarySource(

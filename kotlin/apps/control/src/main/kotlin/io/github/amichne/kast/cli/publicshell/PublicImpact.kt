@@ -1,0 +1,220 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.cli.rpc.ToolRpcReply
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.ImpactWitnessSectionDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
+import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
+import io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument
+import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
+import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
+import io.github.amichne.kast.protocol.contract.QueryResultRetention
+import kotlinx.serialization.json.JsonObject
+
+/** The position of one seeded callers row, counted from 1 in the order Kast lists the rows. */
+@JvmInline
+internal value class ImpactSeedIndex private constructor(val position: Int) {
+    companion object {
+        val FIRST = ImpactSeedIndex(1)
+
+        /** A decimal position from 1, without a sign or a leading zero. */
+        fun parse(raw: String): Refinement<ImpactSeedIndex, PublicCliArgumentFailure> {
+            val digits = raw.isNotEmpty() && raw.first() != '0' && raw.all { it in '0'..'9' }
+            val position = raw.takeIf { digits }?.toIntOrNull()
+            return if (position == null) Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            else Refinement.Refined(ImpactSeedIndex(position))
+        }
+    }
+}
+
+internal data class ImpactRequest(
+    /** An issued exact reference, copied unchanged; query admission owns its syntax. */
+    val reference: String,
+    val seed: ImpactSeedIndex,
+    val flow: QueryImpactFlowDocument,
+    /** The relation scope of the callers query. The impact run reads no relation scope. */
+    val domain: CliSourceDomain?,
+    /**
+     * The packs of the callers query. Impact value flow reads no pack rule, so a selection on the run would only load
+     * the packs and name them in the completion basis of an answer that no rule changed.
+     */
+    val packs: QueryCallbackEffectPacksDocument?,
+)
+
+/** How one impact command ends. Each outcome names its own exit status. */
+internal sealed interface ImpactOutcome {
+    /** Every path of the run is proven. */
+    data class Traced(val report: ImpactTracedReport) : ImpactOutcome
+
+    /** The run is not proven complete; the report counts where each retained path stops. */
+    data class Qualified(val report: ImpactQualifiedReport, val exit: PublicShellExit) : ImpactOutcome
+
+    /** No callers row at the selected position carries a seed. */
+    data class Unseeded(val refusal: ImpactSeedRefusal) : ImpactOutcome
+
+    data class Refused(val reason: ImpactRefusalReason) : ImpactOutcome
+
+    /** A page read stopped: a page refusal, or a reply printed unchanged with its exit status. */
+    data class Stopped(val stop: SitesStop) : ImpactOutcome
+}
+
+/**
+ * A value impact investigation from one call of a declaration: the callers query issues a producer seed for each
+ * Kotlin call that produces a value, the selected seed starts one retained impact run, and a run that is not proven
+ * complete is summarized from its retained findings.
+ */
+internal class ImpactCollector(private val tool: SitesTool) {
+    private val pager = RetainedPager(tool)
+
+    fun collect(request: ImpactRequest): ImpactOutcome {
+        val callers =
+            when (
+                val read =
+                    pager.read(
+                        callersAction(request),
+                        CliOutput.Occurrences,
+                        ImpactCallerRow.serializer(),
+                        PageAdmission.COMPLETE,
+                    )
+            ) {
+                is Refinement.Rejected -> return ImpactOutcome.Stopped(read.failure)
+                is Refinement.Refined -> read.value.rows
+            }
+        val producers = callers.map { row ->
+            when (val producer = row.producer()) {
+                is Refinement.Rejected -> return ImpactOutcome.Refused(producer.failure)
+                is Refinement.Refined -> producer.value
+            }
+        }
+        val seeds = producers.filterIsInstance<QueryOccurrenceProducerDocument.Seed>()
+        val seed =
+            seeds.getOrNull(request.seed.position - 1)
+                ?: return ImpactOutcome.Unseeded(ImpactSeedRefusal.of(producers, seeds.size))
+        return run(runAction(request, seed.seed))
+    }
+
+    private fun run(action: CliAction): ImpactOutcome {
+        val exchange = tool.call(action)
+        val exit = exchange.prepared.exit
+        val passed = ImpactOutcome.Stopped(SitesStop.Passed(exchange.prepared, exchange.reply))
+        return when (val reply = exchange.reply) {
+            is ToolRpcReply.Complete -> if (exit == PublicShellExit.COMPLETE) traced(reply.document) else passed
+            is ToolRpcReply.Qualified ->
+                if (exit == PublicShellExit.SEMANTIC) retainedPaths(reply.document)?.let { qualified(it, exit) }
+                    ?: passed
+                else passed
+            // An unproven completion retains its proven paths; summarize them as a qualified run.
+            is ToolRpcReply.RejectedDocument -> retainedEvidence(reply.document)?.let { qualified(it, exit) } ?: passed
+            is ToolRpcReply.Rejected,
+            is ToolRpcReply.Catalog -> passed
+        }
+    }
+
+    private fun traced(document: JsonObject): ImpactOutcome {
+        val page =
+            when (
+                val decoded =
+                    decode(
+                        document,
+                        SitesPageDocument.serializer(ImpactPathRow.serializer()),
+                        SitesRefusalReason.PAGE_UNREADABLE,
+                    )
+            ) {
+                is Refinement.Rejected -> return ImpactOutcome.Stopped(decoded.failure)
+                is Refinement.Refined -> decoded.value
+            }
+        if (page.status != SitesPageStatus.COMPLETE)
+            return ImpactOutcome.Stopped(SitesStop.Refused(SitesRefusalReason.PAGE_UNREADABLE))
+        val result =
+            (page.retention as? QueryResultRetention.Retained)?.reference?.value
+                ?: return ImpactOutcome.Refused(ImpactRefusalReason.RESULT_NOT_RETAINED)
+        return ImpactOutcome.Traced(ImpactTracedReport(paths = page.rowWindow?.total?.value ?: page.items.size, result = result))
+    }
+
+    /** The retained result of a qualified run, or null when the run retained none. */
+    private fun retainedPaths(document: JsonObject): String? =
+        when (
+            val decoded =
+                decode(document, ImpactRetentionDocument.serializer(), SitesRefusalReason.PAGE_UNREADABLE)
+        ) {
+            is Refinement.Rejected -> null
+            is Refinement.Refined -> (decoded.value.retention as? QueryResultRetention.Retained)?.reference?.value
+        }
+
+    /** The retained result of an unproven completion, or null for any other rejection. */
+    private fun retainedEvidence(document: JsonObject): String? =
+        (decode(document, AffectedRejectedDocument.serializer(), SitesRefusalReason.PAGE_UNREADABLE)
+                as? Refinement.Refined)
+            ?.value
+            ?.rejection
+            ?.let(::retainedCompletion)
+
+    private fun qualified(result: String, exit: PublicShellExit): ImpactOutcome =
+        when (
+            val read =
+                pager.read(findingsAction(result), findingsOutput, ImpactFindingRow.serializer(), PageAdmission.QUALIFIED)
+        ) {
+            is Refinement.Rejected -> ImpactOutcome.Stopped(read.failure)
+            is Refinement.Refined ->
+                ImpactOutcome.Qualified(ImpactQualifiedReport(result = result, frontiers = frontiers(read.value.rows)), exit)
+        }
+}
+
+/** Each place a path stops, once, with the number of paths that stop there, in the order of its name. */
+private fun frontiers(rows: List<ImpactFindingRow>): List<ImpactFrontierCount> =
+    rows
+        .map { it.terminal.frontier() }
+        .groupingBy { it }
+        .eachCount()
+        .toSortedMap()
+        .map { (frontier, count) -> ImpactFrontierCount(frontier, count) }
+
+/** What a callers row says about the value its call produces. A row cannot name a seed and a reason for none. */
+private fun ImpactCallerRow.producer(): Refinement<QueryOccurrenceProducerDocument, ImpactRefusalReason> =
+    when (this) {
+        is ImpactCallerRow.Occurrence ->
+            when {
+                producerSeed != null && producerSeedUnavailable != null ->
+                    Refinement.Rejected(ImpactRefusalReason.SEED_CONTRADICTED)
+                producerSeed != null -> Refinement.Refined(QueryOccurrenceProducerDocument.Seed(producerSeed))
+                producerSeedUnavailable != null ->
+                    Refinement.Refined(QueryOccurrenceProducerDocument.Unavailable(producerSeedUnavailable))
+                else -> Refinement.Refined(QueryOccurrenceProducerDocument.None)
+            }
+    }
+
+/** Every reason Kast gave for a call without a seed, each once with its count, in the order the contract declares. */
+internal fun unavailableCauses(producers: List<QueryOccurrenceProducerDocument>): List<ImpactSeedCause> {
+    val counts =
+        producers.filterIsInstance<QueryOccurrenceProducerDocument.Unavailable>().groupingBy { it.reason }.eachCount()
+    return QueryProducerSeedUnavailableDocument.entries.mapNotNull { cause ->
+        counts[cause]?.let { ImpactSeedCause(cause, it) }
+    }
+}
+
+/** `query --ref R --relation callers --output occurrences [scope] [--packs] --retain` with the page budget. */
+internal fun callersAction(request: ImpactRequest): CliAction =
+    CliAction.Run(
+        source = CliSource.References(listOf(request.reference)),
+        steps = listOf(CliExpandRelation(CliRelation.CALLERS, request.domain)),
+        terminalStep = CliTerminal.Emit(CliOutput.Occurrences),
+        retention = CliRetention.RETAIN,
+        executionBudget = sitesBudget,
+        packs = request.packs,
+    )
+
+/** `query --impact-seed SEED --flow FLOW --output value-paths --retain` with the byte budget of a page. */
+internal fun runAction(request: ImpactRequest, seed: QueryImpactProducerDocument): CliAction =
+    CliAction.Run(
+        source = CliSource.Impact(listOf(seed), flow = request.flow),
+        steps = null,
+        terminalStep = CliTerminal.Emit(CliOutput.ValuePaths),
+        retention = CliRetention.RETAIN,
+        executionBudget = CliBudget(maxReturnedBytes = SITES_PAGE_BYTES),
+    )
+
+private val findingsOutput = CliOutput.Witness(ImpactWitnessSectionDocument.FINDINGS)
+
+/** `result read --ref RESULT --output impact-witness:findings` with the page budget. */
+internal fun findingsAction(result: String): CliAction =
+    CliAction.ReadResult(result, null, null, findingsOutput, sitesBudget)

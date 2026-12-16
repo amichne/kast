@@ -23,6 +23,14 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val notes
             "Example: kast query affected --base origin/main --json\n" +
             "Each changed declaration lists its production and test uses outside the diff, with its verdict.\n" +
             "A list that is not proven complete names its reason in incomplete, and the command exits 10.",
+    ),
+    IMPACT(
+        PublicCliCommandId.QUERY_IMPACT,
+        "Select the declaration with an issued exact --ref. --seed N traces the Nth callers row that carries a " +
+            "seed; it defaults to 1.\n" +
+            "Example: kast query impact --ref REF --flow kotlin-java-forward-v2 --json\n" +
+            "The relation scope flags and --packs apply only to the callers query; the run reads no pack rule.\n" +
+            "A run that is not proven complete counts where its paths stop in frontiers, and keeps its exit status.",
     );
 
     /** Its report, its refusal, and what else it passes through. */
@@ -41,6 +49,16 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val notes
                     listOf(
                         generatedRequestSchema(AffectedReport.serializer()),
                         generatedRequestSchema(AffectedRefusal.serializer()),
+                    )
+                // A report, a refusal, or a reply of the callers query or the run that the command cannot read.
+                IMPACT ->
+                    listOf(
+                        generatedRequestSchema(ImpactTracedReport.serializer()),
+                        generatedRequestSchema(ImpactQualifiedReport.serializer()),
+                        generatedRequestSchema(ImpactSeedRefusal.serializer()),
+                        generatedRequestSchema(ImpactRefusal.serializer()),
+                        generatedRequestSchema(SitesRefusal.serializer()),
+                        semanticReplySchema(McpStructuredResults.semanticSchemaFor(id.toolIdentity().toolName)),
                     )
             }
         return discoveryJson.encodeToJsonElement(SchemaUnion(variants)).jsonObject
