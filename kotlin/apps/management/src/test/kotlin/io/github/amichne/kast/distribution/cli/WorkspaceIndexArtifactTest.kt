@@ -359,7 +359,11 @@ class WorkspaceIndexArtifactTest {
         )
         val recipient = create(consumer, temporary, "recipient", runtime)
         assertEquals(
-            WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            WorkspaceSeedResult.SnapshotSeeded(
+                donor.id.text,
+                WorkspaceSeedTransfer.Cloned,
+                WorkspaceSeedAffinity.COMPATIBLE,
+            ),
             seedResult(recipient),
         )
         assertEquals("settled", Files.readString(recipient.state.resolve("system/index/library-index")))
@@ -389,6 +393,7 @@ class WorkspaceIndexArtifactTest {
             WorkspaceSeedResult.SnapshotSeeded(
                 donor,
                 WorkspaceSeedTransfer.Copied(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
+                WorkspaceSeedAffinity.COMPATIBLE,
             ),
             seedResult(recipient),
         )
