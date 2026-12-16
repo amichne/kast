@@ -85,7 +85,7 @@ internal class WorkspaceSeedSnapshots(
                     if (
                         record.donor == staged.creation.id.text &&
                             record.project?.root == workspace.toString() &&
-                            IndexProjectLayout(workspace).matches(system, record.project)
+                            IndexProjectLayout(workspace).canSeed(system, record.project, staged.creation.gradleHome)
                     )
                         WorkspaceSeedScope.WORKSPACE
                     else WorkspaceSeedScope.INDEX

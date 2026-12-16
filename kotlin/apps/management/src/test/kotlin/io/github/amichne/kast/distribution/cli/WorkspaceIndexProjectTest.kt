@@ -1,7 +1,9 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -51,6 +53,32 @@ class WorkspaceIndexProjectTest {
 
 internal fun projectFixture(donor: AdmittedContainer): Map<String, String> =
     projectFixture(donor.state, donor.workspace)
+
+/** A valid project archive whose Gradle binary dependencies are absent on the receiving machine. */
+internal fun cachedLibraryArtifact(store: ContainerStore, donor: AdmittedContainer, zip: Path): List<Path> {
+    Files.writeString(donor.state.resolve("system/index/saved"), "index")
+    val project = projectFixture(donor)
+    val table = donor.state.resolve(project.keys.single { it.endsWith("/libraries.xml") })
+    val first = store.sharedGradleHome.resolve("caches/9/transforms/key/transformed/lib.jar")
+    val second = store.sharedGradleHome.resolve("caches/modules-2/files-2.1/lib.jar")
+    val relative = donor.workspace.relativize(first)
+    Files.writeString(
+        table,
+        """<component name="libraryTable"><library name="lib">
+            <CLASSES>
+                <root url="jar://${'$'}PROJECT_DIR$/$relative!/" />
+                <root url="jar://$second!/" />
+                <root url="jar://${'$'}PROJECT_DIR$/build/unbuilt.jar!/" />
+            </CLASSES>
+            <SOURCES><root url="jar://$second-sources.jar!/" /></SOURCES>
+        </library></component>""",
+    )
+    val exported =
+        exportWorkspaceIndex(store, donor.owned, zip, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }
+            as WorkspaceIndexExport.Exported
+    assertEquals(2, exported.manifest.schemaVersion)
+    return listOf(first, second)
+}
 
 private fun projectFixture(state: Path, workspace: Path): Map<String, String> {
     val id = ContainerId.forWorkspace(workspace)

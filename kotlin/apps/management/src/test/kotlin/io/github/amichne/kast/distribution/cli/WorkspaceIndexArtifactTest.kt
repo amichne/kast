@@ -20,6 +20,33 @@ import org.junit.jupiter.api.io.TempDir
 
 class WorkspaceIndexPreparedTest {
     @Test
+    fun `missing Gradle binaries leave a portable seed until the cache is populated`(@TempDir temporary: Path) {
+        val store = artifactStore(temporary)
+        val runtime = containerRuntimeFixture(store)
+        val donor = create(store, temporary, "donor", runtime)
+        recordExit(donor)
+        val zip = temporary.resolve("prepared.zip")
+        val binaries = cachedLibraryArtifact(store, donor, zip)
+        deleteTree(store.containers)
+        assertEquals(
+            WorkspaceIndexImport.Installed(donor.id.text),
+            importWorkspaceIndex(store, runtime, store.sharedGradleHome, zip),
+        )
+        for (jar in binaries) {
+            val seeded = create(store, temporary, "donor", runtime)
+            assertEquals("index", Files.readString(seeded.state.resolve("system/index/saved")))
+            assertFalse(Files.exists(seeded.state.resolve("system/projects")))
+            assertFalse(Files.exists(seeded.state.resolve("system/kast-projects")))
+            deleteTree(store.containers)
+            Files.createDirectories(jar.parent)
+            Files.createFile(jar)
+        }
+        val restored = create(store, temporary, "donor", runtime)
+        assertTrue(Files.isDirectory(restored.state.resolve("system/projects")))
+        assertTrue(Files.isDirectory(restored.state.resolve("system/kast-projects")))
+    }
+
+    @Test
     fun `neither export includes VFS content that may cache Gradle user properties`(@TempDir temporary: Path) {
         val store = artifactStore(temporary)
         val runtime = containerRuntimeFixture(store)
