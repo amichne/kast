@@ -1,7 +1,6 @@
 package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.appserver.InstalledAppServerManager
-import io.github.amichne.kast.appserver.host.installedCodexClientLauncher
 import io.github.amichne.kast.appserver.ide.ExistingIdeSocketClient
 import io.github.amichne.kast.cli.command.CliCommandGraphConstruction
 import io.github.amichne.kast.cli.command.CliCommandGraphFactory
@@ -118,7 +117,6 @@ internal class InstalledKastCliComposition : KastCliComposition {
                         debug = configuration.debug,
                     ),
                 appServerManager = InstalledAppServerManager(executable, userHome),
-                codexClientLauncher = installedCodexClientLauncher(executable, userHome),
             )
         )
     }
