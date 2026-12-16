@@ -5,11 +5,54 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class PublicAffectedDiffTest {
+    /** The ranges and deleted files of a parse; the hunk lines have their own test. */
     private fun parsed(diff: String): Refinement<AffectedDiff, AffectedRefusalReason> =
-        parseAffectedDiff(diff.toByteArray(Charsets.UTF_8))
+        withoutEdits(parseAffectedDiff(diff.toByteArray(Charsets.UTF_8)))
+
+    private fun withoutEdits(parse: Refinement<AffectedDiff, AffectedRefusalReason>) =
+        when (parse) {
+            is Refinement.Refined -> Refinement.Refined(parse.value.copy(edits = emptyList()))
+            is Refinement.Rejected -> parse
+        }
 
     private fun ranges(vararg ranges: AffectedRange, deleted: List<String> = emptyList()) =
         Refinement.Refined(AffectedDiff(ranges.toList(), deleted))
+
+    @Test
+    fun `each hunk keeps its removed and added lines and a deleted file keeps every line`() {
+        val diff =
+            """
+            diff --git a/src/A.kt b/src/A.kt
+            --- a/src/A.kt
+            +++ b/src/A.kt
+            @@ -2 +2 @@ fun a() {
+            -    call()
+            +    call() // changed
+            @@ -9,2 +8,0 @@
+            -fun d() = 4
+            -fun e() = 5
+            diff --git a/src/Gone.kt b/src/Gone.kt
+            deleted file mode 100644
+            --- a/src/Gone.kt
+            +++ /dev/null
+            @@ -1,2 +0,0 @@
+            -package demo
+            -fun gone() = 1
+            """
+                .trimIndent() + "\n"
+
+        val parse = parseAffectedDiff(diff.toByteArray(Charsets.UTF_8))
+
+        assertEquals(
+            listOf(
+                AffectedEdit("src/A.kt", 2, listOf("    call()"), listOf("    call() // changed")),
+                AffectedEdit("src/A.kt", 8, listOf("fun d() = 4", "fun e() = 5"), emptyList()),
+                AffectedEdit("src/Gone.kt", 0, listOf("package demo", "fun gone() = 1"), emptyList()),
+            ),
+            (parse as Refinement.Refined).value.edits,
+        )
+        assertEquals(listOf("src/Gone.kt"), parse.value.deleted)
+    }
 
     @Test
     fun `each hunk is the new lines it changes and a pure deletion is the line before it`() {
@@ -117,7 +160,10 @@ class PublicAffectedDiffTest {
         val header = "diff --git a/L.java b/L.java\n--- a/L.java\n+++ b/L.java\n@@ -1 +1 @@\n-"
         val bytes = header.toByteArray() + byteArrayOf(0xE9.toByte()) + "\n+e\n".toByteArray()
 
-        assertEquals(ranges(AffectedRange("L.java", 1, 1, AffectedHunk.CHANGED)), parseAffectedDiff(bytes))
+        assertEquals(
+            ranges(AffectedRange("L.java", 1, 1, AffectedHunk.CHANGED)),
+            withoutEdits(parseAffectedDiff(bytes)),
+        )
     }
 
     @Test
@@ -152,7 +198,11 @@ class PublicAffectedDiffTest {
         assertEquals(
             Refinement.Refined(
                 AffectedChanges(
-                    AffectedDiff(listOf(AffectedRange("A.kt", 1, 1, AffectedHunk.CHANGED)), emptyList()),
+                    AffectedDiff(
+                        listOf(AffectedRange("A.kt", 1, 1, AffectedHunk.CHANGED)),
+                        emptyList(),
+                        listOf(AffectedEdit("A.kt", 1, listOf("a"), listOf("b"))),
+                    ),
                     listOf("src/New.kt", "src/é.kt"),
                 )
             ),
@@ -219,5 +269,25 @@ internal class ScriptedGit(vararg expected: Pair<List<String>, AffectedGitRun>) 
     fun assertConsumed() {
         assertEquals(emptyList<String>(), failures)
         assertEquals(emptyList<List<String>>(), remaining.map { it.first })
+    }
+}
+
+/** Diagnostics read once per expected file, in order; any other check fails the test. */
+internal class ScriptedDiagnostics(vararg expected: Pair<String, AffectedDiagnosticRead>) : AffectedDiagnostics {
+    private val remaining = ArrayDeque(expected.toList())
+    private val failures = mutableListOf<String>()
+
+    override fun check(file: String): AffectedDiagnosticRead {
+        val next = remaining.removeFirstOrNull()
+        if (next == null || next.first != file) {
+            failures += "unexpected diagnostics of $file, expected ${next?.first}"
+            throw AssertionError(failures.last())
+        }
+        return next.second
+    }
+
+    fun assertConsumed() {
+        assertEquals(emptyList<String>(), failures)
+        assertEquals(emptyList<String>(), remaining.map { it.first })
     }
 }

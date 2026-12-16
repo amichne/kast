@@ -33,10 +33,12 @@ internal class IntellijRelationLocators(
     private val cancellationCheck: () -> Unit,
     private val observation: IntellijReadObservation,
 ) {
-    fun reference(reference: PsiReference): Refinement<RelationProviderLocator.Reference, RelationLimitation> =
-        site(reference.element, reference.rangeInElement, "reference:${reference.javaClass.name}").map { site ->
+    fun reference(reference: PsiReference): Refinement<RelationProviderLocator.Reference, RelationLimitation> {
+        val anchor = reference.anchor()
+        return site(anchor.element, anchor.range, "reference:${anchor.kind}").map { site ->
             RelationProviderLocator.Reference(site.file, site.range, site.descriptor)
         }
+    }
 
     fun definition(provider: PsiElement): Refinement<RelationProviderLocator.Definition, RelationLimitation> {
         val providerFile =
@@ -173,8 +175,10 @@ internal class IntellijRelationLocators(
     }
 
     private fun calleeSite(reference: KtReference, discriminator: String) =
-        site(reference.element, reference.rangeInElement, "$discriminator:${reference.javaClass.name}").map { site ->
-            RelationProviderLocator.Callee.Reference(site.file, site.range, site.descriptor)
+        reference.anchor().let { anchor ->
+            site(anchor.element, anchor.range, "$discriminator:${anchor.kind}").map { site ->
+                RelationProviderLocator.Callee.Reference(site.file, site.range, site.descriptor)
+            }
         }
 
     private fun restoreCallbackSupplies(
@@ -244,12 +248,15 @@ internal class IntellijRelationLocators(
         val leaf = leaf(locator) ?: return unavailable()
         for (element in generateSequence(leaf) { it.parent }) {
             cancellationCheck()
-            for (reference in observation.call(IntellijReadCall.PSI_REFERENCES) { element.references }) {
+            val references =
+                observation.call(IntellijReadCall.PSI_REFERENCES) { anchoredReferences(element) { element.references } }
+            for (reference in references) {
+                val anchor = reference.anchor()
                 if (
                     providerItemDescriptor(
-                        reference.element,
-                        reference.rangeInElement,
-                        "$discriminator:${reference.javaClass.name}",
+                        anchor.element,
+                        anchor.range,
+                        "$discriminator:${anchor.kind}",
                     ) == locator.descriptor
                 ) {
                     observation.count(IntellijReadCounter.RELATION_LOCATORS_RESTORED)
@@ -311,22 +318,6 @@ internal class IntellijRelationLocators(
                 }
         }
 
-    private data class DetachedSite(
-        val file: SymbolDiscoveryFileIdentity,
-        val range: ExactDeclarationTextRange,
-        val descriptor: RelationProviderItemDescriptor,
-    )
-
-    private fun PsiElement.detachedClass(): Refinement<RelationProviderElementClass, RelationLimitation> =
-        when (val parsed = RelationProviderElementClass.parse(javaClass.name)) {
-            is Refinement.Refined -> parsed
-            is Refinement.Rejected -> unavailable()
-        }
-
-    private fun PsiElement.relativeWholeRange(): TextRange = textRange.shiftLeft(textRange.startOffset)
-
-    private fun unavailable() = Refinement.Rejected(RelationLimitation.PROVIDER_INCOMPLETE)
-
     private fun detachedFile(element: PsiElement): Refinement<SymbolDiscoveryFileIdentity, RelationLimitation> {
         val file = element.containingFile?.virtualFile ?: return unavailable()
         return when (val detached = projection.detach(file)) {
@@ -334,23 +325,41 @@ internal class IntellijRelationLocators(
             IntellijDetachedRelationFile.Unsupported -> unavailable()
         }
     }
-
-    private fun <Value, Result> Refinement<Value, RelationLimitation>.map(
-        transform: (Value) -> Result
-    ): Refinement<Result, RelationLimitation> =
-        when (this) {
-            is Refinement.Refined -> Refinement.Refined(transform(value))
-            is Refinement.Rejected -> this
-        }
-
-    private fun <Value, Result> Refinement<Value, RelationLimitation>.flatMap(
-        transform: (Value) -> Refinement<Result, RelationLimitation>
-    ): Refinement<Result, RelationLimitation> =
-        when (this) {
-            is Refinement.Refined -> transform(value)
-            is Refinement.Rejected -> this
-        }
 }
+
+/* Pure values of a detached locator site; they hold no read state. */
+
+private data class DetachedSite(
+    val file: SymbolDiscoveryFileIdentity,
+    val range: ExactDeclarationTextRange,
+    val descriptor: RelationProviderItemDescriptor,
+)
+
+private fun PsiElement.detachedClass(): Refinement<RelationProviderElementClass, RelationLimitation> =
+    when (val parsed = RelationProviderElementClass.parse(javaClass.name)) {
+        is Refinement.Refined -> parsed
+        is Refinement.Rejected -> unavailable()
+    }
+
+private fun PsiElement.relativeWholeRange(): TextRange = textRange.shiftLeft(textRange.startOffset)
+
+private fun unavailable() = Refinement.Rejected(RelationLimitation.PROVIDER_INCOMPLETE)
+
+private fun <Value, Result> Refinement<Value, RelationLimitation>.map(
+    transform: (Value) -> Result
+): Refinement<Result, RelationLimitation> =
+    when (this) {
+        is Refinement.Refined -> Refinement.Refined(transform(value))
+        is Refinement.Rejected -> this
+    }
+
+private fun <Value, Result> Refinement<Value, RelationLimitation>.flatMap(
+    transform: (Value) -> Refinement<Result, RelationLimitation>
+): Refinement<Result, RelationLimitation> =
+    when (this) {
+        is Refinement.Refined -> transform(value)
+        is Refinement.Rejected -> this
+    }
 
 internal sealed interface IntellijRestoredDefinition {
     val element: PsiElement

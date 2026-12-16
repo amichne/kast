@@ -86,7 +86,9 @@ internal data class AffectedReport(
     val complete: Boolean,
     val incomplete: List<String>,
     val changed: List<AffectedEntry>,
+    val removed: List<AffectedRemovedEntry>,
     @SerialName("unmapped_lines") val unmappedLines: Int,
+    @SerialName("unmapped_ranges") val unmappedRanges: List<String>,
     @SerialName("deleted_files") val deletedFiles: List<String>,
     @SerialName("untracked_sources") val untrackedSources: List<String>,
     @SerialName("scripts_outside_source_roots") val scriptsOutsideSourceRoots: List<String>,
@@ -123,6 +125,8 @@ private constructor(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val last: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("overridden_by") val overriddenBy: String? = null,
     val complete: Boolean,
+    /** Why the list is not complete, such as `COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`. */
+    val unproven: String?,
     val production: List<String>,
     val tests: List<String>,
     @SerialName("uses_in_diff") val usesInDiff: Int,
@@ -143,12 +147,49 @@ private constructor(
                 first,
                 last,
                 overriddenBy,
-                uses.complete,
+                uses.cause == null,
+                uses.cause?.text,
                 uses.production,
                 uses.tests,
                 uses.inDiff,
                 uses.verdict,
                 uses.rejection,
+            )
+        }
+    }
+}
+
+/**
+ * One declaration of the base revision that the diff removes, at its line in the base file, and each use of it outside
+ * the diff that no longer compiles. Every listed use is broken. [unchecked] names why more uses can be left.
+ */
+@Serializable
+internal class AffectedRemovedEntry
+private constructor(
+    val name: String,
+    val kind: AffectedKind,
+    val file: String,
+    @SerialName("base_line") val baseLine: Int,
+    val complete: Boolean,
+    val production: List<String>,
+    val tests: List<String>,
+    @SerialName("uses_in_diff") val usesInDiff: Int,
+    val unchecked: List<String>,
+) {
+    companion object {
+        /** [proven] is false when the census of the file is not proven, so the removal may name a wrong declaration. */
+        fun of(removal: AffectedRemoval, uses: AffectedRemovedUses, proven: Boolean): AffectedRemovedEntry {
+            val declaration = removal.declaration
+            return AffectedRemovedEntry(
+                declaration.name,
+                declaration.kind,
+                removal.file,
+                declaration.line,
+                proven && uses.reasons.isEmpty(),
+                uses.production,
+                uses.tests,
+                uses.inDiff,
+                uses.reasons.map(AffectedReason::text),
             )
         }
     }

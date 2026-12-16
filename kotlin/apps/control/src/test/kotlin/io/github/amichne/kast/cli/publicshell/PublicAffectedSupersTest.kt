@@ -31,17 +31,20 @@ class PublicAffectedSupersTest {
                 *sites.map { (file, start) -> SitesReplyFixtures.reference(file, start) }.toTypedArray()
             )
 
-    /** [file] holds [text] and changes its third line, which holds the declaration `save`. */
+    /** [file] holds [text] and adds its third line, which holds the declaration `save`. */
     private fun collect(file: String, text: String, vararg calls: Pair<CliAction, ToolRpcReply>): AffectedReport {
-        val diff = "diff --git a/$file b/$file\n--- a/$file\n+++ b/$file\n@@ -3 +3 @@\n-old\n+new\n"
-        val start = text.lines()[2].let { line -> text.indexOf(line) + line.length - line.trimStart().length }
+        val line = text.lines()[2]
+        // The line is added, so no line is removed and no removed declaration is looked for.
+        val diff = "diff --git a/$file b/$file\n--- a/$file\n+++ b/$file\n@@ -2,0 +3 @@\n+$line\n"
+        val start = text.indexOf(line) + line.length - line.trimStart().length
         val end = text.indexOf('\n', start)
         val save =
             AffectedReplyFixtures.declaration("exact:v5:A", SymbolKindDocument.FUNCTION, "save", file, start, end)
         val git = git(diff)
         val tool = ScriptedSites(listingAction(file) to AffectedReplyFixtures.listed(file, save), *calls)
         val sources = mapOf(file to text, "src/main/Use.kt" to "use()\n")
-        val collected = AffectedCollector(git, tool, files(sources)).collect(AffectedRequest("main", null))
+        val collected =
+            AffectedCollector(git, tool, files(sources), ScriptedDiagnostics()).collect(AffectedRequest("main", null))
         git.assertConsumed()
         tool.assertConsumed()
         return (collected as? Refinement.Refined)?.value ?: throw AssertionError("refused: $collected")

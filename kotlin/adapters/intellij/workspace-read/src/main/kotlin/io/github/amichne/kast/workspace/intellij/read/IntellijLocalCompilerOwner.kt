@@ -13,9 +13,13 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
-/** Anonymous functions remain lexical scopes even when their PSI exposes a synthetic name. */
+/**
+ * Anonymous functions remain lexical scopes even when their PSI exposes a synthetic name. A value parameter is no owner
+ * either: a declaration in its default value belongs to the function or constructor that evaluates that default.
+ */
 fun KaSymbol.namedLocalCompilerOwner(
     session: KaSession,
     workAllowance: WorkAllowance = defaultLocalCompilerOwnerAllowance(),
@@ -56,7 +60,8 @@ private fun refineCompilerOwner(
 
 private fun KaSymbol.isLocalDeclarationOwner(): Boolean =
     when (this) {
-        is KaAnonymousFunctionSymbol -> false
+        is KaAnonymousFunctionSymbol,
+        is KaValueParameterSymbol -> false
         is KaConstructorSymbol,
         is KaAnonymousObjectSymbol -> true
         else -> (psi as? KtNamedDeclaration)?.name != null

@@ -32,13 +32,32 @@ internal data class AffectedRange(val file: String, val first: Int, val last: In
     fun holds(file: String, line: Int): Boolean = this.file == file && line in first..last
 }
 
-/** The changed ranges of every source file that still exists, in diff order, and each deleted source file. */
-internal data class AffectedDiff(val ranges: List<AffectedRange>, val deleted: List<String>)
+/**
+ * One hunk of [file] as git printed it: its [removed] and [added] lines, each without its mark and its newline, in the
+ * bytes git printed, one character per byte. [newStart] is the hunk's first line in the working tree; a hunk that adds
+ * no line follows line [newStart]. A deleted file has one hunk of every line it held, at line 0.
+ */
+internal data class AffectedEdit(
+    val file: String,
+    val newStart: Int,
+    val removed: List<String>,
+    val added: List<String>,
+)
+
+/**
+ * The changed ranges of every source file that still exists, in diff order, each deleted source file, and every hunk
+ * with its lines.
+ */
+internal data class AffectedDiff(
+    val ranges: List<AffectedRange>,
+    val deleted: List<String>,
+    val edits: List<AffectedEdit> = emptyList(),
+)
 
 /** The changes against one base commit: the diff and the untracked source files that it cannot show. */
 internal data class AffectedChanges(val diff: AffectedDiff, val untracked: List<String>)
 
-private val sourcePatterns = listOf("--", "*.kt", "*.kts", "*.java")
+internal val sourcePatterns = listOf("--", "*.kt", "*.kts", "*.java")
 
 /**
  * Asks git for the changes against [base]. The base resolves to one commit first, so the diff reads no other argument
@@ -105,7 +124,7 @@ internal val untrackedArguments: List<String> =
     listOf("-c", "core.quotePath=false", "ls-files", "-z", "--others", "--exclude-standard") + sourcePatterns
 
 /** Names that git ends each with a NUL; a name that is not UTF-8 or a name without its NUL is not representable. */
-private fun nulSeparated(output: ByteArray): Refinement<List<String>, AffectedRefusalReason> {
+internal fun nulSeparated(output: ByteArray): Refinement<List<String>, AffectedRefusalReason> {
     if (output.isNotEmpty() && output.last() != NUL)
         return Refinement.Rejected(AffectedRefusalReason.PATH_NOT_REPRESENTABLE)
     val names = mutableListOf<String>()
@@ -159,6 +178,9 @@ internal fun parseAffectedDiff(output: ByteArray): Refinement<AffectedDiff, Affe
 private class AffectedDiffParser {
     private val ranges = mutableListOf<AffectedRange>()
     private val deleted = mutableListOf<String>()
+    private val edits = mutableListOf<AffectedEdit>()
+    private var removedLines = mutableListOf<String>()
+    private var addedLines = mutableListOf<String>()
     private var old: String? = null
     private var current: String? = null
     private var named = false
@@ -187,13 +209,19 @@ private class AffectedDiffParser {
 
     fun finish(): Refinement<AffectedDiff, AffectedRefusalReason> =
         if (removed > 0 || added > 0) Refinement.Rejected(AffectedRefusalReason.DIFF_UNREADABLE)
-        else Refinement.Refined(AffectedDiff(ranges, deleted))
+        else Refinement.Refined(AffectedDiff(ranges, deleted, edits))
 
     private fun body(text: String): AffectedRefusalReason? {
         when {
             text.startsWith("\\") -> Unit
-            text.startsWith("-") && removed > 0 -> removed--
-            text.startsWith("+") && added > 0 -> added--
+            text.startsWith("-") && removed > 0 -> {
+                removed--
+                removedLines += text.substring(1)
+            }
+            text.startsWith("+") && added > 0 -> {
+                added--
+                addedLines += text.substring(1)
+            }
             else -> return AffectedRefusalReason.DIFF_UNREADABLE
         }
         return null
@@ -222,6 +250,10 @@ private class AffectedDiffParser {
         removed = groups[OLD_COUNT].toIntOrNull() ?: 1
         added = groups[NEW_COUNT].toIntOrNull() ?: 1
         val first = groups[NEW_START].toInt()
+        removedLines = mutableListOf()
+        addedLines = mutableListOf()
+        val edited = current ?: old ?: return AffectedRefusalReason.DIFF_UNREADABLE
+        edits += AffectedEdit(edited, first, removedLines, addedLines)
         val file = current ?: return null
         val range =
             if (added == 0) maxOf(first, 1).let { AffectedRange(file, it, it, hunkOf(removed)) }
