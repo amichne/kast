@@ -110,6 +110,8 @@ Export records the SHA-256 of each Gradle home archive whose file still matches 
 Import gives a staged record the recipient's modification time only for a file with the same length and digest. It never changes Gradle home files.
 An absent table, Gradle home or storage tool keeps the producer's times, so IntelliJ indexes those archives again.
 Keep local captures under the stopped Host and snapshot locks. Capture only settled index storage.
+The snapshot is the one seed store for later workspaces. A vanished shared workspace offers its settled index to the snapshot once, then is reclaimed. Only an unproven Host stop or a busy lock keeps it for a later request.
+A capture reads the donor's Gradle model only when its decision or record needs the library set.
 Preserve an imported project model until its own workspace imports other Gradle cache JARs.
 Check Gradle cache availability when selecting a prepared project's files for a new workspace. Missing dependencies leave the portable index usable. The Host decides whether the model is current.
 Where cloning is unsupported, a recipient copies the requested storage. A local capture copies an index only within its disk budget.
