@@ -151,7 +151,7 @@ internal class AffectedCollector(
     ): AffectedRemovedList {
         val census = affectedRemovals(diff, files, declared.listed, declared.scripts.toSet())
         val check = AffectedRemovedCheck(git, pager, files, diagnostics, domain)
-        val unproven = census.reasons.mapNotNull { (it as? AffectedCensusReason.Unverified)?.file }.toSet()
+        val unproven = census.reasons.map(AffectedCensusReason::file).toSet()
         val checked =
             census.removals.filterNot(::unnamedCompanion).mapIndexed { index, removal ->
                 val uses =
