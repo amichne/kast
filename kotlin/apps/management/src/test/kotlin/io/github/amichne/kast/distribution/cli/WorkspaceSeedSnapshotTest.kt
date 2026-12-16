@@ -42,7 +42,11 @@ class WorkspaceSeedSnapshotTest {
         Files.writeString(donor.state.resolve("system/index/library-index"), "running")
         val second = create(store, temporary, "second", runtime)
         assertEquals(
-            WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            WorkspaceSeedResult.SnapshotSeeded(
+                donor.id.text,
+                WorkspaceSeedTransfer.Cloned,
+                WorkspaceSeedAffinity.COMPATIBLE,
+            ),
             seedResult(second),
         )
         assertEquals("stopped", Files.readString(second.state.resolve("system/index/library-index")))
@@ -62,7 +66,11 @@ class WorkspaceSeedSnapshotTest {
         prepare(donor, runtime, WorkspaceSeedEndpoint.HOST_UNAVAILABLE)
         val restarted = create(store, temporary, "restarted", runtime)
         assertEquals(
-            WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            WorkspaceSeedResult.SnapshotSeeded(
+                donor.id.text,
+                WorkspaceSeedTransfer.Cloned,
+                WorkspaceSeedAffinity.COMPATIBLE,
+            ),
             seedResult(restarted),
         )
         assertEquals("restarted", Files.readString(restarted.state.resolve("system/index/library-index")))
@@ -106,7 +114,11 @@ class WorkspaceSeedSnapshotTest {
         Files.writeString(file, "live")
         val recipient = create(store, temporary, "second", runtime)
         assertEquals(
-            WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            WorkspaceSeedResult.SnapshotSeeded(
+                donor.id.text,
+                WorkspaceSeedTransfer.Cloned,
+                WorkspaceSeedAffinity.COMPATIBLE,
+            ),
             seedResult(recipient),
         )
         val snapshot = snapshotSystem(store, donor)
@@ -295,7 +307,11 @@ class WorkspaceSeedVanishedTest {
         assertFalse(Files.exists(copied.directory))
         val recipient = create(store, temporary, "recipient", runtime)
         assertEquals(
-            WorkspaceSeedResult.SnapshotSeeded(copied.id.text, WorkspaceSeedTransfer.Cloned),
+            WorkspaceSeedResult.SnapshotSeeded(
+                copied.id.text,
+                WorkspaceSeedTransfer.Cloned,
+                WorkspaceSeedAffinity.COMPATIBLE,
+            ),
             seedResult(recipient),
         )
         assertEquals("copied", Files.readString(recipient.state.resolve("system/index/library-index")))
@@ -428,7 +444,10 @@ class WorkspaceSeedSnapshotRefreshTest {
                 WorkspaceSeedSnapshotRecord("b", "1", project, libraries = first),
                 WorkspaceSeedSnapshotRecord("a", "0", project),
             )
-        for (saved in kept) assertEquals(SnapshotCapture.KEEP, snapshotCapture(saved, SnapshotDonor("a", "1", unread)))
+        for (saved in kept) assertEquals(
+            SnapshotCapture.KEEP,
+            snapshotCapture(saved, SnapshotDonor("a", "1", libraries = unread)),
+        )
     }
 
     @Test
