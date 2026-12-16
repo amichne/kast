@@ -101,7 +101,6 @@
     <ID>NestedBlockDepth:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
     <ID>NestedBlockDepth:WireDeadlineTest.kt:WireDeadlineTest$@Test fun `successful frame preserves its reusable connection and reports completion`</ID>
     <ID>NestedBlockDepth:WireDeadlineTest.kt:WireDeadlineTest$private fun stalledPeer</ID>
-    <ID>ObjectLiteralToLambda:CodexCommandTest.kt:CodexCommandTest$object : RootRuntimeDemander { override fun demand( root: CanonicalRoot, demand: HostedRuntimeDemand, startup: RuntimeStartupRequest, ): RuntimeAdmission = error("Codex launch must not demand a sidecar") }</ID>
     <ID>UnnecessaryLet:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$let(Json::parseToJsonElement)</ID>
     <ID>UnnecessaryLet:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$let(Json::parseToJsonElement)</ID>
     <ID>UnusedPrivateFunction:CliBoundaryContractTest.kt:CliBoundaryContractTest$private fun &lt;Strong, Failure> Refinement&lt;Strong, Failure>.refinedValue: Strong</ID>
