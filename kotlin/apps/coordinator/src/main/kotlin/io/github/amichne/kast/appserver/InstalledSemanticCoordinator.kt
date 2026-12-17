@@ -60,7 +60,6 @@ private constructor(
          */
         suspend fun connect(
             installation: Path,
-            home: Path,
             submit: suspend () -> Refinement<Unit, PersistentBrokerServiceFailure>,
         ): Refinement<InstalledSemanticCoordinator, SemanticCoordinatorStartupFailure> =
             connect(

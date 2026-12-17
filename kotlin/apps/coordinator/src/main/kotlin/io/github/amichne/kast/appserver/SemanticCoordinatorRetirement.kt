@@ -33,7 +33,11 @@ suspend fun retireFencedSemanticCoordinator(installation: Path, home: Path): Sem
                 InstalledSemanticCoordinator.legacyReadinessPath(installation, home),
             )
             .map { readiness -> retireAt(installation, readiness, executable) }
-    outcomes.firstOrNull { !it.settled() }?.let { return it }
+    outcomes
+        .firstOrNull { !it.settled() }
+        ?.let {
+            return it
+        }
     val retired =
         if (SemanticCoordinatorRetirement.EXITED in outcomes) SemanticCoordinatorRetirement.EXITED
         else SemanticCoordinatorRetirement.ABSENT

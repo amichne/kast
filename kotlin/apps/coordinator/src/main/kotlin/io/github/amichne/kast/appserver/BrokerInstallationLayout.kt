@@ -4,10 +4,7 @@ import io.github.amichne.kast.distribution.contract.InstallationLayout
 import java.nio.file.Path
 
 /** Physical executable selection determines the installed root for child launches and routing. */
-internal class BrokerInstallationLayout
-private constructor(
-    val installation: InstallationLayout,
-) {
+internal class BrokerInstallationLayout private constructor(val installation: InstallationLayout) {
     val root: Path = installation.version.path
     val state: Path = installation.state.directory
     val broker: Path = installation.state.coordinator
@@ -18,6 +15,7 @@ private constructor(
 
     companion object {
         /** The caller has established the physical installed executable. */
-        fun from(kast: Path): BrokerInstallationLayout = BrokerInstallationLayout(InstallationLayout.ofKastExecutable(kast))
+        fun from(kast: Path): BrokerInstallationLayout =
+            BrokerInstallationLayout(InstallationLayout.ofKastExecutable(kast))
     }
 }

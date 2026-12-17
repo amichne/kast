@@ -17,8 +17,7 @@ class InstalledSemanticCoordinatorTest {
     fun `managed semantic readiness binds the process incarnation and exact socket`() =
         withCoordinatorPayload { root, kast ->
             runBlocking {
-                val readiness =
-                    BrokerInstallationLayout.from(kast).broker.resolve("service-readiness.json")
+                val readiness = BrokerInstallationLayout.from(kast).broker.resolve("service-readiness.json")
                 val environment =
                     mapOf(
                         "BROKER_SERVICE_IDENTITY" to semanticServiceIdentity(root),

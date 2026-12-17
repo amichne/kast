@@ -4,7 +4,6 @@ import io.github.amichne.kast.appserver.protocol.ThreadBindingOwner
 import io.github.amichne.kast.appserver.provider.BrokerExecutable
 import io.github.amichne.kast.appserver.runtime.*
 import io.github.amichne.kast.distribution.contract.InstallationLayout
-import io.github.amichne.kast.distribution.contract.configuration.ConfigurationOwner
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.Validation
 import java.nio.file.Files
