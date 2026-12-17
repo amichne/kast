@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="334" viewBox="0 0 960 334" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="504" height="314" viewBox="0 0 504 314" role="img" aria-labelledby="t d">
 <title id="t">Follow one value through the code</title>
-<desc id="d">The value returned by loadCustomer goes to val customer, is passed to render, is read as customer.email, and is passed to Transport.send. The path stops at Transport.send with the reason UNRESOLVED_FLOW:EXTERNAL_CALL.</desc>
+<desc id="d">The customer returned by loadCustomer goes to render. Its email address goes to Transport.send. The compiler cannot follow this external call.</desc>
 <style>
   text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   .card { fill: #FFFFFF; stroke: #E4E4DF; }
-  .mut { fill: #6B6D66; }
+  .mut { fill: #575D68; }
   .acc { fill: #3154C7; }
   .acc-s { stroke: #3154C7; }
   .acc-soft { fill: #EEF2FF; }
@@ -13,10 +13,8 @@
   .warn-s { stroke: #B45309; }
   .warn-soft { fill: #FDF3E7; }
   .bad { fill: #B91C1C; }
-  .bad-s { stroke: #B91C1C; }
   .bad-soft { fill: #FDECEC; }
-  .off { fill: #C9CAC4; }
-  .off-s { stroke: #C9CAC4; }
+  .tick { stroke: #FFFFFF; }
   .line-s { stroke: #9C9E96; }
   .panel { fill: #F6F6F3; }
   @media (prefers-color-scheme: dark) {
@@ -30,10 +28,8 @@
     .warn-s { stroke: #F0A35E; }
     .warn-soft { fill: #3A2A1A; }
     .bad { fill: #F87171; }
-    .bad-s { stroke: #F87171; }
     .bad-soft { fill: #3D1F1F; }
-    .off { fill: #4A4B46; }
-    .off-s { stroke: #4A4B46; }
+    .tick { stroke: #171816; }
     .line-s { stroke: #6B6D66; }
     .panel { fill: #262724; }
   }
@@ -48,22 +44,26 @@
     .c2 { fill: #FF678D; }
   }
 </style>
-<rect class="card" x="0.5" y="0.5" width="959" height="333" rx="14"/>
-<text x="30" y="46" font-size="16" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Where does the customer go?</text>
-<text x="30" y="66" font-size="12" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">one value, followed from where it is made through the code that receives it</text>
-<rect x="30" y="110" width="150" height="44" rx="12" class="acc-soft"/><text x="105" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c0">loadCustomer</tspan><tspan class="c1">()</tspan></text>
-<line x1="184" y1="132" x2="211.5" y2="132" class="line-s" stroke-width="1.6"/><path d="M208.5 127 L214.5 132 L208.5 137" fill="none" class="line-s" stroke-width="1.6"/><text x="198.75" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">returns</text>
-<rect x="217.5" y="110" width="150" height="44" rx="12" class="panel"/><text x="292.5" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c2">val</tspan><tspan class="c1"> customer</tspan></text>
-<line x1="371.5" y1="132" x2="399" y2="132" class="line-s" stroke-width="1.6"/><path d="M396 127 L402 132 L396 137" fill="none" class="line-s" stroke-width="1.6"/><text x="386.25" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">argument</text>
-<rect x="405" y="110" width="150" height="44" rx="12" class="panel"/><text x="480" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c0">render</tspan><tspan class="c1">(customer)</tspan></text>
-<line x1="559" y1="132" x2="586.5" y2="132" class="line-s" stroke-width="1.6"/><path d="M583.5 127 L589.5 132 L583.5 137" fill="none" class="line-s" stroke-width="1.6"/><text x="573.75" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">property read</text>
-<rect x="592.5" y="110" width="150" height="44" rx="12" class="panel"/><text x="667.5" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c1">customer.email</tspan></text>
-<line x1="746.5" y1="132" x2="774" y2="132" class="line-s" stroke-width="1.6"/><path d="M771 127 L777 132 L771 137" fill="none" class="line-s" stroke-width="1.6"/><text x="761.25" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">argument</text>
-<rect x="780" y="110" width="150" height="44" rx="12" class="bad-soft"/><text x="855" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c1">Transport.</tspan><tspan class="c0">send</tspan><tspan class="c1">(to)</tspan></text>
-<line x1="855" y1="158" x2="855" y2="186" class="bad-s" stroke-width="1.6"/>
-<text x="930" y="206" font-size="12.5" text-anchor="end" class="bad" font-weight="600" xml:space="preserve" style="white-space:pre">The path stops here, and says why:</text>
-<text x="930" y="226" font-size="12" text-anchor="end" class="mono bad" xml:space="preserve" style="white-space:pre">UNRESOLVED_FLOW:EXTERNAL_CALL</text>
-<line x1="30" y1="262" x2="930" y2="262" class="line-s" stroke-opacity="0.35"/>
-<text x="30" y="288" font-size="13" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Each step is one the compiler resolves: a return, an argument, a property read.</text>
-<text x="30" y="310" font-size="13" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Where Kast cannot resolve the next step, it stops and names the stop. It does not guess past it.</text>
+<rect class="card" x="0.5" y="0.5" width="503" height="313" rx="14"/>
+<path d="M50 52 v16 m-5 -5 l5 5 5 -5" fill="none" class="line-s" stroke-width="2"/>
+<path d="M50 104 v16 m-5 -5 l5 5 5 -5" fill="none" class="line-s" stroke-width="2"/>
+<path d="M50 156 v16 m-5 -5 l5 5 5 -5" fill="none" class="line-s" stroke-width="2"/>
+<path d="M50 208 v16 m-5 -5 l5 5 5 -5" fill="none" class="line-s" stroke-width="2"/>
+<rect x="16" y="16" width="222" height="36" rx="9" class="acc-soft"/>
+<text x="32" y="39" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">loadCustomer</tspan><tspan class="c1">()</tspan></text>
+<text x="258" y="39" font-size="16" text-anchor="start" xml:space="preserve" style="white-space:pre">Produces a customer</text>
+<rect x="16" y="68" width="222" height="36" rx="9" class="panel"/>
+<text x="32" y="91" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c2">val</tspan><tspan class="c1"> customer</tspan></text>
+<text x="258" y="91" font-size="16" text-anchor="start" xml:space="preserve" style="white-space:pre">Stores the return value</text>
+<rect x="16" y="120" width="222" height="36" rx="9" class="panel"/>
+<text x="32" y="143" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">render</tspan><tspan class="c1">(customer)</tspan></text>
+<text x="258" y="143" font-size="16" text-anchor="start" xml:space="preserve" style="white-space:pre">Passes an argument</text>
+<rect x="16" y="172" width="222" height="36" rx="9" class="panel"/>
+<text x="32" y="195" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c1">customer.email</tspan></text>
+<text x="258" y="195" font-size="16" text-anchor="start" xml:space="preserve" style="white-space:pre">Reads a property</text>
+<rect x="16" y="224" width="222" height="36" rx="9" class="warn-soft"/>
+<text x="32" y="247" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c1">Transport.</tspan><tspan class="c0">send</tspan><tspan class="c1">(to)</tspan></text>
+<text x="258" y="247" font-size="16" text-anchor="start" xml:space="preserve" style="white-space:pre">Passes the email address</text>
+<text x="20" y="294" font-size="16" text-anchor="start" class="warn" font-weight="600" xml:space="preserve" style="white-space:pre">Stop</text>
+<text x="80" y="294" font-size="15" text-anchor="start" class="mono warn" xml:space="preserve" style="white-space:pre">UNRESOLVED_FLOW:EXTERNAL_CALL</text>
 </svg>
