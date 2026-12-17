@@ -19,8 +19,8 @@ import io.github.amichne.kast.distribution.managed.InstalledSavedConfigurationIn
 import io.github.amichne.kast.distribution.managed.InstalledWorkspaceConfigurationIngress
 import io.github.amichne.kast.distribution.managed.SavedConfigurationIngress
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest
+import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.WorkspaceLifecycleRequest
 import io.github.amichne.kast.protocol.wire.presentation.OperationPreparation
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
