@@ -5,8 +5,8 @@ import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 
 /**
- * A declaration of the base revision that [file] declares fewer times in the working tree. [remaining] is how many
- * declarations of the same name and kind the file still holds.
+ * A declaration of the base revision that [file] declares fewer times in the working tree, in the same owner.
+ * [remaining] is how many declarations of the same name and kind the file still holds, in any owner.
  */
 internal data class AffectedRemoval(val file: String, val declaration: AffectedCensusDeclaration, val remaining: Int)
 
@@ -77,22 +77,29 @@ internal fun affectedRemovals(
     return AffectedCensusResult(removals, reasons)
 }
 
-/** Each name and kind that [before] declares more often than [after], counting only declarations that are not local. */
+/**
+ * Each owner, name and kind that [before] declares more often than [after], counting only declarations that are not
+ * local. The owner is part of the match, so a member that moves to another type of the same file is still a removal
+ * from the type that held it. The removal's remaining count is every declaration of its name and kind that the file
+ * still holds, whatever its owner: a use of the name can bind to any of them, so the removal stays unproven.
+ */
 private fun removed(
     file: String,
     before: List<AffectedCensusDeclaration>,
     after: List<AffectedCensusDeclaration>,
 ): List<AffectedRemoval> {
-    val remaining = after.filterNot(AffectedCensusDeclaration::local).groupingBy { it.name to it.kind }.eachCount()
+    val members = after.filterNot(AffectedCensusDeclaration::local)
+    val owned = members.groupingBy { Triple(it.owner, it.name, it.kind) }.eachCount()
+    val named = members.groupingBy { it.name to it.kind }.eachCount()
     return before
         .filterNot(AffectedCensusDeclaration::local)
-        .groupBy { it.name to it.kind }
+        .groupBy { Triple(it.owner, it.name, it.kind) }
         .mapNotNull { (key, declarations) ->
-            val left = remaining[key] ?: 0
-            if (declarations.size <= left) return@mapNotNull null
+            if (declarations.size <= (owned[key] ?: 0)) return@mapNotNull null
             val traits = declarations.flatMapTo(mutableSetOf(), AffectedCensusDeclaration::traits)
             // A removal is an unnamed companion only when no removed declaration of its name is a named type.
             val unnamed = declarations.all(AffectedCensusDeclaration::unnamedCompanion)
+            val left = named[key.second to key.third] ?: 0
             AffectedRemoval(file, declarations.first().copy(traits = traits, unnamedCompanion = unnamed), left)
         }
 }
