@@ -1,0 +1,57 @@
+---
+title: "Which uses did my diff leave untouched?"
+sidebarTitle: "Review a diff"
+description: "Find calls and callable references outside a Kotlin or Java diff. Review each file and line for changes the compiler can accept but your code did not intend."
+keywords:
+  - "code review"
+  - "kast affected"
+  - "Git diff"
+  - "callable references"
+icon: "git-pull-request"
+---
+
+Run `kast affected` from your project root to see which uses of changed declarations still need review. Replace `main` with the base revision for your branch.
+
+```shell
+kast affected --base main
+```
+
+<img src="/images/value/diff-review.svg" alt="The diff swaps two Account parameters. Settlement.kt line 118 still passes them in the old order. TransferTest.kt line 40 also needs review." />
+
+Inspect each listed file and line. Here the call in `Settlement.kt` still compiles because both arguments have the same type. Check which account should send the money.
+
+## Check the report
+
+Kast maps each changed line to the smallest enclosing declaration and each enclosing constructor. It lists uses outside the diff, including callable references such as `::isEligible`, and marks each as production or test. A changed override also brings in uses of the members it overrides.
+
+1. Check the summary for incomplete lists and untracked source. A missing or rejected list leaves part of the review open.
+2. At each reported file and line, compare the arguments with the new signature. Check references passed to other functions, too.
+3. For a removal or rename, read `Declarations this diff removes` and any reason under `Other uses may be left`. A deleted file can leave the list of removed declarations incomplete.
+4. After you fix a use, [check Kotlin diagnostics](/diagnostics) and run the relevant tests. For same-typed parameters, use distinct test values so you can detect a swap.
+
+<Accordion title="Try a parameter swap">
+  On a disposable branch, swap two parameters of the same type. Update every call except one in another file.
+
+  ```kotlin
+  // Before
+  fun transfer(from: Account, to: Account) { /* ... */ }
+  // After
+  fun transfer(to: Account, from: Account) { /* ... */ }
+  ```
+
+  Before committing, run `kast affected --base HEAD`. Find the unchanged call in the report, then undo your experiment.
+</Accordion>
+
+## Look ahead before editing
+
+[Select the exact declaration](/find-uses#select-an-overload) and save its reference as `ref`. Keep the list of affected files before you edit the source.
+
+```shell
+kast recipe verdict --ref "$ref" --terminal trace
+```
+
+This traces references, implementations or overrides, direct callers and one more layer of callers.
+
+<Accordion title="How the report performed in a review experiment">
+  In [44 prepared reviews](https://github.com/amichne/kast/tree/main/experiments/answer-truth), a model given the report found the omitted call in 44 cases, compared with 24 without it. It also flagged some unaffected uses.
+</Accordion>

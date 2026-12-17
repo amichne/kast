@@ -1,0 +1,46 @@
+---
+title: "Which public functions have no direct test calls?"
+sidebarTitle: "Direct test calls"
+description: "Compare public functions in a Gradle module with the functions its tests call directly. Check the verdict before you draw conclusions about missing calls."
+keywords:
+  - "direct test calls"
+  - "callees"
+  - "public functions"
+  - "--without"
+  - "test source set"
+icon: "flask-conical"
+---
+
+Kast can subtract the functions your tests call from the public functions in production. In this example, tests call six of nine public functions in `orders`. That leaves `cancel`, `refund` and `reprice` to investigate.
+
+<img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
+
+## Collect the functions that tests call
+
+From the project root, replace `orders` with your module directory. Use the source set that holds your tests.
+
+```shell
+kast recipe verdict --all --kind function --in orders \
+  --source-set test --relation callees
+```
+
+Check that `Verdict:` says `complete`. Copy the reference after `Result:` into a shell variable named `tested`. For example, replace `…` in `tested='…'` with that reference.
+
+If a Java test method leaves the first result incomplete, stop here. Kast cannot read that method’s callees. An incomplete set could make a function appear to have no test calls.
+
+## Subtract those functions
+
+Run this in the same shell, using the same module. The second command starts with public functions in `main` and removes the ones in `tested`.
+
+```shell
+kast recipe verdict --all --kind function --in orders \
+  --source-set main --visibility public --without "$tested"
+```
+
+Kast rejects an incomplete right side of `--without`. Check the [final verdict](/answers) too. A complete, empty answer means every selected public function has a direct call from the selected test functions.
+
+## What the list leaves open
+
+A test may still reach `refund` through another function. This query measures direct calls within the chosen scope. It cannot establish runtime coverage. Constructors, properties and calls through reflection also fall outside the question.
+
+To investigate one result, [trace its callers](/callers). To compare two functions instead, [find their shared callers](/shared-callers).

@@ -16,13 +16,31 @@ from project_inventory import parse_projects
 ROOT = Path(__file__).resolve().parents[3]
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 # Audited authored site inputs. Adding a page requires reviewing its product consumers.
-# Installer examples and generated schemas stay outside.
+# The docs lane checks installer examples. Generated schemas stay outside.
 DOCUMENTATION_PATHS = frozenset(
     {
-        "docs/public/index.mdx",
-        "docs/public/use.mdx",
+        "docs/public/agents.mdx",
+        "docs/public/answers.mdx",
         "docs/public/callbacks.mdx",
+        "docs/public/callers.mdx",
+        "docs/public/diagnostics.mdx",
+        "docs/public/edits.mdx",
+        "docs/public/find-uses.mdx",
+        "docs/public/fix-errors.mdx",
+        "docs/public/implementations.mdx",
+        "docs/public/index.mdx",
+        "docs/public/lambda-callers.mdx",
+        "docs/public/module-boundaries.mdx",
+        "docs/public/queries.mdx",
         "docs/public/reference.mdx",
+        "docs/public/reuse-index.mdx",
+        "docs/public/review-changes.mdx",
+        "docs/public/shared-callers.mdx",
+        "docs/public/test-calls.mdx",
+        "docs/public/updates.mdx",
+        "docs/public/use.mdx",
+        "docs/public/value-flow.mdx",
+        "docs/public/workspace-settings.mdx",
     }
 )
 
