@@ -379,7 +379,7 @@ I ran the trial on installed build `0.0.5497`, with the Host and distribution co
 
 After the moved open, `kast find admitManagedImportReuse` returned the declaration and both uses.
 
-These are single trials, and the CLI step was a script. Unit tests cover the CLI copy. The sibling must be stopped. While its Host runs, a new worktree still receives only the snapshot index. The moved model can name build-output JARs that a fresh worktree does not have yet. In this repository it named 734 such JARs under the relation adapter's native test output. IntelliJ treats them as missing roots, and the next real import drops them.
+These are single trials, and the CLI step was a script. Unit tests cover the CLI copy. If the sibling's Host runs, the new worktree receives the model that the repository snapshot slot saved at the sibling's last stop. The Host compares that model's build inputs with the worktree's, as for a stopped sibling. The moved model can name build-output JARs that a fresh worktree does not have yet. In this repository it named 734 such JARs under the relation adapter's native test output. IntelliJ treats them as missing roots, and the next real import drops them.
 
 ## Optional download for the first checkout
 

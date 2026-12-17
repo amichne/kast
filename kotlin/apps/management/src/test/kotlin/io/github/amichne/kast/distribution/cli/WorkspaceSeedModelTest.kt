@@ -2,6 +2,8 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
 import io.github.amichne.kast.distribution.contract.gradle.GradleModelRelocationRecord
+import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
+import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
@@ -46,6 +48,34 @@ class WorkspaceSeedModelTest {
         assertTrue(record.files.all { name -> "private-value" !in Files.readString(system.resolve(name)) })
         val stored = Files.walk(system.resolve("projects")).use { paths -> paths.filter(Files::isRegularFile).count() }
         assertEquals(record.files.count { it.startsWith("projects/") }.toLong(), stored)
+    }
+
+    @Test
+    fun `a running sibling's model reaches a new workspace from the snapshot that saved it`(@TempDir temporary: Path) {
+        val (store, runtime, gradle) = stores(temporary)
+        val donor = sibling(store, runtime, temporary, gradle, "donor")
+        replaceExit(donor, exitRecord())
+        projectFixture(donor)
+        // The first recipient's seed captures the stopped donor's index and model into the snapshot.
+        sibling(store, runtime, temporary, gradle, "first")
+        // The donor runs again and its live model is not readable as a seed.
+        val launch = SelectedIdeInstallation.resolve(donor.runtime.home) as SelectedIdeLaunch.Resolved
+        val plugins = SelectedIdeInstallation.pluginRoot(launch, donor.home) as Refinement.Refined
+        Files.writeString(plugins.value.value.parent.resolve(".lock"), "running")
+        Files.walk(donor.state.resolve("system/projects")).use { paths ->
+            paths.sorted(Comparator.reverseOrder()).forEach(Files::delete)
+        }
+        val recipient = sibling(store, runtime, temporary, gradle, "recipient")
+        assertTrue(seedResult(recipient) is WorkspaceSeedResult.SnapshotSeeded)
+        val system = recipient.state.resolve("system")
+        val record =
+            (readContainerRecord<GradleModelRelocationRecord>(GradleModelRelocationRecord.path(system))
+                    as Refinement.Refined)
+                .value
+        assertEquals(donor.workspace.toString(), record.from)
+        assertEquals(recipient.workspace.toString(), record.to)
+        assertTrue(record.files.isNotEmpty())
+        assertTrue(record.files.all { Files.isRegularFile(system.resolve(it)) })
     }
 
     @Test

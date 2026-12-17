@@ -12,10 +12,22 @@ internal class GradleRootRelocation(private val from: String, private val to: St
     private val replacement = Regex.escapeReplacement(to)
     private val donorSegments = from.trimEnd('/').split('/')
 
+    private val escaped = xmlEscaped(from)
+    private val xml: GradleRootRelocation? by
+        lazy(LazyThreadSafetyMode.NONE) {
+            if (escaped == from) null else GradleRootRelocation(escaped, xmlEscaped(to))
+        }
+
     fun text(value: String): String {
         val anchored = if (PROJECT_DIR_ESCAPE !in value) value else PROJECT_ESCAPE.replace(value, ::outsideDonor)
         return if (from !in anchored) anchored else pattern.replace(anchored, replacement)
     }
+
+    /**
+     * The same move for an XML document. IntelliJ escapes the markup characters of a path in attributes and text, but
+     * not in the CDATA that holds the tracker state, so a root with such characters moves in both forms.
+     */
+    fun xmlText(value: String): String = text(xml?.text(value) ?: value)
 
     /** The donor directory that `$PROJECT_DIR$/..` repeated names; the match itself when it climbs past the top. */
     private fun outsideDonor(match: MatchResult): String {
@@ -25,6 +37,9 @@ internal class GradleRootRelocation(private val from: String, private val to: St
     }
 
     private companion object {
+        fun xmlEscaped(path: String): String =
+            path.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+
         const val PARENT_STEP = "/.."
         const val PROJECT_DIR_ESCAPE = "\$PROJECT_DIR\$/.."
         val PROJECT_ESCAPE = Regex("""\${'$'}PROJECT_DIR\${'$'}((?:/\.\.)+)(?=[/\\;:"'\s<>&!]|$)""")
