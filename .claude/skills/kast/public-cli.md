@@ -149,7 +149,7 @@ means all rules are `APPLIES`. Exit `10` can mean a missing manifest, a rejected
 #topic/callbacks/attribution
 
 Use the full query for attribution and callback observations.
-Read `.document.question.completion.model` and `.document.question.completion.declared_effect_sets[].rules[]`.
+Read `.document.question.proof_model.id` and `.document.question.proof_model.declared_effect_sets[].rules[]`.
 Under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`, cite the set and applied rule. An empty rule list means
 no rule from that set was applied. For each `.document.items[].connections[].attribution`, distinguish
 `lexical` from `callback-invoker` and check the proof of `callback-in-place`. A `declared-effect` is a workspace claim.
@@ -365,7 +365,7 @@ Read each tool's input schema from `tools/list` before the first call.
 Select an exact declaration with `query_symbols` before a relationship query or a source change.
 Check declared effect sets with the CLI. Neither MCP catalog lists a declared effect check tool.
 To select a reviewed set with `query_symbols`, add `"declaredEffects":{"type":"NAMED","ids":["acme-steps"]}` to
-`arguments.request`. Read `structuredContent.question.completion` and
+`arguments.request`. Read `structuredContent.question.proof_model` and
 `structuredContent.items[].connections[].attribution`.
 Source changes need the user's request and an issued exact target.
 Do not infer live readiness from registration or schema admission.

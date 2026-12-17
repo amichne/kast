@@ -168,7 +168,7 @@ internal class QueryInvocationProjection(
                     failure,
                     stopped,
                     progress,
-                    QueryQuestionDocument.from(request).completion.model,
+                    QueryQuestionDocument.from(request).proofModel.id,
                     capture,
                 ),
                 policy.inlinePresentation,

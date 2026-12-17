@@ -1,26 +1,5 @@
 {
-  "24959c65d45d188b99cb99b8": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": {
-      "b.kt": 1
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "sites_total": 1,
-    "accounted": "b.kt:1:8"
-  },
-  "26bc9e53c5cd694638617361": {
+  "09ba7c302a9f0b5874af9fa6": {
     "completeness": {
       "type": "complete",
       "status": "complete",
@@ -33,7 +12,6 @@
     },
     "sites": {
       "b.kt": [
-        "1: val x = \"é😀\" + value() + other.value",
         "1: val x = \"é😀\" + value() + other.value"
       ]
     },
@@ -41,40 +19,10 @@
     "import_lines": 0,
     "callable_references": 0,
     "labels": 0,
-    "sites_total": 2,
-    "accounted": "b.kt:1:16\nb.kt:1:32"
-  },
-  "3b003708488ff8d3026cc8c0": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": {
-      "b.kt": [
-        "1: val x = value() + \"a\\b\"\t"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
     "sites_total": 1,
-    "accounted": "b.kt:1:9"
+    "accounted": "b.kt:1:16"
   },
-  "3b5158df51e50d1c6a2ef480": {
-    "type": "partial",
-    "document": {
-      "status": "partial",
-      "items": []
-    }
-  },
-  "405e875cead346857aa1573c": {
+  "1580bc2b477abe78d91c6363": {
     "completeness": {
       "type": "complete",
       "status": "complete",
@@ -98,26 +46,7 @@
     "sites_total": 2,
     "accounted": "b.kt:1:8\nb.kt:2:8"
   },
-  "53e2def09083fffa3788b757": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": {},
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "sites_total": 0,
-    "accounted": ""
-  },
-  "6853a6b49ca826f9d26ef081": {
+  "269c059d3d88a254bd64a0ac": {
     "completeness": {
       "type": "complete",
       "status": "complete",
@@ -130,41 +59,18 @@
     },
     "sites": {
       "b.kt": [
-        "1: value()"
+        "2: val v2 = value()",
+        "7: val v7 = value()"
       ]
     },
     "documentation_links": 0,
     "import_lines": 0,
     "callable_references": 0,
     "labels": 0,
-    "sites_total": 3,
-    "accounted": "b.kt:1:0\nb.kt:2:0\nb.kt:3:0"
+    "sites_total": 5,
+    "accounted": "b.kt:2:9\nb.kt:7:9\nb.kt:11:10\nc.kt:1:9\nc.kt:3:9"
   },
-  "7e8513a033d669accc20ecfe": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": {
-      "b.kt": [
-        "1: val x = value() + other.value",
-        "1: val x = value() + other.value"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "sites_total": 2,
-    "accounted": "b.kt:1:8\nb.kt:1:24"
-  },
-  "878ad0e807c894d87ea66afa": {
+  "289434f33e292a7695fdeca4": {
     "completeness": {
       "type": "complete",
       "status": "complete",
@@ -187,7 +93,26 @@
     "sites_total": 1,
     "accounted": "b.kt:1:12\nb.kt:2:8"
   },
-  "8f364f5b3f98b5211f9bdb85": {
+  "31983ff28d62e81ae0b67a11": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": {},
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 0,
+    "accounted": ""
+  },
+  "42c5280ec03dcd40995daf85": {
     "completeness": {
       "type": "complete",
       "status": "complete",
@@ -200,6 +125,7 @@
     },
     "sites": {
       "b.kt": [
+        "1: val x = \"é😀\" + value() + other.value",
         "1: val x = \"é😀\" + value() + other.value"
       ]
     },
@@ -207,33 +133,10 @@
     "import_lines": 0,
     "callable_references": 0,
     "labels": 0,
-    "sites_total": 1,
-    "accounted": "b.kt:1:16"
+    "sites_total": 2,
+    "accounted": "b.kt:1:16\nb.kt:1:32"
   },
-  "92204ca22b3d22d6157c1a5d": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": {
-      "b.kt": [
-        "1: val x = value()"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "sites_total": 1,
-    "accounted": "b.kt:1:8"
-  },
-  "9424ff4c1f31c5535f77228c": {
+  "49790cb18d78360223c0a0d8": {
     "completeness": {
       "type": "complete",
       "status": "complete",
@@ -260,7 +163,28 @@
     "sites_total": 3,
     "accounted": "b.kt:1:0\nm/src/integrationTest/kotlin/T.kt:1:0\nm/src/integrationTest/kotlin/T.kt:2:0"
   },
-  "a2ac0326b52695c4a1bda262": {
+  "5283629ed1f6dcd92170a5db": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": {
+      "b.kt": 1
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 1,
+    "accounted": "b.kt:1:8"
+  },
+  "60bc861c859ad5abe1436863": {
     "completeness": {
       "type": "complete",
       "status": "complete",
@@ -288,156 +212,14 @@
     "callable_references": 3,
     "labels": 4
   },
-  "a39c2d81ae02ecac25380890": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": {},
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "sites_total": 0,
-    "accounted": ""
-  },
-  "bc7b4fef605e9e58a2eaf2ed": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": {},
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "sites_total": 0,
-    "accounted": ""
-  },
-  "bc8d5a70ef9fd793c51bccc3": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": {
-      "b.kt": [
-        "1: val x = value() + valueOf + my_value"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "sites_total": 1,
-    "accounted": "b.kt:1:8"
-  },
-  "bc9a224ab844da3ab8ecac30": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": [],
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0
-  },
-  "df0c1363fd948b3dec40623a": {
-    "completeness": {
-      "type": "partial",
+  "612b2fdb26089b4ca58e407d": {
+    "type": "partial",
+    "document": {
       "status": "partial",
-      "exhaustive": false,
-      "failures": 1,
-      "omissions": 0,
-      "total": 0,
-      "excluded_callback_calls": 0,
-      "evidence_complete": true
-    },
-    "sites": [
-      {
-        "file": "a.kt",
-        "line": 2,
-        "context": "CODE"
-      }
-    ],
-    "documentation_links": 1,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0
+      "items": []
+    }
   },
-  "df6ba2024cb5ed5903a9ca4d": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": {
-      "b.kt": [
-        "1: value()"
-      ],
-      "m/src/integrationTest/kotlin/T.kt": 2
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "sites_total": 3,
-    "accounted": "b.kt:1:0\nm/src/integrationTest/kotlin/T.kt:1:0\nm/src/integrationTest/kotlin/T.kt:2:0"
-  },
-  "f09a03f12140999e0695b520": {
-    "completeness": {
-      "type": "complete",
-      "status": "complete",
-      "exhaustive": true,
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "evidence_complete": true
-    },
-    "sites": {
-      "b.kt": [
-        "2: val v2 = value()",
-        "7: val v7 = value()"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "sites_total": 5,
-    "accounted": "b.kt:2:9\nb.kt:7:9\nb.kt:11:10\nc.kt:1:9\nc.kt:3:9"
-  },
-  "f1748227262a813fa274aaec": {
+  "6a9a01093ec19393ac03e840": {
     "completeness": {
       "type": "complete",
       "status": "complete",
@@ -465,5 +247,223 @@
     "labels": 0,
     "sites_total": 5,
     "accounted": "b.kt:2:9\nb.kt:7:9\nb.kt:11:10\nc.kt:1:9\nc.kt:3:9"
+  },
+  "76b6d17f43b7e99662f7b409": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": {},
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 0,
+    "accounted": ""
+  },
+  "91968a216911817dad559da2": {
+    "completeness": {
+      "type": "partial",
+      "status": "partial",
+      "exhaustive": false,
+      "failures": 1,
+      "omissions": 0,
+      "total": 0,
+      "excluded_callback_calls": 0,
+      "evidence_complete": true
+    },
+    "sites": [
+      {
+        "file": "a.kt",
+        "line": 2,
+        "context": "CODE"
+      }
+    ],
+    "documentation_links": 1,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0
+  },
+  "9bed92b8a8b5b1ecb239c155": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": {},
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 0,
+    "accounted": ""
+  },
+  "aaca742d27d33d0211c80b9d": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": {
+      "b.kt": [
+        "1: val x = value()"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 1,
+    "accounted": "b.kt:1:8"
+  },
+  "b534403fca03b72c0001d060": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": {
+      "b.kt": [
+        "1: val x = value() + other.value",
+        "1: val x = value() + other.value"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 2,
+    "accounted": "b.kt:1:8\nb.kt:1:24"
+  },
+  "d35a75fbc26c3490b0aaccdf": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": [],
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0
+  },
+  "e0fd1b3b8d6509c8eb1b2803": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": {
+      "b.kt": [
+        "1: val x = value() + valueOf + my_value"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 1,
+    "accounted": "b.kt:1:8"
+  },
+  "e1b7c256a888fbcbfe05ef7d": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": {
+      "b.kt": [
+        "1: val x = value() + \"a\\b\"\t"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 1,
+    "accounted": "b.kt:1:9"
+  },
+  "e505e89b6c3ed19e2ca4aac3": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": {
+      "b.kt": [
+        "1: value()"
+      ],
+      "m/src/integrationTest/kotlin/T.kt": 2
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 3,
+    "accounted": "b.kt:1:0\nm/src/integrationTest/kotlin/T.kt:1:0\nm/src/integrationTest/kotlin/T.kt:2:0"
+  },
+  "f6552913d892481dec9cce4d": {
+    "completeness": {
+      "type": "complete",
+      "status": "complete",
+      "exhaustive": true,
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "evidence_complete": true
+    },
+    "sites": {
+      "b.kt": [
+        "1: value()"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 3,
+    "accounted": "b.kt:1:0\nb.kt:2:0\nb.kt:3:0"
   }
 }

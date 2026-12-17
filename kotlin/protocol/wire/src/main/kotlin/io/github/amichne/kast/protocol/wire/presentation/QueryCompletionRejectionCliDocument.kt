@@ -63,7 +63,7 @@ internal sealed interface QueryCompletionEvidenceCliDocument {
     ) : QueryCompletionEvidenceCliDocument {
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val instruction: String =
-            "Retained output is available. Use nextQuery to read it without another semantic read. Keep the original incomplete verdict when you report these rows."
+            "Retained output is available. Use nextQuery to read it without another semantic read. Report these rows as an incomplete answer."
     }
 
     @Serializable

@@ -131,8 +131,8 @@ kast recipe collect --name OrderService --in services/orders --source-set main -
 - The `Completeness:` line says `complete` with the row count, or names what keeps the result from being complete:
   its status, a search that is not exhaustive, failures, omissions, and incomplete evidence.
   It also counts the stored-lambda calls that have no caller row.
-- The model and each selected declared effect set show the basis of a caller answer. A selected set can have no applied rules.
-  With `--json`, inspect `completeness.completion.model` and `completeness.completion.declared_effect_sets[].rules[]`.
+- The proof model and each selected declared effect set show the basis of a caller answer. A selected set can have no applied rules.
+  With `--json`, inspect `completeness.proof_model.id` and `completeness.proof_model.declared_effect_sets[].rules[]`.
 
 ### Details — Follow results and caller connections
 

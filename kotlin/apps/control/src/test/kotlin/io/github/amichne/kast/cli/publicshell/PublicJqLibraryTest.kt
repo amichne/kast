@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -176,10 +177,10 @@ class PublicJqLibraryTest {
 
         assertQuestion(guardJson.encodeToJsonElement("question"))
         assertQuestion(guardJson.encodeToJsonElement(GuardQuestion(output = "SYMBOLS")))
-        val completion = GuardCompletion("COMPLETE_ONLY", "COMPILER_RESOLVED_STATIC_V1")
+        val proofModel = GuardProofModel("COMPILER_RESOLVED_STATIC_V1")
         assertQuestion(
-            guardJson.encodeToJsonElement(GuardQuestion(completion, "SYMBOLS")),
-            guardJson.encodeToJsonElement(GuardQuestion(completion)),
+            guardJson.encodeToJsonElement(GuardQuestion(proofModel, "SYMBOLS")),
+            guardJson.encodeToJsonElement(GuardQuestion(proofModel)),
         )
         // A rejection without retained evidence, such as workspace-not-ready, passes whole.
         val bare = GuardReply("rejected_document", GuardDocument("rejected", GuardRejection("workspace-not-ready")))
@@ -222,9 +223,13 @@ private data class GuardDocument(
 @Serializable
 private data class GuardEvidence(val preview: List<String>?, val question: JsonElement?, val nextQuery: GuardNextQuery)
 
-@Serializable private data class GuardQuestion(val completion: GuardCompletion? = null, val output: String? = null)
+@Serializable
+private data class GuardQuestion(
+    @SerialName("proof_model") val proofModel: GuardProofModel? = null,
+    val output: String? = null,
+)
 
-@Serializable private data class GuardCompletion(val type: String, val model: String)
+@Serializable private data class GuardProofModel(val id: String)
 
 @Serializable private data class GuardNextQuery(val result: String)
 

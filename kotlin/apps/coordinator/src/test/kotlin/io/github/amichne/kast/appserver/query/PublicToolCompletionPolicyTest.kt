@@ -1,7 +1,7 @@
 package io.github.amichne.kast.appserver.query
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
@@ -33,7 +33,7 @@ class PublicToolCompletionPolicyTest {
         assertFalse(input.jsonObject.getValue("request").jsonObject.containsKey("completion"))
         val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input) as Refinement.Refined
         val run = (admitted.value.canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run
-        assertEquals(QueryCompletionDocument(), QueryQuestionDocument.from(run).completion)
+        assertEquals(QueryProofModelDocument(), QueryQuestionDocument.from(run).proofModel)
     }
 
     @Test

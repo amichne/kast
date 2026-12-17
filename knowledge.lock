@@ -39,9 +39,9 @@
       }
     },
     "completion-effect-sets": {
-      "symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryCompletionDocument": {
+      "symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryProofModelDocument": {
         "algorithm": "sha256",
-        "sha256": "7c76e98eef42b07ad88eafb337f794e69573826bdf7cb7eaa70e450c579ac0cc"
+        "sha256": "c01d0908179487b9ef7f522a90501bf1cd6ff201ebc8b252137900475ec7b756"
       }
     },
     "control-directory": {
@@ -485,12 +485,12 @@
     },
     "completion-effect-sets": {
       "AGENTS.md#always": {
-        "passage": "5f48e9956c2b1b4d3b960b0c3a130eb030b83089994298531d1aa4cc350d80b2",
-        "statement": "2f6aea0b202847d3bb5f2684640ac8012d7505c494af3e5937a5f916c094ae8a"
+        "passage": "2dfbe54a63482442da28481cd860a2b05e6d5caddca10982443ff32e14f21426",
+        "statement": "6388ae98f7be14bed5115c72515b675e9a62da7d6257f0983d18d656f233f52e"
       },
       "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#completion-and-trace": {
-        "passage": "70081239373c439bc600466c2b64fcd96a942e788a03e4ec75c870cd4d71cf1b",
-        "statement": "2f6aea0b202847d3bb5f2684640ac8012d7505c494af3e5937a5f916c094ae8a"
+        "passage": "3a88bda0cdeb7516b387c4e1dbba9c8affe53c2178ddb8a034e48d4ed409bcbf",
+        "statement": "6388ae98f7be14bed5115c72515b675e9a62da7d6257f0983d18d656f233f52e"
       }
     },
     "directory-policy": {

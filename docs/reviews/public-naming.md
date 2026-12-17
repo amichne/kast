@@ -35,7 +35,10 @@ The maintainer decided these items on 2026-12-17. The next release swaps each na
 | --- | --- |
 | A callback effect pack becomes a declared effect set: `--declared-effects`, `kast declared-effects check`, `kast-declared-effects.json` with `files`, and effect files with `set` and `rules`. | Done in public contract 20. |
 | The outcome `qualified` becomes `partial` in every public value, such as `status`, coverage type and `DECLARATIONS_PARTIAL`. | Done in public contract 20. Internal Kotlin types such as `OperationOutcome.Qualified` keep their names until a refactor that changes no contract. |
-| `verdict` becomes `completeness`, `kast recipe verdict` becomes `kast recipe collect`, and `completion` becomes `proof_model`. | Not started. It changes the shape of the query question document, so it needs its own contract version. |
+| `verdict` becomes `completeness`, `kast recipe verdict` becomes `kast recipe collect`, `verdicts` becomes `completeness_by_list`, and `VERDICT/` becomes `INCOMPLETE/`. | Done in the recipe shell and the CLI. These names are not part of the tool contract. |
+| `completion` becomes `proof_model` with `id` and `declared_effect_sets`. Its `type` field, which had only the value `COMPLETE_ONLY`, is removed. | Done in public contract 21. The semantic header keeps its `completion` summary, because it reports the policy and the model of one reply. |
+| `completeness.type`, `status`, `exhaustive`, `failures`, `omissions` and `evidence_complete` become `completeness.state` and `completeness.gaps[]`. | Not decided. It changes the shape of the summary that scripts match. |
+| The internal types `CallbackEffectRuleVerdict` and `DeclaredCallbackEffectVerdict`. | Not started. The rename changes no contract. |
 | Casing, the flag renames, the MCP tool names and the lower-impact names. | Deferred to a later change. |
 
 ## Criteria

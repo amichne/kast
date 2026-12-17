@@ -9,8 +9,8 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.CompilerSymbolEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ProtocolSourceText
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
@@ -60,7 +60,7 @@ internal object SitesReplyFixtures {
         RecipeCallers.question.copy(
             steps = bounded(QueryStepDocument.Related(RelationKindDocument.REFERENCES)),
             output = QueryOutputDocument.Occurrences,
-            completion = QueryCompletionDocument(),
+            proofModel = QueryProofModelDocument(),
         )
 
     fun reference(
