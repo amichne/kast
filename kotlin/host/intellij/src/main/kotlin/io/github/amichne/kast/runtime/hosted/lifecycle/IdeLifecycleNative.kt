@@ -204,6 +204,7 @@ internal class IdeLifecycleNative(
         val importScopes = mutableListOf<InitialImportScope>()
         try {
             if (operation.remaining() is Refinement.Rejected) return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
+            relocateSeededGradleModelBeforeOpen(root)
             val project =
                 when (val opened = openNative(root, importScopes)) {
                     is Refinement.Refined -> opened.value
