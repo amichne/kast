@@ -4,20 +4,17 @@ import io.github.amichne.kast.appserver.selectedBrokerJbr
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
-/** Native receipt parsing must preserve ownership rejection before any launchd effect. */
+/** Native disable outside an installation transition must leave unowned service files exactly as it found them. */
 @Tag("public-launcher")
 class NativePublishedReceiptTest {
     @Test
-    fun `native disable reads a prior receipt and preserves an unowned login entry`(@TempDir evidence: Path) {
+    fun `native disable preserves a prior receipt and an unowned login entry`(@TempDir evidence: Path) {
         NativePublicFixture(evidence).use { fixture ->
             val selected = selectedBrokerJbr(fixture.home)
             Files.writeString(
@@ -56,10 +53,8 @@ class NativePublishedReceiptTest {
             try {
                 assertTrue(child.waitFor(20, TimeUnit.SECONDS), "Native receipt admission did not settle")
                 val error = Files.readString(evidence.resolve("disable.stderr"))
-                assertEquals(64, child.exitValue(), error)
-                val rejected = Json.parseToJsonElement(error.trim()).jsonObject
-                assertEquals("management", rejected.getValue("type").jsonPrimitive.content)
-                assertEquals("SERVICE_OWNERSHIP_UNPROVEN", rejected.getValue("failure").jsonPrimitive.content)
+                assertEquals(0, child.exitValue(), error)
+                assertEquals("", error)
                 assertEquals(priorReceipt, Files.readString(receipt))
                 assertEquals("unowned login entry\n", Files.readString(login))
             } finally {
