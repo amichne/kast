@@ -73,7 +73,10 @@ internal fun observeSemanticCoordinator(
             is Refinement.Rejected -> return null
         }
     val state = InstallationLayout.of(installation).state
-    val path = state.readiness(CoordinatorHostProfile.of(manifest.codexHome))
+    // An earlier release published its readiness under a Codex-home key; it is observed until that coordinator retires.
+    val path =
+        state.coordinatorReadiness.takeIf { Files.exists(it, NOFOLLOW_LINKS) }
+            ?: state.legacyReadiness(CoordinatorHostProfile.of(manifest.codexHome))
     if (Files.notExists(path, NOFOLLOW_LINKS))
         return if (Files.notExists(state.epoch, NOFOLLOW_LINKS)) inactiveCoordinator(installation, null) else null
     val raw =

@@ -32,7 +32,7 @@ class BrokerEndpointAliasTest {
         val root = Files.createDirectories(temporary.resolve("physical-version-" + "v".repeat(100))).toRealPath()
         val run = Files.createDirectories(root.resolve("state/run")).toRealPath()
         Files.setPosixFilePermissions(run, PosixFilePermissions.fromString("rwx------"))
-        val layout = BrokerInstallationLayout.from(root.resolve("bin/kast"), root.resolve("host"))
+        val layout = BrokerInstallationLayout.from(root.resolve("bin/kast"))
         val socket = (BrokerSocketPath.prepareInstalled(run.resolve("u.sock")) as Validation.Validated).value
         val receipt = (socket.route as BrokerSocketRoute.PrivateUpstream).receipt
         try {
@@ -184,7 +184,7 @@ class BrokerEndpointAliasTest {
     @Test
     fun `planned absent alias is observed passively without creation`(@TempDir temporary: Path) {
         val physical = temporary.toRealPath().resolve("version-" + "x".repeat(100))
-        val layout = BrokerInstallationLayout.from(physical.resolve("bin/kast"), temporary)
+        val layout = BrokerInstallationLayout.from(physical.resolve("bin/kast"))
         assertEquals(
             BrokerSocketPathObservation.Absent,
             JdkBrokerSocketPathObserver.observe(layout.privatePublicSocket),

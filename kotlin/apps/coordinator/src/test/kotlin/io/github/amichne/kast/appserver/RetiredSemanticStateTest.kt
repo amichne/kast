@@ -1,5 +1,6 @@
 package io.github.amichne.kast.appserver
 
+import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.kernel.Validation
 import java.nio.file.Files
 import java.nio.file.Path
@@ -64,6 +65,29 @@ class RetiredSemanticStateTest {
             }
         }
 
+    @Test
+    fun `retirement consumes the coordinator state that an earlier release keyed by its Codex home`() =
+        withFenceableCoordinatorPayload { root, _ ->
+            runBlocking {
+                val legacy = semanticLaunchFixture(root, InstalledSemanticCoordinator.legacyReadinessPath(root, root))
+                Files.writeString(legacy.log, "coordinator log")
+                Files.writeString(legacy.lock, "")
+                val appServer = Files.writeString(legacy.state.resolve("launch-environment"), "preserve")
+                fenceInstallation(root)
+                writeServiceState(legacy.readiness, starting(root, exitedProcess()))
+
+                assertEquals(SemanticCoordinatorRetirement.EXITED, retireFencedSemanticCoordinator(root, root))
+                assertFalse(Files.exists(legacy.readiness))
+                assertFalse(Files.exists(legacy.log))
+                assertFalse(Files.exists(legacy.lock))
+                assertEquals("preserve", Files.readString(appServer))
+
+                Files.delete(appServer)
+                assertEquals(SemanticCoordinatorRetirement.ABSENT, retireFencedSemanticCoordinator(root, root))
+                assertFalse(Files.exists(InstallationLayout.of(root).state.legacyBrokers))
+            }
+        }
+
     private fun starting(root: Path, process: ServiceProcessIncarnation) =
         BrokerServiceStateDocument.Starting(
             BROKER_SERVICE_STATE_SCHEMA_VERSION,
@@ -93,13 +117,16 @@ class RetiredSemanticStateTest {
     }
 }
 
-internal fun semanticLaunchFixture(root: Path): SemanticServiceLaunch {
+internal fun semanticLaunchFixture(
+    root: Path,
+    readiness: Path = InstalledSemanticCoordinator.readinessPath(root),
+): SemanticServiceLaunch {
     val executable = root.resolve("share/kast/libexec/kast-management")
     Files.createDirectories(executable.parent)
     Files.writeString(executable, "fixture")
     Files.setPosixFilePermissions(executable, PosixFilePermissions.fromString("rwx------"))
-    val command = checkNotNull(SemanticServiceLaunch.admit(root, root, emptyMap()))
-    for (directory in listOf(command.state.parent.parent, command.state.parent, command.state)) {
+    val command = checkNotNull(SemanticServiceLaunch.admit(root, root, emptyMap(), readiness))
+    for (directory in generateSequence(command.state) { it.parent }.takeWhile { it != root }.toList().reversed()) {
         Files.createDirectories(directory)
         Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwx------"))
     }

@@ -72,7 +72,7 @@ class NativeCoordinatorCompositionTest {
     }
 
     private fun unadmittedReadiness(fixture: NativePublicFixture): Path {
-        val readiness = InstalledSemanticCoordinator.readinessPath(fixture.installation, fixture.home)
+        val readiness = InstalledSemanticCoordinator.readinessPath(fixture.installation)
         Files.createDirectories(readiness.parent, PosixFilePermissions.asFileAttribute(privateDirectory))
         Files.writeString(readiness, "{")
         Files.setPosixFilePermissions(readiness, PosixFilePermissions.fromString("rw-------"))
