@@ -89,7 +89,15 @@ internal class AffectedJavaCensus(tokens: List<AffectedToken>) : CensusReader(to
     }
 
     private fun constructor(name: String) {
-        found += AffectedCensusDeclaration(name, AffectedKind.CONSTRUCTOR, tokens[index].line, local(), traits.toSet())
+        found +=
+            AffectedCensusDeclaration(
+                name,
+                AffectedKind.CONSTRUCTOR,
+                tokens[index].line,
+                local(),
+                traits.toSet(),
+                owner = owner(),
+            )
     }
 
     /** A constructor follows an access modifier, an annotation, type parameters or the end of a member. */
