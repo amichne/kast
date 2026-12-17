@@ -1,14 +1,12 @@
 {
   "completeness": {
-    "type": "complete",
-    "status": "complete",
-    "exhaustive": true,
+    "state": "complete",
     "failures": 0,
     "omissions": 0,
     "total": 1,
     "excluded_callback_calls": 0,
     "proof_model": { "id": "COMPILER_RESOLVED_STATIC_V1" },
-    "evidence_complete": true
+    "gaps": []
   },
   "sites": [{ "file": "B.kt", "line": 1, "context": "CODE", "text": "class B : Target" }],
   "documentation_links": 0,

@@ -1,14 +1,12 @@
 {
   "completeness": {
-    "type": "complete",
-    "status": "complete",
-    "exhaustive": true,
+    "state": "complete",
     "failures": 0,
     "omissions": 0,
     "total": 6,
     "excluded_callback_calls": 0,
     "proof_model": { "id": "COMPILER_RESOLVED_STATIC_V1" },
-    "evidence_complete": true
+    "gaps": []
   },
   "sites": [
     { "file": "A.kt", "line": 3, "context": "CODE", "column": 8 },

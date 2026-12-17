@@ -258,7 +258,7 @@ private fun classified(report: SitesReport, target: AffectedTarget, ranges: List
         }
     }
     val completeness = report.completeness
-    val gaps = completeness.gaps()
+    val gaps = completeness.gaps
     val cause =
         when {
             gaps.isNotEmpty() -> AffectedUsesCause.Incomplete(gaps)
