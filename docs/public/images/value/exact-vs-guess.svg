@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="t d">
+<title id="t">A text match list compared with an exact set of uses</title>
+<desc id="d">Text search for getTotal finds two uses, a comment, a string and a different method, and misses a Kotlin property access. Kast lists exactly the three uses of Order.getTotal, including the Kotlin property access, and marks the answer complete.</desc>
+<style>
+  text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .card { fill: #FFFFFF; stroke: #E4E4DF; }
+  .mut { fill: #6B6D66; }
+  .acc { fill: #3154C7; }
+  .acc-s { stroke: #3154C7; }
+  .acc-soft { fill: #EEF2FF; }
+  .warn { fill: #B45309; }
+  .warn-s { stroke: #B45309; }
+  .warn-soft { fill: #FDF3E7; }
+  .bad { fill: #B91C1C; }
+  .bad-s { stroke: #B91C1C; }
+  .bad-soft { fill: #FDECEC; }
+  .off { fill: #C9CAC4; }
+  .off-s { stroke: #C9CAC4; }
+  .line-s { stroke: #9C9E96; }
+  .panel { fill: #F6F6F3; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #ECECE8; }
+    .card { fill: #1F201E; stroke: #34352F; }
+    .mut { fill: #A3A59C; }
+    .acc { fill: #8FA7FF; }
+    .acc-s { stroke: #8FA7FF; }
+    .acc-soft { fill: #232A45; }
+    .warn { fill: #F0A35E; }
+    .warn-s { stroke: #F0A35E; }
+    .warn-soft { fill: #3A2A1A; }
+    .bad { fill: #F87171; }
+    .bad-s { stroke: #F87171; }
+    .bad-soft { fill: #3D1F1F; }
+    .off { fill: #4A4B46; }
+    .off-s { stroke: #4A4B46; }
+    .line-s { stroke: #6B6D66; }
+    .panel { fill: #262724; }
+  }
+</style>
+
+<style>
+  .c0 { fill: #d47628; }
+  .c1 { fill: #636363; }
+  .c2 { fill: #693acf; }
+  .c3 { fill: #737373; }
+  .c4 { fill: #199f43; }
+  .c5 { fill: #0a0a0a; }
+  @media (prefers-color-scheme: dark) {
+    .c0 { fill: #ffa359; }
+    .c1 { fill: #636363; }
+    .c2 { fill: #9d6afb; }
+    .c3 { fill: #737373; }
+    .c4 { fill: #5ecc71; }
+    .c5 { fill: #fafafa; }
+  }
+</style>
+<rect class="card" x="0.5" y="0.5" width="959" height="419" rx="14"/>
+<text x="30" y="46" font-size="16" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Text search for getTotal</text>
+<text x="30" y="66" font-size="12" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">lines that contain the word</text>
+<text x="495" y="46" font-size="16" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Kast for Order.getTotal()</text>
+<text x="495" y="66" font-size="12" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">uses that the compiler resolves to that method</text>
+<rect x="30" y="84" width="435" height="212" rx="20" fill="none" class="warn-s" stroke-width="2" stroke-dasharray="6 6"/>
+<circle cx="54" cy="114" r="6" class="acc"/>
+<text x="72" y="118" font-size="12" text-anchor="start" class="mono mut" xml:space="preserve" style="white-space:pre">Billing.java:40</text>
+<text x="200" y="118" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">order</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
+<text x="449" y="118" font-size="12" text-anchor="end" class="mut" xml:space="preserve" style="white-space:pre">a use</text>
+<circle cx="54" cy="148" r="6" class="acc"/>
+<text x="72" y="152" font-size="12" text-anchor="start" class="mono mut" xml:space="preserve" style="white-space:pre">Report.java:12</text>
+<text x="200" y="152" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">o</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
+<text x="449" y="152" font-size="12" text-anchor="end" class="mut" xml:space="preserve" style="white-space:pre">a use</text>
+<rect x="48" y="176" width="12" height="12" rx="2" class="warn"/>
+<text x="72" y="186" font-size="12" text-anchor="start" class="mono mut" xml:space="preserve" style="white-space:pre">Order.java:8</text>
+<text x="200" y="186" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c3">// getTotal is cached</tspan></text>
+<text x="449" y="186" font-size="12" text-anchor="end" class="mut" xml:space="preserve" style="white-space:pre">a comment</text>
+<rect x="48" y="210" width="12" height="12" rx="2" class="warn"/>
+<text x="72" y="220" font-size="12" text-anchor="start" class="mono mut" xml:space="preserve" style="white-space:pre">Labels.kt:31</text>
+<text x="200" y="220" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c4">"getTotal"</tspan></text>
+<text x="449" y="220" font-size="12" text-anchor="end" class="mut" xml:space="preserve" style="white-space:pre">a string</text>
+<circle cx="54" cy="250" r="6" class="off"/>
+<text x="72" y="254" font-size="12" text-anchor="start" class="mono mut" xml:space="preserve" style="white-space:pre">Invoice.java:22</text>
+<text x="200" y="254" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">invoice</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
+<text x="449" y="254" font-size="12" text-anchor="end" class="mut" xml:space="preserve" style="white-space:pre">another method</text>
+<circle cx="54" cy="318" r="6" fill="none" class="bad-s" stroke-width="2"/>
+<text x="72" y="322" font-size="12" text-anchor="start" class="mono mut" xml:space="preserve" style="white-space:pre">Cart.kt:17</text>
+<text x="200" y="322" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c5">order.total</tspan></text>
+<text x="449" y="322" font-size="12" text-anchor="end" class="bad" font-weight="600" xml:space="preserve" style="white-space:pre">missed</text>
+<text x="30" y="348" font-size="12" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Kotlin calls the Java getter as a property. The word never appears.</text>
+<rect x="495" y="84" width="435" height="148" rx="20" fill="none" class="acc-s" stroke-width="2"/>
+<circle cx="519" cy="114" r="6" class="acc"/>
+<text x="537" y="118" font-size="12" text-anchor="start" class="mono mut" xml:space="preserve" style="white-space:pre">Billing.java:40</text>
+<text x="665" y="118" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">order</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
+<text x="914" y="118" font-size="12" text-anchor="end" class="mut" xml:space="preserve" style="white-space:pre">Java</text>
+<circle cx="519" cy="148" r="6" class="acc"/>
+<text x="537" y="152" font-size="12" text-anchor="start" class="mono mut" xml:space="preserve" style="white-space:pre">Report.java:12</text>
+<text x="665" y="152" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">o</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
+<text x="914" y="152" font-size="12" text-anchor="end" class="mut" xml:space="preserve" style="white-space:pre">Java</text>
+<circle cx="519" cy="182" r="6" class="acc"/>
+<text x="537" y="186" font-size="12" text-anchor="start" class="mono mut" xml:space="preserve" style="white-space:pre">Cart.kt:17</text>
+<text x="665" y="186" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c5">order.total</tspan></text>
+<text x="914" y="186" font-size="12" text-anchor="end" class="mut" xml:space="preserve" style="white-space:pre">Kotlin property syntax</text>
+<circle cx="519" cy="214" r="8" class="acc"/><path d="M515 214 l3 3 l5 -6" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="535" y="219" font-size="13" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">3 uses · complete</text>
+<text x="495" y="262" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Listed apart as text matches: Order.java:8, Labels.kt:31.</text>
+<text x="495" y="284" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Invoice.getTotal() is another declaration, with its own list.</text>
+<line x1="30" y1="372" x2="930" y2="372" class="line-s" stroke-opacity="0.35"/>
+<text x="30" y="398" font-size="13" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">A match list has no edge: you cannot tell what is missing. An exact set has one, so you can trust it when it is empty.</text>
+</svg>

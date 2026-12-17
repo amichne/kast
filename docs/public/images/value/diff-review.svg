@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="432" viewBox="0 0 960 432" role="img" aria-labelledby="t d">
+<title id="t">Uses that a diff does not show</title>
+<desc id="d">A diff swaps the two Account parameters of transfer and updates the calls in Payouts.kt and Refunds.kt. kast affected lists the uses the diff does not edit: Settlement.kt line 118 in production code, which still compiles with the old argument order, and a test. The list is complete.</desc>
+<style>
+  text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .card { fill: #FFFFFF; stroke: #E4E4DF; }
+  .mut { fill: #6B6D66; }
+  .acc { fill: #3154C7; }
+  .acc-s { stroke: #3154C7; }
+  .acc-soft { fill: #EEF2FF; }
+  .warn { fill: #B45309; }
+  .warn-s { stroke: #B45309; }
+  .warn-soft { fill: #FDF3E7; }
+  .bad { fill: #B91C1C; }
+  .bad-s { stroke: #B91C1C; }
+  .bad-soft { fill: #FDECEC; }
+  .off { fill: #C9CAC4; }
+  .off-s { stroke: #C9CAC4; }
+  .line-s { stroke: #9C9E96; }
+  .panel { fill: #F6F6F3; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #ECECE8; }
+    .card { fill: #1F201E; stroke: #34352F; }
+    .mut { fill: #A3A59C; }
+    .acc { fill: #8FA7FF; }
+    .acc-s { stroke: #8FA7FF; }
+    .acc-soft { fill: #232A45; }
+    .warn { fill: #F0A35E; }
+    .warn-s { stroke: #F0A35E; }
+    .warn-soft { fill: #3A2A1A; }
+    .bad { fill: #F87171; }
+    .bad-s { stroke: #F87171; }
+    .bad-soft { fill: #3D1F1F; }
+    .off { fill: #4A4B46; }
+    .off-s { stroke: #4A4B46; }
+    .line-s { stroke: #6B6D66; }
+    .panel { fill: #262724; }
+  }
+</style>
+
+<style>
+  .c0 { fill: #d32a61; }
+  .c1 { fill: #0a0a0a; }
+  .c2 { fill: #693acf; }
+  .c3 { fill: #a631be; }
+  @media (prefers-color-scheme: dark) {
+    .c0 { fill: #ff678d; }
+    .c1 { fill: #fafafa; }
+    .c2 { fill: #9d6afb; }
+    .c3 { fill: #d568ea; }
+  }
+</style>
+<rect class="card" x="0.5" y="0.5" width="959" height="431" rx="14"/>
+<text x="30" y="46" font-size="16" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Your diff</text>
+<text x="30" y="66" font-size="12" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">swaps two parameters of the same type, and updates the calls it finds</text>
+<rect x="30" y="84" width="430" height="250" rx="12" class="panel"/>
+<text x="46" y="116" font-size="12" text-anchor="start" class="mono mut" font-weight="600" xml:space="preserve" style="white-space:pre">Payments.kt</text>
+<rect x="38" y="125" width="414" height="21" rx="4" class="bad-soft"/><text x="46" y="140" font-size="12.5" text-anchor="start" class="mono bad" xml:space="preserve" style="white-space:pre">-</text>
+<text x="64" y="140" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">fun</tspan><tspan class="c1"> </tspan><tspan class="c2">transfer</tspan><tspan class="c1">(from: </tspan><tspan class="c3">Account</tspan><tspan class="c1">, to: </tspan><tspan class="c3">Account</tspan><tspan class="c1">)</tspan></text>
+
+<rect x="38" y="149" width="414" height="21" rx="4" class="acc-soft"/><text x="46" y="164" font-size="12.5" text-anchor="start" class="mono acc" xml:space="preserve" style="white-space:pre">+</text>
+<text x="64" y="164" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">fun</tspan><tspan class="c1"> </tspan><tspan class="c2">transfer</tspan><tspan class="c1">(to: </tspan><tspan class="c3">Account</tspan><tspan class="c1">, from: </tspan><tspan class="c3">Account</tspan><tspan class="c1">)</tspan></text>
+
+<text x="46" y="194" font-size="12" text-anchor="start" class="mono mut" font-weight="600" xml:space="preserve" style="white-space:pre">Payouts.kt</text>
+<rect x="38" y="203" width="414" height="21" rx="4" class="bad-soft"/><text x="46" y="218" font-size="12.5" text-anchor="start" class="mono bad" xml:space="preserve" style="white-space:pre">-</text>
+<text x="64" y="218" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c2">transfer</tspan><tspan class="c1">(treasury, seller)</tspan></text>
+
+<rect x="38" y="227" width="414" height="21" rx="4" class="acc-soft"/><text x="46" y="242" font-size="12.5" text-anchor="start" class="mono acc" xml:space="preserve" style="white-space:pre">+</text>
+<text x="64" y="242" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c2">transfer</tspan><tspan class="c1">(seller, treasury)</tspan></text>
+
+<text x="46" y="272" font-size="12" text-anchor="start" class="mono mut" font-weight="600" xml:space="preserve" style="white-space:pre">Refunds.kt</text>
+<rect x="38" y="281" width="414" height="21" rx="4" class="bad-soft"/><text x="46" y="296" font-size="12.5" text-anchor="start" class="mono bad" xml:space="preserve" style="white-space:pre">-</text>
+<text x="64" y="296" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c2">transfer</tspan><tspan class="c1">(shop, buyer)</tspan></text>
+
+<rect x="38" y="305" width="414" height="21" rx="4" class="acc-soft"/><text x="46" y="320" font-size="12.5" text-anchor="start" class="mono acc" xml:space="preserve" style="white-space:pre">+</text>
+<text x="64" y="320" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c2">transfer</tspan><tspan class="c1">(buyer, shop)</tspan></text>
+
+<text x="30" y="360" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">It compiles. The tests you changed pass.</text>
+<text x="500" y="46" font-size="15" text-anchor="start" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre">kast affected --base main</text>
+<text x="500" y="66" font-size="12" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">uses of what the diff changed, that the diff does not edit</text>
+<rect x="500" y="84" width="430" height="250" rx="12" fill="none" class="acc-s" stroke-width="2"/>
+<text x="520" y="116" font-size="13" text-anchor="start" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre">transfer</text>
+<text x="592" y="116" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">function in Payments.kt</text>
+<text x="520" y="140" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">2 uses inside the diff</text>
+<text x="520" y="172" font-size="13" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Uses the diff does not edit:</text>
+<rect x="512" y="184" width="406" height="30" rx="6" class="bad-soft"/>
+<text x="524" y="204" font-size="12.5" text-anchor="start" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre">Settlement.kt:118</text>
+<text x="678" y="204" font-size="12" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">production</text>
+<text x="906" y="204" font-size="12" text-anchor="end" class="bad" font-weight="600" xml:space="preserve" style="white-space:pre">still old order</text>
+<text x="524" y="238" font-size="12.5" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre">TransferTest.kt:40</text>
+<text x="678" y="238" font-size="12" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">test</text>
+<line x1="520" y1="262" x2="910" y2="262" class="line-s" stroke-opacity="0.35"/>
+<text x="520" y="288" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Check every use listed above against the diff.</text>
+<circle cx="528" cy="314" r="8" class="acc"/><path d="M524 314 l3 3 l5 -6" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="544" y="319" font-size="13" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">complete</text>
+<text x="500" y="360" font-size="12.5" text-anchor="start" class="bad" font-weight="600" xml:space="preserve" style="white-space:pre">Settlement.kt still compiles. It now moves money the wrong way.</text>
+<line x1="30" y1="384" x2="930" y2="384" class="line-s" stroke-opacity="0.35"/>
+<text x="30" y="410" font-size="13" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Kast does not judge the call. It shows you the use that nobody looked at, and says the list is complete.</text>
+</svg>

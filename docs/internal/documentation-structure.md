@@ -4,7 +4,7 @@ Kast has one Mintlify site of four pages. `docs/public/docs.json` owns navigatio
 
 | Page | Route | Reader action |
 | --- | --- | --- |
-| `index.mdx` | `/` | Decide whether Kast fits, install it, connect an agent, and run a first query. |
+| `index.mdx` | `/` | See what complete answers make possible, check them on your own code, decide whether Kast fits, and set it up. |
 | `use.mdx` | `/use` | Ask a question, run its command, and read what the answer proves. |
 | `callbacks.mdx` | `/callbacks` | Read caller attribution for calls inside lambdas, recover a callback rejection, and write and check a callback effect pack. |
 | `reference.mdx` | `/reference` | Look up a command, agent setup, setting, exit status, or recovery step. |
