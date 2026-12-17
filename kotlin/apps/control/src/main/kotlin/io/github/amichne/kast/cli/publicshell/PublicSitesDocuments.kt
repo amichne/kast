@@ -100,25 +100,59 @@ internal data class SitesOccurrenceDocument(
 
 @Serializable internal data class SitesSourceLinesDocument(val startInclusive: Int)
 
-/** The completeness fields in the order the recipe shell matches them. */
+/**
+ * The completeness summary of one collected answer, in the field order that the recipe shell matches. [state] is
+ * complete exactly when [gaps] is empty: [of] computes both from the same facts, so they cannot disagree.
+ */
+@ConsistentCopyVisibility
 @Serializable
-internal data class SitesCompleteness(
-    val type: SitesReplyType,
-    /** The first page's status, which is complete: a complete read admits no other. */
-    val status: SitesReplyType,
-    val exhaustive: Boolean,
+internal data class SitesCompleteness
+private constructor(
+    val state: CompletenessState,
     val failures: Int?,
     val omissions: Int?,
     val total: Int,
     @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
     @SerialName("proof_model") val proofModel: QueryProofModelDocument,
-    @SerialName("evidence_complete") val evidenceComplete: Boolean,
-)
+    val gaps: List<CompletenessGap>,
+) {
+    companion object {
+        /** The summary of a complete first page and every page read after it. */
+        fun of(
+            exhaustive: Boolean,
+            failures: Int?,
+            omissions: Int?,
+            total: Int,
+            excludedCallbackCalls: Int,
+            proofModel: QueryProofModelDocument,
+            evidenceComplete: Boolean,
+        ): SitesCompleteness {
+            val gaps = buildList {
+                if (!exhaustive) add(CompletenessGap.NOT_EXHAUSTIVE)
+                if (failures != 0) add(CompletenessGap.FAILURES)
+                if (omissions != 0) add(CompletenessGap.OMISSIONS)
+                if (!evidenceComplete) add(CompletenessGap.EVIDENCE_INCOMPLETE)
+            }
+            val state = if (gaps.isEmpty()) CompletenessState.COMPLETE else CompletenessState.PARTIAL
+            return SitesCompleteness(state, failures, omissions, total, excludedCallbackCalls, proofModel, gaps)
+        }
+    }
+}
 
-/** The reply type and status of the first page. Only a complete reply reaches the completeness summary. */
+/** Whether a collected answer proves every row in its scope, or only a known minimum. */
 @Serializable
-internal enum class SitesReplyType {
-    @SerialName("complete") COMPLETE
+internal enum class CompletenessState {
+    @SerialName("complete") COMPLETE,
+    @SerialName("partial") PARTIAL,
+}
+
+/** What keeps a collected answer from proving every row. An unknown count is a gap, as a nonzero count is. */
+@Serializable
+internal enum class CompletenessGap {
+    NOT_EXHAUSTIVE,
+    FAILURES,
+    OMISSIONS,
+    EVIDENCE_INCOMPLETE,
 }
 
 /** One listed site: where it is, how Kast classified it and its line without leading space. */
