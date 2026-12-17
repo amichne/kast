@@ -131,7 +131,7 @@ internal class NativePublicFixture(
             .also(children::add)
 
     fun startSemanticCoordinator() {
-        val readiness = InstalledSemanticCoordinator.readinessPath(installation, home)
+        val readiness = InstalledSemanticCoordinator.readinessPath(installation)
         Files.createDirectories(readiness.parent)
         val service = "sha256:" + digest(installation.toString())
         val kast = Files.writeString(installation.resolve("bin/kast"), "#!/bin/sh\nexit 0\n")

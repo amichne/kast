@@ -61,6 +61,12 @@ class PassiveSemanticCoordinatorTest {
     }
 
     @Test
+    fun `a coordinator that an earlier release keyed by its Codex home is still observed`() {
+        publish(ready(started), state.legacyReadiness(CoordinatorHostProfile.of(CODEX_HOME)))
+        assertEquals(Observation.verified("0.0.4808"), observeRuntime(installation) { _, _ -> reply() }.loadedVersion)
+    }
+
+    @Test
     fun `no readiness record and no socket means the coordinator is not running`() {
         assertEquals(RuntimeObservationFailure.COORDINATOR_NOT_RUNNING, failureWithoutExchange())
     }
@@ -150,12 +156,12 @@ class PassiveSemanticCoordinatorTest {
 
     private fun failureWithoutExchange(): RuntimeObservationFailure = failure { error("Unexpected exchange") }
 
-    private fun readiness(): Path = state.readiness(CoordinatorHostProfile.of(CODEX_HOME))
+    private fun readiness(): Path = state.coordinatorReadiness
 
-    private fun publish(record: SemanticFixtureReadiness) {
-        Files.createDirectories(readiness().parent)
+    private fun publish(record: SemanticFixtureReadiness, path: Path = readiness()) {
+        Files.createDirectories(path.parent)
         val owned = record.copy(serviceIdentity = record.serviceIdentity ?: "sha256:${sha256Text("$installation")}")
-        Files.writeString(readiness(), Json { explicitNulls = false }.encodeToString(owned))
+        Files.writeString(path, Json { explicitNulls = false }.encodeToString(owned))
     }
 
     private fun ready(startedAt: Instant, socketKey: String? = null) =

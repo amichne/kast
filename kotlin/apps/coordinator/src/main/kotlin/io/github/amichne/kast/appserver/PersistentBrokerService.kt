@@ -386,7 +386,7 @@ private constructor(
                     is Refinement.Refined -> admission.value
                     is Refinement.Rejected -> return rejected(PersistentBrokerServiceFailure.CONFIGURATION_REJECTED)
                 }
-            val installation = BrokerInstallationLayout.from(kast, codexHome)
+            val installation = BrokerInstallationLayout.from(kast)
             val publicEndpoint =
                 BrokerPublicEndpoint.select(installation, codexHome, admittedConfiguration.publicEndpointMode)
             val stateDirectory = installation.broker

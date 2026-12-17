@@ -4,6 +4,8 @@ import io.github.amichne.kast.appserver.runtime.BrokerControlRoute
 import io.github.amichne.kast.appserver.runtime.BrokerUpstreamConnectionAdmission
 import io.github.amichne.kast.appserver.runtime.connectCodexUnixWebSocket
 import io.github.amichne.kast.kernel.Refinement
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -25,23 +27,53 @@ enum class SemanticCoordinatorRetirement {
 suspend fun retireFencedSemanticCoordinator(installation: Path, home: Path): SemanticCoordinatorRetirement {
     if (InstallationLifecycleFence.observe(installation) != InstallationLifecycleStartAdmission.TRANSITION_IN_PROGRESS)
         return SemanticCoordinatorRetirement.UNFENCED
-    val readiness = InstalledSemanticCoordinator.readinessPath(installation, home)
     val executable = controlRuntimeExecutable()
-    val retired =
-        when (val state = SemanticPublicationState.inspectOwned(installation, readiness, executable)) {
-            SemanticPublicationState.Missing -> SemanticCoordinatorRetirement.ABSENT
-            is SemanticPublicationState.Stale -> SemanticCoordinatorRetirement.EXITED
-            is SemanticPublicationState.Published -> retirePublished(installation, state.publication)
-            is SemanticPublicationState.Starting,
-            is SemanticPublicationState.Rejected -> SemanticCoordinatorRetirement.OWNERSHIP_UNPROVEN
+    // An earlier release published its readiness under a Codex-home key; that coordinator retires the same way.
+    // Both records share one socket, so it is judged against the records that exist: an absent record beside a
+    // recorded socket is not evidence of a foreign owner. With no record at all, the socket alone is judged.
+    val readinessPaths =
+        listOf(
+            InstalledSemanticCoordinator.readinessPath(installation),
+            InstalledSemanticCoordinator.legacyReadinessPath(installation, home),
+        )
+    val outcomes =
+        readinessPaths
+            .filterNot { Files.notExists(it, LinkOption.NOFOLLOW_LINKS) }
+            .ifEmpty { readinessPaths.take(1) }
+            .map { readiness -> retireAt(installation, readiness, executable) }
+    outcomes
+        .firstOrNull { !it.settled() }
+        ?.let {
+            return it
         }
-    if (retired != SemanticCoordinatorRetirement.ABSENT && retired != SemanticCoordinatorRetirement.EXITED)
-        return retired
+    val retired =
+        if (SemanticCoordinatorRetirement.EXITED in outcomes) SemanticCoordinatorRetirement.EXITED
+        else SemanticCoordinatorRetirement.ABSENT
     return runInterruptible(Dispatchers.IO) {
         if (BrokerServiceStartLock.removeRetiredSemanticState(installation, home)) retired
         else SemanticCoordinatorRetirement.OWNERSHIP_UNPROVEN
     }
 }
+
+private suspend fun retireAt(installation: Path, readiness: Path, executable: Path): SemanticCoordinatorRetirement =
+    when (val state = SemanticPublicationState.inspectOwned(installation, readiness, executable)) {
+        SemanticPublicationState.Missing -> SemanticCoordinatorRetirement.ABSENT
+        is SemanticPublicationState.Stale -> SemanticCoordinatorRetirement.EXITED
+        is SemanticPublicationState.Published -> retirePublished(installation, state.publication)
+        is SemanticPublicationState.Starting,
+        is SemanticPublicationState.Rejected -> SemanticCoordinatorRetirement.OWNERSHIP_UNPROVEN
+    }
+
+/** Whether the coordinator at one readiness record no longer runs. */
+private fun SemanticCoordinatorRetirement.settled(): Boolean =
+    when (this) {
+        SemanticCoordinatorRetirement.ABSENT,
+        SemanticCoordinatorRetirement.EXITED -> true
+        SemanticCoordinatorRetirement.UNFENCED,
+        SemanticCoordinatorRetirement.OWNERSHIP_UNPROVEN,
+        SemanticCoordinatorRetirement.SHUTDOWN_UNOBSERVED,
+        SemanticCoordinatorRetirement.EXIT_UNOBSERVED -> false
+    }
 
 private suspend fun retirePublished(
     installation: Path,
