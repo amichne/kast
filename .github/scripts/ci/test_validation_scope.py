@@ -225,7 +225,9 @@ class ValidationScopeTest(unittest.TestCase):
             self.assertEqual(ALL_CHECKS, classify_diff(raw))
 
     def test_audited_independent_pages_select_only_documentation(self):
-        self.assertEqual(DOCS, classify_paths((PAGE, "docs/public/use.mdx", "docs/public/reference.mdx")))
+        config = json.loads(Path("docs/public/docs.json").read_text())
+        pages = tuple(f"docs/public/{page}.mdx" for group in config["navigation"]["groups"] for page in group["pages"])
+        self.assertEqual(DOCS, classify_paths(pages))
 
     def test_documentation_consumers_keep_their_checks_without_a_product(self):
         paths = (
@@ -295,6 +297,7 @@ class ValidationScopeTest(unittest.TestCase):
             "packaging/new.gradle.kts",
             "knowledge/modules/distribution.md",
             "docs/public/images/observer.png",
+            "docs/public/new-page.mdx",
             "new-config.json",
             "docs/public/reference/new-page.mdx",
             "install.sh",

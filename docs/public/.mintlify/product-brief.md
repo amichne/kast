@@ -2,31 +2,28 @@
 
 ## Description
 
-Kast extends coding agents working on Kotlin Gradle projects with IntelliJ IDEA's compiler analysis.
+Kast gives coding agents IntelliJ IDEA's compiler analysis for Kotlin and Java in Gradle projects.
 The product shift is from inferring code meaning from text to working with compiler-resolved declarations and uses.
 Users describe their work naturally. The agent runs Kast's commands.
 The native `kast` command is the primary interface, and `kast find` is the default lookup.
 
 ## Primary audience
 
-Kotlin developers who already work with a coding agent.
+Kotlin and Java developers who work with a coding agent or from a terminal.
 The setup path supports a first installation without a checkout or an existing Kast CLI.
 
 ## Navigation and ownership
 
-The site has four pages:
+Give each major question a page in the relevant sidebar group. Use a short task label in the sidebar and the reader’s question as the page title. Keep options and exceptions with the task they support.
 
-- `index.mdx`: what Kast does, installation, agent connection, and the first query.
-- `use.mdx`: the questions you can ask, the command behind each, and what each answer proves.
-- `callbacks.mdx`: who runs a call inside a lambda, callback recovery, and declared effect sets.
-- `reference.mdx`: commands, agent setup, settings, exit statuses, and troubleshooting.
+Keep the first installation and query on `index.mdx`. Route readers by question from `use.mdx` and by command from `reference.mdx`. Keep callback attribution in `lambda-callers.mdx` and declared effect set authoring in `callbacks.mdx`.
 
-Keep the site at four pages. Every earlier route redirects to one of them.
+`docs.json` owns navigation and redirects. Preserve published paths and section bookmarks when moving an answer.
 `install.sh` owns installation. The Kast skill in `agent-tools/skills/kast` owns query wording and limits.
 
 ## Claims and limits
 
-The product standard is never silently wrong: establish the fact with evidence or expose the gap.
-A complete answer proves its scope; an answer that is not complete does not prove absence.
+Show the evidence for an answer or explain the gap.
+Only a complete, empty answer proves absence in the requested scope.
 Source relationships do not prove runtime execution.
 Do not invent successful transcripts or treat example output as a measured result.

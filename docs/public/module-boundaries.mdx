@@ -1,0 +1,38 @@
+---
+title: "Does one module still use another?"
+sidebarTitle: "Module boundaries"
+description: "Check whether production code in one Gradle module references another. Include imports and type uses, then verify what an empty result establishes."
+keywords:
+  - "module boundary"
+  - "Gradle"
+  - "references"
+  - "imports"
+  - "source sets"
+icon: "blocks"
+---
+
+Use Kast to check a dependency before you remove it. Suppose production code in `app` should no longer refer to any declaration in `legacy`. A single import would break that rule, even if nothing calls the imported code.
+
+## Check the direction
+
+Run this from the project root. Replace `legacy` with the directory that declares the code and `app` with the directory that might use it.
+
+```shell
+kast recipe verdict --all --in legacy --source-set main \
+  --relation references --relation-in app \
+  --relation-source-set main --output occurrences
+```
+
+- `--all` selects declarations in `legacy`. Limiting the search to functions would miss constructions such as `LegacyClient()`.
+- `--relation-in app` limits the uses to `app`. The two source set flags keep both sides in `main`.
+- `--output occurrences` includes uses that have no enclosing declaration, such as an import.
+
+## Read the verdict
+
+Each row names the target in `legacy`, the file in `app` and the context, such as `CODE`, `TYPE` or `IMPORT`. Inspect those locations before removing the dependency.
+
+A [complete, empty answer](/answers) rules out static references between these two scopes in the imported Gradle model. It leaves runtime uses through reflection or dependency injection open. If a declaration kind is unproven, such as a Java record in `legacy`, report the limitation.
+
+## Check it yourself
+
+In a disposable branch, start with a complete, empty answer. Add a valid import of a class from `legacy` to a production file in `app`. Run the query again and look for the file and line of the import. Undo the change after comparing the answers.

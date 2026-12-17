@@ -1,0 +1,42 @@
+---
+title: "Where does this return value go?"
+sidebarTitle: "Follow a value"
+description: "Follow the value of one Kotlin call through arguments, returns and property reads. See where the compiler loses track of it and what that means for your answer."
+keywords:
+  - "kast impact"
+  - "value flow"
+  - "returns"
+  - "arguments"
+  - "producer seed"
+icon: "route"
+---
+
+Use `kast impact` to follow the value produced by a particular call. Suppose `loadCustomer` returns a customer. You want to know where that customer or its email address goes.
+
+## Choose a call
+
+From the project root, find the function and [save its exact reference](/find-uses#select-an-overload) as `ref`.
+
+```shell
+kast find loadCustomer --fields ref
+```
+
+Use `--seed 1` for the first Kotlin call in the [caller results](/callers). Choose another call with `--seed N`.
+
+```shell
+kast impact --ref "$ref" --seed 1
+```
+
+<img src="/images/value/value-flow.svg" alt="The customer goes from loadCustomer to render. Its email goes to Transport.send, where the path stops at an external call." />
+
+## Read where the path stops
+
+Here `render` receives the customer and passes its email to `Transport.send`. Kast cannot resolve the next step of that external call. The value may travel further.
+
+A complete run reports a path count and a `Result:` reference. For an incomplete answer, report each place the paths stopped and how many stopped there. If Kast reports `PRODUCER_SEED_UNAVAILABLE`, the call has no usable starting point. Choose a call for which Kast can supply one.
+
+## Narrow the investigation
+
+- Add `--relation-production-only` to select the starting call from production callers. The number in `--seed N` counts only the remaining calls.
+- Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
+- [Declared effects](/callbacks#what-a-declared-effect-changes) can change which callers supply a starting point. The value analysis itself uses compiler evidence only.

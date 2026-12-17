@@ -16,7 +16,7 @@ icon: "scan-search"
 
 <img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
 
-[Set up Kast](#set-up) · [Run this example](#combine-answers-like-sets) · [Explore questions](/use)
+[Set up Kast](#set-up) · [Run this example](/test-calls) · [Explore questions](/use)
 
 ## Set up
 
@@ -31,7 +31,7 @@ Use an Apple silicon Mac or Linux x86-64. Kast supplies Java and the IntelliJ ru
     ```
 
     If your shell cannot find `kast`, add the directory the installer prints to your `PATH` and open a new terminal.
-    Already installed? [Update Kast](/reference#install-and-update).
+    Already installed? [Update Kast](/updates).
   </Step>
 
   <Step title="Connect your agent" id="connect">
@@ -42,7 +42,7 @@ Use an Apple silicon Mac or Linux x86-64. Kast supplies Java and the IntelliJ ru
     ```
 
     Start a new agent session in your project to load the skill, hook and MCP server.
-    See [agent setup](/reference#agent-setup) for hook permissions and other agents.
+    See [agent setup](/agents) for hook permissions and other agents.
   </Step>
 
   <Step title="Run your first query" id="first-query">
@@ -63,78 +63,29 @@ Use an Apple silicon Mac or Linux x86-64. Kast supplies Java and the IntelliJ ru
       - src/test/kotlin/shop/CheckoutTest.kt: 2
     ```
 
-    Ask your agent the same question using your function’s name. If the answer says `not complete`, [check what it proves](/use#read-an-answer). If the command fails, [troubleshoot setup](/reference#troubleshooting).
+    Ask your agent the same question using your function’s name. If the answer says `not complete`, [check what it proves](/answers). If the command fails, [troubleshoot setup](/fix-errors).
   </Step>
 </Steps>
 
 <Accordion title="What Kast runs on your machine">
   Installation, agent setup and hooks grant no trust. The first query starts a private analysis Host for the project. It stops after 30 idle minutes by default and starts again on the next query.
 
-  Queries use the installed runtime without contacting release servers. Gradle may need network access and credentials. For CI or a cloud workspace, you can [reuse an index](/reference#reuse-an-index-on-another-machine).
+  Queries use the installed runtime without contacting release servers. Gradle may need network access and credentials. For CI or a cloud workspace, you can [reuse an index](/reuse-index).
 </Accordion>
 
 ## Combine answers like sets
 
-To try the opening example, replace `orders` with your module directory. First collect the functions that the module’s test functions call.
-
-```shell
-kast recipe verdict --all --kind function --in orders \
-  --source-set test --relation callees
-```
-
-Set `tested='…'` in your shell, replacing `…` with the reference after `Result:`. Use `--without` to remove those functions from the public functions in production.
-
-```shell
-kast recipe verdict --all --kind function --in orders \
-  --source-set main --visibility public --without "$tested"
-```
-
-Kast rejects an incomplete list on the right of `--without`. Check that the final answer is complete too. A function on that list may still run indirectly through another function.
-
-[More ways to combine results](/use#write-a-query-directly) include finding callers that two functions share.
+To [run the opening example](/test-calls), collect the functions your tests call and subtract them from the public functions in production. To find [callers that two functions share](/shared-callers), intersect their caller lists instead. In both cases, [check the verdict](/answers) before drawing a conclusion.
 
 ## Check it yourself
 
-Try one change in a disposable branch. Undo it after you compare the answers.
+Try one change on a disposable branch. Compare the answers, then undo the change.
 
-<AccordionGroup>
-  <Accordion title="Distinguish a call from a comment">
-    Run `kast find submitOrder` with a function in your project. Add a comment, a string and a valid call that use its name.
+- <a id="distinguish-a-call-from-a-comment" href="/find-uses#check-it-yourself">Distinguish a call from a comment</a> by adding a real call, a comment and a string that use the same name.
+- <a id="check-a-module-boundary" href="/module-boundaries#check-it-yourself">Check a module boundary</a> by adding an import where you expect no uses.
+- <a id="find-a-call-you-missed-in-a-diff" href="/review-changes#try-a-parameter-swap">Find a call you missed in a diff</a> by swapping two same-typed parameters.
 
-    ```kotlin
-    // submitOrder runs after payment
-    val label = "submitOrder"
-    checkout.submitOrder(cart)
-    ```
-
-    Run the command again. Only the call adds a use. The comment and string count as text matches.
-  </Accordion>
-  <Accordion title="Check a module boundary">
-    Replace `legacy` and `app` with two modules where production code in the second should never use the first.
-
-    ```shell
-    kast recipe verdict --all --in legacy --source-set main \
-      --relation references --relation-in app \
-      --relation-source-set main --output occurrences
-    ```
-
-    Start with a complete, empty answer. Add a valid import of a class from `legacy` to `app`. Run the query again and look for the import’s file and line.
-  </Accordion>
-  <Accordion title="Find a call you missed in a diff">
-    Swap two parameters of the same type. Update every call except one in another file.
-
-    ```kotlin
-    // Before
-    fun transfer(from: Account, to: Account) { /* ... */ }
-    // After
-    fun transfer(to: Account, from: Account) { /* ... */ }
-    ```
-
-    Run `kast affected --base HEAD` before committing. Look for the unchanged call in the [review report](/use#review-a-change).
-  </Accordion>
-</AccordionGroup>
-
-Kast covers static relationships in the imported Gradle model. It cannot see uses that exist only at runtime, such as reflection or dependency injection. Maven projects are unsupported. [Compiler diagnostics](/use#check-compiler-diagnostics) cover Kotlin files only.
+Kast covers static relationships in the imported Gradle model. It cannot see uses that exist only at runtime, such as reflection or dependency injection. Maven projects are unsupported. [Compiler diagnostics](/diagnostics) cover Kotlin files only.
 
 ## Measured on a public project
 
@@ -151,16 +102,18 @@ If a complete answer is wrong, [report it with a reproduction](https://github.co
 ## Next
 
 <Columns cols={2}>
-  <Card title="Review a change" icon="git-pull-request" href="/use#review-a-change">
+  <Card title="Review a change" icon="git-pull-request" href="/review-changes">
     Find uses outside your diff that still need review.
   </Card>
-  <Card title="Follow a value" icon="route" href="/use#follow-a-value">
+  <Card title="Follow a value" icon="route" href="/value-flow">
     Trace a return value and see where the path stops.
   </Card>
-  <Card title="Trace a callback" icon="workflow" href="/callbacks">
+  <Card title="Trace a callback" icon="workflow" href="/lambda-callers">
     Find out which function runs a stored lambda.
   </Card>
   <Card title="Look up a command" icon="book-open" href="/reference">
     Check options, exit statuses and recovery steps.
   </Card>
 </Columns>
+
+[Browse all questions](/use) · [Troubleshoot a failed query](/fix-errors)

@@ -1,26 +1,45 @@
 # Public documentation policy
 
-Kast has one Mintlify site of four pages. `docs/public/docs.json` owns navigation and redirects.
+Give each major question one page. Put the reader’s question in the title and a short task label in the sidebar. Keep flags, variants and exceptions with the question they answer.
 
-| Page | Route | Reader action |
+The [site configuration](../public/docs.json) owns navigation and redirects. Keep published routes and section bookmarks working when a guide moves. Link directly to the new guide from current pages.
+
+## Choose a page
+
+| Group | Route | Reader action |
 | --- | --- | --- |
-| `index.mdx` | `/` | See what complete answers make possible, check them on your own code, decide whether Kast fits, and set it up. |
-| `use.mdx` | `/use` | Ask a question, run its command, and read what the answer proves. |
-| `callbacks.mdx` | `/callbacks` | Read caller attribution for calls inside lambdas, recover a callback rejection, and write and check a declared effect set. |
-| `reference.mdx` | `/reference` | Look up a command, agent setup, setting, exit status, or recovery step. |
-
-Keep the site at these four pages. Add a section to the page whose reader action it serves before you add a page.
-Every earlier route redirects to one of the four pages. Keep those redirects so that published links still land.
+| Get started | [`/`](../public/index.mdx) | Check requirements, install Kast and run a first query. |
+| | [`/agents`](../public/agents.mdx) | Connect an agent and verify its plugin, hook and MCP tools. |
+| | [`/use`](../public/use.mdx) | Choose a guide by question. |
+| | [`/answers`](../public/answers.mdx) | Decide what a verdict proves in the requested scope. |
+| Explore code | [`/find-uses`](../public/find-uses.mdx) | Locate a declaration, distinguish uses from text matches and select an overload. |
+| | [`/callers`](../public/callers.mdx) | Follow incoming and outgoing calls. |
+| | [`/implementations`](../public/implementations.mdx) | Find overrides and uses through an interface. |
+| | [`/lambda-callers`](../public/lambda-callers.mdx) | Identify who invokes a lambda and recover evidence after a rejection. |
+| | [`/value-flow`](../public/value-flow.mdx) | Follow a value from one call and report where the path stops. |
+| Review changes | [`/review-changes`](../public/review-changes.mdx) | Review uses outside a diff. |
+| | [`/test-calls`](../public/test-calls.mdx) | Find public functions with no direct test calls. |
+| | [`/module-boundaries`](../public/module-boundaries.mdx) | Check whether one module still references another. |
+| | [`/diagnostics`](../public/diagnostics.mdx) | Check Kotlin compiler diagnostics and coverage. |
+| | [`/edits`](../public/edits.mdx) | Choose and verify a supported edit through MCP. |
+| Build queries | [`/shared-callers`](../public/shared-callers.mdx) | Intersect two caller sets. |
+| | [`/queries`](../public/queries.mdx) | Select fields, combine stages and read retained results. |
+| | [`/callbacks`](../public/callbacks.mdx) | Write and check a declared effect set. |
+| Manage Kast | [`/reference`](../public/reference.mdx) | Look up commands, options and exit statuses. |
+| | [`/updates`](../public/updates.mdx) | Upgrade, repair, stop or remove Kast. |
+| | [`/workspace-settings`](../public/workspace-settings.mdx) | Inspect and change settings for a project root. |
+| | [`/reuse-index`](../public/reuse-index.mdx) | Transfer a compatible index and optionally a Gradle model. |
+| | [`/fix-errors`](../public/fix-errors.mdx) | Diagnose setup, workspace and query failures. |
 
 ## Source authority
 
-Check each command and claim against its owner before you change a page:
+Check each command and claim against its owner before you change a page.
 
 - `install.sh` and `packaging/` own installation.
 - `agent-tools/skills/kast/` owns the agent commands, such as `kast find` and `kast callers`, and `kast recipe`. The pages follow the skill's wording and limits.
 - `kast COMMAND --help` and `kast describe` own command forms. The Go Control executable in `control-go/` owns `kast agent`.
 - `kotlin/protocol/registry` owns the MCP tool names and descriptions.
-- `kotlin/apps/management` owns workspace seeding: the snapshot for each repository, the order of seed sources, and the Gradle model that a new worktree receives.
+- `kotlin/apps/management` owns the snapshot for each repository, the order of seed sources and the Gradle model that a new worktree receives.
 - `agent-tools/skills/kast/public-cli.md` owns caller attribution, callback recovery, and declared effect set authoring. `kotlin/protocol/contract` owns the effect set documents, attribution kinds, and `declared-effects check` outcomes. `PublicSkillCommandDriftTest` compares the effect set example in `callbacks.mdx` with the skill.
 
 The pages describe current behavior only. Do not add a claim that the source or an installed command cannot show.
@@ -52,10 +71,11 @@ The parser rejects unknown variants and clashing labels. It rejects missing evid
 
 ## Acceptance procedure
 
-1. Make sure that navigation reaches each page and every redirect lands on one of the four pages.
-2. Run `mise run docs:all`. It runs the parser, glossary, and installer-example checks, then `mint validate` and `mint broken-links`.
-3. Read each changed page without conversation context and identify its prerequisites, next action, and completion evidence.
+1. Add the MDX file to one sidebar group. Link it from the question guide, CLI reference or setup path. Check old routes and fragments against their current destinations.
+2. Review product consumers before adding a page to `DOCUMENTATION_PATHS` in [the CI selector](../../.github/scripts/ci/validation_scope.py). Run `mise run fast` to check navigation, redirects and CI selection.
+3. Run `mise run docs:all`. It runs the parser, glossary and installer-example checks, then `mint validate` and `mint broken-links`.
+4. Read each changed page without conversation context and identify its prerequisites, next action and completion evidence.
 
 A docs build does not prove that readers understand the page or that a command behaves as described.
 
-The live site reads `docs/public` from `main`. Get separate approval to publish. After it is live, check the four pages and a sample of redirects.
+The live site reads `docs/public` from `main`. Get separate approval to publish. After it is live, check the changed pages, their sidebar entries and a sample of redirects.

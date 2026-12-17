@@ -392,9 +392,9 @@
       }
     },
     "site-pages": {
-      "key docs/public/docs.json#/navigation/groups/0": {
+      "key docs/public/docs.json#/navigation/groups": {
         "algorithm": "sha256",
-        "sha256": "8689b412e14c93320f9f8c4035ab0010f0b8c59418698056569bd1afd7c14dda"
+        "sha256": "fb6adcdf9d3515f83aa47361e6a7dbd7bea3a166c4b9b1544ddabff27dc2bfb5"
       }
     },
     "source-regions": {

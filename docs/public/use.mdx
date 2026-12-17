@@ -1,190 +1,63 @@
 ---
-title: "Use Kast"
-sidebarTitle: "Use Kast"
-description: "Find uses, trace callers and review a change in a Kotlin or Java project. Learn which conclusions the compiler supports and when to keep looking."
+title: "What can I ask Kast?"
+sidebarTitle: "Question guide"
+description: "Choose a question about Kotlin or Java code and see how to answer it with Kast. Find uses, trace calls, check a diff or investigate an empty result."
 keywords:
-  - "find"
-  - "callers"
-  - "callbacks"
-  - "impact"
-  - "diagnostics"
-icon: "search"
+  - "Kotlin"
+  - "Java"
+  - "examples"
+  - "queries"
+  - "code review"
+icon: "list-checks"
 ---
 
-After [setup](/#set-up), ask your agent a question in plain language or run the matching Kast command from the project root.
-
-[Find callers](#find-callers-and-implementations) · [Review a change](#review-a-change) · [Follow a value](#follow-a-value) · [Check diagnostics](#check-compiler-diagnostics)
+Ask your agent in plain language or run queries from a [trusted Gradle project](/#first-query).
 
 ## Find a declaration and its uses
 
-**Where is `deleteByPrefix` used?** Replace the name with a function in your project.
+- [Where is this name used?](/find-uses) Match a declaration to its uses and see <a id="why-a-text-search-gives-different-results" href="/find-uses#why-a-text-search-gives-different-results">why text matches differ</a>.
+- [Does one module still use another?](/module-boundaries) Include imports, constructors and type uses.
 
-```shell
-kast find deleteByPrefix
-```
-
-```text Example answer
-deleteByPrefix: complete.
-- demo.Store.deleteByPrefix at src/main/kotlin/demo/Store.kt lines 12-30, used 3 times.
-  - src/main/kotlin/demo/Cleanup.kt: 1
-  - src/test/kotlin/demo/StoreTest.kt: 2
-Text matches that no declaration or use accounts for, 1:
-  - src/main/kotlin/demo/Admin.kt: 1
-```
-
-Start with the declaration in `Store.kt`. The compiler found three uses across two files. Inspect `Admin.kt` separately. The name there could be a comment, string or reflective lookup.
-
-<AccordionGroup>
-  <Accordion title="Why a text search gives different results">
-    Kotlin can call the Java getter `getTotal()` by reading `order.total`. Searching for the method name misses that use and can include unrelated declarations.
-
-    <img src="/images/value/exact-vs-guess.svg" alt="Two Java calls and a Kotlin property access use Order.getTotal. Text search misses the property and includes a comment, a string and a different getter." />
-
-    The counts from `kast find` exclude imports, documentation links and callable references such as `::deleteByPrefix`.
-  </Accordion>
-  <Accordion title="Narrow the search or show more detail">
-    | Option | Effect |
-    | --- | --- |
-    | `kast find save load` | Search in parallel and print answers in name order. |
-    | `--fields lines` | Show each use as `line: text`. Add `tests` to the fields to include test lines. |
-    | `--fields ref` | Print the exact reference for each declaration. |
-    | `--in DIR`, `--kind KIND` | Select among declarations with the same name. |
-    | `--locals` | Include declarations inside function bodies. |
-    | `--relation-in DIR` | Restrict uses and text matches to that directory. |
-    | `--max-sites N` or `--max-sites all` | Show more than 10 files or lines. Totals count every entry. |
-  </Accordion>
-  <Accordion title="Read previews while the compiler starts">
-    In an interactive terminal, `kast find` can show up to three word matches per name on stderr, then the first confirmed declaration while it resolves uses. With pipes or `--json`, add `--preview` to see them.
-
-    Wait for the final answer on stdout. A preview alone cannot establish a use or prove absence.
-  </Accordion>
-</AccordionGroup>
+For a large project, <a id="narrow-the-search-or-show-more-detail" href="/find-uses#narrow-the-search-or-show-more-detail">narrow the search</a> or <a id="read-previews-while-the-compiler-starts" href="/find-uses#read-previews-while-the-compiler-starts">read previews while the compiler starts</a>.
 
 ## Read an answer
 
-Check the verdict before you say “all” or “none.” Even when `kast find --json` exits with status `0`, check `complete`.
-
-<img src="/images/value/three-answers.svg" alt="Complete with rows means exactly these. Complete and empty means none in scope. An incomplete answer establishes only the rows shown." />
-
-A complete answer covers the requested scope in the imported model. Static analysis cannot tell you what ran or rule out runtime uses through reflection or dependency injection.
-
-If a query is rejected, read the cause and [change the input](/reference#a-query-does-not-finish) before retrying. A rejection leaves the question open.
+[Can I conclude there are no matches?](/answers) Check the verdict, the source sets and the imported project before reporting “all” or “none.”
 
 ## Find callers and implementations
 
-**Who calls this overload of `submitOrder`?** Find the exact declaration first.
-
-```shell
-kast find submitOrder --in checkout --fields ref
-```
-
-Set `ref='…'` in your shell, replacing `…` with the exact reference for the overload you want. Then ask for its callers.
-
-```shell
-kast callers --ref "$ref"
-```
-
-Each row names a calling declaration and its calls. If Kast cannot prove the list complete, it keeps proven callers and lists other source uses separately. For a call inside a lambda, [check who runs the callback](/callbacks).
-
-<AccordionGroup>
-  <Accordion title="Find use sites, callees or implementations">
-    | Question | Command |
-    | --- | --- |
-    | Where is each use? | `kast uses --ref "$ref"` |
-    | What does this declaration call? | `kast callees --ref "$ref"` |
-    | What implements it? | `kast implementations --ref "$ref"` |
-    | What does it override or implement? | `kast implementations --ref "$ref" --up` |
-
-    A call through `Store` binds to `Store.save`. Searching only for callers of `DiskStore.save` misses it. Include uses through the interface with this command.
-
-    ```shell
-    kast uses --dispatch --ref "$ref" --impl-production-only
-    ```
-  </Accordion>
-  <Accordion title="Follow several relationships">
-    `kast recipe verdict` prints every row and one verdict for a chain of relations. Choose from `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers` and `type-uses`.
-
-    A `WALK` step with `"dispatch": "THROUGH_SUPERS"` follows the supers of each node. A callers walk from `DiskStore.save` can then reach calls through `Store.save`.
-  </Accordion>
-</AccordionGroup>
+- [Who calls this function?](/callers) Choose an overload or <a id="find-use-sites-callees-or-implementations" href="/callers#follow-outgoing-calls-or-inspect-uses">follow outgoing calls and inspect uses</a>.
+- [What implements this interface?](/implementations) Include calls through a base type.
+- [Who runs this lambda?](/lambda-callers) Separate the function that stores the callback from the one that invokes it.
+- [When do I need a declared effect set?](/callbacks) Check a rule against the implementation.
 
 ## Review a change
 
-**Which uses did my diff leave untouched?** Compare your branch with its base.
-
-```shell
-kast affected --base main
-```
-
-<img src="/images/value/diff-review.svg" alt="The diff swaps two Account parameters. Settlement.kt line 118 still passes them in the old order. TransferTest.kt line 40 also needs review." />
-
-Inspect each listed file and line. Here the call in `Settlement.kt` still compiles because both arguments have the same type. Check which account should send the money.
-
-<Accordion title="What the report includes and how to look ahead">
-  Kast maps each changed line to the smallest enclosing declaration and each enclosing constructor. It lists uses outside the diff, including callable references such as `::isEligible`, and marks each as production or test.
-
-  Before editing, [get a reference](#find-callers-and-implementations) and trace references, implementations, overrides, direct callers and one more layer of callers.
-
-  ```shell
-  kast recipe verdict --ref "$ref" --terminal trace
-  ```
-
-  In [44 prepared reviews](https://github.com/amichne/kast/tree/main/experiments/answer-truth), a model given the report found the omitted call in 44 cases, compared with 24 without it. It also flagged some unaffected uses.
-</Accordion>
+- [Which uses did my diff leave untouched?](/review-changes) Check for callers that still pass the wrong arguments or <a id="what-the-report-includes-and-how-to-look-ahead" href="/review-changes#look-ahead-before-editing">look ahead before editing</a>.
+- [Which public functions have no direct test calls?](/test-calls) Compare production functions with the functions your tests call.
 
 ## Follow a value
 
-**Where does the customer returned by `loadCustomer` go?** Run `kast find loadCustomer --fields ref` and copy that function’s reference into `ref`.
-
-```shell
-kast impact --ref "$ref" --seed 1
-```
-
-<img src="/images/value/value-flow.svg" alt="The customer goes from loadCustomer to render. Its email goes to Transport.send, where the path stops at an external call." />
-
-`--seed 1` follows the first Kotlin call. Choose another with `--seed N`. At `Transport.send`, Kast cannot resolve the next step. The value may travel further.
+[Where does this return value go?](/value-flow) Start at one invocation and follow the value until Kast reaches a boundary it cannot resolve.
 
 ## Check compiler diagnostics
 
-**Does the checkout module have errors or warnings?** Choose a Kotlin file or directory.
-
-```shell
-kast check checkout/src/main/kotlin --max-diagnostics 50
-```
-
-Kast lists IDEA’s diagnostics and the files it checked without running a Gradle build. Only a complete, empty answer establishes a clean scope. A Java file or Java-only directory returns `scope-empty`.
+[Does this Kotlin code have errors or warnings?](/diagnostics) Check a file or directory and see which files the compiler examined.
 
 ## Make a supported edit
 
-With the [MCP server](/reference#mcp-tools), your agent can add a declaration to an existing file or replace a supported function body. Kast checks the target against current source and returns a receipt. If the result is unclear, read the source and receipt, review the diff and run tests before editing again.
-
-The CLI reads code. Without MCP, your agent uses its own editing tools.
+[What can my agent change through Kast?](/edits) Choose a target, check the change receipt and verify the diff.
 
 ## Write a query directly
 
-Use `kast query` to select fields and combine results. Run `kast describe query --section examples` for complete requests. Add `--json` for scripts.
+- <a id="find-callers-that-two-functions-share" href="/shared-callers">Which callers do two functions share?</a> Intersect two sets of calling declarations.
+- [How do I write a custom query?](/queries) Choose fields, <a id="follow-several-relationships" href="/queries#follow-several-relationships">follow several relationships</a> and read a retained result.
 
-```shell
-kast query --name OrderService --kind class --fields name,signature,location
-kast result read --ref "$RESULT_REF"
-kast source read --ref "$ref"
-```
+## Set up and manage Kast
 
-Use the stored result reference for `RESULT_REF` and a declaration reference for `ref`. References expire after 10 minutes by default. Select again after a source change or a Host restart.
-
-<Accordion title="Find callers that two functions share">
-  Get the [declaration references](#find-callers-and-implementations) for `charge` and `refund` and store them in the shell variables `charge` and `refund`.
-
-  ```shell
-  kast recipe verdict --ref "$charge" --relation callers
-  ```
-
-  Copy the reference after `Result:` into `callersOfCharge`. Intersect the second set of callers with the first.
-
-  ```shell
-  kast recipe verdict --ref "$refund" --relation callers \
-    --intersect "$callersOfCharge"
-  ```
-
-  Other stages include `--union`, `--with`, `--minus` and [`--without`](/#combine-answers-like-sets). Both `--minus` and `--without` require a complete right side.
-</Accordion>
+- [How do I install Kast?](/#set-up) Run a first query or [connect your agent](/agents).
+- [Which command should I use?](/reference) Look up options and exit codes.
+- [How do I update, repair or remove Kast?](/updates) Choose a build or inspect what a reset would delete.
+- [How do I change settings for one project?](/workspace-settings) Set a Gradle home or change when the Host stops.
+- [Can I reuse an index on another machine?](/reuse-index) Check compatibility and transfer an index.
+- [Why did my query fail?](/fix-errors) Find a fix by symptom.

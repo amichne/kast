@@ -1,0 +1,110 @@
+---
+title: "How do I reuse an index on another machine?"
+sidebarTitle: "Reuse an index"
+description: "Export a settled Kast index for a new workspace, check compatibility and optionally include the Gradle model for a checkout at the same path in CI."
+keywords:
+  - "kast index export"
+  - "kast index import"
+  - "Gradle model"
+  - "GitHub Actions"
+  - "CI"
+icon: "archive-restore"
+---
+
+Kast can reuse a compatible index from CI to skip library and JDK indexing in a new workspace with shared dependencies. For a worktree on the same machine, first check [what Kast reuses automatically](/workspace-settings).
+
+<Warning>
+  Only import files from a trusted producer. Keep archives private. They can reveal source, dependency and project information.
+</Warning>
+
+## Export and import the index
+
+Export stops the Host and requires a settled index. On the source machine, run both commands in the project root.
+
+```shell
+kast workspace wait                        # index the workspace
+kast index export --output kast-index.zip  # stop its Host, then write the file
+```
+
+Copy the archive to the other machine. Before the first query in a new workspace, import it and wait for the workspace to open.
+
+```shell
+kast index import --input kast-index.zip
+kast workspace wait
+```
+
+Import does not create a workspace or grant trust. Existing workspaces keep their storage. Import replaces the shared snapshot for the matching IDE distribution and Gradle home, including any private project model saved there. It preserves each Git repository’s snapshot.
+
+<Accordion title="Use the optional Linux cloud index">
+  The [Kast cloud setup](https://github.com/amichne/kast/blob/main/config/cloud-seed/README.md#download-only-the-index) offers an optional index for Linux x86-64 with `HOME=/root` and the default paths. Run `config/cloud-seed/kast-cloud-seed restore-index` from the Kast repository before opening the first workspace. The index layer is limited to 1 GB. Ordinary upgrades, checkouts and queries never download it.
+</Accordion>
+
+<Accordion title="Check compatibility before moving an index">
+  An index records absolute paths. Import requires all three of these to match the machine that exported it.
+
+  | Fact | Usually the same when |
+  | --- | --- |
+  | IDE distribution | Both machines run the same Kast build on the same operating system and processor. |
+  | Workspace store | Both machines use the same home directory, such as `/home/runner` on GitHub-hosted runners. |
+  | Gradle home | Both machines use the same `GRADLE_USER_HOME` setting, or both use the default. |
+
+  If a fact differs, import names each difference and installs nothing. The checkout can move. Kast can still reuse the library and JDK indexes, then import the build and index the checkout's sources.
+</Accordion>
+
+## Reuse the Gradle model at the same path
+
+For a private build cache where the checkout has the same canonical path on both machines, add `--include-project` to the export. Supply the same Gradle distribution, dependencies and JDKs separately.
+
+<Accordion title="Export a prepared model and check when Kast can reuse it">
+  The original Gradle import tells IntelliJ which modules, source roots, libraries and JDKs belong to the build. If the saved model is current, Kast can start a new Host without starting a Gradle daemon. The Host refreshes the changed source files and uses IntelliJ to resolve Kotlin references. An index alone cannot supply the build model.
+
+  ```shell
+  # On the producer
+  kast workspace wait
+  kast index export --include-project --output prepared.zip --json
+
+  # On the recipient, before the first request for this checkout
+  kast index import --input prepared.zip
+  # Make your source changes, then run the first analysis
+  kast affected --base HEAD --json
+  ```
+
+  In the export result, `manifest.project.root` names the checkout whose model was included. Prepared archives use version 2 and require a Kast build that supports `--include-project`. If the Host did not save a complete supported model, export writes a version 1 index-only archive. Existing index-only archives still work.
+
+  The first request runs the usual trust and readiness checks. Kast can reuse the saved model across Kotlin source edits. If new file events arrive as the project opens, Kast can check the Gradle inputs once more before deciding whether to import.
+
+  Keep Gradle's cached dependencies at the same paths, and restore them before you import the index. Export records a SHA-256 digest of each cached JAR. Import keeps the library indexes of each JAR whose bytes match, even when its modification time differs. IntelliJ indexes a JAR with other bytes again during the first query, and also each JAR that was absent at import.
+
+  If Kast finds a required JAR missing from the Gradle cache during workspace creation, it copies only the index and imports the build. The snapshot keeps the prepared model. Kast also checks for missing JARs before reusing a model in an existing workspace.
+
+  Changes to the checkout path, Gradle import environment, Gradle JVM, build inputs or Gradle user properties can also require another import.
+
+  If a project file declared in the ZIP is missing or fails its integrity check, `kast index import` rejects the archive and keeps the previous seed.
+
+  Prepared archives include absolute project paths and Gradle model data. New exports omit the IDE's file content cache, the rest of its profile, trust decisions and the Gradle home. Older archives can contain cached file contents.
+</Accordion>
+
+## Publish an index from GitHub Actions
+
+This job indexes each commit on `main` and uploads the index as a workflow artifact. The repository variable `KAST_VERSION` [pins the Kast release](/updates), so that a job that restores the index installs the same IDE distribution.
+
+<Accordion title="Example workflow and restore steps">
+  ```yaml
+  jobs:
+    kast-index:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v4
+        - run: |
+            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
+        - run: ~/.local/bin/kast upgrade --version "${{ vars.KAST_VERSION }}"
+        - run: ~/.local/bin/kast workspace wait
+        - run: ~/.local/bin/kast index export --output kast-index.zip
+        - uses: actions/upload-artifact@v4
+          with:
+            name: kast-index-${{ github.sha }}
+            path: kast-index.zip
+  ```
+
+  To restore it, install the same Kast build, download the artifact for the commit you check out, and run `kast index import --input kast-index.zip` before the first query.
+</Accordion>

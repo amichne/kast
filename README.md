@@ -12,14 +12,14 @@ Complete sets combine: you can subtract, intersect, and join them, and the resul
 
 ## Questions you can now ask
 
-- **Which public functions does no test call?** Subtract one exact set from another.
-- **Does any code in `app/` still use `legacy/`?** A complete, empty answer is a proof, not a failed search.
-- **What uses the code that my diff changed, outside the diff?** `kast affected --base main` lists each one, as a file and line.
-- **Where does this value go?** Kast follows it through returns, arguments, and property reads, and names where it stops.
-- **Which code runs this lambda?** That is often not the function that contains it.
+- **[Which public functions have no direct test calls?](https://kast.michne.com/test-calls)** Subtract the functions your tests call from the public functions in production.
+- **[Does `app/` still use `legacy/`?](https://kast.michne.com/module-boundaries)** Check imports, constructors and type uses across a module boundary.
+- **[Which uses did my diff leave untouched?](https://kast.michne.com/review-changes)** `kast affected --base main` lists each one by file and line.
+- **[Where does this value go?](https://kast.michne.com/value-flow)** Follow it through returns, arguments and property reads, and see where the path stops.
+- **[Which code runs this lambda?](https://kast.michne.com/lambda-callers)** Distinguish the function that stores it from the one that invokes it.
 
 When Kast cannot prove an answer complete, the answer says so and names the reason. It does not guess.
-[See each question answered](https://kast.michne.com/), with a picture and a command.
+[Browse all questions](https://kast.michne.com/use) to find the command and what its answer proves.
 
 ## Measured, with a method you can run
 
@@ -55,7 +55,7 @@ Kast supplies its runtime. You do not need desktop IDEA, Python, or uv.
    kast agent install
    ```
 
-   Then start a new agent session in your project. [Agent setup](https://kast.michne.com/reference#agent-setup) covers other agents.
+   Then start a new agent session in your project. [Agent setup](https://kast.michne.com/agents) covers other agents.
 
 3. From a project root whose build code you trust, ask about one of your declarations:
 
@@ -75,10 +75,9 @@ It reads Gradle projects, not Maven projects.
 
 ## Learn more
 
-- [Overview](https://kast.michne.com/): what each kind of answer makes possible
-- [Use Kast](https://kast.michne.com/use): the questions you can ask and what each answer proves
-- [Callbacks and declared effects](https://kast.michne.com/callbacks): who runs a call inside a lambda, and how to declare it
-- [Reference](https://kast.michne.com/reference): commands, settings, and troubleshooting
+- [Read an answer](https://kast.michne.com/answers) before reporting a complete list or an empty result.
+- [Write and check a declared effect set](https://kast.michne.com/callbacks) for a verified callback.
+- [Look up commands and exit codes](https://kast.michne.com/reference) or [troubleshoot a failure](https://kast.michne.com/fix-errors).
 - [Contribute to Kast](docs/development.md)
 
 Kast uses the [GNU General Public License v3.0 only](LICENSE).

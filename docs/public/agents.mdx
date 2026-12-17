@@ -1,0 +1,73 @@
+---
+title: "How do I connect my coding agent?"
+sidebarTitle: "Connect an agent"
+description: "Connect Claude Code, Codex, GitHub Copilot or Pi to Kast. Review hook permissions, verify a new session or export the skill for an agent without a plugin."
+keywords:
+  - "agent setup"
+  - "Claude Code"
+  - "Codex"
+  - "GitHub Copilot"
+  - "Pi"
+  - "MCP"
+icon: "plug"
+---
+
+After you [install Kast](/#install), use `kast agent install` to connect a coding agent. If you already chose an agent during installation, [verify the connection](#verify-the-connection) in a new session.
+
+## Install the plugin
+
+```shell
+kast agent install
+```
+
+Select from the agents on your `PATH` or name one directly, for example `kast agent install claude`. The plugin for Claude Code, Codex, GitHub Copilot, and Pi holds the Kast skill, a session hook, and the Kast MCP server. `kast agent` runs each agent's own plugin commands.
+Start a new agent session after you install or update it.
+
+- **Codex** skips a new hook until you trust it. Run `/hooks` in a session and review the Kast hook.
+- **GitHub Copilot** runs the session hook only in a folder that you trust.
+- `--without-mcp` installs only the skill and hook.
+- `kast agent refresh` updates the plugin if an upgrade reports an older copy. `kast agent remove` disconnects agents.
+
+<Accordion title="Install from a GitHub marketplace">
+  Each stable release also publishes the plugin to the [`amichne/kast-plugins`](https://github.com/amichne/kast-plugins) marketplace, for agents that fetch plugins from GitHub. Keep that plugin and Kast at the same release.
+</Accordion>
+
+<Accordion title="Connect an agent without a Kast plugin">
+  From your repository root, export the skill to `.agents/skills/kast`.
+
+  ```shell
+  kast install skill
+  ```
+
+  Follow your agent’s instructions to register `kast --internal-entrypoint=mcp` as its stdio MCP server.
+
+  On Linux and macOS, export needs a filesystem that can publish a directory atomically without replacing an existing one.
+  Use `kast install skill --output DIR` to put the skill in `DIR/kast` on a supported filesystem.
+  An identical export leaves the directory unchanged. Kast refuses to overwrite edits.
+  Agents that support the Kast plugin can use `kast agent install` instead. Installing both lists the skill twice.
+</Accordion>
+
+## Verify the connection
+
+Choose a Gradle project whose build code you trust. Installing the plugin grants no trust. The first query grants trust to that project root.
+
+Start a new session in that project. Ask where a function you know is used. You can [run the same lookup](/find-uses) from the project root to compare the results.
+
+If your agent ignores the plugin, [check its plugin list](/fix-errors#your-agent-does-not-use-kast).
+
+## MCP tools
+
+| Tool | Purpose |
+| --- | --- |
+| `query_symbols` | Run a [query](/queries), as `kast query` does. |
+| `check_diagnostics` | Read [compiler diagnostics](/diagnostics), as `kast diagnostic check` does. |
+| `add_declaration` | [Add a declaration](/edits) to an existing file and return a change receipt. |
+| `replace_body` | [Replace the body](/edits) of a supported function and return a change receipt. |
+| `health_check` | Report the workspace binding and whether it is indexed. It does not check answers. |
+
+<Accordion title="Check schemas and readiness during a request">
+  The server's `tools/list` carries the input and output schema of each tool.
+  While one query, diagnostic, or health check waits for the workspace, the server can still answer `ping` and `tools/list`.
+  Match each reply to its request ID. Tool calls run one at a time, so send the next `tools/call` after the current one finishes.
+  A ping confirms that the server can respond. Use `health_check` to check workspace readiness.
+</Accordion>

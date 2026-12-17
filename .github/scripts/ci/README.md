@@ -121,7 +121,7 @@ Pull requests use the merge base. Pushes use the entire before/head range.
 | `PRODUCT` | Source gate, product gate, immutable candidate and portable packaging | Admitted tested candidate |
 | `FULL` | Every check above | Admitted tested candidate |
 
-The documentation plan admits the three reviewed pages, navigation, and listed contributor guides.
+The documentation plan admits the public pages reviewed in `validation_scope.py`, navigation and listed contributor guides.
 The frozen path inventory in `fixtures/pr1130-paths.txt` covers all 113 changed files at `d02373e8`.
 Tests reject broader validation skips when an installer script, Kotlin source, build file, or workflow joins that inventory.
 Before adding a path, inspect its consumers in Gradle, packaging, generators and tests.

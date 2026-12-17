@@ -19,7 +19,7 @@ If a restore changes the times of cached JARs, import still keeps the library in
 
 ## Private checkouts at a fixed path
 
-The shared cloud image continues to use the default index-only export. For a private cache with the same canonical checkout path on both machines, use [the prepared export](../../docs/public/reference.mdx#reuse-the-gradle-model-at-the-same-path). Prepare the workspace after setting the Gradle home, JVM, import environment and user properties, including the trust store. Recreate those inputs before the recipient's first request. Changing `gradle.properties` during setup can require a fresh Gradle import.
+The shared cloud image continues to use the default index-only export. For a private cache with the same canonical checkout path on both machines, use [the prepared export](../../docs/public/reuse-index.mdx#reuse-the-gradle-model-at-the-same-path). Prepare the workspace after setting the Gradle home, JVM, import environment and user properties, including the trust store. Recreate those inputs before the recipient's first request. Changing `gradle.properties` during setup can require a fresh Gradle import.
 
 Use `kast index export --include-project --output prepared.zip --json` and check `manifest.project.root`. Restore with the ordinary `kast index import --input prepared.zip`. A different checkout receives only the portable indexes. Keep this file out of public images.
 
@@ -54,7 +54,7 @@ kast workspace wait
 
 The optional argument to `restore-index` is the Gradle checkout. It defaults to the repository containing the script. Set `CLOUD_SEED_IMAGE=ghcr.io/amichne/kast-cloud-seed:<commit>` to select a trusted build. The default tag is `latest`.
 
-The public image targets Linux x86-64 with `HOME=/root` and the default Kast store and Gradle home. The script checks the image labels before downloading the index layer. On a different layout, use a [compatible export](../../docs/public/reference.mdx#reuse-an-index-on-another-machine) or let Kast prepare the worktree locally. Keep the paths and trust settings your installation uses.
+The public image targets Linux x86-64 with `HOME=/root` and the default Kast store and Gradle home. The script checks the image labels before downloading the index layer. On a different layout, use a [compatible export](../../docs/public/reuse-index.mdx) or let Kast prepare the worktree locally. Keep the paths and trust settings your installation uses.
 
 The script downloads only the last layer of the format 2 image. It refuses a layer larger than 1,000,000,000 bytes and verifies its length and SHA-256. It reads the portable ZIP into private temporary storage and runs the installed `kast index import`. Allow space for the layer, ZIP and expanded index during import. The script removes its temporary files on exit.
 
