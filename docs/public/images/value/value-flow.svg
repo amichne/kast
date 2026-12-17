@@ -38,34 +38,29 @@
     .panel { fill: #262724; }
   }
 </style>
-
 <style>
-  .c0 { fill: #693acf; }
-  .c1 { fill: #0a0a0a; }
-  .c2 { fill: #d32a61; }
+  .c0 { fill: #693ACF; }
+  .c1 { fill: #0A0A0A; }
+  .c2 { fill: #D32A61; }
   @media (prefers-color-scheme: dark) {
-    .c0 { fill: #9d6afb; }
-    .c1 { fill: #fafafa; }
-    .c2 { fill: #ff678d; }
+    .c0 { fill: #9D6AFB; }
+    .c1 { fill: #FAFAFA; }
+    .c2 { fill: #FF678D; }
   }
 </style>
 <rect class="card" x="0.5" y="0.5" width="959" height="333" rx="14"/>
 <text x="30" y="46" font-size="16" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Where does the customer go?</text>
 <text x="30" y="66" font-size="12" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">one value, followed from where it is made through the code that receives it</text>
-<rect x="30" y="110" width="150" height="44" rx="12" class="acc-soft"/><text x="105.0" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c0">loadCustomer</tspan><tspan class="c1">()</tspan></text>
+<rect x="30" y="110" width="150" height="44" rx="12" class="acc-soft"/><text x="105" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c0">loadCustomer</tspan><tspan class="c1">()</tspan></text>
 <line x1="184" y1="132" x2="211.5" y2="132" class="line-s" stroke-width="1.6"/><path d="M208.5 127 L214.5 132 L208.5 137" fill="none" class="line-s" stroke-width="1.6"/><text x="198.75" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">returns</text>
-
 <rect x="217.5" y="110" width="150" height="44" rx="12" class="panel"/><text x="292.5" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c2">val</tspan><tspan class="c1"> customer</tspan></text>
-<line x1="371.5" y1="132" x2="399.0" y2="132" class="line-s" stroke-width="1.6"/><path d="M396.0 127 L402.0 132 L396.0 137" fill="none" class="line-s" stroke-width="1.6"/><text x="386.25" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">argument</text>
-
-<rect x="405.0" y="110" width="150" height="44" rx="12" class="panel"/><text x="480.0" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c0">render</tspan><tspan class="c1">(customer)</tspan></text>
-<line x1="559.0" y1="132" x2="586.5" y2="132" class="line-s" stroke-width="1.6"/><path d="M583.5 127 L589.5 132 L583.5 137" fill="none" class="line-s" stroke-width="1.6"/><text x="573.75" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">property read</text>
-
+<line x1="371.5" y1="132" x2="399" y2="132" class="line-s" stroke-width="1.6"/><path d="M396 127 L402 132 L396 137" fill="none" class="line-s" stroke-width="1.6"/><text x="386.25" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">argument</text>
+<rect x="405" y="110" width="150" height="44" rx="12" class="panel"/><text x="480" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c0">render</tspan><tspan class="c1">(customer)</tspan></text>
+<line x1="559" y1="132" x2="586.5" y2="132" class="line-s" stroke-width="1.6"/><path d="M583.5 127 L589.5 132 L583.5 137" fill="none" class="line-s" stroke-width="1.6"/><text x="573.75" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">property read</text>
 <rect x="592.5" y="110" width="150" height="44" rx="12" class="panel"/><text x="667.5" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c1">customer.email</tspan></text>
-<line x1="746.5" y1="132" x2="774.0" y2="132" class="line-s" stroke-width="1.6"/><path d="M771.0 127 L777.0 132 L771.0 137" fill="none" class="line-s" stroke-width="1.6"/><text x="761.25" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">argument</text>
-
-<rect x="780.0" y="110" width="150" height="44" rx="12" class="bad-soft"/><text x="855.0" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c1">Transport.</tspan><tspan class="c0">send</tspan><tspan class="c1">(to)</tspan></text>
-<line x1="855.0" y1="158" x2="855.0" y2="186" class="bad-s" stroke-width="1.6"/>
+<line x1="746.5" y1="132" x2="774" y2="132" class="line-s" stroke-width="1.6"/><path d="M771 127 L777 132 L771 137" fill="none" class="line-s" stroke-width="1.6"/><text x="761.25" y="102" font-size="11.5" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">argument</text>
+<rect x="780" y="110" width="150" height="44" rx="12" class="bad-soft"/><text x="855" y="137" font-size="12.5" text-anchor="middle" class="mono" font-weight="600" xml:space="preserve" style="white-space:pre"><tspan class="c1">Transport.</tspan><tspan class="c0">send</tspan><tspan class="c1">(to)</tspan></text>
+<line x1="855" y1="158" x2="855" y2="186" class="bad-s" stroke-width="1.6"/>
 <text x="930" y="206" font-size="12.5" text-anchor="end" class="bad" font-weight="600" xml:space="preserve" style="white-space:pre">The path stops here, and says why:</text>
 <text x="930" y="226" font-size="12" text-anchor="end" class="mono bad" xml:space="preserve" style="white-space:pre">UNRESOLVED_FLOW:EXTERNAL_CALL</text>
 <line x1="30" y1="262" x2="930" y2="262" class="line-s" stroke-opacity="0.35"/>
