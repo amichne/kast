@@ -166,7 +166,7 @@ private fun moveFiles(
     for (file in files) {
         val bytes = storage.read(file) ?: return GradleModelRelocationFailure.UNREADABLE_MODEL
         val moved =
-            if (!file.endsWith(PROJECT_DATA)) relocation.text(bytes.decodeToString()).toByteArray()
+            if (!file.endsWith(PROJECT_DATA)) relocation.xmlText(bytes.decodeToString()).toByteArray()
             else relocatedModel(bytes, relocation) ?: return GradleModelRelocationFailure.UNREADABLE_MODEL
         if (!storage.replace(file, moved)) return GradleModelRelocationFailure.UNREADABLE_MODEL
     }

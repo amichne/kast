@@ -1,6 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
 import java.nio.file.FileSystem
+import java.nio.file.Path
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
@@ -20,6 +21,8 @@ internal data class WorkspaceSeedSnapshotRecord(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val repository: String? = null,
     /** The digest of the donor's Gradle build files. Null when unknown. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val buildInputs: String? = null,
+    /** The donor's workspace root, when the slot also saved its Gradle model under `model`. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val modelRoot: String? = null,
 ) {
     /** What the donor shares with a recipient, for ranking. */
     fun identity(fileSystem: FileSystem): WorkspaceSeedIdentity =
@@ -54,6 +57,9 @@ internal class SnapshotDonor(
             repository = repository?.path?.toString(),
             buildInputs = buildInputs?.hex,
         )
+
+    /** The record of a capture that also saved the model of the donor at [workspace]. */
+    fun recordWithModel(workspace: Path): WorkspaceSeedSnapshotRecord = record().copy(modelRoot = workspace.toString())
 }
 
 /** What a local capture may do with the saved snapshot of the same IDE distribution and Gradle home. */
