@@ -290,4 +290,24 @@ class PublicAffectedRemovedTest {
     private fun AffectedRemovedEntry.summary() = Triple(complete, production, unchecked)
 
     private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()
+
+    @Test
+    fun `a member that moves to another type of the same file stays a removal from the type that held it`() {
+        val moved = "src/main/Moved.kt"
+        val diff =
+            "diff --git a/$moved b/$moved\n--- a/$moved\n+++ b/$moved\n@@ -1,2 +1,2 @@\n" +
+                "-class A { fun gone() = 1 }\n-class B {}\n+class A {}\n+class B { fun gone() = 1 }\n"
+        val parsed = (parseAffectedDiff(diff.toByteArray()) as Refinement.Refined).value
+        val texts = mapOf(moved to "class A {}\nclass B { fun gone() = 1 }\n")
+
+        val result = affectedRemovals(parsed, files(texts), mapOf(moved to setOf("A", "B", "gone")), emptySet())
+
+        // B still declares gone, so the removal keeps a remaining count, and its uses stay unproven.
+        val removal = result.removals.single()
+        assertEquals(
+            listOf<Any?>("gone", AffectedKind.FUNCTION, "A", 1),
+            listOf(removal.declaration.name, removal.declaration.kind, removal.declaration.owner, removal.remaining),
+        )
+        assertEquals(emptyList<AffectedCensusReason>(), result.reasons)
+    }
 }

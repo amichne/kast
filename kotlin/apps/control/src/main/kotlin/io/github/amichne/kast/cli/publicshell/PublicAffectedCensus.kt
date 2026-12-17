@@ -23,7 +23,8 @@ internal enum class AffectedCensusTrait {
 /**
  * One name that a file declares, at the line of its name. A [local] declaration is in a body, a lambda, a parameter
  * list or an anonymous object, so only its own file can use it. An [unnamedCompanion] is a `companion object` with no
- * name, which the compiler lists as `Companion`; a type that its source names `Companion` is not one.
+ * name, which the compiler lists as `Companion`; a type that its source names `Companion` is not one. [owner] is the
+ * dotted path of the named types whose bodies or parameters hold the declaration, or null at the top of the file.
  */
 internal data class AffectedCensusDeclaration(
     val name: String,
@@ -32,6 +33,7 @@ internal data class AffectedCensusDeclaration(
     val local: Boolean,
     val traits: Set<AffectedCensusTrait>,
     val unnamedCompanion: Boolean = false,
+    val owner: String? = null,
 )
 
 /**
@@ -77,8 +79,8 @@ internal sealed interface CensusFrame {
         var entryExpected = enum
     }
 
-    /** The primary constructor or record parameters of a type. */
-    class Parameters(val data: Boolean) : CensusFrame
+    /** The primary constructor or record parameters of the type [name]. */
+    class Parameters(val name: String?, val data: Boolean) : CensusFrame
 
     /** Any other brace: a function body, a lambda or an initializer. Its declarations are local. */
     data object Block : CensusFrame
@@ -168,9 +170,22 @@ internal abstract class CensusReader(protected val tokens: List<AffectedToken>) 
         unreadPlaces += AffectedCensusUnread(syntax, tokens[index].line)
     }
 
+    /** The dotted path of the named type bodies and parameter lists that hold the current token; null at the top. */
+    protected fun owner(): String? =
+        frames
+            .mapNotNull {
+                when (it) {
+                    is CensusFrame.Body -> it.name
+                    is CensusFrame.Parameters -> it.name
+                    else -> null
+                }
+            }
+            .takeIf { it.isNotEmpty() }
+            ?.joinToString(".")
+
     protected fun declare(at: Int, kind: AffectedKind, traits: Set<AffectedCensusTrait>, local: Boolean = local()) {
         val token = tokens[at]
-        found += AffectedCensusDeclaration(token.text, kind, token.line, local, traits)
+        found += AffectedCensusDeclaration(token.text, kind, token.line, local, traits, owner = owner())
     }
 
     private fun open() {
@@ -188,7 +203,8 @@ internal abstract class CensusReader(protected val tokens: List<AffectedToken>) 
 
     private fun parenthesis() {
         val type = pendingHere()
-        frames.addLast(if (type?.parameters == true) CensusFrame.Parameters(type.data) else CensusFrame.Group)
+        val frame = if (type?.parameters == true) CensusFrame.Parameters(type.name, type.data) else CensusFrame.Group
+        frames.addLast(frame)
         type?.parameters = false
     }
 

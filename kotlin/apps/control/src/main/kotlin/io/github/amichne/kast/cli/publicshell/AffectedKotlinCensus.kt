@@ -236,6 +236,7 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
                         local(),
                         emptySet(),
                         unnamedCompanion = true,
+                        owner = owner(),
                     )
                 boundary()
             }
@@ -255,7 +256,15 @@ internal class AffectedKotlinCensus(tokens: List<AffectedToken>) : CensusReader(
         val body = frames.lastOrNull() as? CensusFrame.Body ?: return
         val name = body.name ?: return
         if (text(index + 1) != "(") return
-        found += AffectedCensusDeclaration(name, AffectedKind.CONSTRUCTOR, tokens[index].line, local(), traits.toSet())
+        found +=
+            AffectedCensusDeclaration(
+                name,
+                AffectedKind.CONSTRUCTOR,
+                tokens[index].line,
+                local(),
+                traits.toSet(),
+                owner = owner(),
+            )
         boundary()
     }
 

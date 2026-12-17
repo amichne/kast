@@ -306,4 +306,37 @@ class PublicAffectedCensusTest {
         assertNull(affectedBase(current, listOf(AffectedEdit("f.kt", 2, listOf("b"), listOf("other")))))
         assertNull(affectedBase(current, listOf(AffectedEdit("f.kt", 4, emptyList(), listOf("e", "f")))))
     }
+
+    @Test
+    fun `each declaration names the types whose bodies or parameters hold it`() {
+        val kotlin =
+            """
+            class A(val p: Int) {
+                fun f() = 1
+                class N { fun g() = 2 }
+                companion object { val c = 0 }
+            }
+            fun top() = 0
+            """
+                .trimIndent()
+        val java = "class S {\n    S() {}\n    void m() {}\n    record R(int x) {}\n}\n"
+
+        assertEquals(
+            listOf(
+                "A" to null,
+                "p" to "A",
+                "f" to "A",
+                "N" to "A",
+                "g" to "A.N",
+                "Companion" to "A",
+                "c" to "A.Companion",
+                "top" to null,
+            ),
+            affectedCensus(kotlin, AffectedLanguage.KOTLIN).declarations.map { it.name to it.owner },
+        )
+        assertEquals(
+            listOf("S" to null, "S" to "S", "m" to "S", "R" to "S", "x" to "S.R"),
+            affectedCensus(java, AffectedLanguage.JAVA).declarations.map { it.name to it.owner },
+        )
+    }
 }
