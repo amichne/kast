@@ -85,7 +85,7 @@ button.k-chip{cursor:pointer}
 .k-chip.out{box-shadow:0 0 0 1px var(--border);color:var(--chart-context);border:0;text-decoration:line-through}
 .k-chip.dash{box-shadow:none;outline:1px dashed var(--chart-context);outline-offset:-1px;color:var(--muted-foreground)}
 .k-chip.bad{box-shadow:0 0 0 1px var(--destructive);color:var(--destructive)}
-.k-verdict{font-size:11px;color:var(--muted-foreground);display:inline-flex;gap:6px;align-items:center}
+.k-completeness{font-size:11px;color:var(--muted-foreground);display:inline-flex;gap:6px;align-items:center}
 .k-diagram{position:relative;width:100%}
 .k-diagram svg{display:block;width:100%;overflow:visible}
 .k-node rect{fill:var(--background);stroke:var(--border)}
@@ -288,7 +288,7 @@ ps.innerHTML = `
     <div class="k-set"><div class="k-label">Public functions no test calls</div><div class="k-chips" id="s-res"></div><div id="s-resv"></div><div class="k-cap" id="s-rescap"></div></div>
   </div>
   <div class="k-surface k-term" style="margin-top:16px" id="s-cmd"></div>`;
-const verdict = (tone, text) => `<span class="k-verdict"><span class="k-dot" data-tone="${tone}"></span>${text}</span>`;
+const completeness = (tone, text) => `<span class="k-completeness"><span class="k-dot" data-tone="${tone}"></span>${text}</span>`;
 const seg = (el, v) => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.value === v));
 ps.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
@@ -310,25 +310,25 @@ function renderSets() {
   const truth = FUNCS.filter(f => !SS.tested.has(f));
   const result = FUNCS.filter(f => !right.includes(f));
   document.getElementById('s-left').innerHTML = FUNCS.map(f => `<button class="k-chip${SS.tested.has(f) ? ' on' : ''}" data-f="${f}" aria-pressed="${SS.tested.has(f)}" title="${SS.tested.has(f) ? 'A test calls it' : 'No test calls it'}">${f}()</button>`).join('');
-  document.getElementById('s-lv').innerHTML = verdict('success', `${FUNCS.length}, complete`);
+  document.getElementById('s-lv').innerHTML = completeness('success', `${FUNCS.length}, complete`);
   document.getElementById('s-rlabel').textContent = text ? 'Test lines that contain the name' : 'Functions a test calls directly';
   document.getElementById('s-right').innerHTML = right.map(f => `<span class="k-chip${falses.includes(f) ? ' bad' : ''}" title="${falses.includes(f) ? esc(FALSE_MATCH[f]) : ''}">${f}()</span>`).join('') + (rejected ? '<span class="k-chip dash">stopped: refinement limit</span>' : '');
-  document.getElementById('s-rv').innerHTML = text ? verdict('', `${right.length} matches, no completeness claim`) : SS.complete ? verdict('success', `${right.length}, complete`) : verdict('warning', `at least ${right.length}, not complete`);
+  document.getElementById('s-rv').innerHTML = text ? completeness('', `${right.length} matches, no completeness claim`) : SS.complete ? completeness('success', `${right.length}, complete`) : completeness('warning', `at least ${right.length}, not complete`);
   document.getElementById('s-rcap').textContent = text ? (falses.length ? 'False matches: ' + falses.map(f => FALSE_MATCH[f]).join('; ') + '.' : 'No false matches this time, but the list cannot say so.') : (SS.complete ? '' : 'The answer names why it stopped. More test calls may exist.');
   const res = document.getElementById('s-res'), resv = document.getElementById('s-resv'), rescap = document.getElementById('s-rescap');
   if (rejected) {
     res.innerHTML = '<span class="k-chip dash">rejected</span>';
-    resv.innerHTML = verdict('danger', 'no result');
+    resv.innerHTML = completeness('danger', 'no result');
     rescap.textContent = 'Subtracting a list that may be missing rows would claim functions are untested when they might not be.';
   } else {
     const dropped = truth.filter(f => !result.includes(f));
     res.innerHTML = truth.map(f => dropped.includes(f) ? `<span class="k-chip out" title="Wrongly dropped by a false match">${f}()</span>` : `<span class="k-chip">${f}()</span>`).join('') || '<span class="k-chip dash">none</span>';
-    resv.innerHTML = text ? verdict(dropped.length ? 'danger' : '', `${plural(result.length, 'row')}, no completeness claim`) : verdict('success', `${result.length}, complete`);
+    resv.innerHTML = text ? completeness(dropped.length ? 'danger' : '', `${plural(result.length, 'row')}, no completeness claim`) : completeness('success', `${result.length}, complete`);
     rescap.textContent = text ? (dropped.length ? `${listOf(dropped.map(f => f + '()'))} ${dropped.length === 1 ? 'is' : 'are'} untested but missing, struck out here. The real output just leaves ${dropped.length === 1 ? 'it' : 'them'} out.` : '') : (result.length === 0 ? 'Complete and empty: every public function has a direct test call.' : 'Both sides are exact and complete, so the difference is exact too.');
   }
   document.getElementById('s-cmd').innerHTML = text
     ? `<span class="p">$</span> rg -w -l 'cancel|submit|quote|…' src/test\n<span class="p"># a match list has no edge: a missed use and a false match look the same</span>`
-    : `<span class="p">$</span> kast recipe verdict --all --kind function --in orders --source-set test --relation callees\n<span class="p">$</span> kast recipe verdict --all --kind function --in orders --source-set main --visibility public \\\n    --without "$tested"${rejected ? '\n<span class="warn">rejected: the right side of --without is not complete</span>' : ''}`;
+    : `<span class="p">$</span> kast recipe collect --all --kind function --in orders --source-set test --relation callees\n<span class="p">$</span> kast recipe collect --all --kind function --in orders --source-set main --visibility public \\\n    --without "$tested"${rejected ? '\n<span class="warn">rejected: the right side of --without is not complete</span>' : ''}`;
   if (tab !== 'sets') return;
   let t;
   if (rejected) t = 'Kast rejects the subtraction: the right side is not complete, so the result would claim more than it knows.';
@@ -343,7 +343,7 @@ const NODES = [
   {n:'Control', s:'native command'},
   {n:'Coordinator', s:'plans the query'},
   {n:'Host', s:'IntelliJ, per root'},
-  {n:'Answer', s:'rows and verdict'},
+  {n:'Answer', s:'rows and completeness'},
 ];
 const ELABELS = ['args', 'query', 'reads', 'rows'];
 const FIND_OUT = 'submitOrder: <span class="hl">complete.</span>\n- shop.Checkout.submitOrder at src/main/kotlin/shop/Checkout.kt lines 12-30, used 3 times.\n  - src/main/kotlin/shop/CartController.kt: 1\n  - src/test/kotlin/shop/CheckoutTest.kt: 2';
