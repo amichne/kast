@@ -79,9 +79,7 @@ class NativeCoordinatorCompositionTest {
     }
 
     @Test
-    fun `native daemon serves management status and removes its state on termination`(
-        @TempDir evidence: Path
-    ) {
+    fun `native daemon serves management status and removes its state on termination`(@TempDir evidence: Path) {
         NativePublicFixture(evidence).use { fixture ->
             val child = startCoordinator(fixture, evidence)
             try {
