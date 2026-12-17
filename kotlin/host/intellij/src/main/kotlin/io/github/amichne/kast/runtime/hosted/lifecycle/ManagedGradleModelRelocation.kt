@@ -35,7 +35,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import net.jpountz.lz4.LZ4Factory
 import net.jpountz.lz4.LZ4FrameInputStream
+import net.jpountz.xxhash.XXHashFactory
 import org.jdom.JDOMException
 
 /** Why a seeded sibling model did not move to this workspace. The Host then imports as it does for a new workspace. */
@@ -182,7 +184,7 @@ private fun relocatedModel(bytes: ByteArray, relocation: GradleRootRelocation): 
     val compressed = bytes.size >= 4 && ByteBuffer.wrap(bytes, 0, 4).order(ByteOrder.LITTLE_ENDIAN).int == LZ4_MAGIC
     return try {
         val input: InputStream =
-            if (compressed) LZ4FrameInputStream(ByteArrayInputStream(bytes)) else ByteArrayInputStream(bytes)
+            if (compressed) pureJavaLz4Frame(ByteArrayInputStream(bytes)) else ByteArrayInputStream(bytes)
         input.use { relocatedIon(it, relocation, bytes.size * 2) }
     } catch (_: IOException) {
         null
@@ -190,6 +192,13 @@ private fun relocatedModel(bytes: ByteArray, relocation: GradleRootRelocation): 
         null
     }
 }
+
+/**
+ * The pure-Java codecs, because the default ones extract a native library into the Host's temporary directory, and the
+ * Host loads only libraries from its installed runtime.
+ */
+private fun pureJavaLz4Frame(input: InputStream): InputStream =
+    LZ4FrameInputStream(input, LZ4Factory.safeInstance().safeDecompressor(), XXHashFactory.safeInstance().hash32())
 
 private fun relocatedIon(input: InputStream, relocation: GradleRootRelocation, capacity: Int): ByteArray {
     val output = ByteArrayOutputStream(capacity)
