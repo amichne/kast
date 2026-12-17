@@ -145,11 +145,9 @@ class DeclaredEffectSetCheckTest {
                 listOf(DeclaredEffectSetLoad.Admitted(steps)),
                 listOf(run, again) to
                     mapOf(
-                        run.declared.identity to CallbackEffectRuleVerdict.Applies,
+                        run.declared.identity to EffectRuleCheck.Applies,
                         again.declared.identity to
-                            CallbackEffectRuleVerdict.CompilerProven(
-                                DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER
-                            ),
+                            EffectRuleCheck.CompilerProven(DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER),
                     ),
             )
 
@@ -182,13 +180,11 @@ class DeclaredEffectSetCheckTest {
                 listOf(DeclaredEffectSetLoad.Admitted(steps), DeclaredEffectSetLoad.Admitted(mocks)),
                 listOf(run, again, every) to
                     mapOf(
-                        run.declared.identity to CallbackEffectRuleVerdict.Contradicted,
+                        run.declared.identity to EffectRuleCheck.Contradicted,
                         again.declared.identity to
-                            CallbackEffectRuleVerdict.CompilerProven(DeclaredEffectsCheckRuleProofDocument.SCAN),
+                            EffectRuleCheck.CompilerProven(DeclaredEffectsCheckRuleProofDocument.SCAN),
                         every.declared.identity to
-                            CallbackEffectRuleVerdict.Unproven(
-                                DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED
-                            ),
+                            EffectRuleCheck.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
                     ),
             )
 
@@ -221,9 +217,9 @@ class DeclaredEffectSetCheckTest {
         )
     }
 
-    /** Nothing read a bound rule without a verdict, so the check cannot claim that a run applies it. */
+    /** Nothing read a bound rule without a check, so the check cannot claim that a run applies it. */
     @Test
-    fun `a bound rule without a verdict is unproven`() {
+    fun `a bound rule without a check is unproven`() {
         val check =
             declaredEffectSetCheck(
                 listOf(DeclaredEffectSetLoad.Admitted(mocks)),
@@ -252,12 +248,12 @@ class DeclaredEffectSetCheckTest {
 
     private fun declaredEffectSetCheck(
         loads: List<DeclaredEffectSetLoad>,
-        read: Pair<List<CallbackEffectRuleBinding>, Map<DeclaredCallbackEffectRuleIdentity, CallbackEffectRuleVerdict>>,
+        read: Pair<List<CallbackEffectRuleBinding>, Map<DeclaredCallbackEffectRuleIdentity, EffectRuleCheck>>,
     ) = io.github.amichne.kast.relation.intellij.declaredEffectSetCheck(loads, read.first, read.second)
 
     private fun applying(bindings: List<CallbackEffectRuleBinding>) =
         bindings.filterIsInstance<CallbackEffectRuleBinding.Bound>().associate {
-            it.declared.identity to CallbackEffectRuleVerdict.Applies
+            it.declared.identity to EffectRuleCheck.Applies
         }
 
     private fun result(vararg sets: DeclaredEffectsCheckSetDocument) = DeclaredEffectsCheckResult.of(sets.toList())

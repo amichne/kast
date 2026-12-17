@@ -99,30 +99,30 @@ internal class NativeCallbackInvocationFlow(
                 is DeclaredCallbackEffect.InPlace -> declared
                 is DeclaredCallbackEffect.InvokedBy -> return invokedBy(compiled, supply, declared)
             }
-        val verdict = compiled.declaredVerdict(effect)
+        val application = compiled.declaredApplication(effect)
         val contract =
-            when (verdict) {
-                DeclaredCallbackEffectVerdict.CompilerProven,
-                DeclaredCallbackEffectVerdict.StillFailing -> return compiled
-                DeclaredCallbackEffectVerdict.Closable,
-                is DeclaredCallbackEffectVerdict.Contradicted ->
+            when (application) {
+                EffectRuleApplication.CompilerProven,
+                EffectRuleApplication.StillFailing -> return compiled
+                EffectRuleApplication.Closable,
+                is EffectRuleApplication.Contradicted ->
                     when (val built = context.declaredContract(supply)) {
                         is Refinement.Refined -> built.value
                         is Refinement.Rejected -> return compiled
                     }
             }
-        return when (verdict) {
-            DeclaredCallbackEffectVerdict.Closable -> dependency(contract)
-            is DeclaredCallbackEffectVerdict.Contradicted ->
+        return when (application) {
+            EffectRuleApplication.Closable -> dependency(contract)
+            is EffectRuleApplication.Contradicted ->
                 context.observed(
                     body = body,
                     binding = CallbackBindingEvidence.DependencyContract(contract),
                     invocations = emptyList(),
-                    obligations = verdict.evidence + CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED,
+                    obligations = application.evidence + CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED,
                     scan = io.github.amichne.kast.relation.contract.CallbackInvocationScan.INCOMPLETE,
                 )
-            DeclaredCallbackEffectVerdict.CompilerProven,
-            DeclaredCallbackEffectVerdict.StillFailing -> compiled
+            EffectRuleApplication.CompilerProven,
+            EffectRuleApplication.StillFailing -> compiled
         }
     }
 
@@ -132,16 +132,16 @@ internal class NativeCallbackInvocationFlow(
         supply: DeclaredCallbackSupply,
         effect: DeclaredCallbackEffect.InvokedBy,
     ): CallbackInvocationFlowRead {
-        val verdict = compiled.invokedByVerdict()
+        val application = compiled.invokedByApplication()
         val (obligations, scan) =
-            when (verdict) {
-                DeclaredCallbackEffectVerdict.CompilerProven,
-                DeclaredCallbackEffectVerdict.StillFailing -> return compiled
-                DeclaredCallbackEffectVerdict.Closable ->
+            when (application) {
+                EffectRuleApplication.CompilerProven,
+                EffectRuleApplication.StillFailing -> return compiled
+                EffectRuleApplication.Closable ->
                     emptySet<CallbackInvocationFlowCause>() to
                         io.github.amichne.kast.relation.contract.CallbackInvocationScan.EXHAUSTIVE
-                is DeclaredCallbackEffectVerdict.Contradicted ->
-                    verdict.evidence + CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED to
+                is EffectRuleApplication.Contradicted ->
+                    application.evidence + CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED to
                         io.github.amichne.kast.relation.contract.CallbackInvocationScan.INCOMPLETE
             }
         val binding =

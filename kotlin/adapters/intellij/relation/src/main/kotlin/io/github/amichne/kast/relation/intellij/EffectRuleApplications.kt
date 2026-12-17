@@ -10,8 +10,8 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 
 /**
- * The compiler-only evidence a rule verdict reads. A query takes it from its callback flow; `kast declared-effects
- * check` takes it from one read of the rule's formal parameter. Both apply the same verdict, so the check reports what
+ * The compiler-only evidence that a rule check reads. A query takes it from its callback flow; `kast declared-effects
+ * check` takes it from one read of the rule's formal parameter. Both apply the same outcome, so the check reports what
  * a query does.
  */
 internal sealed interface DeclaredCallbackEffectEvidence {
@@ -67,65 +67,58 @@ private fun CallbackInvocationFlow.declaredEvidence(): DeclaredCallbackEffectEvi
  * returned, or escaping parameter, a different binary contract, or an exhaustive scan that finds no invocation of a
  * rule that requires one, refutes it.
  */
-internal fun CallbackInvocationFlowRead.declaredVerdict(
+internal fun CallbackInvocationFlowRead.declaredApplication(
     effect: DeclaredCallbackEffect.InPlace
-): DeclaredCallbackEffectVerdict = declaredEvidence().inPlaceVerdict(effect)
+): EffectRuleApplication = declaredEvidence().inPlaceApplication(effect)
 
 /**
  * Classifies the compiler-only read against an invoked-by rule. The rule claims the parameter leaves the callable and
  * only the member runs it, so escape is what it may close. An invocation the compiler proved inside the callable, a
  * binary in-place contract, or an exhaustive scan that shows the parameter never leaves, refutes it.
  */
-internal fun CallbackInvocationFlowRead.invokedByVerdict(): DeclaredCallbackEffectVerdict =
-    declaredEvidence().invokedByVerdict()
+internal fun CallbackInvocationFlowRead.invokedByApplication(): EffectRuleApplication =
+    declaredEvidence().invokedByApplication()
 
 /** A binary contract that agrees with the rule proves the answer; one that disagrees refutes the rule. */
-internal fun DeclaredCallbackEffectEvidence.inPlaceVerdict(
+internal fun DeclaredCallbackEffectEvidence.inPlaceApplication(
     effect: DeclaredCallbackEffect.InPlace
-): DeclaredCallbackEffectVerdict =
+): EffectRuleApplication =
     when (this) {
         is DeclaredCallbackEffectEvidence.BinaryContract ->
-            if (invocation == effect.invocation) DeclaredCallbackEffectVerdict.CompilerProven
-            else
-                DeclaredCallbackEffectVerdict.Contradicted(
-                    setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED)
-                )
+            if (invocation == effect.invocation) EffectRuleApplication.CompilerProven
+            else EffectRuleApplication.Contradicted(setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED))
         DeclaredCallbackEffectEvidence.DeclaredEffectContract,
-        DeclaredCallbackEffectEvidence.Failed -> DeclaredCallbackEffectVerdict.StillFailing
-        is DeclaredCallbackEffectEvidence.Unavailable -> setOf(cause).declaredVerdict()
+        DeclaredCallbackEffectEvidence.Failed -> EffectRuleApplication.StillFailing
+        is DeclaredCallbackEffectEvidence.Unavailable -> setOf(cause).declaredApplication()
         is DeclaredCallbackEffectEvidence.Scanned ->
             when {
-                obligations.isNotEmpty() -> obligations.declaredVerdict()
-                invoked -> DeclaredCallbackEffectVerdict.CompilerProven
-                scan != CallbackInvocationScan.EXHAUSTIVE -> DeclaredCallbackEffectVerdict.StillFailing
+                obligations.isNotEmpty() -> obligations.declaredApplication()
+                invoked -> EffectRuleApplication.CompilerProven
+                scan != CallbackInvocationScan.EXHAUSTIVE -> EffectRuleApplication.StillFailing
                 effect.invocation.requiresInvocation() ->
-                    DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN))
-                else -> DeclaredCallbackEffectVerdict.CompilerProven
+                    EffectRuleApplication.Contradicted(setOf(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN))
+                else -> EffectRuleApplication.CompilerProven
             }
     }
 
 /** A binary in-place contract refutes an invoked-by rule, and so does a proven or provably absent escape. */
-internal fun DeclaredCallbackEffectEvidence.invokedByVerdict(): DeclaredCallbackEffectVerdict =
+internal fun DeclaredCallbackEffectEvidence.invokedByApplication(): EffectRuleApplication =
     when (this) {
         is DeclaredCallbackEffectEvidence.BinaryContract ->
-            DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED))
+            EffectRuleApplication.Contradicted(setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED))
         DeclaredCallbackEffectEvidence.DeclaredEffectContract,
-        DeclaredCallbackEffectEvidence.Failed -> DeclaredCallbackEffectVerdict.StillFailing
-        is DeclaredCallbackEffectEvidence.Unavailable -> setOf(cause).declaredVerdict(::invokedByClass)
+        DeclaredCallbackEffectEvidence.Failed -> EffectRuleApplication.StillFailing
+        is DeclaredCallbackEffectEvidence.Unavailable -> setOf(cause).declaredApplication(::invokedByClass)
         is DeclaredCallbackEffectEvidence.Scanned ->
             when {
                 // A closed answer would drop this compiler-proven call, so it refutes the rule rather than being
                 // erased.
                 invoked ->
-                    DeclaredCallbackEffectVerdict.Contradicted(
-                        setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED)
-                    )
-                obligations.isNotEmpty() -> obligations.declaredVerdict(::invokedByClass)
+                    EffectRuleApplication.Contradicted(setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED))
+                obligations.isNotEmpty() -> obligations.declaredApplication(::invokedByClass)
                 scan == CallbackInvocationScan.EXHAUSTIVE ->
-                    DeclaredCallbackEffectVerdict.Contradicted(
-                        setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED)
-                    )
-                else -> DeclaredCallbackEffectVerdict.StillFailing
+                    EffectRuleApplication.Contradicted(setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED))
+                else -> EffectRuleApplication.StillFailing
             }
     }
 
@@ -139,19 +132,19 @@ private fun CallbackDependencyInvocationKind.requiresInvocation(): Boolean =
     }
 
 /** Refuting causes win over closable ones; any cause a rule may not close keeps the original failure. */
-private fun Set<CallbackInvocationFlowCause>.declaredVerdict(): DeclaredCallbackEffectVerdict =
-    declaredVerdict(CallbackInvocationFlowCause::declaredClass)
+private fun Set<CallbackInvocationFlowCause>.declaredApplication(): EffectRuleApplication =
+    declaredApplication(CallbackInvocationFlowCause::declaredClass)
 
-internal fun Set<CallbackInvocationFlowCause>.declaredVerdict(
+internal fun Set<CallbackInvocationFlowCause>.declaredApplication(
     classify: (CallbackInvocationFlowCause) -> DeclaredCauseClass
-): DeclaredCallbackEffectVerdict {
+): EffectRuleApplication {
     val classes = associateWith(classify)
     val refuting = classes.filterValues { it == DeclaredCauseClass.REFUTES }.keys
     return when {
-        refuting.isNotEmpty() -> DeclaredCallbackEffectVerdict.Contradicted(refuting)
-        classes.values.any { it == DeclaredCauseClass.FAILS } -> DeclaredCallbackEffectVerdict.StillFailing
-        classes.values.any { it == DeclaredCauseClass.CLOSABLE } -> DeclaredCallbackEffectVerdict.Closable
-        else -> DeclaredCallbackEffectVerdict.StillFailing
+        refuting.isNotEmpty() -> EffectRuleApplication.Contradicted(refuting)
+        classes.values.any { it == DeclaredCauseClass.FAILS } -> EffectRuleApplication.StillFailing
+        classes.values.any { it == DeclaredCauseClass.CLOSABLE } -> EffectRuleApplication.Closable
+        else -> EffectRuleApplication.StillFailing
     }
 }
 

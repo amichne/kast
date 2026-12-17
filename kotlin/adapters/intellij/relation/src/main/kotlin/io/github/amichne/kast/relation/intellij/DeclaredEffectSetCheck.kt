@@ -33,12 +33,12 @@ sealed interface DeclaredEffectSetCheck {
 /**
  * Lists each set in path order with its rules in set order. A rule that binds a parameter an earlier rule already binds
  * is listed as rejected beside that earlier rule, because a run that selects both refuses them. A bound rule reports
- * its [verdicts] entry; a bound rule with no entry is unproven, because nothing read it.
+ * its [checks] entry; a bound rule with no entry is unproven, because nothing read it.
  */
 internal fun declaredEffectSetCheck(
     loads: List<DeclaredEffectSetLoad>,
     bindings: List<CallbackEffectRuleBinding>,
-    verdicts: Map<DeclaredCallbackEffectRuleIdentity, CallbackEffectRuleVerdict>,
+    checks: Map<DeclaredCallbackEffectRuleIdentity, EffectRuleCheck>,
 ): DeclaredEffectSetCheck {
     val bound = bindings.filterIsInstance<CallbackEffectRuleBinding.Bound>()
     val references = bound.associate { it.declared.identity to it.rule }
@@ -60,7 +60,7 @@ internal fun declaredEffectSetCheck(
                 DeclaredEffectsCheckSetDocument.admitted(
                     load.set,
                     bySet[load.set.id].orEmpty().map { binding ->
-                        DeclaredEffectsCheckRuleDocument(binding.rule.rule, binding.document(duplicated, verdicts))
+                        DeclaredEffectsCheckRuleDocument(binding.rule.rule, binding.document(duplicated, checks))
                     },
                 )
         }
@@ -76,15 +76,15 @@ internal fun declaredEffectSetCheck(
 
 private fun CallbackEffectRuleBinding.document(
     duplicated: Map<DeclaredCallbackEffectRuleIdentity, QueryDeclaredEffectSetFailureDocument>,
-    verdicts: Map<DeclaredCallbackEffectRuleIdentity, CallbackEffectRuleVerdict>,
+    checks: Map<DeclaredCallbackEffectRuleIdentity, EffectRuleCheck>,
 ): DeclaredEffectsCheckRuleBindingDocument =
     when (this) {
         is CallbackEffectRuleBinding.Rejected -> DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)
         is CallbackEffectRuleBinding.Bound ->
             when (val failure = duplicated[declared.identity]) {
                 null ->
-                    (verdicts[declared.identity]
-                            ?: CallbackEffectRuleVerdict.Unproven(
+                    (checks[declared.identity]
+                            ?: EffectRuleCheck.Unproven(
                                 DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED
                             ))
                         .document(origin.document())
@@ -92,15 +92,14 @@ private fun CallbackEffectRuleBinding.document(
             }
     }
 
-private fun CallbackEffectRuleVerdict.document(
+private fun EffectRuleCheck.document(
     origin: DeclaredEffectsCheckRuleOriginDocument
 ): DeclaredEffectsCheckRuleBindingDocument =
     when (this) {
-        CallbackEffectRuleVerdict.Applies -> DeclaredEffectsCheckRuleBindingDocument.Applies(origin)
-        is CallbackEffectRuleVerdict.CompilerProven ->
-            DeclaredEffectsCheckRuleBindingDocument.CompilerProven(origin, proof)
-        CallbackEffectRuleVerdict.Contradicted -> DeclaredEffectsCheckRuleBindingDocument.Contradicted(origin)
-        is CallbackEffectRuleVerdict.Unproven -> DeclaredEffectsCheckRuleBindingDocument.NotApplied(origin, reason)
+        EffectRuleCheck.Applies -> DeclaredEffectsCheckRuleBindingDocument.Applies(origin)
+        is EffectRuleCheck.CompilerProven -> DeclaredEffectsCheckRuleBindingDocument.CompilerProven(origin, proof)
+        EffectRuleCheck.Contradicted -> DeclaredEffectsCheckRuleBindingDocument.Contradicted(origin)
+        is EffectRuleCheck.Unproven -> DeclaredEffectsCheckRuleBindingDocument.NotApplied(origin, reason)
     }
 
 private fun CallbackEffectRuleOrigin.document(): DeclaredEffectsCheckRuleOriginDocument =
