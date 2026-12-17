@@ -48,6 +48,11 @@ When the invoker is unknown, Kast counts the call in `excluded_callback_calls` a
   - `compiler-scan`: Kast reads the callee body and finds every invocation of the parameter before it returns.
   - `binary-contract`: the dependency binary declares a `callsInPlace` contract for the parameter.
 
+  A compiler scan reads only the body of the declared member, so the callee must be final and have a body.
+  A lambda passed to an interface, abstract or open member counts as a stored lambda, because an implementation or override can run or keep it.
+  An explicit `callers` query then rejects with `CALLBACK_GRAPH_UNPROVEN`, and the cause names the member kind: `UNIMPLEMENTED_CALLEE` for a member with no body, or `OVERRIDABLE_CALLEE` for a member that an override can replace.
+  To get a caller row, pass the lambda to a final member, or add a [declared effect](/callbacks) rule for the member.
+
   An inline parameter runs its argument in place, so its calls are `lexical`.
   A lambda inside an inline lambda gets the same proof for the outer step. In `ids.map { async { target() } }`, `map` is inline, so its lambda runs in place, and only the `async` lambda needs a proof.
   The callback observation records the outer step with provenance `KOTLIN_INLINE_PARAMETER`. A `noinline` or `crossinline` parameter gets no such proof, and neither does a function that stores its lambda, such as `Sequence.map`.
