@@ -113,31 +113,27 @@ class ScoreTest(unittest.TestCase):
 
 class RecipeTest(unittest.TestCase):
     def test_partial_qualified_and_invalid_documents(self):
-        verdict = {
-            "type": "complete",
-            "status": "complete",
-            "exhaustive": True,
-            "failures": 0,
-            "omissions": 0,
-            "evidence_complete": True,
-        }
+        completeness = {"state": "complete", "failures": 0, "omissions": 0, "total": 1, "gaps": []}
         site = {"file": "core/core/src/main/kotlin/A.kt", "line": 13}
 
         def decode(update, sites, status=0):
-            return nav.semantic_answer(status, json.dumps({"completeness": verdict | update, "sites": sites}))
+            return nav.semantic_answer(status, json.dumps({"completeness": completeness | update, "sites": sites}))
 
         self.assertEqual({site["file"] + ":13"}, decode({}, [site, site]).sites)
-        self.assertFalse(decode({"evidence_complete": False}, []).complete)
-        self.assertFalse(decode({"type": "partial", "status": "partial", "exhaustive": False}, [], 10).complete)
-        for update, sites in [
-            ({"status": "ok"}, []),
-            ({"failures": -1}, []),
-            ({"type": "error"}, []),
-            ({}, [site | {"line": True}]),
-            ({}, [{}]),
+        self.assertFalse(decode({"state": "partial", "gaps": ["EVIDENCE_INCOMPLETE"]}, []).complete)
+        self.assertFalse(decode({"state": "partial", "gaps": ["PARTIAL_REPLY", "NOT_EXHAUSTIVE"]}, [], 10).complete)
+        for update, sites, status in [
+            ({"state": "ok"}, [], 0),
+            ({"failures": -1}, [], 0),
+            ({"state": "partial"}, [], 0),
+            ({"gaps": ["EVIDENCE_INCOMPLETE"]}, [], 0),
+            ({"state": "partial", "gaps": ["UNKNOWN"]}, [], 0),
+            ({"state": "partial", "gaps": ["EVIDENCE_INCOMPLETE"]}, [], 10),
+            ({}, [site | {"line": True}], 0),
+            ({}, [{}], 0),
         ]:
-            with self.subTest(update=update, sites=sites), self.assertRaises(ValueError):
-                decode(update, sites)
+            with self.subTest(update=update, sites=sites, status=status), self.assertRaises(ValueError):
+                decode(update, sites, status)
 
 
 def smoke_results():

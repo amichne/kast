@@ -43,7 +43,7 @@ internal sealed interface AffectedUsesCause {
     }
 
     /** Every page was read, but the completeness summary proves less than every use. */
-    data class Incomplete(val gaps: List<AffectedCompletenessGap>) : AffectedUsesCause {
+    data class Incomplete(val gaps: List<CompletenessGap>) : AffectedUsesCause {
         override val text: String
             get() = "INCOMPLETE/" + gaps.joinToString("+")
     }
@@ -52,22 +52,6 @@ internal sealed interface AffectedUsesCause {
     data object DeclarationsQualified : AffectedUsesCause {
         override val text: String = "DECLARATIONS_PARTIAL"
     }
-}
-
-/** What a read completeness summary lacks. */
-internal enum class AffectedCompletenessGap {
-    NOT_EXHAUSTIVE,
-    FAILURES,
-    OMISSIONS,
-    EVIDENCE_INCOMPLETE,
-}
-
-/** The gaps of a completeness summary; none when it proves every use. */
-internal fun SitesCompleteness.gaps(): List<AffectedCompletenessGap> = buildList {
-    if (!exhaustive) add(AffectedCompletenessGap.NOT_EXHAUSTIVE)
-    if (failures != 0) add(AffectedCompletenessGap.FAILURES)
-    if (omissions != 0) add(AffectedCompletenessGap.OMISSIONS)
-    if (!evidenceComplete) add(AffectedCompletenessGap.EVIDENCE_INCOMPLETE)
 }
 
 /** The cause of a use list that stopped before its report. */

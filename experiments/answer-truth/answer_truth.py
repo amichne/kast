@@ -309,14 +309,7 @@ class Answer:
     rejection: str | None
 
 
-_COMPLETE_SUMMARY = {
-    "type": "complete",
-    "status": "complete",
-    "exhaustive": True,
-    "failures": 0,
-    "omissions": 0,
-    "evidence_complete": True,
-}
+_COMPLETE_SUMMARY = {"state": "complete", "failures": 0, "omissions": 0, "gaps": []}
 
 
 def proves_complete(completeness: object) -> bool:

@@ -11,8 +11,7 @@ import answer_truth as at
 import review_placement as rp
 from callsite_oracle import JvmMethod, MethodId
 
-COMPLETE = {"type": "complete", "status": "complete", "exhaustive": True, "failures": 0, "omissions": 0,
-            "evidence_complete": True}
+COMPLETE = {"state": "complete", "failures": 0, "omissions": 0, "total": 1, "excluded_callback_calls": 0, "gaps": []}
 
 
 class StratumTest(unittest.TestCase):

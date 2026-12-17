@@ -178,10 +178,14 @@ class KastRecipeCase(unittest.TestCase):
         return result, calls
 
 
-COMPLETENESS = (
-    '{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'
-    '"total":2,"excluded_callback_calls":4,"evidence_complete":true}'
-)
+COMPLETENESS = '{"state":"complete","failures":0,"omissions":0,"total":2,"excluded_callback_calls":4,"gaps":[]}'
+
+
+def with_gaps(summary: str, *gaps: str) -> str:
+    """A complete projected summary with these gaps, so its state is partial."""
+    listed = ",".join(f'"{gap}"' for gap in gaps)
+    return summary.replace('{"state":"complete",', '{"state":"partial",').replace('"gaps":[]', f'"gaps":[{listed}]')
+
 RESULT = "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e"
 
 
@@ -254,9 +258,9 @@ class CollectTest(KastRecipeCase):
         )
 
     def test_evidence_beyond_the_first_page_is_read_after_the_last_row(self) -> None:
-        # The first page presented only an evidence prefix. The remaining evidence settles evidence_complete; the
+        # The first page presented only an evidence prefix. The remaining evidence settles the evidence gap; the
         # excluded-call count is Kast's summary over the original facts and is never recounted from pages.
-        partial = COMPLETENESS.replace('"evidence_complete":true', '"evidence_complete":false')
+        partial = with_gaps(COMPLETENESS, "EVIDENCE_INCOMPLETE")
         evidence_read = ["result", "read", "--ref", RESULT, "--cursor", "2", "--evidence-cursor"]
         plan = [
             {"prefix": ["query"], "stdout": f'["null {RESULT}",{partial},[{{"name":"only"}}]]'},
@@ -268,11 +272,12 @@ class CollectTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "collect", "--ref", "exact:v5:A", "--relation", "references")
         self.assertEqual(0, result.returncode, result.stderr)
         completeness = json.loads(result.stdout)["completeness"]
-        self.assertEqual((4, True), (completeness["excluded_callback_calls"], completeness["evidence_complete"]))
+        self.assertEqual((4, "complete", []),
+                         (completeness["excluded_callback_calls"], completeness["state"], completeness["gaps"]))
 
     def test_deferred_evidence_keeps_the_answer_incomplete(self) -> None:
-        partial = COMPLETENESS.replace('"excluded_callback_calls":4,"evidence_complete":true',
-                                  '"excluded_callback_calls":0,"evidence_complete":false')
+        partial = with_gaps(COMPLETENESS, "EVIDENCE_INCOMPLETE").replace('"excluded_callback_calls":4',
+                                                                          '"excluded_callback_calls":0')
         plan = [
             {"prefix": ["query"], "stdout": f'["null {RESULT}",{partial},[]]'},
             {"prefix": ["result", "read", "--ref", RESULT, "--cursor", "2", "--evidence-cursor", "0"],
@@ -281,17 +286,18 @@ class CollectTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "collect", "--ref", "exact:v5:A", "--relation", "references")
         self.assertEqual(0, result.returncode, result.stderr)
         completeness = json.loads(result.stdout)["completeness"]
-        self.assertEqual((0, False), (completeness["excluded_callback_calls"], completeness["evidence_complete"]))
+        self.assertEqual((0, "partial", ["EVIDENCE_INCOMPLETE"]),
+                         (completeness["excluded_callback_calls"], completeness["state"], completeness["gaps"]))
 
     def test_unretained_evidence_stays_as_the_first_page_reported(self) -> None:
-        partial = COMPLETENESS.replace('"evidence_complete":true', '"evidence_complete":false')
+        partial = with_gaps(COMPLETENESS, "EVIDENCE_INCOMPLETE")
         plan = [{"prefix": ["query"], "stdout": f'["null none",{partial},[]]'}]
         result, _ = self.run_recipe(plan, "collect", "--ref", "exact:v5:A", "--relation", "references")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(json.loads(partial), json.loads(result.stdout)["completeness"])
 
     def test_an_evidence_cursor_that_does_not_advance_is_refused(self) -> None:
-        partial = COMPLETENESS.replace('"evidence_complete":true', '"evidence_complete":false')
+        partial = with_gaps(COMPLETENESS, "EVIDENCE_INCOMPLETE")
         plan = [
             {"prefix": ["query"], "stdout": f'["null {RESULT}",{partial},[]]'},
             {"prefix": ["result", "read"], "stdout": '["MORE 0 0",null]'},
@@ -384,7 +390,7 @@ class CallerCollectTest(KastRecipeCase):
                 self.assertIn(".document.question.proof_model", projection)
         answer = json.loads(result.stdout)
         self.assert_basis(answer, "symbolsFirst")
-        self.assertEqual((2, True), (answer["completeness"]["total"], answer["completeness"]["evidence_complete"]))
+        self.assertEqual((2, []), (answer["completeness"]["total"], answer["completeness"]["gaps"]))
         self.assertEqual(["direct", "run"], [row["name"] for row in answer["items"]])
         for name, row in zip(("symbolsFirst", "symbolsLast"), answer["items"], strict=True):
             original, = canonical(name)["items"]
@@ -431,7 +437,8 @@ class CallerCollectTest(KastRecipeCase):
                 self.assertNotIn("--fields", calls[1]["argv"])
                 self.assertEqual(status, result.returncode, result.stderr)
                 answer = json.loads(result.stdout)
-                self.assertEqual("partial" if status else "complete", answer["completeness"]["type"])
+                self.assertEqual("partial" if status else "complete", answer["completeness"]["state"])
+                self.assertEqual(status != 0, "PARTIAL_REPLY" in answer["completeness"]["gaps"])
                 self.assert_basis(answer, first)
                 self.assertEqual([self.attribution("lexical"), self.attribution("callback-invoker")],
                                  [item["relation"]["attribution"] for item in answer["items"]])
@@ -519,13 +526,14 @@ class CallerCollectTest(KastRecipeCase):
         projected = json.loads(result.stdout)
         completeness = projected["completeness"]
         self.assert_basis(projected, "qualifiedOccurrence")
-        self.assertEqual(("partial", False, False), (completeness["status"], completeness["exhaustive"], completeness["evidence_complete"]))
+        self.assertEqual(("partial", ["PARTIAL_REPLY", "NOT_EXHAUSTIVE", "EVIDENCE_INCOMPLETE"]),
+                         (completeness["state"], completeness["gaps"]))
         edge = projected["items"][0]["relation"]
         self.assertEqual(self.attribution("callback-invoker"), edge["attribution"])
         self.assertEqual(canonical("qualifiedOccurrence")["items"][0]["relation"]["occurrence"], edge["occurrence"])
         result, _ = self.run_recipe(plan, *args, text=True)
         self.assertEqual(10, result.returncode)
-        self.assertIn("Completeness: not complete: status partial, not exhaustive, evidence incomplete", result.stdout)
+        self.assertIn("Completeness: not complete: partial reply, not exhaustive, evidence incomplete", result.stdout)
         self.assertIn("callback-invoker (workspace rule acme-steps / steps.step)", result.stdout)
 
     def test_deferred_rows_keep_their_detail_selector_and_leave_evidence_incomplete(self) -> None:
@@ -548,10 +556,10 @@ class CallerCollectTest(KastRecipeCase):
                 self.assertEqual(ordinal, row["detail"]["selector"]["ordinal"])
                 self.assertEqual(self.attribution("callback-invoker"),
                                  answer["items"][1 - ordinal]["connections"][0]["attribution"])
-                self.assertEqual("complete", answer["completeness"]["status"])
-                self.assertFalse(answer["completeness"]["evidence_complete"])
+                self.assertEqual(("partial", ["EVIDENCE_INCOMPLETE"]),
+                                 (answer["completeness"]["state"], answer["completeness"]["gaps"]))
                 result, _ = self.run_recipe(plan, "collect", *self.FLAGS, text=True)
-                self.assertIn("Completeness: not complete: status complete, evidence incomplete", result.stdout)
+                self.assertIn("Completeness: not complete: evidence incomplete", result.stdout)
                 self.assertIn("DEFERRED_DETAIL", result.stdout)
 
     def test_a_retained_rejection_keeps_only_the_proof_model_from_the_question(self) -> None:
@@ -623,13 +631,10 @@ class CallSitesTest(KastRecipeCase):
                 self.assertEqual("FLAG_NOT_A_RELATION_SCOPE", json.loads(result.stdout)["reason"])
 
 
-EMPTY_COMPLETENESS = (
-    '{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'
-    '"total":0,"excluded_callback_calls":0,"evidence_complete":true}'
-)
+EMPTY_COMPLETENESS = '{"state":"complete","failures":0,"omissions":0,"total":0,"excluded_callback_calls":0,"gaps":[]}'
 PARTIAL_COMPLETENESS = (
-    '{"type":"partial","status":"partial","exhaustive":false,"failures":1,"omissions":0,'
-    '"total":0,"excluded_callback_calls":0,"evidence_complete":true}'
+    '{"state":"partial","failures":1,"omissions":0,"total":0,"excluded_callback_calls":0,'
+    '"gaps":["PARTIAL_REPLY","NOT_EXHAUSTIVE","FAILURES"]}'
 )
 
 
@@ -965,7 +970,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         self.assertEqual(1, len(calls))
 
     def test_incomplete_selection_cannot_authorize_a_relation(self) -> None:
-        self.discovery["stdout"] = self.discovery["stdout"].replace('"exhaustive":true', '"exhaustive":false')
+        self.discovery["stdout"] = with_gaps(self.discovery["stdout"], "NOT_EXHAUSTIVE")
         result, _ = self.run_recipe([self.discovery], "call-sites", "--name", "submit", "--file", "A File.kt")
         self.assertEqual(64, result.returncode)
         self.assertEqual("SELECTION_INCOMPLETE", json.loads(result.stdout)["reason"])
@@ -1056,9 +1061,7 @@ class FindTest(KastRecipeCase):
 
     def test_incomplete_selection_emits_no_declaration_preview(self) -> None:
         incomplete = self.declarations(VALUE_ROW)
-        incomplete["stdout"] = incomplete["stdout"].replace(
-            '"exhaustive":true', '"exhaustive":false'
-        )
+        incomplete["stdout"] = with_gaps(incomplete["stdout"], "NOT_EXHAUSTIVE")
         result, _ = self.run_recipe([incomplete], "find", "value", "--preview")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("SELECTION_INCOMPLETE", json.loads(result.stdout)["rejected"])
@@ -1428,7 +1431,7 @@ class FindTest(KastRecipeCase):
         declaration = document["declarations"][0]
         self.assertEqual({"b.kt": ["2: val x = value()"]}, declaration["sites"])
         self.assertEqual("exact:v5:A", declaration["ref"])
-        self.assertEqual("complete", declaration["completeness"]["status"])
+        self.assertEqual("complete", declaration["completeness"]["state"])
         self.assertEqual((0, 1, 0), (declaration["documentation_links"], declaration["import_lines"],
                                      declaration["callable_references"]))
         self.assertEqual({"b.kt": ["3: // value here"]}, document["text_only"])
@@ -1515,7 +1518,7 @@ class FindTest(KastRecipeCase):
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text("val x = value()\n")
         incomplete = self.declarations(VALUE_ROW)
-        incomplete["stdout"] = incomplete["stdout"].replace('"exhaustive":true', '"exhaustive":false')
+        incomplete["stdout"] = with_gaps(incomplete["stdout"], "NOT_EXHAUSTIVE")
         kast_rejection = (
             '{"type":"rejected_document","document":{"status":"rejected","rejection":{"type":"COMPLETION_UNPROVEN",'
             '"detail":{"originalCoverage":{"limitations":["DISCOVERY_INCOMPLETE","SCOPE_PARTIAL"]}}}}}'
@@ -1819,7 +1822,7 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
-            "Uses: not complete: status partial, not exhaustive, 1 failure, 1 site:\n"
+            "Uses: not complete: partial reply, not exhaustive, 1 failure, 1 site:\n"
             "- a.kt: 2\n"
             "Left out: 1 documentation link, 0 imports, 0 callable references, 0 labels.\n",
             result.stdout,

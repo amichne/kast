@@ -36,6 +36,8 @@ SOURCES = [
     for language in ("kotlin", "java")
     for extension in ("kt", "java")
 ]
+# The gaps that a recipe completeness summary can name; each keeps a summary from proving every site.
+GAPS = frozenset({"PARTIAL_REPLY", "NOT_EXHAUSTIVE", "FAILURES", "OMISSIONS", "EVIDENCE_INCOMPLETE"})
 SITE = re.compile(r"core/core/src/(?:main|test|testFixtures)/(?:kotlin|java)/[^:\n]+\.(?:kt|java):[1-9][0-9]*")
 
 
@@ -168,12 +170,13 @@ def semantic_answer(status: int, text: str) -> truth.Answer:
     completeness, sites = doc.get("completeness"), doc.get("sites")
     if not isinstance(completeness, dict) or not isinstance(sites, list):
         raise ValueError(f"Unexpected Kast result (exit {status}): {text[:200]}")
-    kind = completeness.get("type")
+    state, gaps = completeness.get("state"), completeness.get("gaps")
     if (
-        kind not in ("partial", "complete")
-        or completeness.get("status") != kind
-        or status not in ((0, 10, 11) if kind == "partial" else (0,))
-        or any(type(completeness.get(k)) is not bool for k in ("exhaustive", "evidence_complete"))
+        state not in ("partial", "complete")
+        or not isinstance(gaps, list)
+        or any(gap not in GAPS for gap in gaps)
+        or (state == "complete") != (gaps == [])
+        or status not in ((0, 10, 11) if "PARTIAL_REPLY" in gaps else (0,))
         or any(type(completeness.get(k)) is not int or completeness[k] < 0 for k in ("failures", "omissions"))
     ):
         raise ValueError("Malformed call-sites completeness")

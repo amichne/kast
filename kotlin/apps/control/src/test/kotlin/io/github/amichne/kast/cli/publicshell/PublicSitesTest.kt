@@ -13,8 +13,8 @@ import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class PublicSitesTest {
@@ -205,7 +205,7 @@ class PublicSitesTest {
             assertInstanceOf(SitesOutcome.Reported::class.java, SitesCollector(tool, files(files)).collect(request))
 
         tool.assertConsumed()
-        assertTrue(outcome.report.completeness.evidenceComplete)
+        assertFalse(CompletenessGap.EVIDENCE_INCOMPLETE in outcome.report.completeness.gaps)
         assertEquals(2, outcome.report.sites.size)
     }
 

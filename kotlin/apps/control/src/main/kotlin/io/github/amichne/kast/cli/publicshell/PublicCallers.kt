@@ -235,6 +235,5 @@ internal fun callersRunAction(request: CallersRequest): CliAction =
 internal fun retainedCallersAction(result: String): CliAction =
     CliAction.ReadResult(result, 0, null, CliOutput.Occurrences, sitesBudget)
 
-/** Exhaustive coverage, no failure or omission, and all evidence read, as [SitesPageDocument.proven] requires. */
-private fun SitesCompleteness.proven(): Boolean =
-    exhaustive && (failures ?: 0) == 0 && (omissions ?: 0) == 0 && evidenceComplete
+/** No gap: exhaustive coverage, zero known failures and omissions, and all evidence read. */
+private fun SitesCompleteness.proven(): Boolean = state == CompletenessState.COMPLETE
