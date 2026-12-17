@@ -5,8 +5,8 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedDeclaredEffectSets
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIngress
 import io.github.amichne.kast.protocol.contract.QueryAppliedDeclaredEffectSetDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
@@ -80,5 +80,5 @@ private fun rejected(failure: QueryDeclaredEffectSetFailureDocument) =
     Refinement.Rejected(QueryRunRejection.DeclaredEffectSetRejected(failure))
 
 /** Every applied set is named in the basis; the rules that changed the answer are added from the evidence. */
-private fun AdmittedDeclaredEffectSets.basis(): QueryCompletionDocument =
-    QueryCompletionDocument.declaredEffects(sets.map { QueryAppliedDeclaredEffectSetDocument.from(it, emptySet()) })
+private fun AdmittedDeclaredEffectSets.basis(): QueryProofModelDocument =
+    QueryProofModelDocument.declaredEffects(sets.map { QueryAppliedDeclaredEffectSetDocument.from(it, emptySet()) })

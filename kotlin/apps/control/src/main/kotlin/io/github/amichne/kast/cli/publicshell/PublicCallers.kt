@@ -66,7 +66,7 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
                     CallersReport.Complete(
                         callers = callers.value.callers,
                         result = result,
-                        completion = read.first.question.completion,
+                        proofModel = read.first.question.proofModel,
                         excludedCallbackCalls = read.first.excludedCallbackCalls(),
                     )
                 )
@@ -116,7 +116,7 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
                 gap = gap,
                 callers = placed.callers,
                 result = result,
-                completion = read.first.question.completion,
+                proofModel = read.first.question.proofModel,
                 excludedCallbackCalls = read.first.excludedCallbackCalls(),
                 sourceUses = sourceUses(request, placed.positions),
             )

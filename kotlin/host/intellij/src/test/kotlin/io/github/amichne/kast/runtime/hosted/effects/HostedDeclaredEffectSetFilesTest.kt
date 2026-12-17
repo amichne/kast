@@ -53,7 +53,7 @@ class HostedDeclaredEffectSetFilesTest {
         val admitted =
             (run(QueryDeclaredEffectSetsDocument.All).admitDeclaredEffectSets(root) as Refinement.Refined).value
         val basis = (admitted as HostedCallbackEffectSelection.Selected).request.completionBasis
-        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, basis.model)
+        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, basis.id)
         val set = basis.declaredEffectSets.values.single()
         assertEquals("acme-steps", set.id.value)
         assertEquals(3, set.version.value)

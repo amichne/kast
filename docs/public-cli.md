@@ -162,7 +162,7 @@ kast query callers --ref "$ref" --relation-production-only --json
 The command retains one `callers` query of `--ref` and reads each page of its occurrences.
 It groups the calls by the calling declaration. Each call has its file, line and attribution, such as `lexical` or
 `callback-invoker` with its declared effect set and rule.
-A proven answer is `{"type":"complete","callers":[...],"result":RESULT,"completion":...}` and exits 0.
+A proven answer is `{"type":"complete","callers":[...],"result":RESULT,"proof_model":...}` and exits 0.
 When Kast cannot prove the answer complete, the report is `{"type":"incomplete","gap":...}` and exits 10.
 The `gap` is `PARTIAL`, `EVIDENCE_INCOMPLETE` or `UNPROVEN` with its cause, such as `CALLBACK_GRAPH_UNPROVEN`.
 For an unproven rejection, the command reads the retained callers that Kast proved.

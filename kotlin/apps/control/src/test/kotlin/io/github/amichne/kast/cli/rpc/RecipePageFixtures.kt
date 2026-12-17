@@ -6,7 +6,6 @@ import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.QueryCheckpointDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryEvidenceCursor
 import io.github.amichne.kast.protocol.contract.QueryExecutionContinuation
 import io.github.amichne.kast.protocol.contract.QueryInvocationDocument
@@ -16,6 +15,7 @@ import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryPreparedCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryPreviewDocument
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
@@ -92,7 +92,7 @@ internal object RecipePageFixtures {
             put("proofs", complete(retained(proofs, proofRows)))
             put("rejected", project(OperationOutcome.Rejected(rejection(recipeResult))))
             put("emptyEffectSet", complete(retained(emptyEffectSet, emptyList())))
-            put("static", complete(retained(question.copy(completion = QueryCompletionDocument()), emptyList())))
+            put("static", complete(retained(question.copy(proofModel = QueryProofModelDocument()), emptyList())))
         }
         addRetainedReads()
         addDeferredPages()
@@ -112,7 +112,7 @@ internal object RecipePageFixtures {
         put("deliveryLast", delivery(occurrences.lastPage()))
         put("timeoutFirst", timeout(occurrences.firstPage()))
         put("timeoutLast", timeout(occurrences.lastPage()))
-        val original = RecipeCallers.named.copy(completion = RecipeCallers.emptyEffectSet.completion)
+        val original = RecipeCallers.named.copy(proofModel = RecipeCallers.emptyEffectSet.proofModel)
         val rows = listOf(RecipeCallers.fields("first"), RecipeCallers.fields("second"))
         val selected = retained(original, rows, fields)
         put("fieldsFirst", complete(selected.firstPage()))

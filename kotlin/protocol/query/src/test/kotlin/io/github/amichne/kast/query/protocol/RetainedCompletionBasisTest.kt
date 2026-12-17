@@ -6,10 +6,10 @@ import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedDeclaredEffectSetDocument
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryJoinModeDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import io.github.amichne.kast.protocol.contract.QueryRetentionModeDocument
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test
 /** A set basis is fixed at admission; these cases prove it survives retention and every retained-input consumer. */
 internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
     private val declared =
-        QueryCompletionDocument.declaredEffects(
+        QueryProofModelDocument.declaredEffects(
             listOf(
                 QueryAppliedDeclaredEffectSetDocument(
                     DeclaredEffectSetIdDocument.parse("acme-flow").refined(),
@@ -48,7 +48,7 @@ internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
         val protocol = CanonicalQueryProtocol(Script(listOf(listOf(row))).operations, fixture.references)
         val complete =
             execute(protocol, request.copy(completionBasis = declared, retention = QueryRetentionModeDocument.RETAIN))
-        assertEquals(declared, complete.evidence.payload.question.completion)
+        assertEquals(declared, complete.evidence.payload.question.proofModel)
         val read =
             protocol.executePage(
                 QueryRunRequest.ReadResult.symbols(
@@ -59,7 +59,7 @@ internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
                 budget,
             )
         assertInstanceOf(OperationOutcome.Complete::class.java, read)
-        assertEquals(declared, (read as OperationOutcome.Complete).evidence.payload.question.completion)
+        assertEquals(declared, (read as OperationOutcome.Complete).evidence.payload.question.proofModel)
     }
 
     @Test
@@ -75,7 +75,7 @@ internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
             )
         for ((name, consumer) in consumers) {
             val protocol = CanonicalQueryProtocol(Script(listOf(listOf(row))).operations, fixture.references, state)
-            assertEquals(declared, execute(protocol, consumer).evidence.payload.question.completion, name)
+            assertEquals(declared, execute(protocol, consumer).evidence.payload.question.proofModel, name)
         }
     }
 
@@ -113,7 +113,7 @@ internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
                     ),
             )
         val protocol = CanonicalQueryProtocol(script.operations, fixture.references, state)
-        assertEquals(declared, execute(protocol, join).evidence.payload.question.completion)
+        assertEquals(declared, execute(protocol, join).evidence.payload.question.proofModel)
     }
 
     @Test
@@ -122,8 +122,8 @@ internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
         val source = QueryFromDocument.Result(issue(state, request))
         val protocol = CanonicalQueryProtocol(Script(listOf(listOf(row))).operations, fixture.references, state)
         assertEquals(
-            QueryCompletionDocument(),
-            execute(protocol, request.copy(from = source)).evidence.payload.question.completion,
+            QueryProofModelDocument(),
+            execute(protocol, request.copy(from = source)).evidence.payload.question.proofModel,
         )
     }
 

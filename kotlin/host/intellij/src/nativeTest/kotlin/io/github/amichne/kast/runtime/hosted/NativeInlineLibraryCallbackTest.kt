@@ -52,7 +52,7 @@ internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureT
         assertInlineParameterProof(result)
         assertEquals(
             listOf("acme-stdlib" to emptyList<String>()),
-            result.question.completion.declaredEffectSets.values.map { set ->
+            result.question.proofModel.declaredEffectSets.values.map { set ->
                 set.id.value to set.rules.values.map { rule -> rule.id.value }
             },
         )

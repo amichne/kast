@@ -3,7 +3,7 @@ package io.github.amichne.kast.protocol.registry
 
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 
-const val PUBLIC_TOOL_CONTRACT_VERSION = 20
+const val PUBLIC_TOOL_CONTRACT_VERSION = 21
 enum class PublicToolCatalog { COMMON, COMPLETE }
 
 const val PUBLIC_COMMON_QUERY_DESCRIPTION =
@@ -42,10 +42,10 @@ enum class PublicToolIdentity(
             "stricted transitive reachability.\n\nREAD_RESULT and RESUME only deliver produced evidence; READ_S" +
             "OURCE reads source under an issued selector. Use simple exact-name flags for discovery; use one JS" +
             "ON RUN request for WALK or IMPACT. Inspect only the needed syntax after choosing the operation.\n" +
-            "\nEvery RUN uses COMPLETE_ONLY. Its model is COMPILER_RESOLVED_STATIC_V1, or COMPILER_RESOLVED_DEC" +
-            "LARED_EFFECTS_V1 when the run applies a declared effect set. Preserve incomplete verdicts and reco" +
-            "very evidence. Presentation limits do not reduce the semantic question. Copy issued references unc" +
-            "hanged; inspect overload signatures before exact selection.",
+            "\nEvery RUN uses the complete-only policy. Its proof model is COMPILER_RESOLVED_STATIC_V1, or COMP" +
+            "ILER_RESOLVED_DECLARED_EFFECTS_V1 when the run applies a declared effect set. Preserve incomplete " +
+            "answers and recovery evidence. Presentation limits do not reduce the semantic question. Copy issue" +
+            "d references unchanged; inspect overload signatures before exact selection.",
         HostedToolLoading.DEFERRED,
     ),
     CHECK_DIAGNOSTICS("check_diagnostics", CanonicalOperation.DIAGNOSTIC_CHECK,

@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryEvidenceWindowDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import io.github.amichne.kast.protocol.contract.QueryRowWindowDocument
@@ -42,7 +42,8 @@ internal enum class SitesPageStatus {
 
 @Serializable internal data class SitesCoverageDocument(val exhaustive: Boolean)
 
-@Serializable internal data class SitesQuestionDocument(val completion: QueryCompletionDocument)
+@Serializable
+internal data class SitesQuestionDocument(@SerialName("proof_model") val proofModel: QueryProofModelDocument)
 
 /** A deferred evidence entry counts; its detail stays on the retained result. */
 @Serializable internal class SitesDeferredEntryDocument
@@ -110,7 +111,7 @@ internal data class SitesCompleteness(
     val omissions: Int?,
     val total: Int,
     @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
-    val completion: QueryCompletionDocument,
+    @SerialName("proof_model") val proofModel: QueryProofModelDocument,
     @SerialName("evidence_complete") val evidenceComplete: Boolean,
 )
 

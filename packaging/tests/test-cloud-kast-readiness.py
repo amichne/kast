@@ -41,14 +41,13 @@ class Symbol:
 
 
 @dataclass
-class Completion:
-    type: str = "COMPLETE_ONLY"
-    model: str = "COMPILER_RESOLVED_STATIC_V1"
+class ProofModel:
+    id: str = "COMPILER_RESOLVED_STATIC_V1"
 
 
 @dataclass
 class Question:
-    completion: Completion = field(default_factory=Completion)
+    proof_model: ProofModel = field(default_factory=ProofModel)
 
 
 @dataclass
@@ -91,7 +90,7 @@ class CloudKastReadinessTest(unittest.TestCase):
             Complete(document=Document(original_evidence_summary=Summary(failure_count=1))),
             Complete(document=Document(original_evidence_summary=Summary(omission_count=1))),
             Complete(document=Document(original_evidence_summary=Summary(failure_count=False))),
-            Complete(document=Document(question=Question(Completion(model="TEXT_SEARCH")))),
+            Complete(document=Document(question=Question(ProofModel(id="TEXT_SEARCH")))),
         ]
         for variant in variants:
             with self.subTest(variant=variant):

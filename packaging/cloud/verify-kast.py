@@ -76,7 +76,7 @@ def complete_symbol(raw: object, expected: str) -> VerifiedSymbol | Failure:
         return Failure.INVALID_DOCUMENT
     summary, coverage = document.get("original_evidence_summary"), document.get("coverage")
     question = document.get("question")
-    completion = question.get("completion") if isinstance(question, dict) else None
+    proof_model = question.get("proof_model") if isinstance(question, dict) else None
     if (
         document.get("status") != "complete"
         or not isinstance(coverage, dict)
@@ -86,9 +86,8 @@ def complete_symbol(raw: object, expected: str) -> VerifiedSymbol | Failure:
         or summary["failure_count"] != 0
         or type(summary.get("omission_count")) is not int
         or summary["omission_count"] != 0
-        or not isinstance(completion, dict)
-        or completion.get("type") != "COMPLETE_ONLY"
-        or completion.get("model") != "COMPILER_RESOLVED_STATIC_V1"
+        or not isinstance(proof_model, dict)
+        or proof_model.get("id") != "COMPILER_RESOLVED_STATIC_V1"
     ):
         return Failure.INCOMPLETE
     rows = document.get("items")

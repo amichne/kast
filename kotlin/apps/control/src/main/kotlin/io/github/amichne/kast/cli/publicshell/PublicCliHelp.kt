@@ -79,7 +79,7 @@ private fun otherNotes(commands: List<PublicCliCommandId>): String =
                 "Query the call inside the lambda before and after selecting the reviewed declared effect set.\n" +
                 "kast query --name target --relation callers --json\n" +
                 "kast query --name target --relation callers --declared-effects=acme-steps --json\n" +
-                "Check .document.question.completion and .document.items[].connections[].attribution."
+                "Check .document.question.proofModel and .document.items[].connections[].attribution."
         commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
             "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +
                 "Schema pages accept --cursor, --max-results 1..128, and --max-returned-bytes 1024..65536.\n" +

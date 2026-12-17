@@ -59,8 +59,8 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         assertEquals("EXACTLY_ONCE", binding.invocationKind.name)
         val applied = binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet
         assertEquals("mocking.every", applied.rule.rule.value)
-        val completion = complete.question.completion
-        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, completion.model)
+        val completion = complete.question.proofModel
+        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, completion.id)
         val set = completion.declaredEffectSets.values.single()
         assertEquals("acme-mocking", set.id.value)
         assertEquals(1, set.version.value)
@@ -124,7 +124,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         assertEquals("mocking.every", applied.rule.rule.value)
         assertEquals(
             listOf("acme-mocking" to listOf("mocking.every")),
-            complete.question.completion.declaredEffectSets.values.map { set ->
+            complete.question.proofModel.declaredEffectSets.values.map { set ->
                 set.id.value to set.rules.values.map { rule -> rule.id.value }
             },
         )
@@ -155,7 +155,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         assertEquals("nested.Sse.emitCatching", declaredIdentity(binding.target.compilerEvidence.signature))
         val applied = binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet
         assertEquals("nested.emitCatching", applied.rule.rule.value)
-        val sets = complete.question.completion.declaredEffectSets.values
+        val sets = complete.question.proofModel.declaredEffectSets.values
         assertEquals(listOf("acme-nested"), sets.map { it.id.value })
         assertEquals(
             setOf("nested.async", "nested.emitCatching"),
@@ -172,7 +172,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
         assertEquals(
             setOf("nested.outer", "nested.async", "nested.emitCatching"),
-            complete.question.completion.declaredEffectSets.values.single().rules.values.map { it.id.value }.toSet(),
+            complete.question.proofModel.declaredEffectSets.values.single().rules.values.map { it.id.value }.toSet(),
         )
     }
 
@@ -195,8 +195,8 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         assertEquals("mocking.every", authority.rule.rule.value)
         assertEquals("acme-mocking", authority.rule.set.value)
         // The set applied, but its refuted rule supplied nothing, so the basis names the set and no rule.
-        val basis = result.question.completion
-        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, basis.model)
+        val basis = result.question.proofModel
+        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, basis.id)
         assertEquals(
             listOf("acme-mocking" to emptyList<String>()),
             basis.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
@@ -226,7 +226,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         val result = complete(fixture)
         assertEquals(
             listOf("acme-mocking" to listOf("mocking.every")),
-            result.question.completion.declaredEffectSets.values.map { set ->
+            result.question.proofModel.declaredEffectSets.values.map { set ->
                 set.id.value to set.rules.values.map { rule -> rule.id.value }
             },
         )
@@ -251,7 +251,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         assertEquals(unpacked.relationObservations, packed.relationObservations)
         assertEquals(
             listOf("acme-mocking" to emptyList<String>()),
-            packed.question.completion.declaredEffectSets.values.map { set ->
+            packed.question.proofModel.declaredEffectSets.values.map { set ->
                 set.id.value to set.rules.values.map { rule -> rule.id.value }
             },
         )
@@ -265,7 +265,7 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         Files.write(sets.resolve("steps-b.json"), resourceBytes("steps-invoked-by.json"))
         val mocking = named("acme-mocking")
         val packed = complete(fixture, sets = mocking)
-        assertEquals(listOf("acme-mocking"), packed.question.completion.declaredEffectSets.values.map { it.id.value })
+        assertEquals(listOf("acme-mocking"), packed.question.proofModel.declaredEffectSets.values.map { it.id.value })
         val duplicate = admissionFailure(fixture, named("acme-steps"))
         assertEquals("acme-steps", (duplicate as QueryDeclaredEffectSetFailureDocument.DuplicateSetId).set.value)
         assertEquals(duplicate, admissionFailure(fixture, QueryDeclaredEffectSetsDocument.All))
