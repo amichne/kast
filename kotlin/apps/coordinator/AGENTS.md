@@ -1,7 +1,7 @@
 ---
 type: Module Guide
 title: "JVM coordinator"
-description: "Owns the shared coordinator, workspace preparation, host adapters, Codex transport, and public tool admission."
+description: "Owns the semantic coordinator, its installation-owned state, workspace preparation, and public tool admission."
 resource: "repo://app-server"
 tags: [kast, navigation]
 timestamp: "2026-12-12T10:59:03Z"
@@ -9,9 +9,8 @@ source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/apps/coordinator/README.md
   - path: kotlin/apps/coordinator/build.gradle.kts
-  - path: kotlin/apps/coordinator/docs/compatibility.md
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinator.kt
-  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorRetirement.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeDocuments.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeSocketClient.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLaunchPlatform.kt
@@ -27,28 +26,28 @@ code_sources:
   - path: kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionPolicyTest.kt
   - path: kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContractTest.kt
 x-slopsentral-claims: |
-  claim broker-rejection "`CodexIntegrationRun` distinguishes a broker rejection from a Codex integration failure and a completed process exit."
+  claim coordinator-retirement "`SemanticCoordinatorRetirement` names every outcome of retiring the installation's coordinator, including unproven ownership."
     in kotlin/apps/coordinator/AGENTS.md#scope
-    pins symbol kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt::CodexIntegrationRun
+    pins symbol kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorRetirement.kt::SemanticCoordinatorRetirement
 ---
 
 # JVM coordinator
 
 ## Scope
 
-Start here for session coordination. Apply the [host rules](src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md) to transport changes and the [query rules](src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md) to public syntax.
+Start here for session coordination. Apply the [query rules](src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md) to public syntax.
 
-`CodexIntegrationRun` distinguishes a broker rejection from a Codex integration failure and a completed process exit.
+`SemanticCoordinatorRetirement` names every outcome of retiring the installation's coordinator, including unproven ownership.
 
 ## Purpose
 
-Owns the shared coordinator, workspace preparation, host adapters, Codex transport, and public tool admission.
+Owns the semantic coordinator, its installation-owned state, workspace preparation, and public tool admission. The coordinator keeps its readiness record, launch job and log in `state/coordinator/` beneath the installation; no Codex home or executable selects it.
 
 ## Key Files
 
 - [README.md](README.md) - coordinator lifecycle and integration architecture.
-- [compatibility.md](docs/compatibility.md) - compatibility evidence and release gates.
-- [KastCodexMain.kt](src/main/kotlin/io/github/amichne/kast/appserver/KastCodexMain.kt) - the Codex-facing process entry.
+- [SemanticServiceLaunch.kt](src/main/kotlin/io/github/amichne/kast/appserver/SemanticServiceLaunch.kt) - the coordinator's launch command and supervisor job.
+- [SemanticCoordinatorRetirement.kt](src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorRetirement.kt) - fenced retirement, including the legacy Codex-home-keyed directory.
 - [InstalledCoordinator.kt](src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinator.kt) - installed coordinator composition.
 - [WorkspacePreparations.kt](src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparations.kt) - coalesced IDEA preparation and retained outcomes.
 - [DaemonUpgradeGate.kt](src/main/kotlin/io/github/amichne/kast/appserver/runtime/DaemonUpgradeGate.kt) - session and management admission during upgrades.
@@ -60,10 +59,9 @@ Owns the shared coordinator, workspace preparation, host adapters, Codex transpo
 ## Subdirectories
 
 - [src/main/kotlin/io/github/amichne/kast/appserver/core/](src/main/kotlin/io/github/amichne/kast/appserver/core/) - broker and session types.
-- [Host adapters](src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md) - Codex host adapters and authored rules.
 - [Public query admission](src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md) - public admission and canonical mappings with authored rules.
 - [src/main/kotlin/io/github/amichne/kast/appserver/ide/](src/main/kotlin/io/github/amichne/kast/appserver/ide/) - existing-IDE endpoints and live compatibility.
-- [src/main/kotlin/io/github/amichne/kast/appserver/protocol/](src/main/kotlin/io/github/amichne/kast/appserver/protocol/) - Codex and Copilot transport projections.
+- [src/main/kotlin/io/github/amichne/kast/appserver/protocol/](src/main/kotlin/io/github/amichne/kast/appserver/protocol/) - the thread catalog store.
 - [src/main/kotlin/io/github/amichne/kast/appserver/runtime/](src/main/kotlin/io/github/amichne/kast/appserver/runtime/) - registration, preparation, session, and invocation control.
 - [src/main/kotlin/io/github/amichne/kast/appserver/provider/](src/main/kotlin/io/github/amichne/kast/appserver/provider/) - provider requests and projections.
 
@@ -77,7 +75,6 @@ Owns the shared coordinator, workspace preparation, host adapters, Codex transpo
 
 ## Navigation Hints
 
-- For host faults, read the nested host guide before changing transport arguments or process ownership.
 - For public syntax, read the nested query guide, authored schema, and canonical mappings.
 - For preparation failures, trace the exact root through `WorkspacePreparations` into the existing-IDE client.
 - For managed headless selection, read `IdeLifecycleDeployment` and `ManagedSemanticDeployment`.

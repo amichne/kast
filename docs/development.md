@@ -901,10 +901,8 @@ A host release packages its own runtime dependencies. `assembleRelease` remains
 one fresh-install convenience for a selected pair. Changing a control version
 does not change the host version or hosted contract.
 
-Persistent installation stops the previous installed App Server and enables
-the new login service. This requires the App Server’s
-[Codex prerequisites](../kotlin/apps/coordinator/docs/compatibility.md). Service enablement
-failure leaves the installation available and reports failure.
+Installation retires the previous release's semantic coordinator before it
+switches the active release. The next semantic request starts the new one.
 
 ## Validate documentation
 

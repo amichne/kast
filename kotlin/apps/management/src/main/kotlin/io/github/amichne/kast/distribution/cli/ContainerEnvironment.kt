@@ -38,7 +38,6 @@ internal fun containerEnvironment(container: AdmittedContainer, inherited: Map<S
             "XDG_CACHE_HOME" to home.resolve(".cache").toString(),
             "XDG_STATE_HOME" to home.resolve(".local/state").toString(),
             "XDG_RUNTIME_DIR" to state.resolve("tmp").toString(),
-            "CODEX_HOME" to home.resolve(".codex").toString(),
             "GRADLE_USER_HOME" to container.gradleHome.toString(),
             "KAST_WORKSPACE_DEPENDENCY_SHARING" to container.owned.dependencySharing.name,
             "KAST_CONFIGURATION_FILE" to container.configuration.toString(),

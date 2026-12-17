@@ -51,11 +51,11 @@ class PassiveRuntimeObservationTest {
             Json.encodeToString(RuntimeFixtureReadiness("ready", 3, "12345678-1234-1234-1234-123456789abc")),
         )
         Files.createDirectories(installation.resolve("config"))
-        write("config/environment", "KAST_APP_SERVER_PUBLIC_ENDPOINT=codex-control\n")
+        write("config/environment", "")
         var requests = 0
         val observed =
             observeRuntime(installation) { socket, request ->
-                assertEquals(Path.of("/fixture/codex/app-server-control/app-server-control.sock"), socket)
+                assertEquals(installation.resolve("state/run/c.sock"), socket)
                 requests++
                 val fields = Json.parseToJsonElement(request).jsonObject
                 assertEquals(setOf("type", "version"), fields.keys)
@@ -90,27 +90,19 @@ class PassiveRuntimeObservationTest {
     }
 
     @Test
-    fun `private endpoint status does not depend on an unused broker epoch`() {
+    fun `status without a broker epoch reports an unobserved coordinator`() {
         Files.createDirectory(temporary.resolve("config"))
-        Files.writeString(temporary.resolve("config/environment"), "KAST_APP_SERVER_PUBLIC_ENDPOINT=private\n")
-        val result = observeRuntime(temporary) { _, _ -> error("Private mode contacted the broker") }
+        Files.writeString(temporary.resolve("config/environment"), "")
+        val result = observeRuntime(temporary) { _, _ -> error("An absent coordinator was contacted") }
         assertEquals("BROKER_NOT_OBSERVED", result.loadedVersion.reason)
         assertEquals("BROKER_NOT_OBSERVED", result.activeWorkspaces.reason)
     }
 
     @Test
-    fun `shared endpoint still needs its exact broker epoch`() {
-        Files.createDirectory(temporary.resolve("config"))
-        Files.writeString(temporary.resolve("config/environment"), "KAST_APP_SERVER_PUBLIC_ENDPOINT=codex-control\n")
-        val result = observeRuntime(temporary) { _, _ -> error("Missing epoch contacted the broker") }
-        assertEquals("EPOCH_UNAVAILABLE", result.loadedVersion.reason)
-    }
-
-    @Test
-    fun `private endpoint does not hide damaged epoch or configuration evidence`() {
+    fun `status does not hide damaged epoch or configuration evidence`() {
         Files.createDirectory(temporary.resolve("config"))
         val configuration = temporary.resolve("config/environment")
-        Files.writeString(configuration, "KAST_APP_SERVER_PUBLIC_ENDPOINT=private\n")
+        Files.writeString(configuration, "")
         Files.createDirectory(temporary.resolve("state"))
         val epoch = Files.writeString(temporary.resolve("state/epoch.json"), "invalid")
         assertEquals(
@@ -118,7 +110,7 @@ class PassiveRuntimeObservationTest {
             observeRuntime(temporary) { _, _ -> error("Unexpected exchange") }.loadedVersion.reason,
         )
         Files.delete(epoch)
-        Files.writeString(configuration, "KAST_APP_SERVER_PUBLIC_ENDPOINT=typo\n")
+        Files.writeString(configuration, "KAST_NOT_A_SETTING=typo\n")
         assertEquals(
             "CONFIGURATION_REJECTED",
             observeRuntime(temporary) { _, _ -> error("Unexpected exchange") }.loadedVersion.reason,

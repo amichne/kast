@@ -98,7 +98,6 @@ class BrokerServiceJavaRuntimeTest {
                 userHomeCandidate = fixture.userHome,
                 environment = environment,
                 javaHomeCandidate = runtime,
-                purpose = BrokerServicePurpose.COORDINATOR,
             )
         assertEquals(runtime.toRealPath(), (result as BrokerServiceLaunchCommandResolution.Resolved).command.javaHome)
         Files.writeString(runtime.resolve("release"), "JAVA_VERSION=\"24\"\n")
@@ -109,7 +108,6 @@ class BrokerServiceJavaRuntimeTest {
                 userHomeCandidate = fixture.userHome,
                 environment = environment,
                 javaHomeCandidate = runtime,
-                purpose = BrokerServicePurpose.COORDINATOR,
             ),
         )
     }
