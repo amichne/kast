@@ -332,7 +332,7 @@ private fun QueryBranchRead.sourceResult(result: SourceReadResult) {
     when (result) {
         is SourceReadResult.Complete -> returned(QueryBranchOutcome.COMPLETE, result.entities.size)
         is SourceReadResult.Qualified ->
-            returned(QueryBranchOutcome.QUALIFIED, result.entities.size, setOf(QueryLimitation.SOURCE_INCOMPLETE))
+            returned(QueryBranchOutcome.PARTIAL, result.entities.size, setOf(QueryLimitation.SOURCE_INCOMPLETE))
         is SourceReadResult.Rejected ->
             returned(QueryBranchOutcome.REJECTED, 0, setOf(QueryLimitation.SOURCE_INCOMPLETE))
     }

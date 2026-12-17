@@ -214,7 +214,7 @@ class PublicToolTerminalContractTest {
                 "retention",
                 "executionBudget",
                 "executionMode",
-                "packs",
+                "declaredEffects",
             ),
             run.keys,
         )

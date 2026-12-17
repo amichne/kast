@@ -34,7 +34,7 @@ internal constructor(
 @Serializable
 enum class ReadOutcomeStatus {
     @SerialName("complete") COMPLETE,
-    @SerialName("qualified") QUALIFIED,
+    @SerialName("partial") PARTIAL,
     @SerialName("rejected") REJECTED,
 }
 
@@ -68,7 +68,7 @@ private fun QueryRejectionCliDocument.invocationStop(): QueryInvocationStop? =
         is QueryRejectionCliDocument.SourceRejected,
         is QueryRejectionCliDocument.ImpactExecutionRejected,
         is QueryRejectionCliDocument.ImpactSourceRejected,
-        is QueryRejectionCliDocument.CallbackEffectPackRejected,
+        is QueryRejectionCliDocument.DeclaredEffectSetRejected,
         is QueryRejectionCliDocument.ImpactPresentationRejected,
         QueryRejectionCliDocument.WorkspaceNotReady -> null
     }

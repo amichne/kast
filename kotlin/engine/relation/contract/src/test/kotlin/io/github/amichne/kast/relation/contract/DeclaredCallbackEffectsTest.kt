@@ -12,23 +12,23 @@ class DeclaredCallbackEffectsTest {
     private val fixture = CallbackInvocationFlowFixture()
 
     @Test
-    fun `pack primitives refuse values outside their grammar`() {
-        assertEquals(DeclaredCallbackEffectFailure.INVALID_PACK_ID, DeclaredCallbackEffectPackId.parse("").failure())
+    fun `set primitives refuse values outside their grammar`() {
+        assertEquals(DeclaredCallbackEffectFailure.INVALID_PACK_ID, DeclaredEffectSetId.parse("").failure())
         assertEquals(
             DeclaredCallbackEffectFailure.INVALID_PACK_ID,
-            DeclaredCallbackEffectPackId.parse("-acme").failure(),
+            DeclaredEffectSetId.parse("-acme").failure(),
         )
         assertEquals(
             DeclaredCallbackEffectFailure.INVALID_PACK_VERSION,
-            DeclaredCallbackEffectPackVersion.parse(0).failure(),
+            DeclaredEffectSetVersion.parse(0).failure(),
         )
         assertEquals(
             DeclaredCallbackEffectFailure.INVALID_PACK_DIGEST,
-            DeclaredCallbackEffectPackDigest.parse("A".repeat(64)).failure(),
+            DeclaredEffectSetDigest.parse("A".repeat(64)).failure(),
         )
         assertEquals(
             DeclaredCallbackEffectFailure.INVALID_PACK_DIGEST,
-            DeclaredCallbackEffectPackDigest.parse("a".repeat(63)).failure(),
+            DeclaredEffectSetDigest.parse("a".repeat(63)).failure(),
         )
         assertEquals(DeclaredCallbackEffectFailure.INVALID_RULE_ID, DeclaredCallbackEffectRuleId.parse("a b").failure())
     }
@@ -101,15 +101,16 @@ class DeclaredCallbackEffectsTest {
         }
 
     @Test
-    fun `a pack contract admits a workspace source target and names its rule`(): Unit =
+    fun `a set contract admits a workspace source target and names its rule`(): Unit =
         with(fixture) {
             val rule = rule("steps.run", target.evidence.compilerIdentity, position = 1)
-            val contract = fromPack(rule).value()
-            assertEquals(CallbackDependencyContractAuthority.DeclaredByPack(rule.identity), contract.authority)
+            val contract = fromDeclaredEffect(rule).value()
+            assertEquals(CallbackDependencyContractAuthority.DeclaredByEffectSet(rule.identity), contract.authority)
             assertEquals(CallbackDependencyInvocationKind.EXACTLY_ONCE, contract.invocationKind)
             val flow = flow(contract, CallbackInvocationScan.EXHAUSTIVE, emptySet()).value()
             assertTrue(flow.obligations.isEmpty())
-            val projection = flow.canonicalProjection().verifyFixture(DeclaredCallbackEffectsTest::class.java, "pack")
+            val projection =
+                flow.canonicalProjection().verifyFixture(DeclaredCallbackEffectsTest::class.java, "declared-effect")
             assertTrue(projection.contains("DECLARED_BY_PACK"))
             assertTrue(projection.contains("acme-steps"))
             assertTrue(projection.contains("steps.run"))
@@ -117,15 +118,15 @@ class DeclaredCallbackEffectsTest {
         }
 
     @Test
-    fun `a pack contract refuses a target the rule was not bound to, a stored callback, and a bad parameter`(): Unit =
+    fun `a set contract refuses a target the rule was not bound to, a stored callback, and a bad parameter`(): Unit =
         with(fixture) {
             assertEquals(
                 CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
-                fromPack(rule("steps.run", caller.evidence.compilerIdentity, position = 1)).failure(),
+                fromDeclaredEffect(rule("steps.run", caller.evidence.compilerIdentity, position = 1)).failure(),
             )
             assertEquals(
                 CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
-                fromPack(
+                fromDeclaredEffect(
                         rule(
                             "steps.run",
                             target.evidence.compilerIdentity,
@@ -141,16 +142,19 @@ class DeclaredCallbackEffectsTest {
             )
             assertEquals(
                 CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT,
-                fromPack(rule("steps.run", target.evidence.compilerIdentity, position = 2)).failure(),
+                fromDeclaredEffect(rule("steps.run", target.evidence.compilerIdentity, position = 2)).failure(),
             )
         }
 
     @Test
-    fun `only a contradicted pack contract may keep an incomplete scan`(): Unit =
+    fun `only a contradicted set contract may keep an incomplete scan`(): Unit =
         with(fixture) {
-            val contract = fromPack(rule("steps.run", target.evidence.compilerIdentity, position = 1)).value()
+            val contract = fromDeclaredEffect(rule("steps.run", target.evidence.compilerIdentity, position = 1)).value()
             val contradicted =
-                setOf(CallbackInvocationFlowCause.STORED_CALLBACK, CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED)
+                setOf(
+                    CallbackInvocationFlowCause.STORED_CALLBACK,
+                    CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED,
+                )
             assertEquals(
                 contradicted,
                 flow(contract, CallbackInvocationScan.INCOMPLETE, contradicted).value().obligations,
@@ -188,9 +192,9 @@ class DeclaredCallbackEffectsTest {
         DeclaredCallbackEffectRule(
             identity =
                 DeclaredCallbackEffectRuleIdentity(
-                    pack = DeclaredCallbackEffectPackId.parse("acme-steps").value(),
-                    version = DeclaredCallbackEffectPackVersion.parse(1).value(),
-                    digest = DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).value(),
+                    set = DeclaredEffectSetId.parse("acme-steps").value(),
+                    version = DeclaredEffectSetVersion.parse(1).value(),
+                    digest = DeclaredEffectSetDigest.parse("c".repeat(64)).value(),
                     rule = DeclaredCallbackEffectRuleId.parse(id).value(),
                 ),
             callable = callable,
@@ -198,8 +202,14 @@ class DeclaredCallbackEffectsTest {
             effect = effect,
         )
 
-    private fun CallbackInvocationFlowFixture.fromPack(rule: DeclaredCallbackEffectRule) =
-        CallbackDependencyContract.fromPack(lease.identity, occurrence(20, 80), supplyingOwner, target.evidence, rule)
+    private fun CallbackInvocationFlowFixture.fromDeclaredEffect(rule: DeclaredCallbackEffectRule) =
+        CallbackDependencyContract.fromDeclaredEffect(
+            lease.identity,
+            occurrence(20, 80),
+            supplyingOwner,
+            target.evidence,
+            rule,
+        )
 
     private fun CallbackInvocationFlowFixture.external() =
         io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence.fromBoundary(

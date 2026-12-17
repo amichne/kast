@@ -23,7 +23,7 @@ Tasks without a Kotlin semantic question need no Kast call.
 Chain discovery, exact selection, and reference expansion inside one supported host code call.
 Keep intermediate results inside it.
 Expose task findings with scope, completion, omissions, and recovery facts.
-Keep requested matches and failures. Ambiguity needs a qualified stop, never the first overload.
+Keep requested matches and failures. Ambiguity needs a partial stop, never the first overload.
 Stop when evidence answers the task.
 
 In Pi `codemode`, filter large structured results before `text()` or `store()`.

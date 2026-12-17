@@ -15,7 +15,7 @@ internal enum class QueryCompleteCliStatus {
 
 @Serializable
 internal enum class QueryQualifiedCliStatus {
-    @SerialName("qualified") QUALIFIED
+    @SerialName("partial") PARTIAL
 }
 
 @Serializable

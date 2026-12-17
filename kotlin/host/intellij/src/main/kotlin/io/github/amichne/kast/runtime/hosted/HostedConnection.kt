@@ -104,7 +104,7 @@ private fun admitHostedConnectionDispatch(request: HostedRequest): HostedConnect
         is HostedRequest.RecoverChange,
         is HostedRequest.Source,
         is HostedRequest.Diagnostic,
-        is HostedRequest.PacksCheck -> HostedConnectionRequest.Bounded
+        is HostedRequest.DeclaredEffectsCheck -> HostedConnectionRequest.Bounded
     }
 
 private class HostedResponseWriter(

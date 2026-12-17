@@ -45,7 +45,7 @@ class Artifact(StrEnum):
     GLOSSARY = "glossary"
     VERIFICATION_GRAPH = "verification-graph"
     PLATFORM_LINES = "platform-lines"
-    CALLBACK_EFFECT_SCHEMAS = "callback-effect-schemas"
+    DECLARED_EFFECT_SCHEMAS = "declared-effect-schemas"
     CHECKOUT_SKILL = "checkout-skill"
     OVERVIEW_FIGURES = "overview-figures"
 
@@ -91,12 +91,12 @@ def generator(artifact: Artifact) -> Generator:
         case Artifact.PLATFORM_LINES:
             return Generator(("packaging/internal/composition/composition_platform.py",), (),
                              (("python3", "packaging/internal/composition/generate_platform_lines.py"),))
-        case Artifact.CALLBACK_EFFECT_SCHEMAS:
-            # The published schemas are generated from the serializers that admit packs and manifests.
+        case Artifact.DECLARED_EFFECT_SCHEMAS:
+            # The published schemas are generated from the serializers that admit declared effect sets and manifests.
             return Generator(
-                ("kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-                 "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/packs/CallbackEffectPackSchemas.kt"),
-                (), (("./gradlew", "--console=plain", ":cli:generateCallbackEffectPackSchemas"),))
+                ("kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectSetDocuments.kt",
+                 "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/effects/DeclaredEffectSetSchemas.kt"),
+                (), (("./gradlew", "--console=plain", ":cli:generateDeclaredEffectSetSchemas"),))
         case Artifact.CHECKOUT_SKILL:
             # The checkout copy of the shipped skill, which agents find under `.agents/skills`.
             return Generator(("agent-tools/skills/kast/",), (), (("python3", ".github/scripts/ci/checkout_skill.py"),))

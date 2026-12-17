@@ -3,7 +3,7 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ImpactWitnessSectionDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
@@ -35,10 +35,10 @@ internal data class ImpactRequest(
     /** The relation scope of the callers query. The impact run reads no relation scope. */
     val domain: CliSourceDomain?,
     /**
-     * The packs of the callers query. Impact value flow reads no pack rule, so a selection on the run would only load
-     * the packs and name them in the completion basis of an answer that no rule changed.
+     * The declared effect sets of the callers query. Impact value flow reads no declared effect, so a selection on the
+     * run would only load the sets and name them in the completion basis of an answer that no rule changed.
      */
-    val packs: QueryCallbackEffectPacksDocument?,
+    val declaredEffects: QueryDeclaredEffectSetsDocument?,
 )
 
 /** How one impact command ends. Each outcome names its own exit status. */
@@ -157,7 +157,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
                     findingsAction(result),
                     findingsOutput,
                     ImpactFindingRow.serializer(),
-                    PageAdmission.QUALIFIED,
+                    PageAdmission.PARTIAL,
                 )
         ) {
             is Refinement.Rejected -> ImpactOutcome.Stopped(read.failure)
@@ -201,7 +201,9 @@ internal fun unavailableCauses(producers: List<QueryOccurrenceProducerDocument>)
     }
 }
 
-/** `query --ref R --relation callers --output occurrences [scope] [--packs] --retain` with the page budget. */
+/**
+ * `query --ref R --relation callers --output occurrences [scope] [--declared-effects] --retain` with the page budget.
+ */
 internal fun callersAction(request: ImpactRequest): CliAction =
     CliAction.Run(
         source = CliSource.References(listOf(request.reference)),
@@ -209,7 +211,7 @@ internal fun callersAction(request: ImpactRequest): CliAction =
         terminalStep = CliTerminal.Emit(CliOutput.Occurrences),
         retention = CliRetention.RETAIN,
         executionBudget = sitesBudget,
-        packs = request.packs,
+        declaredEffects = request.declaredEffects,
     )
 
 /** `query --impact-seed SEED --flow FLOW --output value-paths --retain` with the byte budget of a page. */

@@ -2,20 +2,20 @@ package io.github.amichne.kast.cli.rpc
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerReceiverDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.CompilerSymbolEvidenceDocument
 import io.github.amichne.kast.protocol.contract.CompilerTypeParameterCountDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
-import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectPackDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectRuleDocument
+import io.github.amichne.kast.protocol.contract.QueryAppliedDeclaredEffectSetDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleUseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackGraphBoundaryDocument
@@ -88,8 +88,8 @@ private fun symbolId(key: String) = SymbolIdDocument.parse("sym:" + key.padEnd(4
 
 /** Fixed compiler facts for the recipe's caller pages. Selectors are opaque fixture identities. */
 internal object RecipeCallers {
-    private val steps = rule(pack = "acme-steps", version = 1, digit = "c", id = "steps.step")
-    private val flow = rule(pack = "acme-flow", version = 2, digit = "d", id = "flow.once")
+    private val steps = rule(set = "acme-steps", version = 1, digit = "c", id = "steps.step")
+    private val flow = rule(set = "acme-flow", version = 2, digit = "d", id = "flow.once")
     private val file = text("Steps.kt")
     private val target = function("T", "demo.target", range(125, 146))
     private val run = function("run", "demo.Steps.run", range(0, 98))
@@ -100,8 +100,8 @@ internal object RecipeCallers {
     private val selected =
         QueryCompletionDocument.declaredEffects(
             listOf(
-                QueryAppliedCallbackEffectPackDocument(
-                    id = steps.pack,
+                QueryAppliedDeclaredEffectSetDocument(
+                    id = steps.set,
                     version = steps.version,
                     sha256 = steps.sha256,
                     rules = bounded(),
@@ -115,7 +115,7 @@ internal object RecipeCallers {
             output = symbols(QuerySymbolFieldDocument.NAME, QuerySymbolFieldDocument.LOCATION),
             completion = selected.withRuleUses(listOf(steps.use("demo.Steps.step(()->kotlin/Unit)"))),
         )
-    val emptyPack = question.copy(completion = selected)
+    val emptyEffectSet = question.copy(completion = selected)
     val chain = question.copy(steps = bounded(related, related))
     val occurrences = question.copy(output = QueryOutputDocument.Occurrences)
     val proofs =
@@ -130,7 +130,7 @@ internal object RecipeCallers {
     val occurrenceRows = listOf(occurrence(20, lexical), occurrence(70, invoker))
     val proofRows =
         listOf(
-            inPlace(0, CallbackInPlaceProofDocument.PackRule(flow)),
+            inPlace(0, CallbackInPlaceProofDocument.DeclaredEffect(flow)),
             inPlace(10, CallbackInPlaceProofDocument.CompilerScan),
             inPlace(20, CallbackInPlaceProofDocument.BinaryContract),
             occurrence(30, RelationCallerAttributionDocument.CallbackDeferred),
@@ -173,7 +173,7 @@ internal object RecipeCallers {
             cause = QueryCompletionCauseDocument.CallbackGraphUnproven(failure),
             originalCoverage = QueryCompletionCoverageDocument.Complete,
             stop = QueryInvocationStop.COMPLETED,
-            evidence = QueryCompletionEvidenceDocument.Retained(reference, bounded(directRow), emptyPack),
+            evidence = QueryCompletionEvidenceDocument.Retained(reference, bounded(directRow), emptyEffectSet),
         )
     }
 
@@ -187,11 +187,11 @@ internal object RecipeCallers {
             ),
         )
 
-    private fun rule(pack: String, version: Int, digit: String, id: String) =
+    private fun rule(set: String, version: Int, digit: String, id: String) =
         QueryCallbackEffectRuleReferenceDocument(
-            pack = CallbackEffectPackIdDocument.parse(pack).fixtureValue(),
-            version = CallbackEffectPackVersionDocument.parse(version).fixtureValue(),
-            sha256 = CallbackEffectPackDigest.parse(digit.repeat(64)).fixtureValue(),
+            set = DeclaredEffectSetIdDocument.parse(set).fixtureValue(),
+            version = DeclaredEffectSetVersionDocument.parse(version).fixtureValue(),
+            sha256 = DeclaredEffectSetDigest.parse(digit.repeat(64)).fixtureValue(),
             rule = CallbackEffectRuleIdDocument.parse(id).fixtureValue(),
         )
 

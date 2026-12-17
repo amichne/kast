@@ -98,6 +98,6 @@ internal fun CallbackInvocationFlowCause.sourceAdmission(): Refinement<Unit, Sta
         CallbackInvocationFlowCause.TIME_LIMIT_REACHED,
         CallbackInvocationFlowCause.RESULT_LIMIT_REACHED,
         CallbackInvocationFlowCause.BYTE_LIMIT_REACHED,
-        CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED ->
+        CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED ->
             Refinement.Rejected(StaticCallbackGraphFailure.Unavailable(this))
     }

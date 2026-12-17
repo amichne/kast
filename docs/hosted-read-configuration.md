@@ -226,7 +226,7 @@ Bounded counters also record handle issuance, restoration and rejection; logs
 never contain the reference text.
 
 The final query response guard measures actual encoded bytes. Oversized positive
-results retain a qualified prefix, the original proven minimum, every item
+results retain a partial prefix, the original proven minimum, every item
 failure, and existing limitations plus `BYTE_LIMIT_REACHED`. If the mandatory
 evidence cannot fit, the response stays rejected.
 
@@ -301,7 +301,7 @@ Query result units are emitted symbol, occurrence, or traversal
 record rows; work units include candidate refinement and child relation or walk
 reads. Output replay preserves the original query identity and evidence and does
 not renew retention expiry. A lost output suffix or unavailable checkpoint remains
-an explicit delivery blocker; a tokenless qualified prefix is not a complete answer.
+an explicit delivery blocker; a tokenless partial prefix is not a complete answer.
 
 ### Source continuation lifetime
 

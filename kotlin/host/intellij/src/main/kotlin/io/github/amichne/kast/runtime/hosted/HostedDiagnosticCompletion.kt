@@ -8,5 +8,5 @@ internal fun HostedRequest.Read.completionPolicy(): HostedReadCompletionPolicy =
         is HostedRequest.Diagnostic -> HostedReadCompletionPolicy.CALLER_ELAPSED
         is HostedRequest.Query,
         is HostedRequest.Source,
-        is HostedRequest.PacksCheck -> HostedReadCompletionPolicy.HOST_CONTAINMENT
+        is HostedRequest.DeclaredEffectsCheck -> HostedReadCompletionPolicy.HOST_CONTAINMENT
     }

@@ -108,7 +108,7 @@ internal constructor(
                     WireFailure.UnexpectedBody(
                         setOf(
                             WireBodyKind.COMPLETE,
-                            WireBodyKind.QUALIFIED,
+                            WireBodyKind.PARTIAL,
                             WireBodyKind.REJECTED,
                         ),
                         WireBodyKind.REQUEST,

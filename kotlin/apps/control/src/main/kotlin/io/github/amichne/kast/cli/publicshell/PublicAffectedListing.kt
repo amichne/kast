@@ -60,7 +60,7 @@ internal enum class AffectedRowRefusal {
 /** What proves a listing: all of it, its rows only, or neither its coverage nor all of its evidence. */
 internal enum class AffectedProof {
     COMPLETE,
-    QUALIFIED,
+    PARTIAL,
     INCOMPLETE,
 }
 
@@ -82,7 +82,7 @@ internal sealed interface AffectedListing {
  */
 internal class AffectedListings(private val pager: RetainedPager) {
     fun list(file: String): AffectedListing =
-        when (val read = pager.read(listingAction(file), listingOutput, rowSerializer, PageAdmission.QUALIFIED)) {
+        when (val read = pager.read(listingAction(file), listingOutput, rowSerializer, PageAdmission.PARTIAL)) {
             is Refinement.Refined -> listed(file, read.value.rows, proofOf(read.value))
             is Refinement.Rejected ->
                 when (val stop = read.failure) {
@@ -108,9 +108,9 @@ internal class AffectedListings(private val pager: RetainedPager) {
                 is Refinement.Refined -> decoded.value.rejection
             } ?: return AffectedListing.Rejected(AffectedListingRejection.Unreported)
         retainedCompletion(rejection)?.let { result ->
-            val proven = pager.read(retainedAction(result), listingOutput, rowSerializer, PageAdmission.QUALIFIED)
+            val proven = pager.read(retainedAction(result), listingOutput, rowSerializer, PageAdmission.PARTIAL)
             if (proven is Refinement.Refined && proven.value.rows.isNotEmpty())
-                return listed(file, proven.value.rows, AffectedProof.QUALIFIED)
+                return listed(file, proven.value.rows, AffectedProof.PARTIAL)
         }
         val named = kastRejection(rejection)
         if (file.endsWith(".kts") && named == outsideEverySourceRoot) return AffectedListing.ScriptOutsideSourceRoots
@@ -154,7 +154,7 @@ private fun kastRejection(rejection: AffectedRejectionDocument): AffectedListing
 
 private fun proofOf(read: RetainedRows<AffectedRowDocument>): AffectedProof =
     when {
-        read.qualified -> AffectedProof.QUALIFIED
+        read.qualified -> AffectedProof.PARTIAL
         read.first.proven(read.evidenceComplete) -> AffectedProof.COMPLETE
         else -> AffectedProof.INCOMPLETE
     }

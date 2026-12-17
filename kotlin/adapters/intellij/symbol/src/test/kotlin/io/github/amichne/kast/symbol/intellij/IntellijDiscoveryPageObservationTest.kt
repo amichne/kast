@@ -187,7 +187,7 @@ class IntellijDiscoveryPageObservationTest {
         )
         assertEquals(2, tries)
         assertEquals(1, records.size)
-        assertEquals(IntellijDiscoveryPageOutcome.QUALIFIED, records.single().outcome)
+        assertEquals(IntellijDiscoveryPageOutcome.PARTIAL, records.single().outcome)
         val rejected = IntellijNativeDiscoveryResult.Rejected(IntellijNativeDiscoveryRejection.DUMB_MODE)
         assertSame(rejected, adapter.observePage { rejected })
         val scopeRejected = IntellijNativeDiscoveryResult.ScopeRejected(emptySet())

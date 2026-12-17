@@ -13,13 +13,13 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.search.ProjectScope
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPack
-import io.github.amichne.kast.protocol.contract.AdmittedCallbackEffectPacks
+import io.github.amichne.kast.protocol.contract.AdmittedDeclaredEffectSet
+import io.github.amichne.kast.protocol.contract.AdmittedDeclaredEffectSets
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackLoad
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetLoad
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRule
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
@@ -43,7 +43,7 @@ import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
-/** How one rule bound on the current read; `kast packs check` reports this without running a query. */
+/** How one rule bound on the current read; `kast declared-effects check` reports this without running a query. */
 sealed interface CallbackEffectRuleBinding {
     val rule: QueryCallbackEffectRuleReferenceDocument
 
@@ -55,7 +55,7 @@ sealed interface CallbackEffectRuleBinding {
 
     data class Rejected(
         override val rule: QueryCallbackEffectRuleReferenceDocument,
-        val failure: QueryCallbackEffectPackFailureDocument,
+        val failure: QueryDeclaredEffectSetFailureDocument,
     ) : CallbackEffectRuleBinding
 }
 
@@ -65,18 +65,18 @@ enum class CallbackEffectRuleOrigin {
 }
 
 /**
- * Binds every rule of the admitted packs through K2: owner, name, and erased parameter types select exactly one Kotlin
+ * Binds every rule of the admitted sets through K2: owner, name, and erased parameter types select exactly one Kotlin
  * function or compiled Java method. The first unbound rule rejects the whole selection, so a query never runs with part
- * of a pack.
+ * of a set.
  */
 object IntellijCallbackEffectRuleBinder {
     suspend fun bind(
         project: Project,
         workspaceRoot: CanonicalWorkspaceRoot,
-        packs: AdmittedCallbackEffectPacks,
-    ): Refinement<DeclaredCallbackEffects, QueryCallbackEffectPackFailureDocument> {
+        sets: AdmittedDeclaredEffectSets,
+    ): Refinement<DeclaredCallbackEffects, QueryDeclaredEffectSetFailureDocument> {
         val bindings =
-            when (val read = inspect(project, workspaceRoot, packs.packs) { rules -> rules.map { it.binding } }) {
+            when (val read = inspect(project, workspaceRoot, sets.sets) { rules -> rules.map { it.binding } }) {
                 is Refinement.Refined -> read.value
                 is Refinement.Rejected -> return read
             }
@@ -90,7 +90,7 @@ object IntellijCallbackEffectRuleBinder {
             is Refinement.Refined -> effects
             is Refinement.Rejected ->
                 Refinement.Rejected(
-                    QueryCallbackEffectPackFailureDocument.RuleTargetDuplicate(
+                    QueryDeclaredEffectSetFailureDocument.RuleTargetDuplicate(
                         bound.first { it.declared.identity == effects.failure.first }.rule,
                         bound.first { it.declared.identity == effects.failure.second }.rule,
                     )
@@ -99,17 +99,17 @@ object IntellijCallbackEffectRuleBinder {
     }
 
     /**
-     * Lists every declared pack with each rule's binding on the current read, as `kast packs check` reports it, and
-     * reads each bound rule's parameter once to report what a `--packs` query does with it. Packs that failed to load
-     * are listed with their failure, and no rule of theirs is bound.
+     * Lists every declared set with each rule's binding on the current read, as `kast declared-effects check` reports
+     * it, and reads each bound rule's parameter once to report what a `--declared-effects` query does with it. Declared
+     * effect sets that failed to load are listed with their failure, and no rule of theirs is bound.
      */
     suspend fun check(
         project: Project,
         read: CallbackEffectRuleCheckRead,
-        loads: List<CallbackEffectPackLoad>,
-    ): CallbackEffectPackCheck {
-        val admitted = loads.filterIsInstance<CallbackEffectPackLoad.Admitted>().map { it.pack }
-        if (admitted.isEmpty()) return callbackEffectPackCheck(loads, emptyList(), emptyMap())
+        loads: List<DeclaredEffectSetLoad>,
+    ): DeclaredEffectSetCheck {
+        val admitted = loads.filterIsInstance<DeclaredEffectSetLoad.Admitted>().map { it.set }
+        if (admitted.isEmpty()) return declaredEffectSetCheck(loads, emptyList(), emptyMap())
         val (bindings, verdicts) =
             when (
                 val inspected =
@@ -125,31 +125,31 @@ object IntellijCallbackEffectRuleBinder {
                     }
             ) {
                 is Refinement.Refined -> inspected.value
-                is Refinement.Rejected -> return CallbackEffectPackCheck.Unavailable(inspected.failure)
+                is Refinement.Rejected -> return DeclaredEffectSetCheck.Unavailable(inspected.failure)
             }
-        return callbackEffectPackCheck(loads, bindings, verdicts)
+        return declaredEffectSetCheck(loads, bindings, verdicts)
     }
 
     /**
-     * Every rule's binding in pack and rule order, given to [finish] inside the same read action, or the reason the
+     * Every rule's binding in set and rule order, given to [finish] inside the same read action, or the reason the
      * compiler could not be read at all.
      */
     private suspend fun <Result> inspect(
         project: Project,
         workspaceRoot: CanonicalWorkspaceRoot,
-        packs: List<AdmittedCallbackEffectPack>,
+        sets: List<AdmittedDeclaredEffectSet>,
         finish: (List<InspectedRule>) -> Result,
-    ): Refinement<Result, QueryCallbackEffectPackFailureDocument> =
+    ): Refinement<Result, QueryDeclaredEffectSetFailureDocument> =
         try {
             if (project.isDisposed || DumbService.isDumb(project))
-                Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleBindingUnavailable)
+                Refinement.Rejected(QueryDeclaredEffectSetFailureDocument.RuleBindingUnavailable)
             else
                 readAction {
                     Refinement.Refined(
                         finish(
-                            packs.flatMap { pack ->
-                                pack.document.callbacks.values.map {
-                                    bindRule(RuleBindingRead(project, workspaceRoot), pack, it)
+                            sets.flatMap { set ->
+                                set.document.rules.values.map {
+                                    bindRule(RuleBindingRead(project, workspaceRoot), set, it)
                                 }
                             }
                         )
@@ -158,17 +158,16 @@ object IntellijCallbackEffectRuleBinder {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: IndexNotReadyException) {
-            Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleBindingUnavailable)
+            Refinement.Rejected(QueryDeclaredEffectSetFailureDocument.RuleBindingUnavailable)
         }
 
     private fun bindRule(
         read: RuleBindingRead,
-        pack: AdmittedCallbackEffectPack,
+        set: AdmittedDeclaredEffectSet,
         rule: CallbackEffectRuleDocument,
     ): InspectedRule {
-        val reference =
-            QueryCallbackEffectRuleReferenceDocument(pack.id, pack.document.pack.version, pack.digest, rule.id)
-        fun rejected(failure: QueryCallbackEffectPackFailureDocument) =
+        val reference = QueryCallbackEffectRuleReferenceDocument(set.id, set.document.set.version, set.digest, rule.id)
+        fun rejected(failure: QueryDeclaredEffectSetFailureDocument) =
             InspectedRule(CallbackEffectRuleBinding.Rejected(reference, failure), null)
         val owner = rule.callable.owner.value
         val match =
@@ -186,12 +185,12 @@ object IntellijCallbackEffectRuleBinder {
                 is Refinement.Rejected -> return rejected(bound.failure)
             }
         if (rule.parameter.value >= match.signature.valueParameters.size)
-            return rejected(QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange(reference))
+            return rejected(QueryDeclaredEffectSetFailureDocument.RuleParameterOutOfRange(reference))
         val position =
             when (val parsed = ValueArgumentPosition.parse(rule.parameter.value)) {
                 is Refinement.Refined -> parsed.value
                 is Refinement.Rejected ->
-                    return rejected(QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange(reference))
+                    return rejected(QueryDeclaredEffectSetFailureDocument.RuleParameterOutOfRange(reference))
             }
         val effect =
             when (val declared = declaredEffect(read, reference, owner, rule.effect)) {
@@ -214,13 +213,13 @@ object IntellijCallbackEffectRuleBinder {
         reference: QueryCallbackEffectRuleReferenceDocument,
         owner: String,
         effect: CallbackEffectDocument,
-    ): Refinement<DeclaredCallbackEffect, QueryCallbackEffectPackFailureDocument> =
+    ): Refinement<DeclaredCallbackEffect, QueryDeclaredEffectSetFailureDocument> =
         when (effect) {
             is CallbackEffectDocument.InPlace -> Refinement.Refined(effect.invocation.admittedInPlace())
             is CallbackEffectDocument.InvokedBy ->
                 when (val name = SymbolDiscoveryCandidateName.parse(effect.member.name.value)) {
                     is Refinement.Rejected ->
-                        Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
+                        Refinement.Rejected(QueryDeclaredEffectSetFailureDocument.RuleUnresolved(reference))
                     is Refinement.Refined ->
                         when (
                             val member =
@@ -259,7 +258,7 @@ object IntellijCallbackEffectRuleBinder {
         owner: String,
         name: String,
         signature: RuleSignature,
-    ): Refinement<BoundCallable, QueryCallbackEffectPackFailureDocument> {
+    ): Refinement<BoundCallable, QueryDeclaredEffectSetFailureDocument> {
         val scope = ProjectScope.getAllScope(read.project)
         val search = RuleCandidateSearch(signature)
         val classes = mutableListOf<KtClassOrObject>()

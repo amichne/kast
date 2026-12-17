@@ -19,7 +19,7 @@ internal enum class PublicSemanticAnswer {
     /** No admitted semantic answer, or a complete one whose exit status alone admits projection. */
     ABSENT,
     /** Proven rows whose coverage is incomplete. */
-    QUALIFIED,
+    PARTIAL,
     /** A semantic rejection: its cause and recovery are the answer. */
     REJECTED,
 }

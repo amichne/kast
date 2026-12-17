@@ -93,8 +93,8 @@ internal fun replayAdmission(
                             command.catalog,
                             ReplayInvocation(ReplayOperation.PLAN, replayWorkspace(command.workspace, directory)),
                         )
-                    is PublicCliCommand.PacksCheck ->
-                        replaySession(argv, stdin, ReplayOperation.PACKS_CHECK, command.workspace, directory)
+                    is PublicCliCommand.DeclaredEffectsCheck ->
+                        replaySession(argv, stdin, ReplayOperation.DECLARED_EFFECTS_CHECK, command.workspace, directory)
                     is PublicCliCommand.Sites ->
                         replaySession(argv, stdin, ReplayOperation.SITES, command.workspace, directory)
                     is PublicCliCommand.Affected ->

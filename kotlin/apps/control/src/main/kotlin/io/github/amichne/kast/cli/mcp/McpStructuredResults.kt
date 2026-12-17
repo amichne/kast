@@ -61,7 +61,7 @@ internal object McpStructuredResults {
     fun matchesExit(exit: CliExit, document: JsonObject): Boolean =
         when (exit) {
             is CliExit.Complete -> variant(document) == McpResultVariant.COMPLETE
-            is CliExit.Qualified -> variant(document) == McpResultVariant.QUALIFIED
+            is CliExit.Qualified -> variant(document) == McpResultVariant.PARTIAL
             is CliExit.OperationRejected ->
                 variant(document) in setOf(McpResultVariant.REJECTED, McpResultVariant.HOST_REJECTED) ||
                     document["outcome"] == JsonPrimitive("rejected")
@@ -99,7 +99,7 @@ internal object McpStructuredResults {
     fun variant(content: JsonObject?): McpResultVariant =
         when ((content?.get("status") as? JsonPrimitive)?.content) {
             "complete" -> McpResultVariant.COMPLETE
-            "qualified" -> McpResultVariant.QUALIFIED
+            "partial" -> McpResultVariant.PARTIAL
             "rejected" -> McpResultVariant.REJECTED
             else ->
                 if (content?.get("type") == JsonPrimitive("HOST_REJECTED")) McpResultVariant.HOST_REJECTED

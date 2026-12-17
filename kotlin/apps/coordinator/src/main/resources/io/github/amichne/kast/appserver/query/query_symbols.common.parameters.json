@@ -293,7 +293,7 @@
             }
           ]
         },
-        "packs": {
+        "declaredEffects": {
           "anyOf": [
             {
               "anyOf": [

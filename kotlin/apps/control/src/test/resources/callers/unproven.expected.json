@@ -23,7 +23,7 @@
   "completion": {
     "type": "COMPLETE_ONLY",
     "model": "COMPILER_RESOLVED_DECLARED_EFFECTS_V1",
-    "packs": [
+    "declared_effect_sets": [
       {
         "id": "acme-steps",
         "version": 1,
@@ -55,5 +55,5 @@
     "accounted": 1,
     "callable_references": 0
   },
-  "instruction": "These callers are proven; others can exist. Each listed source use has no proven caller. Do not report the function that encloses it as its caller. Read its source, or select a reviewed pack with --packs."
+  "instruction": "These callers are proven; others can exist. Each listed source use has no proven caller. Do not report the function that encloses it as its caller. Read its source, or select a reviewed declared effect set with --declared-effects."
 }

@@ -23,7 +23,8 @@ import org.jetbrains.kotlin.psi.KtParameter
 
 /**
  * What one formal scan reads: one function body, one of its parameters, and the endpoint that names the function. It
- * needs no supplying call, so `kast packs check` can scan a rule's formal parameter as a query scans a mapped one.
+ * needs no supplying call, so `kast declared-effects check` can scan a rule's formal parameter as a query scans a
+ * mapped one.
  */
 internal interface CallbackScanRoot {
     val function: KtNamedFunction

@@ -4,7 +4,7 @@ import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.appserver.query.PublicToolContract
-import io.github.amichne.kast.cli.packs.CallbackEffectPackSchemas
+import io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas
 import io.github.amichne.kast.cli.rpc.QueryCostPlanReply
 import io.github.amichne.kast.cli.rpc.QueryDeliveryFixtures
 import io.github.amichne.kast.cli.rpc.planToolQuery
@@ -65,13 +65,13 @@ class PublicCliDiscoveryTest {
     }
 
     @Test
-    fun `query and pack descriptors advertise projection of unsuccessful semantic answers`() {
+    fun `query and set descriptors advertise projection of unsuccessful semantic answers`() {
         for (catalog in PublicToolCatalog.entries) {
-            for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.PACKS_CHECK)) {
+            for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.DECLARED_EFFECTS_CHECK)) {
                 val summary =
                     document(command, PublicCliDescribeSection.SUMMARY, catalog).getValue("content").jsonObject
                 val scope = summary.getValue("projection").jsonObject.getValue("scope").jsonPrimitive.content
-                assertTrue(scope.contains("Complete, qualified and rejected semantic answers keep their exit status"))
+                assertTrue(scope.contains("Complete, partial and rejected semantic answers keep their exit status"))
                 assertTrue(scope.contains("Command, runtime, I/O and protocol failures pass through unchanged"))
                 assertTrue(scope.contains("Unfiltered output_schema"))
             }
@@ -100,7 +100,7 @@ class PublicCliDiscoveryTest {
                 "result.resume",
                 "source.read",
                 "diagnostic.check",
-                "packs.check",
+                "declared-effects.check",
                 "describe",
             ),
             result.getValue("content").jsonArray.map { it.jsonObject.getValue("command").jsonPrimitive.content },
@@ -128,19 +128,19 @@ class PublicCliDiscoveryTest {
     }
 
     @Test
-    fun `both catalogs show the optional inline list and pack selection schema for query and plan`() {
+    fun `both catalogs show the optional inline list and set selection schema for query and plan`() {
         for (catalog in PublicToolCatalog.entries) {
             for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN)) {
                 val summary =
                     document(command, PublicCliDescribeSection.SUMMARY, catalog).getValue("content").jsonObject
                 val flags = summary.getValue("flags").jsonArray.map { it.jsonObject }
-                val packs = flags.single { it.containsKey("optional_inline_value") }
-                assertEquals("--packs", packs.getValue("name").jsonPrimitive.content)
-                assertEquals("false", packs.getValue("takes_value").jsonPrimitive.content)
-                assertEquals("=ID[,ID...]", packs.getValue("optional_inline_value").jsonPrimitive.content)
-                val schema = packs.getValue("schema").toString()
+                val sets = flags.single { it.containsKey("optional_inline_value") }
+                assertEquals("--declared-effects", sets.getValue("name").jsonPrimitive.content)
+                assertEquals("false", sets.getValue("takes_value").jsonPrimitive.content)
+                assertEquals("=ID[,ID...]", sets.getValue("optional_inline_value").jsonPrimitive.content)
+                val schema = sets.getValue("schema").toString()
                 assertTrue("NAMED" in schema && "ALL" in schema)
-                assertTrue("--packs=ID,ID" in publicCliHelp(command))
+                assertTrue("--declared-effects=ID,ID" in publicCliHelp(command))
             }
         }
     }
@@ -170,10 +170,10 @@ class PublicCliDiscoveryTest {
         for (catalog in PublicToolCatalog.entries) for (command in
             PublicCliCommandId.entries.filter { it != PublicCliCommandId.DESCRIBE }) {
             val examples = document(command, PublicCliDescribeSection.EXAMPLES, catalog).getValue("content").jsonArray
-            if (command == PublicCliCommandId.PACKS_CHECK) {
+            if (command == PublicCliCommandId.DECLARED_EFFECTS_CHECK) {
                 val expected =
-                    CallbackEffectPackSchemas.Published.entries.map {
-                        Json.parseToJsonElement(CallbackEffectPackSchemas.render(it))
+                    DeclaredEffectSetSchemas.Published.entries.map {
+                        Json.parseToJsonElement(DeclaredEffectSetSchemas.render(it))
                     }
                 assertEquals(expected, examples.map { it.jsonObject.getValue("value") })
                 continue

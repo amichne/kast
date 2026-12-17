@@ -27,9 +27,9 @@ internal sealed interface QueryRejectionCliDocument {
     ) : QueryRejectionCliDocument
 
     @Serializable
-    @SerialName("CALLBACK_EFFECT_PACK_REJECTED")
-    data class CallbackEffectPackRejected(
-        val cause: io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+    @SerialName("DECLARED_EFFECT_SET_REJECTED")
+    data class DeclaredEffectSetRejected(
+        val cause: io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
     ) : QueryRejectionCliDocument
 
     @Serializable
@@ -74,7 +74,7 @@ internal fun QueryRunRejection.toCliDocument(): QueryRejectionCliDocument =
         is QueryRunRejection.CompletionUnsupported -> QueryRejectionCliDocument.CompletionUnsupported(this)
         is QueryRunRejection.CompletionUnproven -> QueryRejectionCliDocument.CompletionUnproven(toCompletionCli())
         is QueryRunRejection.ImpactSourceRejected -> QueryRejectionCliDocument.ImpactSourceRejected(cause)
-        is QueryRunRejection.CallbackEffectPackRejected -> QueryRejectionCliDocument.CallbackEffectPackRejected(cause)
+        is QueryRunRejection.DeclaredEffectSetRejected -> QueryRejectionCliDocument.DeclaredEffectSetRejected(cause)
         is QueryRunRejection.ImpactExecutionRejected -> QueryRejectionCliDocument.ImpactExecutionRejected(cause)
         is QueryRunRejection.ImpactPresentationRejected -> QueryRejectionCliDocument.ImpactPresentationRejected(cause)
         QueryRunRejection.WorkspaceNotReady -> QueryRejectionCliDocument.WorkspaceNotReady

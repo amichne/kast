@@ -1,0 +1,14 @@
+{
+  "status": "complete",
+  "sets": [
+    {
+      "type": "ADMITTED",
+      "path": "effects/steps.json",
+      "id": "acme-steps",
+      "version": 2,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rules": [{ "id": "steps-run", "binding": { "type": "APPLIES", "origin": "LIBRARY" } }]
+    }
+  ],
+  "operation": "declared-effects.check"
+}

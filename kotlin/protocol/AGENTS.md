@@ -27,7 +27,7 @@ x-slopsentral-claims: |
     in kotlin/protocol/AGENTS.md#scope
     pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt::CanonicalOperation
 
-  claim completion-packs "`QueryCompletionDocument` requires a nonempty pack list exactly when the model is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`."
+  claim completion-effect-sets "`QueryCompletionDocument` requires a nonempty declared effect set list exactly when the model is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`."
     in kotlin/protocol/AGENTS.md#scope
     pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryCompletionDocument
 ---
@@ -40,7 +40,7 @@ Change permanent operation identities in the contract before updating registry b
 
 `CanonicalOperation` distinguishes `change.run`, `change.plan`, `change.apply` and `change.recover`.
 
-`QueryCompletionDocument` requires a nonempty pack list exactly when the model is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`.
+`QueryCompletionDocument` requires a nonempty declared effect set list exactly when the model is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`.
 
 ## Purpose
 
