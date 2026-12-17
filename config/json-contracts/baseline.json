@@ -33,16 +33,6 @@
     },
     {
       "fingerprint": {
-        "path": "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/PersistentBrokerServiceTest.kt",
-        "scope": "type:PersistentBrokerServiceTest/fun:readyStateDocument(26:BrokerServiceLaunchCommand)",
-        "kind": "JSON_LITERAL",
-        "sha256": "b3aa3bbdce2c1d153c329c62bea920ba1904c5863da4eb7cc32cc9add3fbea9c"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
         "path": "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/VersionedServiceLifecycleTest.kt",
         "scope": "type:VersionedServiceLifecycleTest/fun:malformed epoch and foreign state never become fresh ownership(4:Path)",
         "kind": "JSON_LITERAL",
