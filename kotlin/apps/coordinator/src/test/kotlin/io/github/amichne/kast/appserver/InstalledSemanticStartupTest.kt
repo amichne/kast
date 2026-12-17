@@ -253,6 +253,31 @@ class StaleCoordinatorSocketTest {
         }
 
     @Test
+    fun `retirement consumes a crashed coordinator's publication and socket at either readiness path`() {
+        for (legacy in listOf(false, true)) {
+            withFenceableCoordinatorPayload { root, _ ->
+                runBlocking {
+                    val readiness =
+                        if (legacy) InstalledSemanticCoordinator.legacyReadinessPath(root, root)
+                        else InstalledSemanticCoordinator.readinessPath(root)
+                    val command = semanticLaunchFixture(root, readiness)
+                    Files.writeString(command.log, "coordinator log")
+                    val socket = bind(root).use { socketPath(root) }
+                    writeReady(
+                        root,
+                        exitedPeer(command.executable).copy(socketKey = key(socket)),
+                        readiness = readiness,
+                    )
+                    fenceInstallation(root)
+                    assertEquals(SemanticCoordinatorRetirement.EXITED, retireFencedSemanticCoordinator(root, root))
+                    assertTrue(Files.notExists(socket, NOFOLLOW_LINKS))
+                    assertTrue(Files.notExists(readiness, NOFOLLOW_LINKS))
+                }
+            }
+        }
+    }
+
+    @Test
     fun `replacement socket survives alongside the exited owner's publication`() = withCoordinatorPayload { root, _ ->
         val command = semanticLaunchFixture(root)
         val socket = bind(root).use { socketPath(root) }
@@ -471,6 +496,7 @@ private fun writeReady(
     root: Path,
     peer: SemanticCoordinatorPeer,
     serviceIdentity: String = identity(root),
+    readiness: Path = InstalledSemanticCoordinator.readinessPath(root),
 ): BrokerServiceStateDocument.Ready =
     BrokerServiceStateDocument.Ready(
             BROKER_SERVICE_STATE_SCHEMA_VERSION,
@@ -479,7 +505,7 @@ private fun writeReady(
             VENDORED_BROKER_VERSION,
             peer,
         )
-        .also { writeServiceState(InstalledSemanticCoordinator.readinessPath(root), it) }
+        .also { writeServiceState(readiness, it) }
 
 private fun writeStarting(root: Path, generation: UUID) =
     writeServiceState(InstalledSemanticCoordinator.readinessPath(root), starting(root, generation))

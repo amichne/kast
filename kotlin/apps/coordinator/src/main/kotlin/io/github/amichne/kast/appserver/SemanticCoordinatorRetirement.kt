@@ -4,6 +4,8 @@ import io.github.amichne.kast.appserver.runtime.BrokerControlRoute
 import io.github.amichne.kast.appserver.runtime.BrokerUpstreamConnectionAdmission
 import io.github.amichne.kast.appserver.runtime.connectCodexUnixWebSocket
 import io.github.amichne.kast.kernel.Refinement
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -27,11 +29,17 @@ suspend fun retireFencedSemanticCoordinator(installation: Path, home: Path): Sem
         return SemanticCoordinatorRetirement.UNFENCED
     val executable = controlRuntimeExecutable()
     // An earlier release published its readiness under a Codex-home key; that coordinator retires the same way.
-    val outcomes =
+    // Both records share one socket, so it is judged against the records that exist: an absent record beside a
+    // recorded socket is not evidence of a foreign owner. With no record at all, the socket alone is judged.
+    val readinessPaths =
         listOf(
-                InstalledSemanticCoordinator.readinessPath(installation),
-                InstalledSemanticCoordinator.legacyReadinessPath(installation, home),
-            )
+            InstalledSemanticCoordinator.readinessPath(installation),
+            InstalledSemanticCoordinator.legacyReadinessPath(installation, home),
+        )
+    val outcomes =
+        readinessPaths
+            .filterNot { Files.notExists(it, LinkOption.NOFOLLOW_LINKS) }
+            .ifEmpty { readinessPaths.take(1) }
             .map { readiness -> retireAt(installation, readiness, executable) }
     outcomes
         .firstOrNull { !it.settled() }
