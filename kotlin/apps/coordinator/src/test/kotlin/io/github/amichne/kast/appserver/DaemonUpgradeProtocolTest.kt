@@ -45,9 +45,7 @@ class DaemonUpgradeProtocolTest {
     fun `management seal blocks mutations preserves passive status and commits exact request`() = runBlocking {
         val frontend = CoordinatorSessions()
         val management =
-            DaemonManagement(target = target, available = { true }, status = { status }, sessions = frontend) {
-                error("unexpected enrollment")
-            }
+            DaemonManagement(target = target, available = { true }, status = { status }, sessions = frontend)
         val sealed =
             management.execute(DaemonManagementRequest.PrepareUpdate(target, candidate))
                 as DaemonManagementResponse.Update
@@ -55,7 +53,7 @@ class DaemonUpgradeProtocolTest {
         assertEquals(DaemonManagementResponse.Status(status), management.execute(DaemonManagementRequest.Status()))
         assertEquals(
             DaemonManagementResponse.Rejected(DaemonManagementRejection.Upgrade(DaemonUpgradeFailure.ADMISSION_SEALED)),
-            management.execute(DaemonManagementRequest.RegisterWorkspace(target, "/unused")),
+            management.execute(DaemonManagementRequest.PrepareWorkspace(target, "/unused")),
         )
         assertEquals(
             sealed,

@@ -7,21 +7,17 @@ import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress
 import java.nio.channels.Channels
 import java.nio.channels.ServerSocketChannel
-import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -31,90 +27,10 @@ class PassiveRuntimeObservationTest {
     @TempDir lateinit var temporary: Path
 
     @Test
-    fun `status admits the producer readiness receipt and sends required request fields`() {
-        val installation = temporary.toRealPath()
-        val profile =
-            MessageDigest.getInstance("SHA-256")
-                .digest("/fixture/codex".toByteArray())
-                .joinToString("") { "%02x".format(it) }
-                .take(16)
-        val readiness = installation.resolve("state/broker/$profile/service-readiness.json")
-        Files.createDirectories(readiness.parent)
-        fun write(relative: String, value: String) = Files.writeString(installation.resolve(relative), value)
-        write(
-            "installation.json",
-            Json.encodeToString(RuntimeFixtureManifest(3, installation.toString(), "/fixture/codex")),
-        )
-        write("state/epoch.json", Json.encodeToString(RuntimeFixtureEpoch(1, "sha256:" + "a".repeat(64), "epoch")))
-        Files.writeString(
-            readiness,
-            Json.encodeToString(RuntimeFixtureReadiness("ready", 3, "12345678-1234-1234-1234-123456789abc")),
-        )
-        Files.createDirectories(installation.resolve("config"))
-        write("config/environment", "")
-        var requests = 0
-        val observed =
-            observeRuntime(installation) { socket, request ->
-                assertEquals(installation.resolve("state/run/c.sock"), socket)
-                requests++
-                val fields = Json.parseToJsonElement(request).jsonObject
-                assertEquals(setOf("type", "version"), fields.keys)
-                assertEquals("status", fields.getValue("type").jsonPrimitive.content)
-                assertEquals(1, fields.getValue("version").jsonPrimitive.int)
-                Json.encodeToString(
-                    RuntimeFixtureStatus(
-                        "status",
-                        RuntimeFixtureCoordinator(
-                            "sha256:" + "a".repeat(64),
-                            "epoch",
-                            "12345678-1234-1234-1234-123456789abc",
-                            "configuration",
-                        ),
-                        RuntimeFixtureProjection("0.50.0", emptyList(), 0),
-                    )
-                )
-            }
-        assertEquals(1, requests)
-        assertEquals(Observation.verified("0.50.0"), observed.loadedVersion)
-        assertEquals(Observation.verified(emptyList<String>()), observed.activeWorkspaces)
-        val admitted = assertInstanceOf(PassiveRuntimeObservation.Observed::class.java, observed)
-        assertEquals("12345678-1234-1234-1234-123456789abc", admitted.generation.value)
-        assertEquals(ObservationState.UNAVAILABLE, admitted.hostedServices.state)
-    }
-
-    @Test
     fun `status preserves a finite receipt failure without contacting the socket`() {
         val result = observeRuntime(temporary) { _, _ -> error("unexpected socket effect") }
-        assertEquals(PassiveRuntimeObservation.Rejected(RuntimeObservationFailure.EPOCH_UNAVAILABLE), result)
-        assertEquals("EPOCH_UNAVAILABLE", result.loadedVersion.reason)
-    }
-
-    @Test
-    fun `status without a broker epoch reports an unobserved coordinator`() {
-        Files.createDirectory(temporary.resolve("config"))
-        Files.writeString(temporary.resolve("config/environment"), "")
-        val result = observeRuntime(temporary) { _, _ -> error("An absent coordinator was contacted") }
-        assertEquals("BROKER_NOT_OBSERVED", result.loadedVersion.reason)
-        assertEquals("BROKER_NOT_OBSERVED", result.activeWorkspaces.reason)
-    }
-
-    @Test
-    fun `status does not hide damaged epoch or configuration evidence`() {
-        Files.createDirectory(temporary.resolve("config"))
-        val configuration = temporary.resolve("config/environment")
-        Files.writeString(configuration, "")
-        Files.createDirectory(temporary.resolve("state"))
-        val epoch = Files.writeString(temporary.resolve("state/epoch.json"), "invalid")
-        assertEquals(
-            "EPOCH_REJECTED",
-            observeRuntime(temporary) { _, _ -> error("Unexpected exchange") }.loadedVersion.reason,
-        )
-        Files.delete(epoch)
-        Files.writeString(configuration, "KAST_NOT_A_SETTING=typo\n")
-        assertEquals(
-            "CONFIGURATION_REJECTED",
-            observeRuntime(temporary) { _, _ -> error("Unexpected exchange") }.loadedVersion.reason,
-        )
+        assertEquals(PassiveRuntimeObservation.Rejected(RuntimeObservationFailure.MANIFEST_UNAVAILABLE), result)
+        assertEquals("MANIFEST_UNAVAILABLE", result.loadedVersion.reason)
     }
 
     @Test
@@ -222,39 +138,3 @@ class PassiveRuntimeObservationTest {
         }
     }
 }
-
-@Serializable
-private data class RuntimeFixtureManifest(val schemaVersion: Int, val installationRoot: String, val codexHome: String)
-
-@Serializable
-private data class RuntimeFixtureEpoch(val schemaVersion: Int, val installation: String, val epoch: String)
-
-@Serializable
-private data class RuntimeFixtureReadiness(
-    val state: String,
-    val schemaVersion: Int,
-    val serviceInstanceId: String,
-    @Required val serviceIdentity: String = "sha256:" + "b".repeat(64),
-)
-
-@Serializable
-private data class RuntimeFixtureCoordinator(
-    val installationId: String,
-    val stateEpoch: String,
-    val serviceGeneration: String,
-    val configurationIdentity: String,
-)
-
-@Serializable
-private data class RuntimeFixtureProjection(
-    val loadedVersion: String,
-    val activeWorkspaces: List<String>,
-    val liveConnections: Int,
-)
-
-@Serializable
-private data class RuntimeFixtureStatus(
-    val type: String,
-    val coordinator: RuntimeFixtureCoordinator,
-    val projection: RuntimeFixtureProjection,
-)

@@ -126,7 +126,7 @@ class InstalledCoordinatorTest {
                         DaemonManagementRejection.Protocol(DaemonManagementFailure.IDENTITY_REJECTED)
                     ),
                     exchange(
-                        DaemonManagementRequest.RegisterWorkspace(
+                        DaemonManagementRequest.PrepareWorkspace(
                             target.copy(serviceGeneration = "stale"),
                             workspace.toString(),
                         )
@@ -138,7 +138,7 @@ class InstalledCoordinatorTest {
                     DaemonManagementResponse.Rejected(
                         DaemonManagementRejection.Protocol(DaemonManagementFailure.LIFECYCLE_TRANSITION)
                     ),
-                    exchange(DaemonManagementRequest.RegisterWorkspace(target, workspace.toString())),
+                    exchange(DaemonManagementRequest.PrepareWorkspace(target, workspace.toString())),
                 )
                 assertEquals(
                     DaemonManagementResponse.Rejected(
