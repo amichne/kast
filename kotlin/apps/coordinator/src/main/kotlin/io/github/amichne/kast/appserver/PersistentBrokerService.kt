@@ -27,10 +27,6 @@ internal sealed interface PersistentBrokerServiceAdmission {
     data class Rejected(val failure: PersistentBrokerServiceFailure) : PersistentBrokerServiceAdmission
 }
 
-internal fun interface PersistentBrokerService {
-    fun ensure(): PersistentBrokerServiceAdmission
-}
-
 @JvmInline
 internal value class BrokerServiceIdentity private constructor(val value: String) {
     companion object {
@@ -540,23 +536,7 @@ private enum class BrokerSymbolicLinkPolicy {
     CANONICAL_TARGET,
 }
 
+/** The platform supervisor that starts the semantic coordinator. */
 internal fun interface PersistentBrokerServiceHost {
-    fun ensure(command: BrokerServiceLaunchCommand): PersistentBrokerServiceAdmission
-
-    fun submitSemantic(command: SemanticServiceLaunch): Refinement<Unit, PersistentBrokerServiceFailure> =
-        Refinement.Rejected(PersistentBrokerServiceFailure.UNAVAILABLE)
-}
-
-internal class InstalledPersistentBrokerService(
-    private val kast: Path,
-    private val userHome: Path,
-    private val environment: Map<String, String> = System.getenv(),
-    private val host: PersistentBrokerServiceHost = MacOsPersistentBrokerServiceHost(),
-) : PersistentBrokerService {
-    override fun ensure(): PersistentBrokerServiceAdmission =
-        when (val resolution = BrokerServiceLaunchCommand.resolveCoordinator(kast, userHome, environment)) {
-            is BrokerServiceLaunchCommandResolution.Resolved -> host.ensure(resolution.command)
-            is BrokerServiceLaunchCommandResolution.Rejected ->
-                PersistentBrokerServiceAdmission.Rejected(resolution.failure)
-        }
+    fun submitSemantic(command: SemanticServiceLaunch): Refinement<Unit, PersistentBrokerServiceFailure>
 }
