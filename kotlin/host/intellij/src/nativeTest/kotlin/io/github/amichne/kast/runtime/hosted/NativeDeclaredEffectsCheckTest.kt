@@ -16,8 +16,8 @@ import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 
 /**
- * `kast declared-effects check` reads the manifest and every set from disk and binds each rule through the compiler, without
- * running a query. Each set and rule keeps its own outcome, so one bad file does not hide the others.
+ * `kast declared-effects check` reads the manifest and every set from disk and binds each rule through the compiler,
+ * without running a query. Each set and rule keeps its own outcome, so one bad file does not hide the others.
  */
 internal class NativeDeclaredEffectsCheckTest : NativeDeclaredEffectSetFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
@@ -35,7 +35,10 @@ internal class NativeDeclaredEffectsCheckTest : NativeDeclaredEffectSetFixtureTe
         assertEquals(DeclaredEffectSetDigest.of(resourceBytes("mocking.json")), set.sha256)
         val rule = set.rules.values.single()
         assertEquals("mocking.every", rule.id.value)
-        assertEquals(DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE), rule.binding)
+        assertEquals(
+            DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE),
+            rule.binding,
+        )
     }
 
     fun testAnUnboundRuleAndAMalformedSetAreEachListedInPathOrder(): Unit = runBlocking {

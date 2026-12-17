@@ -43,7 +43,8 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         assertEquals("consumer.stubTarget", declaredIdentity(checkNotNull(row.signature)))
         val attribution =
             row.connections.values.single().attribution as RelationCallerAttributionDocument.CallbackInPlace
-        assertEquals("mocking.every", (attribution.proof as CallbackInPlaceProofDocument.DeclaredEffect).rule.rule.value)
+        val proof = attribution.proof as CallbackInPlaceProofDocument.DeclaredEffect
+        assertEquals("mocking.every", proof.rule.rule.value)
         val callback = complete.relationObservations.values.flatMap { it.callbackObservations.values }.single()
         assertEquals(
             "consumer.stubTarget",
@@ -71,8 +72,9 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
     }
 
     /**
-     * EffectSet rules apply per query. Three runs share the Host's project fact store: a run without `--declared-effects` after a set
-     * run answers exactly as the first, and the store was used, so a rule cannot have leaked into it.
+     * Declared effect rules apply per query. Three runs share the Host's project fact store: a run without
+     * `--declared-effects` after a set run answers exactly as the first, and the store was used, so a rule cannot have
+     * leaked into it.
      */
     fun testADeclaredEffectRunLeavesTheNextRunWithoutSetsUnchanged(): Unit = runBlocking {
         val fixture = prepare(EffectSetCase.EVERY_LIBRARY, "mocking.json")
@@ -95,12 +97,16 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
 
     /**
      * An interface member has no body, so its implementation decides whether the lambda runs. The empty walk is no
-     * proof of absence: without sets the graph stays unproven, and the rule that `kast declared-effects check` binds closes it.
+     * proof of absence: without sets the graph stays unproven, and the rule that `kast declared-effects check` binds
+     * closes it.
      */
     fun testAnAbstractMemberRejectsWithoutPacksAndCompletesWithItsRule(): Unit = runBlocking {
         val fixture = prepare(EffectSetCase.EVERY_ABSTRACT, "mocking.json")
         assertEquals(
-            listOf("mocking.every" to DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)),
+            listOf(
+                "mocking.every" to
+                    DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)
+            ),
             checkedRules(fixture),
         )
         assertCallbackGraphUnproven(fixture, request())
@@ -118,7 +124,9 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         assertEquals("mocking.every", applied.rule.rule.value)
         assertEquals(
             listOf("acme-mocking" to listOf("mocking.every")),
-            complete.question.completion.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            complete.question.completion.declaredEffectSets.values.map { set ->
+                set.id.value to set.rules.values.map { rule -> rule.id.value }
+            },
         )
     }
 
@@ -218,7 +226,9 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         val result = complete(fixture)
         assertEquals(
             listOf("acme-mocking" to listOf("mocking.every")),
-            result.question.completion.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            result.question.completion.declaredEffectSets.values.map { set ->
+                set.id.value to set.rules.values.map { rule -> rule.id.value }
+            },
         )
     }
 
@@ -241,7 +251,9 @@ internal class NativeDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest(
         assertEquals(unpacked.relationObservations, packed.relationObservations)
         assertEquals(
             listOf("acme-mocking" to emptyList<String>()),
-            packed.question.completion.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            packed.question.completion.declaredEffectSets.values.map { set ->
+                set.id.value to set.rules.values.map { rule -> rule.id.value }
+            },
         )
     }
 

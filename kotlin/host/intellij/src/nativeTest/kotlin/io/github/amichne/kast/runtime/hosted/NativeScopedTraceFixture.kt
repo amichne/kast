@@ -109,7 +109,9 @@ internal class NativeScopedTraceFixture(
 
     fun sourceProtocol() = CanonicalSourceReadProtocol(source(), references)
 
-    /** The read `kast declared-effects check` gives each rule: this fixture's lease and model with its one-hop budget. */
+    /**
+     * The read `kast declared-effects check` gives each rule: this fixture's lease and model with its one-hop budget.
+     */
     fun declaredEffectsCheckRead() =
         io.github.amichne.kast.relation.intellij.CallbackEffectRuleCheckRead(
             lease,
@@ -313,7 +315,7 @@ internal fun <Value, Failure> Refinement<Value, Failure>.traceRefined(): Value =
         is Refinement.Rejected -> error("Invalid native TRACE fixture: $failure")
     }
 
-/** The set rules a run applies and the project fact store it shares; both default to none. */
+/** The declared effect rules a run applies and the project fact store it shares; both default to none. */
 internal data class NativeCallbackInputs(
     val effects: DeclaredCallbackEffects = DeclaredCallbackEffects.None,
     val summaries: CallbackSummaryCachePreparationPort = CallbackSummaryCachePreparationPort.Disabled,

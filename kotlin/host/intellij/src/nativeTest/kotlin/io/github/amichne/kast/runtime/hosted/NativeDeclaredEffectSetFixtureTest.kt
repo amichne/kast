@@ -152,7 +152,8 @@ internal abstract class NativeDeclaredEffectSetFixtureTest : NativeSmartModeFixt
                     }
                 }
             val sets = base.toNioPath().resolve("kast/effects").also(Files::createDirectories)
-            Files.write(base.toNioPath().resolve(CALLBACK_EFFECT_MANIFEST_FILE), resourceBytes("kast-declared-effects.json"))
+            val manifest = base.toNioPath().resolve(CALLBACK_EFFECT_MANIFEST_FILE)
+            Files.write(manifest, resourceBytes("kast-declared-effects.json"))
             Files.write(sets.resolve("mocking.json"), resourceBytes(set))
             PsiDocumentManager.getInstance(project).commitAllDocuments()
             IndexingTestUtil.waitUntilIndexesAreReady(project)

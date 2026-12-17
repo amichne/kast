@@ -51,7 +51,9 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
             assertEquals(archive.classDigest, authority.classDigest.value)
             assertEquals(
                 listOf("acme-effects" to emptyList<String>()),
-                result.question.completion.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+                result.question.completion.declaredEffectSets.values.map { set ->
+                    set.id.value to set.rules.values.map { rule -> rule.id.value }
+                },
             )
         }
     }
@@ -151,8 +153,8 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
     }
 
     /**
-     * `kast declared-effects check` reports where the compiler read the ruled callable, here the compiled library, and what a
-     * `--declared-effects` query does with the rule.
+     * `kast declared-effects check` reports where the compiler read the ruled callable, here the compiled library, and
+     * what a `--declared-effects` query does with the rule.
      */
     private suspend fun assertLibraryBinding(
         fixture: NativeScopedTraceFixture,

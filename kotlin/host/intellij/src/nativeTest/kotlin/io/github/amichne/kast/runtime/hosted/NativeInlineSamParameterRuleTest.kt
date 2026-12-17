@@ -13,7 +13,12 @@ internal class NativeInlineSamParameterRuleTest : NativeDeclaredEffectSetFixture
     fun testAnInlineFunctionDoesNotProveItsSamParameter(): Unit = runBlocking {
         val fixture = prepare(listOf("Targets.kt" to SOURCE), "workspace-sam-parameter.json")
         assertEquals(
-            listOf("defer.block" to DeclaredEffectsCheckRuleBindingDocument.Contradicted(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)),
+            listOf(
+                "defer.block" to
+                    DeclaredEffectsCheckRuleBindingDocument.Contradicted(
+                        DeclaredEffectsCheckRuleOriginDocument.WORKSPACE
+                    )
+            ),
             checkedRules(fixture),
         )
     }

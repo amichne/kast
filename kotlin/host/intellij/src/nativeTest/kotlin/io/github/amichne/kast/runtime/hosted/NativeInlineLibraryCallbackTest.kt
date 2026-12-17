@@ -22,7 +22,8 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * A compiled inline callable without a `callsInPlace` contract. The language forbids it to store a parameter that is
- * neither `noinline` nor `crossinline`, so a query proves the lambda runs in place, as `kast declared-effects check` reports.
+ * neither `noinline` nor `crossinline`, so a query proves the lambda runs in place, as `kast declared-effects check`
+ * reports.
  */
 internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureTest() {
     /** `kotlin.runCatching` declares no contract; its inline parameter alone closes the answer, with no set. */
@@ -51,7 +52,9 @@ internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureT
         assertInlineParameterProof(result)
         assertEquals(
             listOf("acme-stdlib" to emptyList<String>()),
-            result.question.completion.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            result.question.completion.declaredEffectSets.values.map { set ->
+                set.id.value to set.rules.values.map { rule -> rule.id.value }
+            },
         )
     }
 

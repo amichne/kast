@@ -45,7 +45,9 @@ internal class NativeExtensionReceiverRuleTest : NativeDeclaredEffectSetFixtureT
         val result = complete(fixture)
         assertEquals(
             listOf("acme-stdlib" to emptyList<String>()),
-            result.question.completion.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            result.question.completion.declaredEffectSets.values.map { set ->
+                set.id.value to set.rules.values.map { rule -> rule.id.value }
+            },
         )
         assertEquals(1, result.items.values.size)
     }

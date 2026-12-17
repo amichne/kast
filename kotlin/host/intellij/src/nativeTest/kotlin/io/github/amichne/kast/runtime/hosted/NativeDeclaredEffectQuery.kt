@@ -70,7 +70,8 @@ internal object NativeDeclaredEffectQuery {
                     QueryScopeDocument(effectSetBounded(listOf(effectSetText("main"))), directory(), null),
                     effectSetBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
                 ),
-            steps = effectSetBounded(listOf(QueryStepDocument.Related(RelationKindDocument.CALLERS, domain(destination)))),
+            steps =
+                effectSetBounded(listOf(QueryStepDocument.Related(RelationKindDocument.CALLERS, domain(destination)))),
             output = output,
             execution =
                 QueryExecutionDocument(QueryExecutionKindDocument.EXHAUSTIVE, QueryExecutionBudgetDocument.INTERACTIVE),

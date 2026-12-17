@@ -108,7 +108,10 @@ internal class NativeCallbackEffectOverloadTest : NativeDeclaredEffectSetFixture
         fixture: NativeScopedTraceFixture,
         failure: QueryDeclaredEffectSetFailureDocument,
     ) {
-        assertEquals(listOf("mocking.every" to DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)), checkedRules(fixture))
+        assertEquals(
+            listOf("mocking.every" to DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)),
+            checkedRules(fixture),
+        )
         assertEquals(failure, bindingFailure(fixture))
         assertEquals(failure, bindingFailure(fixture, named))
     }

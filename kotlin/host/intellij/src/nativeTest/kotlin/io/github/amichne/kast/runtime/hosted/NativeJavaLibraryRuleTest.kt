@@ -29,7 +29,8 @@ internal class NativeJavaLibraryRuleTest : NativeDeclaredEffectSetFixtureTest() 
             listOf(
                 "jdk.requireNonNullElseGet" to
                     DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.LIBRARY),
-                "jdk.orElseGet" to DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.LIBRARY),
+                "jdk.orElseGet" to
+                    DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.LIBRARY),
             ),
             checkedRules(fixture),
         )
@@ -92,7 +93,9 @@ internal class NativeJavaLibraryRuleTest : NativeDeclaredEffectSetFixtureTest() 
         assertEquals(1, result.items.values.size)
         assertEquals(
             listOf("acme-jdk" to listOf(rule)),
-            result.question.completion.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            result.question.completion.declaredEffectSets.values.map { set ->
+                set.id.value to set.rules.values.map { applied -> applied.id.value }
+            },
         )
         val flow =
             result.relationObservations.values.flatMap { it.callbackObservations.values }.single().flow

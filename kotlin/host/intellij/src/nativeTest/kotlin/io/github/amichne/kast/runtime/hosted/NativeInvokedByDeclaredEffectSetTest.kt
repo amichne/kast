@@ -31,8 +31,8 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * A storing DSL keeps its lambda and a member runs it later, which the compiler cannot follow. An `INVOKED_BY` rule
- * closes CALLERS under `--declared-effects` and gives a row that names the member as the caller; a callable that never lets the
- * lambda leave refutes the rule.
+ * closes CALLERS under `--declared-effects` and gives a row that names the member as the caller; a callable that never
+ * lets the lambda leave refutes the rule.
  */
 internal class NativeInvokedByDeclaredEffectSetTest : NativeDeclaredEffectSetFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
@@ -149,23 +149,35 @@ internal class NativeInvokedByDeclaredEffectSetTest : NativeDeclaredEffectSetFix
         val flow =
             result.relationObservations.values.flatMap { it.callbackObservations.values }.single().flow
                 as QueryCallbackFlowDocument.Observed
-        assertEquals("$case", listOf(QueryCallbackFlowCauseDocument.DECLARED_EFFECT_CONTRADICTED), flow.obligations.values)
+        assertEquals(
+            "$case",
+            listOf(QueryCallbackFlowCauseDocument.DECLARED_EFFECT_CONTRADICTED),
+            flow.obligations.values,
+        )
         val binding = flow.binding as QueryCallbackBindingDocument.DeclaredInvoker
         assertEquals("steps.step", binding.rule.rule.value)
         // The refuted rule supplied nothing, so the basis names the set and no rule.
         assertEquals(
             listOf("acme-steps" to emptyList<String>()),
-            result.question.completion.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            result.question.completion.declaredEffectSets.values.map { set ->
+                set.id.value to set.rules.values.map { rule -> rule.id.value }
+            },
         )
         // `kast declared-effects check` reports the refutation the query found, from the rule's parameter alone.
         assertEquals(
             "$case",
-            listOf("steps.step" to DeclaredEffectsCheckRuleBindingDocument.Contradicted(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)),
+            listOf(
+                "steps.step" to
+                    DeclaredEffectsCheckRuleBindingDocument.Contradicted(
+                        DeclaredEffectsCheckRuleOriginDocument.WORKSPACE
+                    )
+            ),
             checkedRules(fixture),
         )
     }
 
-    private val applies = DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)
+    private val applies =
+        DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)
 
     /**
      * A query reads the lambda of a function that returns a function as an immutable value, which no rule closes. The

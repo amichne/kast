@@ -61,7 +61,10 @@ internal class NativeCallbackEffectPrivateDeclarationTest : NativeDeclaredEffect
     private fun assertAmbiguous(alpha: String, beta: String): Unit = runBlocking {
         val fixture = privateFiles(alpha, beta)
         val failure = QueryDeclaredEffectSetFailureDocument.RuleAmbiguous(rule)
-        assertEquals(listOf("steps.step" to DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)), checkedRules(fixture))
+        assertEquals(
+            listOf("steps.step" to DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)),
+            checkedRules(fixture),
+        )
         assertEquals(failure, bindingFailure(fixture))
         assertEquals(failure, bindingFailure(fixture, named))
     }
