@@ -46,6 +46,18 @@ class ManagedGradleModelRelocationTest {
     }
 
     @Test
+    fun `XML text moves a root that holds markup characters in its escaped form`() {
+        val relocation = GradleRootRelocation("/home/R&D/kast", "/home/a<b/tree")
+        assertEquals(
+            "<root url=\"file:///home/a&lt;b/tree/src\"/><![CDATA[{\"/home/a<b/tree/build.gradle.kts\":1}]]>",
+            relocation.xmlText(
+                "<root url=\"file:///home/R&amp;D/kast/src\"/><![CDATA[{\"/home/R&D/kast/build.gradle.kts\":1}]]>"
+            ),
+        )
+        assertEquals("/a/kast/wt/src", GradleRootRelocation("/a/kast", "/a/kast/wt").xmlText("/a/kast/src"))
+    }
+
+    @Test
     fun `a project-relative path that leaves the root keeps its place at another depth`() {
         val relocation = GradleRootRelocation("/home/dev/kast", "/home/dev/trees/wt")
         assertEquals(
