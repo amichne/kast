@@ -2,13 +2,10 @@
 
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.contract.CoordinatorHostProfile
 import io.github.amichne.kast.distribution.contract.HostedServiceStatus
 import io.github.amichne.kast.distribution.contract.INSTALLATION_MANIFEST_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.kernel.Refinement
-import java.nio.file.Files
-import java.nio.file.LinkOption
 import java.nio.file.Path
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -64,26 +61,7 @@ internal data class RuntimeProjection(
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
 @JsonIgnoreUnknownKeys
-private data class RuntimeEpoch(val schemaVersion: Int, val installation: String, val epoch: String)
-
-@Serializable
-@OptIn(ExperimentalSerializationApi::class)
-@JsonIgnoreUnknownKeys
-internal data class RuntimeInstallDocument(val schemaVersion: Int, val installationRoot: String, val codexHome: String)
-
-@Serializable
-private enum class ReadinessType {
-    @SerialName("ready") READY
-}
-
-@Serializable
-@OptIn(ExperimentalSerializationApi::class)
-@JsonIgnoreUnknownKeys
-private data class RuntimeReadiness(
-    val state: ReadinessType,
-    val schemaVersion: Int,
-    val serviceInstanceId: String,
-)
+internal data class RuntimeInstallDocument(val schemaVersion: Int, val installationRoot: String)
 
 @Serializable
 internal enum class RuntimeObservationFailure {
@@ -95,8 +73,6 @@ internal enum class RuntimeObservationFailure {
     COORDINATOR_STARTING,
     COORDINATOR_STARTUP_REJECTED,
     BROKER_NOT_OBSERVED,
-    EPOCH_UNAVAILABLE,
-    EPOCH_REJECTED,
     MANIFEST_UNAVAILABLE,
     MANIFEST_REJECTED,
     READINESS_UNAVAILABLE,
@@ -143,70 +119,7 @@ internal sealed interface PassiveRuntimeObservation {
 internal fun observeRuntime(
     installation: Path,
     exchange: (Path, String) -> String? = ::boundedExchange,
-): PassiveRuntimeObservation =
-    observeSemanticCoordinator(installation, exchange) ?: observeBroker(installation, exchange)
-
-@Suppress("CyclomaticComplexMethod", "LongMethod")
-private fun observeBroker(installation: Path, exchange: (Path, String) -> String?): PassiveRuntimeObservation {
-    val layout = InstallationLayout.of(installation)
-    val epochRaw =
-        readBoundedFile(layout.state.epoch, MAXIMUM_RUNTIME_RECORD_BYTES)
-            ?: return PassiveRuntimeObservation.Rejected(missingRuntimeEpoch(installation))
-    val epoch =
-        try {
-            observationJson.decodeFromString<RuntimeEpoch>(epochRaw)
-        } catch (_: SerializationException) {
-            return PassiveRuntimeObservation.Rejected(RuntimeObservationFailure.EPOCH_REJECTED)
-        }
-    if (
-        epoch.schemaVersion != 1 ||
-            !epoch.installation.startsWith("sha256:") ||
-            !validSha256(epoch.installation.removePrefix("sha256:"))
-    )
-        return PassiveRuntimeObservation.Rejected(RuntimeObservationFailure.EPOCH_REJECTED)
-    val manifest =
-        when (val read = readRuntimeManifest(installation)) {
-            is Refinement.Refined -> read.value
-            is Refinement.Rejected -> return PassiveRuntimeObservation.Rejected(read.failure)
-        }
-    val readinessRaw =
-        readBoundedFile(
-            layout.state.legacyReadiness(CoordinatorHostProfile.of(manifest.codexHome)),
-            MAXIMUM_RUNTIME_RECORD_BYTES,
-        ) ?: return PassiveRuntimeObservation.Rejected(RuntimeObservationFailure.READINESS_UNAVAILABLE)
-    val readiness =
-        try {
-            observationJson.decodeFromString<RuntimeReadiness>(readinessRaw)
-        } catch (_: SerializationException) {
-            return PassiveRuntimeObservation.Rejected(RuntimeObservationFailure.READINESS_REJECTED)
-        }
-    if (readiness.schemaVersion != 3)
-        return PassiveRuntimeObservation.Rejected(RuntimeObservationFailure.READINESS_REJECTED)
-    val generation =
-        when (val admission = RuntimeServiceGeneration.admit(readiness.serviceInstanceId)) {
-            is RuntimeGenerationAdmission.Admitted -> admission.generation
-            RuntimeGenerationAdmission.Rejected ->
-                return PassiveRuntimeObservation.Rejected(RuntimeObservationFailure.READINESS_REJECTED)
-        }
-    val socket =
-        when (val selected = privateRuntimeSocket(installation)) {
-            is Refinement.Refined -> selected.value
-            is Refinement.Rejected -> return PassiveRuntimeObservation.Rejected(selected.failure)
-        }
-    val projection =
-        when (val read = exchangeStatus(socket, epoch.installation, epoch.epoch, generation, exchange)) {
-            is Refinement.Refined -> read.value
-            is Refinement.Rejected -> return PassiveRuntimeObservation.Rejected(read.failure)
-        }
-    return PassiveRuntimeObservation.Observed(
-        generation,
-        projection.observedVersion(),
-        Observation.verified(projection.activeWorkspaces),
-        projection.liveConnections?.takeIf { it >= 0 }?.let(Observation.Companion::verified)
-            ?: Observation.unavailable("connection_count_unavailable"),
-        projectHostedServices(projection.hostedServices),
-    )
-}
+): PassiveRuntimeObservation = observeSemanticCoordinator(installation, exchange)
 
 internal fun readRuntimeManifest(installation: Path): Refinement<RuntimeInstallDocument, RuntimeObservationFailure> {
     val raw =
@@ -267,19 +180,6 @@ internal fun exchangeStatus(
 internal fun RuntimeProjection.observedVersion(): Observation<String> =
     loadedVersion?.takeIf { Regex("[0-9]+\\.[0-9]+\\.[0-9]+").matches(it) }?.let(Observation.Companion::verified)
         ?: Observation.unavailable(LOADED_VERSION_UNAVAILABLE)
-
-/** Missing broker receipts describe broker evidence, never project or compiler readiness. */
-private fun missingRuntimeEpoch(installation: Path): RuntimeObservationFailure =
-    if (
-        !Files.notExists(InstallationLayout.of(installation).state.epoch, LinkOption.NOFOLLOW_LINKS) ||
-            Files.notExists(InstallationLayout.of(installation).configuration.environment, LinkOption.NOFOLLOW_LINKS)
-    )
-        RuntimeObservationFailure.EPOCH_UNAVAILABLE
-    else
-        when (val checked = runtimeConfiguration(installation)) {
-            is Refinement.Rejected -> checked.failure
-            is Refinement.Refined -> RuntimeObservationFailure.BROKER_NOT_OBSERVED
-        }
 
 internal fun runtimeStatusRequestDocument(): String = observationJson.encodeToString(RuntimeStatusRequest())
 

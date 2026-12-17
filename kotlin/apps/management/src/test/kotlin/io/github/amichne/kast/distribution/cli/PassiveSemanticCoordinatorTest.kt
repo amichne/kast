@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** The semantic coordinator publishes a readiness record and a private socket; it never creates a broker epoch. */
+/** The semantic coordinator publishes a readiness record and a private socket; passive status reads nothing else. */
 class PassiveSemanticCoordinatorTest {
     // A short root keeps the private socket beneath the platform's socket path limit.
     private val installation = Files.createTempDirectory(Path.of("/tmp").toRealPath(), "kc-")
@@ -31,7 +31,7 @@ class PassiveSemanticCoordinatorTest {
 
     @BeforeEach
     fun installed() {
-        val manifest = SemanticFixtureManifest(3, installation.toString(), CODEX_HOME)
+        val manifest = SemanticFixtureManifest(3, installation.toString())
         Files.writeString(installation.resolve("installation.json"), Json.encodeToString(manifest))
     }
 
@@ -61,9 +61,22 @@ class PassiveSemanticCoordinatorTest {
     }
 
     @Test
-    fun `a coordinator that an earlier release keyed by its Codex home is still observed`() {
+    fun `readiness that an earlier release keyed by its Codex home does not stand in for this coordinator`() {
         publish(ready(started), state.legacyReadiness(CoordinatorHostProfile.of(CODEX_HOME)))
-        assertEquals(Observation.verified("0.0.4808"), observeRuntime(installation) { _, _ -> reply() }.loadedVersion)
+        assertEquals(RuntimeObservationFailure.COORDINATOR_NOT_RUNNING, failureWithoutExchange())
+    }
+
+    @Test
+    fun `an earlier broker epoch without a readiness record means the coordinator is not running`() {
+        Files.createDirectories(state.directory)
+        Files.writeString(state.epoch, "left by an earlier broker")
+        assertEquals(RuntimeObservationFailure.COORDINATOR_NOT_RUNNING, failureWithoutExchange())
+    }
+
+    @Test
+    fun `missing installation manifest is reported without contacting the socket`() {
+        Files.delete(installation.resolve("installation.json"))
+        assertEquals(RuntimeObservationFailure.MANIFEST_UNAVAILABLE, failureWithoutExchange())
     }
 
     @Test
@@ -146,9 +159,9 @@ class PassiveSemanticCoordinatorTest {
     }
 
     @Test
-    fun `record of another service leaves the observation to the Codex broker`() {
+    fun `record of another service is rejected`() {
         publish(SemanticFixtureReadiness("ready", serviceIdentity = digest('d')))
-        assertEquals(RuntimeObservationFailure.EPOCH_UNAVAILABLE, failureWithoutExchange())
+        assertEquals(RuntimeObservationFailure.READINESS_REJECTED, failureWithoutExchange())
     }
 
     private fun failure(exchange: () -> String?): RuntimeObservationFailure =
@@ -204,8 +217,7 @@ private val INSTALLATION_ID = digest('a')
 
 private fun digest(character: Char): String = "sha256:" + character.toString().repeat(64)
 
-@Serializable
-private data class SemanticFixtureManifest(val schemaVersion: Int, val installationRoot: String, val codexHome: String)
+@Serializable private data class SemanticFixtureManifest(val schemaVersion: Int, val installationRoot: String)
 
 @Serializable
 private data class SemanticFixtureReadiness(
