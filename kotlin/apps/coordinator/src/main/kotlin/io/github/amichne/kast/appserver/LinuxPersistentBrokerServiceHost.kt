@@ -21,9 +21,6 @@ internal class LinuxPersistentBrokerServiceHost(
         invokeServiceSupervisor(arguments, contract)
     },
 ) : PersistentBrokerServiceHost {
-    override fun ensure(command: BrokerServiceLaunchCommand): PersistentBrokerServiceAdmission =
-        PersistentBrokerServiceAdmission.Rejected(PersistentBrokerServiceFailure.UNAVAILABLE)
-
     override fun submitSemantic(command: SemanticServiceLaunch): Refinement<Unit, PersistentBrokerServiceFailure> =
         BrokerServiceStartLock.submitSemantic(command) { submitExclusively(command) }
 

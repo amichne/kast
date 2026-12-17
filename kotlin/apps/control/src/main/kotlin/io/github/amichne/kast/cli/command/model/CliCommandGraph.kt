@@ -319,7 +319,6 @@ private fun canonicalGraph(
 ): CliCommandGraph {
     val tools = io.github.amichne.kast.cli.command.tool.publicToolCommands(preparers, requestInput)
     val product = productCommandGroup()
-    val appServer = io.github.amichne.kast.cli.command.appserver.appServerCommandGroup()
     val ide = io.github.amichne.kast.cli.command.ide.ideCommandGroup()
     val source = sourceCommandGroup(preparers, requestInput)
     val change = changeCommandGroup(preparers, requestInput)
@@ -339,13 +338,12 @@ private fun canonicalGraph(
             .subcommands(
                 families.filter { it.semanticCommands.isNotEmpty() }.map { it.root } +
                     localFamilies.map { it.root } +
-                    appServer.root +
                     tools.root
             )
     return CliCommandGraph(
         root,
         semantic,
-        localFamilies.flatMap { it.commands } + appServer.commands,
+        localFamilies.flatMap { it.commands },
         tools.surface,
     )
 }

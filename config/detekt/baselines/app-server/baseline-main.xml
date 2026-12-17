@@ -31,8 +31,8 @@
     <ID>CognitiveComplexMethod:KastQueryInput.kt:internal fun KastInvocationInput.encodeFor: Refinement&lt;JsonElement, KastToolInputFailure></ID>
     <ID>CognitiveComplexMethod:KtorBrokerServer.kt:KtorBrokerServer.Companion$private suspend fun startTransport: KtorBrokerServerStart</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:BrokerServiceStartLock$fun withAcquired: BrokerServiceLockExecution</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketPathObserver$private fun admitParent: BrokerSocketParentAdmission</ID>
+    <ID>CognitiveComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
+    <ID>CognitiveComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$private fun admitParent: BrokerSocketParentAdmission</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun destructiveReset: PersistentBrokerServiceAdmission</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun stop: PersistentBrokerServiceAdmission</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$private fun awaitReadiness: PersistentBrokerServiceAdmission</ID>
@@ -117,7 +117,7 @@
     <ID>CyclomaticComplexMethod:KastProvider.kt:KastProviderQualifier$private fun admitProjection: QualifiedKastProjection?</ID>
     <ID>CyclomaticComplexMethod:KastProvider.kt:KastProviderQualifier$private fun admitTool: QualifiedKastTool?</ID>
     <ID>CyclomaticComplexMethod:KastProvider.kt:KastProviderQualifier$private suspend fun qualifyContract: KastContractQualification</ID>
-    <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
+    <ID>CyclomaticComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
     <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun destructiveReset: PersistentBrokerServiceAdmission</ID>
     <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun stop: PersistentBrokerServiceAdmission</ID>
     <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$private fun observeReadiness: BrokerReadinessObservation</ID>
@@ -140,7 +140,7 @@
     <ID>InjectDispatcher:CodexProtocolAdapter.kt:CodexProtocolAdapter$Default</ID>
     <ID>InjectDispatcher:DesktopStdioHost.kt:DesktopStdioHost$IO</ID>
     <ID>InjectDispatcher:InstalledBrokerServer.kt:InstalledBrokerServer$Default</ID>
-    <ID>InjectDispatcher:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketProbe$IO</ID>
+    <ID>InjectDispatcher:BrokerSocketProbe.kt:JdkBrokerSocketProbe$IO</ID>
     <ID>InjectDispatcher:ManagedCodexUpstream.kt:JdkCodexAppServerProcess$IO</ID>
     <ID>InjectDispatcher:ManagedCodexUpstream.kt:JdkCodexAppServerProcessLauncher$IO</ID>
     <ID>LargeClass:AppServerManagement.kt:InstalledAppServerManager : AppServerManager</ID>
@@ -417,7 +417,7 @@
     <ID>RedundantSuspendModifier:KastCodexMain.kt:suspend</ID>
     <ID>TooGenericExceptionCaught:BrokerSessionHub.kt:BrokerSessionHub$failure: Exception</ID>
     <ID>TooGenericExceptionCaught:BrokerSessionHub.kt:BrokerSessionHub.Session$failure: Exception</ID>
-    <ID>TooGenericExceptionCaught:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketProbe$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:BrokerSocketProbe.kt:JdkBrokerSocketProbe$failure: Exception</ID>
     <ID>UnnecessarySafeCall:BrokerSessionHub.kt:BrokerSessionHub.Session$params?.text("turnId")</ID>
     <ID>UnnecessarySafeCall:BrokerSessionHub.kt:BrokerSessionHub.Session$result?.get("thread")</ID>
     <ID>UnreachableCatchBlock:InstalledBrokerServer.kt:OwnedBrokerServiceReadiness$catch (_: SecurityException) { return }</ID>
