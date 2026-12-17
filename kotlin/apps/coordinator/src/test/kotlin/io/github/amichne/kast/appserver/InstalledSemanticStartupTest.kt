@@ -39,7 +39,7 @@ class InstalledSemanticStartupTest {
     fun `a concurrent client joins the in-progress generation without a competing submission`() =
         withCoordinatorPayload { root, kast ->
             runBlocking {
-                val readiness = InstalledSemanticCoordinator.readinessPath(root, root)
+                val readiness = InstalledSemanticCoordinator.readinessPath(root)
                 val starting = CountDownLatch(1)
                 val release = CountDownLatch(1)
                 val sink = BrokerStartupActivitySink { activity ->
@@ -251,6 +251,31 @@ class StaleCoordinatorSocketTest {
             assertEquals(Refinement.Refined(Unit), result)
             assertEquals(1, submissions)
         }
+
+    @Test
+    fun `retirement consumes a crashed coordinator's publication and socket at either readiness path`() {
+        for (legacy in listOf(false, true)) {
+            withFenceableCoordinatorPayload { root, _ ->
+                runBlocking {
+                    val readiness =
+                        if (legacy) InstalledSemanticCoordinator.legacyReadinessPath(root, root)
+                        else InstalledSemanticCoordinator.readinessPath(root)
+                    val command = semanticLaunchFixture(root, readiness)
+                    Files.writeString(command.log, "coordinator log")
+                    val socket = bind(root).use { socketPath(root) }
+                    writeReady(
+                        root,
+                        exitedPeer(command.executable).copy(socketKey = key(socket)),
+                        readiness = readiness,
+                    )
+                    fenceInstallation(root)
+                    assertEquals(SemanticCoordinatorRetirement.EXITED, retireFencedSemanticCoordinator(root, root))
+                    assertTrue(Files.notExists(socket, NOFOLLOW_LINKS))
+                    assertTrue(Files.notExists(readiness, NOFOLLOW_LINKS))
+                }
+            }
+        }
+    }
 
     @Test
     fun `replacement socket survives alongside the exited owner's publication`() = withCoordinatorPayload { root, _ ->
@@ -471,6 +496,7 @@ private fun writeReady(
     root: Path,
     peer: SemanticCoordinatorPeer,
     serviceIdentity: String = identity(root),
+    readiness: Path = InstalledSemanticCoordinator.readinessPath(root),
 ): BrokerServiceStateDocument.Ready =
     BrokerServiceStateDocument.Ready(
             BROKER_SERVICE_STATE_SCHEMA_VERSION,
@@ -479,13 +505,13 @@ private fun writeReady(
             VENDORED_BROKER_VERSION,
             peer,
         )
-        .also { writeServiceState(InstalledSemanticCoordinator.readinessPath(root, root), it) }
+        .also { writeServiceState(readiness, it) }
 
 private fun writeStarting(root: Path, generation: UUID) =
-    writeServiceState(InstalledSemanticCoordinator.readinessPath(root, root), starting(root, generation))
+    writeServiceState(InstalledSemanticCoordinator.readinessPath(root), starting(root, generation))
 
 private fun replaceStarting(root: Path, generation: UUID) {
-    val readiness = InstalledSemanticCoordinator.readinessPath(root, root)
+    val readiness = InstalledSemanticCoordinator.readinessPath(root)
     val staging = readiness.resolveSibling(".replacement.partial")
     writeServiceState(staging, starting(root, generation))
     Files.move(staging, readiness, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -508,7 +534,7 @@ private fun options(
     val environment =
         mapOf(
             "BROKER_SERVICE_IDENTITY" to identity(root),
-            "BROKER_READINESS_FILE" to InstalledSemanticCoordinator.readinessPath(root, root).toString(),
+            "BROKER_READINESS_FILE" to InstalledSemanticCoordinator.readinessPath(root).toString(),
         )
     return (InstalledCoordinatorConfiguration.admit(kast, root, environment, sink) as Refinement.Refined).value
 }

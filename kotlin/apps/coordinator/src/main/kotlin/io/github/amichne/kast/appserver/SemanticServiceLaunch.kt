@@ -31,7 +31,12 @@ private constructor(
         get() = state.resolve("service-start.lock")
 
     companion object {
-        fun admit(installation: Path, home: Path, environment: Map<String, String>): SemanticServiceLaunch? {
+        fun admit(
+            installation: Path,
+            home: Path,
+            environment: Map<String, String>,
+            readiness: Path = InstalledSemanticCoordinator.readinessPath(installation),
+        ): SemanticServiceLaunch? {
             val executable = InstallationLayout.of(installation).payload.managementExecutable
             if (
                 !Files.isRegularFile(executable, NOFOLLOW_LINKS) ||
@@ -40,7 +45,6 @@ private constructor(
             )
                 return null
             if (home.toRealPath() != home) return null
-            val readiness = InstalledSemanticCoordinator.readinessPath(installation, home)
             val identity = semanticServiceDigest(installation)
             val explicit =
                 environment.filterKeys { it in inheritedKeys } +

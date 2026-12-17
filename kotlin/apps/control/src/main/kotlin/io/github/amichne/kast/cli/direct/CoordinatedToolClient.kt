@@ -86,7 +86,7 @@ internal class CoordinatedToolClient(private val binding: InstalledClientBinding
                 return Refinement.Rejected(unavailable.failure)
             }
         val result =
-            InstalledSemanticCoordinator.connect(binding.installation, home) {
+            InstalledSemanticCoordinator.connect(binding.installation) {
                 runInterruptible(Dispatchers.IO) {
                     if (InstalledClientContext.verify(binding) is Refinement.Rejected)
                         Refinement.Rejected(PersistentBrokerServiceFailure.KAST_QUALIFICATION_REJECTED)
