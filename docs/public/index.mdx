@@ -1,7 +1,7 @@
 ---
 title: "Get started with Kast"
 sidebarTitle: "Overview and setup"
-description: "Ask your coding agent about Kotlin and Java code in a Gradle project. Kast uses IntelliJ IDEA’s compiler analysis and tells you when an answer is complete."
+description: "Find Kotlin and Java calls your diff missed. Kast brings IntelliJ IDEA’s analysis of your Gradle project to your terminal and coding agent."
 keywords:
   - "Kotlin"
   - "Java"
@@ -12,15 +12,24 @@ keywords:
 icon: "scan-search"
 ---
 
-**Which public functions in `orders` have no direct calls from tests?** In this example, subtracting the six that tests call leaves three.
+**Both calls still compile. Which one pays the wrong person?**
 
-<img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
+You changed `transfer` to take the destination account first. `kast affected --base main` points to two calls outside your diff.
 
-[Set up Kast](#set-up) · [Run this example](/test-calls) · [Explore questions](/use)
+<img src="/images/value/diff-review.svg" alt="The parameters of transfer change from (from, to) to (to, from). Kast lists Settlement.kt line 118 and TransferTest.kt line 40 for review." />
+
+- `Settlement.kt` calls `transfer(buyer, seller)`. **The seller now pays the buyer.**
+- The test calls `transfer(from = buyer, to = seller)`. It still pays the seller because it names both arguments.
+
+Kast tells you whether the list is complete. You or your agent decide which call needs a fix.
+
+[Set up Kast](#set-up) · [Try the parameter swap](/review-changes#try-a-parameter-swap) · [Explore questions](/use)
 
 ## Set up
 
-Use an Apple silicon Mac or Linux x86-64. Kast supplies Java and the IntelliJ runtime. You can run queries from a terminal without opening an IDE.
+Use an Apple silicon Mac or Linux x86-64. Kast supplies Java and the IntelliJ runtime. You can leave your IDE closed.
+
+Kast reads Kotlin and Java in Gradle projects. [Compiler diagnostics](/diagnostics) cover Kotlin files only. Maven projects are unsupported.
 
 <Steps titleSize="h3">
   <Step title="Install Kast" id="install">
@@ -34,7 +43,7 @@ Use an Apple silicon Mac or Linux x86-64. Kast supplies Java and the IntelliJ ru
     Already installed? [Update Kast](/updates).
   </Step>
 
-  <Step title="Connect your agent" id="connect">
+  <Step title="Connect your agent (optional)" id="connect">
     If you skipped this during installation, use this command to select Claude Code, Codex, GitHub Copilot or Pi. Terminal users can [skip to the first query](#first-query).
 
     ```shell
@@ -48,22 +57,25 @@ Use an Apple silicon Mac or Linux x86-64. Kast supplies Java and the IntelliJ ru
   <Step title="Run your first query" id="first-query">
     **Choose a Gradle project whose build code you trust.** The first query grants trust to that exact root. Gradle runs with your user permissions.
 
-    From the project root, replace `submitOrder` with a function or class you know.
+    From the project root, replace `transfer` with a function you know. The first import and indexing can take several minutes.
 
     ```shell
-    kast find submitOrder
+    kast find transfer --fields lines,tests
     ```
-
-    The first import and indexing can take several minutes. Look for the declaration, its line range and the number of uses in each file.
 
     ```text Example answer
-    submitOrder: complete.
-    - shop.Checkout.submitOrder at src/main/kotlin/shop/Checkout.kt lines 12-30, used 3 times.
-      - src/main/kotlin/shop/CartController.kt: 1
-      - src/test/kotlin/shop/CheckoutTest.kt: 2
+    transfer: complete. Locals not searched.
+    - shop.transfer at src/main/kotlin/Payments.kt line 5, used 2 times.
+      - src/main/kotlin/Settlement.kt:
+          118: transfer(buyer, seller)
+      - src/test/kotlin/TransferTest.kt:
+          40: transfer(from = buyer, to = seller)
+    No other text matches.
     ```
 
-    Ask your agent the same question using your function’s name. If the answer says `not complete`, [check what it proves](/answers). If the command fails, [troubleshoot setup](/fix-errors).
+    Find the declaration you meant, then read its uses. Here, `complete` covers both uses of `shop.transfer`. `Locals not searched` means Kast skipped declarations inside function bodies. It still found calls inside those bodies.
+
+    If the answer says `not complete`, [check what you can conclude](/answers). If the command fails, [troubleshoot setup](/fix-errors).
   </Step>
 </Steps>
 
@@ -73,23 +85,31 @@ Use an Apple silicon Mac or Linux x86-64. Kast supplies Java and the IntelliJ ru
   Queries use the installed runtime without contacting release servers. Gradle may need network access and credentials. For CI or a cloud workspace, you can [reuse an index](/reuse-index).
 </Accordion>
 
-## Combine answers like sets
-
-To [run the opening example](/test-calls), collect the functions your tests call and subtract them from the public functions in production. To find [callers that two functions share](/shared-callers), intersect their caller lists instead. In both cases, [check the verdict](/answers) before drawing a conclusion.
-
 ## Check it yourself
 
 Try one change on a disposable branch. Compare the answers, then undo the change.
 
+- <a id="find-a-call-you-missed-in-a-diff" href="/review-changes#try-a-parameter-swap">Find a call you missed in a diff</a> by swapping two parameters of the same type.
 - <a id="distinguish-a-call-from-a-comment" href="/find-uses#check-it-yourself">Distinguish a call from a comment</a> by adding a real call, a comment and a string that use the same name.
 - <a id="check-a-module-boundary" href="/module-boundaries#check-it-yourself">Check a module boundary</a> by adding an import where you expect no uses.
-- <a id="find-a-call-you-missed-in-a-diff" href="/review-changes#try-a-parameter-swap">Find a call you missed in a diff</a> by swapping two same-typed parameters.
 
-Kast covers static relationships in the imported Gradle model. It cannot see uses that exist only at runtime, such as reflection or dependency injection. Maven projects are unsupported. [Compiler diagnostics](/diagnostics) cover Kotlin files only.
+Only a [complete, empty result](/answers) rules out static matches in the scope you chose. Kast cannot rule out uses that occur only at runtime through reflection or dependency injection.
+
+## Combine answers like sets
+
+**Which public functions in `orders` have no direct calls from tests?** In this example, tests call six of nine public functions directly. That leaves three to investigate.
+
+<img src="/images/value/set-algebra.svg" alt="The three remaining functions are cancel, refund and reprice." />
+
+[Run the two queries](/test-calls) to subtract the functions your tests call from the public functions in production. If the list of test calls is incomplete, Kast refuses the subtraction. A missing call could put the wrong function on your list.
+
+Even with a complete list, a test could still reach `refund` through another function.
+
+You can also [find callers that two functions share](/shared-callers) by keeping the callers that appear in both lists.
 
 ## Measured on a public project
 
-On 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`, all 659 complete answers agreed with the Kotlin compiler. Kast gave a reason for each of the 14 incomplete answers. Whole-word search found the exact set of uses for 227 declarations.
+Kast 0.0.5419 checked uses of 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. All 659 complete answers agreed with the Kotlin compiler in that module. Kast gave a reason for each of the 14 incomplete answers. Whole-word search found the exact set of uses for 227 declarations.
 
 <Accordion title="How the comparison worked">
   The [answer-truth suite](https://github.com/amichne/kast/tree/main/experiments/answer-truth) compares Kast with the uses the Kotlin compiler reports at a pinned revision. On this build, the median query took 0.57 seconds with a running Host.
@@ -103,13 +123,13 @@ If a complete answer is wrong, [report it with a reproduction](https://github.co
 
 <Columns cols={2}>
   <Card title="Review a change" icon="git-pull-request" href="/review-changes">
-    Find uses outside your diff that still need review.
+    Give your agent a review prompt and check each unchanged use.
   </Card>
   <Card title="Follow a value" icon="route" href="/value-flow">
-    Trace a return value and see where the path stops.
+    Trace a customer’s email address to the call that sends it.
   </Card>
   <Card title="Trace a callback" icon="workflow" href="/lambda-callers">
-    Find out which function runs a stored lambda.
+    See why the function that stores a lambda may never run it.
   </Card>
   <Card title="Look up a command" icon="book-open" href="/reference">
     Check options, exit statuses and recovery steps.

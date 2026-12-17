@@ -1,7 +1,7 @@
 ---
 title: "Which uses did my diff leave untouched?"
 sidebarTitle: "Review a diff"
-description: "Find calls and callable references outside a Kotlin or Java diff. Review each file and line for changes the compiler can accept but your code did not intend."
+description: "Find calls outside your Kotlin or Java diff. Check each location for mistakes that still compile."
 keywords:
   - "code review"
   - "kast affected"
@@ -10,27 +10,55 @@ keywords:
 icon: "git-pull-request"
 ---
 
-Run `kast affected` from your project root to see which uses of changed declarations still need review. Replace `main` with the base revision for your branch.
+Suppose you swap the parameters of `transfer`. Both are accounts, so the compiler accepts either order. Which calls still pass the sender first?
+
+```diff Payments.kt
+- fun transfer(from: Account, to: Account)
++ fun transfer(to: Account, from: Account)
+```
+
+Run `kast affected` from your project root. Replace `main` with your branch’s base revision. Use `HEAD` for uncommitted changes to tracked files.
 
 ```shell
 kast affected --base main
 ```
 
-<img src="/images/value/diff-review.svg" alt="The diff swaps two Account parameters. Settlement.kt line 118 still passes them in the old order. TransferTest.kt line 40 also needs review." />
+Kast lists the uses of each changed declaration on lines outside the diff. Here are the two entries for `transfer`.
 
-Inspect each listed file and line. Here the call in `Settlement.kt` still compiles because both arguments have the same type. Check which account should send the money.
+```text Report excerpt
+  - src/main/kotlin/Settlement.kt:118 (production)
+  - src/test/kotlin/TransferTest.kt:40 (test)
+```
+
+```kotlin Settlement.kt:118
+transfer(buyer, seller)
+```
+
+**Fix this call.** The first argument now means `to`, so the seller pays the buyer. To keep the buyer paying the seller, use `transfer(from = buyer, to = seller)`.
+
+```kotlin TransferTest.kt:40
+transfer(from = buyer, to = seller)
+```
+
+**Keep this call.** The names still select the intended parameters. This test calls `transfer` directly, so it can pass while the production call reverses the payment.
+
+## Ask your agent to review the diff
+
+> Use Kast to review my changes against main. Check each use outside the diff. For each one that breaks, show me the file, line and reason. Tell me what you couldn’t verify.
+
+A useful finding points to `Settlement.kt:118` and explains why the payment changed direction.
 
 ## Check the report
 
-Kast maps each changed line to the smallest enclosing declaration and each enclosing constructor. It lists uses outside the diff, including callable references such as `::isEligible`, and marks each as production or test. A changed override also brings in uses of the members it overrides.
+Kast maps each changed line to the smallest enclosing non-local declaration and each enclosing constructor. It lists uses outside the diff, including callable references such as `::isEligible`, and marks each as production or test. A changed override also brings in uses of the members it overrides.
 
-1. Check the summary for incomplete lists and untracked source. A missing or rejected list leaves part of the review open.
+1. Read the summary and check for untracked source files or lines outside any declaration. If a list is incomplete, review the uses Kast found and say what remains unchecked.
 2. At each reported file and line, compare the arguments with the new signature. Check references passed to other functions, too.
 3. For a removal or rename, read `Declarations this diff removes` and any reason under `Other uses may be left`. A deleted file can leave the list of removed declarations incomplete.
-4. After you fix a use, [check Kotlin diagnostics](/diagnostics) and run the relevant tests. For same-typed parameters, use distinct test values so you can detect a swap.
+4. After you fix a use, [check Kotlin diagnostics](/diagnostics) and run the relevant tests. Use different accounts for the buyer and seller so your test can detect a swap.
 
 <Accordion title="Try a parameter swap">
-  On a disposable branch, swap two parameters of the same type. Update every call except one in another file.
+  On a disposable branch, choose a Kotlin function with two parameters of the same type. Find a positional call in another file and leave it unchanged. Swap the parameters in the declaration.
 
   ```kotlin
   // Before
@@ -39,7 +67,7 @@ Kast maps each changed line to the smallest enclosing declaration and each enclo
   fun transfer(to: Account, from: Account) { /* ... */ }
   ```
 
-  Before committing, run `kast affected --base HEAD`. Find the unchanged call in the report, then undo your experiment.
+  Before committing, run `kast affected --base HEAD`. Find the unchanged call in the report. Match its arguments to the new parameter names, then undo your experiment.
 </Accordion>
 
 ## Look ahead before editing
@@ -53,5 +81,15 @@ kast recipe verdict --ref "$ref" --terminal trace
 This traces references, implementations or overrides, direct callers and one more layer of callers.
 
 <Accordion title="How the report performed in a review experiment">
-  In [44 prepared reviews](https://github.com/amichne/kast/tree/main/experiments/answer-truth), a model given the report found the omitted call in 44 cases, compared with 24 without it. It also flagged some unaffected uses.
+  In [44 prepared changes to http4k](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d), one call per change omitted a new argument whose default threw an error. The parameter swap above illustrates a different mistake.
+
+  In run `d5`, the instruction to check each use helped the model locate the missed call.
+
+  | What the model received | Missed calls it located |
+  | --- | --- |
+  | Review without a report | 23 of 44 |
+  | Review with a text report | 33 of 44 |
+  | Text report and instruction to check every use | 44 of 44 |
+
+  Check each finding against the source. In the earlier run `d4`, the model also flagged unaffected uses in five reviews.
 </Accordion>
