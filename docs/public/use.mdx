@@ -102,7 +102,10 @@ For more than one hop, `kast recipe verdict` follows several relations and print
 Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`.
 A `WALK` step with `"dispatch": "THROUGH_SUPERS"` also follows the supers of each node, so a callers walk from `DiskStore.save` reaches the calls through `Store.save`.
 
-A `callers` row names the calling declaration, not the call site. A call inside a lambda that runs later makes a row only when Kast proves which declaration runs the lambda. The verdict counts the other calls separately. Each row says why it is a caller: the call text, a lambda that runs in place, the member that runs a stored lambda, or a `by lazy` property. IntelliJ IDEA names the function that contains the lambda instead. Add `--packs` to `kast callers` to apply your callback effect packs. [Callbacks and packs](/callbacks) explains the difference, how to recover when Kast cannot prove a caller, and how to declare one with a pack.
+A `callers` row names the calling declaration, not the call site. A call inside a lambda that runs later makes a row only when Kast proves which declaration runs the lambda. The verdict counts the other calls separately.
+Each row says why it is a caller: the call text, a lambda that runs in place, the member that runs a stored lambda, or a `by lazy` property.
+IntelliJ IDEA names the function that contains the lambda instead. Add `--packs` to `kast callers` to apply your callback effect packs.
+[Callbacks and packs](/callbacks) explains the difference, how to recover when Kast cannot prove a caller, and how to declare one with a pack.
 
 ## Review a change
 
