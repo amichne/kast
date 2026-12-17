@@ -20,8 +20,9 @@ import kotlinx.serialization.encodeToString
 /**
  * Saved indexes per IDE distribution and Gradle home. A local capture saves the indexes of a stopped Host in the slot
  * of its Git repository; a checkout outside Git, and an import, use the shared slot. Import can also provide a project
- * model for the original checkout. A seed takes the slot whose donor saves the recipient the most work. Other
- * workspaces receive only the indexes. [WorkspaceSeedSnapshotSlots] names, ranks, and limits the slots.
+ * model for the original checkout. A local capture also saves the donor's Gradle model, which a sibling of the same
+ * repository receives to move to its own root. A seed takes the slot whose donor saves the recipient the most work.
+ * Other workspaces receive only the indexes. [WorkspaceSeedSnapshotSlots] names, ranks, and limits the slots.
  */
 internal class WorkspaceSeedSnapshots(
     store: ContainerStore,
@@ -145,8 +146,9 @@ internal class WorkspaceSeedSnapshots(
                 Files.createFile(snapshot.resolve(WorkspaceSeedSnapshotSlots.USE_MARKER))
                 Refinement.Refined(
                     transferSeed(system, target, scope, clone.scoped(scope)) {
-                        record.received(staged.container, target, it, slot.affinity)
-                    }
+                            record.received(staged.container, target, it, slot.affinity)
+                        }
+                        .also { seedSnapshotGradleModel(record, snapshot, slot.affinity, it, staged, target) }
                 )
             }
         }
@@ -219,8 +221,13 @@ internal class WorkspaceSeedSnapshots(
                             SnapshotCapture.REPLACE -> copySnapshot(from, system, cloned.cause, usableSpace(system))
                         }
                 }
-            if (result == WorkspaceSeedSnapshotOutcome.Captured || result is WorkspaceSeedSnapshotOutcome.Copied)
-                publish(key, staging, source.record())
+            if (result == WorkspaceSeedSnapshotOutcome.Captured || result is WorkspaceSeedSnapshotOutcome.Copied) {
+                val model = staging.resolve(SNAPSHOT_MODEL)
+                val saved = SavedGradleModel(donor.workspace, from, donor.gradleHome)
+                val withModel = saveSnapshotGradleModel(saved, model)
+                if (!withModel) discard(model)
+                publish(key, staging, if (withModel) source.recordWithModel(donor.workspace) else source.record())
+            }
             return result
         } finally {
             discard(staging)
@@ -329,6 +336,7 @@ internal class WorkspaceSeedSnapshots(
 
     companion object {
         private const val SNAPSHOT_RECORD = WorkspaceSeedSnapshotSlots.SNAPSHOT_RECORD
+        const val SNAPSHOT_MODEL = "model"
         private val privateMode = PosixFilePermissions.asFileAttribute(containerDirectoryMode)
 
         /** Index storage is valid for one IDE distribution; the Gradle home decides how much a recipient reuses. */

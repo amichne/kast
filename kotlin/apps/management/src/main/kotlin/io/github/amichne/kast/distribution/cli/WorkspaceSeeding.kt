@@ -304,8 +304,7 @@ private fun seedFromStoppedDonor(
         WorkspaceSeedAffinity.SAME_REPOSITORY ->
             if (seeded is WorkspaceSeedResult.Seeded)
                 seedSiblingGradleModel(
-                    donor,
-                    donor.state.resolve("system"),
+                    SavedGradleModel(donor.workspace, donor.state.resolve("system"), donor.owned.gradleHome),
                     staged.container,
                     staged.staging.resolve("state/system"),
                 )
