@@ -32,13 +32,12 @@ internal object InstalledCoordinatorConfiguration {
         val fence = InstallationLifecycleFence.observe(installation.version.path)
         if (fence != InstallationLifecycleStartAdmission.AVAILABLE)
             return reject(InstalledBrokerServerConfigurationFailure.STATE_DIRECTORY_REJECTED)
-        val admittedConfiguration =
+        val configuration =
             when (val admission = InstalledBrokerConfigurationIngress.admit(environment)) {
                 is Refinement.Refined -> admission.value
                 is Refinement.Rejected ->
                     return reject(InstalledBrokerServerConfigurationFailure.PROVIDER_CONFIGURATION_REJECTED)
             }
-        val configuration = admittedConfiguration.configuration
         return try {
             if (user.toRealPath() != user || !Files.isDirectory(user, LinkOption.NOFOLLOW_LINKS))
                 return reject(InstalledBrokerServerConfigurationFailure.USER_HOME_REJECTED)

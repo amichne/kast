@@ -28,7 +28,7 @@ class InstalledCoordinatorTest {
                 (InstalledCoordinatorConfiguration.admit(
                         kast = kast,
                         user = root,
-                        environment = mapOf("PATH" to "/usr/bin:/bin", "KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private"),
+                        environment = mapOf("PATH" to "/usr/bin:/bin"),
                         activitySink =
                             BrokerStartupActivitySink {
                                 activities += it
@@ -73,11 +73,11 @@ class InstalledCoordinatorTest {
     }
 
     @Test
-    fun `coordinator admission does not require a Codex executable`() = withPayload { root, kast ->
+    fun `coordinator admission needs no Codex home or executable`() = withPayload { root, kast ->
         assertTrue(
-            InstalledCoordinatorConfiguration.admit(kast, root, mapOf("KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private"))
+            InstalledCoordinatorConfiguration.admit(kast, root, emptyMap())
                 is Refinement.Refined,
-            "workspace coordinator must admit an installed payload before any optional Codex host exists",
+            "workspace coordinator must admit an installed payload without any Codex input",
         )
         assertFalse(Files.exists(root.resolve(".codex")))
     }
@@ -156,7 +156,7 @@ class InstalledCoordinatorTest {
     }
 
     private fun privateOptions(kast: Path, root: Path): InstalledCoordinatorOptions =
-        (InstalledCoordinatorConfiguration.admit(kast, root, mapOf("KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private"))
+        (InstalledCoordinatorConfiguration.admit(kast, root, emptyMap())
                 as Refinement.Refined)
             .value
 

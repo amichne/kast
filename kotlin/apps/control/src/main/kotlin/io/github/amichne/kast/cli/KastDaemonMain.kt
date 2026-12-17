@@ -49,20 +49,14 @@ internal fun runSemanticCoordinator(
     environment: Map<String, String>,
 ): BrokerServerRun {
     val home = Path.of(System.getProperty("user.home")).toRealPath()
-    val semantic =
-        environment +
-            mapOf(
-                "KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private",
-                "CODEX_HOME" to home.resolve(".codex").toString(),
-            )
     return ManagedCoordinatorOperations(context).use {
         runDaemonBootstrap(
             emptyList(),
-            semantic,
+            environment,
             InstalledBrokerServerRunner(
                 InstallationLayout.of(root).payload.kast,
                 home,
-                semantic,
+                environment,
                 requests = it,
                 invocations = PublicInvocations(CoordinatorPublicInvocations(context.installation)),
             ),
