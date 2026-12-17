@@ -1,0 +1,68 @@
+---
+title: "How do I configure a workspace?"
+sidebarTitle: "Workspace settings"
+description: "Inspect the settings for one Gradle project. Change the Host heap or idle timeout, choose a Gradle home and see what a new worktree can reuse."
+keywords:
+  - "kast config"
+  - "workspace"
+  - "Host"
+  - "Gradle home"
+  - "heap"
+  - "idle shutdown"
+icon: "settings-2"
+---
+
+Kast gives each project root a private Host, home directory and IDE profile. The Host runs your build with your user permissions. A separate profile does not sandbox the build.
+
+## Inspect the current settings
+
+Run these commands from the project root. Use `explain` to check a setting’s effective value and how to apply a change.
+
+```shell
+kast config show --workspace .
+kast config explain KAST_HOST_MAX_HEAP_MIB --workspace .
+```
+
+## Apply a change
+
+A running Host keeps its settings. To change the heap to 8192 MiB, save the setting and stop the Host. The next query starts it with the new value. Run `kast config explain KAST_HOST_MAX_HEAP_MIB --workspace .` again to check it.
+
+```shell
+kast config set KAST_HOST_MAX_HEAP_MIB 8192 --workspace .
+kast stop --workspace .
+```
+
+| Setting | Values and defaults |
+| --- | --- |
+| `KAST_HOST_MAX_HEAP_MIB` | 1024 to 32768 whole MiB. Defaults to the IDE heap or 1536. |
+| `KAST_HOST_IDLE_SHUTDOWN` | 5 to 1440 minutes or `off`. Defaults to 30 minutes. |
+| `KAST_WORKSPACE_DEPENDENCY_SHARING` | `SHARED` or `PRIVATE`. New workspaces default to `SHARED`. |
+
+<Accordion title="Gradle homes and idle shutdown">
+  `SHARED` keeps Gradle distributions, dependencies, and build cache in one Kast-owned Gradle home across workspaces. `PRIVATE` gives the workspace its own.
+  Setting `GRADLE_USER_HOME` selects your own Gradle home instead. Treat it as trusted input because it can hold credentials and init scripts.
+  For either Kast-owned home, the managed Host asks Gradle to expire a new import daemon after three idle minutes. Gradle checks periodically and keeps active builds running. Reusing an existing daemon leaves its lifetime unchanged. Kast omits this timeout when you select your own Gradle home.
+  A current saved model lets the Host answer semantic queries after the import daemon exits. A changed build input can require another import and a new daemon. The Host has its own idle clock. Set `KAST_HOST_IDLE_SHUTDOWN` to `5` for short-lived workspaces if you can afford the next Host start.
+</Accordion>
+
+<Accordion title="How a new worktree reuses a local index and Gradle model">
+  A new workspace can start from the index of a stopped, compatible workspace, so it skips indexing its libraries again.
+  Where the filesystem can clone files (APFS, btrfs, XFS with reflink), the copy shares disk blocks. On other filesystems, such as ext4, Kast copies the bytes.
+
+  Before restarting a stopped Host, Kast can save its settled index for the next worktree. If cloning fails because the filesystem does not support it, Kast makes a private copy only when there is no usable snapshot. The copy can use up to 1 GiB and at most half the available space. This limit applies only to saving an extra copy. A new worktree can still copy the index directly from a compatible stopped Host.
+
+  Kast keeps one saved snapshot for each Git repository, for at most three repositories. When it saves a fourth, it removes the snapshot of the repository used least recently. A checkout outside Git and an [imported index](/reuse-index) use one shared snapshot.
+
+  Kast checks the available sources in this order.
+
+  1. A saved Gradle model of the same checkout.
+  2. A workspace with the same Gradle build files.
+  3. Another checkout of the same Git repository.
+  4. Any other compatible workspace.
+
+  A new worktree of the same repository also receives the Gradle model of the other worktree, from its stopped Host or from its saved snapshot. Kast moves the model to the new root. Before the project opens, the Host compares the Gradle inputs of the new worktree with those of the model. If they match, the worktree skips the Gradle import. If they do not match, Kast imports the build. Each worktree still scans its own sources.
+
+  If the original Host has never stopped, Kast has no saved snapshot. [Import an index](/reuse-index) before opening the worktree to skip library and JDK indexing.
+</Accordion>
+
+To move an index between machines or prepare a cache for CI, [export and import an index](/reuse-index).

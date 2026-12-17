@@ -4,8 +4,8 @@ title: "Kast packaging"
 description: "Owns installer adapters, isolated runtime archives, offline lifecycle helpers, contract generation, and assembled-product acceptance scripts."
 resource: "repo://packaging"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-17T15:54:13Z"
+source_revision: 1feed583db4cd6991f137316728a758debc21166
 code_sources:
   - path: packaging/composed_bundle.py
   - path: packaging/internal/bootstrap/generate_bootstrap.py
@@ -78,7 +78,7 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - For offline packaging tests, run `mise run suite` from the repository root.
 - For managed and composition cases, run `mise run packaging`.
 - The portable runner selects `test-*.py`. The project command also selects `test_composition_*.py`.
-- Use the [workspace settings reference](../docs/public/reference.mdx#workspace-settings) for private workspace state.
+- Use the [workspace settings guide](../docs/public/workspace-settings.mdx) for private workspace state.
 - Read the [composition review](../docs/reviews/composed-analysis-host.md) for donor inputs, assembly commands, and native evidence limits.
 - The Gradle task `installedProductTest` needs complete candidate and different qualified baseline products, pinned interpreter inputs, and new evidence paths.
 - `mise run local-acceptance --part fresh|upgrade --candidate DIR` runs one installed acceptance part on a `local-product build` output against the pinned baseline.

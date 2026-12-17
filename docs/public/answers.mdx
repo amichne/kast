@@ -1,0 +1,36 @@
+---
+title: "What does a complete answer prove?"
+sidebarTitle: "Read an answer"
+description: "Tell a complete result from a partial answer or a rejection. Check the search scope, verdict and omissions before saying that no uses exist."
+keywords:
+  - "complete"
+  - "not complete"
+  - "verdict"
+  - "empty result"
+  - "scope"
+  - "omissions"
+icon: "circle-check"
+---
+
+Kast can rule out a match only when the answer is complete for the question you asked. Check the verdict before saying “all” or “none,” even when `kast find --json` exits with status `0`.
+
+<img src="/images/value/three-answers.svg" alt="Complete with rows means exactly these. Complete and empty means none in scope. An incomplete answer establishes only the rows shown." />
+
+## Match the claim to the answer
+
+| What you see | What you can say |
+| --- | --- |
+| Complete with rows | These are all the matches in the requested scope. |
+| Complete and empty | There are no matches in that scope in the imported model. |
+| Not complete | Report the proven matches and what Kast could not establish. Zero proven matches leaves the question open. |
+| Rejected | Read the cause and [change the input or prerequisite](/fix-errors#a-query-does-not-finish) before trying again. |
+
+For `kast find --json`, check `complete` on each answer. For `kast recipe verdict`, read the `Verdict:` line and any omissions or failures. A preview or a single [page of results](/queries#read-a-retained-result) cannot establish completeness.
+
+## Check what you asked for
+
+For example, a [module boundary check](/module-boundaries) limited to `main` says nothing about uses in tests. Check the directories, source sets and kinds you selected. A Gradle included build can sit outside the imported workspace.
+
+If the source suggests a missing use, inspect the text matches and [check diagnostics](/diagnostics) for unresolved dependencies. For calls inside a lambda, [check who invokes it](/lambda-callers). If a rule contributed to the answer, cite the [declared effect set and rule](/callbacks#what-a-declared-effect-changes).
+
+Kast reports static relationships in the imported model. A complete answer cannot tell you what ran or exclude runtime uses through reflection or dependency injection.

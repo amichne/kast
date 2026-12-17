@@ -1,13 +1,17 @@
 ---
 type: Module Guide
 title: "Kast docs"
-description: "This directory owns the four-page Mintlify site, contributor guides, and glossary rules. Reports keep the source revision and scope of each result."
+description: "Routes public questions to Mintlify guides and identifies the owners of contributor documentation and glossary rules."
 resource: "repo://docs"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-17T17:00:32Z"
+source_revision: 853b86eedbfdd2dae5b834bb4c7be7e52650f96e
 code_sources:
+  - path: .github/scripts/ci/test_verify_documentation.py
+  - path: .github/scripts/ci/validation_scope.py
   - path: agent-tools/skills/kast/SKILL.md
+  - path: agent-tools/skills/kast/recipes.md
+  - path: agent-tools/skills/kast/public-cli.md
   - path: docs/development.md
   - path: docs/glossary.json
   - path: docs/hosted-read-configuration.md
@@ -17,15 +21,17 @@ code_sources:
   - path: docs/public/docs.json
   - path: docs/public/callbacks.mdx
   - path: docs/public/index.mdx
+  - path: docs/public/lambda-callers.mdx
   - path: docs/public/reference.mdx
   - path: docs/public/sidebar-toggle.js
   - path: docs/public/use.mdx
   - path: docs/topology-impact.md
   - path: install.sh
 x-slopsentral-claims: |
-  claim site-pages "The Kast navigation group lists `index`, `use`, `callbacks` and `reference` in that order."
+  claim site-pages "The public sidebar has four topics that expand in place under `Guides`, between `Get started` and `Reference and help`."
     in docs/AGENTS.md#scope
-    pins key docs/public/docs.json#/navigation/groups/0
+    pins key docs/public/docs.json#/navigation/groups
+    pins key docs/public/docs.json#/interaction/drilldown
 ---
 
 # docs
@@ -34,16 +40,18 @@ x-slopsentral-claims: |
 
 Choose a public page by reader task. Use [internal guidance](internal/AGENTS.md) for tooling and policy.
 
-The Kast navigation group lists `index`, `use`, `callbacks` and `reference` in that order.
+The public sidebar has four topics that expand in place under `Guides`, between `Get started` and `Reference and help`.
 
 ## Purpose
 
-This directory owns the four-page Mintlify site, contributor guides, and glossary rules. Reports keep the source revision and scope of each result.
+This directory owns the public Mintlify site, contributor guides and glossary rules. Reports keep the source revision and scope of each result.
 
 ## Key Files
 
 - [docs.json](public/docs.json) - site navigation and redirects from earlier routes.
-- [index.mdx](public/index.mdx), [use.mdx](public/use.mdx), [callbacks.mdx](public/callbacks.mdx), [reference.mdx](public/reference.mdx) - the four public pages.
+- [Overview and setup](public/index.mdx) - install Kast and run a first query.
+- [Question guide](public/use.mdx) and [CLI reference](public/reference.mdx) - find the same guides by question or command.
+- [Lambda callers](public/lambda-callers.mdx) and [declared effect sets](public/callbacks.mdx) - interpret caller evidence and check a rule.
 - [documentation-structure.md](internal/documentation-structure.md) - page purposes, source owners, and acceptance steps.
 - [glossary.json](glossary.json) - terms, their source evidence, and the pages they govern.
 - [GLOSSARY.md](GLOSSARY.md) - generated view of the terms.
@@ -61,7 +69,8 @@ This directory owns the four-page Mintlify site, contributor guides, and glossar
 ## Entry Points
 
 - Run `mise run docs:all` for the parser, glossary, installer-example, and Mintlify checks.
-- Keep the site at four pages. Add a section to the page whose reader action it serves before you add a page.
+- Give each major reader question its own page. Link it from the relevant group in `docs.json` and the appropriate question or command entry point. Keep variants of the same task together.
+- Follow the [documentation policy](internal/documentation-structure.md) to preserve published links and review CI coverage when adding pages.
 - Public setup starts with the remote installer, which selects the latest stable build. Use `kast upgrade` for updates.
 - Use `kast agent install` to connect Claude Code, Codex, GitHub Copilot, or Pi, and `kast install skill` to export the skill for another one. `kast agent` runs the agent's own commands. Kast writes no agent configuration.
 - Describe query commands with the wording and limits of the Kast skill in `agent-tools/skills/kast`.

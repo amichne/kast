@@ -1,0 +1,43 @@
+---
+title: "Which callers do two functions share?"
+sidebarTitle: "Shared callers"
+description: "Find the declarations that call two selected functions. Intersect retained results by compiler identity and check both verdicts before reporting a shared set."
+keywords:
+  - "shared callers"
+  - "intersection"
+  - "--intersect"
+  - "retained result"
+  - "kast recipe"
+icon: "combine"
+---
+
+Kast can intersect the callers of `charge` with the callers of `refund`. This finds a function that calls both, even if the two calls appear on different lines. Two functions with the same name stay distinct.
+
+## Select both functions
+
+From the project root, substitute your own function names.
+
+```shell
+kast find charge refund --fields ref
+```
+
+[Select the intended overloads](/find-uses#select-an-overload). Set `charge='…'` and `refund='…'` in your shell, replacing each `…` with the corresponding exact reference.
+
+## Keep the first set of callers
+
+```shell
+kast recipe verdict --ref "$charge" --relation callers
+```
+
+Check the [verdict](/answers). Copy the retained result reference after `Result:` into `callersOfCharge='…'`. This reference identifies the set of callers. The original `charge` reference identifies the function itself.
+
+## Intersect with the second set
+
+```shell
+kast recipe verdict --ref "$refund" --relation callers \
+  --intersect "$callersOfCharge"
+```
+
+When both answers are complete, each remaining declaration calls both functions. A complete, empty intersection means no caller belongs to both sets in the selected scope. This does not establish that the calls run in the same execution or in any particular order.
+
+If either result is incomplete, report its limits. For an unresolved lambda, [check the caller evidence](/lambda-callers). To subtract one set from another, [find public functions without direct test calls](/test-calls).

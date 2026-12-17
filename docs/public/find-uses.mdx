@@ -1,0 +1,86 @@
+---
+title: "Where is this declaration used?"
+sidebarTitle: "Find uses"
+description: "Find Kotlin and Java declarations by name, see which files use each one and distinguish compiler-resolved uses from comments, strings and other text."
+keywords:
+  - "kast find"
+  - "declaration"
+  - "uses"
+  - "overloads"
+  - "text search"
+icon: "search"
+---
+
+Run `kast find` from your project root with a function, class or property name. Kast groups compiler-resolved uses under each declaration and lists the remaining text matches separately.
+
+```shell
+kast find deleteByPrefix
+```
+
+```text Example answer
+deleteByPrefix: complete.
+- demo.Store.deleteByPrefix at src/main/kotlin/demo/Store.kt lines 12-30, used 3 times.
+  - src/main/kotlin/demo/Cleanup.kt: 1
+  - src/test/kotlin/demo/StoreTest.kt: 2
+Text matches that no declaration or use accounts for, 1:
+  - src/main/kotlin/demo/Admin.kt: 1
+```
+
+Start with the declaration in `Store.kt`. The compiler found three uses across two files. Inspect `Admin.kt` separately. The name there could be a comment, string or reflective lookup.
+
+<AccordionGroup>
+  <Accordion title="Why a text search gives different results">
+    Kotlin can call the Java getter `getTotal()` by reading `order.total`. Searching for the method name misses that use and can include unrelated declarations.
+
+    <img src="/images/value/exact-vs-guess.svg" alt="Two Java calls and a Kotlin property access use Order.getTotal. Text search misses the property and includes a comment, a string and a different getter." />
+
+    The counts from `kast find` exclude imports, documentation links, labels and callable references such as `::deleteByPrefix`. Use `--fields counts` to see those totals.
+  </Accordion>
+  <Accordion title="Narrow the search or show more detail">
+    | Option | Effect |
+    | --- | --- |
+    | `kast find save load` | Search in parallel and print answers in name order. |
+    | `--fields lines` | Show each use as `line: text`. Add `tests` to the fields to include test lines. |
+    | `--fields ref` | Print the exact reference for each declaration. |
+    | `--in DIR`, `--kind KIND` | Select among declarations with the same name. |
+    | `--locals` | Include declarations inside function bodies. |
+    | `--relation-in DIR` | Restrict uses and text matches to that directory. |
+    | `--max-sites N` or `--max-sites all` | Show more than 10 files or lines. Totals count every entry. |
+  </Accordion>
+  <Accordion title="Read previews while the compiler starts">
+    In an interactive terminal, `kast find` can show up to three word matches per name on stderr, then the first confirmed declaration while it resolves uses. With pipes or `--json`, add `--preview` to see them.
+
+    Wait for the final answer on stdout. A preview alone cannot establish a use or prove absence.
+  </Accordion>
+</AccordionGroup>
+
+## Select an overload
+
+To [trace calls](/callers) or [follow a value](/value-flow), first get the exact reference for the declaration you mean. Replace `submitOrder` and `checkout` with a name and directory in your project.
+
+```shell
+kast find submitOrder --in checkout --fields ref
+```
+
+Check the file and line range. If several declarations match, inspect their signatures before choosing a row.
+
+```shell
+kast query --name submitOrder --kind function --in checkout \
+  --fields name,signature,location --json
+```
+
+In `.document.items[]`, match the file, owner, receiver and parameter types on the same row. Copy that row’s `ref` unchanged. In your shell, set `ref='…'`, replacing `…` with the reference. To read that declaration, run `kast source read --ref "$ref"`.
+
+## Check it yourself
+
+On a disposable branch, run `kast find submitOrder` with a function from your project. Then add a comment, a string and a valid call that use its name.
+
+```kotlin
+// submitOrder runs after payment
+val label = "submitOrder"
+checkout.submitOrder(cart)
+```
+
+Run the command again. Only the call adds a use. The comment and string count as text matches. Undo your changes after comparing the answers.
+
+If a name has text matches but no declaration, [check the scope and verdict](/answers) before deciding it is unused.

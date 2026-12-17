@@ -1,0 +1,51 @@
+---
+title: "Who calls this function?"
+sidebarTitle: "Trace callers"
+description: "Trace incoming and outgoing calls for one overload. Separate calling declarations from use sites and recover proven callers when a list is incomplete."
+keywords:
+  - "kast callers"
+  - "kast callees"
+  - "kast uses"
+  - "call sites"
+  - "Kotlin"
+icon: "phone-incoming"
+---
+
+Use `kast callers` to find the functions that call one declaration. To see which declarations that function calls, use `kast callees`. Run both from your project root.
+
+## Choose the function
+
+Find the declaration of `submitOrder` in your project. Replace the name and directory as needed.
+
+```shell
+kast find submitOrder --in checkout --fields ref
+```
+
+[Match the file and signature](/find-uses#select-an-overload) before choosing an overload. Set `ref='…'` in your shell, replacing `…` with the exact reference.
+
+## Find incoming calls
+
+```shell
+kast callers --ref "$ref"
+```
+
+Each row names a calling declaration and lists its calls by file and line. One caller can contain several calls. If the list is incomplete, Kast keeps proven callers, lists remaining source uses separately and exits `10`. A location inside a [stored lambda](/lambda-callers) can tell you where a call is written while leaving its caller unknown.
+
+For a call through an interface, [check implementations and dispatch sites](/implementations). Looking only at calls bound to a concrete implementation can miss calls bound to its interface.
+
+## Follow outgoing calls or inspect uses
+
+```shell
+kast callees --ref "$ref"
+kast uses --ref "$ref"
+```
+
+The first command lists the declarations this function calls, including constructors. The second lists source locations that use the selected declaration. Pass `--relation-in DIR` to restrict the results to a directory.
+
+If you plan to change the signature, include callable references such as `::submitOrder`. The ordinary use list counts those separately. Read the `CALLABLE_REFERENCE` rows alongside the `CODE` rows in this query.
+
+```shell
+kast recipe verdict --ref "$ref" --relation references --output occurrences
+```
+
+To compare two functions, [find their shared callers](/shared-callers). To go beyond a direct call, [follow several relationships](/queries#follow-several-relationships).
