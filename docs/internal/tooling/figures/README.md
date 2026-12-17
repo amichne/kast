@@ -1,6 +1,6 @@
 # Overview figures
 
-`render.mjs` draws the six SVG figures of the public overview page into `docs/public/images/value`.
+`render.mjs` draws the six SVG figures for the overview, usage and callback guides into `docs/public/images/value`.
 The figures are generated files. Edit `render.mjs`, never an SVG.
 
 From the repository root, regenerate and check them:

@@ -1,7 +1,7 @@
 ---
-title: "Questions your code could not answer before"
+title: "Get started with Kast"
 sidebarTitle: "Overview and setup"
-description: "Kast answers questions about your Kotlin and Java code from the compiler's resolution, and each answer says if it is complete. See what that makes possible, check it on your own code, and set it up."
+description: "Ask your coding agent about Kotlin and Java code in a Gradle project. Kast uses IntelliJ IDEA’s compiler analysis and tells you when an answer is complete."
 keywords:
   - "Kotlin"
   - "Java"
@@ -12,254 +12,155 @@ keywords:
 icon: "scan-search"
 ---
 
-Kast runs IntelliJ IDEA's analysis of your Gradle project, with no IDE window, and answers questions about your Kotlin and Java code.
-Your coding agent asks it. You can ask it from a terminal.
+**Which public functions in `orders` have no direct calls from tests?** In this example, subtracting the six that tests call leaves three.
 
-Each answer is a set: the declarations or uses that the compiler resolves. Each answer also says if that set is complete.
-That one property makes a new kind of question possible.
+<img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
 
-<Frame>
-  <img src="/images/value/set-algebra.svg" alt="Nine public functions in orders, minus six functions that tests call, gives three public functions that no test calls. Each set is complete." />
-</Frame>
-
-## An answer with an edge
-
-Text search gives you lines that contain a word. It cannot tell you which lines it missed, and it cannot tell one `getTotal` from another.
-Kast gives you the uses of one declaration, through Java and Kotlin, and it tells you when the list is complete.
-
-<Frame>
-  <img src="/images/value/exact-vs-guess.svg" alt="Text search for getTotal finds two uses, a comment, a string and another method, and misses a Kotlin property access. Kast lists exactly the three uses of Order.getTotal and marks the answer complete." />
-</Frame>
-
-On one public project, 91% of the lines that a whole-word search returned were not uses of the declaration that was searched. [Measured on a public project](#measured-on-a-public-project) gives the numbers.
-
-Every answer is one of three kinds, and each kind tells you what you can claim:
-
-<Frame>
-  <img src="/images/value/three-answers.svg" alt="Exactly these: complete with rows. None: complete and empty, a proof. At least these: not complete, and the answer names why it stopped." />
-</Frame>
-
-When Kast cannot prove an answer, it says so and names the reason. It does not fill the gap with a guess.
-
-## Combine answers like sets
-
-Two exact, complete sets give an exact result when you subtract, intersect, or join them. Two match lists give another match list.
-
-**Which public functions does no test call?** Collect what the tests call, then subtract it:
-
-```shell Public functions that no test calls highlight={4-5}
-kast recipe verdict --all --kind function --in orders --source-set test --relation callees
-# Copy the Result: reference from the answer into $tested.
-kast recipe verdict --all --kind function --in orders --source-set main --visibility public \
-  --without "$tested"
-```
-
-The answer covers direct calls from test code. A call that reaches a function only through other code is outside it.
-
-**Does any production code in `app/` still use `legacy/`?** One query covers calls, constructions, imports, property reads and type uses:
-
-```shell Uses of legacy/ in app/ highlight={2}
-kast recipe verdict --all --in legacy --source-set main --relation references \
-  --relation-in app --relation-source-set main --output occurrences
-```
-
-A complete, empty answer proves that no such use exists. Each row is a use, with its file and line. In CI, fail the job on any row to keep the boundary.
-
-**Which callers do `charge` and `refund` share?** Keep the first answer, and intersect the second with it:
-
-```shell Callers that charge and refund share highlight={3}
-kast recipe verdict --ref "$charge" --relation callers
-# Copy the Result: reference from the answer into $callersOfCharge.
-kast recipe verdict --ref "$refund" --relation callers --intersect "$callersOfCharge"
-```
-
-The stages are `--intersect`, `--union`, `--minus`, `--with` and `--without`.
-Kast rejects a subtraction whose right side is not complete, because the result would claim more than it knows.
-[Use Kast](/use#write-a-query-directly) shows how to write these queries directly.
-
-## See what your diff does not show
-
-A diff shows what you changed. It does not show the code that depends on it.
-
-<Frame>
-  <img src="/images/value/diff-review.svg" alt="A diff swaps the two Account parameters of transfer and updates two calls. kast affected lists Settlement.kt line 118, which still compiles with the old argument order, and a test. The list is complete." />
-</Frame>
-
-```shell Uses that the diff does not edit
-kast affected --base main
-```
-
-For each declaration that the diff changes, Kast lists each use that the diff does not edit, as a file and line, marked production or test.
-In 44 prepared review cases, each with one call left unedited, a model that received this list found the call in all 44. The same model without the list found it in 24. With the list, it also flagged some uses that the change did not break.
-[Review a change](/use#review-a-change) explains the report.
-
-## Follow a value
-
-<Frame>
-  <img src="/images/value/value-flow.svg" alt="The value returned by loadCustomer goes to val customer, is passed to render, is read as customer.email, and is passed to Transport.send, where the path stops with the reason UNRESOLVED_FLOW:EXTERNAL_CALL." />
-</Frame>
-
-```shell The path of one value
-kast impact --ref "$ref" --seed 1
-```
-
-Kast follows the value of one call through returns, arguments and property reads. Where it cannot resolve the next step, the path stops and the answer names the stop.
-[Follow a value](/use#follow-a-value) gives the options.
-
-## Find who runs a lambda
-
-A call inside a lambda runs when some code invokes that lambda. That code is often not the function that contains the call.
-
-<Frame>
-  <img src="/images/value/lambda-callers.svg" alt="register creates a lambda that calls target, and Steps.step stores it. Later Steps.run invokes it. Find usages names register. Kast names Steps.run from a checked pack rule, or reports no caller and counts the call." />
-</Frame>
-
-Kast proves the common cases itself: inline functions such as `map` and `let`, and library functions that declare when they run a lambda.
-For your own callback APIs, you write a small rule, and `kast packs check` checks it against the compiler. [Callbacks and packs](/callbacks) shows how.
-
-## Check it yourself
-
-Do not take this page on trust. Plant an answer that you know, then see if Kast finds it. Each test takes a few minutes in your own project.
-
-<Steps titleSize="h3">
-  <Step title="A word is not a use" id="check-a-word">
-    Run `kast find NAME` on one of your functions and note its count of uses. Then add these three lines, with your function's name, and run it again:
-
-    ```kotlin Three new lines, one new use highlight={3}
-    // submitOrder runs after payment
-    val label = "submitOrder"
-    checkout.submitOrder(cart)
-    ```
-
-    The comment and the string appear as text matches. Only the call adds a use.
-  </Step>
-  <Step title="An absence is a proof" id="check-an-absence">
-    Run the `legacy/` query above with two of your own directories, where the first must not use the second. Expect a complete, empty answer.
-    Add one import of a `legacy/` class to a file in `app/`:
-
-    ```kotlin app/src/main/kotlin/app/Checkout.kt
-    import legacy.LegacyClient // [!code ++]
-    ```
-
-    Run it again: one row, at that file and line. Remove the import, and the answer is empty again.
-  </Step>
-  <Step title="A diff has an edge" id="check-a-diff">
-    Swap two parameters of the same type in a function with several callers:
-
-    ```kotlin Payments.kt
-    fun transfer(from: Account, to: Account) { /* ... */ } // [!code --]
-    fun transfer(to: Account, from: Account) { /* ... */ } // [!code ++]
-    ```
-
-    Update every call but one, in a different file. Everything still compiles.
-    Run `kast affected --base HEAD`. The call that you did not update is in the list.
-  </Step>
-</Steps>
-
-If an answer is wrong, [report it](https://github.com/amichne/kast/issues) with the command and the code. A wrong complete answer is the defect that matters most to this project.
-
-## Measured on a public project
-
-The [answer-truth suite](https://github.com/amichne/kast/tree/main/experiments/answer-truth) asks Kast fixed questions about [http4k](https://github.com/http4k/http4k) at a pinned revision, module `core/core`.
-It compares each answer with an expected answer that does not come from Kast: here, the uses that the Kotlin compiler itself reports when it compiles the code.
-
-| Measure, on 673 declarations | Result |
-| --- | --- |
-| Kast complete answers | 659 |
-| Kast complete answers that were wrong | 0 |
-| Kast answers not complete, each with its reason | 14 |
-| Whole-word text search with the exact set of uses | 227 |
-| Median time for one Kast answer, on a running Host | 0.57 s |
-
-Most of the 14 answers that were not complete are operator calls, such as `store[key]` for `get`, or overrides of `toString` and `equals`. For an operator call, no word on the line names the function that runs.
-The results are for one Kast build, recorded in the suite with the commands to run it again.
-
-## What Kast does not see
-
-- Kast answers from static compiler resolution. Reflection, dependency injection and other uses that only exist at run time are outside every answer.
-- Kast reads Gradle projects. It rejects a Maven project.
-- Kast runs on an Apple silicon Mac or a Linux x86-64 machine.
+[Set up Kast](#set-up) · [Run this example](#combine-answers-like-sets) · [Explore questions](/use)
 
 ## Set up
 
-You need an Apple silicon Mac or a Linux x86-64 machine, a Gradle project with Kotlin or Java sources, and a coding agent such as Claude Code, Codex, GitHub Copilot, or Pi.
-Compiler diagnostics cover Kotlin files only.
-Kast supplies its own Java and IntelliJ runtime. You do not need desktop IDEA, Python, or uv.
+Use an Apple silicon Mac or Linux x86-64. Kast supplies Java and the IntelliJ runtime. You can run queries from a terminal without opening an IDE.
 
 <Steps titleSize="h3">
   <Step title="Install Kast" id="install">
-    Run this command from any directory:
+    Run the installer from any directory to get the latest stable build.
 
     ```shell
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
     ```
 
-    The installer selects the latest stable build and checks every file before it activates the build.
-    If your shell cannot find `kast`, add the directory that the installer prints to your `PATH`, then open a new terminal.
-
-    <Accordion title="Already installed? Update instead">
-      Save your work in your agent first. An update can end running Kast sessions.
-
-      ```shell
-      kast upgrade
-      ```
-
-      See [Install and update](/reference#install-and-update) to select a channel or pin a version.
-    </Accordion>
+    If your shell cannot find `kast`, add the directory the installer prints to your `PATH` and open a new terminal.
+    Already installed? [Update Kast](/reference#install-and-update).
   </Step>
 
   <Step title="Connect your agent" id="connect">
-    The installer offers to connect the agents it finds. To connect them later, run:
+    If you skipped this during installation, use this command to select Claude Code, Codex, GitHub Copilot or Pi. Terminal users can [skip to the first query](#first-query).
 
     ```shell
     kast agent install
     ```
 
-    The plugin holds the Kast skill, a session hook, and the Kast MCP server.
-    Start a new agent session in your project to load it.
-    [Agent setup](/reference#agent-setup) covers other agents.
+    Start a new agent session in your project to load the skill, hook and MCP server.
+    See [agent setup](/reference#agent-setup) for hook permissions and other agents.
   </Step>
 
   <Step title="Run your first query" id="first-query">
-    From the root of a project whose build code you trust, replace `submitOrder` with a class or function in your project:
+    **Choose a Gradle project whose build code you trust.** The first query grants trust to that exact root. Gradle runs with your user permissions.
+
+    From the project root, replace `submitOrder` with a function or class you know.
 
     ```shell
     kast find submitOrder
     ```
 
-    The first query can take several minutes while Kast imports the Gradle project and builds its index.
-    The answer names each declaration, its line span, and its uses per file:
+    The first import and indexing can take several minutes. Look for the declaration, its line range and the number of uses in each file.
 
-    ```text Answer
+    ```text Example answer
     submitOrder: complete.
     - shop.Checkout.submitOrder at src/main/kotlin/shop/Checkout.kt lines 12-30, used 3 times.
       - src/main/kotlin/shop/CartController.kt: 1
       - src/test/kotlin/shop/CheckoutTest.kt: 2
     ```
 
-    If the answer says `not complete` or the command prints an error, it names the cause. See [Troubleshooting](/reference#troubleshooting).
+    Ask your agent the same question using your function’s name. If the answer says `not complete`, [check what it proves](/use#read-an-answer). If the command fails, [troubleshoot setup](/reference#troubleshooting).
   </Step>
 </Steps>
 
-## What Kast does on your machine
+<Accordion title="What Kast runs on your machine">
+  Installation, agent setup and hooks grant no trust. The first query starts a private analysis Host for the project. It stops after 30 idle minutes by default and starts again on the next query.
 
-- **Trust.** The first query in a project root grants that exact root trust, then starts its private analysis Host.
-  Installation, agent setup, and session hooks never grant trust. Use Kast only in projects whose build code you trust.
-  The Gradle build runs with your user permissions.
-- **Network.** Queries use the installed runtime and never contact release servers. Gradle can still need network access and build credentials.
-- **Resources.** Each project has its own Host. A Host stops itself after 30 minutes without work and starts again on the next query.
-- **Other machines.** Kast needs no IDE window, so it runs in a terminal, a CI job, or an agent's cloud sandbox. [Reuse an index](/reference#reuse-an-index-on-another-machine) to index a project once in CI and skip that work elsewhere.
+  Queries use the installed runtime without contacting release servers. Gradle may need network access and credentials. For CI or a cloud workspace, you can [reuse an index](/reference#reuse-an-index-on-another-machine).
+</Accordion>
+
+## Combine answers like sets
+
+To try the opening example, replace `orders` with your module directory. First collect the functions that the module’s test functions call.
+
+```shell
+kast recipe verdict --all --kind function --in orders \
+  --source-set test --relation callees
+```
+
+Set `tested='…'` in your shell, replacing `…` with the reference after `Result:`. Use `--without` to remove those functions from the public functions in production.
+
+```shell
+kast recipe verdict --all --kind function --in orders \
+  --source-set main --visibility public --without "$tested"
+```
+
+Kast rejects an incomplete list on the right of `--without`. Check that the final answer is complete too. A function on that list may still run indirectly through another function.
+
+[More ways to combine results](/use#write-a-query-directly) include finding callers that two functions share.
+
+## Check it yourself
+
+Try one change in a disposable branch. Undo it after you compare the answers.
+
+<AccordionGroup>
+  <Accordion title="Distinguish a call from a comment">
+    Run `kast find submitOrder` with a function in your project. Add a comment, a string and a valid call that use its name.
+
+    ```kotlin
+    // submitOrder runs after payment
+    val label = "submitOrder"
+    checkout.submitOrder(cart)
+    ```
+
+    Run the command again. Only the call adds a use. The comment and string count as text matches.
+  </Accordion>
+  <Accordion title="Check a module boundary">
+    Replace `legacy` and `app` with two modules where production code in the second should never use the first.
+
+    ```shell
+    kast recipe verdict --all --in legacy --source-set main \
+      --relation references --relation-in app \
+      --relation-source-set main --output occurrences
+    ```
+
+    Start with a complete, empty answer. Add a valid import of a class from `legacy` to `app`. Run the query again and look for the import’s file and line.
+  </Accordion>
+  <Accordion title="Find a call you missed in a diff">
+    Swap two parameters of the same type. Update every call except one in another file.
+
+    ```kotlin
+    // Before
+    fun transfer(from: Account, to: Account) { /* ... */ }
+    // After
+    fun transfer(to: Account, from: Account) { /* ... */ }
+    ```
+
+    Run `kast affected --base HEAD` before committing. Look for the unchanged call in the [review report](/use#review-a-change).
+  </Accordion>
+</AccordionGroup>
+
+Kast covers static relationships in the imported Gradle model. It cannot see uses that exist only at runtime, such as reflection or dependency injection. Maven projects are unsupported. [Compiler diagnostics](/use#check-compiler-diagnostics) cover Kotlin files only.
+
+## Measured on a public project
+
+On 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`, all 659 complete answers agreed with the Kotlin compiler. Kast gave a reason for each of the 14 incomplete answers. Whole-word search found the exact set of uses for 227 declarations.
+
+<Accordion title="How the comparison worked">
+  The [answer-truth suite](https://github.com/amichne/kast/tree/main/experiments/answer-truth) compares Kast with the uses the Kotlin compiler reports at a pinned revision. On this build, the median query took 0.57 seconds with a running Host.
+
+  Most incomplete answers involved operator calls or overrides of `toString` and `equals`. For example, `store[key]` can call `get` without naming it. The [compiler comparison](https://github.com/amichne/kast/blob/main/experiments/answer-truth/compiler-oracle.md) also explains why 91% of the whole-word matches were unrelated to the selected declaration.
+</Accordion>
+
+If a complete answer is wrong, [report it with a reproduction](https://github.com/amichne/kast/issues).
 
 ## Next
 
 <Columns cols={2}>
-  <Card title="Use Kast" icon="search" href="/use">
-    The questions you can ask, and what each answer proves.
+  <Card title="Review a change" icon="git-pull-request" href="/use#review-a-change">
+    Find uses outside your diff that still need review.
   </Card>
-  <Card title="Callbacks and packs" icon="workflow" href="/callbacks">
-    Who runs a call inside a lambda, and how to declare it.
+  <Card title="Follow a value" icon="route" href="/use#follow-a-value">
+    Trace a return value and see where the path stops.
   </Card>
-  <Card title="Reference" icon="book-open" href="/reference">
-    Commands, agent setup, settings, and troubleshooting.
+  <Card title="Trace a callback" icon="workflow" href="/callbacks">
+    Find out which function runs a stored lambda.
+  </Card>
+  <Card title="Look up a command" icon="book-open" href="/reference">
+    Check options, exit statuses and recovery steps.
   </Card>
 </Columns>
