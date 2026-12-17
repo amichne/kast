@@ -85,8 +85,6 @@ The [public CLI guide](skills/kast/public-cli.md) supplies shell examples.
 
 ## Development evidence
 
-Use the [context map pilot](../experiments/context-map/README.md) for a starter index and bounded task, example and detail reads.
-
 Run `./gradlew -p build-logic :test --tests '*GenerateAgentToolsTaskTest'` for composition and resource admission.
 Run `./gradlew :distribution:cli:test --tests '*SkillExportTest'` for skill export.
 Run `./gradlew :cli:test --tests '*PublicSkillCommandDriftTest'` to check the commands that the skill teaches.

@@ -1,4 +1,4 @@
-// One tokenizer per catalog. Encode the complete UTF-8 responses as ordinary text.
+// Count the o200k_base tokens of each UTF-8 text that standard input lists as a JSON array, one count per line.
 const {readFileSync} = require('node:fs');
 const {getEncoding} = require('js-tiktoken');
 const encoder = getEncoding('o200k_base');
