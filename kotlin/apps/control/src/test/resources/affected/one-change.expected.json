@@ -15,7 +15,7 @@
       "production": ["src/main/Use.kt:1"],
       "tests": ["src/test/UseTest.kt:2"],
       "uses_in_diff": 0,
-      "verdict": {
+      "completeness": {
         "type": "complete",
         "status": "complete",
         "exhaustive": true,

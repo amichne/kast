@@ -309,7 +309,7 @@ class Answer:
     rejection: str | None
 
 
-_COMPLETE_VERDICT = {
+_COMPLETE_SUMMARY = {
     "type": "complete",
     "status": "complete",
     "exhaustive": True,
@@ -319,11 +319,11 @@ _COMPLETE_VERDICT = {
 }
 
 
-def verdict_complete(verdict: object) -> bool:
-    if not isinstance(verdict, dict):
+def proves_complete(completeness: object) -> bool:
+    if not isinstance(completeness, dict):
         return False
-    fields = cast(dict[str, object], verdict)
-    return all(fields.get(key) == value for key, value in _COMPLETE_VERDICT.items())
+    fields = cast(dict[str, object], completeness)
+    return all(fields.get(key) == value for key, value in _COMPLETE_SUMMARY.items())
 
 
 def rejection_reason(document: Mapping[str, object]) -> str:
@@ -355,7 +355,7 @@ def read_answer(exit_code: int, stdout: str) -> Answer:
         return Answer(False, None, rejection_reason(fields))
     sites = cast(list[dict[str, object]], fields["sites"])
     return Answer(
-        verdict_complete(fields.get("verdict")),
+        proves_complete(fields.get("completeness")),
         frozenset(f"{site['file']}:{site['line']}" for site in sites),
         None,
     )

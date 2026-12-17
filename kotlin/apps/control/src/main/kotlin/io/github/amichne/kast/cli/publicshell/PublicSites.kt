@@ -59,8 +59,8 @@ internal sealed interface SitesStop : SitesOutcome {
 }
 
 /**
- * The reference sites of one declaration: every page of one retained references query, its verdict settled on all of
- * its evidence, and each occurrence placed on its source line and classified.
+ * The reference sites of one declaration: every page of one retained references query, its completeness settled on all
+ * of its evidence, and each occurrence placed on its source line and classified.
  */
 internal class SitesCollector(tool: SitesTool, private val files: SitesFiles) {
     private val pager = RetainedPager(tool)
@@ -79,16 +79,16 @@ internal class SitesCollector(tool: SitesTool, private val files: SitesFiles) {
                 is Refinement.Rejected -> return pages.failure
                 is Refinement.Refined -> pages.value
             }
-        val verdict = read.first.verdict(read.evidenceComplete)
+        val completeness = read.first.completeness(read.evidenceComplete)
         return when (val classified = SitesClassification(request, files, pager::line).classify(read.rows)) {
             is Refinement.Rejected -> classified.failure
-            is Refinement.Refined -> SitesOutcome.Reported(classified.value.report(verdict, request.accounting))
+            is Refinement.Refined -> SitesOutcome.Reported(classified.value.report(completeness, request.accounting))
         }
     }
 }
 
-private fun SitesPageDocument<*>.verdict(evidenceComplete: Boolean): SitesVerdict =
-    SitesVerdict(
+private fun SitesPageDocument<*>.completeness(evidenceComplete: Boolean): SitesCompleteness =
+    SitesCompleteness(
         type = SitesReplyType.COMPLETE,
         status = SitesReplyType.COMPLETE,
         exhaustive = coverage.exhaustive,

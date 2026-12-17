@@ -2,7 +2,7 @@
   "$schema": "https://schemas.projections.githubnext.com/definition/v0.json",
   "id": "value-impact-flow",
   "title": "Value impact and affected-use flow",
-  "description": "The stages of a value impact investigation (`kast recipe impact`) and an affected-use trace (`kast recipe verdict --terminal trace`, `kast recipe affected`), in flow order, each tagged with its owning module. Each stage and each finite outcome is pinned to one declaration; outcomes list their cases, so a comparison shows a new stop cause or a moved stage.",
+  "description": "The stages of a value impact investigation (`kast recipe impact`) and an affected-use trace (`kast recipe collect --terminal trace`, `kast recipe affected`), in flow order, each tagged with its owning module. Each stage and each finite outcome is pinned to one declaration; outcomes list their cases, so a comparison shows a new stop cause or a moved stage.",
   "extractor": {
     "command": [
       "python3",

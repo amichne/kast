@@ -15,7 +15,7 @@
       "production": [],
       "tests": [],
       "uses_in_diff": 0,
-      "verdict": {
+      "completeness": {
         "type": "complete",
         "status": "complete",
         "exhaustive": true,

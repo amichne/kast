@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="504" height="164" viewBox="0 0 504 164" role="img" aria-labelledby="t d">
-<title id="t">Read the verdict before claiming absence</title>
+<title id="t">Check completeness before claiming absence</title>
 <desc id="d">A complete answer lists every result in scope, even when the set is empty. An incomplete answer leaves room for more results.</desc>
 <style>
   text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }

@@ -59,7 +59,7 @@ internal sealed interface CallersGap {
     /** A page was qualified: its rows are proven, but its coverage is not. */
     @Serializable @SerialName("PARTIAL") data object Qualified : CallersGap
 
-    /** Every row was read, but a page deferred evidence that the verdict needs. */
+    /** Every row was read, but a page deferred evidence that the completeness summary needs. */
     @Serializable @SerialName("EVIDENCE_INCOMPLETE") data object EvidenceIncomplete : CallersGap
 
     /** Kast rejected the completion and retained the callers it proved. */

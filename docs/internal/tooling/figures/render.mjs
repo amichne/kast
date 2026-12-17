@@ -223,7 +223,7 @@ function threeAnswers() {
   }
   figure.write('three-answers.svg', {
     height: 164,
-    title: 'Read the verdict before claiming absence',
+    title: 'Check completeness before claiming absence',
     description: 'A complete answer lists every result in scope, even when the set is empty. An incomplete answer leaves room for more results.',
   });
 }

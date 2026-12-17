@@ -82,11 +82,11 @@ class WholeProgramTest(unittest.TestCase):
 
 class AnswerTest(unittest.TestCase):
     def test_a_complete_answer_lists_its_sites(self) -> None:
-        stdout = json.dumps({"verdict": COMPLETE, "sites": [{"file": "a.kt", "line": 3, "context": "CODE"}]})
+        stdout = json.dumps({"completeness": COMPLETE, "sites": [{"file": "a.kt", "line": 3, "context": "CODE"}]})
         self.assertEqual(at.Answer(True, frozenset({"a.kt:3"}), None), at.read_answer(0, stdout))
 
     def test_a_verdict_short_of_complete_qualifies_the_answer(self) -> None:
-        stdout = json.dumps({"verdict": {**COMPLETE, "failures": 1}, "sites": []})
+        stdout = json.dumps({"completeness": {**COMPLETE, "failures": 1}, "sites": []})
         self.assertFalse(at.read_answer(0, stdout).complete)
 
     def test_each_refusal_shape_names_its_reason(self) -> None:

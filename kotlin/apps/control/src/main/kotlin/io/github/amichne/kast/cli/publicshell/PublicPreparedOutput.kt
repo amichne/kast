@@ -13,7 +13,7 @@ internal sealed interface PublicOutputContent {
 
 /**
  * The admitted semantic answer that a non-zero reply carries, if any. `--jq` projects a qualified or rejected answer
- * while the exit status keeps its verdict; every other non-zero reply is failure evidence that stays whole.
+ * while the exit status keeps its completeness; every other non-zero reply is failure evidence that stays whole.
  */
 internal enum class PublicSemanticAnswer {
     /** No admitted semantic answer, or a complete one whose exit status alone admits projection. */

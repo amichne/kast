@@ -79,7 +79,7 @@ If `kast callers` exits `10` with an incomplete list, keep the proven callers an
   ```
 
   An `INCOMPLETE_EXECUTION` rejection can leave out `seedQuery`. Then run `kast recipe call-sites --ref "$ref"` with the same relation scope.
-  Keep the original scope and the original verdict when you report the rows.
+  Keep the original scope and the original completeness when you report the rows.
 </Accordion>
 
 If you can verify the invoker in the implementation, [write and check a declared effect set](/callbacks) before relying on that rule. Otherwise, report the proven callers and leave the unknown invoker open.

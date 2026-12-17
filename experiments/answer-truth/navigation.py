@@ -165,18 +165,18 @@ def semantic_answer(status: int, text: str) -> truth.Answer:
     if status == 10 and doc.get("type") == "rejected_document":
         if doc.get("document", {}).get("rejection", {}).get("type") == "COMPLETION_UNPROVEN":
             return truth.read_answer(status, json.dumps(doc))
-    verdict, sites = doc.get("verdict"), doc.get("sites")
-    if not isinstance(verdict, dict) or not isinstance(sites, list):
+    completeness, sites = doc.get("completeness"), doc.get("sites")
+    if not isinstance(completeness, dict) or not isinstance(sites, list):
         raise ValueError(f"Unexpected Kast result (exit {status}): {text[:200]}")
-    kind = verdict.get("type")
+    kind = completeness.get("type")
     if (
         kind not in ("partial", "complete")
-        or verdict.get("status") != kind
+        or completeness.get("status") != kind
         or status not in ((0, 10, 11) if kind == "partial" else (0,))
-        or any(type(verdict.get(k)) is not bool for k in ("exhaustive", "evidence_complete"))
-        or any(type(verdict.get(k)) is not int or verdict[k] < 0 for k in ("failures", "omissions"))
+        or any(type(completeness.get(k)) is not bool for k in ("exhaustive", "evidence_complete"))
+        or any(type(completeness.get(k)) is not int or completeness[k] < 0 for k in ("failures", "omissions"))
     ):
-        raise ValueError("Malformed call-sites verdict")
+        raise ValueError("Malformed call-sites completeness")
     for site in sites:
         if (
             not isinstance(site, dict)

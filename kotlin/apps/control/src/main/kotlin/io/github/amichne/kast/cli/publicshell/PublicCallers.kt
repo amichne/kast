@@ -132,7 +132,7 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
     private fun sourceUses(request: CallersRequest, proven: Set<CallersPosition>): CallersSourceUses =
         when (val outcome = SitesCollector(tool, files).collect(SitesRequest(request.reference, request.domain))) {
             is SitesOutcome.Reported ->
-                if (outcome.report.verdict.proven()) {
+                if (outcome.report.completeness.proven()) {
                     val (accounted, open) = outcome.report.sites.partition { it.accountedBy(proven) }
                     CallersSourceUses.Listed(open, accounted.size, outcome.report.callableReferences)
                 } else CallersSourceUses.NotComplete
@@ -236,5 +236,5 @@ internal fun retainedCallersAction(result: String): CliAction =
     CliAction.ReadResult(result, 0, null, CliOutput.Occurrences, sitesBudget)
 
 /** Exhaustive coverage, no failure or omission, and all evidence read, as [SitesPageDocument.proven] requires. */
-private fun SitesVerdict.proven(): Boolean =
+private fun SitesCompleteness.proven(): Boolean =
     exhaustive && (failures ?: 0) == 0 && (omissions ?: 0) == 0 && evidenceComplete

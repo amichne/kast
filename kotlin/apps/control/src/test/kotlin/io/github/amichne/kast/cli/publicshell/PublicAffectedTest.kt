@@ -174,7 +174,7 @@ class PublicAffectedTest {
         val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB), stopped)
 
         val entry = report.changed.single()
-        assertNull(entry.verdict)
+        assertNull(entry.completeness)
         assertEquals("partial", entry.rejection?.jsonObject?.get("type")?.toString()?.trim('"'))
         assertFalse(entry.complete || report.complete)
         assertEquals("PARTIAL", entry.unproven)

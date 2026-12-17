@@ -1028,7 +1028,7 @@ Record each measure for the whole task:
 | Response size | Actual encoded bytes across all calls and pages. |
 | Memory | Host heap use and charged checkpoint bytes as distinct measures. |
 | Editor response | Editor responsiveness and cancellation settlement during the task. |
-| Coverage and current state | Original completion verdicts, identity evidence, and stale-state rejection outcomes. |
+| Coverage and current state | Original completeness summaries, identity evidence, and stale-state rejection outcomes. |
 
 Include controls for a smaller work grant, a stale reference, and caller cancellation.
 Keep a typed rejection distinct from a completed task.
