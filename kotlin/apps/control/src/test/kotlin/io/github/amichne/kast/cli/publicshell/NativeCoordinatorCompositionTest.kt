@@ -79,7 +79,7 @@ class NativeCoordinatorCompositionTest {
     }
 
     @Test
-    fun `native daemon serves management before optional host admission and removes its state on termination`(
+    fun `native daemon serves management status and removes its state on termination`(
         @TempDir evidence: Path
     ) {
         NativePublicFixture(evidence).use { fixture ->
@@ -169,7 +169,7 @@ class NativeCoordinatorCompositionTest {
         }) {
             send(NativeCoordinatorProbe.statusRequest())
             val response = assertInstanceOf(Frame.Text::class.java, incoming.receive())
-            NativeCoordinatorProbe.assertReadyWithPendingHost(response.readText())
+            NativeCoordinatorProbe.assertReady(response.readText())
         }
     }
 
