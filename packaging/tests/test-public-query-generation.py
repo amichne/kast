@@ -210,8 +210,8 @@ class PublicQueryGenerationTest(unittest.TestCase):
     def test_shared_refs_preserve_the_expanded_query_contract(self):
         # Expanded schemas pin constraints, defaults, budget guidance, and required fields.
         expected = {
-            "query_symbols.parameters.json": "9f84e0042167e535368bb9a927ea56f9ce38be08c34092e59cf0d04a7df88ee2",
-            "query_symbols.openai-parameters.json": "a83f450551feb3cb0d1ef486a6d16ff78d3658c1adf110f620685402b57e8338",
+            "query_symbols.parameters.json": "19b5e2a617e28c742414b1caac1738a74c76f70301277fdae4c6b2252e4c0f32",
+            "query_symbols.openai-parameters.json": "3d096b32f97747691da5ae28a0fa18573cf74aa48a0f81058cd483106d5ceec7",
         }
         generated = generator.render_tools(self.authority)
         for name, digest in expected.items():

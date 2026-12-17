@@ -3155,7 +3155,7 @@
     },
     "Trace": {
       "type": "object",
-      "description": "Terminal affected-use trace. Groups exact declarations while retaining every compiler-proven connection and reference occurrence. Includes seed references, implementations or overrides, direct callable callers, and one further caller layer. Every branch shares the execution grant and expansion scope; incomplete branches remain qualified.",
+      "description": "Terminal affected-use trace. Groups exact declarations while retaining every compiler-proven connection and reference occurrence. Includes seed references, implementations or overrides, direct callable callers, and one further caller layer. Every branch shares the execution grant and expansion scope; incomplete branches remain partial.",
       "properties": {
         "type": {
           "type": "string",
@@ -4159,7 +4159,7 @@
           }
         },
         "representationImpact": {
-          "summary": "Illustrative handles only: investigate an exact producer invocation across the workspace and retain value paths. Empty reviewed models leave representation and boundary obligations qualified; native admission must revalidate the handles and whole invocation anchor.",
+          "summary": "Illustrative handles only: investigate an exact producer invocation across the workspace and retain value paths. Empty reviewed models leave representation and boundary obligations unproven; native admission must revalidate the handles and whole invocation anchor.",
           "value": {
             "request": {
               "type": "RUN",

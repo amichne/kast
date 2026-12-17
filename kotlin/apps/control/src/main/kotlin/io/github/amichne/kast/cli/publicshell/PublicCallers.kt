@@ -41,7 +41,7 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
                     callersRunAction(request),
                     CliOutput.Occurrences,
                     CallersRowDocument.serializer(),
-                    PageAdmission.QUALIFIED,
+                    PageAdmission.PARTIAL,
                 )
         ) {
             is Refinement.Refined ->
@@ -92,7 +92,7 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
                     retainedCallersAction(result),
                     CliOutput.Occurrences,
                     CallersRowDocument.serializer(),
-                    PageAdmission.QUALIFIED,
+                    PageAdmission.PARTIAL,
                 )
         ) {
             is Refinement.Rejected -> CallersOutcome.Stopped(read.failure)

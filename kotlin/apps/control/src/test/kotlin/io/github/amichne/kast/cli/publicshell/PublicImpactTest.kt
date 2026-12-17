@@ -112,7 +112,7 @@ class PublicImpactTest {
             )
 
         assertEquals(PublicShellExit.SEMANTIC, presentImpact(outcome).exit)
-        assertEquals(compact(resource("impact/qualified.expected.json")), presentImpact(outcome).text)
+        assertEquals(compact(resource("impact/partial.expected.json")), presentImpact(outcome).text)
     }
 
     @Test

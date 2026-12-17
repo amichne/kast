@@ -157,7 +157,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
                     findingsAction(result),
                     findingsOutput,
                     ImpactFindingRow.serializer(),
-                    PageAdmission.QUALIFIED,
+                    PageAdmission.PARTIAL,
                 )
         ) {
             is Refinement.Rejected -> ImpactOutcome.Stopped(read.failure)

@@ -36,7 +36,7 @@ object CanonicalDeclaredEffectsCheckCliDocuments {
             qualified = { result, qualification, live ->
                 listedFactory.create(
                     DeclaredEffectsCheckListedCliDocument(
-                        DeclaredEffectsCheckStatus.QUALIFIED,
+                        DeclaredEffectsCheckStatus.PARTIAL,
                         result.sets.values,
                         live,
                         qualification,
@@ -59,7 +59,7 @@ object CanonicalDeclaredEffectsCheckCliDocuments {
 @Serializable
 private enum class DeclaredEffectsCheckStatus {
     @SerialName("complete") COMPLETE,
-    @SerialName("qualified") QUALIFIED,
+    @SerialName("partial") PARTIAL,
 }
 
 /** [operation] and the rejected status carry no default, so the generated schema requires them. */

@@ -221,7 +221,7 @@ Source evidence:
 - [`QueryExecution`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt), checked 2026-10-13.
 - `kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
 
-### qualified coverage
+### partial coverage
 
 Evidence of a proved minimum, with stated limits or work still to do. An empty result with this status does not prove absence.
 
@@ -232,6 +232,10 @@ Source evidence:
 
 - [`QueryExecution`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt), checked 2026-10-13.
 - `kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
+
+Rejected forms:
+
+- `qualified coverage`: Replacement. The next release renames the public outcome qualified to partial in CLI, wire and document values, with no alias for the old name.
 
 ### known minimum
 

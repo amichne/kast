@@ -105,7 +105,7 @@ internal sealed interface DaemonOperationResponse {
         DaemonOperationResponse
 
     @Serializable
-    @SerialName("qualified")
+    @SerialName("partial")
     data class Qualified(val target: DaemonManagementTarget, val root: String, val document: JsonElement) :
         DaemonOperationResponse
 

@@ -157,7 +157,7 @@ class QueryBranchAccountingTest {
         )
         assertEquals(listOf(2, 1, 1, 0, 1, 1), receipts.map { it.emittedFacts.value })
         assertEquals(
-            if (incomplete) QueryBranchOutcome.QUALIFIED else QueryBranchOutcome.COMPLETE,
+            if (incomplete) QueryBranchOutcome.PARTIAL else QueryBranchOutcome.COMPLETE,
             receipts.first().outcome,
         )
         assertTrue(receipts.drop(1).all { it.outcome == QueryBranchOutcome.COMPLETE })

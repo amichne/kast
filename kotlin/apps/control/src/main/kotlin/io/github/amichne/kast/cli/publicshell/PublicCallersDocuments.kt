@@ -57,7 +57,7 @@ internal data class CallersSite(
 @Serializable
 internal sealed interface CallersGap {
     /** A page was qualified: its rows are proven, but its coverage is not. */
-    @Serializable @SerialName("QUALIFIED") data object Qualified : CallersGap
+    @Serializable @SerialName("PARTIAL") data object Qualified : CallersGap
 
     /** Every row was read, but a page deferred evidence that the verdict needs. */
     @Serializable @SerialName("EVIDENCE_INCOMPLETE") data object EvidenceIncomplete : CallersGap

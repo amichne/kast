@@ -305,7 +305,7 @@ private fun semanticAnswer(reply: ToolRpcReply, classified: PublicShellExit): Pu
     if (classified == PublicShellExit.PROTOCOL) PublicSemanticAnswer.ABSENT
     else
         when (reply) {
-            is ToolRpcReply.Qualified -> PublicSemanticAnswer.QUALIFIED
+            is ToolRpcReply.Qualified -> PublicSemanticAnswer.PARTIAL
             is ToolRpcReply.RejectedDocument ->
                 if (isSemanticRejection(reply.document)) PublicSemanticAnswer.REJECTED else PublicSemanticAnswer.ABSENT
             is ToolRpcReply.Catalog,

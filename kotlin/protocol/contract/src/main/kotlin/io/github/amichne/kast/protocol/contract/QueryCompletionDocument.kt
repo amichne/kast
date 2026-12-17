@@ -134,7 +134,7 @@ sealed interface QueryCompletionCoverageDocument {
     @Serializable @SerialName("COMPLETE") data object Complete : QueryCompletionCoverageDocument
 
     @Serializable
-    @SerialName("QUALIFIED")
+    @SerialName("PARTIAL")
     data class Qualified(
         val knownMinimum: ProtocolOffset,
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)

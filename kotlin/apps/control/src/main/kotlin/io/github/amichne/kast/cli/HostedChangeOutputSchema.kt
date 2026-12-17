@@ -11,7 +11,7 @@ internal fun changeApplicationDocumentSchema(operation: CanonicalOperation): Jso
         operationOutcomeVariant(operation, "complete", verifiedApplicationProperties()),
         operationOutcomeVariant(
             operation,
-            "qualified",
+            "partial",
             unverifiedApplicationProperties() +
                 ServerSchemaProperty(
                     "qualification",
@@ -20,7 +20,7 @@ internal fun changeApplicationDocumentSchema(operation: CanonicalOperation): Jso
         ),
         operationOutcomeVariant(
             operation,
-            "qualified",
+            "partial",
             recoveryApplicationProperties() +
                 ServerSchemaProperty("qualification", constantSchema("recovery-required", "Write requires recovery.")),
         ),

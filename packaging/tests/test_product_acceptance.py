@@ -850,7 +850,7 @@ class AcceptanceTest(unittest.TestCase):
         )
         for changed in (
             replace(document, coverage=Coverage(False)),
-            replace(document, status="qualified"),
+            replace(document, status="partial"),
             replace(document, original_evidence_summary=Summary(1, 0)),
             replace(document, items=()),
             replace(document, items=(Row("invokeCallback", Location("/foreign/Invocation.kt")),)),

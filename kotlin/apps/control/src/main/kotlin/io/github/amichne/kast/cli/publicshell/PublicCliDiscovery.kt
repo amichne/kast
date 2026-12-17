@@ -234,7 +234,7 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
 
 internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
     val variants =
-        listOf("complete", "qualified", "rejected_document").map { outcome ->
+        listOf("complete", "partial", "rejected_document").map { outcome ->
             val payload =
                 if (outcome == "rejected_document")
                     discoveryJson

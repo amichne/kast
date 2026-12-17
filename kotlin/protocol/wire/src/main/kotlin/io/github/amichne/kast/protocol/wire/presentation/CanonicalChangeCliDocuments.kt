@@ -44,7 +44,7 @@ object CanonicalChangeCliDocuments {
                 planQualifiedFactory.create(
                     ChangePlanQualifiedCliDocument(
                         CanonicalOperation.CHANGE_PLAN.id.value,
-                        "qualified",
+                        "partial",
                         result.planIdentity.value,
                         result.changes.entries.map(ChangeFilePreview::cliDocument),
                         qualification.cliName(),
@@ -69,7 +69,7 @@ object CanonicalChangeCliDocuments {
             outcome,
             complete = { result, live -> applicationDocument(result, ApplicationStatus.COMPLETE, null, live) },
             qualified = { result, qualification, live ->
-                applicationDocument(result, ApplicationStatus.QUALIFIED, qualification.cliName(), live)
+                applicationDocument(result, ApplicationStatus.PARTIAL, qualification.cliName(), live)
             },
             rejected = { rejection ->
                 canonicalRejectedDocument(CanonicalOperation.CHANGE_APPLY, rejection.cliName())
@@ -100,7 +100,7 @@ object CanonicalChangeCliDocuments {
                 recoveryQualifiedFactory.create(
                     ChangeRecoveryQualifiedCliDocument(
                         CanonicalOperation.CHANGE_RECOVER.id.value,
-                        "qualified",
+                        "partial",
                         result.state.cliState(),
                         qualification.cliName(),
                         live = live,
@@ -138,7 +138,7 @@ private data class ChangePlanQualifiedCliDocument(
 @Serializable
 private enum class ApplicationStatus {
     @kotlinx.serialization.SerialName("complete") COMPLETE,
-    @kotlinx.serialization.SerialName("qualified") QUALIFIED,
+    @kotlinx.serialization.SerialName("partial") PARTIAL,
 }
 
 private fun applicationDocument(

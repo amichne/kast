@@ -162,7 +162,7 @@ class HostedQueryResponseTest {
                 )
                 .refined()
         val response = encodeWithRetention(OperationOutcome.Qualified(envelope, qualification))
-        assertEquals(HostedEvaluationOutcome.QUALIFIED, response.outcome)
+        assertEquals(HostedEvaluationOutcome.PARTIAL, response.outcome)
         assertTrue(
             response.document.toByteArray(Charsets.UTF_8).size <=
                 ReadLimits.Default[ReadLimitParameter.HOST_RESPONSE_BYTES].value

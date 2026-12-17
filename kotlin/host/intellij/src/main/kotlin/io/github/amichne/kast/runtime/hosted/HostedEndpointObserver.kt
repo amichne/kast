@@ -18,7 +18,7 @@ internal enum class HostedEndpointStage {
 internal enum class HostedEndpointOutcome {
     STARTED,
     COMPLETED,
-    QUALIFIED,
+    PARTIAL,
     REJECTED,
     CANCELLED,
 }
@@ -42,8 +42,8 @@ internal fun interface HostedEndpointObserver {
                         io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.EVALUATED,
                         io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.COMPLETE ->
                             HostedEndpointOutcome.COMPLETED
-                        io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.QUALIFIED ->
-                            HostedEndpointOutcome.QUALIFIED
+                        io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.PARTIAL ->
+                            HostedEndpointOutcome.PARTIAL
                         io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.REJECTED ->
                             HostedEndpointOutcome.REJECTED
                     },

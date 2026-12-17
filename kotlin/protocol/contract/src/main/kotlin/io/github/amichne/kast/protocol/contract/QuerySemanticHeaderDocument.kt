@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class QuerySemanticHeaderDocumentOriginalOutcome {
     @SerialName("complete") COMPLETE,
-    @SerialName("qualified") QUALIFIED,
+    @SerialName("partial") PARTIAL,
     @SerialName("rejected_document") REJECTED_DOCUMENT,
     @SerialName("rejected") REJECTED,
 }
@@ -72,7 +72,7 @@ data class QuerySemanticHeaderDocumentAuthorityLiveDigest(
 @Serializable
 enum class QuerySemanticHeaderDocumentCoverageType {
     @SerialName("COMPLETE") COMPLETE,
-    @SerialName("QUALIFIED") QUALIFIED,
+    @SerialName("PARTIAL") PARTIAL,
     @SerialName("UNKNOWN") UNKNOWN,
 }
 

@@ -70,7 +70,7 @@ class DeclaredEffectsCheckCliDocumentTest {
             )
 
         assertDocument(
-            "qualified",
+            "partial",
             (projected as ProjectedOperationOutcome.Qualified).document,
         )
     }

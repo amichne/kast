@@ -153,7 +153,7 @@ internal enum class ImpactTracedType {
 /** The report of a run that is not proven complete: where its retained paths stop. */
 @Serializable
 internal data class ImpactQualifiedReport(
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: ImpactQualifiedType = ImpactQualifiedType.QUALIFIED,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: ImpactQualifiedType = ImpactQualifiedType.PARTIAL,
     /** An issued retained-result reference, copied unchanged. */
     val result: String,
     val frontiers: List<ImpactFrontierCount>,
@@ -161,7 +161,7 @@ internal data class ImpactQualifiedReport(
 
 @Serializable
 internal enum class ImpactQualifiedType {
-    @SerialName("qualified") QUALIFIED
+    @SerialName("partial") PARTIAL
 }
 
 @Serializable internal data class ImpactFrontierCount(val frontier: String, val count: Int)

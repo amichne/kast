@@ -151,7 +151,7 @@ Match the strength of each claim to the verdict:
 | --- | --- |
 | Complete with rows | "Exactly these, in this scope." |
 | Complete and empty | "None found in this scope and imported model." |
-| Qualified or rejected | "At least these." Report the omissions and failures. Never claim absence. |
+| Partial or rejected | "At least these." Report the omissions and failures. Never claim absence. |
 
 ## Select exactly
 #topic/declarations/select
@@ -282,7 +282,7 @@ Pipeline flags apply in the order that you write them:
 | `--with RESULT` | semi join | the left rows with a match in `RESULT` |
 | `--without RESULT` | anti join | the left rows with no match in `RESULT` |
 
-`--minus` and `--without` need complete coverage of `RESULT`. A qualified right side rejects the stage.
+`--minus` and `--without` need complete coverage of `RESULT`. A partial right side rejects the stage.
 Confirm that each right side is complete before you use it.
 A retention can fail with a capacity rejection. Narrow the scope, then run the query again.
 
@@ -377,9 +377,9 @@ Run `kast affected --base REVISION`. Check every unedited use against the diff a
 
 The recipe reads one `kast query affected` report. Use that command in a script that needs the report alone.
 
-Require complete declarations, complete use lists and no untracked source. The report names files with qualified or rejected listings. A rejected listing keeps the reason
+Require complete declarations, complete use lists and no untracked source. The report names files with partial or rejected listings. A rejected listing keeps the reason
 Kast gave, as in `DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:FILE`, or `unreported`
-when Kast gave none. A qualified listing keeps its proven declarations. It counts changed lines outside any declaration
+when Kast gave none. A partial listing keeps its proven declarations. It counts changed lines outside any declaration
 and names their ranges. The text starts with a summary of the rows that need action, and each list that is not
 proven names its cause.
 
@@ -563,7 +563,7 @@ If another presentation needs paging, `PAGE_OUTPUT_UNSUPPORTED` means to read it
 `--library` takes the exact declaring package. Omit `--kind` when using `--library`.
 Each overload and each imported library version has its own row.
 Select every row that the question covers. One row proves nothing about another overload or version.
-Destinations are workspace source. Operators and data class properties of a library stay qualified.
+Destinations are workspace source. Operators and data class properties of a library stay partial.
 A search that meets a Java library declaration rejects, and so does `callees`.
 A package that no dependency declares returns a complete, empty result. Confirm the package first.
 A library ref expires when the read basis moves. Select it again.
@@ -607,7 +607,7 @@ Relation scope flags, such as `--relation-production-only`, select the `callers`
 `--declared-effects` or `--declared-effects=ID,ID` applies declared effect sets to the `callers` query that supplies the seed.
 `IMPACT` reads no declared effect, so Kast does not send the selection to it.
 A complete run reports its path count and `Result:`.
-A qualified run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
+A partial run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
 The recipe runs `kast query impact`, which gives the seed unchanged to one retained `IMPACT` run. Kast decodes the seed as its contract type.
 
@@ -722,11 +722,11 @@ Check the imported scope, declaration kind and relation before inferring absence
   A `CALLERS` stage can reject with `CALLBACK_GRAPH_UNPROVEN`. See [stored lambdas](public-cli.md#calls-inside-stored-lambdas).
 - To count use sites, use `references`. `callers` omits calls in stored lambdas that Kast cannot attribute, such as most coroutine builder bodies.
 - Operators, loops, destructuring, and delegates call functions without call syntax. `callers` and `callees` include them.
-  Incoming reads of operator `next`, `hasNext`, `getValue`, `setValue`, or `set` stay qualified. Report "at least these".
+  Incoming reads of operator `next`, `hasNext`, `getValue`, `setValue`, or `set` stay partial. Report "at least these".
 - Kotlin property syntax calls Java methods: `bean.label` calls `getLabel()`, and `bean.label = x` calls `setLabel(x)`.
   `callees`, `callers`, and `references` include these uses. A compound assignment such as `bean.total += 1` calls
   both accessors; `plusAssign` calls the getter only. A property name that the compiler cannot resolve leaves the
-  getter and setter qualified. Report "at least these".
+  uses of the getter and setter partial. Report "at least these".
 
 ### Details — Distinguish fields constructors and library names
 
@@ -734,8 +734,8 @@ Check the imported scope, declaration kind and relation before inferring absence
   `--kind enum-entry` selects an enum entry or Java enum constant; `--kind class` does not.
   `--all` includes Java classes, methods, and fields.
 - `--kind constructor` lists Kotlin and Java constructors, with `--all` only. `--all` without `--kind` leaves them out.
-  A fuzzy name selects Kotlin declarations only. When its scope holds Java source, the result is qualified with the
-  discovery stop `java-declarations-unread` and proves no absence. Java source outside the scope does not qualify it.
+  A fuzzy name selects Kotlin declarations only. When its scope holds Java source, the result is partial with the
+  discovery stop `java-declarations-unread` and proves no absence. Java source outside the scope does not make it partial.
 - `--name` alone finds workspace source only. A library name, such as `listOfNotNull`, then returns a complete, empty result.
   That result says nothing about its uses. Add `--library PACKAGE` to select the library declaration.
 - Static resolution excludes reflection, dependency injection, and runtime dispatch that the compiler cannot see.

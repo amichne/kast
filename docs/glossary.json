@@ -487,8 +487,8 @@
       "rejectedForms": []
     },
     {
-      "id": "qualified-coverage",
-      "term": "qualified coverage",
+      "id": "partial-coverage",
+      "term": "partial coverage",
       "definition": "Evidence of a proved minimum, with stated limits or work still to do. An empty result with this status does not prove absence.",
       "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
       "example": "A stopped search reports its known rows and the unfinished work.",
@@ -509,7 +509,19 @@
         }
       ],
       "related": [],
-      "rejectedForms": []
+      "rejectedForms": [
+        {
+          "type": "REPLACE",
+          "form": "qualified coverage",
+          "reason": "The next release renames the public outcome qualified to partial in CLI, wire and document values, with no alias for the old name.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "Public documents carry the status value `partial` for a proved minimum with stated limits."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "known-minimum",

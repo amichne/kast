@@ -57,7 +57,7 @@ object CanonicalSourceReadCliDocuments {
                     qualifiedFactory.create(
                         SourceReadQualifiedCliDocument(
                             operation = CanonicalOperation.SOURCE_READ.id.value,
-                            status = "qualified",
+                            status = "partial",
                             snapshot = result.snapshot.toCliDocument(),
                             region = result.region.toCliDocument(),
                             entities = result.entities.values.map(SourceEntityDocument::toCliDocument),

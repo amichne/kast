@@ -62,7 +62,7 @@ If `kast callers` exits `10` with an incomplete list, keep the proven callers an
 
   | Request | Use it to |
   | --- | --- |
-  | `nextQuery` | Read the callers that Kast did prove. A qualified answer (exit `10`) can hold proven callers and omissions. Zero rows leave the caller question open. |
+  | `nextQuery` | Read the callers that Kast did prove. A partial answer (exit `10`) can hold proven callers and omissions. Zero rows leave the caller question open. |
   | `seedQuery` | Find every source use of the same symbols. It names the enclosing declaration of each use, not the code that runs it. |
 
   Save the rejection as `answer.json`, then pass the request unchanged on standard input:

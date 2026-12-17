@@ -21,7 +21,7 @@ class CompleteFields<R, L : Any>(
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-@SerialName("qualified")
+@SerialName("partial")
 class QualifiedFields<R, Q, L : Any>(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = GenerationField.Codec::class)

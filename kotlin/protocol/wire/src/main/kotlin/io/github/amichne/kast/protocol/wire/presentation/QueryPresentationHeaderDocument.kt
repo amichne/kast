@@ -51,7 +51,7 @@ enum class QueryPresentationHeaderStop {
 @Serializable
 enum class QueryPresentationHeaderStatus {
     @SerialName("complete") COMPLETE,
-    @SerialName("qualified") QUALIFIED,
+    @SerialName("partial") PARTIAL,
     @SerialName("rejected") REJECTED,
 }
 
@@ -102,7 +102,7 @@ data class QueryPresentationHeaderDocument(
         val document = CanonicalJsonDocument.generated(serializer()).create(this)
         return when (status) {
             QueryPresentationHeaderStatus.COMPLETE -> ProjectedOperationOutcome.Complete(document)
-            QueryPresentationHeaderStatus.QUALIFIED -> ProjectedOperationOutcome.Qualified(document)
+            QueryPresentationHeaderStatus.PARTIAL -> ProjectedOperationOutcome.Qualified(document)
             QueryPresentationHeaderStatus.REJECTED -> ProjectedOperationOutcome.Rejected(document)
         }
     }
@@ -148,7 +148,7 @@ private class HeaderPresentationProjection(
             is ProjectedOperationOutcome.Complete ->
                 header(projected.document, QuerySemanticHeaderDocumentOriginalOutcome.COMPLETE)
             is ProjectedOperationOutcome.Qualified ->
-                header(projected.document, QuerySemanticHeaderDocumentOriginalOutcome.QUALIFIED)
+                header(projected.document, QuerySemanticHeaderDocumentOriginalOutcome.PARTIAL)
             is ProjectedOperationOutcome.Rejected ->
                 header(projected.document, QuerySemanticHeaderDocumentOriginalOutcome.REJECTED_DOCUMENT)
         }
@@ -244,7 +244,7 @@ private class HeaderPresentationProjection(
 private fun QuerySemanticHeaderDocumentOriginalOutcome.presentationStatus(): QueryPresentationHeaderStatus =
     when (this) {
         QuerySemanticHeaderDocumentOriginalOutcome.COMPLETE -> QueryPresentationHeaderStatus.COMPLETE
-        QuerySemanticHeaderDocumentOriginalOutcome.QUALIFIED -> QueryPresentationHeaderStatus.QUALIFIED
+        QuerySemanticHeaderDocumentOriginalOutcome.PARTIAL -> QueryPresentationHeaderStatus.PARTIAL
         QuerySemanticHeaderDocumentOriginalOutcome.REJECTED_DOCUMENT,
         QuerySemanticHeaderDocumentOriginalOutcome.REJECTED -> QueryPresentationHeaderStatus.REJECTED
     }

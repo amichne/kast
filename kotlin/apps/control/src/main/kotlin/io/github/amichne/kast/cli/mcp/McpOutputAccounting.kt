@@ -59,7 +59,7 @@ private fun outputLimit(document: JsonObject): McpTransportRejection.OutputLimit
 private fun JsonObject.originalOutcome(): QuerySemanticHeaderDocumentOriginalOutcome =
     when ((get("status") as? JsonPrimitive)?.contentOrNull) {
         "complete" -> QuerySemanticHeaderDocumentOriginalOutcome.COMPLETE
-        "qualified" -> QuerySemanticHeaderDocumentOriginalOutcome.QUALIFIED
+        "partial" -> QuerySemanticHeaderDocumentOriginalOutcome.PARTIAL
         else -> QuerySemanticHeaderDocumentOriginalOutcome.REJECTED_DOCUMENT
     }
 

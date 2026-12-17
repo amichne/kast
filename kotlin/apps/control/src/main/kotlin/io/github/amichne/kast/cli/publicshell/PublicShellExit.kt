@@ -114,7 +114,7 @@ private fun classifyOperation(document: JsonObject, grant: PublicElapsedGrant): 
         PublicSemanticOperation.DECLARED_EFFECTS ->
             when (classificationJson.decodeFromJsonElement<PublicDiagnosticFacts>(document).status) {
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
-                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.QUALIFIED,
+                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.PARTIAL,
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED -> PublicShellExit.SEMANTIC
             }
         null -> classifyReadRejection(document, grant)
@@ -151,7 +151,7 @@ private fun classifyHeader(header: QueryPresentationHeaderDocument, grant: Publi
         return PublicShellExit.ELAPSED
     if (
         interpretation == PublicHeaderInterpretation.POLICY_REJECTED_EVIDENCE ||
-            header.semantic.coverage.type == QuerySemanticHeaderDocumentCoverageType.QUALIFIED
+            header.semantic.coverage.type == QuerySemanticHeaderDocumentCoverageType.PARTIAL
     )
         return PublicShellExit.SEMANTIC
     return classifyHeaderDelivery(header)
@@ -159,7 +159,7 @@ private fun classifyHeader(header: QueryPresentationHeaderDocument, grant: Publi
 
 private fun classifyHeaderDelivery(header: QueryPresentationHeaderDocument): PublicShellExit =
     when (header.semantic.originalOutcome) {
-        QuerySemanticHeaderDocumentOriginalOutcome.QUALIFIED,
+        QuerySemanticHeaderDocumentOriginalOutcome.PARTIAL,
         QuerySemanticHeaderDocumentOriginalOutcome.REJECTED,
         QuerySemanticHeaderDocumentOriginalOutcome.REJECTED_DOCUMENT -> PublicShellExit.SEMANTIC
         QuerySemanticHeaderDocumentOriginalOutcome.COMPLETE ->

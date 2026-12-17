@@ -71,7 +71,7 @@ class PublicCliDiscoveryTest {
                 val summary =
                     document(command, PublicCliDescribeSection.SUMMARY, catalog).getValue("content").jsonObject
                 val scope = summary.getValue("projection").jsonObject.getValue("scope").jsonPrimitive.content
-                assertTrue(scope.contains("Complete, qualified and rejected semantic answers keep their exit status"))
+                assertTrue(scope.contains("Complete, partial and rejected semantic answers keep their exit status"))
                 assertTrue(scope.contains("Command, runtime, I/O and protocol failures pass through unchanged"))
                 assertTrue(scope.contains("Unfiltered output_schema"))
             }

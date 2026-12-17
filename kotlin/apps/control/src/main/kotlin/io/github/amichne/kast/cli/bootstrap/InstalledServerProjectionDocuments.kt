@@ -500,7 +500,7 @@ internal fun proofQualifiedOutcomeSchema(
         operationOutcomeVariant(operation, "complete", *payload),
         operationOutcomeVariant(
             operation,
-            "qualified",
+            "partial",
             *payload,
             ServerSchemaProperty("qualification", qualificationSchema),
         ),
@@ -827,7 +827,7 @@ internal fun operationOutcomeVariant(
             ServerSchemaProperty("status", constantSchema(status, "Canonical operation outcome.")),
         )
     val published = objectSchema(identity + payload)
-    if (!operation.supportsLiveEvidence() || status !in setOf("complete", "qualified")) return published
+    if (!operation.supportsLiveEvidence() || status !in setOf("complete", "partial")) return published
     val livePayload = payload.map { property ->
         when {
             operation == CanonicalOperation.SOURCE_READ && property.name == "content" ->

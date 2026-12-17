@@ -19,7 +19,7 @@ internal enum class PageAdmission {
      * Also qualified replies: their rows are proven, but their coverage is not. Only a caller that reports the
      * qualification itself may admit them.
      */
-    QUALIFIED,
+    PARTIAL,
 }
 
 /** Every row of one retained read, its first page and what its pages prove. */
@@ -139,7 +139,7 @@ internal class RetainedPager(private val tool: SitesTool) {
         when (val read = admitted(action, serializer, SitesRefusalReason.PAGE_UNREADABLE, admission)) {
             is Refinement.Rejected -> read
             is Refinement.Refined ->
-                if ((read.value.document.status == SitesPageStatus.QUALIFIED) == read.value.qualified) read
+                if ((read.value.document.status == SitesPageStatus.PARTIAL) == read.value.qualified) read
                 else refused(SitesRefusalReason.PAGE_UNREADABLE)
         }
 
@@ -155,7 +155,7 @@ internal class RetainedPager(private val tool: SitesTool) {
             when (val reply = exchange.reply) {
                 is ToolRpcReply.Complete -> if (exit == PublicShellExit.COMPLETE) reply.document to false else null
                 is ToolRpcReply.Qualified ->
-                    if (admission == PageAdmission.QUALIFIED && exit == PublicShellExit.SEMANTIC) reply.document to true
+                    if (admission == PageAdmission.PARTIAL && exit == PublicShellExit.SEMANTIC) reply.document to true
                     else null
                 else -> null
             } ?: return Refinement.Rejected(SitesStop.Passed(exchange.prepared, exchange.reply))

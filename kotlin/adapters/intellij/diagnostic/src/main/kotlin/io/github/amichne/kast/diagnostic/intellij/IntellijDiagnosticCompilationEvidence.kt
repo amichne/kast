@@ -128,7 +128,7 @@ internal fun IntellijDiagnosticCompilationEvidence.logFields(): JsonObject = bui
             put("errors", evidence.errors.logFields())
         }
         is IntellijDiagnosticCompilationEvidence.Qualified -> {
-            put("status", "qualified")
+            put("status", "partial")
             put("analyzedFiles", evidence.analyzedFiles.value)
             put("errors", evidence.errors.logFields())
             put("limitations", JsonArray(evidence.limitations.sortedBy { it.name }.map { JsonPrimitive(it.name) }))

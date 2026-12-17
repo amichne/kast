@@ -216,7 +216,7 @@ OUTCOMES = (
             Shape.SEALED, "plan-compiler", "The plan cannot be typed."),
     Outcome("completion-failure", Flow.SHARED, "Completion unproven", f"{QUERY_PROTOCOL}/QueryCompletionFailure.kt",
             "QueryCompletionFailure", Shape.SEALED, "completion-proof",
-            "The answer is at most qualified: it names what is missing and never claims absence."),
+            "The answer is at most partial: it names what is missing and never claims absence."),
     Outcome("seed-unavailable", Flow.VALUE, "No producer seed", f"{PROTOCOL_CONTRACT}/QueryOccurrenceProducerDocument.kt",
             "QueryProducerSeedUnavailableDocument", Shape.ENUM, "seed-issuance", "The callers row has no seedable producer."),
     Outcome("impact-source-failure", Flow.VALUE, "Rejected impact source", f"{PROTOCOL_CONTRACT}/QueryImpactSourceDocument.kt",

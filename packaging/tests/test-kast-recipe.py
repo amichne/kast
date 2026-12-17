@@ -412,7 +412,7 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertIn("exact:v5:run -> demo.target  callback-invoker", result.stdout)
         self.assertIn("exact:v5:outer -> exact:v5:run  lexical", result.stdout)
 
-    def test_retained_occurrences_preserve_qualified_exits_and_each_proof(self) -> None:
+    def test_retained_occurrences_preserve_partial_exits_and_each_proof(self) -> None:
         request = self.directory / "read.json"
         request.write_text(self.request("occurrences"))
         for stem, status in (("occurrences", 0), ("delivery", 11), ("timeout", 124)):
@@ -430,7 +430,7 @@ class CallerVerdictTest(KastRecipeCase):
                 self.assertNotIn("--fields", calls[1]["argv"])
                 self.assertEqual(status, result.returncode, result.stderr)
                 answer = json.loads(result.stdout)
-                self.assertEqual("qualified" if status else "complete", answer["verdict"]["type"])
+                self.assertEqual("partial" if status else "complete", answer["verdict"]["type"])
                 self.assert_basis(answer, first)
                 self.assertEqual([self.attribution("lexical"), self.attribution("callback-invoker")],
                                  [item["relation"]["attribution"] for item in answer["items"]])
@@ -507,7 +507,7 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertIn("callback-deferred (compiler evidence)", result.stdout)
 
 
-    def test_only_an_invoker_and_deferred_evidence_are_preserved_on_a_qualified_occurrence(self) -> None:
+    def test_only_an_invoker_and_deferred_evidence_are_preserved_on_a_partial_occurrence(self) -> None:
         plan = [
             fixture("qualifiedOccurrence", "query", *self.FLAGS, "--output=occurrences", status=10),
             fixture("qualifiedEvidence", *self.NEXT, "--evidence-cursor", "0", "--output", "occurrences", status=10),
@@ -518,13 +518,13 @@ class CallerVerdictTest(KastRecipeCase):
         projected = json.loads(result.stdout)
         verdict = projected["verdict"]
         self.assert_basis(projected, "qualifiedOccurrence")
-        self.assertEqual(("qualified", False, False), (verdict["status"], verdict["exhaustive"], verdict["evidence_complete"]))
+        self.assertEqual(("partial", False, False), (verdict["status"], verdict["exhaustive"], verdict["evidence_complete"]))
         edge = projected["items"][0]["relation"]
         self.assertEqual(self.attribution("callback-invoker"), edge["attribution"])
         self.assertEqual(canonical("qualifiedOccurrence")["items"][0]["relation"]["occurrence"], edge["occurrence"])
         result, _ = self.run_recipe(plan, *args, text=True)
         self.assertEqual(10, result.returncode)
-        self.assertIn("Verdict: not complete: status qualified, not exhaustive, evidence incomplete", result.stdout)
+        self.assertIn("Verdict: not complete: status partial, not exhaustive, evidence incomplete", result.stdout)
         self.assertIn("callback-invoker (workspace rule acme-steps / steps.step)", result.stdout)
 
     def test_deferred_rows_keep_their_detail_selector_and_leave_evidence_incomplete(self) -> None:
@@ -608,11 +608,11 @@ class CallSitesTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual((64, refusal), (result.returncode, result.stdout.strip()))
 
-    def test_a_qualified_answer_passes_unchanged_with_its_status(self) -> None:
-        qualified = {"type": "qualified", "document": {"status": "qualified", "items": []}}
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--jq"], "report": qualified, "status": 10}]
+    def test_a_partial_answer_passes_unchanged_with_its_status(self) -> None:
+        partial = {"type": "partial", "document": {"status": "partial", "items": []}}
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--jq"], "report": partial, "status": 10}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
-        self.assertEqual((10, qualified), (result.returncode, json.loads(result.stdout)))
+        self.assertEqual((10, partial), (result.returncode, json.loads(result.stdout)))
 
     def test_flags_outside_the_relation_scope_are_refused(self) -> None:
         for flag in ("--in", "--accounted", "--list-callable-references"):
@@ -627,7 +627,7 @@ EMPTY_VERDICT = (
     '"total":0,"excluded_callback_calls":0,"evidence_complete":true}'
 )
 QUALIFIED_VERDICT = (
-    '{"type":"qualified","status":"qualified","exhaustive":false,"failures":1,"omissions":0,'
+    '{"type":"partial","status":"partial","exhaustive":false,"failures":1,"omissions":0,'
     '"total":0,"excluded_callback_calls":0,"evidence_complete":true}'
 )
 
@@ -1542,8 +1542,8 @@ class FindTest(KastRecipeCase):
 
     def test_unrecognized_reference_failures_keep_the_child_status_and_output(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
-        qualified = '{"type":"qualified","document":{"status":"qualified"}}'
-        for status, output in ((3, '{"type":"other"}'), (4, ""), (10, qualified)):
+        partial = '{"type":"partial","document":{"status":"partial"}}'
+        for status, output in ((3, '{"type":"other"}'), (4, ""), (10, partial)):
             with self.subTest(status=status):
                 failed = {"prefix": ["query", "sites", "--ref", "exact:v5:A"], "stdout": output, "status": status}
                 result, _ = self.run_recipe([self.declarations(VALUE_ROW), failed], "find", "value")
@@ -1697,8 +1697,8 @@ class ImpactTest(KastRecipeCase):
 
     COMMAND = ["query", "impact", "--ref", "exact:v5:A", "--seed", "1", "--flow", "kotlin-forward-v1"]
 
-    def test_a_qualified_report_passes_unchanged_and_keeps_its_semantic_status(self) -> None:
-        report = impact_report("qualified")
+    def test_a_partial_report_passes_unchanged_and_keeps_its_semantic_status(self) -> None:
+        report = impact_report("partial")
         plan = [{"prefix": [*self.COMMAND, "--json"], "stdout": report, "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
         self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
@@ -1815,7 +1815,7 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
-            "Uses: not complete: status qualified, not exhaustive, 1 failure, 1 site:\n"
+            "Uses: not complete: status partial, not exhaustive, 1 failure, 1 site:\n"
             "- a.kt: 2\n"
             "Left out: 1 documentation link, 0 imports, 0 callable references, 0 labels.\n",
             result.stdout,
@@ -1888,13 +1888,13 @@ class TextReplyTest(KastRecipeCase):
             result.stdout,
         )
 
-    def test_a_qualified_impact_names_where_its_paths_stop(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("qualified"),
+    def test_a_partial_impact_names_where_its_paths_stop(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
                  "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual(
-            "Impact qualified; the paths stop at:\n"
+            "Impact partial; the paths stop at:\n"
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"

@@ -34,7 +34,7 @@ internal constructor(
 @Serializable
 enum class ReadOutcomeStatus {
     @SerialName("complete") COMPLETE,
-    @SerialName("qualified") QUALIFIED,
+    @SerialName("partial") PARTIAL,
     @SerialName("rejected") REJECTED,
 }
 

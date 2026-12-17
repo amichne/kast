@@ -32,7 +32,7 @@
     {
       "defect": "unknown status",
       "document": {
-        "status": "partial",
+        "status": "qualified",
         "sets": [
           {
             "type": "ADMITTED",
@@ -375,7 +375,7 @@
     {
       "defect": "unknown qualification",
       "document": {
-        "status": "qualified",
+        "status": "partial",
         "sets": [
           {
             "type": "ADMITTED",

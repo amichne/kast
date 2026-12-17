@@ -90,7 +90,7 @@ For a raw `kast query`, inspect `.document.rejection.detail.cause.type` and the 
 `.document.rejection.detail.evidence`.
 Use only requests present in the answer. Preserve the original expansion scope.
 
-- `nextQuery` reads retained evidence. A qualified answer (exit 10) can contain proven callers and omissions.
+- `nextQuery` reads retained evidence. A partial answer (exit 10) can contain proven callers and omissions.
   Zero retained rows leaves the caller question open.
 - `seedQuery` asks for source uses of the same symbols. It can identify the enclosing declaration even when
   Kast cannot establish who executes a callback. An `INCOMPLETE_EXECUTION` rejection can omit this request.
@@ -159,7 +159,7 @@ Use `--fields name,signature,location` to tell overloaded callers apart.
 
 The callback observation can still show `named_policy.type` as `EXCLUDED` and `navigation.type` as
 `UNPROVEN` after a rule supplies a caller. Look for `DECLARED_INVOKER` or `DECLARED_DEPENDENCY_CONTRACT`
-in `flow.binding.type`. Confirm the verdict, applied rule and connection together. A qualified answer
+in `flow.binding.type`. Confirm the verdict, applied rule and connection together. A partial answer
 with no callers can also show `result_projection.type` as `ADMITTED`.
 
 If the registration and invoker are in different directories, check which one is inside the
@@ -319,9 +319,9 @@ Set `KAST_DEBUG=1` to send preparation stages to stderr.
 
 ### Details — Project a rejected answer
 
-`--jq` projects complete, qualified, and rejected answers. The exit status keeps the verdict, so a nonzero status with projected output is still a qualified or rejected answer.
+`--jq` projects complete, partial, and rejected answers. The exit status keeps the verdict, so a nonzero status with projected output is still a partial or rejected answer.
 On a rejected answer, project the cause and its recovery, for example `--jq '.document | {rejection, next_action}'`; a retained rejection names `nextQuery` under `.document.rejection.detail.evidence`.
-If the filter fails on a qualified or rejected answer, Kast prints the original document instead. Command, runtime, I/O, and protocol failures always print their whole document.
+If the filter fails on a partial or rejected answer, Kast prints the original document instead. Command, runtime, I/O, and protocol failures always print their whole document.
 
 ## Interpret CLI exit codes
 #topic/recovery/exit-codes
@@ -333,7 +333,7 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 | 2 | Invalid command, flag, value, or request | Inspect the flag, then correct the call. |
 | 3 | Workspace root rejected, or a path outside it | Use the trusted workspace root. |
 | 4 | Runtime or workspace preparation failure | Act on the cause code below. |
-| 10 | Semantic rejection or qualified result | Report the cause. Act on `next_action`. |
+| 10 | Semantic rejection or partial result | Report the cause. Act on `next_action`. |
 | 11 | Byte limit reached before delivery | Narrow `--fields`, or raise `--max-returned-bytes`. |
 | 124 | Explicit time limit reached | Native work can continue. Do not retry automatically. |
 
