@@ -121,9 +121,7 @@ class DaemonWorkspacePreparationTest {
             status = { error("unexpected status") },
             sessions = UnavailableDaemonSessions,
             preparation = ManagedDaemonWorkspacePreparation(owner),
-        ) {
-            error("unexpected enrollment")
-        }
+        )
 
     private fun assertEncodedCompletion(status: DaemonManagementResponse.WorkspacePreparation) {
         val encoded =

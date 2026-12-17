@@ -95,14 +95,6 @@ internal sealed interface DaemonManagementRequest {
         @Required override val version: Int = DaemonManagementProtocol.version,
     ) : DaemonManagementRequest
 
-    @Serializable
-    @SerialName("register_workspace")
-    data class RegisterWorkspace(
-        val target: DaemonManagementTarget,
-        val root: String,
-        @Required override val version: Int = DaemonManagementProtocol.version,
-    ) : DaemonManagementRequest
-
     /**
      * Installation lifecycle retirement. The status route is fenced at this point, so the caller names the exact
      * generation from the owned readiness record instead of a status-derived target.
@@ -135,15 +127,6 @@ internal sealed interface DaemonManagementResponse {
     @SerialName("workspace_preparation")
     data class WorkspacePreparation(val target: DaemonManagementTarget, val preparation: WorkspacePreparationDocument) :
         DaemonManagementResponse
-
-    @Serializable
-    @SerialName("registered")
-    data class Registered(
-        val target: DaemonManagementTarget,
-        val workspaceId: String,
-        val root: String,
-        val revision: Long,
-    ) : DaemonManagementResponse
 
     @Serializable
     @SerialName("sessions")
@@ -192,10 +175,6 @@ sealed interface DaemonManagementRejection {
     @Serializable
     @SerialName("coordinator")
     data class Coordinator(val failure: WorkerControlFailure) : DaemonManagementRejection
-
-    @Serializable
-    @SerialName("enrollment")
-    data class Enrollment(val failure: EnrollmentFailure) : DaemonManagementRejection
 }
 
 @Serializable
@@ -218,7 +197,6 @@ fun DaemonManagementRejection.diagnosticCode(): String =
             is DaemonManagementRejection.Preparation -> "workspace-preparation-${failure.name}"
             is DaemonManagementRejection.Protocol -> "daemon-management-${failure.name}"
             is DaemonManagementRejection.Coordinator -> "coordinator-${failure.name}"
-            is DaemonManagementRejection.Enrollment -> "enrollment-${failure.name}"
         }
         .lowercase()
         .replace('_', '-')
