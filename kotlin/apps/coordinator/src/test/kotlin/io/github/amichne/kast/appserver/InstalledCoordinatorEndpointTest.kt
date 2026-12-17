@@ -288,7 +288,6 @@ class InstalledCoordinatorEndpointTest {
         val environment =
             mapOf(
                 "PATH" to "/usr/bin:/bin",
-                "KAST_APP_SERVER_PUBLIC_ENDPOINT" to "codex-control",
                 "BROKER_SERVICE_IDENTITY" to "sha256:${"b".repeat(64)}",
                 "BROKER_READINESS_FILE" to readiness.toString(),
             )

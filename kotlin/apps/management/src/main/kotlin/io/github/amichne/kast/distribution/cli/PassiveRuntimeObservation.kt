@@ -189,7 +189,7 @@ private fun observeBroker(installation: Path, exchange: (Path, String) -> String
                 return PassiveRuntimeObservation.Rejected(RuntimeObservationFailure.READINESS_REJECTED)
         }
     val socket =
-        when (val selected = runtimeSocket(installation, manifest.codexHome)) {
+        when (val selected = privateRuntimeSocket(installation)) {
             is Refinement.Refined -> selected.value
             is Refinement.Rejected -> return PassiveRuntimeObservation.Rejected(selected.failure)
         }
@@ -276,15 +276,9 @@ private fun missingRuntimeEpoch(installation: Path): RuntimeObservationFailure =
     )
         RuntimeObservationFailure.EPOCH_UNAVAILABLE
     else
-        when (val selected = runtimeEndpointMode(installation)) {
-            is Refinement.Rejected -> selected.failure
-            is Refinement.Refined ->
-                when (selected.value) {
-                    io.github.amichne.kast.distribution.contract.configuration.BrokerPublicEndpointMode.PRIVATE ->
-                        RuntimeObservationFailure.BROKER_NOT_OBSERVED
-                    io.github.amichne.kast.distribution.contract.configuration.BrokerPublicEndpointMode.CODEX_CONTROL ->
-                        RuntimeObservationFailure.EPOCH_UNAVAILABLE
-                }
+        when (val checked = runtimeConfiguration(installation)) {
+            is Refinement.Rejected -> checked.failure
+            is Refinement.Refined -> RuntimeObservationFailure.BROKER_NOT_OBSERVED
         }
 
 internal fun runtimeStatusRequestDocument(): String = observationJson.encodeToString(RuntimeStatusRequest())

@@ -806,7 +806,7 @@ class ProductActivationTest(unittest.TestCase):
             self.assertTrue(os.access(active / relative, os.X_OK))
         # Saved installation values are mutable owner input, not Control payload.
         configuration = active / "config/environment"
-        saved = b"KAST_APP_SERVER_PUBLIC_ENDPOINT=private\n"
+        saved = b"KAST_RUNTIME_DIRECTORY=/runtime\n"
         _ = configuration.write_bytes(saved)
         self.assertIsInstance(
             activation.activate(self.root, self.home, admitted, runner=self.retire),
