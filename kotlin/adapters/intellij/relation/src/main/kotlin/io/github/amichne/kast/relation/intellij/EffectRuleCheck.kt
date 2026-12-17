@@ -10,36 +10,36 @@ import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
  * A query reads each call site, so a call that the parameter read cannot see can still give another answer at that
  * site.
  */
-internal sealed interface CallbackEffectRuleVerdict {
+internal sealed interface EffectRuleCheck {
     /** The compiler leaves the rule's question open, and the rule closes it. */
-    data object Applies : CallbackEffectRuleVerdict
+    data object Applies : EffectRuleCheck
 
     /** The compiler already proves the answer, so the rule changes nothing. */
-    data class CompilerProven(val proof: DeclaredEffectsCheckRuleProofDocument) : CallbackEffectRuleVerdict
+    data class CompilerProven(val proof: DeclaredEffectsCheckRuleProofDocument) : EffectRuleCheck
 
     /** The compiler refutes the rule, so a query keeps the rule in its evidence and fails closed. */
-    data object Contradicted : CallbackEffectRuleVerdict
+    data object Contradicted : EffectRuleCheck
 
     /** The rule cannot close what the compiler leaves open. */
-    data class Unproven(val reason: DeclaredEffectsCheckRuleNotAppliedReasonDocument) : CallbackEffectRuleVerdict
+    data class Unproven(val reason: DeclaredEffectsCheckRuleNotAppliedReasonDocument) : EffectRuleCheck
 }
 
 /**
- * Applies the verdict a query applies to the same evidence. A limit fails the read, so it never gives [Applies]: a rule
- * that the check could not finish reading is unproven.
+ * Gives the outcome that a query applies to the same evidence. A limit fails the read, so it never gives [Applies]: a
+ * rule that the check could not finish reading is unproven.
  */
-internal fun DeclaredCallbackEffectEvidence.ruleVerdict(effect: DeclaredCallbackEffect): CallbackEffectRuleVerdict {
-    val verdict =
+internal fun DeclaredCallbackEffectEvidence.ruleCheck(effect: DeclaredCallbackEffect): EffectRuleCheck {
+    val application =
         when (effect) {
-            is DeclaredCallbackEffect.InPlace -> inPlaceVerdict(effect)
-            is DeclaredCallbackEffect.InvokedBy -> invokedByVerdict()
+            is DeclaredCallbackEffect.InPlace -> inPlaceApplication(effect)
+            is DeclaredCallbackEffect.InvokedBy -> invokedByApplication()
         }
-    return when (verdict) {
-        DeclaredCallbackEffectVerdict.Closable -> CallbackEffectRuleVerdict.Applies
-        DeclaredCallbackEffectVerdict.CompilerProven -> CallbackEffectRuleVerdict.CompilerProven(proof())
-        is DeclaredCallbackEffectVerdict.Contradicted -> CallbackEffectRuleVerdict.Contradicted
-        DeclaredCallbackEffectVerdict.StillFailing ->
-            CallbackEffectRuleVerdict.Unproven(
+    return when (application) {
+        EffectRuleApplication.Closable -> EffectRuleCheck.Applies
+        EffectRuleApplication.CompilerProven -> EffectRuleCheck.CompilerProven(proof())
+        is EffectRuleApplication.Contradicted -> EffectRuleCheck.Contradicted
+        EffectRuleApplication.StillFailing ->
+            EffectRuleCheck.Unproven(
                 if (causes().any { it.isLimit() }) DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED
                 else DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED
             )

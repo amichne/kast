@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * `kast declared-effects check` reports for each rule the verdict a query applies to the same compiler-only evidence.
+ * `kast declared-effects check` reports for each rule the outcome a query applies to the same compiler-only evidence.
  */
-class CallbackEffectRuleVerdictTest {
+class EffectRuleCheckTest {
     private val exactlyOnce = inPlace(CallbackDependencyInvocationKind.EXACTLY_ONCE)
     private val atMostOnce = inPlace(CallbackDependencyInvocationKind.AT_MOST_ONCE)
     private val invokedBy =
@@ -36,54 +36,54 @@ class CallbackEffectRuleVerdictTest {
     @Test
     fun `a rule applies where the compiler leaves its question open`() {
         assertEquals(
-            CallbackEffectRuleVerdict.Applies,
-            scanned(false, CallbackInvocationFlowCause.NO_INVOCATION_PROVEN).ruleVerdict(exactlyOnce),
+            EffectRuleCheck.Applies,
+            scanned(false, CallbackInvocationFlowCause.NO_INVOCATION_PROVEN).ruleCheck(exactlyOnce),
         )
         assertEquals(
-            CallbackEffectRuleVerdict.Applies,
+            EffectRuleCheck.Applies,
             DeclaredCallbackEffectEvidence.Unavailable(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN)
-                .ruleVerdict(invokedBy),
+                .ruleCheck(invokedBy),
         )
         assertEquals(
-            CallbackEffectRuleVerdict.Applies,
-            scanned(false, CallbackInvocationFlowCause.PARAMETER_ESCAPES).ruleVerdict(invokedBy),
+            EffectRuleCheck.Applies,
+            scanned(false, CallbackInvocationFlowCause.PARAMETER_ESCAPES).ruleCheck(invokedBy),
         )
     }
 
     @Test
     fun `a compiler proof names its source, and the rule changes nothing`() {
         assertEquals(
-            CallbackEffectRuleVerdict.CompilerProven(DeclaredEffectsCheckRuleProofDocument.SCAN),
+            EffectRuleCheck.CompilerProven(DeclaredEffectsCheckRuleProofDocument.SCAN),
             DeclaredCallbackEffectEvidence.Scanned(true, emptySet(), CallbackInvocationScan.EXHAUSTIVE)
-                .ruleVerdict(exactlyOnce),
+                .ruleCheck(exactlyOnce),
         )
         assertEquals(
-            CallbackEffectRuleVerdict.CompilerProven(DeclaredEffectsCheckRuleProofDocument.BINARY_CONTRACT),
+            EffectRuleCheck.CompilerProven(DeclaredEffectsCheckRuleProofDocument.BINARY_CONTRACT),
             DeclaredCallbackEffectEvidence.BinaryContract(CallbackDependencyInvocationKind.EXACTLY_ONCE)
-                .ruleVerdict(exactlyOnce),
+                .ruleCheck(exactlyOnce),
         )
     }
 
     @Test
     fun `evidence that refutes the rule contradicts it`() {
         assertEquals(
-            CallbackEffectRuleVerdict.Contradicted,
+            EffectRuleCheck.Contradicted,
             DeclaredCallbackEffectEvidence.BinaryContract(CallbackDependencyInvocationKind.EXACTLY_ONCE)
-                .ruleVerdict(atMostOnce),
+                .ruleCheck(atMostOnce),
         )
         assertEquals(
-            CallbackEffectRuleVerdict.Contradicted,
-            scanned(false, CallbackInvocationFlowCause.STORED_CALLBACK).ruleVerdict(exactlyOnce),
+            EffectRuleCheck.Contradicted,
+            scanned(false, CallbackInvocationFlowCause.STORED_CALLBACK).ruleCheck(exactlyOnce),
         )
         assertEquals(
-            CallbackEffectRuleVerdict.Contradicted,
+            EffectRuleCheck.Contradicted,
             DeclaredCallbackEffectEvidence.Scanned(true, emptySet(), CallbackInvocationScan.EXHAUSTIVE)
-                .ruleVerdict(invokedBy),
+                .ruleCheck(invokedBy),
         )
         assertEquals(
-            CallbackEffectRuleVerdict.Contradicted,
+            EffectRuleCheck.Contradicted,
             DeclaredCallbackEffectEvidence.BinaryContract(CallbackDependencyInvocationKind.EXACTLY_ONCE)
-                .ruleVerdict(invokedBy),
+                .ruleCheck(invokedBy),
         )
     }
 
@@ -100,13 +100,13 @@ class CallbackEffectRuleVerdictTest {
         for (limit in limits) {
             for (effect in listOf(exactlyOnce, invokedBy)) {
                 assertEquals(
-                    CallbackEffectRuleVerdict.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
-                    DeclaredCallbackEffectEvidence.Unavailable(limit).ruleVerdict(effect),
+                    EffectRuleCheck.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
+                    DeclaredCallbackEffectEvidence.Unavailable(limit).ruleCheck(effect),
                     "$limit $effect",
                 )
                 assertEquals(
-                    CallbackEffectRuleVerdict.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
-                    scanned(false, CallbackInvocationFlowCause.NO_INVOCATION_PROVEN, limit).ruleVerdict(effect),
+                    EffectRuleCheck.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
+                    scanned(false, CallbackInvocationFlowCause.NO_INVOCATION_PROVEN, limit).ruleCheck(effect),
                     "$limit $effect",
                 )
             }
@@ -117,13 +117,13 @@ class CallbackEffectRuleVerdictTest {
     fun `a failed read or a cause no rule closes leaves the rule unproven`() {
         for (effect in listOf(exactlyOnce, invokedBy)) {
             assertEquals(
-                CallbackEffectRuleVerdict.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED),
-                DeclaredCallbackEffectEvidence.Failed.ruleVerdict(effect),
+                EffectRuleCheck.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED),
+                DeclaredCallbackEffectEvidence.Failed.ruleCheck(effect),
             )
             assertEquals(
-                CallbackEffectRuleVerdict.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED),
+                EffectRuleCheck.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED),
                 DeclaredCallbackEffectEvidence.Unavailable(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE)
-                    .ruleVerdict(effect),
+                    .ruleCheck(effect),
             )
         }
     }

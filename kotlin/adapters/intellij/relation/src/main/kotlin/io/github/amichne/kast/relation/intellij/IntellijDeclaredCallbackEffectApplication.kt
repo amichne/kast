@@ -28,18 +28,18 @@ internal data class DeclaredCallbackSupply(
 )
 
 /** What the compiler-only read means for one applied rule. */
-internal sealed interface DeclaredCallbackEffectVerdict {
+internal sealed interface EffectRuleApplication {
     /** The compiler proved the answer itself; the rule changes nothing and is not reported as used. */
-    data object CompilerProven : DeclaredCallbackEffectVerdict
+    data object CompilerProven : EffectRuleApplication
 
     /** The compiler left the effect unproven for a reason the rule may close. */
-    data object Closable : DeclaredCallbackEffectVerdict
+    data object Closable : EffectRuleApplication
 
     /** Stronger evidence refutes the rule. */
-    data class Contradicted(val evidence: Set<CallbackInvocationFlowCause>) : DeclaredCallbackEffectVerdict
+    data class Contradicted(val evidence: Set<CallbackInvocationFlowCause>) : EffectRuleApplication
 
     /** The read failed for a reason no rule may close, such as a limit or a lost identity. */
-    data object StillFailing : DeclaredCallbackEffectVerdict
+    data object StillFailing : EffectRuleApplication
 }
 
 /**

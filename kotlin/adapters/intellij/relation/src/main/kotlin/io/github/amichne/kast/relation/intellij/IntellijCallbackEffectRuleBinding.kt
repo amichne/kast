@@ -110,7 +110,7 @@ object IntellijCallbackEffectRuleBinder {
     ): DeclaredEffectSetCheck {
         val admitted = loads.filterIsInstance<DeclaredEffectSetLoad.Admitted>().map { it.set }
         if (admitted.isEmpty()) return declaredEffectSetCheck(loads, emptyList(), emptyMap())
-        val (bindings, verdicts) =
+        val (bindings, checks) =
             when (
                 val inspected =
                     inspect(project, read.authority.workspaceRoot, admitted) { rules ->
@@ -118,7 +118,7 @@ object IntellijCallbackEffectRuleBinder {
                             rules
                                 .mapNotNull { rule ->
                                     (rule.binding as? CallbackEffectRuleBinding.Bound)?.let { bound ->
-                                        bound.declared.identity to read.ruleVerdict(project, rule.function, bound)
+                                        bound.declared.identity to read.ruleCheck(project, rule.function, bound)
                                     }
                                 }
                                 .toMap()
@@ -127,7 +127,7 @@ object IntellijCallbackEffectRuleBinder {
                 is Refinement.Refined -> inspected.value
                 is Refinement.Rejected -> return DeclaredEffectSetCheck.Unavailable(inspected.failure)
             }
-        return declaredEffectSetCheck(loads, bindings, verdicts)
+        return declaredEffectSetCheck(loads, bindings, checks)
     }
 
     /**
