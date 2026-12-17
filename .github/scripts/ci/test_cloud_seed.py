@@ -259,3 +259,64 @@ cp "$6" "$HOME/imported"
 
     def test_full_restore_still_rejects_existing_gradle_home(self) -> None:
         self.assertIn("SEED_TARGET_EXISTS", self.restore(self.layer(), "restore").stderr)
+
+
+class ContainerToolsTest(unittest.TestCase):
+    """Install the container packages against stub apt-get, curl and sleep commands."""
+
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory(prefix="kast seed tools ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        self.calls = self.root / "calls"
+        for name in ("curl", "sleep"):
+            self.command(name, f'echo "{name} $*" >> "{self.calls}"')
+
+    def command(self, name: str, body: str) -> None:
+        path = self.bin / name
+        path.write_text(f"#!/usr/bin/env bash\n{body}\n")
+        path.chmod(0o755)
+
+    def apt_failing(self, failures: int) -> None:
+        count = self.root / "apt-count"
+        self.command(
+            "apt-get",
+            f"""echo "apt-get $1" >> "{self.calls}"
+[[ $1 == install ]] || exit 0
+n=$(( $(cat "{count}" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "{count}"
+(( n > {failures} )) || {{ echo "E: Failed to fetch 404 Not Found" >&2; exit 100; }}""",
+        )
+
+    def run_tools(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", SCRIPT, "container-tools"],
+            env={"HOME": str(self.root), "PATH": f"{self.bin}:{os.environ['PATH']}"},
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def calls_made(self) -> list[str]:
+        return [line.split()[0] + " " + line.split()[1] for line in self.calls.read_text().splitlines()]
+
+    def test_a_failed_install_updates_the_index_and_tries_again(self) -> None:
+        self.apt_failing(2)
+        result = self.run_tools()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.count("APT_RETRY"), 2)
+        self.assertEqual(
+            self.calls_made(),
+            ["apt-get update", "apt-get install", "sleep 30"] * 2
+            + ["apt-get update", "apt-get install", "curl -LsSf"],
+        )
+
+    def test_three_failed_attempts_stop_with_the_apt_exit_code(self) -> None:
+        self.apt_failing(3)
+        result = self.run_tools()
+        self.assertEqual(result.returncode, 100)
+        self.assertIn("APT_UNAVAILABLE", result.stderr)
+        self.assertEqual(self.calls_made().count("apt-get install"), 3)
+        self.assertNotIn("curl -LsSf", self.calls_made())
