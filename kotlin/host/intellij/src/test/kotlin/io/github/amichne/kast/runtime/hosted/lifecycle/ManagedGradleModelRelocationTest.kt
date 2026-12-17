@@ -46,6 +46,17 @@ class ManagedGradleModelRelocationTest {
     }
 
     @Test
+    fun `a project-relative path that leaves the root keeps its place at another depth`() {
+        val relocation = GradleRootRelocation("/home/dev/kast", "/home/dev/trees/wt")
+        assertEquals(
+            "jar:///home/gradle/caches/lib.jar!/ jar://\$PROJECT_DIR\$/src",
+            relocation.text("jar://\$PROJECT_DIR\$/../../gradle/caches/lib.jar!/ jar://\$PROJECT_DIR\$/src"),
+        )
+        assertEquals("/home/dev/x", relocation.text("\$PROJECT_DIR\$/../x"))
+        assertEquals("\$PROJECT_DIR\$/../../../../x", relocation.text("\$PROJECT_DIR\$/../../../../x"))
+    }
+
+    @Test
     fun `a seeded model moves to the new root in every file and in compressed Ion`() {
         seed(compressed = true)
         val relocation = relocateSeededGradleModel(system, canonical)

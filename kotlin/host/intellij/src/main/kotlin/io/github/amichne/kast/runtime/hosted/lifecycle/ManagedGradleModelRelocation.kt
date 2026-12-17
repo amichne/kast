@@ -233,14 +233,6 @@ private fun IonReader.copyTo(writer: IonWriter, relocation: GradleRootRelocation
     }
 }
 
-/** Replaces the donor root wherever it begins a path; a sibling directory that only shares its prefix stays. */
-internal class GradleRootRelocation(private val from: String, private val to: String) {
-    private val pattern = Regex(Regex.escape(from) + """(?=[/\\;:"'\s<>&!]|$)""")
-    private val replacement = Regex.escapeReplacement(to)
-
-    fun text(value: String): String = if (from !in value) value else pattern.replace(value, replacement)
-}
-
 @Serializable private data class TrackerState(val projectData: Map<String, Map<String, TrackedProject>> = emptyMap())
 
 @Serializable
