@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kast simulator</title>
+<meta name="description" content="Edit a small project and watch text search and Kast answer the same question. A simulation of Kast's complete answers, set algebra, and query flow.">
+<link rel="icon" href="/images/kast-mark.svg">
+<style>
+:where(:root){
+  --background:#ffffff;--foreground:#18181b;--muted-foreground:#6b6b73;--border:#e4e4e7;--grid:#f0f0f2;
+  --card:rgba(0,0,0,.025);--muted:rgba(0,0,0,.06);--chart-1:#2563eb;--chart-2:#c2410c;--chart-context:#a1a1aa;
+  --success:#16a34a;--warning:#d97706;--destructive:#dc2626;--link:#2563eb;--radius:8px;
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:where(:root){
+  --background:#111113;--foreground:#ededef;--muted-foreground:#9a9aa3;--border:#2c2c31;--grid:#1d1d21;
+  --card:rgba(255,255,255,.03);--muted:rgba(255,255,255,.08);--chart-1:#60a5fa;--chart-2:#fb923c;--chart-context:#5f5f68;
+  --success:#22c55e;--warning:#f59e0b;--destructive:#f87171;--link:#60a5fa;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--background);color:var(--foreground);font:13px/20px var(--font-sans)}
+.standalone body{padding:32px 24px 48px}
+.standalone #app{max-width:1100px;margin:0 auto}
+.k-title{font-size:13px;font-weight:500;text-wrap:balance}
+.k-sub{font-size:12px;color:var(--muted-foreground);text-wrap:pretty}
+.k-head{display:grid;gap:2px;margin-bottom:16px}
+.k-cap{font-size:11px;line-height:16px;color:var(--muted-foreground);text-wrap:pretty}
+.k-cap a{color:var(--link)}
+.k-label{font-size:12px;color:var(--muted-foreground)}
+.k-mono{font-family:var(--font-mono);font-size:11px}
+.k-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.k-rule{height:1px;background:var(--border);margin:16px 0}
+.k-seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--radius);box-shadow:0 0 0 1px var(--border);max-width:100%;overflow-x:auto}
+.k-seg button{font:inherit;font-size:12px;border:0;background:transparent;color:var(--muted-foreground);padding:4px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.k-seg button[aria-selected=true]{background:var(--muted);color:var(--foreground)}
+.k-btn{font:inherit;font-size:12px;line-height:18px;border:0;background:transparent;color:var(--foreground);padding:4px 10px;border-radius:6px;box-shadow:0 0 0 1px var(--border);cursor:pointer;display:inline-flex;gap:6px;align-items:center;text-align:left}
+.k-btn:active{transform:scale(.97)}
+.k-btn[aria-pressed=true]{background:var(--muted);box-shadow:0 0 0 1px var(--chart-1)}
+.k-btn[aria-pressed=true] .k-plus{color:var(--chart-1)}
+.k-btn:disabled{color:var(--chart-context);cursor:default;box-shadow:0 0 0 1px var(--border)}
+.k-btn.primary{background:var(--foreground);color:var(--background);box-shadow:none}
+.k-plus{font-family:var(--font-mono);color:var(--muted-foreground)}
+@media (hover:hover){.k-btn:not(:disabled):hover{background:var(--muted)}.k-btn.primary:hover{background:var(--foreground);opacity:.88}.k-seg button:hover{color:var(--foreground)}}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.k-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--chart-context);flex:none}
+.k-dot[data-tone=success]{background:var(--success)}.k-dot[data-tone=warning]{background:var(--warning)}.k-dot[data-tone=danger]{background:var(--destructive)}.k-dot[data-tone=info]{background:var(--chart-1)}
+.k-status{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--muted-foreground);white-space:nowrap}
+.k-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media (max-width:680px){.k-grid2{grid-template-columns:minmax(0,1fr)}}
+.k-surface{background:var(--card);box-shadow:0 0 0 1px var(--border);border-radius:var(--radius);padding:12px 14px}
+.k-term{font-family:var(--font-mono);font-size:11px;line-height:17px;white-space:pre-wrap;word-break:break-word;margin:0}
+.k-term .p{color:var(--muted-foreground)}
+.k-term .hl{color:var(--chart-1)}
+.k-term .warn{color:var(--warning)}
+.k-term .new{background:var(--muted);border-radius:3px}
+.k-lines{display:grid;gap:0}
+.k-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:5px 0;border-top:1px solid var(--grid);align-items:baseline}
+.k-line:first-child{border-top:0}
+.k-line code{font-family:var(--font-mono);font-size:11px;white-space:pre-wrap;word-break:break-word}
+.k-line .loc{font-family:var(--font-mono);font-size:11px;color:var(--muted-foreground);display:block}
+.k-line .loc{overflow-wrap:anywhere}
+@media (max-width:480px){.k-line{grid-template-columns:minmax(0,1fr)}}
+.k-line.miss code{text-decoration:underline dashed var(--destructive);text-underline-offset:3px}
+.k-line.new{animation:enter .18s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+mark{background:transparent;color:var(--chart-2);border-bottom:1px solid var(--chart-2)}
+.k-stat{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 4px}
+.k-big{font-size:20px;line-height:24px;font-variant-numeric:tabular-nums}
+.k-sets{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr);gap:8px;align-items:start}
+.k-op{font-family:var(--font-mono);font-size:15px;color:var(--muted-foreground);padding-top:26px;text-align:center}
+@media (max-width:680px){.k-sets{grid-template-columns:minmax(0,1fr)}.k-op{padding:0;text-align:left}}
+.k-set{display:grid;gap:6px}
+.k-chips{display:flex;flex-wrap:wrap;gap:6px}
+.k-chip{font-family:var(--font-mono);font-size:11px;line-height:16px;padding:3px 8px;border-radius:6px;box-shadow:0 0 0 1px var(--border);background:transparent;color:var(--foreground);border:0}
+button.k-chip{cursor:pointer}
+@media (hover:hover){button.k-chip:hover{background:var(--muted)}}
+.k-chip.on{box-shadow:0 0 0 1px var(--chart-1);color:var(--chart-1)}
+.k-chip.out{box-shadow:0 0 0 1px var(--border);color:var(--chart-context);border:0;text-decoration:line-through}
+.k-chip.dash{box-shadow:none;outline:1px dashed var(--chart-context);outline-offset:-1px;color:var(--muted-foreground)}
+.k-chip.bad{box-shadow:0 0 0 1px var(--destructive);color:var(--destructive)}
+.k-verdict{font-size:11px;color:var(--muted-foreground);display:inline-flex;gap:6px;align-items:center}
+.k-diagram{position:relative;width:100%}
+.k-diagram svg{display:block;width:100%;overflow:visible}
+.k-node rect{fill:var(--background);stroke:var(--border)}
+.k-node.active rect{stroke:var(--chart-1);stroke-width:1.5}
+.k-node.fail rect{stroke:var(--warning);stroke-width:1.5}
+.k-node .nm{font-size:12px;fill:var(--foreground)}
+.k-node .sb{font-size:11px;fill:var(--muted-foreground)}
+.k-edge{stroke:var(--muted-foreground);stroke-width:1;fill:none}
+.k-edge.lit{stroke:var(--chart-1);stroke-width:2}
+.k-elabel{font-size:11px;fill:var(--muted-foreground);paint-order:stroke;stroke:var(--background);stroke-width:3px}
+.k-log{display:grid;gap:0;margin-top:12px}
+.k-log .e{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:5px 0;border-top:1px solid var(--grid)}
+.k-log .e:first-child{border-top:0}
+.k-log .who{font-size:12px;color:var(--muted-foreground)}
+@media (max-width:480px){.k-log .e{grid-template-columns:minmax(0,1fr);gap:0}}
+.k-panel[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.k-seg,.k-btn{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="k-head">
+    <div class="k-title" id="title"></div>
+    <div class="k-sub" id="sub"></div>
+  </div>
+  <div class="k-row" style="margin-bottom:16px">
+    <div class="k-seg" role="tablist" id="tabs">
+      <button role="tab" data-value="find" aria-selected="true">Break the code</button>
+      <button role="tab" data-value="sets" aria-selected="false">Combine answers</button>
+      <button role="tab" data-value="flow" aria-selected="false">Follow a query</button>
+    </div>
+  </div>
+
+  <section class="k-panel" id="p-find" role="tabpanel"></section>
+  <section class="k-panel" id="p-sets" role="tabpanel" hidden></section>
+  <section class="k-panel" id="p-flow" role="tabpanel" hidden></section>
+
+  <div class="k-rule"></div>
+  <div class="k-cap">A simulation built from the examples and rules in Kast's public docs. It runs no compiler and no Kast. Real answers come from IntelliJ IDEA's analysis of your Gradle project. <a href="/#check-it-yourself">Check it on your own code</a>, or <a href="/#set-up">set up Kast</a>.</div>
+</div>
+<script>
+{
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+const listOf = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+if (window.top === window) document.documentElement.classList.add('standalone');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const titleEl = document.getElementById('title'), subEl = document.getElementById('sub');
+let tab = 'find';
+const setHead = (t, s) => { titleEl.textContent = t; subEl.textContent = s; };
+
+/* ---------- Tab 1: break the code ---------- */
+const LINES = [
+  {id:'comment', file:'src/main/java/shop/Order.java', line:8, code:'// getTotal is cached', kind:'comment', word:true},
+  {id:'decl', file:'src/main/java/shop/Order.java', line:9, code:'public long getTotal() {', kind:'decl', word:true},
+  {id:'billing', file:'src/main/java/shop/Billing.java', line:40, code:'long due = order.getTotal();', kind:'use', word:true},
+  {id:'report', file:'src/main/java/shop/Report.java', line:12, code:'row.add(order.getTotal());', kind:'use', word:true},
+  {id:'kotlin', file:'src/main/kotlin/shop/Cart.kt', line:17, code:'val sum = order.total', kind:'use', word:false},
+  {id:'string', file:'src/main/kotlin/shop/Labels.kt', line:31, code:'const val TOTAL = "getTotal"', kind:'string', word:true},
+  {id:'invoiceDecl', file:'src/main/java/shop/Invoice.java', line:10, code:'public long getTotal() {', kind:'otherDecl', word:true},
+  {id:'invoice', file:'src/main/java/shop/Statement.java', line:22, code:'long owed = invoice.getTotal();', kind:'other', word:true},
+  {id:'reflect', file:'src/main/kotlin/shop/Audit.kt', line:5, code:'Order::class.java.getMethod("getTotal")', kind:'runtime', word:true},
+];
+const BREAKERS = [
+  {id:'comment', lines:['comment'], label:'Add a comment that names it', base:false},
+  {id:'string', lines:['string'], label:'Put the name in a string', base:false},
+  {id:'kotlin', lines:['kotlin'], label:'Call it from Kotlin as order.total', base:false},
+  {id:'invoice', lines:['invoiceDecl', 'invoice'], label:'Add Invoice.getTotal() and call it', base:false},
+  {id:'reflect', lines:['reflect'], label:'Call it through reflection', base:false},
+  {id:'billing', lines:['billing'], label:'Delete the call in Billing.java', base:true},
+  {id:'report', lines:['report'], label:'Delete the call in Report.java', base:true},
+];
+const DEFAULT_PRESSED = ['comment', 'string', 'kotlin', 'invoice'];
+const F = { pressed: new Set(DEFAULT_PRESSED), fresh: new Set() };
+const breakerOf = id => BREAKERS.find(b => b.lines.includes(id));
+const present = id => { const b = breakerOf(id); return !b || (b.base !== F.pressed.has(b.id)); };
+const GREP_LABEL = {decl:['the declaration',''], use:['a use','success'], comment:['a comment','warning'], string:['a string','warning'], otherDecl:['another declaration','warning'], other:['another method','warning'], runtime:['a run-time lookup','warning']};
+const byPos = (a, b) => a.file.localeCompare(b.file) || a.line - b.line;
+
+function findModel() {
+  const on = LINES.filter(l => present(l.id)).sort(byPos);
+  const grep = on.filter(l => l.word);
+  const uses = on.filter(l => l.kind === 'use');
+  return {on, grep, uses, missed: uses.filter(l => !l.word), grepUses: grep.filter(l => l.kind === 'use').length,
+    text: on.filter(l => ['comment', 'string', 'runtime'].includes(l.kind)), invoice: present('invoice')};
+}
+function findTitle(m) {
+  const g = m.grep.length, k = m.uses.length;
+  if (k === 0) return `No code uses Order.getTotal, and Kast's answer is complete, so the empty list is a proof. Text search still returns ${plural(g, 'line')}.`;
+  return `Text search returns ${plural(g, 'line')}, and ${m.grepUses} ${m.grepUses === 1 ? 'is a use' : 'are uses'} of Order.getTotal. Kast lists ${m.grepUses === k ? 'the same' : 'all'} ${k}, and says the list is complete.`;
+}
+const fresh = ids => ids.some(id => F.fresh.has(id)) ? ' class="new"' : '';
+function kastOut(m) {
+  const files = {}; m.uses.forEach(u => (files[u.file] = files[u.file] || []).push(u.id));
+  const texts = {}; m.text.forEach(t => (texts[t.file] = texts[t.file] || []).push(t.id));
+  let s = `<span class="p">$ kast find getTotal</span>\ngetTotal: <span class="hl">complete.</span>\n`;
+  s += `- shop.Order.getTotal at src/main/java/shop/Order.java lines 9-11, used ${plural(m.uses.length, 'time')}.\n`;
+  Object.keys(files).sort().forEach(f => s += `<span${fresh(files[f])}>  - ${esc(f)}: ${files[f].length}</span>\n`);
+  if (m.invoice) s += `<span${fresh(['invoice'])}>- shop.Invoice.getTotal at src/main/java/shop/Invoice.java lines 10-12, used 1 time.\n  - src/main/java/shop/Statement.java: 1</span>\n`;
+  if (m.text.length) {
+    s += `Text matches that no declaration or use accounts for, ${m.text.length}:\n`;
+    Object.keys(texts).sort().forEach(f => s += `<span${fresh(texts[f])}>  - ${esc(f)}: ${texts[f].length}</span>\n`);
+  }
+  return s.trimEnd();
+}
+function findNotes(m) {
+  const n = [];
+  if (present('kotlin')) n.push('Cart.kt reads the Java getter as the property total. The compiler resolves it to getTotal, though the word never appears.');
+  if (m.invoice) n.push('Invoice.getTotal is a different declaration, so it gets its own list instead of a place in this one.');
+  if (present('reflect')) n.push('The reflection call only happens at run time. It stays outside every Kast answer and shows up as a text match for you to check.');
+  if (m.uses.length === 0) n.push('A complete, empty answer proves that no use exists in this scope under static compiler resolution.');
+  return n;
+}
+const hiWord = code => esc(code).replace(/getTotal/g, '<mark>getTotal</mark>');
+
+const pf = document.getElementById('p-find');
+pf.innerHTML = `
+  <div class="k-row" style="margin-bottom:16px">
+    ${BREAKERS.map(b => `<button class="k-btn" data-b="${b.id}" aria-pressed="false"><span class="k-plus">${b.base ? '−' : '+'}</span>${esc(b.label)}</button>`).join('')}
+    <button class="k-btn" id="f-reset">Reset</button>
+  </div>
+  <div class="k-grid2">
+    <div style="min-width:0">
+      <div class="k-label"><span class="k-mono">rg -w getTotal</span>, lines that contain the word</div>
+      <div class="k-stat" id="f-gstat"></div>
+      <div class="k-lines" id="f-grep"></div>
+    </div>
+    <div style="min-width:0">
+      <div class="k-label"><span class="k-mono">kast find getTotal</span>, uses the compiler resolves</div>
+      <div class="k-stat" id="f-kstat"></div>
+      <pre class="k-surface k-term" id="f-kast"></pre>
+      <div class="k-cap" id="f-notes" style="margin-top:8px;display:grid;gap:4px"></div>
+    </div>
+  </div>`;
+pf.addEventListener('click', e => {
+  const b = e.target.closest('[data-b]');
+  if (b) {
+    const id = b.dataset.b;
+    F.pressed.has(id) ? F.pressed.delete(id) : F.pressed.add(id);
+    F.fresh = new Set(BREAKERS.find(x => x.id === id).lines.filter(present));
+    renderFind();
+  } else if (e.target.closest('#f-reset')) { F.pressed = new Set(DEFAULT_PRESSED); F.fresh = new Set(); renderFind(); }
+});
+function renderFind() {
+  const m = findModel();
+  pf.querySelectorAll('[data-b]').forEach(b => b.setAttribute('aria-pressed', F.pressed.has(b.dataset.b)));
+  const notUses = m.grep.length - m.grepUses;
+  document.getElementById('f-gstat').innerHTML =
+    `<span><span class="k-big">${m.grep.length}</span> <span class="k-label">${m.grep.length === 1 ? 'line' : 'lines'}</span></span>
+     <span class="k-status"><span class="k-dot" data-tone="warning"></span>${notUses} not ${notUses === 1 ? 'a use' : 'uses'}</span>
+     <span class="k-status"><span class="k-dot" data-tone="${m.missed.length ? 'danger' : ''}"></span>${m.missed.length} missed</span>
+     <span class="k-status"><span class="k-dot"></span>no edge: cannot say what is missing</span>`;
+  document.getElementById('f-kstat').innerHTML =
+    `<span><span class="k-big">${m.uses.length}</span> <span class="k-label">${m.uses.length === 1 ? 'use' : 'uses'}</span></span>
+     <span class="k-status"><span class="k-dot" data-tone="success"></span>complete</span>
+     <span class="k-status"><span class="k-dot"></span>${plural(m.text.length, 'text match', 'text matches')} listed apart</span>`;
+  const rows = m.grep.map(l => {
+    const [label, tone] = GREP_LABEL[l.kind];
+    return `<div class="k-line${F.fresh.has(l.id) ? ' new' : ''}"><div style="min-width:0"><span class="loc">${esc(l.file)}:${l.line}</span><code>${hiWord(l.code)}</code></div><span class="k-status"><span class="k-dot" data-tone="${tone}"></span>${label}</span></div>`;
+  });
+  m.missed.forEach(l => rows.push(`<div class="k-line miss${F.fresh.has(l.id) ? ' new' : ''}"><div style="min-width:0"><span class="loc">${esc(l.file)}:${l.line}, not returned</span><code>${esc(l.code)}</code></div><span class="k-status"><span class="k-dot" data-tone="danger"></span>missed use</span></div>`));
+  document.getElementById('f-grep').innerHTML = rows.join('');
+  document.getElementById('f-kast').innerHTML = kastOut(m);
+  document.getElementById('f-notes').innerHTML = findNotes(m).map(n => `<div>${esc(n)}</div>`).join('');
+  if (tab === 'find') setHead(findTitle(m), 'Press a change to edit a small shop project. Both searches run again after every edit.');
+}
+
+/* ---------- Tab 2: combine answers ---------- */
+const FUNCS = ['submit', 'cancel', 'quote', 'refund', 'ship', 'reprice', 'track', 'archive', 'resume'];
+const DEFAULT_TESTED = ['submit', 'quote', 'ship', 'track', 'archive', 'resume'];
+const FALSE_MATCH = {cancel:'// cancel() still needs a test, a comment in OrderTest.kt', refund:'invoice.refund(), a method of another class, in BillingTest.kt'};
+const SS = { tested: new Set(DEFAULT_TESTED), source:'kast', complete:true };
+const ps = document.getElementById('p-sets');
+ps.innerHTML = `
+  <div class="k-row" style="margin-bottom:16px;gap:12px">
+    <span class="k-label">Right side from</span>
+    <div class="k-seg" id="s-source"><button data-value="kast" aria-selected="true">Kast</button><button data-value="text" aria-selected="false">Text search</button></div>
+    <div class="k-seg" id="s-complete"><button data-value="yes" aria-selected="true">Complete</button><button data-value="no" aria-selected="false">Not complete</button></div>
+    <button class="k-btn" id="s-reset">Reset</button>
+  </div>
+  <div class="k-sets">
+    <div class="k-set"><div class="k-label">Public functions in orders</div><div class="k-chips" id="s-left"></div><div id="s-lv"></div><div class="k-cap">Click one to add or remove its test call.</div></div>
+    <div class="k-op">−</div>
+    <div class="k-set"><div class="k-label" id="s-rlabel"></div><div class="k-chips" id="s-right"></div><div id="s-rv"></div><div class="k-cap" id="s-rcap"></div></div>
+    <div class="k-op">=</div>
+    <div class="k-set"><div class="k-label">Public functions no test calls</div><div class="k-chips" id="s-res"></div><div id="s-resv"></div><div class="k-cap" id="s-rescap"></div></div>
+  </div>
+  <div class="k-surface k-term" style="margin-top:16px" id="s-cmd"></div>`;
+const verdict = (tone, text) => `<span class="k-verdict"><span class="k-dot" data-tone="${tone}"></span>${text}</span>`;
+const seg = (el, v) => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.value === v));
+ps.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.f) { const f = t.dataset.f; SS.tested.has(f) ? SS.tested.delete(f) : SS.tested.add(f); renderSets(); document.querySelector(`[data-f="${f}"]`).focus(); return; }
+  if (t.closest('#s-source')) SS.source = t.dataset.value;
+  else if (t.closest('#s-complete')) SS.complete = t.dataset.value === 'yes';
+  else if (t.id === 's-reset') { SS.tested = new Set(DEFAULT_TESTED); SS.source = 'kast'; SS.complete = true; }
+  else return;
+  renderSets();
+});
+function renderSets() {
+  seg(document.getElementById('s-source'), SS.source);
+  seg(document.getElementById('s-complete'), SS.complete ? 'yes' : 'no');
+  document.getElementById('s-complete').hidden = SS.source !== 'kast';
+  const text = SS.source === 'text';
+  const falses = text ? Object.keys(FALSE_MATCH).filter(f => !SS.tested.has(f)) : [];
+  const right = FUNCS.filter(f => SS.tested.has(f) || falses.includes(f));
+  const rejected = !text && !SS.complete;
+  const truth = FUNCS.filter(f => !SS.tested.has(f));
+  const result = FUNCS.filter(f => !right.includes(f));
+  document.getElementById('s-left').innerHTML = FUNCS.map(f => `<button class="k-chip${SS.tested.has(f) ? ' on' : ''}" data-f="${f}" aria-pressed="${SS.tested.has(f)}" title="${SS.tested.has(f) ? 'A test calls it' : 'No test calls it'}">${f}()</button>`).join('');
+  document.getElementById('s-lv').innerHTML = verdict('success', `${FUNCS.length}, complete`);
+  document.getElementById('s-rlabel').textContent = text ? 'Test lines that contain the name' : 'Functions a test calls directly';
+  document.getElementById('s-right').innerHTML = right.map(f => `<span class="k-chip${falses.includes(f) ? ' bad' : ''}" title="${falses.includes(f) ? esc(FALSE_MATCH[f]) : ''}">${f}()</span>`).join('') + (rejected ? '<span class="k-chip dash">stopped: refinement limit</span>' : '');
+  document.getElementById('s-rv').innerHTML = text ? verdict('', `${right.length} matches, no completeness claim`) : SS.complete ? verdict('success', `${right.length}, complete`) : verdict('warning', `at least ${right.length}, not complete`);
+  document.getElementById('s-rcap').textContent = text ? (falses.length ? 'False matches: ' + falses.map(f => FALSE_MATCH[f]).join('; ') + '.' : 'No false matches this time, but the list cannot say so.') : (SS.complete ? '' : 'The answer names why it stopped. More test calls may exist.');
+  const res = document.getElementById('s-res'), resv = document.getElementById('s-resv'), rescap = document.getElementById('s-rescap');
+  if (rejected) {
+    res.innerHTML = '<span class="k-chip dash">rejected</span>';
+    resv.innerHTML = verdict('danger', 'no result');
+    rescap.textContent = 'Subtracting a list that may be missing rows would claim functions are untested when they might not be.';
+  } else {
+    const dropped = truth.filter(f => !result.includes(f));
+    res.innerHTML = truth.map(f => dropped.includes(f) ? `<span class="k-chip out" title="Wrongly dropped by a false match">${f}()</span>` : `<span class="k-chip">${f}()</span>`).join('') || '<span class="k-chip dash">none</span>';
+    resv.innerHTML = text ? verdict(dropped.length ? 'danger' : '', `${plural(result.length, 'row')}, no completeness claim`) : verdict('success', `${result.length}, complete`);
+    rescap.textContent = text ? (dropped.length ? `${listOf(dropped.map(f => f + '()'))} ${dropped.length === 1 ? 'is' : 'are'} untested but missing, struck out here. The real output just leaves ${dropped.length === 1 ? 'it' : 'them'} out.` : '') : (result.length === 0 ? 'Complete and empty: every public function has a direct test call.' : 'Both sides are exact and complete, so the difference is exact too.');
+  }
+  document.getElementById('s-cmd').innerHTML = text
+    ? `<span class="p">$</span> rg -w -l 'cancel|submit|quote|…' src/test\n<span class="p"># a match list has no edge: a missed use and a false match look the same</span>`
+    : `<span class="p">$</span> kast recipe verdict --all --kind function --in orders --source-set test --relation callees\n<span class="p">$</span> kast recipe verdict --all --kind function --in orders --source-set main --visibility public \\\n    --without "$tested"${rejected ? '\n<span class="warn">rejected: the right side of --without is not complete</span>' : ''}`;
+  if (tab !== 'sets') return;
+  let t;
+  if (rejected) t = 'Kast rejects the subtraction: the right side is not complete, so the result would claim more than it knows.';
+  else if (text) { const d = truth.filter(f => !result.includes(f)); t = d.length ? `Text search drops ${listOf(d.map(f => f + '()'))} from the answer, and nothing in the result says so.` : 'Text search happens to give the right answer here, and nothing in it can tell you that.'; }
+  else t = result.length === 0 ? 'Every public function in orders has a direct test call, and the answer is complete.' : `${plural(result.length, 'public function')} in orders ${result.length === 1 ? 'has' : 'have'} no direct test call: ${listOf(result.map(f => f + '()'))}. Both sides are complete, so this is exact.`;
+  setHead(t, 'Click a function to change whether a test calls it. Then feed the right side from text search, or make it incomplete.');
+}
+
+/* ---------- Tab 3: follow a query ---------- */
+const NODES = [
+  {n:'You or an agent', s:'runs kast'},
+  {n:'Control', s:'native command'},
+  {n:'Coordinator', s:'plans the query'},
+  {n:'Host', s:'IntelliJ, per root'},
+  {n:'Answer', s:'rows and verdict'},
+];
+const ELABELS = ['args', 'query', 'reads', 'rows'];
+const FIND_OUT = 'submitOrder: <span class="hl">complete.</span>\n- shop.Checkout.submitOrder at src/main/kotlin/shop/Checkout.kt lines 12-30, used 3 times.\n  - src/main/kotlin/shop/CartController.kt: 1\n  - src/test/kotlin/shop/CheckoutTest.kt: 2';
+const STALE_OUT = '<span class="warn">rejected: the reference expired.</span>\nReferences expire after 10 minutes, or when the source changes.\nSelect again: kast find submitOrder --in checkout --fields ref';
+const SC = {
+  warm: {label:'Host already running', cmd:'kast find submitOrder', title:'A query runs through one private Host per project, and the answer says whether it is complete.', out:FIND_OUT, steps:[
+    [0, 'You run kast find submitOrder from the project root.'],
+    [1, 'Control finds the Host for this exact root. It is already running.'],
+    [2, 'The coordinator admits the query and plans it: declarations named submitOrder, then their uses.'],
+    [3, "The Host resolves both with IntelliJ IDEA's analysis of the Gradle project, with no IDE window."],
+    [4, 'One declaration, 3 uses, and the list is complete.', 'success']]},
+  cold: {label:'First query in a project', cmd:'kast find submitOrder', title:'The first query grants trust to that exact root and starts its Host, which can take minutes to index.', out:FIND_OUT, steps:[
+    [0, 'You run kast find submitOrder in a project Kast has not seen.'],
+    [1, 'No Host exists for this root. The first query grants trust to this exact root and starts its private Host.', 'info'],
+    [2, 'The coordinator admits the query and waits for the Host.'],
+    [3, 'The Host imports the Gradle project and builds its index. This can take several minutes.'],
+    [3, 'Meanwhile kast find can preview up to three text locations on stderr. A word match is a place to start reading, not a use.'],
+    [4, 'One declaration, 3 uses, and the list is complete.', 'success']]},
+  idle: {label:'Host stopped while idle', cmd:'kast find submitOrder', title:'A Host stops itself after 30 minutes without work, and the next query starts it again.', out:FIND_OUT, steps:[
+    [0, 'You come back after lunch and run kast find submitOrder.'],
+    [1, 'This root\'s Host stopped itself after 30 minutes without work. Control starts it again.', 'info'],
+    [2, 'The coordinator admits the query once the Host is ready.'],
+    [3, 'The Host answers from the project it already imported.'],
+    [4, 'One declaration, 3 uses, and the list is complete.', 'success']]},
+  maven: {label:'Maven project', cmd:'kast find submitOrder', title:'Kast reads Gradle projects, so it rejects a Maven project instead of guessing.', fail:2, out:'<span class="warn">rejected: Kast reads Gradle projects, and this is a Maven project.</span>', steps:[
+    [0, 'You run kast find submitOrder in a project built with Maven.'],
+    [1, 'Control receives the arguments.'],
+    [2, 'Kast reads Gradle projects only. This root has no Gradle build, so the query is rejected.', 'danger']]},
+  stale: {label:'Reuse a ref after an edit', cmd:'kast callers --ref "$ref"', title:'A reference expires after 10 minutes or when its source changes, so Kast rejects it instead of answering about old code.', fail:2, out:STALE_OUT, steps:[
+    [0, 'You copied $ref from an earlier answer, then edited Checkout.kt.'],
+    [1, 'Control passes the reference along.'],
+    [2, 'The reference was issued for source that has since changed. Kast rejects it.', 'danger']]},
+  retry: {label:'Retry a rejection unchanged', cmd:'kast callers --ref "$ref"', title:'Repeating an identical failed call gets the same rejection, so select again or change an input first.', fail:2, out:STALE_OUT, steps:[
+    [0, 'You run the rejected kast callers --ref "$ref" again, unchanged.'],
+    [1, 'Control passes the same reference along.'],
+    [2, 'Nothing changed, so the answer is the same rejection.', 'danger']]},
+  boundary: {label:'Value hits an external call', cmd:'kast impact --ref "$ref" --seed 1', title:'Where Kast cannot resolve the next step, the path stops, the answer names the stop, and it says it is not complete.', warn:true,
+    out:'loadCustomer() → val customer → render(customer)\n  → customer.email → Transport.send\n<span class="warn">stopped: UNRESOLVED_FLOW:EXTERNAL_CALL</span>\nnot complete: at least this path', steps:[
+    [0, 'You ask where the value returned by loadCustomer goes.'],
+    [1, 'Control passes the query along.'],
+    [2, 'The coordinator plans a value trace from the first call.'],
+    [3, 'The Host follows the value: val customer, render(customer), customer.email, Transport.send.'],
+    [3, 'Transport.send has no source to read, so the path stops there.', 'warning'],
+    [4, 'The answer is not complete. It claims at least this path and names where it stopped.', 'warning']]},
+};
+const FL = { sc:'warm', step: SC.warm.steps.length, timer: 0 };
+const pfl = document.getElementById('p-flow');
+pfl.innerHTML = `
+  <div class="k-row" style="margin-bottom:16px">
+    ${Object.entries(SC).map(([k, v]) => `<button class="k-btn" data-sc="${k}" aria-pressed="false">${esc(v.label)}</button>`).join('')}
+    <button class="k-btn primary" id="fl-run"><span class="k-plus" style="color:inherit">▶</span>Run again</button>
+  </div>
+  <div class="k-diagram" id="fl-svg"></div>
+  <div class="k-grid2" style="margin-top:12px">
+    <div style="min-width:0"><div class="k-label" id="fl-cmd"></div><div class="k-log" id="fl-log"></div></div>
+    <div style="min-width:0"><div class="k-label">Output</div><pre class="k-surface k-term" id="fl-out" style="margin-top:8px"></pre></div>
+  </div>`;
+pfl.addEventListener('click', e => {
+  const b = e.target.closest('[data-sc]');
+  if (b) { FL.sc = b.dataset.sc; run(); }
+  else if (e.target.closest('#fl-run')) run();
+});
+function run() {
+  clearInterval(FL.timer);
+  const n = SC[FL.sc].steps.length;
+  if (reduce) { FL.step = n; renderFlow(); return; }
+  FL.step = 1; renderFlow();
+  FL.timer = setInterval(() => { FL.step++; renderFlow(); if (FL.step >= n) clearInterval(FL.timer); }, 650);
+}
+function drawFlow() {
+  const sc = SC[FL.sc], shown = sc.steps.slice(0, FL.step);
+  const reached = Math.max(0, ...shown.map(s => s[0]));
+  const failShown = sc.fail != null && shown.some(s => s[2] === 'danger');
+  const done = FL.step >= sc.steps.length;
+  const box = document.getElementById('fl-svg'), w = box.clientWidth || 640, row = w >= 720;
+  let nodes, H;
+  if (row) { const gap = 56, nw = (w - gap * 4) / 5, nh = 52; nodes = NODES.map((d, i) => ({x:i * (nw + gap), y:4, w:nw, h:nh})); H = nh + 8; }
+  else { const nw = Math.min(w, 340), nh = 44, gap = 34; nodes = NODES.map((d, i) => ({x:0.5, y:i * (nh + gap) + 0.5, w:nw - 1, h:nh})); H = 5 * nh + 4 * gap + 2; }
+  let s = `<svg role="img" aria-label="${esc(sc.title)}" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}">
+    <defs>${['muted-foreground', 'chart-1'].map(c => `<marker id="ar-${c}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--${c})"/></marker>`).join('')}</defs>`;
+  for (let i = 0; i < 4; i++) {
+    const a = nodes[i], b = nodes[i + 1], lit = i + 1 <= reached, c = lit ? 'chart-1' : 'muted-foreground';
+    const dash = lit ? '' : ' stroke-dasharray="3 3"';
+    if (row) { const y = a.y + a.h / 2; s += `<line class="k-edge${lit ? ' lit' : ''}" x1="${a.x + a.w}" y1="${y}" x2="${b.x - 1}" y2="${y}" marker-end="url(#ar-${c})"${dash}/><text class="k-elabel" x="${(a.x + a.w + b.x) / 2}" y="${y - 7}" text-anchor="middle">${ELABELS[i]}</text>`; }
+    else { const x = a.x + 24; s += `<line class="k-edge${lit ? ' lit' : ''}" x1="${x}" y1="${a.y + a.h}" x2="${x}" y2="${b.y - 1}" marker-end="url(#ar-${c})"${dash}/><text class="k-elabel" x="${x + 10}" y="${(a.y + a.h + b.y) / 2 + 4}">${ELABELS[i]}</text>`; }
+  }
+  nodes.forEach((p, i) => {
+    let cls = i <= reached ? 'active' : '';
+    if (failShown && i === sc.fail) cls = 'fail';
+    if (sc.warn && done && i === 4) cls = 'fail';
+    const todo = i > reached ? ' stroke-dasharray="3 3"' : '';
+    const ny = row ? 21 : 19, sy = row ? 37 : 34;
+    s += `<g class="k-node ${cls}"><rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="6"${todo}/><text class="nm" x="${p.x + 10}" y="${p.y + ny}">${NODES[i].n}</text><text class="sb" x="${p.x + 10}" y="${p.y + sy}">${NODES[i].s}</text></g>`;
+  });
+  box.innerHTML = s + '</svg>';
+}
+function renderFlow() {
+  const sc = SC[FL.sc], done = FL.step >= sc.steps.length;
+  pfl.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sc === FL.sc));
+  document.getElementById('fl-cmd').innerHTML = `<span class="k-mono">$ ${esc(sc.cmd)}</span>`;
+  document.getElementById('fl-log').innerHTML = sc.steps.slice(0, FL.step).map((st, i) =>
+    `<div class="e${i === FL.step - 1 && !reduce ? ' k-line new' : ''}" style="${i === FL.step - 1 ? '' : ''}"><span class="who">${NODES[st[0]].n}</span><span class="k-row" style="gap:6px;flex-wrap:nowrap;align-items:baseline"><span class="k-dot" data-tone="${st[2] || ''}" style="transform:translateY(-1px)"></span><span>${esc(st[1])}</span></span></div>`).join('');
+  document.getElementById('fl-out').innerHTML = done ? sc.out : '<span class="p">running…</span>';
+  drawFlow();
+  if (tab === 'flow') setHead(sc.title, 'Pick what goes wrong. Each run follows the query through the parts of Kast.');
+}
+new ResizeObserver(() => { if (tab === 'flow') drawFlow(); }).observe(document.getElementById('app'));
+
+/* ---------- Tabs ---------- */
+const tabs = document.getElementById('tabs');
+tabs.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tab = b.dataset.value;
+  seg(tabs, tab);
+  ['find', 'sets', 'flow'].forEach(k => document.getElementById('p-' + k).hidden = k !== tab);
+  ({find:renderFind, sets:renderSets, flow:renderFlow})[tab]();
+});
+tabs.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const bs = [...tabs.querySelectorAll('button')], i = bs.findIndex(b => b.dataset.value === tab);
+  const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; n.click(); n.focus();
+});
+renderSets(); renderFlow(); renderFind();
+}
+</script>
+</body>
+</html>
