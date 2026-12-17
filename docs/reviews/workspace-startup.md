@@ -361,6 +361,26 @@ The original checkout paid the capture cost on restart, before the worktree time
 
 The fallback runs only when cloning is unsupported and a usable snapshot is missing. It skips a copy over 1 GiB or half the available space. A running Host that has never stopped cannot provide a local snapshot. For that case, import a compatible index before opening the worktree.
 
+## New worktree with a stopped sibling's model
+
+A new worktree can start from the imported Gradle model of a stopped sibling. In one trial the worktree Host was ready in **14.2 seconds** instead of 42.0 and 47.0 seconds, because it did not run Gradle sync.
+
+The CLI copies the sibling's selected project files beside its index and writes a relocation record. Before the project opens, the Host moves every path from the sibling's root to the new root, including the binary external model. IntelliJ then loads the modules from the moved module files. It has no workspace model cache, so its project tracker marks the project dirty and keeps no input checksums. The Host compares the current Gradle inputs with the sibling's checksums instead. When they match, it tells the tracker that the project is synchronized.
+
+I ran the trial on installed build `0.0.5497`, with the Host and distribution contract JARs of this change in the worktree container. The worktree was at the same revision as the sibling. A script did the CLI step on the stopped worktree: it removed the worktree's own project storage and wrote the sibling's model files and the record. I then timed `kast workspace wait` to readiness.
+
+| Start | Reuse outcome | Gradle sync | Ready |
+| --- | --- | ---: | ---: |
+| No model | `NO_IMPORTED_MODEL` | 26.6 | 42.0 |
+| No model | `NO_IMPORTED_MODEL` | 29.2 | 47.0 |
+| Moved sibling model | `CURRENT`, from 58 moved checksums | – | 14.2 |
+| Next restart of the same worktree | `CURRENT`, from the tracker | – | 11.9 |
+| The worktree's own model | `CURRENT`, from the tracker | – | 12.1 |
+
+After the moved open, `kast find admitManagedImportReuse` returned the declaration and both uses.
+
+These are single trials, and the CLI step was a script. Unit tests cover the CLI copy. The sibling must be stopped. While its Host runs, a new worktree still receives only the snapshot index. The moved model can name build-output JARs that a fresh worktree does not have yet. In this repository it named 734 such JARs under the relation adapter's native test output. IntelliJ treats them as missing roots, and the next real import drops them.
+
 ## Optional download for the first checkout
 
 The optional index cut the median time to the first complete report from **201.237 to 116.905 seconds** including the download. That saved 84.332 seconds (41.9%). The public image contained a 432,804,764-byte index layer. The command accepted it under the 1,000,000,000-byte limit and skipped every Gradle layer.

@@ -44,6 +44,7 @@ internal class IndexProjectLayout(private val root: Path) {
     private val tracker = "$cache/cache-state.xml"
     private val gradle = "$idea/gradle.xml"
     private val misc = "$idea/misc.xml"
+    private val modelCache = "$cache/project-model-cache/cache.data"
     private val required =
         setOf(
             workspace,
@@ -52,7 +53,7 @@ internal class IndexProjectLayout(private val root: Path) {
             misc,
             modules,
             "$external/project.dat",
-            "$cache/project-model-cache/cache.data",
+            modelCache,
         )
 
     fun accepts(name: String): Boolean =
@@ -65,8 +66,10 @@ internal class IndexProjectLayout(private val root: Path) {
      * their index entries before Gradle can recreate them. In that case transfer the portable index alone. Only probe
      * JARs under this workspace's admitted Gradle cache. The Host checks the actual imported model.
      */
-    fun canSeed(system: Path, project: IndexProject, gradleHome: Path): Boolean {
-        if (!matches(system, project)) return false
+    fun canSeed(system: Path, project: IndexProject, gradleHome: Path): Boolean =
+        matches(system, project) && librariesPresent(system, gradleHome)
+
+    private fun librariesPresent(system: Path, gradleHome: Path): Boolean {
         val path = system.resolve(libraries)
         if (Files.notExists(path, NOFOLLOW_LINKS)) return true
         val table = projectXml(path, "component") ?: return false
@@ -78,6 +81,26 @@ internal class IndexProjectLayout(private val root: Path) {
             }
         }
     }
+
+    /**
+     * A stopped donor's complete model, for a sibling workspace at another root to move, or null. The same library rule
+     * as [canSeed] applies. The donor's live storage may hold other files; only the selected ones leave it.
+     */
+    fun relocatable(system: Path, gradleHome: Path): IndexProjectFiles? =
+        select(system)?.takeIf { librariesPresent(system, gradleHome) }
+
+    /**
+     * Where [name], one of this layout's project files, lies in [target]'s layout. The workspace model cache holds
+     * absolute paths in a binary form that nothing here rewrites, so it stays with its root: IntelliJ loads the modules
+     * from the module files instead.
+     */
+    fun relocated(name: String, target: IndexProjectLayout): ProjectFilePlacement =
+        when {
+            name == modelCache -> ProjectFilePlacement.RootBound
+            name.startsWith("$cache/") -> ProjectFilePlacement.Moved(target.cache + name.removePrefix(cache))
+            name.startsWith("$idea/") -> ProjectFilePlacement.Moved(target.idea + name.removePrefix(idea))
+            else -> ProjectFilePlacement.Foreign
+        }
 
     /**
      * Identifies the Gradle cache JARs of a complete model's project and module libraries. A saved index compares this

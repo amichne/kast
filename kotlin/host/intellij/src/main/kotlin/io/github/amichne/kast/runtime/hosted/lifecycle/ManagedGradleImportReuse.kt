@@ -99,6 +99,8 @@ private fun managedImport(project: Project, root: CanonicalWorkspaceRoot): Manag
 }
 
 internal fun recordManagedGradleImport(project: Project, root: CanonicalWorkspaceRoot) {
+    // The import replaced any moved model, so the donor's checksums no longer describe the saved one.
+    RelocatedGradleModels.replaced(root)
     when (val import = managedImport(project, root)) {
         ManagedImport.Absent,
         ManagedImport.RootBuildMissing -> Unit
@@ -138,17 +140,58 @@ internal suspend fun managedGradleImportReuse(project: Project, root: CanonicalW
         }
     val recorded = PropertiesComponent.getInstance(project).getValue(LAST_MANAGED_IMPORT)
     if (recorded != Json.encodeToString(imported.identity)) return ManagedImportReuse.IMPORT_IDENTITY_CHANGED
+    val checksums =
+        when (val tracked = trackedGradleInputs(project, root)) {
+            is Refinement.Refined -> GradleInputEvidence.Tracked(tracked.value)
+            is Refinement.Rejected ->
+                RelocatedGradleModels.inputs(root)?.let(GradleInputEvidence::Relocated) ?: return tracked.failure
+        }
+    when (checksums) {
+        is GradleInputEvidence.Tracked -> Unit
+        is GradleInputEvidence.Relocated ->
+            if (readAction { ModuleManager.getInstance(project).modules.isEmpty() })
+                return ManagedImportReuse.NO_IMPORTED_MODEL
+    }
+    val inputs = compareGradleInputs(project, root, checksums.checksums, imported.structure)
+    if (inputs != ManagedImportReuse.CURRENT) return inputs
+    val reuse = moduleJdkReuse(project)
+    when (checksums) {
+        is GradleInputEvidence.Tracked -> Unit
+        is GradleInputEvidence.Relocated ->
+            if (reuse == ManagedImportReuse.CURRENT) RelocatedGradleModels.announceSynchronized(project, root)
+    }
+    return reuse
+}
+
+/** Where the checksums of the saved model's Gradle inputs come from. */
+private sealed interface GradleInputEvidence {
+    val checksums: Map<String, Long>
+
+    /** IntelliJ's project tracker saved them at the last successful import in this workspace. */
+    data class Tracked(override val checksums: Map<String, Long>) : GradleInputEvidence
+
+    /** A sibling's tracker saved them; the model moved here before the project opened. */
+    data class Relocated(val inputs: RelocatedGradleInputs) : GradleInputEvidence {
+        override val checksums: Map<String, Long>
+            get() = inputs.checksums
+    }
+}
+
+private fun trackedGradleInputs(
+    project: Project,
+    root: CanonicalWorkspaceRoot,
+): Refinement<Map<String, Long>, ManagedImportReuse> {
     val gradle = IntellijWorkspaceRefreshPort.GRADLE
     val tracker =
         ExternalSystemProjectTracker.getInstance(project) as? AutoImportProjectTracker
-            ?: return ManagedImportReuse.TRACKER_UNAVAILABLE
-    val saved = tracker.state.projectData[gradle.id]?.get(root.value) ?: return ManagedImportReuse.TRACKER_UNAVAILABLE
-    val settings = saved.settingsTracker ?: return ManagedImportReuse.INPUTS_UNAVAILABLE
-    if (saved.isDirty || settings.isDirty) return ManagedImportReuse.DIRTY
-    if (settings.settingsFiles.isEmpty()) return ManagedImportReuse.INPUTS_UNAVAILABLE
-    val inputs = compareGradleInputs(project, root, settings.settingsFiles, imported.structure)
-    if (inputs != ManagedImportReuse.CURRENT) return inputs
-    return moduleJdkReuse(project)
+            ?: return Refinement.Rejected(ManagedImportReuse.TRACKER_UNAVAILABLE)
+    val saved =
+        tracker.state.projectData[gradle.id]?.get(root.value)
+            ?: return Refinement.Rejected(ManagedImportReuse.TRACKER_UNAVAILABLE)
+    val settings = saved.settingsTracker ?: return Refinement.Rejected(ManagedImportReuse.INPUTS_UNAVAILABLE)
+    if (saved.isDirty || settings.isDirty) return Refinement.Rejected(ManagedImportReuse.DIRTY)
+    if (settings.settingsFiles.isEmpty()) return Refinement.Rejected(ManagedImportReuse.INPUTS_UNAVAILABLE)
+    return Refinement.Refined(settings.settingsFiles)
 }
 
 /**
