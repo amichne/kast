@@ -16,15 +16,13 @@
       "tests": ["src/test/UseTest.kt:2"],
       "uses_in_diff": 0,
       "completeness": {
-        "type": "complete",
-        "status": "complete",
-        "exhaustive": true,
+        "state": "complete",
         "failures": 0,
         "omissions": 0,
         "total": 2,
         "excluded_callback_calls": 0,
         "proof_model": { "id": "COMPILER_RESOLVED_STATIC_V1" },
-        "evidence_complete": true
+        "gaps": []
       },
       "rejection": null
     }

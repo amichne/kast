@@ -141,11 +141,19 @@ EXCLUDED='.document.original_evidence_summary.excluded_callback_calls // 0'
 EVIDENCE_PAGE='[(.document.evidence_window.type // "FINAL") + " " + ((.document.evidence_window.end // 0)|tostring)
   + " " + ((.document.deferred_evidence // []) | length | tostring), null]'
 EVIDENCE='((.document.evidence_window.type // "FINAL") == "FINAL") and ((.document.deferred_evidence // []) | length == 0)'
-COMPLETENESS="{type, status: .document.status, exhaustive: .document.coverage.exhaustive,
+# The completeness summary of the first page. Each gap is a reason that the page does not prove every row; an unknown
+# count is a gap, as a nonzero count is. The state is complete exactly when no gap remains. EVIDENCE_INCOMPLETE is
+# the last gap, so that a later evidence read can settle it at the end of the summary.
+COMPLETENESS="(([] + (if .type != \"complete\" or .document.status != \"complete\" then [\"PARTIAL_REPLY\"] else [] end)
+  + (if .document.coverage.exhaustive != true then [\"NOT_EXHAUSTIVE\"] else [] end)
+  + (if .document.original_evidence_summary.failure_count != 0 then [\"FAILURES\"] else [] end)
+  + (if .document.original_evidence_summary.omission_count != 0 then [\"OMISSIONS\"] else [] end)
+  + (if ($EVIDENCE) then [] else [\"EVIDENCE_INCOMPLETE\"] end)) as \$gaps
+  | {state: (if (\$gaps | length) == 0 then \"complete\" else \"partial\" end),
   failures: .document.original_evidence_summary.failure_count,
   omissions: .document.original_evidence_summary.omission_count,
   total: (.document.row_window.total // (.document.items | length)),
-  excluded_callback_calls: ($EXCLUDED), proof_model: .document.question.proof_model, evidence_complete: ($EVIDENCE)}"
+  excluded_callback_calls: ($EXCLUDED), proof_model: .document.question.proof_model, gaps: \$gaps})"
 # The declaration that owns a reference occurrence. A local owner, such as a val in a function body, has no
 # qualified name: it is named beside the nearest qualified declaration that contains it.
 LOCAL_OWNER='(if .local.compilerEvidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
@@ -179,7 +187,23 @@ meta_of() { printf '%s' "$1" | sed -n 's/^\["\([^"]*\)",.*$/\1/p'; }
 # The proof model can contain nested declared effect sets and rules. Split at the last field of the projection above,
 # not at a brace in the basis. A quoted string cannot contain the unescaped field name.
 completeness_of() {
-    printf '%s' "$1" | sed -n -e 's/^{"completeness"://' -e 's/^\({.*,"evidence_complete":[a-z]*}\),.*$/\1/p'
+    printf '%s' "$1" | sed -n -e 's/^{"completeness"://' -e 's/^\({.*,"gaps":\[[A-Z_",]*\]}\),.*$/\1/p'
+}
+
+# The summary $1 without its EVIDENCE_INCOMPLETE gap. With no gap left, the state becomes complete.
+evidence_settled() {
+    printf '%s' "$1" | sed -e 's/,"EVIDENCE_INCOMPLETE"\]}$/]}/' -e 's/\["EVIDENCE_INCOMPLETE"\]}$/[]}/' \
+        -e 's/^{"state":"partial",\(.*,"gaps":\[\]}\)$/{"state":"complete",\1/'
+}
+
+# The summary $1 with an EVIDENCE_INCOMPLETE gap, which is the last gap. The state becomes partial.
+evidence_unsettled() {
+    case "$1" in
+        *'"EVIDENCE_INCOMPLETE"]}') printf '%s' "$1" ;;
+        *'"gaps":[]}') printf '%s' "$1" | sed -e 's/"gaps":\[\]}$/"gaps":["EVIDENCE_INCOMPLETE"]}/' \
+            -e 's/^{"state":"complete",/{"state":"partial",/' ;;
+        *) printf '%s' "$1" | sed 's/"\]}$/","EVIDENCE_INCOMPLETE"]}/' ;;
+    esac
 }
 
 # First page of a query: metadata, completeness, then either an array of items or a string of joined site rows.
@@ -338,12 +362,12 @@ read_page() {
 }
 
 # A first page presents only the evidence that fits beside its rows, so its evidence_window can say MORE. Read a
-# retained result's evidence from position 0, after its last row, and settle evidence_complete on all of it. Evidence
+# retained result's evidence from position 0, after its last row, and settle the evidence gap on all of it. Evidence
 # stays incomplete when a page defers an entry. $1 completeness, $2 result, then the same output as the rows.
 settled_completeness() {
     completeness=$1 ref=$2
     shift 2
-    case "$completeness" in *'"evidence_complete":false}') ;; *) printf '%s' "$completeness"; return 0 ;; esac
+    case "$completeness" in *'"EVIDENCE_INCOMPLETE"]}') ;; *) printf '%s' "$completeness"; return 0 ;; esac
     if [ "$ref" = "none" ]; then printf '%s' "$completeness"; return 0; fi
     rows=$(printf '%s' "$completeness" | sed -n 's/^.*"total":\([0-9][0-9]*\),.*$/\1/p')
     [ -n "$rows" ] || refuse PAGE_UNREADABLE
@@ -362,7 +386,7 @@ settled_completeness() {
             *) break ;;
         esac
     done
-    printf '%s' "$completeness" | sed "s/\"evidence_complete\":false}\$/\"evidence_complete\":$complete}/"
+    if "$complete"; then evidence_settled "$completeness"; else printf '%s' "$completeness"; fi
 }
 
 # Items of every page after the first, with the same presentation as the first page.
@@ -417,7 +441,7 @@ cmd_collect() {
     if [ "$query_status" -ne 0 ]; then
         partial_exit "$query_status" || pass_through "$first" "$query_status"
         case "$first" in
-            '["'*'",{"type":"partial","status":"partial",'*) PARTIAL_PAGES=accept ;;
+            '["'*'",{"state":"partial",'*'"gaps":["PARTIAL_REPLY"'*) PARTIAL_PAGES=accept ;;
             *) pass_through "$first" "$query_status" ;;
         esac
     fi
@@ -443,7 +467,7 @@ cmd_collect() {
     # The last evidence page settles only the evidence window. A deferred row on any page still lacks its proof.
     case "$items" in
         *'"type":"DEFERRED_DETAIL"'*)
-            completeness=$(printf '%s' "$completeness" | sed 's/"evidence_complete":true}$/"evidence_complete":false}/') ;;
+            completeness=$(evidence_unsettled "$completeness") ;;
     esac
     if [ "$ref" = "none" ]; then handle=null; else handle="\"$ref\""; fi
     printf '{"completeness":%s,"result":%s,"items":[%s]}\n' "$completeness" "$handle" "$items"
@@ -478,7 +502,7 @@ select_declaration() {
         pass_through "$discovery" $status
     }
     case "$discovery" in
-        '{"completeness":{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'*'"evidence_complete":true}'*) ;;
+        '{"completeness":{"state":"complete",'*'"gaps":[]}'*) ;;
         *) refuse SELECTION_INCOMPLETE ;;
     esac
     refs=$(printf '%s' "$discovery" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//')
@@ -772,7 +796,7 @@ group_by_file() {
 # True for a completeness summary that proves a complete answer.
 is_complete() {
     case "$1" in
-        '{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'*'"evidence_complete":true}')
+        '{"state":"complete",'*'"gaps":[]}')
             return 0 ;;
     esac
     return 1
@@ -1106,7 +1130,7 @@ constructor_names() {
     listing=$(SYMBOL=$projection cmd_collect --all --in "$1" --kind constructor --fields signature,location) || status=$?
     if [ "$status" -ne 0 ]; then
         case "$listing" in
-            '{"completeness":{"type":"partial",'*) partial_exit "$status" && refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
+            '{"completeness":{"state":"partial",'*) partial_exit "$status" && refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
         esac
         pass_through "$listing" "$status"
     fi
@@ -1596,21 +1620,27 @@ function render(root,    type) {
 }
 
 # The completeness summary as words: "complete", or what keeps it from being complete.
-function completeness_words(v,    words, excluded) {
+function completeness_words(v,    words, gaps, i) {
     if (!v || T[v] != "o") return "completeness unknown"
-    if (str(v, "type") == "complete" && str(v, "status") == "complete" && str(v, "exhaustive") == "true" &&
-        str(v, "failures") == "0" && str(v, "omissions") == "0" && str(v, "evidence_complete") == "true")
-        words = "complete"
+    gaps = get(v, "gaps")
+    if (str(v, "state") == "complete" && gaps && C[gaps] == 0) words = "complete"
     else {
-        words = "not complete: status " str(v, "status")
-        if (str(v, "exhaustive") != "true") words = words ", not exhaustive"
-        if (present(v, "failures") && str(v, "failures") != "0") words = words ", " plural(str(v, "failures"), "failure", "failures")
-        if (present(v, "omissions") && str(v, "omissions") != "0") words = words ", " plural(str(v, "omissions"), "omission", "omissions")
-        if (str(v, "evidence_complete") != "true") words = words ", evidence incomplete"
+        words = "not complete:"
+        for (i = 1; gaps && i <= C[gaps]; i++) words = words (i > 1 ? "," : "") " " gap_words(v, V[E[gaps, i]])
     }
-    excluded = str(v, "excluded_callback_calls")
-    if (excluded != "" && excluded != "0") words = words "; " plural(excluded, "stored-lambda call", "stored-lambda calls") " left out"
+    i = str(v, "excluded_callback_calls")
+    if (i != "" && i != "0") words = words "; " plural(i, "stored-lambda call", "stored-lambda calls") " left out"
     return words
+}
+
+# One completeness gap as words. A count that Kast did not report is named as unknown.
+function gap_words(v, gap) {
+    if (gap == "PARTIAL_REPLY") return "partial reply"
+    if (gap == "NOT_EXHAUSTIVE") return "not exhaustive"
+    if (gap == "FAILURES") return present(v, "failures") ? plural(str(v, "failures"), "failure", "failures") : "failures unknown"
+    if (gap == "OMISSIONS") return present(v, "omissions") ? plural(str(v, "omissions"), "omission", "omissions") : "omissions unknown"
+    if (gap == "EVIDENCE_INCOMPLETE") return "evidence incomplete"
+    return "gap " gap
 }
 
 # "file:12-30" as "file lines 12-30", "file:12" as "file line 12".

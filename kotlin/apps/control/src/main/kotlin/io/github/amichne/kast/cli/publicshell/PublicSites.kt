@@ -88,9 +88,7 @@ internal class SitesCollector(tool: SitesTool, private val files: SitesFiles) {
 }
 
 private fun SitesPageDocument<*>.completeness(evidenceComplete: Boolean): SitesCompleteness =
-    SitesCompleteness(
-        type = SitesReplyType.COMPLETE,
-        status = SitesReplyType.COMPLETE,
+    SitesCompleteness.of(
         exhaustive = coverage.exhaustive,
         failures = evidenceSummary?.failureCount?.value,
         omissions = evidenceSummary?.omissionCount?.value,

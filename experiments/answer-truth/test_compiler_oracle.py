@@ -88,11 +88,10 @@ class GradeTest(unittest.TestCase):
                                                          self.inside))
 
     def test_a_kast_site_outside_the_workspace_shape_is_malformed(self) -> None:
-        verdict = {"type": "complete", "status": "complete", "exhaustive": True, "failures": 0, "omissions": 0,
-                   "evidence_complete": True}
-        good = {"completeness": verdict, "sites": [{"file": "core/x/src/main/kotlin/A.kt", "line": 3}]}
+        completeness = {"state": "complete", "failures": 0, "omissions": 0, "total": 1, "excluded_callback_calls": 0, "gaps": []}
+        good = {"completeness": completeness, "sites": [{"file": "core/x/src/main/kotlin/A.kt", "line": 3}]}
         self.assertEqual(frozenset({"core/x/src/main/kotlin/A.kt:3"}), co.kast_answer(0, json.dumps(good), 1.0).sites)
-        bad = {"completeness": verdict, "sites": [{"file": "../A.kt", "line": 3}]}
+        bad = {"completeness": completeness, "sites": [{"file": "../A.kt", "line": 3}]}
         with self.assertRaises(ValueError):
             co.kast_answer(0, json.dumps(bad), 1.0)
 

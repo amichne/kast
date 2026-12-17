@@ -251,7 +251,7 @@ Source evidence:
 
 ### completeness
 
-The summary that `kast recipe collect` and the answers built on it print beside the rows they read: the reply status, whether the search was exhaustive, its failure and omission counts, its row total, and whether every evidence page was read. An answer is complete only when this summary proves every row and its evidence.
+The summary that `kast recipe collect` and the answers built on it print beside the rows they read: a state, the gaps that keep the answer from proving every row, its failure and omission counts and its row total. The state is complete only when there is no gap: the reply is complete, the search was exhaustive, no failure or omission occurred, and every evidence page was read.
 
 Example: `Completeness: complete, 12 rows.` lets an agent report that no other row exists in the requested scope.
 Keep distinct: Complete coverage and partial coverage describe one reply. Completeness summarizes every page of one collected answer, including its deferred evidence.
