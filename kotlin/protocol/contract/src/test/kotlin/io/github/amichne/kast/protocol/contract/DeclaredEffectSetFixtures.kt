@@ -3,7 +3,7 @@ package io.github.amichne.kast.protocol.contract
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.json.Json
 
-/** EffectSet documents, files, and refined primitives the set ingress tests share. */
+/** Declared effect set documents, files, and refined primitives the set ingress tests share. */
 internal object DeclaredEffectSetFixtures {
     /** Case-owned files: a fixed manifest and set bytes, recording every set read. */
     class ScriptedFiles(

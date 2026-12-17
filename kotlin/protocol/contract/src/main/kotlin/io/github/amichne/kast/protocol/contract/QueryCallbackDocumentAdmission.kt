@@ -318,7 +318,8 @@ private fun admitDependencyContractFlow(
 }
 
 /**
- * An exhaustive owner scan, or a declared effect the body contradicted, which keeps the scan incomplete and names the cause.
+ * An exhaustive owner scan, or a declared effect the body contradicted, which keeps the scan incomplete and names the
+ * cause.
  */
 private fun QueryCallbackFlowDocument.Observed.admitsDependencyContractScan(
     binding: QueryCallbackBindingDocument.DependencyContract

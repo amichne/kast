@@ -167,7 +167,8 @@ private val affectedFlags =
     )
 
 /**
- * `query impact` takes one reference, the seed and flow of its run, and the relation scope and declared effect sets of its callers.
+ * `query impact` takes one reference, the seed and flow of its run, and the relation scope and declared effect sets of
+ * its callers.
  */
 private val impactFlags =
     setOf(

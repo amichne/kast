@@ -40,7 +40,10 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** `kast declared-effects check` admits a Host reply only when the installed `declared-effects.check` schema accepts it. */
+/**
+ * `kast declared-effects check` admits a Host reply only when the installed `declared-effects.check` schema accepts
+ * it.
+ */
 class DeclaredEffectsCheckReplySchemaTest {
     private val live =
         EvidenceBasis.Live(
@@ -61,7 +64,10 @@ class DeclaredEffectsCheckReplySchemaTest {
         for (basis in listOf(live, published)) for (outcome in outcomes(basis)) for (detail in
             ToolOutputDetail.entries) {
             val document = outcome.document(detail)
-            assertTrue(McpStructuredResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, document), "$document")
+            assertTrue(
+                McpStructuredResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, document),
+                "$document",
+            )
         }
     }
 
@@ -82,7 +88,12 @@ class DeclaredEffectsCheckReplySchemaTest {
                 OperationOutcome.Rejected(QueryRunRejection.DeclaredEffectSetRejected(failure))
             )
         for (detail in ToolOutputDetail.entries) {
-            assertTrue(McpStructuredResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, check.document(detail)))
+            assertTrue(
+                McpStructuredResults.validatesOperation(
+                    CanonicalOperation.DECLARED_EFFECTS_CHECK,
+                    check.document(detail),
+                )
+            )
             assertTrue(McpStructuredResults.validatesOperation(CanonicalOperation.QUERY_RUN, query.document(detail)))
         }
     }
@@ -91,7 +102,9 @@ class DeclaredEffectsCheckReplySchemaTest {
     @Test
     fun `an unknown outcome, set, or binding is not a sets check reply`() {
         val replies =
-            Json.parseToJsonElement(checkNotNull(javaClass.getResource("/declared-effects-check/replies.json")).readText())
+            Json.parseToJsonElement(
+                checkNotNull(javaClass.getResource("/declared-effects-check/replies.json")).readText()
+            )
                 .jsonObject
         val valid = replies.getValue("valid").jsonObject
         assertTrue(McpStructuredResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, valid))
@@ -106,23 +119,27 @@ class DeclaredEffectsCheckReplySchemaTest {
         }
     }
 
-    private fun outcomes(basis: EvidenceBasis): List<ProjectedOperationOutcome> {
-        val admitted =
-            DeclaredEffectsCheckSetDocument.Admitted(
-                text("kast/effects/steps.json"),
-                DeclaredEffectSetIdDocument.parse("acme-steps").refined(),
-                DeclaredEffectSetVersionDocument.parse(1).refined(),
-                DeclaredEffectSetDigest.parse("b".repeat(64)).refined(),
-                BoundedProtocolList.create(
-                        listOf(
-                            DeclaredEffectsCheckRuleDocument(
-                                CallbackEffectRuleIdDocument.parse("steps.step").refined(),
-                                DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE),
-                            )
+    private fun admittedSet(): DeclaredEffectsCheckSetDocument =
+        DeclaredEffectsCheckSetDocument.Admitted(
+            text("kast/effects/steps.json"),
+            DeclaredEffectSetIdDocument.parse("acme-steps").refined(),
+            DeclaredEffectSetVersionDocument.parse(1).refined(),
+            DeclaredEffectSetDigest.parse("b".repeat(64)).refined(),
+            BoundedProtocolList.create(
+                    listOf(
+                        DeclaredEffectsCheckRuleDocument(
+                            CallbackEffectRuleIdDocument.parse("steps.step").refined(),
+                            DeclaredEffectsCheckRuleBindingDocument.Applies(
+                                DeclaredEffectsCheckRuleOriginDocument.WORKSPACE
+                            ),
                         )
                     )
-                    .refined(),
-            )
+                )
+                .refined(),
+        )
+
+    private fun outcomes(basis: EvidenceBasis): List<ProjectedOperationOutcome> {
+        val admitted = admittedSet()
         val verdicts = verdictSet()
         val rejected =
             DeclaredEffectsCheckSetDocument.Rejected(
@@ -131,20 +148,18 @@ class DeclaredEffectsCheckReplySchemaTest {
             )
         fun envelope(sets: List<DeclaredEffectsCheckSetDocument>) =
             EvidenceEnvelope(CanonicalOperation.DECLARED_EFFECTS_CHECK.id, basis, DeclaredEffectsCheckResult.of(sets))
+        fun partial(sets: List<DeclaredEffectsCheckSetDocument>, qualification: DeclaredEffectsCheckQualification) =
+            CanonicalDeclaredEffectsCheckCliDocuments.project(OperationOutcome.Qualified(envelope(sets), qualification))
         return listOf(
             CanonicalDeclaredEffectsCheckCliDocuments.project(OperationOutcome.Complete(envelope(listOf(admitted)))),
-            CanonicalDeclaredEffectsCheckCliDocuments.project(
-                OperationOutcome.Qualified(envelope(listOf(admitted, rejected)), DeclaredEffectsCheckQualification.RULES_NOT_APPLIED)
-            ),
-            CanonicalDeclaredEffectsCheckCliDocuments.project(
-                OperationOutcome.Qualified(envelope(listOf(verdicts)), DeclaredEffectsCheckQualification.RULES_NOT_APPLIED)
-            ),
-            CanonicalDeclaredEffectsCheckCliDocuments.project(
-                OperationOutcome.Qualified(envelope(listOf(admitted)), DeclaredEffectsCheckQualification.RULES_COMPILER_PROVEN)
-            ),
+            partial(listOf(admitted, rejected), DeclaredEffectsCheckQualification.RULES_NOT_APPLIED),
+            partial(listOf(verdicts), DeclaredEffectsCheckQualification.RULES_NOT_APPLIED),
+            partial(listOf(admitted), DeclaredEffectsCheckQualification.RULES_COMPILER_PROVEN),
             CanonicalDeclaredEffectsCheckCliDocuments.project(
                 OperationOutcome.Rejected(
-                    DeclaredEffectsCheckRejection(QueryDeclaredEffectSetFailureDocument.ManifestMissing(text("kast-declared-effects.json")))
+                    DeclaredEffectsCheckRejection(
+                        QueryDeclaredEffectSetFailureDocument.ManifestMissing(text("kast-declared-effects.json"))
+                    )
                 )
             ),
         )
@@ -180,7 +195,9 @@ class DeclaredEffectsCheckReplySchemaTest {
                         ),
                         rule(
                             "flow.eager",
-                            DeclaredEffectsCheckRuleBindingDocument.Contradicted(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE),
+                            DeclaredEffectsCheckRuleBindingDocument.Contradicted(
+                                DeclaredEffectsCheckRuleOriginDocument.WORKSPACE
+                            ),
                         ),
                         rule(
                             "flow.value",

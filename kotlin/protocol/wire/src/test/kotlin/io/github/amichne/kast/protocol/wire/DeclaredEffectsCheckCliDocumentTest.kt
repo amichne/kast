@@ -32,7 +32,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * `kast declared-effects check --json` keeps every set's and rule's typed outcome; the expected documents are written by hand.
+ * `kast declared-effects check --json` keeps every set's and rule's typed outcome; the expected documents are written
+ * by hand.
  */
 class DeclaredEffectsCheckCliDocumentTest {
     private val digest = "a".repeat(64)
@@ -115,7 +116,9 @@ class DeclaredEffectsCheckCliDocumentTest {
                 listOf(
                     steps(
                         "steps-run" to
-                            DeclaredEffectsCheckRuleBindingDocument.Contradicted(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE),
+                            DeclaredEffectsCheckRuleBindingDocument.Contradicted(
+                                DeclaredEffectsCheckRuleOriginDocument.WORKSPACE
+                            ),
                         "steps-value" to
                             DeclaredEffectsCheckRuleBindingDocument.NotApplied(
                                 DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
@@ -174,7 +177,10 @@ class DeclaredEffectsCheckCliDocumentTest {
     private fun steps(ruleBinding: DeclaredEffectsCheckRuleBindingDocument): DeclaredEffectsCheckSetDocument =
         steps("steps-run" to ruleBinding)
 
-    private fun steps(vararg rules: Pair<String, DeclaredEffectsCheckRuleBindingDocument>): DeclaredEffectsCheckSetDocument =
+    private fun steps(
+        vararg rules: Pair<String, DeclaredEffectsCheckRuleBindingDocument>,
+    ): DeclaredEffectsCheckSetDocument =
+
         DeclaredEffectsCheckSetDocument.Admitted(
             text("effects/steps.json"),
             DeclaredEffectSetIdDocument.parse("acme-steps").refined(),

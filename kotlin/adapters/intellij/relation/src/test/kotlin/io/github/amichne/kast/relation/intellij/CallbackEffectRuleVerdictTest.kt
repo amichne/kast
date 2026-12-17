@@ -12,7 +12,10 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateName
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** `kast declared-effects check` reports for each rule the verdict a query applies to the same compiler-only evidence. */
+/**
+ * `kast declared-effects check` reports for each rule the verdict a query applies to the same compiler-only
+ * evidence.
+ */
 class CallbackEffectRuleVerdictTest {
     private val exactlyOnce = inPlace(CallbackDependencyInvocationKind.EXACTLY_ONCE)
     private val atMostOnce = inPlace(CallbackDependencyInvocationKind.AT_MOST_ONCE)

@@ -109,7 +109,8 @@ class DeclaredCallbackEffectsTest {
             assertEquals(CallbackDependencyInvocationKind.EXACTLY_ONCE, contract.invocationKind)
             val flow = flow(contract, CallbackInvocationScan.EXHAUSTIVE, emptySet()).value()
             assertTrue(flow.obligations.isEmpty())
-            val projection = flow.canonicalProjection().verifyFixture(DeclaredCallbackEffectsTest::class.java, "declared-effect")
+            val projection =
+                flow.canonicalProjection().verifyFixture(DeclaredCallbackEffectsTest::class.java, "declared-effect")
             assertTrue(projection.contains("DECLARED_BY_PACK"))
             assertTrue(projection.contains("acme-steps"))
             assertTrue(projection.contains("steps.run"))
@@ -150,7 +151,10 @@ class DeclaredCallbackEffectsTest {
         with(fixture) {
             val contract = fromDeclaredEffect(rule("steps.run", target.evidence.compilerIdentity, position = 1)).value()
             val contradicted =
-                setOf(CallbackInvocationFlowCause.STORED_CALLBACK, CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED)
+                setOf(
+                    CallbackInvocationFlowCause.STORED_CALLBACK,
+                    CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED,
+                )
             assertEquals(
                 contradicted,
                 flow(contract, CallbackInvocationScan.INCOMPLETE, contradicted).value().obligations,
@@ -199,7 +203,13 @@ class DeclaredCallbackEffectsTest {
         )
 
     private fun CallbackInvocationFlowFixture.fromDeclaredEffect(rule: DeclaredCallbackEffectRule) =
-        CallbackDependencyContract.fromDeclaredEffect(lease.identity, occurrence(20, 80), supplyingOwner, target.evidence, rule)
+        CallbackDependencyContract.fromDeclaredEffect(
+            lease.identity,
+            occurrence(20, 80),
+            supplyingOwner,
+            target.evidence,
+            rule,
+        )
 
     private fun CallbackInvocationFlowFixture.external() =
         io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence.fromBoundary(

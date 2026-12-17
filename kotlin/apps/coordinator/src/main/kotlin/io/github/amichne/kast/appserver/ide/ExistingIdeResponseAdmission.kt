@@ -19,7 +19,8 @@ internal fun ExistingIdeReadOperation.admitResponse(
             ExistingIdeReadOperation.SOURCE_READ -> CanonicalOperationWireBindings.sourceRead.decodeOutcome(raw)
             ExistingIdeReadOperation.DIAGNOSTIC_CHECK ->
                 CanonicalOperationWireBindings.diagnosticCheck.decodeOutcome(raw)
-            ExistingIdeReadOperation.DECLARED_EFFECTS_CHECK -> CanonicalOperationWireBindings.declaredEffectsCheck.decodeOutcome(raw)
+            ExistingIdeReadOperation.DECLARED_EFFECTS_CHECK ->
+                CanonicalOperationWireBindings.declaredEffectsCheck.decodeOutcome(raw)
         }
     return when (decoded) {
         is WireDecoding.Rejected -> Refinement.Rejected(ExistingIdeResponseDecodeFailure.Wire(decoded.failure))

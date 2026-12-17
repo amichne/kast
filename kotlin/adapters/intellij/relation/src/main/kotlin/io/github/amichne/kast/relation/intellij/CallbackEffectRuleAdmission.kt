@@ -11,7 +11,7 @@ import io.github.amichne.kast.relation.contract.DeclaredEffectSetVersion
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleId
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
 
-/** EffectSet primitives were admitted by ingress with the same grammar, so a rejection here is a defect. */
+/** Declared effect set primitives were admitted by ingress with the same grammar, so a rejection here is a defect. */
 internal fun QueryCallbackEffectRuleReferenceDocument.admittedRuleIdentity(): DeclaredCallbackEffectRuleIdentity =
     DeclaredCallbackEffectRuleIdentity(
         DeclaredEffectSetId.parse(set.value).admittedOrDefect(),

@@ -139,7 +139,10 @@ private fun lowerRun(
     )
 }
 
-/** `--declared-effects` applies every declared set; `--declared-effects=ID[,ID...]` applies only those, each named once. */
+/**
+ * `--declared-effects` applies every declared set; `--declared-effects=ID[,ID...]` applies only those, each named
+ * once.
+ */
 internal fun parseDeclaredEffects(
     arguments: LexicalArguments
 ): Refinement<QueryDeclaredEffectSetsDocument?, PublicCliArgumentFailure> {

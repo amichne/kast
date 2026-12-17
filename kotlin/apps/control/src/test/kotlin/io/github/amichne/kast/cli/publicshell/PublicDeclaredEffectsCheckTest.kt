@@ -30,43 +30,16 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 /**
- * `kast declared-effects check` reaches the Host through the session's canonical read, and the shell exit follows the reply: a
- * whole listing exits 0, and a listing with a rejected set, a rule the compiler already proves, or an unreadable
- * manifest exits 10.
+ * `kast declared-effects check` reaches the Host through the session's canonical read, and the shell exit follows the
+ * reply: a whole listing exits 0, and a listing with a rejected set, a rule the compiler already proves, or an
+ * unreadable manifest exits 10.
  */
 class PublicDeclaredEffectsCheckTest {
     // Budget: the Host reply is scripted at the session's canonical-read seam; no child, IDE, or socket.
     @Test
     fun `each reply keeps its document and maps to its shell exit`(@TempDir temporary: Path) {
         val directory = temporary.toRealPath()
-        val broken = text("kast/effects/broken.json")
-        val qualified =
-            OperationOutcome.Qualified(
-                envelope(
-                    listOf(
-                        DeclaredEffectsCheckSetDocument.Rejected(
-                            broken,
-                            QueryDeclaredEffectSetFailureDocument.Malformed(broken),
-                        )
-                    )
-                ),
-                DeclaredEffectsCheckQualification.RULES_NOT_APPLIED,
-            )
-        // Every rule binds, but the compiler already proves each answer: the listing exits 10 with its own cause.
-        val proven = OperationOutcome.Qualified(envelope(emptyList()), DeclaredEffectsCheckQualification.RULES_COMPILER_PROVEN)
-        val missing =
-            OperationOutcome.Rejected(
-                DeclaredEffectsCheckRejection(QueryDeclaredEffectSetFailureDocument.ManifestMissing(text("kast-declared-effects.json")))
-            )
-        for ((outcome, expected) in
-            listOf(
-                CanonicalDeclaredEffectsCheckCliDocuments.project(OperationOutcome.Complete(envelope(emptyList()))) to
-                    Expected(PublicShellExit.COMPLETE, "complete"),
-                CanonicalDeclaredEffectsCheckCliDocuments.project(qualified) to Expected(PublicShellExit.SEMANTIC, "partial"),
-                CanonicalDeclaredEffectsCheckCliDocuments.project(proven) to Expected(PublicShellExit.SEMANTIC, "partial"),
-                CanonicalDeclaredEffectsCheckCliDocuments.project(missing) to
-                    Expected(PublicShellExit.SEMANTIC, "rejected", "rejected_document"),
-            )) {
+        for ((outcome, expected) in cases()) {
             val reads = mutableListOf<DaemonCanonicalRead>()
             val output =
                 preparePublicCli(
@@ -84,6 +57,41 @@ class PublicDeclaredEffectsCheckTest {
             assertEquals(expected.status, document.getValue("status").jsonPrimitive.content)
             assertEquals("declared-effects.check", document.getValue("operation").jsonPrimitive.content)
         }
+    }
+
+    private fun cases(): List<Pair<ProjectedOperationOutcome, Expected>> {
+        val broken = text("kast/effects/broken.json")
+        val partial =
+            OperationOutcome.Qualified(
+                envelope(
+                    listOf(
+                        DeclaredEffectsCheckSetDocument.Rejected(
+                            broken,
+                            QueryDeclaredEffectSetFailureDocument.Malformed(broken),
+                        )
+                    )
+                ),
+                DeclaredEffectsCheckQualification.RULES_NOT_APPLIED,
+            )
+        // Every rule binds, but the compiler already proves each answer: the listing exits 10 with its own cause.
+        val proven =
+            OperationOutcome.Qualified(envelope(emptyList()), DeclaredEffectsCheckQualification.RULES_COMPILER_PROVEN)
+        val missing =
+            OperationOutcome.Rejected(
+                DeclaredEffectsCheckRejection(
+                    QueryDeclaredEffectSetFailureDocument.ManifestMissing(text("kast-declared-effects.json"))
+                )
+            )
+        return listOf(
+            CanonicalDeclaredEffectsCheckCliDocuments.project(OperationOutcome.Complete(envelope(emptyList()))) to
+                Expected(PublicShellExit.COMPLETE, "complete"),
+            CanonicalDeclaredEffectsCheckCliDocuments.project(partial) to
+                Expected(PublicShellExit.SEMANTIC, "partial"),
+            CanonicalDeclaredEffectsCheckCliDocuments.project(proven) to
+                Expected(PublicShellExit.SEMANTIC, "partial"),
+            CanonicalDeclaredEffectsCheckCliDocuments.project(missing) to
+                Expected(PublicShellExit.SEMANTIC, "rejected", "rejected_document"),
+        )
     }
 
     private data class Expected(val exit: PublicShellExit, val status: String, val reply: String = status)

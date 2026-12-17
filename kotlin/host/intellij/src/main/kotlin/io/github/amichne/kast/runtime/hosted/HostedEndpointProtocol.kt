@@ -81,7 +81,10 @@ internal sealed interface HostedRequest {
 
     data class Diagnostic(override val root: CanonicalWorkspaceRoot, val request: DiagnosticCheckRequest) : Read
 
-    data class DeclaredEffectsCheck(override val root: CanonicalWorkspaceRoot, val request: DeclaredEffectsCheckRequest) : Read
+    data class DeclaredEffectsCheck(
+        override val root: CanonicalWorkspaceRoot,
+        val request: DeclaredEffectsCheckRequest,
+    ) : Read
 }
 
 internal object HostedRequests {

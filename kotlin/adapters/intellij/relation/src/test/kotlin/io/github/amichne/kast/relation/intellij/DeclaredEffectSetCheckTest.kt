@@ -38,7 +38,9 @@ class DeclaredEffectSetCheckTest {
     private val malformed =
         DeclaredEffectSetLoad.Rejected(
             path("effects/broken.json"),
-            DeclaredEffectSetFailure.MalformedDocument(CallbackEffectDocumentSource.EffectSet(path("effects/broken.json"))),
+            DeclaredEffectSetFailure.MalformedDocument(
+                CallbackEffectDocumentSource.EffectSet(path("effects/broken.json"))
+            ),
         )
 
     @Test
@@ -60,7 +62,10 @@ class DeclaredEffectSetCheckTest {
                     admitted(steps, "steps-run" to workspace, "steps-again" to workspace),
                     admitted(
                         mocks,
-                        "mock-every" to DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.LIBRARY),
+                        "mock-every" to
+                            DeclaredEffectsCheckRuleBindingDocument.Applies(
+                                DeclaredEffectsCheckRuleOriginDocument.LIBRARY
+                            ),
                     ),
                 )
             ),
@@ -142,7 +147,9 @@ class DeclaredEffectSetCheckTest {
                     mapOf(
                         run.declared.identity to CallbackEffectRuleVerdict.Applies,
                         again.declared.identity to
-                            CallbackEffectRuleVerdict.CompilerProven(DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER),
+                            CallbackEffectRuleVerdict.CompilerProven(
+                                DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER
+                            ),
                     ),
             )
 
@@ -179,7 +186,9 @@ class DeclaredEffectSetCheckTest {
                         again.declared.identity to
                             CallbackEffectRuleVerdict.CompilerProven(DeclaredEffectsCheckRuleProofDocument.SCAN),
                         every.declared.identity to
-                            CallbackEffectRuleVerdict.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
+                            CallbackEffectRuleVerdict.Unproven(
+                                DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED
+                            ),
                     ),
             )
 
@@ -189,7 +198,9 @@ class DeclaredEffectSetCheckTest {
                     admitted(
                         steps,
                         "steps-run" to
-                            DeclaredEffectsCheckRuleBindingDocument.Contradicted(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE),
+                            DeclaredEffectsCheckRuleBindingDocument.Contradicted(
+                                DeclaredEffectsCheckRuleOriginDocument.WORKSPACE
+                            ),
                         "steps-again" to
                             DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
@@ -236,7 +247,8 @@ class DeclaredEffectSetCheckTest {
         )
     }
 
-    private val workspace = DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)
+    private val workspace =
+        DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)
 
     private fun declaredEffectSetCheck(
         loads: List<DeclaredEffectSetLoad>,
@@ -259,7 +271,9 @@ class DeclaredEffectSetCheckTest {
             set.id,
             set.document.set.version,
             set.digest,
-            BoundedProtocolList.create(rules.map { (id, binding) -> DeclaredEffectsCheckRuleDocument(ruleId(id), binding) })
+            BoundedProtocolList.create(
+                rules.map { (id, binding) -> DeclaredEffectsCheckRuleDocument(ruleId(id), binding) }
+            )
                 .refined(),
         )
 
@@ -289,7 +303,7 @@ class DeclaredEffectSetCheckTest {
     private fun reference(set: AdmittedDeclaredEffectSet, rule: String) =
         QueryCallbackEffectRuleReferenceDocument(set.id, set.document.set.version, set.digest, ruleId(rule))
 
-    /** EffectSet bytes are fixture files, admitted through the same ingress a run uses. */
+    /** Declared effect set bytes are fixture files, admitted through the same ingress a run uses. */
     private fun set(path: String, resource: String): AdmittedDeclaredEffectSet {
         val bytes = checkNotNull(javaClass.getResource("/declared-effects-check/$resource")).readBytes()
         return DeclaredEffectSetIngress.admitSet(path(path), bytes).refined()

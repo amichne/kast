@@ -5,6 +5,7 @@ import io.github.amichne.kast.cli.rpc.QueryCostPlanReply
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.cliName
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.JsonArray
@@ -368,10 +369,10 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
         CanonicalOperation.DECLARED_EFFECTS_CHECK ->
             unionSchema(
                 generatedOutputSchema(
-                    io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments.listedSerializer
+                    CanonicalDeclaredEffectsCheckCliDocuments.listedSerializer
                 ),
                 generatedOutputSchema(
-                    io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments.rejectedSerializer
+                    CanonicalDeclaredEffectsCheckCliDocuments.rejectedSerializer
                 ),
             )
         CanonicalOperation.CHANGE_PLAN ->

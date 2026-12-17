@@ -12,7 +12,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** The `kast declared-effects check` documents: every set keeps its typed outcome, and a rejection keeps its typed cause. */
+/**
+ * The `kast declared-effects check` documents: every set keeps its typed outcome, and a rejection keeps its typed
+ * cause.
+ */
 object CanonicalDeclaredEffectsCheckCliDocuments {
     val listedSerializer: kotlinx.serialization.KSerializer<*>
         get() = DeclaredEffectsCheckListedCliDocument.serializer()
@@ -20,7 +23,13 @@ object CanonicalDeclaredEffectsCheckCliDocuments {
     val rejectedSerializer: kotlinx.serialization.KSerializer<*>
         get() = DeclaredEffectsCheckRejectedCliDocument.serializer()
 
-    fun project(outcome: OperationOutcome<DeclaredEffectsCheckResult, DeclaredEffectsCheckQualification, DeclaredEffectsCheckRejection>) =
+    fun project(
+        outcome: OperationOutcome<
+            DeclaredEffectsCheckResult,
+            DeclaredEffectsCheckQualification,
+            DeclaredEffectsCheckRejection,
+        >,
+    ) =
         projectClosedOutcome(
             outcome,
             complete = { result, live ->

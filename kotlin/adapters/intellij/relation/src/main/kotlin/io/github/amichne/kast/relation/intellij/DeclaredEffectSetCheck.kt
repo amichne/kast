@@ -20,7 +20,10 @@ sealed interface DeclaredEffectSetCheck {
     /** Every rule binds, but the compiler already proves at least one rule's answer, so that rule changes nothing. */
     data class CompilerProven(val result: DeclaredEffectsCheckResult) : DeclaredEffectSetCheck
 
-    /** The listing is whole, but a `--declared-effects` run would reject, refute, or leave open at least one rule it names. */
+    /**
+     * The listing is whole, but a `--declared-effects` run would reject, refute, or leave open at least one rule it
+     * names.
+     */
     data class Rejecting(val result: DeclaredEffectsCheckResult) : DeclaredEffectSetCheck
 
     /** No set could be listed: the manifest failed to load, or the compiler could not be read. */
@@ -81,16 +84,21 @@ private fun CallbackEffectRuleBinding.document(
             when (val failure = duplicated[declared.identity]) {
                 null ->
                     (verdicts[declared.identity]
-                            ?: CallbackEffectRuleVerdict.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED))
+                            ?: CallbackEffectRuleVerdict.Unproven(
+                                DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED
+                            ))
                         .document(origin.document())
                 else -> DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)
             }
     }
 
-private fun CallbackEffectRuleVerdict.document(origin: DeclaredEffectsCheckRuleOriginDocument): DeclaredEffectsCheckRuleBindingDocument =
+private fun CallbackEffectRuleVerdict.document(
+    origin: DeclaredEffectsCheckRuleOriginDocument,
+): DeclaredEffectsCheckRuleBindingDocument =
     when (this) {
         CallbackEffectRuleVerdict.Applies -> DeclaredEffectsCheckRuleBindingDocument.Applies(origin)
-        is CallbackEffectRuleVerdict.CompilerProven -> DeclaredEffectsCheckRuleBindingDocument.CompilerProven(origin, proof)
+        is CallbackEffectRuleVerdict.CompilerProven ->
+            DeclaredEffectsCheckRuleBindingDocument.CompilerProven(origin, proof)
         CallbackEffectRuleVerdict.Contradicted -> DeclaredEffectsCheckRuleBindingDocument.Contradicted(origin)
         is CallbackEffectRuleVerdict.Unproven -> DeclaredEffectsCheckRuleBindingDocument.NotApplied(origin, reason)
     }

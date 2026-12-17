@@ -124,7 +124,9 @@ class PublicSkillCommandDriftTest {
             .flatMap { block -> block.groupValues[1].replace("\\\n", " ").lines() }
             .map(String::trim)
             .mapNotNull(::kastArguments)
-            .filter { it.firstOrNull() in setOf("query", "source", "result", "diagnostic", "declared-effects", "describe") }
+            .filter {
+                it.firstOrNull() in setOf("query", "source", "result", "diagnostic", "declared-effects", "describe")
+            }
             .toList()
 
     /**

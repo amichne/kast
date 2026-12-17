@@ -14,7 +14,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** An impact run from flags carries the issued seed and the declared effect set selection as typed documents, never as text. */
+/**
+ * An impact run from flags carries the issued seed and the declared effect set selection as typed documents, never as
+ * text.
+ */
 class PublicCliImpactFlagsTest {
     /** The one seed of the expected run, so the flag value and the expected shape cannot drift apart. */
     private val seed =

@@ -244,7 +244,9 @@ class DeclaredEffectSetIngressTest {
     fun `an oversized set rejects without decoding`() {
         val files = ScriptedFiles(bytes(manifest(listOf("a.json"))), mapOf("a.json" to ByteArray(1_048_577)))
         assertEquals(
-            Refinement.Rejected(DeclaredEffectSetFailure.Oversized(CallbackEffectDocumentSource.EffectSet(path("a.json")))),
+            Refinement.Rejected(
+                DeclaredEffectSetFailure.Oversized(CallbackEffectDocumentSource.EffectSet(path("a.json")))
+            ),
             DeclaredEffectSetIngress.load(files, DeclaredEffectSetSelection.All),
         )
     }

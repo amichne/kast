@@ -288,8 +288,10 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
                 return DeclaredEffectSetSchemas.Published.entries.map { file ->
                     val role =
                         when (file) {
-                            DeclaredEffectSetSchemas.Published.MANIFEST -> "kast-declared-effects.json at the workspace root"
-                            DeclaredEffectSetSchemas.Published.SET -> "each declared effect set listed by kast-declared-effects.json"
+                            DeclaredEffectSetSchemas.Published.MANIFEST ->
+                                "kast-declared-effects.json at the workspace root"
+                            DeclaredEffectSetSchemas.Published.SET ->
+                                "each declared effect set listed by kast-declared-effects.json"
                         }
                     PublicToolExample("Workspace file schema for $role", DeclaredEffectSetSchemas.schema(file))
                 }
@@ -383,8 +385,8 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
                 "incomplete verdicts. This does not perform a declaration traversal, trace or impact investigation."
         PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
             "List each declared effect set the workspace manifest declares, with each rule's binding on the " +
-                "current read. Runs no query and applies no rule; a set or rule that a --declared-effects run would reject " +
-                "qualifies the answer. The examples section contains the two workspace file schemas."
+                "current read. Runs no query and applies no rule; a set or rule that a --declared-effects run " +
+                "would reject makes the answer partial. The examples section contains the two workspace file schemas."
         PublicCliCommandId.QUERY_SITES -> PublicCompositeCommand.SITES.purpose
         PublicCliCommandId.QUERY_AFFECTED -> PublicCompositeCommand.AFFECTED.purpose
         PublicCliCommandId.QUERY_IMPACT -> PublicCompositeCommand.IMPACT.purpose

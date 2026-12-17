@@ -102,7 +102,8 @@ internal fun CallbackInvocationFlowCause.protocolCallbackDocument(): QueryCallba
         CallbackInvocationFlowCause.TIME_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.TIME_LIMIT_REACHED
         CallbackInvocationFlowCause.RESULT_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.RESULT_LIMIT_REACHED
         CallbackInvocationFlowCause.BYTE_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.BYTE_LIMIT_REACHED
-        CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED -> QueryCallbackFlowCauseDocument.DECLARED_EFFECT_CONTRADICTED
+        CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED ->
+            QueryCallbackFlowCauseDocument.DECLARED_EFFECT_CONTRADICTED
     }
 
 internal fun CallbackInvocationFlowFailure.protocolCallbackDocument(): QueryCallbackFlowFailureDocument =

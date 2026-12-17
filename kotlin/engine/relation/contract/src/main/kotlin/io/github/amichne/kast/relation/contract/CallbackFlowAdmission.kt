@@ -30,7 +30,10 @@ internal fun admitCallbackFlowEvidence(
         is CallbackBindingEvidence.Unavailable -> admitUnboundCallbackFlow(binding, invocations, obligations)
     }
 
-/** A contract or declared effect binding names the supplying call; the body must lie inside it and invoke nothing itself. */
+/**
+ * A contract or declared effect binding names the supplying call; the body must lie inside it and invoke nothing
+ * itself.
+ */
 private fun admitSuppliedCallbackFlow(
     basis: SemanticReadIdentity,
     body: RelationCallableBody.Anonymous,
@@ -82,10 +85,14 @@ private fun CallbackDependencyContract.admitsContradiction(
     scan: CallbackInvocationScan,
     obligations: Set<CallbackInvocationFlowCause>,
 ): Boolean =
-    authority is CallbackDependencyContractAuthority.DeclaredByEffectSet && admitsDeclaredEffectContradiction(scan, obligations)
+    authority is CallbackDependencyContractAuthority.DeclaredByEffectSet &&
+        admitsDeclaredEffectContradiction(scan, obligations)
 
 /** A refuted declared effect stays in the evidence only as an incomplete scan that names the contradiction. */
-private fun admitsDeclaredEffectContradiction(scan: CallbackInvocationScan, obligations: Set<CallbackInvocationFlowCause>) =
+private fun admitsDeclaredEffectContradiction(
+    scan: CallbackInvocationScan,
+    obligations: Set<CallbackInvocationFlowCause>,
+) =
     scan == CallbackInvocationScan.INCOMPLETE && CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED in obligations
 
 private fun CallbackInvocationScan.admitsOwnerGap(obligations: Set<CallbackInvocationFlowCause>): Boolean =

@@ -19,7 +19,8 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
 class PublicCallersTest {
-    private val request = CallersRequest("exact:v5:T", domain = null, declaredEffects = QueryDeclaredEffectSetsDocument.All)
+    private val request =
+        CallersRequest("exact:v5:T", domain = null, declaredEffects = QueryDeclaredEffectSetsDocument.All)
 
     /** Three lines of 49 characters: offsets 0..49 are on line 1, 50..99 on line 2 and 100..149 on line 3. */
     private val steps = listOf("a", "b", "c").joinToString("") { it.repeat(49) + "\n" }

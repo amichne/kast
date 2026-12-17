@@ -6,8 +6,9 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 
 /**
- * What a `--declared-effects` query does with one bound rule, from one compiler-only read of the rule's own parameter. A query
- * reads each call site, so a call that the parameter read cannot see can still give another answer at that site.
+ * What a `--declared-effects` query does with one bound rule, from one compiler-only read of the rule's own parameter.
+ * A query reads each call site, so a call that the parameter read cannot see can still give another answer at that
+ * site.
  */
 internal sealed interface CallbackEffectRuleVerdict {
     /** The compiler leaves the rule's question open, and the rule closes it. */

@@ -137,8 +137,8 @@ object DeclaredEffectSetIngress {
     }
 
     /**
-     * Every set file the manifest declares, in path order, each with its own outcome, so `kast declared-effects check` can list a
-     * malformed set beside the ones that load. A manifest failure rejects the whole inventory.
+     * Every set file the manifest declares, in path order, each with its own outcome, so `kast declared-effects check`
+     * can list a malformed set beside the ones that load. A manifest failure rejects the whole inventory.
      */
     fun inventory(files: DeclaredEffectSetFiles): Refinement<List<DeclaredEffectSetLoad>, DeclaredEffectSetFailure> {
         val manifest =

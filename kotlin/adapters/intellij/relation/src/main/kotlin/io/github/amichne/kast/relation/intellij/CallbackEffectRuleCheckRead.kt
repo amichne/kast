@@ -41,7 +41,10 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
-/** The lease, scope model, and budget of a query on this read, which `kast declared-effects check` reads each rule with. */
+/**
+ * The lease, scope model, and budget of a query on this read, which `kast declared-effects check` reads each rule
+ * with.
+ */
 class CallbackEffectRuleCheckRead(
     val authority: SemanticReadAuthority,
     val model: WorkspaceSearchScopeModel,
@@ -104,7 +107,8 @@ private fun CallbackEffectRuleCheckRead.javaVerdict(
     bound: CallbackEffectRuleBinding.Bound,
 ): CallbackEffectRuleVerdict {
     val target = CallbackTargetRead(authority.workspaceRoot, observation, budget.resources.workAllowance)
-    val type = method.containingClass ?: return unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
+    val type =
+        method.containingClass ?: return unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
     val takesLambda =
         observation.observedAnalyze(type.kaModule(null)) {
             val symbol =
@@ -120,7 +124,8 @@ private fun CallbackEffectRuleCheckRead.javaVerdict(
         is DeclaredCallbackEffect.InPlace ->
             DeclaredCallbackEffectEvidence.Unavailable(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
                 .ruleVerdict(effect)
-        is DeclaredCallbackEffect.InvokedBy -> unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
+        is DeclaredCallbackEffect.InvokedBy ->
+            unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
     }
 }
 
@@ -250,7 +255,9 @@ private fun KaSession.libraryFormal(
                     when (value.provenance) {
                         CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
                             RuleFormal.Decided(
-                                CallbackEffectRuleVerdict.CompilerProven(DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER)
+                                CallbackEffectRuleVerdict.CompilerProven(
+                                    DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER
+                                )
                             )
                         CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
                         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
@@ -360,7 +367,8 @@ private fun CallbackEffectRuleCheckRead.scanContext(
     return Refinement.Refined(context to subject)
 }
 
-private fun unproven(reason: DeclaredEffectsCheckRuleNotAppliedReasonDocument) = CallbackEffectRuleVerdict.Unproven(reason)
+private fun unproven(reason: DeclaredEffectsCheckRuleNotAppliedReasonDocument) =
+    CallbackEffectRuleVerdict.Unproven(reason)
 
 /** The authored and generated workspace sources a query reads; a bound host never admits library scope. */
 private val RULE_SCOPE =

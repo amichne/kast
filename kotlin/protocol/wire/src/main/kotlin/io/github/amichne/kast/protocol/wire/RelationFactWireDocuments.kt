@@ -94,7 +94,8 @@ internal fun RelationCallerAttributionDocument.toWireDocument(): RelationCallerA
                 when (val proof = proof) {
                     CallbackInPlaceProofDocument.CompilerScan -> CallbackInPlaceProofWireDocument.CompilerScan
                     CallbackInPlaceProofDocument.BinaryContract -> CallbackInPlaceProofWireDocument.BinaryContract
-                    is CallbackInPlaceProofDocument.DeclaredEffect -> CallbackInPlaceProofWireDocument.DeclaredEffect(proof.rule)
+                    is CallbackInPlaceProofDocument.DeclaredEffect ->
+                        CallbackInPlaceProofWireDocument.DeclaredEffect(proof.rule)
                 }
             )
         RelationCallerAttributionDocument.CallbackDeferred -> RelationCallerAttributionWireDocument.CallbackDeferred
@@ -110,7 +111,8 @@ internal fun RelationCallerAttributionWireDocument.toContract(): RelationCallerA
                 when (val proof = proof) {
                     CallbackInPlaceProofWireDocument.CompilerScan -> CallbackInPlaceProofDocument.CompilerScan
                     CallbackInPlaceProofWireDocument.BinaryContract -> CallbackInPlaceProofDocument.BinaryContract
-                    is CallbackInPlaceProofWireDocument.DeclaredEffect -> CallbackInPlaceProofDocument.DeclaredEffect(proof.rule)
+                    is CallbackInPlaceProofWireDocument.DeclaredEffect ->
+                        CallbackInPlaceProofDocument.DeclaredEffect(proof.rule)
                 }
             )
         RelationCallerAttributionWireDocument.CallbackDeferred -> RelationCallerAttributionDocument.CallbackDeferred

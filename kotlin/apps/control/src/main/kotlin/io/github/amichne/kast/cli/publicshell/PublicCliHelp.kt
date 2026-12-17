@@ -64,7 +64,8 @@ private fun otherNotes(commands: List<PublicCliCommandId>): String =
                 "--relation-in DIR, --relation-source-set NAME, --relation-production-only, and " +
                 "--relation-exclude-generated restrict destinations of every --relation hop and trace before " +
                 "enumeration across all imported source sets, with test and generated sources included.\n" +
-                "Use --declared-effects for all declared effect sets or --declared-effects=ID,ID for reviewed IDs without spaces.\n" +
+                "Use --declared-effects for all declared effect sets or --declared-effects=ID,ID for reviewed IDs " +
+                "without spaces.\n" +
                 "Use kast describe query --section examples --json for request documents."
         commands.any { it == PublicCliCommandId.RESULT_READ || it == PublicCliCommandId.RESULT_RESUME } ->
             "Use issued result references, both cursors, or an issued output continuation.\n" +
@@ -73,7 +74,8 @@ private fun otherNotes(commands: List<PublicCliCommandId>): String =
             "Reads kast-declared-effects.json at the workspace root and every declared effect set it declares. " +
                 "No --declared-effects selection applies.\n" +
                 "Example: kast declared-effects check --json\n" +
-                "Read both workspace file schemas offline with kast describe declared-effects.check --section examples --json.\n" +
+                "Read both workspace file schemas offline with " +
+                "kast describe declared-effects.check --section examples --json.\n" +
                 "Query the call inside the lambda before and after selecting the reviewed declared effect set.\n" +
                 "kast query --name target --relation callers --json\n" +
                 "kast query --name target --relation callers --declared-effects=acme-steps --json\n" +

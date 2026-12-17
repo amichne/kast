@@ -255,7 +255,8 @@ internal fun mcpOperation(call: DaemonOperationCall): Refinement<ExistingIdeOper
             is DaemonOperationCall.Canonical ->
                 when (val read = call.read) {
                     is DaemonCanonicalRead.SourceRead -> mcpPreparers.sourceRead.prepare(read.request)
-                    DaemonCanonicalRead.DeclaredEffectsCheck -> mcpPreparers.declaredEffectsCheck.prepare(DeclaredEffectsCheckRequest)
+                    DaemonCanonicalRead.DeclaredEffectsCheck ->
+                        mcpPreparers.declaredEffectsCheck.prepare(DeclaredEffectsCheckRequest)
                 }
             DaemonOperationCall.WorkspaceStatus -> return Refinement.Refined(ExistingIdeOperation.Status)
             DaemonOperationCall.PrepareWorkspace -> return Refinement.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)

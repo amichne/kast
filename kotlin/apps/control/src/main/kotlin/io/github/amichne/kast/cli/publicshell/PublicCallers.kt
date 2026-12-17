@@ -124,9 +124,10 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
     }
 
     /**
-     * The source uses in the same scope that no listed caller accounts for. EffectSets do not change which source text uses
-     * the declaration, so the references query reads none. A list is given only when Kast proves the references query
-     * complete: a page that leaves evidence deferred, failed or omitted cannot claim to list every use.
+     * The source uses in the same scope that no listed caller accounts for. Declared effect sets do not change which
+     * source text uses the declaration, so the references query reads none. A list is given only when Kast proves the
+     * references query complete: a page that leaves evidence deferred, failed or omitted cannot claim to list every
+     * use.
      */
     private fun sourceUses(request: CallersRequest, proven: Set<CallersPosition>): CallersSourceUses =
         when (val outcome = SitesCollector(tool, files).collect(SitesRequest(request.reference, request.domain))) {
@@ -217,7 +218,9 @@ private fun completionCause(rejection: AffectedRejectionDocument) =
             ?.type
     }
 
-/** `query --ref R --relation callers --output occurrences [scope] [--declared-effects] --retain` with the page budget. */
+/**
+ * `query --ref R --relation callers --output occurrences [scope] [--declared-effects] --retain` with the page budget.
+ */
 internal fun callersRunAction(request: CallersRequest): CliAction =
     CliAction.Run(
         source = CliSource.References(listOf(request.reference)),

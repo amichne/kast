@@ -101,7 +101,8 @@ internal enum class PublicCliCommandId(val argv: List<String>, val id: String) {
     @SerialName("result.resume") RESULT_RESUME(listOf("result", "resume"), "result.resume"),
     @SerialName("source.read") SOURCE_READ(listOf("source", "read"), "source.read"),
     @SerialName("diagnostic.check") DIAGNOSTIC_CHECK(listOf("diagnostic", "check"), "diagnostic.check"),
-    @SerialName("declared-effects.check") DECLARED_EFFECTS_CHECK(listOf("declared-effects", "check"), "declared-effects.check"),
+    @SerialName("declared-effects.check")
+    DECLARED_EFFECTS_CHECK(listOf("declared-effects", "check"), "declared-effects.check"),
     @SerialName("describe") DESCRIBE(listOf("describe"), "describe"),
 }
 
@@ -207,7 +208,9 @@ private fun executionCommand(
     catalog: PublicToolCatalog,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val workspace = arguments[PublicCliFlag.WORKSPACE]?.let(PublicCliWorkspace::Selected) ?: PublicCliWorkspace.Current
-    if (command == PublicCliCommandId.DECLARED_EFFECTS_CHECK) return Refinement.Refined(PublicCliCommand.DeclaredEffectsCheck(workspace))
+    if (command == PublicCliCommandId.DECLARED_EFFECTS_CHECK) {
+        return Refinement.Refined(PublicCliCommand.DeclaredEffectsCheck(workspace))
+    }
     if (command == PublicCliCommandId.QUERY_SITES) return sitesCommand(arguments, catalog, workspace)
     if (command == PublicCliCommandId.QUERY_AFFECTED) return affectedCommand(arguments, catalog, workspace)
     if (command == PublicCliCommandId.QUERY_IMPACT) return impactCommand(arguments, catalog, workspace)

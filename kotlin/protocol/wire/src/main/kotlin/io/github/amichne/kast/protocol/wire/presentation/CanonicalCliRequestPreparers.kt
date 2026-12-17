@@ -13,7 +13,8 @@ class CanonicalCliRequestPreparers(
     val sourceRead: OperationRequestPreparer<SourceReadRequest>,
     val queryRun: OperationRequestPreparer<QueryRunRequest>,
     val diagnosticCheck: OperationRequestPreparer<DiagnosticCheckRequest>,
-    val declaredEffectsCheck: OperationRequestPreparer<io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest>,
+    val declaredEffectsCheck:
+        OperationRequestPreparer<io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest>,
     val changePlan: OperationRequestPreparer<ChangePlanRequest>,
     val changeApply: OperationRequestPreparer<ChangeApplyRequest>,
     val changeRecover: OperationRequestPreparer<ChangeRecoverRequest>,
@@ -26,7 +27,11 @@ fun canonicalCliRequestPreparers(): CanonicalCliRequestPreparers =
         queryRun = TypedOperationProjection(CanonicalOperationWireBindings.queryRun, queryRunCliProjector),
         diagnosticCheck =
             TypedOperationProjection(CanonicalOperationWireBindings.diagnosticCheck, diagnosticCheckCliProjector),
-        declaredEffectsCheck = TypedOperationProjection(CanonicalOperationWireBindings.declaredEffectsCheck, declaredEffectsCheckCliProjector),
+        declaredEffectsCheck =
+            TypedOperationProjection(
+                CanonicalOperationWireBindings.declaredEffectsCheck,
+                declaredEffectsCheckCliProjector,
+            ),
         changePlan = TypedOperationProjection(CanonicalOperationWireBindings.changePlan, changePlanCliProjector),
         changeApply = TypedOperationProjection(CanonicalOperationWireBindings.changeApply, changeApplyCliProjector),
         changeRecover =

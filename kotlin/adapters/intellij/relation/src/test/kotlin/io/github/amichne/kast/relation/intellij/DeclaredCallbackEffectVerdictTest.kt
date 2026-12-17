@@ -81,8 +81,9 @@ class DeclaredCallbackEffectVerdictTest {
     }
 
     /**
-     * `kast declared-effects check` reads a bodiless callable as missing proof. A query scan of the same callable must reach the
-     * same verdict for each rule kind; an exhaustive empty scan would refute every rule that requires an invocation.
+     * `kast declared-effects check` reads a bodiless callable as missing proof. A query scan of the same callable must
+     * reach the same verdict for each rule kind; an exhaustive empty scan would refute every rule that requires an
+     * invocation.
      */
     @Test
     fun `a bodiless scan gets the verdict of the set check for every rule kind`() {

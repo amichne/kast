@@ -6,8 +6,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 
 /**
- * `declared-effects.check` reads every set the workspace manifest declares, binds each rule on the current read, and reads each
- * bound rule's parameter once with the compiler alone. It runs no query, so it applies no rule and changes no answer.
+ * `declared-effects.check` reads every set the workspace manifest declares, binds each rule on the current read, and
+ * reads each bound rule's parameter once with the compiler alone. It runs no query, so it applies no rule and changes
+ * no answer.
  */
 @Serializable data object DeclaredEffectsCheckRequest : OperationRequest
 
@@ -48,7 +49,10 @@ sealed interface DeclaredEffectsCheckSetDocument {
 
     companion object {
         /** An admitted set has one to [MAX_CALLBACK_EFFECT_RULES] rules, each listed once in set order. */
-        fun admitted(set: AdmittedDeclaredEffectSet, rules: List<DeclaredEffectsCheckRuleDocument>): DeclaredEffectsCheckSetDocument =
+        fun admitted(
+            set: AdmittedDeclaredEffectSet,
+            rules: List<DeclaredEffectsCheckRuleDocument>,
+        ): DeclaredEffectsCheckSetDocument =
             Admitted(
                 ProtocolText.parse(set.path.value).refinedOrDefect(),
                 set.id,
@@ -67,16 +71,22 @@ sealed interface DeclaredEffectsCheckSetDocument {
 
 /** One rule of an admitted set, in set order. */
 @Serializable
-data class DeclaredEffectsCheckRuleDocument(val id: CallbackEffectRuleIdDocument, val binding: DeclaredEffectsCheckRuleBindingDocument)
+data class DeclaredEffectsCheckRuleDocument(
+    val id: CallbackEffectRuleIdDocument,
+    val binding: DeclaredEffectsCheckRuleBindingDocument,
+)
 
 /**
- * What a `--declared-effects` query does with one rule, read once from the rule's own parameter with the compiler alone. Each call
- * site still reads its own call, so a query can differ at a site whose call the parameter read cannot see.
+ * What a `--declared-effects` query does with one rule, read once from the rule's own parameter with the compiler
+ * alone. Each call site still reads its own call, so a query can differ at a site whose call the parameter read cannot
+ * see.
  */
 @Serializable
 @JsonClassDiscriminator("type")
 sealed interface DeclaredEffectsCheckRuleBindingDocument {
-    /** The compiler leaves the rule's question open, and the rule closes it: a `--declared-effects` query applies it. */
+    /**
+     * The compiler leaves the rule's question open, and the rule closes it: a `--declared-effects` query applies it.
+     */
     @Serializable
     @SerialName("APPLIES")
     data class Applies(val origin: DeclaredEffectsCheckRuleOriginDocument) : DeclaredEffectsCheckRuleBindingDocument
@@ -84,18 +94,25 @@ sealed interface DeclaredEffectsCheckRuleBindingDocument {
     /** The compiler already proves the answer, so a query keeps the compiler's answer and the rule changes nothing. */
     @Serializable
     @SerialName("COMPILER_PROVEN")
-    data class CompilerProven(val origin: DeclaredEffectsCheckRuleOriginDocument, val proof: DeclaredEffectsCheckRuleProofDocument) :
+    data class CompilerProven(
+        val origin: DeclaredEffectsCheckRuleOriginDocument,
+        val proof: DeclaredEffectsCheckRuleProofDocument,
+    ) :
         DeclaredEffectsCheckRuleBindingDocument
 
     /** The compiler refutes the rule, so a query keeps the rule in its evidence and fails closed. */
     @Serializable
     @SerialName("CONTRADICTED")
-    data class Contradicted(val origin: DeclaredEffectsCheckRuleOriginDocument) : DeclaredEffectsCheckRuleBindingDocument
+    data class Contradicted(val origin: DeclaredEffectsCheckRuleOriginDocument) :
+        DeclaredEffectsCheckRuleBindingDocument
 
     /** The rule cannot close what the compiler leaves open, so a query keeps the compiler's open answer. */
     @Serializable
     @SerialName("NOT_APPLIED")
-    data class NotApplied(val origin: DeclaredEffectsCheckRuleOriginDocument, val reason: DeclaredEffectsCheckRuleNotAppliedReasonDocument) :
+    data class NotApplied(
+        val origin: DeclaredEffectsCheckRuleOriginDocument,
+        val reason: DeclaredEffectsCheckRuleNotAppliedReasonDocument,
+    ) :
         DeclaredEffectsCheckRuleBindingDocument
 
     /** The rule does not bind to exactly one declaration, so a query that selects its set rejects. */
@@ -142,7 +159,9 @@ enum class DeclaredEffectsCheckRuleNotAppliedReasonDocument {
     LIMIT_REACHED,
 }
 
-/** The listing is whole, but a `--declared-effects` run would not apply at least one listed rule as the rule declares. */
+/**
+ * The listing is whole, but a `--declared-effects` run would not apply at least one listed rule as the rule declares.
+ */
 @Serializable
 enum class DeclaredEffectsCheckQualification : OperationQualification {
     /**
@@ -156,6 +175,7 @@ enum class DeclaredEffectsCheckQualification : OperationQualification {
 }
 
 /** The sets could not be listed at all: the manifest failed to load, or the compiler could not be read. */
-@Serializable data class DeclaredEffectsCheckRejection(val cause: QueryDeclaredEffectSetFailureDocument) : OperationRejection
+@Serializable
+data class DeclaredEffectsCheckRejection(val cause: QueryDeclaredEffectSetFailureDocument) : OperationRejection
 
 interface DeclaredEffectsCheckCapability : CapabilityMarker

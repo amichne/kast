@@ -22,8 +22,9 @@ import java.nio.file.Path
 
 /**
  * Lists every declared set, binds each rule on this read, and reads each bound rule's parameter once with a query's
- * budget, without running a query. A manifest that cannot be read rejects the check. A set or rule that a `--declared-effects`
- * run would reject, refute, or leave open qualifies it, and so does a rule whose answer the compiler already proves.
+ * budget, without running a query. A manifest that cannot be read rejects the check. A set or rule that a
+ * `--declared-effects` run would reject, refute, or leave open qualifies it, and so does a rule whose answer the
+ * compiler already proves.
  */
 internal suspend fun checkHostedDeclaredEffectSets(
     project: Project,
@@ -31,14 +32,22 @@ internal suspend fun checkHostedDeclaredEffectSets(
 ): HostedResponse {
     fun envelope(result: DeclaredEffectsCheckResult) =
         EvidenceEnvelope(CanonicalOperation.DECLARED_EFFECTS_CHECK.id, context.authority.evidenceBasis(), result)
-    val outcome: OperationOutcome<DeclaredEffectsCheckResult, DeclaredEffectsCheckQualification, DeclaredEffectsCheckRejection> =
+    val outcome: OperationOutcome<
+        DeclaredEffectsCheckResult,
+        DeclaredEffectsCheckQualification,
+        DeclaredEffectsCheckRejection,
+    > =
         when (val check = declaredEffectSetCheck(project, context.ruleCheckRead())) {
             is DeclaredEffectSetCheck.Applicable -> OperationOutcome.Complete(envelope(check.result))
             is DeclaredEffectSetCheck.CompilerProven ->
-                OperationOutcome.Qualified(envelope(check.result), DeclaredEffectsCheckQualification.RULES_COMPILER_PROVEN)
+                OperationOutcome.Qualified(
+                    envelope(check.result),
+                    DeclaredEffectsCheckQualification.RULES_COMPILER_PROVEN,
+                )
             is DeclaredEffectSetCheck.Rejecting ->
                 OperationOutcome.Qualified(envelope(check.result), DeclaredEffectsCheckQualification.RULES_NOT_APPLIED)
-            is DeclaredEffectSetCheck.Unavailable -> OperationOutcome.Rejected(DeclaredEffectsCheckRejection(check.cause))
+            is DeclaredEffectSetCheck.Unavailable ->
+                OperationOutcome.Rejected(DeclaredEffectsCheckRejection(check.cause))
         }
     return HostedResponse.Canonical.encode(CanonicalOperationWireBindings.declaredEffectsCheck, outcome, context.limits)
 }

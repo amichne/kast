@@ -99,9 +99,9 @@ object IntellijCallbackEffectRuleBinder {
     }
 
     /**
-     * Lists every declared set with each rule's binding on the current read, as `kast declared-effects check` reports it, and
-     * reads each bound rule's parameter once to report what a `--declared-effects` query does with it. EffectSets that failed to load
-     * are listed with their failure, and no rule of theirs is bound.
+     * Lists every declared set with each rule's binding on the current read, as `kast declared-effects check` reports
+     * it, and reads each bound rule's parameter once to report what a `--declared-effects` query does with it.
+     * Declared effect sets that failed to load are listed with their failure, and no rule of theirs is bound.
      */
     suspend fun check(
         project: Project,

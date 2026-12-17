@@ -201,7 +201,9 @@ internal fun unavailableCauses(producers: List<QueryOccurrenceProducerDocument>)
     }
 }
 
-/** `query --ref R --relation callers --output occurrences [scope] [--declared-effects] --retain` with the page budget. */
+/**
+ * `query --ref R --relation callers --output occurrences [scope] [--declared-effects] --retain` with the page budget.
+ */
 internal fun callersAction(request: ImpactRequest): CliAction =
     CliAction.Run(
         source = CliSource.References(listOf(request.reference)),

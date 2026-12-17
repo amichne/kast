@@ -120,7 +120,10 @@ private inline fun withHostedServices(
         is Refinement.Rejected -> rejectedHostedEpoch(admitted.failure)
     }
 
-/** EffectSet files are read and their rules bound before any semantic service exists, so a set failure costs no read. */
+/**
+ * Declared effect set files are read and their rules bound before any semantic service exists, so a set failure costs
+ * no read.
+ */
 private suspend fun admitHostedCallbackEffects(
     project: Project,
     context: HostedSemanticReadContext,

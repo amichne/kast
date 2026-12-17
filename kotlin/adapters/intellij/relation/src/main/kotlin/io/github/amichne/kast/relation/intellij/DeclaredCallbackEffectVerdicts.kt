@@ -10,8 +10,9 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 
 /**
- * The compiler-only evidence a rule verdict reads. A query takes it from its callback flow; `kast declared-effects check` takes it
- * from one read of the rule's formal parameter. Both apply the same verdict, so the check reports what a query does.
+ * The compiler-only evidence a rule verdict reads. A query takes it from its callback flow;
+ * `kast declared-effects check` takes it from one read of the rule's formal parameter. Both apply the same verdict, so
+ * the check reports what a query does.
  */
 internal sealed interface DeclaredCallbackEffectEvidence {
     /** A compiled `callsInPlace` contract of the callable, with its invocation kind. */
@@ -49,7 +50,8 @@ private fun CallbackInvocationFlow.declaredEvidence(): DeclaredCallbackEffectEvi
             when (binding.binding.authority) {
                 is CallbackDependencyContractAuthority.Binary ->
                     DeclaredCallbackEffectEvidence.BinaryContract(binding.binding.invocationKind)
-                is CallbackDependencyContractAuthority.DeclaredByEffectSet -> DeclaredCallbackEffectEvidence.DeclaredEffectContract
+                is CallbackDependencyContractAuthority.DeclaredByEffectSet ->
+                    DeclaredCallbackEffectEvidence.DeclaredEffectContract
             }
         is CallbackBindingEvidence.Bound,
         is CallbackBindingEvidence.Default,
@@ -84,7 +86,10 @@ internal fun DeclaredCallbackEffectEvidence.inPlaceVerdict(
     when (this) {
         is DeclaredCallbackEffectEvidence.BinaryContract ->
             if (invocation == effect.invocation) DeclaredCallbackEffectVerdict.CompilerProven
-            else DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED))
+            else
+                DeclaredCallbackEffectVerdict.Contradicted(
+                    setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED)
+                )
         DeclaredCallbackEffectEvidence.DeclaredEffectContract,
         DeclaredCallbackEffectEvidence.Failed -> DeclaredCallbackEffectVerdict.StillFailing
         is DeclaredCallbackEffectEvidence.Unavailable -> setOf(cause).declaredVerdict()

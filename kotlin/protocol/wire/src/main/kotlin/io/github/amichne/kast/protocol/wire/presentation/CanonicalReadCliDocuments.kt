@@ -94,7 +94,8 @@ fun RelationCallerAttributionDocument.toCliDocument(): RelationCallerAttribution
                 when (val proof = proof) {
                     CallbackInPlaceProofDocument.CompilerScan -> CallbackInPlaceProofCliDocument.CompilerScan
                     CallbackInPlaceProofDocument.BinaryContract -> CallbackInPlaceProofCliDocument.BinaryContract
-                    is CallbackInPlaceProofDocument.DeclaredEffect -> CallbackInPlaceProofCliDocument.DeclaredEffect(proof.rule)
+                    is CallbackInPlaceProofDocument.DeclaredEffect ->
+                        CallbackInPlaceProofCliDocument.DeclaredEffect(proof.rule)
                 }
             )
         RelationCallerAttributionDocument.CallbackDeferred -> RelationCallerAttributionCliDocument.CallbackDeferred
