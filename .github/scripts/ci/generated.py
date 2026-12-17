@@ -48,6 +48,7 @@ class Artifact(StrEnum):
     DECLARED_EFFECT_SCHEMAS = "declared-effect-schemas"
     CHECKOUT_SKILL = "checkout-skill"
     OVERVIEW_FIGURES = "overview-figures"
+    SIMULATOR = "simulator"
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +105,10 @@ def generator(artifact: Artifact) -> Generator:
             # The SVG figures of the overview page, with code highlighted by the pinned Pierre themes.
             return Generator(("docs/internal/tooling/figures/",), (npm_install("docs/internal/tooling/figures"),),
                              (("node", "docs/internal/tooling/figures/render.mjs"),))
+        case Artifact.SIMULATOR:
+            # The simulator page, which embeds its HTML because the hosted site serves no HTML files.
+            return Generator(("docs/internal/tooling/simulator/",), (),
+                             (("node", "docs/internal/tooling/simulator/render.mjs"),))
 
 
 class Executor(Protocol):

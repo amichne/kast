@@ -8,17 +8,21 @@
 <link rel="icon" href="/images/kast-mark.svg">
 <style>
 :where(:root){
-  --background:#ffffff;--foreground:#18181b;--muted-foreground:#6b6b73;--border:#e4e4e7;--grid:#f0f0f2;
+  --background:#fbfbf9;--foreground:#18181b;--muted-foreground:#6b6b73;--border:#e4e4e7;--grid:#f0f0f2;
   --card:rgba(0,0,0,.025);--muted:rgba(0,0,0,.06);--chart-1:#2563eb;--chart-2:#c2410c;--chart-context:#a1a1aa;
   --success:#16a34a;--warning:#d97706;--destructive:#dc2626;--link:#2563eb;--radius:8px;
   --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme:dark){:where(:root){
-  --background:#111113;--foreground:#ededef;--muted-foreground:#9a9aa3;--border:#2c2c31;--grid:#1d1d21;
+/* A frame whose color-scheme differs from its page's is painted opaque, so declare it per theme. */
+:root{color-scheme:light}
+:root.dark{
+  color-scheme:dark;
+  --background:#171816;--foreground:#ededef;--muted-foreground:#9a9aa3;--border:#2c2c31;--grid:#1d1d21;
   --card:rgba(255,255,255,.03);--muted:rgba(255,255,255,.08);--chart-1:#60a5fa;--chart-2:#fb923c;--chart-context:#5f5f68;
   --success:#22c55e;--warning:#f59e0b;--destructive:#f87171;--link:#60a5fa;
-}}
+}
+:root.framed,:root.framed body{background:transparent}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--background);color:var(--foreground);font:13px/20px var(--font-sans)}
@@ -121,14 +125,27 @@ button.k-chip{cursor:pointer}
   <section class="k-panel" id="p-flow" role="tabpanel" hidden></section>
 
   <div class="k-rule"></div>
-  <div class="k-cap">A simulation built from the examples and rules in Kast's public docs. It runs no compiler and no Kast. Real answers come from IntelliJ IDEA's analysis of your Gradle project. <a href="/#check-it-yourself">Check it on your own code</a>, or <a href="/#set-up">set up Kast</a>.</div>
+  <div class="k-cap">A simulation built from the examples and rules in Kast's public docs. It runs no compiler and no Kast. Real answers come from IntelliJ IDEA's analysis of your Gradle project. <a href="/#check-it-yourself" target="_top">Check it on your own code</a>, or <a href="/#set-up" target="_top">set up Kast</a>.</div>
 </div>
 <script>
 {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
 const listOf = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-if (window.top === window) document.documentElement.classList.add('standalone');
+// Standalone, follow the reader's color scheme. In the docs page's srcdoc frame, which shares the page's
+// origin, follow the site's own dark class and size the frame to this document.
+const root = document.documentElement, frame = window.frameElement;
+const darkScheme = matchMedia('(prefers-color-scheme: dark)');
+const followTheme = () => root.classList.toggle('dark', frame ? frame.ownerDocument.documentElement.classList.contains('dark') : darkScheme.matches);
+if (frame) {
+  root.classList.add('framed');
+  new MutationObserver(followTheme).observe(frame.ownerDocument.documentElement, { attributes: true, attributeFilter: ['class'] });
+  new ResizeObserver(() => { frame.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 'px'; }).observe(document.body);
+} else {
+  root.classList.add('standalone');
+  darkScheme.addEventListener('change', followTheme);
+}
+followTheme();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const titleEl = document.getElementById('title'), subEl = document.getElementById('sub');
 let tab = 'find';

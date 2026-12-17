@@ -32,6 +32,7 @@
         "group": "Get started",
         "pages": [
           "index",
+          "simulator",
           "agents",
           "use",
           "answers"
@@ -205,6 +206,10 @@
     }
   },
   "redirects": [
+    {
+      "source": "/simulator.html",
+      "destination": "/simulator"
+    },
     {
       "source": "/glossary",
       "destination": "/answers"
